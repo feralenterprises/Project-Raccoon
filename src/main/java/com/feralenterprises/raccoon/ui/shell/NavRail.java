@@ -4,6 +4,7 @@ import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.paint.Paints;
 import com.feralenterprises.raccoon.ui.paint.ThemedToolTip;
+import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.Palette;
 import com.feralenterprises.raccoon.ui.theme.Tokens;
@@ -22,7 +23,10 @@ import javax.swing.JToolTip;
 
 /**
  * Vertical navigation rail. One button per rail destination, grouped; the selected destination is highlighted.
- * Destination icons are not yet supplied, so buttons show live monograms (see docs: missing inputs).
+ * With the approved R02 look attached ({@link R02Look}) it is the approved graphical rail: 38 px, 32x34 buttons with
+ * the master's own icon art, the radial active frame and the brass tick (owner repair, 27 Nov 2026). Without it the
+ * prototype monogram buttons remain (framework tests, structural skin). A destination whose art is still loading or
+ * unmapped shows its monogram, never an empty button.
  */
 public final class NavRail extends JPanel implements com.feralenterprises.raccoon.ui.lifecycle.Disposable {
 	private final UiContext ctx;
@@ -37,12 +41,17 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 	public NavRail(UiContext ctx, Navigator nav) {
 		this.ctx = ctx;
 		this.nav = nav;
-		setLayout(new StackLayout(2));
+		boolean r02 = ctx.look() != null;
+		setLayout(new StackLayout(r02 ? R02Look.RAIL_GAP : 2));
+		if (r02) {
+			setBorder(javax.swing.BorderFactory.createEmptyBorder(R02Look.RAIL_PAD_Y, R02Look.RAIL_PAD_X, R02Look.RAIL_PAD_Y, R02Look.RAIL_WIDTH - R02Look.RAIL_PAD_X - R02Look.RAIL_BUTTON_W));
+			ctx.look().skin.art.addListener(artListener);
+		}
 		setOpaque(true);
 		Destination.Group last = null;
 		for (Destination d : nav.destinations()) {
 			if (!d.inRail()) continue;
-			if (last != null && d.group() != last) add(new Separator());
+			if (last != null && d.group() != last && !r02) add(new Separator());
 			last = d.group();
 			RailButton b = new RailButton(d);
 			buttons.put(d.id(), b);
@@ -54,17 +63,30 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 	public RailButton button(String id) { return buttons.get(id); }
 	public int buttonCount() { return buttons.size(); }
 
+	private final java.util.function.Consumer<String> artListener = n -> { for (RailButton b : buttons.values()) if (n.equals(b.iconName())) b.repaint(); };
+
 	@Override
-	public void dispose() { nav.removeListener(onNavigate); }
+	public void dispose() {
+		nav.removeListener(onNavigate);
+		if (ctx.look() != null) ctx.look().skin.art.removeListener(artListener);
+	}
+
+	@Override public boolean isOpaque() { return R02Look.of(ctx) == null; }
 
 	@Override
 	public Dimension getPreferredSize() {
+		if (R02Look.of(ctx) != null) {
+			java.awt.Insets in = getInsets();
+			return new Dimension(R02Look.RAIL_WIDTH, ((StackLayout) getLayout()).heightForWidth(this, R02Look.RAIL_BUTTON_W + in.left + in.right));
+		}
 		int w = Tokens.RAIL_WIDTH - Tokens.RAIL_SCROLLBAR;
 		return new Dimension(w, ((StackLayout) getLayout()).heightForWidth(this, w) + 4);
 	}
 
 	@Override
 	protected void paintComponent(Graphics g) {
+		// R02: transparent; the rail container paints the rail behind the whole visible height.
+		if (R02Look.of(ctx) != null) return;
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		g2.setColor(ctx.themed() ? p.background : p.panelRaised);
@@ -102,12 +124,27 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 
 		public Destination destination() { return d; }
 		public boolean isCurrent() { return d.id().equals(nav.current()); }
+		/** The approved icon art for this destination (null without the R02 look or when unmapped). */
+		public String iconName() { return ctx.look() == null ? null : ctx.look().railIcon(d.id()); }
+		/** True when this button currently draws its approved icon (not the monogram fallback). */
+		public boolean showsIcon() {
+			R02Look look = R02Look.of(ctx);
+			return look != null && iconName() != null && look.skin.image(iconName()) != null;
+		}
 
 		@Override public JToolTip createToolTip() { return ThemedToolTip.create(ctx, this); }
-		@Override public Dimension getPreferredSize() { return new Dimension(Tokens.RAIL_WIDTH - Tokens.RAIL_SCROLLBAR, Tokens.RAIL_BUTTON_HEIGHT); }
+		@Override public Dimension getPreferredSize() {
+			if (R02Look.of(ctx) != null) return new Dimension(R02Look.RAIL_BUTTON_W, R02Look.RAIL_BUTTON_H);
+			return new Dimension(Tokens.RAIL_WIDTH - Tokens.RAIL_SCROLLBAR, Tokens.RAIL_BUTTON_HEIGHT);
+		}
+
+		/** RailButtons paint their glow and tick a few px outside their bounds (into the rail). */
+		@Override public boolean isOpaque() { return false; }
 
 		@Override
 		protected void paintComponent(Graphics g) {
+			R02Look look = R02Look.of(ctx);
+			if (look != null) { paintR02((Graphics2D) g, look); return; }
 			Graphics2D g2 = Paints.prepare(g);
 			Palette p = ctx.palette();
 			int w = getWidth(), h = getHeight();
@@ -129,5 +166,56 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			g2.drawString(m, (w - fm.stringWidth(m)) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
 			g2.dispose();
 		}
+
+		private void paintR02(Graphics2D g0, R02Look look) {
+			Graphics2D g2 = Paints.prepare(g0);
+			int w = getWidth(), h = getHeight();
+			java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
+			boolean on = isCurrent();
+			if (on) R02Look.RAIL_ACTIVE.paint(g2, box, look.skin.images());
+			else if (getModel().isRollover() || getModel().isPressed()) R02Look.RAIL_HOVER.paint(g2, box, look.skin.images());
+			java.awt.image.BufferedImage icon = iconName() == null ? null : look.skin.image(iconName());
+			int ix = (w - R02Look.RAIL_ICON) / 2, iy = (h - R02Look.RAIL_ICON) / 2;
+			if (icon != null) {
+				int[] r = com.feralenterprises.raccoon.ui.r02.paint.ImageFx.contain(icon, ix, iy, R02Look.RAIL_ICON, R02Look.RAIL_ICON);
+				// filter: drop-shadow(0 1px 1px rgba(0,0,0,.8)); image-rendering: pixelated
+				com.feralenterprises.raccoon.ui.r02.paint.ImageFx.sprite(g2, shadowOf(icon), r[0], r[1] + 1, r[2], r[3]);
+				com.feralenterprises.raccoon.ui.r02.paint.ImageFx.sprite(g2, icon, r[0], r[1], r[2], r[3]);
+			} else {
+				g2.setFont(ctx.font(FontRole.SMALL).deriveFont(java.awt.Font.BOLD));
+				FontMetrics fm = g2.getFontMetrics();
+				g2.setColor(on ? new java.awt.Color(241, 215, 165) : new java.awt.Color(201, 189, 165));
+				String m = d.monogram();
+				g2.drawString(m, (w - fm.stringWidth(m)) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
+			}
+			if (on) R02Look.RAIL_TICK.paint(g2, new java.awt.geom.Rectangle2D.Double(31, 8, 3, 16), look.skin.images());
+			if (isFocusOwner()) {
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FOCUS);
+				g2.setStroke(new BasicStroke(2f));
+				g2.draw(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 14, 14));
+			}
+			g2.dispose();
+		}
+	}
+
+	private static final Map<java.awt.image.BufferedImage, java.awt.image.BufferedImage> SHADOWS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+	/** The icon's alpha as rgba(0,0,0,0.8), softened by a 1 px box blur (CSS drop-shadow 0 1px 1px). */
+	static java.awt.image.BufferedImage shadowOf(java.awt.image.BufferedImage src) {
+		return SHADOWS.computeIfAbsent(src, s -> {
+			int w = s.getWidth(), h = s.getHeight();
+			int[] a = new int[w * h];
+			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) a[y * w + x] = s.getRGB(x, y) >>> 24;
+			java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+				int sum = 0, n = 0;
+				for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
+					int xx = x + dx, yy = y + dy;
+					if (xx >= 0 && yy >= 0 && xx < w && yy < h) { sum += a[yy * w + xx]; n++; }
+				}
+				out.setRGB(x, y, (Math.round(sum / (float) n * 0.8f) << 24));
+			}
+			return out;
+		});
 	}
 }

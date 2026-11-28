@@ -48,8 +48,24 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 
 	private boolean hasIcon() { return icon != null; }
 
+	/** Approved action button (r02-action): bronze gradient, brass border, Arial 12 bold #f4dec0; pressed = gold. */
+	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action")
+		.background("linear-gradient(rgb(81, 64, 44), rgb(40, 33, 22))").border("1px 1px 1px 1px solid rgb(154, 128, 87)").radius(4)
+		.shadow("rgba(255, 236, 190, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.45) 0px 2px 4px -2px").build();
+	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION_ON = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action-on")
+		.color("rgb(89, 67, 40)").border("1px 1px 1px 1px solid rgb(241, 204, 131)").radius(4)
+		.shadow("rgba(255, 240, 200, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.5) 0px 0px 0px 1px, rgba(242, 213, 142, 0.28) 0px 0px 8px 0px").build();
+
+	private com.feralenterprises.raccoon.ui.r02.R02Look look() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx); }
+	private java.awt.Font r02Font() { return ctx.font(FontRole.BODY).deriveFont(java.awt.Font.BOLD); }
+
 	@Override
 	public int heightForWidth(int width) {
+		if (look() != null) {
+			FontMetrics fm = getFontMetrics(r02Font());
+			int lines = Math.max(1, TextWrap.wrap(getText(), fm, width - 2 * Tokens.PAD_X).size());
+			return lines * fm.getHeight() + 2 * 8 + (hasIcon() ? ICON_H + 2 : 0);
+		}
 		FontMetrics fm = ctx.metrics(FontRole.BODY);
 		int lines = Math.max(1, TextWrap.wrap(getText(), fm, width - 2 * Tokens.PAD_X).size());
 		return lines * fm.getHeight() + 2 * Tokens.PAD_Y + 2 + (hasIcon() ? ICON_H + 2 : 0);
@@ -67,6 +83,14 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 	@Override
 	public Dimension getPreferredSize() {
 		if (isPreferredSizeSet()) return super.getPreferredSize();
+		if (look() != null) {
+			// R02 buttons wrap like the master's (Settings "Combat & Tracking"): the longest word sets the width.
+			FontMetrics fm = getFontMetrics(r02Font());
+			int longest = 0;
+			for (String word : String.valueOf(getText()).split("\\s+")) longest = Math.max(longest, fm.stringWidth(word));
+			int w = Math.max(48, longest + 2 * Tokens.PAD_X + 2);
+			return new Dimension(w, heightForWidth(w));
+		}
 		FontMetrics fm = ctx.metrics(FontRole.BODY);
 		int w = Math.max(48, fm.stringWidth(getText()) + 2 * Tokens.PAD_X + 2);
 		return new Dimension(w, heightForWidth(w));
@@ -74,6 +98,7 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 
 	@Override
 	protected void paintComponent(Graphics g) {
+		if (look() != null) { paintR02((Graphics2D) g, look()); return; }
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		ButtonModel m = getModel();
@@ -115,6 +140,52 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 		for (String l : lines) {
 			g2.drawString(l, (w - fm.stringWidth(l)) / 2, y);
 			y += fm.getHeight();
+		}
+		g2.dispose();
+	}
+
+	private void paintR02(Graphics2D g0, com.feralenterprises.raccoon.ui.r02.R02Look look) {
+		Graphics2D g2 = Paints.prepare(g0);
+		ButtonModel m = getModel();
+		int w = getWidth(), h = getHeight();
+		if (!isEnabled()) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.45f));
+		java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
+		(m.isSelected() ? R02_ACTION_ON : R02_ACTION).paint(g2, box, look.skin.images());
+		if (isEnabled() && (m.isRollover() || m.isPressed())) {
+			g2.setColor(m.isPressed() ? new java.awt.Color(0, 0, 0, 50) : new java.awt.Color(242, 213, 142, 26));
+			g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 6, 6));
+		}
+		int y = 8;
+		if (hasIcon()) {
+			BufferedImage img = ctx.assets().art(icon);
+			if (img != null) { int iw = Paints.widthForHeight(img, ICON_H); Paints.image(g2, img, (w - iw) / 2, y, iw, ICON_H, 1f); }
+			y += ICON_H + 2;
+		}
+		g2.setFont(r02Font());
+		FontMetrics fm = g2.getFontMetrics();
+		List<String> lines = TextWrap.wrap(getText(), fm, w - 2 * Tokens.PAD_X);
+		// Full-width single-line actions read as the master's action rows: text left, brass chevron right.
+		boolean row = !hasIcon() && w >= 150 && lines.size() == 1 && !getText().trim().endsWith("›");
+		y += (h - y - 8 - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
+		if (row) {
+			java.awt.Font cf = r02Font().deriveFont(16f);
+			FontMetrics cm = g2.getFontMetrics(cf);
+			g2.setFont(cf);
+			g2.setColor(new java.awt.Color(0xe4bd72));
+			g2.drawString("›", w - 7 - cm.stringWidth("›"), (h - cm.getHeight()) / 2 + cm.getAscent());
+			g2.setFont(r02Font());
+		}
+		for (String l : lines) {
+			int x = row ? 7 : (w - fm.stringWidth(l)) / 2;
+			g2.setColor(new java.awt.Color(0, 0, 0, 140)); g2.drawString(l, x, y + 1);
+			g2.setColor(m.isSelected() ? new java.awt.Color(0xffe3a2) : new java.awt.Color(0xf4dec0)); g2.drawString(l, x, y);
+			y += fm.getHeight();
+		}
+		if (isFocusOwner()) {
+			g2.setComposite(java.awt.AlphaComposite.SrcOver);
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FOCUS);
+			g2.setStroke(new BasicStroke(2f));
+			g2.draw(new java.awt.geom.RoundRectangle2D.Double(0, 0, w - 1, h - 1, 8, 8));
 		}
 		g2.dispose();
 	}

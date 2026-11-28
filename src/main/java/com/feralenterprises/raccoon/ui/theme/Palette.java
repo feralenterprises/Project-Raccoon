@@ -22,6 +22,17 @@ public final class Palette {
 		new Color(0x1c1b19), new Color(0xd8c48a), new Color(0x8fa65a), new Color(0x9a9183), new Color(0x8b9bb0),
 		new Color(0xb26d5c), new Color(0xc99a4a), new Color(0, 0, 0, 110));
 
+	/**
+	 * The approved R02 colours (tokens/design-tokens.json "color"), used by every framework component while the R02
+	 * look is attached: text.primary, card surface, tab surface, text.muted, brass rule/brass/brass.lo, meter fill,
+	 * brass, meter track, focus ring, status.ok, text.dim; loading/unavailable/stale keep their semantic hues.
+	 */
+	public static final Palette R02 = new Palette(
+		new Color(0x29251d), new Color(0x29251d), new Color(0x3e3527), new Color(0xeadcc4), new Color(0xd0bf9c),
+		new Color(0x9a7950), new Color(0xc9a25a), new Color(0x7a5c2e), new Color(0x869a59), new Color(0xc9a25a),
+		new Color(0x181813), new Color(0xf2d58e), new Color(0x9fc27a), new Color(0xb5a383), new Color(0x8b9bb0),
+		new Color(0xb26d5c), new Color(0xc99a4a), new Color(0, 0, 0, 140));
+
 	public static final Palette STRUCTURAL = new Palette(
 		new Color(0xf4f4f4), new Color(0xffffff), new Color(0xeaeaea), new Color(0x1a1a1a), new Color(0x5c5c5c),
 		new Color(0x8a8a8a), new Color(0x1a1a1a), new Color(0xbdbdbd), new Color(0x6a6a6a), new Color(0x9a9a9a),

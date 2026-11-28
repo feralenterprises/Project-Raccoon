@@ -70,6 +70,10 @@ public final class PlaytestLauncher {
 	public static final String PACKAGE_SUMS_SHA256 = "4266612cc8d66c71369397032d010f88fdb419bb0fe64fe87da75632265722c4";
 	/** Same digest as {@code r02.host.LaneDiscovery.LANE_INPUTS_SHA256} (a test asserts they agree). */
 	public static final String LANE_INPUTS_SHA256 = "1f6a821d37705b7c7acdca9d598c2c5e7f74f7462536c9bf0f9039086545cece";
+	/** The private approved-art pack (owner repair, 27 Nov 2026): master bytes of every bundled image, art index, environment
+	 * tokens and route backgrounds, built from the approved handoff outside the repository. Never committed. */
+	public static final String ART_PACK_SHA256 = "f96f64dc1ea0430d2930f3d77cd61447d8e4efb6e4748e9686af6cdae10cb6b5";
+	public static final String ART_PACK_NAME = "Project-Raccoon-R02-Art.zip";
 	public static final String MAIN_CLASS = "com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestMain";
 	public static final String MARKER = "RACCOON-R02-PLAYTEST-PROFILE";
 	public static final String MARKER_CONTENT = "raccoon-r02-playtest-profile v1\n";
@@ -113,6 +117,8 @@ public final class PlaytestLauncher {
 		Path realHome;
 		Path packageDir;
 		Path laneInputs;
+		/** The private approved-art pack ZIP (null: prototype painting, refused by check). */
+		Path art;
 		String scale = "java";
 		/** PLAY launch (the owner signs in); false is the no-login review. */
 		boolean play;
@@ -185,6 +191,8 @@ public final class PlaytestLauncher {
 		if (pkg != null) st.packageDir = Paths.get(pkg).toAbsolutePath().normalize();
 		String li = take(args, "--lane-inputs", null);
 		if (li != null) st.laneInputs = Paths.get(li).toAbsolutePath().normalize();
+		String ap = take(args, "--art", null);
+		if (ap != null) st.art = Paths.get(ap).toAbsolutePath().normalize();
 		String prof = take(args, "--profile", null);
 		st.play = cmd.startsWith("play");
 		if (st.play) st.profile = playProfile(st.realHome);
@@ -215,7 +223,7 @@ public final class PlaytestLauncher {
 	String marker() { return s.play ? PLAY_MARKER_CONTENT : MARKER_CONTENT; }
 
 	private static void usage() {
-		System.err.println("usage: PlaytestLauncher check|launch|record-lock|wipe|play-check|play|play-wipe [--repo DIR] [--package DIR] [--lane-inputs ZIP] [--profile DIR]"
+		System.err.println("usage: PlaytestLauncher check|launch|record-lock|wipe|play-check|play|play-wipe [--repo DIR] [--package DIR] [--lane-inputs ZIP] [--art ZIP] [--profile DIR]"
 			+ " [--scale java|launcher-default|<factor>]");
 	}
 
@@ -256,6 +264,7 @@ public final class PlaytestLauncher {
 		checkIsolationJar();
 		checkPackage(packageRequired);
 		checkLaneInputs();
+		checkArt();
 		checkProfile();
 		checkProtectedLocations();
 		checkScale();
@@ -685,6 +694,21 @@ public final class PlaytestLauncher {
 		}
 	}
 
+	/** The approved art is required: without it the owner would see the rejected prototype look again. */
+	private void checkArt() {
+		// The owner wrapper always passes it (and refuses to start without it); a bare developer run may omit it.
+		if (s.art == null) { info("no --art: the approved artwork pack (" + ART_PACK_NAME + ") is not loaded; panels use the prototype painting"); return; }
+		try {
+			if (!Files.isRegularFile(s.art)) { fail("approved art pack not found: " + home(s.art) + " (copy " + ART_PACK_NAME + " into the private inputs folder)"); return; }
+			if (s.art.toAbsolutePath().normalize().startsWith(s.repo)) { fail("approved art pack is inside the repository; keep it outside (private)"); return; }
+			String d = sha256(s.art);
+			if (ART_PACK_SHA256.equals(d)) pass("approved art pack is the accepted one (" + shortSha(d) + ")");
+			else fail("approved art pack is not the accepted one (" + shortSha(d) + ")");
+		} catch (IOException e) {
+			fail("approved art pack unreadable: " + e.getMessage());
+		}
+	}
+
 	private void checkLaneInputs() {
 		if (s.laneInputs == null) { info("no --lane-inputs: lane panels are not loaded (every route shows its placeholder)"); return; }
 		try {
@@ -998,6 +1022,7 @@ public final class PlaytestLauncher {
 		c.add("-Draccoon.r02.profile=" + s.profile);
 		c.add("-Draccoon.r02.package=" + s.packageDir);
 		if (s.laneInputs != null) c.add("-Draccoon.r02.laneInputs=" + s.laneInputs);
+		if (s.art != null) c.add("-Draccoon.r02.art=" + s.art);
 		c.add("-Draccoon.r02.run=" + runId);
 		if (s.play) c.add("-Draccoon.r02.mode=play");
 		c.add("-Draccoon.r02.commit=" + commit);

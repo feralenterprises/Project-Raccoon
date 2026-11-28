@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.component.Tone;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.paint.Paints;
+import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.Palette;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
@@ -39,7 +40,7 @@ public final class ShellHeader extends JPanel {
 		settings = new GlyphButton(ctx, "Settings", false);
 		menu = new GlyphButton(ctx, "Destinations", null);
 		menu.setVisible(false);
-		title = new TextBlock(ctx, "", FontRole.TITLE, Tone.TEXT);
+		title = new HeaderTitle(ctx);
 		add(back);
 		add(menu);
 		add(title);
@@ -53,19 +54,33 @@ public final class ShellHeader extends JPanel {
 	/** Destination menu shown only while the rail is hidden, so navigation is never duplicated. */
 	public RButton menu() { return menu; }
 
-	private int leftControls() { return menu.isVisible() ? PAD + BTN + GAP : PAD; }
-	private int rightControls() { return 2 * BTN + GAP + PAD; }
+	private boolean r02() { return R02Look.of(ctx) != null; }
+	private int btn() { return r02() ? R02Look.HEADER_BUTTON : BTN; }
+	/** R02 header padding: 2px 4px 2px 8px. */
+	private int leftControls() { return (menu.isVisible() ? PAD + btn() + GAP : (r02() ? 8 - GAP : PAD)); }
+	private int rightControls() { return 2 * btn() + GAP + PAD; }
 
 	private int titleWidth(int w) { return Math.max(1, w - leftControls() - rightControls() - 2 * GAP); }
 
 	@Override
 	public Dimension getPreferredSize() {
 		int w = getWidth() > 0 ? getWidth() : 225;
+		if (r02()) return new Dimension(w, Math.max(R02Look.HEADER_HEIGHT, StackLayout.heightFor(title, titleWidth(w)) + 13));
 		return new Dimension(w, Math.max(BTN, StackLayout.heightFor(title, titleWidth(w))) + 7);
 	}
 
+	@Override public boolean isOpaque() { return !r02(); }
+
 	@Override
 	protected void paintComponent(Graphics g) {
+		R02Look look = R02Look.of(ctx);
+		if (look != null) {
+			Graphics2D g2 = Paints.prepare(g);
+			// Shadow below (0 3px 8px) is painted by the column over the page; here the timber band and its rule.
+			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEADER.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), look.skin.images(), false);
+			g2.dispose();
+			return;
+		}
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		g2.setColor(ctx.themed() ? p.panel : p.panelRaised);
@@ -81,11 +96,11 @@ public final class ShellHeader extends JPanel {
 	private final class Layout implements LayoutManager {
 		@Override
 		public void layoutContainer(Container c) {
-			int w = getWidth(), h = getHeight();
-			int y = (h - BTN) / 2;
-			if (menu.isVisible()) menu.setBounds(PAD, y, BTN, BTN);
-			settings.setBounds(w - PAD - BTN, y, BTN, BTN);
-			back.setBounds(w - PAD - 2 * BTN - GAP, y, BTN, BTN);
+			int w = getWidth(), h = getHeight(), b = btn();
+			int y = r02() ? 1 : (h - b) / 2;
+			if (menu.isVisible()) menu.setBounds(PAD, y, b, b);
+			settings.setBounds(w - PAD - b, y, b, b);
+			back.setBounds(w - PAD - 2 * b - GAP, y, b, b);
 			int tw = titleWidth(w), th = StackLayout.heightFor(title, tw);
 			title.setBounds(leftControls() + GAP, (h - th) / 2, tw, th);
 		}
@@ -108,11 +123,13 @@ public final class ShellHeader extends JPanel {
 			setName(label.toLowerCase());
 		}
 
-		@Override public Dimension getPreferredSize() { return new Dimension(BTN, BTN); }
-		@Override public int heightForWidth(int w) { return BTN; }
+		@Override public Dimension getPreferredSize() { int b = R02Look.of(context()) != null ? R02Look.HEADER_BUTTON : BTN; return new Dimension(b, b); }
+		@Override public int heightForWidth(int w) { return getPreferredSize().height; }
 
 		@Override
 		protected void paintComponent(Graphics g) {
+			R02Look look = R02Look.of(context());
+			if (look != null) { paintR02(g, look); return; }
 			super.paintComponent(g);
 			Graphics2D g2 = Paints.prepare(g);
 			UiContext c = context();
@@ -132,6 +149,79 @@ public final class ShellHeader extends JPanel {
 					g2.draw(new java.awt.geom.Line2D.Double(cx + Math.cos(t) * 4.5, cy + Math.sin(t) * 4.5, cx + Math.cos(t) * 7.5, cy + Math.sin(t) * 7.5));
 				}
 				g2.draw(new Ellipse2D.Double(cx - 4.5, cy - 4.5, 9, 9));
+			}
+			g2.dispose();
+		}
+	
+		/** Approved header icon button: 26x26 bronze, glyph #f2d58e, disabled at 0.42 opacity (Back on Home). */
+		private void paintR02(Graphics g, R02Look look) {
+			Graphics2D g2 = Paints.prepare(g);
+			if (!isEnabled()) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.42f));
+			int w = getWidth(), h = getHeight();
+			R02Look.HEADER_ICON.paint(g2, new java.awt.geom.Rectangle2D.Double(1, 1, w - 2, h - 2), look.skin.images());
+			if (getModel().isRollover() && isEnabled()) { g2.setColor(new java.awt.Color(242, 213, 142, 40)); g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12)); }
+			double s = 18 / 18.0 * (w - 2) / 24.0, cx = w / 2.0, cy = h / 2.0;
+			for (int pass = 0; pass < 2; pass++) {
+				// text-shadow 0 1px 2px #100a04 under the glyph
+				g2.setColor(pass == 0 ? new java.awt.Color(16, 10, 4, 200) : new java.awt.Color(242, 213, 142));
+				double oy = pass == 0 ? 1 : 0;
+				g2.setStroke(new BasicStroke((float) (1.8 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				if (backGlyph == null) {
+					for (int i = 0; i < 3; i++) g2.draw(new java.awt.geom.Line2D.Double(cx - 5 * s, cy - 4 * s + 4 * s * i + oy, cx + 5 * s, cy - 4 * s + 4 * s * i + oy));
+				} else if (backGlyph) {
+					Path2D a = new Path2D.Double();
+					a.moveTo(cx + 2.5 * s, cy - 5 * s + oy); a.lineTo(cx - 2.5 * s, cy + oy); a.lineTo(cx + 2.5 * s, cy + 5 * s + oy);
+					g2.draw(a);
+				} else {
+					for (int i = 0; i < 8; i++) {
+						double t = Math.PI * i / 4;
+						g2.draw(new java.awt.geom.Line2D.Double(cx + Math.cos(t) * 4.5 * s, cy + Math.sin(t) * 4.5 * s + oy, cx + Math.cos(t) * 7 * s, cy + Math.sin(t) * 7 * s + oy));
+					}
+					g2.draw(new java.awt.geom.Ellipse2D.Double(cx - 4.5 * s, cy - 4.5 * s + oy, 9 * s, 9 * s));
+					g2.draw(new java.awt.geom.Ellipse2D.Double(cx - 1.6 * s, cy - 1.6 * s + oy, 3.2 * s, 3.2 * s));
+				}
+			}
+			if (isFocusOwner()) {
+				g2.setComposite(java.awt.AlphaComposite.SrcOver);
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FOCUS);
+				g2.setStroke(new BasicStroke(2f));
+				g2.draw(new java.awt.geom.RoundRectangle2D.Double(0, 0, w - 1, h - 1, 12, 12));
+			}
+			g2.dispose();
+		}
+	}
+
+	/** The panel title: approved Georgia 14 bold #f1d7a5 with its engraved shadow while the R02 look is attached. */
+	static final class HeaderTitle extends TextBlock {
+		HeaderTitle(UiContext ctx) { super(ctx, "", FontRole.TITLE, Tone.TEXT); }
+
+		private java.awt.Font r02Font() {
+			R02Look l = R02Look.of(ctx);
+			return l == null ? null : l.skin.type.font(com.feralenterprises.raccoon.ui.r02.type.TypeRole.PANEL_TITLE);
+		}
+
+		@Override
+		public int heightForWidth(int width) {
+			java.awt.Font f = r02Font();
+			if (f == null) return super.heightForWidth(width);
+			java.awt.FontMetrics fm = getFontMetrics(f);
+			return Math.max(1, com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, width).size()) * 16;
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			java.awt.Font f = r02Font();
+			if (f == null) { super.paintComponent(g); return; }
+			Graphics2D g2 = Paints.prepare(g);
+			g2.setFont(f);
+			java.awt.FontMetrics fm = g2.getFontMetrics();
+			int lh = 16, y = (lh - fm.getHeight()) / 2 + fm.getAscent();
+			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
+				// text-shadow: rgba(0,0,0,.85) 0 -1px, rgba(255,225,160,.18) 0 1px, then the glyphs
+				g2.setColor(new java.awt.Color(0, 0, 0, 217)); g2.drawString(l, 0, y - 1);
+				g2.setColor(new java.awt.Color(255, 225, 160, 46)); g2.drawString(l, 0, y + 1);
+				g2.setColor(new java.awt.Color(241, 215, 165)); g2.drawString(l, 0, y);
+				y += lh;
 			}
 			g2.dispose();
 		}

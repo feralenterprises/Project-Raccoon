@@ -48,6 +48,37 @@ final class NativeAssets implements AssetProvider {
 		return img;
 	}
 
+	private final Map<String, BufferedImage> named = new ConcurrentHashMap<>();
+	private final Map<String, Boolean> namedRequested = new ConcurrentHashMap<>();
+
+	/**
+	 * Native game art by approved manifest name (owner repair): {@code sprite-<archive>_<file>-...} through
+	 * SpriteManager.getSpriteAsync, {@code item-<id>-...} through ItemManager. Null until loaded; then onLoaded runs.
+	 */
+	BufferedImage byName(String name, Runnable onLoaded) {
+		if (name == null) return null;
+		BufferedImage have = named.get(name);
+		if (have != null) return have;
+		int[] sp = com.feralenterprises.raccoon.playtest.r02.shared.R02RailIcons.sprite(name);
+		if (sp != null) {
+			if (namedRequested.putIfAbsent(name, Boolean.TRUE) == null) sprites.getSpriteAsync(sp[0], sp[1], i -> {
+				if (i != null) named.put(name, i);
+				if (onLoaded != null) onLoaded.run();
+			});
+			return null;
+		}
+		if (name.startsWith("item-")) {
+			int dash = name.indexOf('-', 5);
+			try {
+				int id = Integer.parseInt(dash < 0 ? name.substring(5) : name.substring(5, dash));
+				return item(id, 1, onLoaded);
+			} catch (NumberFormatException e) {
+				return null;
+			}
+		}
+		return null;
+	}
+
 	@Override
 	public String provenance() { return "RuneLite SpriteManager/ItemManager (game cache)"; }
 }

@@ -20,6 +20,7 @@ public final class UiContext {
 	private final BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
 	private volatile Skin skin = Skin.THEMED;
 	private volatile TextScale textScale = TextScale.DEFAULT;
+	private volatile com.feralenterprises.raccoon.ui.r02.R02Look look;
 
 	public UiContext(FontSource fonts, AssetProvider assets) {
 		this.fonts = Objects.requireNonNull(fonts, "fonts");
@@ -27,10 +28,17 @@ public final class UiContext {
 	}
 
 	public Skin skin() { return skin; }
+	/** The approved R02 look, when attached (null: prototype painting). Read through {@code R02Look.of(ctx)}. */
+	public com.feralenterprises.raccoon.ui.r02.R02Look look() { return look; }
+	/** Attach the approved look once, before any shell is built on this context. */
+	public void setLook(com.feralenterprises.raccoon.ui.r02.R02Look l) {
+		if (look != null && look != l) throw new IllegalStateException("the R02 look is attached once");
+		look = l;
+	}
 	public boolean themed() { return skin == Skin.THEMED; }
 	public TextScale textScale() { return textScale; }
 	public AssetProvider assets() { return assets; }
-	public Palette palette() { return themed() ? Palette.THEMED : Palette.STRUCTURAL; }
+	public Palette palette() { return themed() ? (look != null ? Palette.R02 : Palette.THEMED) : Palette.STRUCTURAL; }
 	public Font font(FontRole role) { return fonts.font(role, textScale); }
 
 	/** Font metrics usable before a component is displayable (layout runs offscreen in tests). */

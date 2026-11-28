@@ -99,10 +99,18 @@ public final class PlaytestSession implements Disposable {
 
 	public PlaytestSession(Package pkg, FixtureDispatcher dispatcher, FontSource fonts, AssetProvider nativeAssets,
 		Collection<RouteRegistration> lanes, RunRecord record) {
+		this(pkg, dispatcher, fonts, nativeAssets, lanes, record, null);
+	}
+
+	/** {@code look}: the approved R02 look (owner repair) over the private art pack; null keeps the prototype painting. */
+	public PlaytestSession(Package pkg, FixtureDispatcher dispatcher, FontSource fonts, AssetProvider nativeAssets,
+		Collection<RouteRegistration> lanes, RunRecord record, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		requireEdt();
 		this.pkg = Objects.requireNonNull(pkg);
 		this.record = Objects.requireNonNull(record);
-		ui = new UiContext(Objects.requireNonNull(fonts), new HostAssets(pkg.assets, nativeAssets));
+		Objects.requireNonNull(fonts);
+		ui = new UiContext(look == null ? fonts : new com.feralenterprises.raccoon.ui.r02.type.R02FontSource(look.skin.type), new HostAssets(pkg.assets, nativeAssets));
+		if (look != null) ui.setLook(look);
 		uiListenerBaseline = ui.listenerCount();
 		fixtures = Objects.requireNonNull(dispatcher);
 		scenarios = new FrozenScenarios(pkg.data);
@@ -312,7 +320,29 @@ public final class PlaytestSession implements Disposable {
 		return r.withActivity(s.activity);
 	}
 
-	private void fire() { new ArrayList<>(stateListeners).forEach(Runnable::run); }
+	private void fire() {
+		updateFootnote();
+		new ArrayList<>(stateListeners).forEach(Runnable::run);
+	}
+
+	/**
+	 * The approved footnote, bound to the account source (docs/04: never static text): the demo shows its own label
+	 * ("Demo A · Offline", as approved); a live account shows its name with a live dot; signed in without a reading
+	 * says so. Nothing here is recorded.
+	 */
+	public String footnote() {
+		if (mode == Mode.PLAY && suspended()) {
+			if (liveScope() == null) return "Signed in · waiting for live data";
+			return (liveName() == null ? "Your account" : liveName()) + " · Live";
+		}
+		if (suspended()) return "Signed in · demo data hidden";
+		return selection == null || selection.account == null ? "Signed out · Offline" : "Demo " + selection.account + " · Offline";
+	}
+
+	private void updateFootnote() {
+		if (composition == null || composition.shell().isDisposed()) return;
+		composition.shell().setFootnote(footnote(), mode == Mode.PLAY && liveScope() != null && suspended());
+	}
 
 	private static void requireEdt() {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");

@@ -35,6 +35,11 @@ public final class ShellGeometry {
 			return new Spec(Tokens.RAIL_WIDTH, RailMode.AUTO, ScrollbarMode.AUTO, Tokens.CHROME, Tokens.SCROLLBAR, Tokens.CONTENT_WIDTH);
 		}
 
+		/** The approved R02 shell: 38 px rail, no outer chrome, overlay scrollbar, 225 px content (owner repair). */
+		public static Spec r02() {
+			return new Spec(com.feralenterprises.raccoon.ui.r02.R02Look.RAIL_WIDTH, RailMode.AUTO, ScrollbarMode.OVERLAY, 0, Tokens.SCROLLBAR, Tokens.CONTENT_WIDTH);
+		}
+
 		public Spec withRail(int width, RailMode mode) { return new Spec(width, mode, scrollbarMode, chrome, scrollbar, minContent); }
 		public Spec withScrollbar(ScrollbarMode mode) { return new Spec(railWidth, railMode, mode, chrome, scrollbar, minContent); }
 

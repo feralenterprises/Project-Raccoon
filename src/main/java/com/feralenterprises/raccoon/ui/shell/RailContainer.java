@@ -30,13 +30,31 @@ final class RailContainer extends JPanel {
 	RailContainer(UiContext ctx, JScrollPane scroll) {
 		super(null);
 		this.scroll = scroll;
+		this.ctxRef = ctx;
 		setOpaque(false);
+		if (ctx.look() != null) {
+			scroll.setOpaque(false);
+			scroll.getViewport().setOpaque(false);
+		}
 		up = new Cue(ctx, true);
 		down = new Cue(ctx, false);
 		add(up);
 		add(down);
 		add(scroll);
 		scroll.getViewport().addChangeListener(e -> updateCues());
+	}
+
+	private UiContext ctxRef;
+
+	/** R02: the approved rail surface behind the (transparent) scroll pane and buttons, full height. */
+	@Override
+	protected void paintComponent(java.awt.Graphics g) {
+		com.feralenterprises.raccoon.ui.r02.R02Look look = com.feralenterprises.raccoon.ui.r02.R02Look.of(ctxRef);
+		if (look == null) return;
+		java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+		g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+		com.feralenterprises.raccoon.ui.r02.R02Look.RAIL.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), look.skin.images(), false);
+		g2.dispose();
 	}
 
 	/** Cues overlap the scroll pane, so optimized (non-overlapping) drawing must be off. */
@@ -65,7 +83,7 @@ final class RailContainer extends JPanel {
 	private void step(int direction) {
 		JViewport vp = scroll.getViewport();
 		int max = Math.max(0, vp.getView().getHeight() - vp.getHeight());
-		int y = Math.max(0, Math.min(max, vp.getViewPosition().y + direction * (Tokens.RAIL_BUTTON_HEIGHT + 2)));
+		int y = Math.max(0, Math.min(max, vp.getViewPosition().y + direction * (ctxRef.look() != null ? com.feralenterprises.raccoon.ui.r02.R02Look.RAIL_BUTTON_H + com.feralenterprises.raccoon.ui.r02.R02Look.RAIL_GAP : Tokens.RAIL_BUTTON_HEIGHT + 2)));
 		vp.setViewPosition(new Point(0, y));
 		updateCues();
 	}

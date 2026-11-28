@@ -68,8 +68,9 @@ public class R02PlaytestPlugin extends Plugin {
 		// RuneLite 1.13.8 starts plugins on the EDT (PluginManager.startPlugins -> invokeAndWait).
 		HostPanel shellPanel = new HostPanel();
 		HostPanel controlsPanel = new HostPanel();
-		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), new NativeAssets(spriteManager, itemManager),
-			getClass().getClassLoader(), shellPanel, controlsPanel);
+		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
+		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
+		host.setNativeArtByName(natives::byName);
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(icon(0xb39a62)).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();

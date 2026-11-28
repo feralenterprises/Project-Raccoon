@@ -81,7 +81,31 @@ public class SegmentedSelector extends RComponent implements TextFit {
 	}
 
 	/** Number of columns used at a width; exposed for layout tests. */
+	private com.feralenterprises.raccoon.ui.r02.R02Look look() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx); }
+
+	private FontMetrics tabMetrics() {
+		com.feralenterprises.raccoon.ui.r02.R02Look l = look();
+		return l == null ? ctx.metrics(FontRole.BODY) : l.skin.type.metrics(com.feralenterprises.raccoon.ui.r02.type.TypeRole.TAB);
+	}
+
+	/** R02 tabs sit side by side and wrap to two lines (approved Pathfinder / Settings tabs); one row while words fit. */
+	private int columnsR02(int width) {
+		FontMetrics fm = tabMetrics();
+		int n = options.size();
+		for (int c = Math.min(n, 4); c > 1; c--) {
+			int cw = (width - (c - 1) * 5) / c;
+			boolean fits = true;
+			for (String o : options) {
+				for (String word : o.split("\\s+")) if (fm.stringWidth(word) + 2 * 4 > cw) fits = false;
+				if (TextWrap.wrap(o, fm, cw - 8).size() > 2) fits = false;
+			}
+			if (fits) return c;
+		}
+		return 1;
+	}
+
 	public int columnsFor(int width) {
+		if (look() != null) return columnsR02(width);
 		FontMetrics fm = ctx.metrics(FontRole.BODY);
 		int n = options.size();
 		for (int c = n; c > 1; c--) {
@@ -94,18 +118,24 @@ public class SegmentedSelector extends RComponent implements TextFit {
 	}
 
 	private int cellHeight() {
+		if (look() != null) {
+			int w = getWidth() > 0 ? getWidth() : 211, c = columnsFor(w), cw = (w - (c - 1) * 5) / c, lines = 1;
+			FontMetrics fm = tabMetrics();
+			for (String o : options) lines = Math.max(lines, TextWrap.wrap(o, fm, cw - 8).size());
+			return Math.max(28, lines * fm.getHeight() + 14);
+		}
 		FontMetrics fm = ctx.metrics(FontRole.BODY);
 		return fm.getHeight() + 2 * Tokens.PAD_Y + 2;
 	}
 
 	public Rectangle cell(int i, int width) {
-		int c = columnsFor(width);
-		int cw = (width - (c - 1) * Tokens.GAP_SMALL) / c;
+		int c = columnsFor(width), gap = look() != null ? 5 : Tokens.GAP_SMALL;
+		int cw = (width - (c - 1) * gap) / c;
 		int row = i / c, col = i % c;
 		int ch = cellHeight();
-		int x = col * (cw + Tokens.GAP_SMALL);
+		int x = col * (cw + gap);
 		int w = (col == c - 1) ? width - x : cw;
-		return new Rectangle(x, row * (ch + Tokens.GAP_SMALL), w, ch);
+		return new Rectangle(x, row * (ch + gap), w, ch);
 	}
 
 	private int indexAt(int x, int y) {
@@ -129,11 +159,12 @@ public class SegmentedSelector extends RComponent implements TextFit {
 	public int heightForWidth(int width) {
 		int c = columnsFor(width);
 		int rows = (options.size() + c - 1) / c;
-		return rows * cellHeight() + (rows - 1) * Tokens.GAP_SMALL;
+		return rows * cellHeight() + (rows - 1) * (look() != null ? 5 : Tokens.GAP_SMALL);
 	}
 
 	@Override
 	protected void paintComponent(Graphics g) {
+		if (look() != null) { paintR02((Graphics2D) g, look()); return; }
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		g2.setFont(ctx.font(FontRole.BODY));
@@ -154,6 +185,35 @@ public class SegmentedSelector extends RComponent implements TextFit {
 			g2.setColor(on ? p.text : p.muted);
 			String label = TextWrap.wrap(options.get(i), fm, r.width - 2 * Tokens.PAD_X).get(0);
 			g2.drawString(label, r.x + (r.width - fm.stringWidth(label)) / 2, r.y + Tokens.PAD_Y + 1 + fm.getAscent());
+		}
+		g2.dispose();
+	}
+
+	/** Approved tabs: TAB / TAB_SELECTED (pathfinder__tab-map), Georgia 11, wrapped and centred. */
+	private void paintR02(Graphics2D g0, com.feralenterprises.raccoon.ui.r02.R02Look look) {
+		Graphics2D g2 = Paints.prepare(g0);
+		java.awt.Font f = look.skin.type.font(com.feralenterprises.raccoon.ui.r02.type.TypeRole.TAB);
+		g2.setFont(f);
+		FontMetrics fm = g2.getFontMetrics();
+		for (int i = 0; i < options.size(); i++) {
+			Rectangle r = cell(i, getWidth());
+			boolean on = i == selected;
+			java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(r.x, r.y, r.width, r.height);
+			(on ? com.feralenterprises.raccoon.ui.r02.paint.R02Styles.TAB_SELECTED : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.TAB).paint(g2, box, look.skin.images());
+			if (!on && i == hover) { g2.setColor(new java.awt.Color(242, 213, 142, 28)); g2.fill(new java.awt.geom.RoundRectangle2D.Double(r.x + 1, r.y + 1, r.width - 2, r.height - 2, 8, 8)); }
+			java.util.List<String> lines = TextWrap.wrap(options.get(i), fm, r.width - 8);
+			int y = r.y + (r.height - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
+			for (String l : lines) {
+				g2.setColor(on ? new java.awt.Color(0xffe3a2) : new java.awt.Color(0xeadac0));
+				g2.drawString(l, r.x + (r.width - fm.stringWidth(l)) / 2, y);
+				y += fm.getHeight();
+			}
+			if (on && isFocusOwner()) {
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FOCUS);
+				g2.setStroke(new BasicStroke(2f));
+				g2.draw(new java.awt.geom.RoundRectangle2D.Double(r.x - 1, r.y - 1, r.width + 1, r.height + 1, 12, 12));
+				g2.setStroke(new BasicStroke(1f));
+			}
 		}
 		g2.dispose();
 	}

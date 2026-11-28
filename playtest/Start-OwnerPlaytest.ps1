@@ -9,6 +9,9 @@ $ReviewName = 'Project-Raccoon-R02-Review.zip'
 $LaneName = 'Project-Raccoon-R02-Lane-Inputs.zip'
 $ReviewHash = 'ff4a67ab234b101c60c7d68ac5b714643c5952358683a90e1630189156f1d3ba'
 $LaneHash = '1f6a821d37705b7c7acdca9d598c2c5e7f74f7462536c9bf0f9039086545cece'
+# Approved artwork (owner repair, 27 Nov 2026): private; never in the repository.
+$ArtName = 'Project-Raccoon-R02-Art.zip'
+$ArtHash = 'f96f64dc1ea0430d2930f3d77cd61447d8e4efb6e4748e9686af6cdae10cb6b5'
 $GradleHash = '682b4df7fe5accdca84a4d1ef6a3a6ab096b3efd5edf7de2bd8c758d95a93703'
 # The pinned JDK (ui-pins.properties jdk.version) is provisioned privately for Raccoon. The global JAVA_HOME, PATH and
 # any other Java (for example Burrow's Java 17) are never changed; only this process and its children use it.
@@ -76,7 +79,7 @@ function Confirm-RemoteCandidate([string]$Sha) {
 
 function Confirm-Archive([string]$Path, [string]$Hash) {
     if (!(Test-Path -LiteralPath $Path -PathType Leaf) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $Path).Hash -ine $Hash) {
-        throw "Missing or changed private archive: $Path. Copy the two original ZIPs from the verified owner package into %USERPROFILE%\RaccoonPlaytest\inputs."
+        throw "Missing or changed private archive: $Path. Copy the three original ZIPs (review, lane inputs, approved art) from the verified owner package into %USERPROFILE%\RaccoonPlaytest\inputs."
     }
 }
 
@@ -234,6 +237,8 @@ function Invoke-Playtest {
     $lanes = Join-Path $inputs $LaneName
     Confirm-Archive $reviewZip $ReviewHash
     Confirm-Archive $lanes $LaneHash
+    $art = Join-Path $inputs $ArtName
+    Confirm-Archive $art $ArtHash
     $jdk = Use-PinnedJdk $root
     Write-Host "Raccoon Java runtime: $jdk"
     Confirm-Toolchain $repo
@@ -258,10 +263,10 @@ function Invoke-Playtest {
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed during preparation. Pull origin and retry.' }
     if ($Mode -eq 'Play') {
         Write-Host 'Close your normal RuneLite window and the Burrow developer client. The Jagex Launcher may stay open.'
-        $report = @(& $launcher play-check --package $review --lane-inputs $lanes)
+        $report = @(& $launcher play-check --package $review --lane-inputs $lanes --art $art)
     } else {
         Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
-        $report = @(& $launcher check --package $review --lane-inputs $lanes)
+        $report = @(& $launcher check --package $review --lane-inputs $lanes --art $art)
     }
     $exitCode = $LASTEXITCODE
     $report | Out-Host
@@ -272,11 +277,11 @@ function Invoke-Playtest {
     if ($Mode -eq 'Play') {
         Write-Host 'PLAY: when RuneLite opens, click the Jagex Accounts button in its right-hand sidebar, sign in with your Jagex account'
         Write-Host '(first time only; Jagex''s own sign-in window), then click your character. Then open the Raccoon tab.'
-        & $launcher play --package $review --lane-inputs $lanes | Out-Host
+        & $launcher play --package $review --lane-inputs $lanes --art $art | Out-Host
         return $LASTEXITCODE
     }
     Write-Host 'No-login fixture review. Stay at the RuneLite login screen.'
-    & $launcher launch --package $review --lane-inputs $lanes | Out-Host
+    & $launcher launch --package $review --lane-inputs $lanes --art $art | Out-Host
     return $LASTEXITCODE
 }
 

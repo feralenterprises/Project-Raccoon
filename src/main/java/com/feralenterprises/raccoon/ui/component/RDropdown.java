@@ -115,7 +115,11 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 	public JToolTip createToolTip() { return ThemedToolTip.create(ctx, this); }
 
 	@Override
-	public int heightForWidth(int width) { return ctx.metrics(FontRole.BODY).getHeight() + 8; }
+	public int heightForWidth(int width) {
+		// R02 select: 26-29 px (bank__populated select, settings select)
+		if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) return Math.max(28, ctx.metrics(FontRole.BODY).getHeight() + 12);
+		return ctx.metrics(FontRole.BODY).getHeight() + 8;
+	}
 
 	@Override
 	public Dimension getPreferredSize() {
@@ -158,8 +162,16 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 				@Override
 				protected void paintComponent(Graphics g) {
 					Graphics2D g2 = Paints.prepare(g);
-					g2.setColor(ctx.palette().muted);
 					int cx = getWidth() / 2, cy = getHeight() / 2;
+					if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) {
+						// approved select chevron (⌄), #f3e5c9
+						g2.setColor(new java.awt.Color(0xf3e5c9));
+						g2.setStroke(new java.awt.BasicStroke(1.8f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+						g2.drawPolyline(new int[] {cx - 4, cx, cx + 4}, new int[] {cy - 2, cy + 2, cy - 2}, 3);
+						g2.dispose();
+						return;
+					}
+					g2.setColor(ctx.palette().muted);
 					g2.fillPolygon(new int[] {cx - 4, cx + 4, cx}, new int[] {cy - 2, cy - 2, cy + 3}, 3);
 					g2.dispose();
 				}
@@ -186,6 +198,26 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 		public void paint(Graphics g, JComponent c) {
 			Graphics2D g2 = Paints.prepare(g);
 			Palette p = ctx.palette();
+			com.feralenterprises.raccoon.ui.r02.R02Look look = com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx);
+			if (look != null) {
+				com.feralenterprises.raccoon.ui.r02.paint.R02Styles.SELECT.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, c.getWidth(), c.getHeight()), look.skin.images());
+				if (comboBox.isFocusOwner() || isPopupVisible(comboBox)) {
+					g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FOCUS);
+					g2.setStroke(new java.awt.BasicStroke(2f));
+					g2.draw(new java.awt.geom.RoundRectangle2D.Double(0, 0, c.getWidth() - 1, c.getHeight() - 1, 10, 10));
+				}
+				T sel = selected();
+				if (sel != null) {
+					g2.setFont(ctx.font(FontRole.BODY));
+					java.awt.FontMetrics fm = g2.getFontMetrics();
+					Rectangle r = rectangleForCurrentValue();
+					String s = clip(label.apply(sel), fm, r.width - 8);
+					g2.setColor(comboBox.isEnabled() ? new java.awt.Color(0xf3e5c9) : p.muted);
+					g2.drawString(s, 7, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+				}
+				g2.dispose();
+				return;
+			}
 			g2.setColor(ctx.themed() ? p.trough : p.panel);
 			g2.fillRect(0, 0, c.getWidth(), c.getHeight());
 			g2.setColor(comboBox.isFocusOwner() || isPopupVisible(comboBox) ? p.focus : p.border);

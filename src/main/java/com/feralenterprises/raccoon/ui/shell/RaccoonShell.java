@@ -92,6 +92,8 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	private Object scope;
 	private BiPredicate<Object, Object> continuity = Objects::equals;
 	private PageHost noticeHost;
+	private final ShellFootnote footnote;
+	private final java.util.function.Consumer<String> repaintBackdrop = id -> repaint();
 	private int accountClears, pageDiscards;
 
 	public RaccoonShell(UiContext ctx, Navigator nav) {
@@ -119,6 +121,16 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		column = new Column();
 		column.add(header, BorderLayout.NORTH);
 		column.add(scroll, BorderLayout.CENTER);
+		footnote = new ShellFootnote(ctx);
+		column.add(footnote, BorderLayout.SOUTH);
+		if (ctx.look() != null) {
+			// Approved R02 shell: 38 px rail, no outer chrome, overlay bar; the route backdrop is fixed behind pages.
+			spec = ShellGeometry.Spec.r02();
+			scroll.setOpaque(false);
+			scroll.getViewport().setOpaque(false);
+			scroll.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
+			nav.addListener(repaintBackdrop);
+		}
 		add(railBox);
 		add(column);
 
@@ -176,6 +188,10 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	public JButton railUpCue() { return railBox.upCue(); }
 	public JButton railDownCue() { return railBox.downCue(); }
 	public ShellHeader header() { return header; }
+	/** The approved footnote bar (zero height without the R02 look). */
+	public ShellFootnote footnote() { return footnote; }
+	/** Account status line under the page (bound by the account source, not static text). */
+	public void setFootnote(String text, boolean live) { footnote.setStatus(text, live); }
 	public JScrollPane scrollPane() { return scroll; }
 	public PageHost currentHost() { return shown == null ? null : (showingNotice() ? noticeHost : hosts.get(shown)); }
 	public PageHost host(String id) { return hosts.get(id); }
@@ -195,7 +211,11 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	/** Preferred content width when the host lets the shell choose (225 / 263 / 280 proposals). */
 	public void setContentWidth(int w) { preferredContent = w; revalidate(); repaint(); }
 	public int contentWidth() { return preferredContent; }
-	public int shellWidth() { return spec.fullWidth(preferredContent); }
+	public int shellWidth() {
+		// An overlay bar takes no width of its own in the approved shell (263 = 38 + 225).
+		if (ctx.look() != null && spec.scrollbarMode == ShellGeometry.ScrollbarMode.OVERLAY) return spec.railWidth + spec.chrome + preferredContent;
+		return spec.fullWidth(preferredContent);
+	}
 
 	@Override
 	public Dimension getPreferredSize() {
@@ -497,6 +517,8 @@ public final class RaccoonShell extends JPanel implements Disposable {
 
 		@Override
 		protected void paintComponent(Graphics g) {
+			com.feralenterprises.raccoon.ui.r02.R02Look look = com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx);
+			if (look != null) { paintBackdrop((Graphics2D) g, look); return; }
 			Graphics2D g2 = Paints.prepare(g);
 			Palette p = ctx.palette();
 			g2.setColor(ctx.themed() ? new java.awt.Color(0x1a1916) : p.border);
@@ -506,6 +528,37 @@ public final class RaccoonShell extends JPanel implements Disposable {
 				if (left > 0) g2.drawLine(1, 0, 1, getHeight() - 2);
 				g2.drawLine(getWidth() - 2, 0, getWidth() - 2, getHeight() - 2);
 				g2.drawLine(1, getHeight() - 2, getWidth() - 2, getHeight() - 2);
+			}
+			g2.dispose();
+		}
+	
+		/** The current route's approved full-panel backdrop (fixed: pages scroll over it), or the shared stone. */
+		private void paintBackdrop(Graphics2D g0, com.feralenterprises.raccoon.ui.r02.R02Look look) {
+			Graphics2D g2 = Paints.prepare(g0);
+			int w = getWidth(), h = getHeight();
+			String id = nav.current();
+			java.util.Optional<com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops.Backdrop> b = id == null ? java.util.Optional.empty() : look.skin.backdrops.route(id);
+			if (!b.isPresent()) b = look.skin.backdrops.route("home");
+			g2.setColor(new java.awt.Color(0x29251d));
+			g2.fillRect(0, 0, w, h);
+			if (b.isPresent()) b.get().paintCached(g2, w, h, 0, h, look.skin.images());
+			g2.dispose();
+		}
+
+		/** Header drop shadow over the page (0 1px 0 #000, 0 3px 8px rgba(0,0,0,.6)). */
+		@Override
+		protected void paintChildren(Graphics g) {
+			super.paintChildren(g);
+			if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) == null || !header.isVisible()) return;
+			Graphics2D g2 = (Graphics2D) g.create();
+			int y = header.getY() + header.getHeight(), w = getWidth();
+			g2.setColor(java.awt.Color.BLACK);
+			g2.fillRect(0, y, w, 1);
+			for (int i = 0; i < 10; i++) {
+				double d = (i + 1 - 3) / 8.0;
+				float a = (float) (0.6 * Math.exp(-d * d * 2.2) * 0.45);
+				g2.setColor(new java.awt.Color(0f, 0f, 0f, Math.max(0f, Math.min(1f, a))));
+				g2.fillRect(0, y + 1 + i, w, 1);
 			}
 			g2.dispose();
 		}

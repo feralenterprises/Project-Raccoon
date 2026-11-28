@@ -29,7 +29,9 @@ import javax.swing.SwingUtilities;
 public final class HostLifecycle {
 	/** Launcher-set system properties (all host-owned; none comes from the game). */
 	public static final String PACKAGE = "raccoon.r02.package", LANE_INPUTS = "raccoon.r02.laneInputs", RUN = "raccoon.r02.run", HOST_SHA = "raccoon.r02.host.sha256",
-		LOCK_SHA = "raccoon.r02.lock.sha256", COMMIT = "raccoon.r02.commit", MODE = "raccoon.r02.mode";
+		LOCK_SHA = "raccoon.r02.lock.sha256", COMMIT = "raccoon.r02.commit", MODE = "raccoon.r02.mode",
+		/** The private approved-art pack (owner repair): with it the shell and components use the approved R02 look. */
+		ART = "raccoon.r02.art";
 	/** {@value #MODE} value of the play launch (the owner signs in); anything else is the no-login review. */
 	public static final String MODE_PLAY = "play";
 
@@ -40,6 +42,9 @@ public final class HostLifecycle {
 	private final Container shellTarget;
 	private final Container controlsTarget;
 	private RunRecord record;
+	private java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> nativeByName = (n, r) -> null;
+	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
+	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private int token;
@@ -84,10 +89,14 @@ public final class HostLifecycle {
 		show(controlsTarget, "Loading...");
 		String pkg = props.getProperty(PACKAGE);
 		String laneInputs = props.getProperty(LANE_INPUTS);
+		String art = props.getProperty(ART);
 		int mine = ++token;
 		Thread t = new Thread(() -> {
 			try {
 				PlaytestSession.Package loaded = PlaytestSession.Package.load(pkg == null ? null : Paths.get(pkg));
+				com.feralenterprises.raccoon.ui.r02.R02Look look = art == null ? null : openLook(Paths.get(art));
+				record.event("art", look == null ? "absent (prototype painting)" : "approved pack entries=" + artPack.entries()
+					+ " images=" + look.skin.art.index().entries().size());
 				// Lane entries read private inputs: off the EDT, after the frozen package is verified.
 				LaneDiscovery.Inspection found = LaneDiscovery.inspect(laneLoader);
 				FixtureDispatcher fixtures = PlaytestSession.newDispatcher(loaded);
@@ -96,7 +105,7 @@ public final class HostLifecycle {
 				List<RouteRegistration> lanes = LaneDiscovery.load(laneLoader, laneInputs == null ? null : Paths.get(laneInputs), loaded.root, fixtures);
 				record.event("lanes", "present=" + found.entries.keySet() + " absent=" + found.absent
 					+ (laneInputs == null ? " not-called=no-lane-inputs" : " routes=" + lanes.size()));
-				SwingUtilities.invokeLater(() -> mount(mine, loaded, fixtures, lanes, initialPhase));
+				SwingUtilities.invokeLater(() -> mount(mine, loaded, fixtures, lanes, initialPhase, look));
 			} catch (IOException | RuntimeException e) {
 				String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
 				SwingUtilities.invokeLater(() -> fail(mine, msg));
@@ -112,6 +121,13 @@ public final class HostLifecycle {
 		if (SwingUtilities.isEventDispatchThread()) applyPhase(p);
 		else SwingUtilities.invokeLater(() -> applyPhase(p));
 	}
+
+	/**
+	 * Before {@link #start}: native game art by approved manifest name ({@code sprite-<archive>_<file>-...},
+	 * {@code item-<id>-...}) through RuneLite's SpriteManager/ItemManager; non-blocking, null until loaded, then the
+	 * callback runs (any thread).
+	 */
+	public void setNativeArtByName(java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> f) { nativeByName = Objects.requireNonNull(f); }
 
 	/** PLAY launch: the launcher set {@value #MODE}={@value #MODE_PLAY}. */
 	public boolean play() { return MODE_PLAY.equals(props.getProperty(MODE)); }
@@ -141,6 +157,8 @@ public final class HostLifecycle {
 		}
 		empty(shellTarget);
 		empty(controlsTarget);
+		if (artDecoder != null) { artDecoder.shutdownNow(); artDecoder = null; }
+		if (artPack != null) { try { artPack.close(); } catch (IOException ignored) { } artPack = null; }
 		return lastTeardown;
 	}
 
@@ -149,10 +167,22 @@ public final class HostLifecycle {
 	public String failure() { return failure; }
 	public boolean running() { return running; }
 
+	/** Off the EDT: opens and verifies the art pack, and builds the approved look over it (decoding on a daemon thread). */
+	private com.feralenterprises.raccoon.ui.r02.R02Look openLook(java.nio.file.Path file) throws IOException {
+		artPack = com.feralenterprises.raccoon.ui.r02.art.ArtPack.open(file);
+		artDecoder = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread d = new Thread(r, "raccoon-r02-art"); d.setDaemon(true); return d; });
+		java.util.function.Function<String, java.awt.image.BufferedImage> natives = n -> nativeByName.apply(n, () -> SwingUtilities.invokeLater(() -> {
+			if (session != null && running) session.shell().repaint();
+		}));
+		com.feralenterprises.raccoon.ui.r02.R02Skin skin = artPack.skin(new com.feralenterprises.raccoon.ui.r02.type.R02Type(), artDecoder, natives);
+		skin.art.preload(skin.art.index().entries().keySet());
+		return new com.feralenterprises.raccoon.ui.r02.R02Look(skin, com.feralenterprises.raccoon.playtest.r02.shared.R02RailIcons.byDestination());
+	}
+
 	private void mount(int mine, PlaytestSession.Package loaded, FixtureDispatcher fixtures, List<RouteRegistration> lanes,
-		Supplier<ClientPhase> initialPhase) {
+		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
-		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record);
+		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
 		PlaytestControls c = new PlaytestControls(s);
 		if (play()) s.setMode(PlaytestSession.Mode.PLAY);
 		session = s;

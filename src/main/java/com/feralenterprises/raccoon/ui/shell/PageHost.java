@@ -49,9 +49,17 @@ public final class PageHost extends JPanel implements Scrollable {
 	public JComponent content() { return content; }
 	public Environment environment() { return environment; }
 
-	public int topReserve() { return environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
+	private boolean r02() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null; }
+
+	/** R02: pages sit directly on the route backdrop with the approved .content padding (6px 7px 0). */
+	public int topReserve() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
+
+	private int side() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_SIDE : Tokens.INSET; }
+
+	@Override public boolean isOpaque() { return !r02(); }
 
 	public int footerReserve() {
+		if (r02()) return com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_GAP;
 		if (environment != Environment.FULL) return Tokens.INSET;
 		BufferedImage f = ctx.assets().art(ArtKey.SCENE_FOOTER);
 		int h = f == null ? 96 : Math.min(Tokens.FOOTER_ART_MAX, f.getHeight());
@@ -63,7 +71,7 @@ public final class PageHost extends JPanel implements Scrollable {
 		return p instanceof JViewport && p.getWidth() > 0 ? p.getWidth() : (getWidth() > 0 ? getWidth() : Tokens.CONTENT_WIDTH);
 	}
 
-	private int contentHeight(int width) { return StackLayout.heightFor(content, width - 2 * Tokens.INSET); }
+	private int contentHeight(int width) { return StackLayout.heightFor(content, width - 2 * side()); }
 
 	/** Bottom edge of the last content section, in host coordinates. */
 	public int contentBottom() { return content.getY() + content.getHeight(); }
@@ -79,7 +87,7 @@ public final class PageHost extends JPanel implements Scrollable {
 		int w = getWidth();
 		int h = contentHeight(w);
 		if (Boolean.TRUE.equals(content.getClientProperty(FILL_VIEWPORT))) h = Math.max(h, getHeight() - topReserve() - footerReserve());
-		content.setBounds(Tokens.INSET, topReserve(), w - 2 * Tokens.INSET, h);
+		content.setBounds(side(), topReserve(), w - 2 * side(), h);
 	}
 
 	@Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
@@ -95,6 +103,7 @@ public final class PageHost extends JPanel implements Scrollable {
 
 	@Override
 	protected void paintComponent(Graphics g) {
+		if (r02()) return;
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		int w = getWidth(), h = getHeight();

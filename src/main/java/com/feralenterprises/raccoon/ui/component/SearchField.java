@@ -52,13 +52,35 @@ public class SearchField extends JTextField implements HeightForWidth, com.feral
 	public JToolTip createToolTip() { return ThemedToolTip.create(ctx, this); }
 
 	@Override
-	public int heightForWidth(int width) { return ctx.metrics(FontRole.BODY).getHeight() + 8; }
+	public int heightForWidth(int width) {
+		if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) return Math.max(28, ctx.metrics(FontRole.BODY).getHeight() + 12);
+		return ctx.metrics(FontRole.BODY).getHeight() + 8;
+	}
 
 	@Override
 	public Dimension getPreferredSize() { return new Dimension(getWidth() > 0 ? getWidth() : 225, heightForWidth(0)); }
 
 	@Override
 	protected void paintComponent(Graphics g) {
+		com.feralenterprises.raccoon.ui.r02.R02Look look = com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx);
+		if (look != null) {
+			Graphics2D g2 = Paints.prepare(g);
+			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FIELD.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), look.skin.images());
+			if (isFocusOwner()) {
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.FOCUS);
+				g2.setStroke(new java.awt.BasicStroke(2f));
+				g2.draw(new java.awt.geom.RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 10, 10));
+			}
+			if (getText().isEmpty()) {
+				g2.setFont(ctx.font(FontRole.BODY).deriveFont(java.awt.Font.ITALIC));
+				FontMetrics fm = g2.getFontMetrics();
+				g2.setColor(new java.awt.Color(0xb5a383));
+				g2.drawString(placeholder, 7, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
+			}
+			g2.dispose();
+			super.paintComponent(g);
+			return;
+		}
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		g2.setColor(ctx.themed() ? p.trough : p.panel);

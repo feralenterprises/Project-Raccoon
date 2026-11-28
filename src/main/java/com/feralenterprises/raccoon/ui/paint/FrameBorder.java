@@ -25,6 +25,8 @@ public final class FrameBorder implements Border {
 
 	@Override
 	public void paintBorder(Component c, Graphics g, int x, int y, int w, int h) {
+		// R02: the owning card paints the approved stone-and-brass chrome itself.
+		if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) return;
 		Graphics2D g2 = Paints.prepare(g);
 		BufferedImage atlas = ctx.themed() ? ctx.assets().art(ArtKey.FRAME_STONE_NINE_SLICE) : null;
 		if (atlas != null) {
@@ -38,7 +40,8 @@ public final class FrameBorder implements Border {
 
 	@Override
 	public Insets getBorderInsets(Component c) {
-		int i = Tokens.FRAME_INSET + padding;
+		// R02 card: 1 px brass border + 6 px body padding (approved .card .body).
+		int i = (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null ? 7 : Tokens.FRAME_INSET) + padding;
 		return new Insets(i, i, i, i);
 	}
 
