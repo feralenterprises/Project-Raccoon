@@ -1169,7 +1169,8 @@ public final class PlaytestLauncher {
 			if (nativeCrash(rc, s.windows) || hasCrashReport(crash)) {
 				s.out.println("CRASH: the client stopped abnormally (" + describeExit(rc, s.windows) + "). Crash diagnostics are in " + home(runDir) + ":");
 				for (String line : crash) if (!line.startsWith("INFO  host:")) s.out.println("  " + line);
-				s.out.println("Send that folder to Solis. Your RuneLite, sign-in and protected locations are reported above.");
+				s.out.println("Send that folder to Solis. A JVM crash report (jvm_crash_pid_*.log), if present, lists your environment variables and"
+					+ " folder paths (never passwords or Jagex tokens: those are removed before the client starts); look it over first if you wish.");
 			}
 			// A failed isolation check is a failed run even when the client itself exited successfully.
 			return isolated ? rc : EXIT_ISOLATION_FAILED;
@@ -1182,7 +1183,7 @@ public final class PlaytestLauncher {
 
 	/** Whether the exit code is a Windows NTSTATUS failure (the process died in native code, not through System.exit). */
 	static boolean nativeCrash(int rc, boolean windows) {
-		return windows && (rc & 0xC0000000) == 0xC0000000;
+		return windows && (rc & 0xF0000000) == 0xC0000000;
 	}
 
 	static String describeExit(int rc, boolean windows) {
@@ -1206,13 +1207,20 @@ public final class PlaytestLauncher {
 	/** {module, offset, exception code, raw event} of the Windows Application Error event for {@code pid}, or null. */
 	static String[] applicationError(String wevtutilText, long pid) {
 		if (wevtutilText == null || pid < 0) return null;
-		String want = "0x" + Long.toHexString(pid);
 		for (String ev : wevtutilText.split("(?m)^Event\\[")) {
 			String low = ev.toLowerCase(java.util.Locale.ROOT);
-			java.util.regex.Matcher pm = Pattern.compile("faulting process id:\\s*(0x[0-9a-f]+)").matcher(low);
-			if (!pm.find() || !pm.group(1).equals(want)) continue;
-			return new String[] {field(ev, "Faulting module name:\\s*([^,\\r\\n]+)"), field(ev, "Fault offset:\\s*(0x[0-9A-Fa-f]+)"),
-				field(ev, "Exception code:\\s*(0x[0-9A-Fa-f]+)"), "Event[" + ev.trim()};
+			// Some Windows builds print the id as 0x0x...; compare numerically.
+			java.util.regex.Matcher pm = Pattern.compile("faulting process id:\\s*(?:0x)+0*([0-9a-f]+)").matcher(low);
+			if (!pm.find()) continue;
+			try { if (Long.parseLong(pm.group(1), 16) != pid) continue; } catch (NumberFormatException e) { continue; }
+			String module = field(ev, "Faulting module name:\\s*([^,\\r\\n]+)"), offset = field(ev, "Fault offset:\\s*(0x[0-9A-Fa-f]+)"),
+				code = field(ev, "Exception code:\\s*(0x[0-9A-Fa-f]+)");
+			// Only the technical fields: the raw event also names the Windows user, computer, SID and full paths.
+			String summary = "Windows Application Error (event 1000) for the client process " + pid + "\n"
+				+ "Faulting application name: " + field(ev, "Faulting application name:\\s*([^,\\r\\n]+)") + ", version " + field(ev, "Faulting application name:[^,]*,\\s*version:\\s*([^,\\r\\n]+)") + "\n"
+				+ "Faulting module name: " + module + ", version " + field(ev, "Faulting module name:[^,]*,\\s*version:\\s*([^,\\r\\n]+)") + "\n"
+				+ "Exception code: " + code + "\nFault offset: " + offset + "\n";
+			return new String[] {module, offset, code, summary};
 		}
 		return null;
 	}
@@ -1335,7 +1343,7 @@ public final class PlaytestLauncher {
 		}
 	}
 
-	long moduleWatchFirstMillis = 15000, moduleWatchEveryMillis = 60000;
+	long moduleWatchFirstMillis = 3000, moduleWatchEveryMillis = 30000;
 
 	/** Takes the single-instance lock (never through a link); false, with the reason printed, when it cannot. */
 	private boolean acquireLock() {

@@ -1241,7 +1241,14 @@ public final class LauncherTests {
 		// C3: the Windows Application Error event of exactly this process.
 		String[] ev = PlaytestLauncher.applicationError(EVENTS, 0x1a2b);
 		T.that("C3 event log: the event of this process id is found (not another java.exe)", ev != null && "lwjgl.dll".equals(ev[0]) && "0x00000000000010c5".equals(ev[1])
-			&& "0xc0000005".equals(ev[2]) && ev[3].contains("Faulting process id: 0x1a2b") && !ev[3].contains("chrome.dll"));
+			&& "0xc0000005".equals(ev[2]) && ev[3].contains("process 6699") && ev[3].contains("Fault offset: 0x00000000000010c5") && !ev[3].contains("chrome.dll"));
+		String personal = EVENTS.replace("Faulting process id: 0x1a2b", "Faulting process id: 0x0x1A2B\nFaulting application path: C:\\Users\\Owner Name\\x\\java.exe")
+			.replace("Log Name: Application", "Log Name: Application\n  User Name: DESKTOP-1\\Owner Name\n  User: S-1-5-21-1-2-3-1001\n  Computer: DESKTOP-1");
+		String[] pe = PlaytestLauncher.applicationError(personal, 6699);
+		T.that("C3 event log: the doubled 0x0x id format matches numerically", pe != null && "lwjgl.dll".equals(pe[0]));
+		T.that("C3 event log privacy: the saved summary has no user name, SID, computer or path", pe != null && !pe[3].contains("Owner Name") && !pe[3].contains("S-1-5-21")
+			&& !pe[3].contains("DESKTOP-1") && !pe[3].contains("C:\\Users"));
+		T.that("C2 exit: negative System.exit codes are not native crashes", !PlaytestLauncher.nativeCrash(-1, true) && !PlaytestLauncher.nativeCrash(-2, true));
 		T.that("C3 event log: no event for another process", PlaytestLauncher.applicationError(EVENTS, 0x1a2c) == null && PlaytestLauncher.applicationError(null, 1) == null);
 		T.that("C3 signature: lwjgl.dll+0x10c5 is the LWJGL 3.3.2 DllMain thread-detach crash", PlaytestLauncher.knownLwjglDetachCrash("lwjgl.dll", "0x00000000000010c5")
 			&& PlaytestLauncher.knownLwjglDetachCrash("LWJGL.DLL", "0x10C5") && !PlaytestLauncher.knownLwjglDetachCrash("lwjgl.dll", "0x10c6")
@@ -1277,7 +1284,7 @@ public final class LauncherTests {
 			T.that("C5 crash record: exit meaning", all.contains("0xC0000005, access violation in native code"));
 			T.that("C5 crash record: no JVM report explained", all.contains("no JVM crash report") && all.contains("could not handle"));
 			T.that("C5 crash record: Windows event module/offset/code and the known signature", all.contains("module lwjgl.dll, offset 0x00000000000010c5, exception 0xc0000005")
-				&& all.contains("signature: LWJGL 3.3.2 DllMain thread-detach before JNI_OnLoad") && Files.readString(rd.resolve("windows-application-error.txt")).contains("0x1a2b"));
+				&& all.contains("signature: LWJGL 3.3.2 DllMain thread-detach before JNI_OnLoad") && Files.readString(rd.resolve("windows-application-error.txt")).contains("process 6699"));
 			T.that("C5 crash record: the event log is only read (wevtutil qe)", asked.stream().anyMatch(c -> c.get(0).equals("wevtutil.exe") && c.get(1).equals("qe"))
 				&& asked.stream().noneMatch(c -> c.contains("cl") || c.contains("sl") || c.contains("set-log") || c.contains("clear-log")));
 			T.that("C5 crash record: blocked overlays warned, modules written", all.contains("WARN  overlay or monitoring DLLs") && all.contains("RTSSHooks64.dll")
@@ -1318,6 +1325,13 @@ public final class LauncherTests {
 			T.that("C7 preload: LWJGL Library initialised on the calling thread after the lwjgl-rl extraction folder is set",
 				line.startsWith(PlaytestLauncher.PRELOAD_LINE + " preloaded on the main thread") && ("set:lwjgl-rl;initialize:" + Thread.currentThread().getName() + ";").equals(log.toString()));
 			T.that("C7 preload: not on Windows nothing is loaded", com.feralenterprises.raccoon.playtest.r02.runelite.NativePreloadAccess.preload(false, cl).contains("not preloaded (only needed on Windows)"));
+			Path broken = Files.createTempDirectory(work, "broken-lwjgl");
+			Map<String, String> bsrc = new LinkedHashMap<>(src);
+			bsrc.put("org.lwjgl.system.Library", "package org.lwjgl.system;\npublic final class Library {\n"
+				+ "  static { if (true) throw new UnsatisfiedLinkError(\"Failed to locate library: lwjgl.dll\"); }\n  public static void initialize() { }\n}\n");
+			Compile.into(broken, null, bsrc);
+			String bl = com.feralenterprises.raccoon.playtest.r02.runelite.NativePreloadAccess.preload(true, new java.net.URLClassLoader(new java.net.URL[] {broken.toUri().toURL()}, null));
+			T.that("C7 preload: a native load failure names the real cause and does not throw", bl.contains("preload FAILED (UnsatisfiedLinkError: Failed to locate library: lwjgl.dll)"));
 			T.that("C7 preload: without LWJGL the client still starts (reported, not thrown)",
 				com.feralenterprises.raccoon.playtest.r02.runelite.NativePreloadAccess.preload(true, new java.net.URLClassLoader(new java.net.URL[0], null)).contains("not on the classpath"));
 			Path main = Paths.get("playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02PlaytestMain.java");

@@ -35,8 +35,10 @@ final class NativePreload {
 		} catch (ClassNotFoundException e) {
 			return LINE_PREFIX + " not preloaded: LWJGL is not on the classpath";
 		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-			Throwable c = e instanceof java.lang.reflect.InvocationTargetException && e.getCause() != null ? e.getCause() : e;
-			return LINE_PREFIX + " preload FAILED (" + c.getClass().getSimpleName() + ": " + c.getMessage() + "); the GPU plugin loads it later as before";
+			Throwable c = e;
+			while ((c instanceof java.lang.reflect.InvocationTargetException || c instanceof ExceptionInInitializerError) && c.getCause() != null) c = c.getCause();
+			return LINE_PREFIX + " preload FAILED (" + c.getClass().getSimpleName() + ": " + c.getMessage() + "); RuneLite starts without it"
+				+ " (the GPU plugin will report its own error if LWJGL cannot load)";
 		}
 	}
 
