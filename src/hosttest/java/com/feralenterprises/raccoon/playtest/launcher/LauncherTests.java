@@ -1043,6 +1043,25 @@ public final class LauncherTests {
 		T.that("N6 play-wipe removes only the old separate play profile", new PlaytestLauncher(w).wipe() && !Files.exists(oldPlay)
 			&& Arrays.equals(new byte[] {9, 9, 9}, Files.readAllBytes(ownRl.resolve("jagex-accounts.dat"))) && Files.isRegularFile(ownRl.resolve("settings.properties")));
 		T.that("N6 play-wipe never targets your home", !PlaytestLauncher.playProfile(home).equals(home) && PlaytestLauncher.playProfile(home).startsWith(home.resolve(".raccoon-r02-playtest")));
+		Path moved = home.resolve("runelite-real");
+		Files.move(ownRl, moved);
+		Files.createSymbolicLink(ownRl, moved);
+		T.that("N7 play: a linked RuneLite folder is refused, never followed", !new PlaytestLauncher(play("owner", "yes", "no")).check(true) && out().contains("is a link or junction"));
+		Files.delete(ownRl);
+		Files.move(moved, ownRl);
+		Path bk = Files.createDirectories(home.resolve(".raccoon-r02-playtest/settings-backups"));
+		Path outside = Files.createDirectories(work.resolve("outside-backup"));
+		Files.write(outside.resolve("keep.txt"), new byte[] {1});
+		for (int i = 0; i < PlaytestLauncher.BACKUPS_KEPT + 1; i++) Files.createDirectories(bk.resolve("run-2000020" + i + "-000000"));
+		Files.createSymbolicLink(bk.resolve("run-20000200-000000/link"), outside);
+		new PlaytestLauncher(play("owner", "yes", "no")).launch();
+		T.that("N7 settings backups: pruning never deletes through a link", Files.isRegularFile(outside.resolve("keep.txt")));
+		Path cmdFile = Paths.get("PLAY-RACCOON.cmd");
+		if (Files.isRegularFile(cmdFile)) {
+			String pc = new String(Files.readAllBytes(cmdFile), StandardCharsets.UTF_8);
+			T.that("N8 PLAY-RACCOON.cmd always waits so the gameplay result stays on screen", pc.replace("\r", "").contains("rem Always wait") && pc.trim().replace("\r", "").endsWith("pause\nexit /b %R02_EXIT%")
+				&& !pc.contains("play profile") && !pc.contains("Jagex Accounts button"));
+		}
 		Files.deleteIfExists(home.resolve("child-report.txt"));
 		deleteTree(ownRl);
 		deleteTree(home.resolve(".raccoon-r02-playtest/play-runs"));

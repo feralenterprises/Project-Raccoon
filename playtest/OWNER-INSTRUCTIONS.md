@@ -24,13 +24,16 @@ and whether **live account data reached Raccoon**; a start alone is not a gamepl
 
 **Signing in.** A RuneLite developer client (Burrow's or Raccoon's) cannot receive the Jagex Launcher's sign-in
 directly. It uses the sign-in your RuneLite folder already holds: if Burrow logs you in, PLAY will too. If the check
-says `no saved Jagex sign-in`, set it up once the way RuneLite documents for developers ("Using Jagex Accounts" on the
-RuneLite wiki), then run PLAY-RACCOON.cmd again. `r02-playtest.cmd play-wipe` removes only Raccoon's old separate play
+says `no saved Jagex sign-in`, the simplest way is RuneLite's own **Jagex Accounts** button in the developer client's
+sidebar: sign in once in Jagex's window and RuneLite saves it, encrypted, in your own RuneLite folder (Burrow can use
+it too). The other way is RuneLite's documented developer setup ("Using Jagex Accounts" on the RuneLite wiki). `r02-playtest.cmd play-wipe` removes only Raccoon's old separate play
 profile from earlier candidates, never your own RuneLite folder.
 
-This is how you run the first visual playtest of the R02 interface inside a real RuneLite window, using **simulated
-data only**. It does not read your account, your bank or your RuneLite settings, and it does not change your normal
-RuneLite.
+## No-login fixture review (START-R02.cmd)
+
+The review (START-R02.cmd, below) runs the R02 interface inside a real RuneLite window using **simulated data only**,
+in its own isolated profile. It does not read your account, your bank or your RuneLite settings, and it does not
+change your normal RuneLite. (PLAY, above, is different: it uses your own RuneLite folder.)
 
 **Do not run the `launch` step until Solis has cleared the native launch.** You can do everything up to `check` now.
 
@@ -49,7 +52,7 @@ Solis promotes explicitly cleared commits to the canonical playtest branch. The 
 ## What you need (once)
 
 1. **Your regular Windows account.** Your normal RuneLite, its settings and your saved sign-in can stay where they are:
-   the playtest never uses, changes or removes them. Start it normally, not elevated (*Run as administrator* is
+   the review never uses, changes or removes them (PLAY uses them, as described above). Start it normally, not elevated (*Run as administrator* is
    refused). A dedicated `RaccoonTest...` account still works with its stricter FR-006 rules, but is not required.
 2. **Nothing else to install.** `START-R02.cmd` provisions Temurin 11.0.33+10 for itself. For the manual commands below,
    set `JAVA_HOME` in that Command Prompt only (`set JAVA_HOME=%USERPROFILE%\RaccoonPlaytest\jdk\jdk-11.0.33+10`).

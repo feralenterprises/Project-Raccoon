@@ -286,8 +286,7 @@ public final class PlaytestLauncher {
 			+ " The Jagex Launcher may stay open.");
 		if (ordinaryAccount() && !s.play) info("ordinary account: the client still runs only in the playtest profile. Watched outside it: ~/.runelite and"
 			+ " ~/jagexcache (recursively), new or removed top-level entries in your home" + (s.windows ? ", APPDATA and LOCALAPPDATA, their RuneLite"
-			+ (s.play ? " folders (recursively; the Jagex Launcher's own folders are not watched in PLAY), the shared Java preferences and the RuneLite SessionStore credential (never read; RuneLite may create it once)"
-			: ", Jagex and Jagex Launcher folders (recursively), the shared Java preferences and the RuneLite SessionStore credential (never read)") : " and the shared Java preferences")
+			+ ", Jagex and Jagex Launcher folders (recursively), the shared Java preferences and the RuneLite SessionStore credential (never read)" : " and the shared Java preferences")
 			+ ". Other activity elsewhere in your home is not watched");
 		checkProcesses();
 		checkRepo();
@@ -541,7 +540,9 @@ public final class PlaytestLauncher {
 
 	private void checkOwnRuneLite() {
 		Path rl = ownRuneLite();
-		if (Files.isSymbolicLink(rl)) { fail("your RuneLite folder " + home(rl) + " is a link; PLAY refuses to follow it"); return; }
+		BasicFileAttributes ra = null;
+		try { ra = Files.readAttributes(rl, BasicFileAttributes.class, java.nio.file.LinkOption.NOFOLLOW_LINKS); } catch (IOException ignored) { }
+		if (ra != null && (ra.isSymbolicLink() || ra.isOther())) { fail("your RuneLite folder " + home(rl) + " is a link or junction; PLAY refuses to follow it"); return; }
 		if (!Files.isDirectory(rl)) { info("no RuneLite folder yet (" + home(rl) + "): RuneLite creates it; there are no saved settings, plugins or sign-in to use"); return; }
 		List<String> found = new ArrayList<>();
 		for (String[] f : OWN_SIGN_IN) if (Files.isRegularFile(rl.resolve(f[0]))) found.add(f[0] + " = " + f[1]);
@@ -590,6 +591,11 @@ public final class PlaytestLauncher {
 				if (!Files.exists(start, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue;
 				Files.walkFileTree(start, new java.nio.file.SimpleFileVisitor<Path>() {
 					@Override
+					public java.nio.file.FileVisitResult preVisitDirectory(Path d, BasicFileAttributes a) {
+						// A Windows junction reports as a directory: never descend into a link.
+						return a.isSymbolicLink() || a.isOther() ? java.nio.file.FileVisitResult.SKIP_SUBTREE : java.nio.file.FileVisitResult.CONTINUE;
+					}
+					@Override
 					public java.nio.file.FileVisitResult visitFile(Path f, BasicFileAttributes a) {
 						if (a.isRegularFile() && backedUp(rl.relativize(f))) { files.add(f); bytes[0] += a.size(); }
 						return java.nio.file.FileVisitResult.CONTINUE;
@@ -604,7 +610,8 @@ public final class PlaytestLauncher {
 			}
 			List<Path> old = new ArrayList<>();
 			try (java.util.stream.Stream<Path> st = Files.list(root)) {
-				st.filter(d -> d.getFileName().toString().matches("run-[0-9]{8}-[0-9]{6}(-[0-9]+)?") && Files.isDirectory(d, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted().forEach(old::add);
+				st.filter(d -> d.getFileName().toString().matches("run-[0-9]{8}-[0-9]{6}(-[0-9]+)?") && Files.isDirectory(d, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted(java.util.Comparator.comparing((Path d) -> d.getFileName().toString().substring(0, 19))
+					.thenComparingInt(d -> d.getFileName().toString().length() > 19 ? Integer.parseInt(d.getFileName().toString().substring(20)) : 1)).forEach(old::add);
 			}
 			for (int i = 0; i < old.size() - BACKUPS_KEPT; i++) deleteOwnTree(old.get(i));
 			return "INFO  settings backup: " + files.size() + " file(s) (RuneLite profiles and settings, no sign-in file) in " + home(dest);
@@ -616,6 +623,11 @@ public final class PlaytestLauncher {
 	/** Deletes a backup folder Raccoon made; links are removed themselves, never followed. */
 	private static void deleteOwnTree(Path dir) throws IOException {
 		Files.walkFileTree(dir, new java.nio.file.SimpleFileVisitor<Path>() {
+			@Override
+			public java.nio.file.FileVisitResult preVisitDirectory(Path d, BasicFileAttributes a) throws IOException {
+				if (a.isSymbolicLink() || a.isOther()) throw new IOException("refusing to delete through a link or junction: " + d);
+				return java.nio.file.FileVisitResult.CONTINUE;
+			}
 			@Override
 			public java.nio.file.FileVisitResult visitFile(Path f, BasicFileAttributes a) throws IOException { Files.delete(f); return java.nio.file.FileVisitResult.CONTINUE; }
 			@Override
