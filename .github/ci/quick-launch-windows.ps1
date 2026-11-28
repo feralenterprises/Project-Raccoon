@@ -137,6 +137,9 @@ if ($controlCrashes.Count -gt 0) {
     Write-Host 'NOTE  the unprotected order did not crash on this runner in these runs; the race was not reproduced here'
 }
 
+$official = Get-OfficialClientVersion
+Write-Host "official RuneLite client per bootstrap.json: $official"
+Assert 'the wrapper reads the official RuneLite client version (for the Plugin Hub check)' ([bool]$official -and $official -match '^[0-9]+(\.[0-9]+){1,3}$')
 $report = @(& $launcher check)
 $checkExit = $LASTEXITCODE
 Assert "a refused preflight exits nonzero through r02-playtest.cmd ($checkExit)" ($checkExit -ne 0)

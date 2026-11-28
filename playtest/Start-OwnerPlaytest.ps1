@@ -205,6 +205,17 @@ function Invoke-Prepare([string]$Repo) {
     if ($LASTEXITCODE -ne 0) { throw "Building the RuneLite 1.13.8 host failed (Gradle exit $LASTEXITCODE). Copy the FIRST error above for Solis; check the internet connection and retry." }
 }
 
+function Get-OfficialClientVersion {
+    # Plugin Hub serves plugins for the client's own version: RuneLite's bootstrap names the current one. Read-only;
+    # offline or blocked simply means unknown.
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $json = (Invoke-WebRequest -UseBasicParsing -TimeoutSec 8 -Uri 'https://static.runelite.net/bootstrap.json').Content
+        if ($json -match '"name"\s*:\s*"client-([0-9]+(?:\.[0-9]+){1,3})\.jar"') { return $Matches[1] }
+    } catch { }
+    $null
+}
+
 function Test-NeedingPrepare([string]$Repo, [string]$Sha) {
     $classpath = Join-Path $Repo 'playtest\host-plugin\build\playtest\classpath.txt'
     foreach ($file in @(
@@ -264,7 +275,9 @@ function Invoke-Playtest {
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed during preparation. Pull origin and retry.' }
     if ($Mode -eq 'Play') {
         Write-Host 'Close your normal RuneLite window and the Burrow developer client (they use the same RuneLite folder). The Jagex Launcher may stay open.'
-        $report = @(& $launcher play-check --package $review --lane-inputs $lanes --art $art)
+        $official = Get-OfficialClientVersion
+        $officialArgs = @(); if ($official) { $officialArgs = @('--official-client', $official) }
+        $report = @(& $launcher play-check --package $review --lane-inputs $lanes --art $art @officialArgs)
     } else {
         Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
         $report = @(& $launcher check --package $review --lane-inputs $lanes --art $art)
@@ -277,7 +290,7 @@ function Invoke-Playtest {
     Confirm-RemoteCandidate $sha
     if ($Mode -eq 'Play') {
         Write-Host 'PLAY: RuneLite opens with your own plugins, settings and saved sign-in. Log in as usual, then open the Raccoon tab.'
-        & $launcher play --package $review --lane-inputs $lanes --art $art | Out-Host
+        & $launcher play --package $review --lane-inputs $lanes --art $art @officialArgs | Out-Host
         return $LASTEXITCODE
     }
     Write-Host 'No-login fixture review. Stay at the RuneLite login screen.'

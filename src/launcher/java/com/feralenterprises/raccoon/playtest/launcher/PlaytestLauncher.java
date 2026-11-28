@@ -145,8 +145,11 @@ public final class PlaytestLauncher {
 		String scale = "java";
 		/** PLAY launch in the owner's own RuneLite folder; false is the isolated no-login review. */
 		boolean play;
-		/** The official RuneLite client version (bootstrap), or null when unknown. Tests replace it. */
-		java.util.function.Supplier<String> officialClientVersion = PlaytestLauncher::fetchOfficialClientVersion;
+		/**
+		 * The official RuneLite client version, or null when unknown. The launcher reaches no network: the owner wrapper
+		 * reads RuneLite's bootstrap and passes it as --official-client. Tests replace it.
+		 */
+		java.util.function.Supplier<String> officialClientVersion = () -> null;
 		Map<String, String> environment;
 		Pattern allowedRemote = GITHUB_REMOTE;
 		String git = "git";
@@ -216,6 +219,8 @@ public final class PlaytestLauncher {
 		if (pkg != null) st.packageDir = Paths.get(pkg).toAbsolutePath().normalize();
 		String li = take(args, "--lane-inputs", null);
 		if (li != null) st.laneInputs = Paths.get(li).toAbsolutePath().normalize();
+		String oc = take(args, "--official-client", null);
+		if (oc != null && oc.matches("[0-9]+(\\.[0-9]+){1,3}")) st.officialClientVersion = () -> oc;
 		String ap = take(args, "--art", null);
 		if (ap != null) st.art = Paths.get(ap).toAbsolutePath().normalize();
 		String prof = take(args, "--profile", null);
@@ -561,24 +566,6 @@ public final class PlaytestLauncher {
 		else if (latest.equals(RUNELITE_VERSION)) pass("RuneLite " + RUNELITE_VERSION + " is the current official release (Plugin Hub plugins match)");
 		else warn("RuneLite " + latest + " is now the official release; this candidate runs " + RUNELITE_VERSION
 			+ ", and Plugin Hub plugins built for " + latest + " may not load until Raccoon is updated");
-	}
-
-	/** The client version in RuneLite's official bootstrap (static.runelite.net), or null. Read-only, 5 s. */
-	static String fetchOfficialClientVersion() {
-		try {
-			java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://static.runelite.net/bootstrap.json").openConnection();
-			c.setConnectTimeout(5000);
-			c.setReadTimeout(5000);
-			c.setRequestProperty("User-Agent", "raccoon-r02-playtest");
-			try (java.io.InputStream in = c.getInputStream()) {
-				java.util.regex.Matcher m = Pattern.compile("\"name\"\\s*:\\s*\"client-([0-9]+(?:\\.[0-9]+)+)\\.jar\"").matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
-				return m.find() ? m.group(1) : null;
-			} finally {
-				c.disconnect();
-			}
-		} catch (IOException | RuntimeException e) {
-			return null;
-		}
 	}
 
 	/** Settings files copied before PLAY starts: RuneLite profiles and settings only, never a sign-in file. */

@@ -1221,6 +1221,9 @@ public final class LauncherTests {
 			T.that("U1 art: the wrapper requires the pinned approved art pack and passes it to check and launch (both modes)",
 				ps.contains("$ArtName = '" + PlaytestLauncher.ART_PACK_NAME + "'") && ps.contains("$ArtHash = '" + PlaytestLauncher.ART_PACK_SHA256 + "'")
 				&& ps.contains("Confirm-Archive $art $ArtHash") && ps.split("--art \\$art", -1).length - 1 == 4);
+			T.that("N1 play: the wrapper reads RuneLite's official version (the launcher reaches no network) and passes it to play-check and play",
+				ps.contains("https://static.runelite.net/bootstrap.json") && ps.split("@officialArgs", -1).length - 1 == 2
+				&& ps.indexOf("play-check --package $review --lane-inputs $lanes --art $art @officialArgs") > 0);
 			T.that("P7 play: no wrapper or launcher path asks for, writes or dumps credentials", !ps.contains("insecure-write-credentials") && !pc.contains("insecure")
 				&& !ps.toLowerCase(java.util.Locale.ROOT).contains("credentials.properties"));
 		} else {
