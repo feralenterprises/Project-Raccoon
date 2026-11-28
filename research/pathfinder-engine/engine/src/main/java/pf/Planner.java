@@ -43,39 +43,60 @@ public final class Planner {
         }
     }
 
+    /** Readiness basis: ROUTE = first step of a projected full route, IMMEDIATE = verified local action only. */
+    public enum Basis { ROUTE, IMMEDIATE, NONE }
+
     public static final class Result {
         public final String goal;
         public final Status status;
+        public final Basis basis;
+        /** FEASIBLE, COMPLETE, NEEDS_EVIDENCE, UNSUPPORTED, SEARCH_BUDGET or CONFLICT for the whole route. */
+        public final String feasibility;
         public final List<Step> steps;
-        public final List<String> reasons;
+        public final List<String> reasons, feasibilityReasons, derived;
         public final Map<String, List<String>> alternatives;
         public final int expansions;
         public final boolean forecastGoal, capped;
         private final Snapshot input;
 
-        Result(String goal, Status status, State state, Search search, boolean reached,
-               List<String> reasons, Map<String, List<String>> alternatives) {
+        Result(String goal, Status status, Basis basis, String feasibility, Snapshot input, List<Step> steps, Search search,
+               boolean reached, List<String> reasons, List<String> feasibilityReasons,
+               Map<String, List<String>> alternatives, List<String> derived) {
             this.goal = goal;
             this.status = status;
-            steps = List.copyOf(state.steps);
+            this.basis = basis;
+            this.feasibility = feasibility;
+            this.steps = List.copyOf(steps);
             expansions = search.expansions;
             capped = search.capped;
             forecastGoal = reached;
             this.reasons = List.copyOf(reasons);
+            this.feasibilityReasons = List.copyOf(feasibilityReasons);
             this.alternatives = Map.copyOf(alternatives);
-            input = state.input;
+            this.derived = List.copyOf(derived);
+            this.input = input;
         }
 
         public Map<String, Object> json() {
             Map<String, Object> root = new LinkedHashMap<>();
-            root.put("schema", "pathfinder.engine.plan/1");
+            root.put("schema", "pathfinder.engine.plan/2");
             root.put("fence", new TreeMap<>(input.fence()));
             root.put("goal", goal);
             root.put("status", status.name());
+            Map<String, Object> readiness = new LinkedHashMap<>();
+            readiness.put("status", steps.isEmpty() ? "NONE" : status.name());
+            readiness.put("basis", basis.name());
+            readiness.put("action", steps.isEmpty() ? null : steps.get(0).action.id);
+            root.put("readiness", readiness);
+            Map<String, Object> route = new LinkedHashMap<>();
+            route.put("status", feasibility);
+            route.put("reasons", feasibilityReasons);
+            root.put("feasibility", route);
             root.put("forecastGoal", forecastGoal);
             root.put("capped", capped);
             root.put("expansions", expansions);
             root.put("reasons", reasons);
+            root.put("derived", derived);
             root.put("alternatives", new TreeMap<>(alternatives));
             List<Object> rows = new ArrayList<>();
             for (int i = 0; i < steps.size(); i++)
@@ -153,21 +174,25 @@ public final class Planner {
 
     public Planner(Catalog catalog) { this.catalog = catalog; }
 
-    public Result plan(Snapshot input, String goal) {
+    public Result plan(Snapshot observed, String goal) {
         List<String> targets = catalog.goals.get(goal);
         if (targets == null) throw new IllegalArgumentException("unknown goal " + goal);
-        State initial = new State(input);
         Search search = new Search();
-        if (!input.conflicts.isEmpty())
-            return new Result(goal, Status.CONFLICT, initial, search, false,
-                    new ArrayList<>(new java.util.TreeSet<>(input.conflicts)), Map.of());
-        List<String> progressionConflicts = catalog.progressionConflicts(input);
+        if (!observed.conflicts.isEmpty())
+            return stop(goal, Status.CONFLICT, observed, search, new ArrayList<>(new java.util.TreeSet<>(observed.conflicts)), Map.of(), List.of());
+        List<String> progressionConflicts = catalog.progressionConflicts(observed);
         if (!progressionConflicts.isEmpty())
-            return new Result(goal, Status.CONFLICT, initial, search, false, progressionConflicts, Map.of());
+            return stop(goal, Status.CONFLICT, observed, search, progressionConflicts, Map.of(), List.of());
         for (String target : targets) {
-            if (input.read(target).lower >= 1)
-                return new Result(goal, Status.COMPLETE, initial, search, true, List.of(), Map.of());
+            if (observed.read(target).lower >= 1)
+                return new Result(goal, Status.COMPLETE, Basis.NONE, "COMPLETE", observed, List.of(), search, true,
+                        List.of(), List.of(), Map.of(), List.of());
         }
+        // RC2: sound contrapositive of permanent progression rules; listed in the response, never written back.
+        Map<String, Snapshot.Quantity> implied = catalog.derivedIncomplete(observed);
+        List<String> derived = new ArrayList<>(implied.keySet());
+        Snapshot input = observed.withDerived(implied);
+        State initial = new State(input);
         State winner = solve(initial, targets, search, Map.of(), false);
         if (winner == null && search.expansions < MAX_EXPANSIONS)
             winner = solve(initial, targets, search, Map.of(), true);
@@ -189,20 +214,109 @@ public final class Planner {
         }
         if (winner == null) {
             boolean unknown = search.blockers.stream().anyMatch(x -> x.startsWith("observe "));
-            Status status = search.capped ? Status.SEARCH_BUDGET : (unknown ? Status.NEEDS_EVIDENCE : Status.UNSUPPORTED);
-            return new Result(goal, status, initial, search, false, new ArrayList<>(search.blockers), search.alternatives);
+            Status route = search.capped ? Status.SEARCH_BUDGET : (unknown ? Status.NEEDS_EVIDENCE : Status.UNSUPPORTED);
+            List<String> blockers = new ArrayList<>(search.blockers);
+            // RC1: an unresolved route (not a proven-unsupported one) may still have a verified local next action.
+            Step local = route == Status.UNSUPPORTED ? null : immediate(input, targets);
+            if (local == null) return stop(goal, route, input, search, blockers, search.alternatives, derived);
+            List<String> reasons = checkpointReasons(input, local);
+            Status status = readinessOf(input, local);
+            reasons.add("Full route is unresolved (" + route.name() + "). Observe the listed facts and replan after this action.");
+            reasons.addAll(blockers);
+            return new Result(goal, status, Basis.IMMEDIATE, route.name(), input, List.of(local), search, false,
+                    reasons, blockers, search.alternatives, derived);
         }
-        List<String> reasons = new ArrayList<>();
         Step first = winner.steps.get(0);
-        boolean pending = "QUEST".equals(first.action.kind) && !input.verifiedActions.contains(first.action.id);
-        boolean worldUnverified = input.needsCurrentWorld(first.action);
-        if (worldUnverified) reasons.add("Verify the current world is a members world before " + first.action.id);
-        if (pending) reasons.add("Confirm quest supplies and readiness: " + first.action.id);
+        return new Result(goal, readinessOf(input, first), Basis.ROUTE, "FEASIBLE", input, winner.steps, search, true,
+                checkpointReasons(input, first), List.of(), search.alternatives, derived);
+    }
+
+    private static Result stop(String goal, Status status, Snapshot input, Search search, List<String> reasons,
+                               Map<String, List<String>> alternatives, List<String> derived) {
+        return new Result(goal, status, Basis.NONE, status.name(), input, List.of(), search, false, reasons, reasons,
+                alternatives, derived);
+    }
+
+    private static List<String> checkpointReasons(Snapshot input, Step first) {
+        List<String> reasons = new ArrayList<>();
+        if (input.needsCurrentWorld(first.action)) reasons.add("Verify the current world is a members world before " + first.action.id);
+        if ("QUEST".equals(first.action.kind) && !input.verifiedActions.contains(first.action.id))
+            reasons.add("Confirm quest supplies and readiness: " + first.action.id);
         if (first.action.kind.equals("ATTEMPT")) reasons.add("Outcome must be observed before using the reward.");
         if (first.action.kind.equals("EARN")) reasons.add("Earn only the shown shortfall. Confirm proceeds and replan.");
         if (first.action.kind.equals("TRAIN")) reasons.add("Choose an eligible training method and observe the XP before replanning.");
-        Status status = worldUnverified || pending || Set.of("ATTEMPT", "EARN", "TRAIN").contains(first.action.kind) ? Status.CHECKPOINT : Status.READY;
-        return new Result(goal, status, winner, search, true, reasons, search.alternatives);
+        return reasons;
+    }
+
+    private static Status readinessOf(Snapshot input, Step first) {
+        boolean pending = "QUEST".equals(first.action.kind) && !input.verifiedActions.contains(first.action.id);
+        return input.needsCurrentWorld(first.action) || pending || Set.of("ATTEMPT", "EARN", "TRAIN").contains(first.action.kind)
+                ? Status.CHECKPOINT : Status.READY;
+    }
+
+    /**
+     * RC1. Verified-needed facts are found by walking back from an exactly-unmet goal through exactly-unmet gates only;
+     * an unknown fact stops the walk because it may already be satisfied. A candidate must produce a verified-needed fact
+     * and have every immediate gate, cost, quote and one-time token verified in the current frame. Quantity-dependent
+     * work (EARN, TRAIN, batches) needs a resolved route and is never offered here.
+     */
+    private Step immediate(Snapshot input, List<String> targets) {
+        Map<String, Long> needed = new TreeMap<>();
+        java.util.ArrayDeque<String> work = new java.util.ArrayDeque<>();
+        for (String target : targets)
+            if (input.read(target).test(1) == Snapshot.Truth.UNMET && needed.putIfAbsent(target, 1L) == null) work.add(target);
+        while (!work.isEmpty()) {
+            String fact = work.removeFirst();
+            // Descend only into gates shared by every eligible producer: work that is mandatory whichever
+            // alternative the player later takes. Alternative-specific inputs are never treated as needed.
+            Map<String, Long> common = null;
+            for (Catalog.Action a : catalog.producers.getOrDefault(fact, List.of())) {
+                if (!input.permission(a).isEmpty()) continue;
+                Map<String, Long> gates = new TreeMap<>(a.needs);
+                a.spend.forEach((k, n) -> gates.merge(k, n, Math::max));
+                if (common == null) common = gates;
+                else {
+                    common.keySet().retainAll(gates.keySet());
+                    common.replaceAll((k, n) -> Math.min(n, gates.get(k)));
+                }
+            }
+            if (common == null) continue;
+            for (Map.Entry<String, Long> g : common.entrySet()) {
+                if (input.read(g.getKey()).test(g.getValue()) != Snapshot.Truth.UNMET) continue;
+                Long had = needed.get(g.getKey());
+                if (had == null || had < g.getValue()) {
+                    needed.put(g.getKey(), g.getValue());
+                    work.add(g.getKey());
+                }
+            }
+        }
+        State base = new State(input);
+        Step best = null;
+        long bestRank = Long.MAX_VALUE;
+        for (Map.Entry<String, Long> want : needed.entrySet()) {
+            for (Catalog.Action a : catalog.producers.getOrDefault(want.getKey(), List.of())) {
+                if (!input.permission(a).isEmpty() || a.batch || !Set.of("EXACT", "QUEST", "ATTEMPT").contains(a.kind)) continue;
+                if (!a.once.isEmpty() && input.read(a.once).test(1) != Snapshot.Truth.UNMET) continue;
+                Map<String, Long> spend = new TreeMap<>(a.spend);
+                if (!a.priceKey.isEmpty()) {
+                    Snapshot.Quantity quote = input.read(a.priceKey);
+                    if (!quote.exact || quote.lower == 0) continue;
+                    spend.merge("gp", Math.multiplyExact(quote.lower, a.priceQuantity), Math::addExact);
+                }
+                Map<String, Long> gates = new TreeMap<>(a.needs);
+                spend.forEach((k, n) -> gates.merge(k, n, Math::max));
+                boolean ready = true;
+                for (Map.Entry<String, Long> g : gates.entrySet())
+                    ready &= input.read(g.getKey()).test(g.getValue()) == Snapshot.Truth.MET;
+                if (!ready) continue;
+                long rank = priority(a, base, want.getKey(), want.getValue());
+                if (best == null || rank < bestRank || (rank == bestRank && a.id.compareTo(best.action.id) < 0)) {
+                    best = new Step(a, gates, spend, a.grants);
+                    bestRank = rank;
+                }
+            }
+        }
+        return best;
     }
 
     private State solve(State initial, List<String> targets, Search search, Map<String, String> overrides, boolean reverse) {

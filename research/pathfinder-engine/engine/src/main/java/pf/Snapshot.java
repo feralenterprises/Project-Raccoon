@@ -106,6 +106,33 @@ public final class Snapshot {
         avoidMarket = Catalog.flag(settings, "avoidMarket");
     }
 
+    /** Same frame with additional exact facts derived from permanent catalog implications (never from forecasts). */
+    private Snapshot(Snapshot base, Map<String, Quantity> derived) {
+        authority = base.authority;
+        account = base.account;
+        epoch = base.epoch;
+        revision = base.revision;
+        membership = base.membership;
+        world = base.world;
+        type = base.type;
+        Map<String, Quantity> merged = new TreeMap<>(base.values);
+        derived.forEach((k, q) -> {
+            if (merged.containsKey(k) && merged.get(k).exact) throw new IllegalStateException("derivation over observation " + k);
+            merged.put(k, q);
+        });
+        values = Collections.unmodifiableMap(merged);
+        conflicts = base.conflicts;
+        verifiedActions = base.verifiedActions;
+        choices = base.choices;
+        avoidRisk = base.avoidRisk;
+        avoidPartner = base.avoidPartner;
+        avoidMarket = base.avoidMarket;
+        completeHoldings = base.completeHoldings;
+        completeQuests = base.completeQuests;
+    }
+
+    Snapshot withDerived(Map<String, Quantity> derived) { return derived.isEmpty() ? this : new Snapshot(this, derived); }
+
     private static Evidence evidence(Map<String, Object> row) {
         return Evidence.valueOf(Catalog.text(row.get("status")));
     }

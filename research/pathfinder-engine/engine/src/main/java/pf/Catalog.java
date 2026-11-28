@@ -138,6 +138,32 @@ public final class Catalog {
         return conflicts;
     }
 
+    /**
+     * ENGINE-003 RC2. A progression rule states "X observed complete implies each prerequisite complete". Its
+     * contrapositive is sound: when a prerequisite is exactly incomplete, X is exactly incomplete. Only facts that are
+     * not exactly observed are derived; observed values are never overwritten. Runs after conflict checks.
+     */
+    Map<String, Snapshot.Quantity> derivedIncomplete(Snapshot snapshot) {
+        Map<String, Snapshot.Quantity> derived = new TreeMap<>();
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Map.Entry<String, Set<String>> rule : progressionRequires.entrySet()) {
+                String fact = rule.getKey();
+                if (derived.containsKey(fact) || snapshot.read(fact).exact || snapshot.read(fact).lower > 0) continue;
+                for (String prerequisite : rule.getValue()) {
+                    Snapshot.Quantity q = derived.getOrDefault(prerequisite, snapshot.read(prerequisite));
+                    if (q.exact && q.lower == 0) {
+                        derived.put(fact, new Snapshot.Quantity(0, true));
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+        }
+        return derived;
+    }
+
     private void validate() {
         Set<String> all = new TreeSet<>(external);
         all.addAll(producers.keySet());

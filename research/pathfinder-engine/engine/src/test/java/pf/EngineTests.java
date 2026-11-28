@@ -220,8 +220,11 @@ public final class EngineTests {
 
         Map<String,Object> incomplete = read("unknown-membership-preferred");
         items(incomplete,"bank","PARTIAL",Map.of("item:995",15000L,"item:1540",1L,"item:1539",89L));
+        // ENGINE-003 contract migration (plan/2): route evidence gaps are reported in feasibility; top-level status
+        // now reflects readiness, and a verified local start may be offered while the route stays unresolved.
         check("partial container shortfall is an observation gap",
-                plan(incomplete,DS1).status == Planner.Status.NEEDS_EVIDENCE);
+                plan(incomplete,DS1).feasibility.equals("NEEDS_EVIDENCE") && !plan(incomplete,DS1).forecastGoal
+                && plan(incomplete,DS1).feasibilityReasons.stream().anyMatch(r -> r.startsWith("observe item:1539")));
         incomplete.put("accountType",Map.of("status","CONFLICT"));
         check("explicit account-type conflict rejected",plan(incomplete,DS1).status == Planner.Status.CONFLICT);
 

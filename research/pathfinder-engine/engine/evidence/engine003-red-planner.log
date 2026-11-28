@@ -1,0 +1,18 @@
+# ENGINE-003 planner regressions against ENGINE-002 source 870a5ae1c436abf509d1df330609e3fde03553bc (red receipt)
+# javac javac 21.0.13.1 --release 11; test file sha256 2bc616007c055ff8a5292bf317015222672f6ba165ee2353cb2fd1eca66af612
+FAIL E3-P01 MEMBERS 32 QP verified start is READY with unresolved route :: {schema=pathfinder.engine.plan/1, fence={account=sim006-shape, authority=fixture, epoch=1, revision=1}, goal=quest:dragon-slayer-i, status=NEEDS_EVIDENCE, forecastGoal=false, capped=false, expansions=8, reasons=[observe item:1540 (need 1, verified lower bound 0), observe stage:ds1:captain (need 1, verified lower bound 0)], alternatives={}, steps=[]}
+FAIL E3-P02 MEMBERS route blocker stays visible (shield possession unknown) :: {schema=pathfinder.engine.plan/1, fence={account=sim006-shape, authority=fixture, epoch=1, revision=1}, goal=quest:dragon-slayer-i, status=NEEDS_EVIDENCE, forecastGoal=false, capped=false, expansions=8, reasons=[observe item:1540 (need 1, verified lower bound 0), observe stage:ds1:captain (need 1, verified lower bound 0)], alternatives={}, steps=[]}
+FAIL E3-P01 F2P 32 QP verified start is READY with unresolved route :: {schema=pathfinder.engine.plan/1, fence={account=sim006-shape, authority=fixture, epoch=1, revision=1}, goal=quest:dragon-slayer-i, status=NEEDS_EVIDENCE, forecastGoal=false, capped=false, expansions=8, reasons=[observe item:1540 (need 1, verified lower bound 0), observe stage:ds1:captain (need 1, verified lower bound 0)], alternatives={}, steps=[]}
+FAIL E3-P02 F2P route blocker stays visible (shield possession unknown) :: {schema=pathfinder.engine.plan/1, fence={account=sim006-shape, authority=fixture, epoch=1, revision=1}, goal=quest:dragon-slayer-i, status=NEEDS_EVIDENCE, forecastGoal=false, capped=false, expansions=8, reasons=[observe item:1540 (need 1, verified lower bound 0), observe stage:ds1:captain (need 1, verified lower bound 0)], alternatives={}, steps=[]}
+PASS E3-P03 unknown QP never yields READY start
+PASS E3-P03b stale QP never yields READY start
+PASS E3-P04 31 QP does not offer ds1:start
+PASS E3-P05 unknown shield possession is not re-acquired blindly
+FAIL E3-P06 derived incompleteness is reported :: {schema=pathfinder.engine.plan/1, fence={account=sim006-shape, authority=fixture, epoch=1, revision=1}, goal=quest:dragon-slayer-i, status=NEEDS_EVIDENCE, forecastGoal=false, capped=false, expansions=8, reasons=[observe item:1540 (need 1, verified lower bound 0), observe stage:ds1:captain (need 1, verified lower bound 0)], alternatives={}, steps=[]}
+PASS E3-P07 unknown predecessor derives nothing
+FAIL E3-P08 unobserved captain with verified-incomplete predecessors keeps the full route :: [READY, NEEDS_EVIDENCE, [observe stage:ds1:captain (need 1, verified lower bound 0)]]
+PASS E3-P09 UNSUPPORTED route has no immediate offer
+PASS E3-P10 contradictory stages still CONFLICT
+FAIL E3-P11 feasible route keeps ROUTE basis :: READY
+FAIL E3-P12 Bowfa plan carries readiness and feasibility :: pathfinder.engine.plan/1
+7 ENGINE-003 planner checks passed, 8 failed.
