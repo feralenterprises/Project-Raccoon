@@ -1,6 +1,6 @@
 # PF-ENGINE-SPEC-001: Pathfinder intelligence engine architecture
 
-Status: **DRAFT v0.2, not frozen.** Research B (#5) architecture specification only. No implementation is authorized until it passes independent review.
+Status: **DRAFT v0.3, not frozen.** Research B (#5) architecture specification only. No implementation is authorized until it passes independent review.
 Owner-approved direction: 2026-11-28. Reference prototype: `research/pathfinder-ds1-001` @ `3099aceb`. Coordination input: ENGINE-003 simulator contract request (#5, 2026-11-28).
 
 Crew: Claude 1 (architecture and implementation) · Bandit (independent simulation) · Terra (independent audit) · Solis (coordination and evidence review).
@@ -18,6 +18,16 @@ Crew: Claude 1 (architecture and implementation) · Bandit (independent simulati
 | P1 | Continuous re-planning vs RuneLite performance | §5.2: background thread, coalescing, cancellation, bounded memory, measured budgets |
 | P1 | Failure evidence not persistent | §2.5: account-scoped failure history with explicit recovery rules |
 | Add | Players without a goal | §6: DISCOVERY mode, knowledge-only opportunity ranking |
+
+### v0.3 changes (Solis review of v0.2 @ `1d4928a4`: verified; four further requirements; Laboratory added by owner)
+
+| Requirement | Resolution |
+|---|---|
+| Evidence recovery | §2.6: missing facts produce ranked observation actions that guide the player; partial progress continues (R-OBS) |
+| Account isolation | §5.3: every plan, memo entry, receipt and failure record is keyed by account and knowledge version (R-ISO) |
+| Search exhaustion | §3.2: INFEASIBLE only with a complete proof; any budget cut means INCOMPLETE (R-EXH) |
+| Discovery quality | §6: never pad the list; no verified candidate gives observation guidance, not forced picks (R-DISC) |
+| Laboratory | §10: standalone Pathfinder Intelligence Laboratory, built in M1 |
 
 ## 0. Acceptance criterion
 
@@ -104,6 +114,14 @@ A goal is a predicate over state (for example `quest(DS1)=COMPLETE`, `item(bowfa
   - **F5.** Never retry the same failing step unchanged more than once without saying why.
 - Retention is bounded (per-action cap), and the player can clear it.
 
+### 2.6 Evidence recovery (missing information is guidance, not a dead end)
+
+- **E1.** Every UNKNOWN fact that a decision depends on generates an **OBSERVE action**. It is knowledge, like any other action: the fact keys it reveals, and *how* the player reveals it (open the bank, open the quest list, check a skill, visit a shop). It is generic in the engine and specific only in knowledge.
+- **E2.** Observations are ranked by **value of information**: how many pending decisions they resolve, and how much the best plan could change. The plan leads with the single most valuable one and states why it matters.
+- **E3.** Unknowns never freeze the whole plan. Steps that do not depend on the missing fact stay actionable, so the player can keep progressing while the fact is still unobserved.
+- **E4.** A requested observation that stays unresolved is shown once, as "waiting on: X". It is not re-raised as a fresh blocker on every re-plan. It escalates only if it becomes the only thing blocking all progress.
+- **E5. Metric.** "Actionable rate" = the share of plan results whose lead recommendation is a READY action or a ranked observation. It is tracked in the Laboratory and in simulation, and is not a tuning target. (Solis reports an earlier SIM-006 figure of 1.7% actionable recommendations. Not yet verified against the run artifact; it is the motivating case for E1–E4.)
+
 ## 3. Planner
 
 ### 3.0 Interface
@@ -145,7 +163,7 @@ A missing goal in GOAL mode is a request error, never "plan something".
 | Node budget | A maximum node count per plan call, counted in nodes, not wall-clock time, so results are reproducible. |
 | Memo | Subgoal results are cached by (predicate, hash of relevant facts) **with their resource footprint**. A cached result is reused only if its footprint still fits the remaining ledger at that point; otherwise it is re-solved. The memo is capped in entries and bytes, with least-recently-used eviction. |
 | Fan-out | Producers per OR node are capped. The top-k are ranked by a cheap admissible estimate first. |
-| Exhaustion | Return the best partial plan marked `INCOMPLETE: SEARCH_BUDGET` with the open predicates listed. Never a guess. |
+| Exhaustion (R-EXH) | Every search records whether *any* branch was cut by depth, node budget, fan-out cap or cancellation. **INFEASIBLE is returned only when nothing was cut:** every producer of a blocking predicate was examined and failed for a stated reason. If anything was cut, the result is `INCOMPLETE: SEARCH_BUDGET` with the open predicates and the cut branches listed, and the UI says "not found yet", never "impossible". |
 
 A CPU budget is measured and pinned as a test (§8). A worst-case fixture must finish within budget.
 
@@ -210,6 +228,14 @@ An action can be immediately ready while its downstream route is CONDITIONAL.
 - **Bounded resources.** Per call: node budget (§3.2), memory cap, memo cap. Results that exceed them return INCOMPLETE, never block.
 - **Measured.** CPU time per plan call and memory peak on the pinned worst-case fixture are recorded per milestone. The thresholds are set at M2 and enforced by test.
 
+### 5.3 Account isolation (R-ISO)
+
+- Every plan, memo entry, receipt, failure record and observation carries an **account key** (stable, non-identifying, per profile) plus the knowledge version.
+- Caches are partitioned by account. An account switch or logout drops in-memory plans and memo for the previous account, and in-flight work is cancelled (§5.2 generation).
+- A receipt or observation whose account key does not match the request, or whose generation is older than the latest applied state, is rejected and logged, never applied.
+- A plan made under knowledge version V is never reused under V′; it is re-planned.
+- Persistence follows the existing per-account isolation rules. No account data leaves the client.
+
 ## 6. Discovery mode (no goal selected)
 
 The player does not have to know what they want, and beginners especially won't. DISCOVERY uses the same engine and the same knowledge. There are no hand-made lists (K1 applies).
@@ -221,7 +247,9 @@ The player does not have to know what they want, and beginners especially won't.
    - what completing it unlocks, as a graph measure of how many other goals and actions become reachable or cheaper;
    - its direct rewards;
    - the player's preference categories (combat, skilling, money, quests and so on).
-5. **Rank** by value against the §3.4 score. Show a short list of 3 to 5, mixing at least one immediately ready option with at least one longer-term option. Each explains why it is worthwhile *for this account* and its feasibility class.
+5. **Rank** by value against the §3.4 score. Show **up to** 5, preferring a mix of ready-now and longer-term options when both exist. Each explains why it is worthwhile *for this account* and its feasibility class.
+   - **Quality bar (R-DISC):** only candidates whose immediate readiness and route are verified (GUARANTEED or PROBABILISTIC with known cost) are recommended. CONDITIONAL candidates are never shown as recommendations; they feed evidence recovery.
+   - **Never pad.** Fewer good options beats five weak ones. With zero verified candidates the result is "no verified recommendation yet", plus the top observations (§2.6) that would unlock candidates.
 6. **Selecting** an opportunity switches to GOAL mode with that goal.
 
 Same correctness rules: unknown is never rewarded, restrictive defaults apply, and the result is deterministic per state.
@@ -263,7 +291,10 @@ No hand-written explanation text lives outside knowledge records.
   - **R-PROB**: a short-odds drop route can outrank a long guaranteed route, and a long-odds one cannot. A threshold or pity rule truncates the P99.
   - **R-FAIL**: repeated failure shifts the ranking and states the reason; a relevant state change clears it.
   - **R-PERF**: a burst of events gives one re-plan; a cancelled generation is never published; the memory cap is respected.
-  - **R-DISC**: a fresh account in DISCOVERY gets a deterministic short list, containing no goal-specific engine code.
+  - **R-DISC**: a fresh account in DISCOVERY gets a deterministic list containing no goal-specific engine code. An account with nothing verifiable gets zero recommendations plus observations, never padding.
+  - **R-OBS**: an unknown blocking fact yields a ranked observation with instructions; independent steps stay READY; an unresolved observation is not re-raised as a new blocker on every re-plan.
+  - **R-ISO**: alternating two accounts never leaks a plan, memo entry, receipt or failure record across them; a mismatched or stale receipt is rejected.
+  - **R-EXH**: a goal whose search hits the budget is INCOMPLETE, never INFEASIBLE; a genuinely impossible fixture (all producers fail, nothing cut) is INFEASIBLE.
 - **K1/K2 checks**: an identifier scan, plus an engine-unchanged diff for each goal added after the freeze.
 - **DS1 parity**: the engine reproduces the reference prototype's plans for its fixtures, with documented, reviewed deviations. The prototype is the oracle; its DS1-specific code is not ported.
 - **Bowfa fixtures**: Ironman with Song of the Elves complete vs not complete; seed not yet dropped vs dropped; partial resources.
@@ -271,23 +302,41 @@ No hand-written explanation text lives outside knowledge records.
 - **Performance**: a pinned worst-case fixture within the node budget, with the measured CPU time recorded.
 - **Independent evaluation**: a separate simulator owner, using **its own world truth**, not this knowledge base, so the engine cannot grade itself. Paired seeds, action receipts and a frozen comparison cohort. Native playtest only after independent clearance.
 
-## 10. Milestones and gates
+## 10. Pathfinder Intelligence Laboratory
+
+A standalone tool, with no RuneLite and no game client, for loading accounts, changing their circumstances and watching the engine reason. It is how every milestone is developed, inspected and proven.
+
+- **Inputs:** synthetic account fixtures only (public-safe; never real bank snapshots), a knowledge version and a goal or DISCOVERY.
+- **Timeline:** a scripted sequence of state changes: level up, gain or lose items, spend coins, fail an attempt, a drop happens or doesn't, membership lapses, the goal changes, the account switches. Each step re-plans through the same `plan(PlanRequest)` the client will use.
+- **Inspector:**
+  - the chosen plan and its feasibility class;
+  - the AND/OR graph that was explored, and the rejected alternatives with the reason each lost;
+  - the ledger at each step;
+  - budget used and any cut branches (R-EXH);
+  - the observations requested and their value;
+  - a **diff** between consecutive plans with the stated switch reason (§5 A3).
+- **Record → regression:** any Laboratory session can be saved as a deterministic scenario file (fixture + timeline + expected properties) and becomes a permanent test. A bug found in the Laboratory becomes a test before it is fixed.
+- **Shared contract:** scenarios use the same request and receipt formats as Feral Labs (ENGINE-003). Feral Labs scenarios run in the Laboratory unchanged, but the simulator keeps its own world truth.
+- **Build order:** a headless command line and scenario runner come in M1, alongside the core types; it is the M1 proof harness. A visual inspector comes after M2, and it is not production UI.
+
+## 11. Milestones and gates
 
 | M | Deliverable | Gate |
 |---|---|---|
 | M0 | This spec (v0.2) | Independent audit (Terra) and evidence review (Solis); owner approval to implement |
-| M1 | Core types, ledgers, action schema; DS1 knowledge ported | Review: schema handles DS1 with no DS1 code |
+| M1 | Core types, ledgers, action schema, account isolation, observation actions; DS1 knowledge ported; **Laboratory scenario runner** | Review: schema handles DS1 with no DS1 code; Laboratory replays the DS1 fixtures |
 | M2 | Planner (bounds, joint resource check, ranking, explanation, adaptation A1–A7, runtime §5.2, discovery §6) | DS1 parity, property tests and R-* regressions, independently re-run (Terra) |
 | M3 | Bowfa knowledge (needs new research) | Schema gains only general concepts. **Schema freeze review happens here, not before.** |
 | M4 | 99 Construction, 99 Thieving | **Knowledge-only diffs (K2 proven)** |
-| M5 | Ingestion pipeline and rights inventory | Licensing cleared |
+| M5 | Ingestion pipeline and rights inventory | **Licensing cleared before any broad knowledge expansion** |
 | M6 | Independent simulation (Bandit), then native playtest | Simulator sign-off, then owner playtest |
 
-## 11. Open items
+## 12. Open items
 
 - Bowfa facts (items, drop chances, skill and quest gates) are not yet researched. The spec states no numbers for them.
 - Reconcile with FERAL-PF-ARCH-001. Solis recovered the earlier review findings but not the full private handback; reconciliation is still outstanding.
 - Bandit qualification for simulation duty has not been recorded as complete (Feral Labs). M6 depends on it.
+- The SIM-006 1.7% actionable figure needs reconciling with its run artifact ID.
 - Default values for `riskAversion`, the coalescing window, discovery N and the budgets are to be set from M2 measurements.
 - Nominate the simulator owner (ENGINE-003).
 - Default depth and node budgets to be set from M2 measurements, then pinned.
