@@ -57,7 +57,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 	// Next Opportunity
 	private final JPanel lead = new StackPanel(0), dismissedArea = new StackPanel(0);
 	private final Label goalTitle, goalValue, goalRemaining, reason;
-	private final Meter meter = new Meter();
+	private final Meter meter;
 	private final Primary primary;
 	private final TextAction why;
 	// Other opportunities / recent / snapshot
@@ -69,6 +69,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		super(new StackLayout(0));
 		this.context = context;
 		this.ui = context.ui();
+		meter = new Meter(ui);
 		this.in = inputs;
 		this.art = new Art(inputs.stone, inputs.wood, inputs.plaster);
 		setName("home");

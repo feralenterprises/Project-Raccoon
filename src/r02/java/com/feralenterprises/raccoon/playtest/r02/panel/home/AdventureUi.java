@@ -53,6 +53,9 @@ public final class AdventureUi {
 
 	private AdventureUi() { }
 
+	/** The approved R02 look when attached (owner repair): the frozen painters below then use the approved styles. */
+	static com.feralenterprises.raccoon.ui.r02.R02Look look(UiContext ui) { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ui); }
+
 	/** Text style: a framework role (for scaling), a weight and a size relative to the role's base size. */
 	public enum Style {
 		HEAD(FontRole.TITLE, Font.BOLD, 1f), FEATURE(FontRole.TITLE, Font.BOLD, 14f / 13f), GOAL(FontRole.TITLE, Font.BOLD, 14f / 13f),
@@ -212,12 +215,14 @@ public final class AdventureUi {
 	public static class Section extends JPanel implements HeightForWidth {
 		final Band band;
 		public final StackPanel body = new StackPanel(0);
+		private final UiContext ui;
 		private final Art art;
 		private final boolean feature;
 		private boolean plain;
 
 		Section(UiContext ui, Art art, String title, BufferedImage icon, boolean feature, boolean collapsible) {
 			super(new StackLayout(0));
+			this.ui = ui;
 			this.art = art;
 			this.feature = feature;
 			setOpaque(false);
@@ -252,6 +257,15 @@ public final class AdventureUi {
 		}
 
 		@Override protected void paintComponent(Graphics g) {
+			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
+			if (lk != null) {
+				// Approved card (section.card): textured gradient, brass border, ring and drop shadow.
+				Graphics2D g2 = prepare(g);
+				(plain ? FF_CARD : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.CARD)
+					.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), lk.skin.images(), true, false);
+				g2.dispose();
+				return;
+			}
 			Graphics2D g2 = prepare(g);
 			java.awt.Shape clip = new java.awt.geom.RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 6, 6);
 			g2.clip(clip);
@@ -268,7 +282,18 @@ public final class AdventureUi {
 			g2.dispose();
 		}
 
+		/** Approved card brackets and top rule over the content. */
+		@Override protected void paintChildren(Graphics g) {
+			super.paintChildren(g);
+			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
+			if (lk == null) return;
+			Graphics2D g2 = prepare(g);
+			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.CARD.paintDecorations(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), lk.skin.images());
+			g2.dispose();
+		}
+
 		@Override protected void paintBorder(Graphics g) {
+			if (look(ui) != null) return;
 			Graphics2D g2 = prepare(g);
 			g2.setColor(feature ? FEATURE_EDGE : CARD_EDGE);
 			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
@@ -315,7 +340,12 @@ public final class AdventureUi {
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = prepare(g);
 			int w = getWidth(), h = getHeight() - 1;
-			if (feature && art.plaster != null) {
+			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
+			if (lk != null) {
+				// Approved heads: parchment ribbon (feature) / timber summary head, with their sheen and rule.
+				(feature ? com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEAD_PARCHMENT : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEAD_TIMBER)
+					.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, w, h + 1), lk.skin.images(), false);
+			} else if (feature && art.plaster != null) {
 				int ph = Math.round(w * art.plaster.getHeight() / (float) art.plaster.getWidth());
 				g2.drawImage(art.plaster, 0, (h - ph) / 2, w, ph, null);
 				g2.setPaint(new GradientPaint(0, 0, new Color(0xff, 0xf0, 0xb8, 0x2c), 0, h, new Color(0x50, 0x33, 0x11, 0x30)));
@@ -323,9 +353,11 @@ public final class AdventureUi {
 				tile(g2, art.wood, w, h, 130);
 				g2.setPaint(new GradientPaint(0, 0, new Color(0xbc, 0x98, 0x6b, 0x33), 0, h, new Color(0x2a, 0x19, 0x0a, 0x55)));
 			}
-			g2.fillRect(0, 0, w, h);
-			g2.setColor(feature ? new Color(0x97, 0x73, 0x45) : HEAD_RULE);
-			g2.fillRect(0, h, w, 1);
+			if (lk == null) {
+				g2.fillRect(0, 0, w, h);
+				g2.setColor(feature ? new Color(0x97, 0x73, 0x45) : HEAD_RULE);
+				g2.fillRect(0, h, w, 1);
+			}
 			if (icon != null) contain(g2, icon, 6, (h - 17) / 2, 17, 17);
 			g2.setFont(font());
 			FontMetrics fm = g2.getFontMetrics();
@@ -573,12 +605,19 @@ public final class AdventureUi {
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = prepare(g);
 			int w = getWidth(), h = getHeight();
+			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
+			if (lk != null) {
+				// Approved button.primary (green gloss, Georgia 13 bold)
+				com.feralenterprises.raccoon.ui.r02.paint.R02Styles.BUTTON_PRIMARY.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, w, h), lk.skin.images());
+				if (getModel().isRollover()) { g2.setColor(new Color(255, 255, 230, 26)); g2.fillRoundRect(1, 1, w - 2, h - 2, 8, 8); }
+			} else {
 			g2.setPaint(new GradientPaint(0, 0, getModel().isRollover() ? PRIMARY_TOP.brighter() : PRIMARY_TOP, 0, h, PRIMARY_BOTTOM));
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
 			g2.setColor(new Color(0xd3, 0xdf, 0x9b, 0x66));
 			g2.drawLine(3, 1, w - 4, 1);
 			g2.setColor(PRIMARY_EDGE);
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
+			}
 			g2.setFont(Style.BUTTON.font(ui));
 			FontMetrics fm = g2.getFontMetrics();
 			List<String> lines = TextWrap.wrap(getText(), fm, Math.max(1, w - 8));
@@ -646,7 +685,12 @@ public final class AdventureUi {
 		private Integer value;
 		private int max;
 
-		public Meter() { setOpaque(false); }
+		private final UiContext ui;
+
+		public Meter() { this(null); }
+
+		/** With the context, the approved meter (round brass track, green gloss fill) is drawn when the look is attached. */
+		public Meter(UiContext ui) { this.ui = ui; setOpaque(false); }
 
 		public void set(double fraction, Integer value, int max, String valueText) {
 			this.fraction = Math.max(0, Math.min(1, fraction));
@@ -665,6 +709,14 @@ public final class AdventureUi {
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = prepare(g);
 			int w = getWidth();
+			com.feralenterprises.raccoon.ui.r02.R02Look lk = ui == null ? null : look(ui);
+			if (lk != null) {
+				com.feralenterprises.raccoon.ui.r02.paint.R02Styles.METER_TRACK.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 4, w, 10), lk.skin.images());
+				int fill = (int) Math.round((w - 2) * fraction);
+				if (fill > 0) com.feralenterprises.raccoon.ui.r02.paint.R02Styles.METER_FILL.paint(g2, new java.awt.geom.Rectangle2D.Double(1, 5, Math.max(8, fill), 8), lk.skin.images());
+				g2.dispose();
+				return;
+			}
 			g2.setColor(METER_TROUGH);
 			g2.fillRect(0, 4, w, 10);
 			int fill = (int) Math.round((w - 2) * fraction);
@@ -693,6 +745,11 @@ public final class AdventureUi {
 			return accessibleContext;
 		}
 	}
+
+	/** Approved Feral Files card (.ff-card): timber head over a dark gradient, with the shared brass frame. */
+	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle FF_CARD = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("ff-card")
+		.background("linear-gradient(rgba(40, 36, 28, 0.91), rgba(32, 29, 24, 0.93))").border("1px 1px 1px 1px solid rgba(176, 140, 83, 0.75)").radius(5)
+		.shadow("rgba(255, 236, 190, 0.07) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) 0px 0px 0px 1px, rgba(0, 0, 0, 0.85) 0px 6px 14px -6px").build();
 
 	/** Frozen textures every Lane A page paints with. */
 	static final class Art {
