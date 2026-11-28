@@ -516,6 +516,14 @@ public final class LauncherTests {
 		Path inRepoInputs = repo.resolve("build/lane-inputs.zip");
 		Files.write(inRepoInputs, "x".getBytes(StandardCharsets.UTF_8));
 		refused("lane inputs inside the repository", "inside the repository", s -> s.laneInputs = inRepoInputs, null);
+		// U2 (owner repair): the approved art pack is pinned and private.
+		Path otherArt = work.resolve("outside/art.zip");
+		Files.write(otherArt, "not the approved art".getBytes(StandardCharsets.UTF_8));
+		refused("an art pack other than the approved one", "approved art pack is not the accepted one", s -> s.art = otherArt, null);
+		refused("an art pack that does not exist", "approved art pack not found", s -> s.art = work.resolve("outside/missing-art.zip"), null);
+		Path inRepoArt = repo.resolve("build/art.zip");
+		Files.write(inRepoArt, "x".getBytes(StandardCharsets.UTF_8));
+		refused("an art pack inside the repository", "approved art pack is inside the repository", s -> s.art = inRepoArt, null);
 		Path local = Files.createDirectories(work.resolve("localappdata"));
 		refused("Windows: RuneLite installed in the account", "RuneLite is installed in this account", s -> {
 			s.windows = true; s.environment.put("LOCALAPPDATA", local.toString()); Files.createDirectories(local.resolve("RuneLite")); },
@@ -1165,6 +1173,9 @@ public final class LauncherTests {
 			T.that("P7 play: the wrapper runs play-check (READY required) before play, same candidate checks", ps.contains("param([ValidateSet('Review', 'Play')]")
 				&& ps.indexOf(" play-check --package ") > 0 && ps.indexOf(" play-check --package ") < ps.indexOf(" play --package ")
 				&& ps.indexOf("Confirm-RemoteCandidate $sha") < ps.indexOf(" play --package ") && ps.contains("RESULT: READY"));
+			T.that("U1 art: the wrapper requires the pinned approved art pack and passes it to check and launch (both modes)",
+				ps.contains("$ArtName = '" + PlaytestLauncher.ART_PACK_NAME + "'") && ps.contains("$ArtHash = '" + PlaytestLauncher.ART_PACK_SHA256 + "'")
+				&& ps.contains("Confirm-Archive $art $ArtHash") && ps.split("--art \\$art", -1).length - 1 == 4);
 			T.that("P7 play: no wrapper or launcher path asks for, writes or dumps credentials", !ps.contains("insecure-write-credentials") && !pc.contains("insecure")
 				&& !ps.toLowerCase(java.util.Locale.ROOT).contains("credentials.properties"));
 		} else {
