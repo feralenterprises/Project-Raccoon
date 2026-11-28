@@ -48,7 +48,19 @@ import java.util.zip.ZipFile;
  * launch      verify, then start the client (needs separate owner clearance)
  * record-lock write the lock from the resolved classpath (first time only; marked unreviewed)
  * wipe        delete the isolated profile (only a folder carrying the launcher's marker)
+ * play-check  as check, for the PLAY launch
+ * play        verify, then start the client in the PLAY profile: the owner signs in with the developer client's own
+ *             Jagex Accounts panel (Jagex's sign-in window); the saved sign-in stays in the play profile between runs
+ * play-wipe   delete the play profile, saved Raccoon sign-in included
  * </pre>
+ *
+ * <p>PLAY (owner repair, 27 Nov 2026) keeps every isolation rule of the review launch except three, each only for the
+ * play profile: (1) it may hold the sign-in files RuneLite itself writes there (jagex-accounts.dat, the sign-in
+ * helper's browser data); (2) the Jagex Launcher may stay open, so its own two AppData folders are not watched (the
+ * RuneLite folders, ~/.runelite and ~/jagexcache still are); (3) the RuneLite SessionStore key in Windows Credential
+ * Manager may appear (RuneLite creates it the first time it saves a sign-in, and never reads it out, overwrites or
+ * deletes it; HostStubCheck pins that source). It never passes --insecure-write-credentials, never copies or reads
+ * a credential, token or the owner's own ~/.runelite, and still strips Jagex Launcher session variables.
  */
 public final class PlaytestLauncher {
 	public static final String RUNELITE_VERSION = "1.13.8";
@@ -61,6 +73,11 @@ public final class PlaytestLauncher {
 	public static final String MAIN_CLASS = "com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestMain";
 	public static final String MARKER = "RACCOON-R02-PLAYTEST-PROFILE";
 	public static final String MARKER_CONTENT = "raccoon-r02-playtest-profile v1\n";
+	/** The PLAY profile's marker: a different folder whose saved sign-in is kept; never usable by the review launch. */
+	public static final String PLAY_MARKER_CONTENT = "raccoon-r02-play-profile v1\n";
+	/** Jagex Launcher folders in APPDATA/LOCALAPPDATA: not watched in PLAY, where the Jagex Launcher may stay open. */
+	static final List<String> JAGEX_LAUNCHER_APP_DIRS = Collections.unmodifiableList(Arrays.asList("Jagex", "Jagex Launcher"));
+	static final String CREDENTIAL_ENTRY = "credential:RuneLite SessionStore";
 	public static final Pattern GITHUB_REMOTE = Pattern.compile("^(https://github\\.com/|git@github\\.com:|ssh://git@github\\.com/)feralenterprises/[A-Za-z0-9._-]+?(\\.git)?/?$");
 	/** Windows account name prefix of the dedicated standard test account (same rule as the FR-006 kit). */
 	public static final String TEST_ACCOUNT_PREFIX = "RaccoonTest";
@@ -97,6 +114,8 @@ public final class PlaytestLauncher {
 		Path packageDir;
 		Path laneInputs;
 		String scale = "java";
+		/** PLAY launch (the owner signs in); false is the no-login review. */
+		boolean play;
 		Map<String, String> environment;
 		Pattern allowedRemote = GITHUB_REMOTE;
 		String git = "git";
@@ -167,6 +186,8 @@ public final class PlaytestLauncher {
 		String li = take(args, "--lane-inputs", null);
 		if (li != null) st.laneInputs = Paths.get(li).toAbsolutePath().normalize();
 		String prof = take(args, "--profile", null);
+		st.play = cmd.startsWith("play");
+		if (st.play) st.profile = playProfile(st.realHome);
 		if (prof != null) st.profile = Paths.get(prof).toAbsolutePath().normalize();
 		st.scale = take(args, "--scale", "java");
 		// The package folder may also be given on its own (what the wrapper scripts pass through).
@@ -179,13 +200,22 @@ public final class PlaytestLauncher {
 			case "launch": rc = l.launch(); break;
 			case "record-lock": rc = l.recordLock() ? 0 : 1; break;
 			case "wipe": rc = l.wipe() ? 0 : 1; break;
+			case "play-check": rc = l.check(true) ? 0 : 1; break;
+			case "play": rc = l.launch(); break;
+			case "play-wipe": rc = l.wipe() ? 0 : 1; break;
 			default: usage(); rc = 2;
 		}
 		System.exit(rc);
 	}
 
+	/** The PLAY profile, beside (never inside) the review profile. */
+	public static Path playProfile(Path realHome) { return realHome.resolve(".raccoon-r02-playtest").resolve("play-profile"); }
+
+	/** The marker content this launch writes and accepts. */
+	String marker() { return s.play ? PLAY_MARKER_CONTENT : MARKER_CONTENT; }
+
 	private static void usage() {
-		System.err.println("usage: PlaytestLauncher check|launch|record-lock|wipe [--repo DIR] [--package DIR] [--lane-inputs ZIP] [--profile DIR]"
+		System.err.println("usage: PlaytestLauncher check|launch|record-lock|wipe|play-check|play|play-wipe [--repo DIR] [--package DIR] [--lane-inputs ZIP] [--profile DIR]"
 			+ " [--scale java|launcher-default|<factor>]");
 	}
 
@@ -213,9 +243,12 @@ public final class PlaytestLauncher {
 		checkLatch();
 		checkJdk();
 		checkAccount();
+		if (s.play) info("PLAY: you sign in yourself with RuneLite's own Jagex Accounts button (Jagex's sign-in window). The saved sign-in stays in "
+			+ home(s.profile) + " only; your own RuneLite folder and sign-in are never read, copied or changed. The Jagex Launcher may stay open.");
 		if (ordinaryAccount()) info("ordinary account: the client still runs only in the playtest profile. Watched outside it: ~/.runelite and"
-			+ " ~/jagexcache (recursively), new or removed top-level entries in your home" + (s.windows ? ", APPDATA and LOCALAPPDATA, their RuneLite,"
-			+ " Jagex and Jagex Launcher folders (recursively), the shared Java preferences and the RuneLite SessionStore credential (never read)" : " and the shared Java preferences")
+			+ " ~/jagexcache (recursively), new or removed top-level entries in your home" + (s.windows ? ", APPDATA and LOCALAPPDATA, their RuneLite"
+			+ (s.play ? " folders (recursively; the Jagex Launcher's own folders are not watched in PLAY), the shared Java preferences and the RuneLite SessionStore credential (never read; RuneLite may create it once)"
+			: ", Jagex and Jagex Launcher folders (recursively), the shared Java preferences and the RuneLite SessionStore credential (never read)") : " and the shared Java preferences")
 			+ ". Other activity elsewhere in your home is not watched");
 		checkProcesses();
 		checkRepo();
@@ -452,7 +485,9 @@ public final class PlaytestLauncher {
 		if (problem != null) { fail(problem); return; }
 		if (Files.exists(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
 			List<String> found = signInFiles(p);
-			if (!found.isEmpty()) fail("profile holds saved sign-in files " + found + "; run wipe before the next playtest");
+			if (s.play) pass("play profile " + home(p) + (found.isEmpty() ? " (no saved sign-in yet: sign in once with the Jagex Accounts button)"
+				: " (your saved Raccoon sign-in is kept here: " + found.size() + " file(s); play-wipe removes it)"));
+			else if (!found.isEmpty()) fail("profile holds saved sign-in files " + found + "; run wipe before the next playtest");
 			else pass("isolated profile " + home(p) + " (no saved sign-in, no links or junctions)");
 		} else {
 			pass("isolated profile " + home(p) + " (new)");
@@ -482,7 +517,7 @@ public final class PlaytestLauncher {
 			}
 		}
 		if (Files.exists(p, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-			if (!isOurs(p)) return "profile folder exists but was not made by this launcher: " + home(p);
+			if (!isOurs(p, marker())) return "profile folder exists but was not made by this launcher" + (s.play ? " for PLAY" : "") + ": " + home(p);
 			List<String> unsafe = unsafeEntries(p);
 			if (!unsafe.isEmpty()) return "the profile contains links, junctions or other redirections " + first(unsafe) + "; remove them by hand or ask Solis";
 		}
@@ -620,11 +655,18 @@ public final class PlaytestLauncher {
 		List<String> running = new ArrayList<>();
 		for (String n : s.processes.get()) {
 			String b = n.toLowerCase(java.util.Locale.ROOT);
-			if (b.equals("runelite") || b.equals("runelite.exe") || b.equals("jagexlauncher") || b.equals("jagexlauncher.exe")) running.add(n);
+			boolean launcher = b.equals("jagexlauncher") || b.equals("jagexlauncher.exe");
+			if (launcher && s.play) { jagexLauncherOpen = true; continue; }
+			if (b.equals("runelite") || b.equals("runelite.exe") || launcher) running.add(n);
 		}
-		if (running.isEmpty()) pass("RuneLite and the Jagex Launcher are not running");
+		if (s.play) {
+			if (running.isEmpty()) pass("your normal RuneLite is not running" + (jagexLauncherOpen ? "; the Jagex Launcher is open (allowed in PLAY)" : ""));
+			else fail("close your normal RuneLite first (running: " + running + "); the Jagex Launcher may stay open");
+		} else if (running.isEmpty()) pass("RuneLite and the Jagex Launcher are not running");
 		else fail("close RuneLite and the Jagex Launcher first (running: " + running + ")");
 	}
+
+	private boolean jagexLauncherOpen;
 
 	static List<String> processNames() {
 		List<String> out = new ArrayList<>();
@@ -734,14 +776,20 @@ public final class PlaytestLauncher {
 			else sn.entries.put("java-preferences", sha256(reg.getBytes(StandardCharsets.UTF_8)));
 			String keys = s.command.apply(Arrays.asList("cmdkey.exe", "/list"));
 			if (keys == null || keys.startsWith("EXIT ")) sn.incomplete.add("credential-manager");
-			else sn.entries.put("credential:RuneLite SessionStore", keys.contains("RuneLite SessionStore") ? "present" : "absent");
+			else sn.entries.put(CREDENTIAL_ENTRY, keys.contains("RuneLite SessionStore") ? "present" : "absent");
 			for (String v : new String[] {"LOCALAPPDATA", "APPDATA"}) {
 				String d = s.environment.get(v);
 				if (d == null) { sn.incomplete.add(v); continue; }
 				Path dir = Paths.get(d).toAbsolutePath().normalize();
 				if (scoped) {
-					top(sn, v, dir, skip);
-					for (String n : RUNELITE_APP_DIRS) tree(sn, v + "/" + n, dir.resolve(n), skip, false);
+					List<Path> vskip = skip;
+					if (s.play) {
+						// PLAY: the Jagex Launcher may be open and owns these two folders; neither is entered nor counted.
+						vskip = new ArrayList<>(skip);
+						for (String n : JAGEX_LAUNCHER_APP_DIRS) vskip.add(dir.resolve(n));
+					}
+					top(sn, v, dir, vskip);
+					for (String n : RUNELITE_APP_DIRS) if (!(s.play && JAGEX_LAUNCHER_APP_DIRS.contains(n))) tree(sn, v + "/" + n, dir.resolve(n), skip, false);
 				} else if (!dir.startsWith(h)) tree(sn, v, dir, skip, false);
 			}
 		} else {
@@ -865,10 +913,12 @@ public final class PlaytestLauncher {
 		}
 		return w;
 	}
-	static boolean isOurs(Path profile) {
+	static boolean isOurs(Path profile) { return isOurs(profile, MARKER_CONTENT); }
+
+	static boolean isOurs(Path profile, String content) {
 		try {
 			Path m = profile.resolve(MARKER);
-			return Files.isRegularFile(m) && MARKER_CONTENT.equals(new String(Files.readAllBytes(m), StandardCharsets.UTF_8));
+			return Files.isRegularFile(m) && content.equals(new String(Files.readAllBytes(m), StandardCharsets.UTF_8));
 		} catch (IOException e) {
 			return false;
 		}
@@ -949,6 +999,7 @@ public final class PlaytestLauncher {
 		c.add("-Draccoon.r02.package=" + s.packageDir);
 		if (s.laneInputs != null) c.add("-Draccoon.r02.laneInputs=" + s.laneInputs);
 		c.add("-Draccoon.r02.run=" + runId);
+		if (s.play) c.add("-Draccoon.r02.mode=play");
 		c.add("-Draccoon.r02.commit=" + commit);
 		c.add("-Draccoon.r02.host.sha256=" + hostSha);
 		c.add("-Draccoon.r02.lock.sha256=" + lockDigest);
@@ -973,8 +1024,8 @@ public final class PlaytestLauncher {
 			Path profile = s.profile.toAbsolutePath().normalize();
 			Files.createDirectories(profile);
 			if (!Files.exists(profile.resolve(MARKER), java.nio.file.LinkOption.NOFOLLOW_LINKS))
-				Files.write(profile.resolve(MARKER), MARKER_CONTENT.getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE_NEW);
-			if (!isOurs(profile)) { s.out.println("RESULT: REFUSED (profile marker)"); return 1; }
+				Files.write(profile.resolve(MARKER), marker().getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE_NEW);
+			if (!isOurs(profile, marker())) { s.out.println("RESULT: REFUSED (profile marker)"); return 1; }
 			for (Path f : profileFolders()) Files.createDirectories(f);
 			List<String> unsafe = unsafeEntries(profile);
 			if (!unsafe.isEmpty()) { s.out.println("RESULT: REFUSED (the profile contains links, junctions or other redirections " + first(unsafe) + ")"); return 1; }
@@ -1016,6 +1067,8 @@ public final class PlaytestLauncher {
 			Thread hook = new Thread(this::terminate, "raccoon-r02-teardown");
 			Runtime.getRuntime().addShutdownHook(hook);
 			s.out.println("Starting RuneLite " + RUNELITE_VERSION + " with the R02 playtest host (" + runId + "). Close the client window to finish.");
+			if (s.play) s.out.println("PLAY: in RuneLite's right-hand sidebar click the Jagex Accounts button, sign in with your Jagex account"
+				+ " (first time only), then click your character. Raccoon shows only your own live values while you are logged in.");
 			int rc;
 			try {
 				child = pb.start();
@@ -1028,6 +1081,11 @@ public final class PlaytestLauncher {
 			s.phase.accept("launch:postflight");
 			Snapshot afterSnap = safeSnapshot();
 			List<String> changed = before.changes(afterSnap);
+			// PLAY: RuneLite creates its own SessionStore key the first time it saves a sign-in (absent -> present only).
+			if (s.play && "absent".equals(before.entries.get(CREDENTIAL_ENTRY)) && "present".equals(afterSnap.entries.get(CREDENTIAL_ENTRY))) {
+				changed.remove(CREDENTIAL_ENTRY);
+				rec.add("INFO  RuneLite created its SessionStore key in Credential Manager (first saved sign-in); it was not read");
+			}
 			List<String> after = signInFiles(profile);
 			rec.add("INFO  client exit code " + rc);
 			boolean isolated = changed.isEmpty() && afterSnap.incomplete.isEmpty();
@@ -1039,12 +1097,13 @@ public final class PlaytestLauncher {
 					+ "Changed: " + changed + "\nUnreadable: " + afterSnap.incomplete + "\nSend " + home(runDir) + " to Solis. Only the reviewer removes this file.\n")
 					.getBytes(StandardCharsets.UTF_8));
 			}
-			if (after.isEmpty()) rec.add("PASS  no sign-in files left in the profile");
+			if (s.play) rec.add("INFO  PLAY profile sign-in files kept: " + after.size() + " (play-wipe removes them)");
+			else if (after.isEmpty()) rec.add("PASS  no sign-in files left in the profile");
 			else rec.add("WARN  sign-in files now in the profile " + after + ": run wipe before sharing or reusing it");
 			rec.add("INFO  launcher exit code " + (isolated ? rc : EXIT_ISOLATION_FAILED));
 			writeRecord(runDir, rec, after);
 			s.out.println("Finished (client exit " + rc + ", launcher exit " + (isolated ? rc : EXIT_ISOLATION_FAILED) + "). Run record: " + home(runDir));
-			if (!after.isEmpty()) s.out.println("WARNING: the profile now holds sign-in files " + after + ". Run the wipe step.");
+			if (!s.play && !after.isEmpty()) s.out.println("WARNING: the profile now holds sign-in files " + after + ". Run the wipe step.");
 			if (Files.exists(latchFile())) s.out.println("STOPPED: something outside the playtest profile changed. Send the run record to Solis; no further launches.");
 			// A failed isolation check is a failed run even when the client itself exited successfully.
 			return isolated ? rc : EXIT_ISOLATION_FAILED;

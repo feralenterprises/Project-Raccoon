@@ -1,0 +1,62 @@
+package com.feralenterprises.raccoon.playtest.r02.host;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import java.util.Objects;
+import java.util.function.BiConsumer;
+import java.util.function.IntSupplier;
+import javax.swing.SwingUtilities;
+
+/**
+ * PLAY mode scope rules for live readings, separate from the demo driver so they are testable without the private
+ * package. A new account, or the first reading after {@link #reset}, always opens a brand-new scope (fresh epoch and
+ * binding generation), so no page built for the demo or for another account is ever reused; later readings of the
+ * same account are same-scope revisions. EDT only.
+ */
+public final class LiveFrame {
+	private final FixtureDispatcher fixtures;
+	private final IntSupplier nextEpoch;
+	private final BiConsumer<String, String> record;
+	private AccountScope scope;
+	private String name;
+	private long revision;
+	private long readings;
+
+	/** @param record (event, detail) for the run record; details never carry the character name */
+	public LiveFrame(FixtureDispatcher fixtures, IntSupplier nextEpoch, BiConsumer<String, String> record) {
+		this.fixtures = Objects.requireNonNull(fixtures);
+		this.nextEpoch = Objects.requireNonNull(nextEpoch);
+		this.record = Objects.requireNonNull(record);
+	}
+
+	public void publish(LiveObservation o) {
+		requireEdt();
+		Objects.requireNonNull(o);
+		if (scope == null || !scope.account().equals(o.accountKey())) {
+			int g = fixtures.bind();
+			revision = 1;
+			scope = AccountScope.of(o.accountKey(), nextEpoch.getAsInt());
+			if (!fixtures.publish(LiveSnapshots.build(o, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
+			record.accept("scope", scope + " generation=" + g + " live");
+		} else {
+			revision++;
+			if (!fixtures.publish(LiveSnapshots.build(o, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
+		}
+		name = o.displayName();
+		readings++;
+	}
+
+	/** Loading, hopping, logout or a return to the login screen: the next reading opens a fresh scope. */
+	public void reset() {
+		scope = null;
+		name = null;
+	}
+
+	public AccountScope scope() { return scope; }
+	public String name() { return name; }
+	public long readings() { return readings; }
+
+	private static void requireEdt() {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+	}
+}

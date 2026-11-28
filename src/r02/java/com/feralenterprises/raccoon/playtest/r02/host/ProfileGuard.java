@@ -16,6 +16,8 @@ public final class ProfileGuard {
 	public static final String MARKER = "RACCOON-R02-PLAYTEST-PROFILE";
 	public static final String MARKER_CONTENT = "raccoon-r02-playtest-profile v1\n";
 	public static final String PROFILE_PROPERTY = "raccoon.r02.profile";
+	/** The play profile's marker content: a separate folder where the owner's own Jagex sign-in is kept between runs. */
+	public static final String PLAY_MARKER_CONTENT = "raccoon-r02-play-profile v1\n";
 
 	private ProfileGuard() { }
 
@@ -26,6 +28,14 @@ public final class ProfileGuard {
 	 * @return the verified profile folder
 	 */
 	public static Path check(String userHome, Path runeliteDir, String profileProperty) {
+		return check(userHome, runeliteDir, profileProperty, false);
+	}
+
+	/**
+	 * As {@link #check(String, Path, String)}; {@code play} requires the play profile's marker instead. A review profile
+	 * never runs in play mode and a play profile (which may hold a saved sign-in) never runs the no-login review.
+	 */
+	public static Path check(String userHome, Path runeliteDir, String profileProperty, boolean play) {
 		if (profileProperty == null || profileProperty.isEmpty())
 			throw new IllegalStateException("not started by the R02 playtest launcher (" + PROFILE_PROPERTY + " unset); refusing to run");
 		Path profile = Paths.get(profileProperty).toAbsolutePath().normalize();
@@ -35,7 +45,7 @@ public final class ProfileGuard {
 			throw new IllegalStateException("RuneLite folder is outside the isolated playtest profile; refusing to run");
 		Path marker = profile.resolve(MARKER);
 		try {
-			if (!Files.isRegularFile(marker) || !MARKER_CONTENT.equals(new String(Files.readAllBytes(marker), StandardCharsets.UTF_8)))
+			if (!Files.isRegularFile(marker) || !(play ? PLAY_MARKER_CONTENT : MARKER_CONTENT).equals(new String(Files.readAllBytes(marker), StandardCharsets.UTF_8)))
 				throw new IllegalStateException("profile marker missing or wrong; refusing to run");
 		} catch (IOException e) {
 			throw new IllegalStateException("profile marker unreadable; refusing to run", e);

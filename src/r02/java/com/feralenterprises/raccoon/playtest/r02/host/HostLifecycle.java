@@ -29,7 +29,9 @@ import javax.swing.SwingUtilities;
 public final class HostLifecycle {
 	/** Launcher-set system properties (all host-owned; none comes from the game). */
 	public static final String PACKAGE = "raccoon.r02.package", LANE_INPUTS = "raccoon.r02.laneInputs", RUN = "raccoon.r02.run", HOST_SHA = "raccoon.r02.host.sha256",
-		LOCK_SHA = "raccoon.r02.lock.sha256", COMMIT = "raccoon.r02.commit";
+		LOCK_SHA = "raccoon.r02.lock.sha256", COMMIT = "raccoon.r02.commit", MODE = "raccoon.r02.mode";
+	/** {@value #MODE} value of the play launch (the owner signs in); anything else is the no-login review. */
+	public static final String MODE_PLAY = "play";
 
 	private final Properties props;
 	private final FontSource fonts;
@@ -69,11 +71,11 @@ public final class HostLifecycle {
 	public void start(Path runeliteDir, Supplier<ClientPhase> initialPhase) throws IOException {
 		requireEdt();
 		if (running) throw new IllegalStateException("already started");
-		Path profile = ProfileGuard.check(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY));
+		Path profile = ProfileGuard.check(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY), play());
 		String run = props.getProperty(RUN, "run-unnamed");
 		if (!run.matches("[A-Za-z0-9-]{1,64}")) throw new IllegalStateException("bad run id");
 		record = RunRecord.in(runeliteDir.resolve("raccoon-r02-playtest").resolve(run));
-		record.event("start", "profile=" + profile.getFileName() + " commit=" + safe(COMMIT) + " host=" + safe(HOST_SHA) + " lock=" + safe(LOCK_SHA)
+		record.event("start", "mode=" + (play() ? "play" : "review") + " profile=" + profile.getFileName() + " commit=" + safe(COMMIT) + " host=" + safe(HOST_SHA) + " lock=" + safe(LOCK_SHA)
 			+ " java=" + System.getProperty("java.version") + " dpiaware=" + System.getProperty("sun.java2d.dpiaware", "unset")
 			+ " uiScale=" + System.getProperty("sun.java2d.uiScale", "unset"));
 		running = true;
@@ -111,6 +113,17 @@ public final class HostLifecycle {
 		else SwingUtilities.invokeLater(() -> applyPhase(p));
 	}
 
+	/** PLAY launch: the launcher set {@value #MODE}={@value #MODE_PLAY}. */
+	public boolean play() { return MODE_PLAY.equals(props.getProperty(MODE)); }
+
+	/** Any thread: a live reading from the game client (PLAY mode only; ignored before mount and after stop). */
+	public void live(LiveObservation o) {
+		java.util.Objects.requireNonNull(o);
+		Runnable r = () -> { if (session != null && running) session.live(o); };
+		if (SwingUtilities.isEventDispatchThread()) r.run();
+		else SwingUtilities.invokeLater(r);
+	}
+
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
 	public Map<String, Integer> stop() {
 		requireEdt();
@@ -141,6 +154,7 @@ public final class HostLifecycle {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record);
 		PlaytestControls c = new PlaytestControls(s);
+		if (play()) s.setMode(PlaytestSession.Mode.PLAY);
 		session = s;
 		place(shellTarget, s.shell());
 		place(controlsTarget, c);

@@ -1,3 +1,6 @@
+# Review (START-R02.cmd): the no-login fixture review. Play (PLAY-RACCOON.cmd): the same checked candidate in a separate
+# play profile where you sign in with RuneLite's own Jagex Accounts button and Raccoon shows your own live values.
+param([ValidateSet('Review', 'Play')][string]$Mode = 'Review')
 $ErrorActionPreference = 'Stop'
 
 $Branch = 'test/r02-windows-playtest'
@@ -253,14 +256,25 @@ function Invoke-Playtest {
         if (Test-NeedingPrepare $repo $sha) { throw 'Preparation did not produce the expected build. Send the console output to Solis.' }
     }
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed during preparation. Pull origin and retry.' }
-    Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
-    $report = @(& $launcher check --package $review --lane-inputs $lanes)
+    if ($Mode -eq 'Play') {
+        Write-Host 'Close your normal RuneLite window and the Burrow developer client. The Jagex Launcher may stay open.'
+        $report = @(& $launcher play-check --package $review --lane-inputs $lanes)
+    } else {
+        Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
+        $report = @(& $launcher check --package $review --lane-inputs $lanes)
+    }
     $exitCode = $LASTEXITCODE
     $report | Out-Host
     if ($exitCode -ne 0) { return $exitCode }
     if ($report -cnotcontains 'RESULT: READY') { throw 'Preflight did not report RESULT: READY. Send the console output to Solis.' }
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed after preflight. Pull origin and retry.' }
     Confirm-RemoteCandidate $sha
+    if ($Mode -eq 'Play') {
+        Write-Host 'PLAY: when RuneLite opens, click the Jagex Accounts button in its right-hand sidebar, sign in with your Jagex account'
+        Write-Host '(first time only; Jagex''s own sign-in window), then click your character. Then open the Raccoon tab.'
+        & $launcher play --package $review --lane-inputs $lanes | Out-Host
+        return $LASTEXITCODE
+    }
     Write-Host 'No-login fixture review. Stay at the RuneLite login screen.'
     & $launcher launch --package $review --lane-inputs $lanes | Out-Host
     return $LASTEXITCODE

@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenPackageAssets;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.Selection;
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
@@ -37,6 +38,13 @@ import javax.swing.SwingUtilities;
  * Every account switch also gets a fresh epoch: A, B, A never reuses A's first pages. EDT only after {@link #load}.
  */
 public final class PlaytestSession implements Disposable {
+	/**
+	 * REVIEW: the no-login fixture review (unchanged). PLAY: the owner signs in with the RuneLite developer client's
+	 * own Jagex account sign-in; at the login screen the demo is shown as before, and while an account is signed in
+	 * the frame shows only that account's live readings ({@link #live}), never a simulated value.
+	 */
+	public enum Mode { REVIEW, PLAY }
+
 	/** Off-EDT loading: pin, verified dataset, verified assets decoded in advance. */
 	public static final class Package {
 		public final Path root;
@@ -77,6 +85,8 @@ public final class PlaytestSession implements Disposable {
 	private boolean started;
 	private boolean disposed;
 	private Map<String, Integer> teardown;
+	private Mode mode = Mode.REVIEW;
+	private LiveFrame liveFrame;
 
 	/** The session's dispatcher, made before the lanes load (a lane entry may keep it). Any thread. */
 	public static FixtureDispatcher newDispatcher(Package pkg) {
@@ -113,6 +123,33 @@ public final class PlaytestSession implements Disposable {
 	public boolean suspended() { return phase != ClientPhase.OPEN; }
 	public boolean disposed() { return disposed; }
 	public void addStateListener(Runnable r) { stateListeners.add(r); }
+	public Mode mode() { return mode; }
+	/** Before {@link #start}: PLAY lets live readings publish while an account is signed in. */
+	public void setMode(Mode m) {
+		requireEdt();
+		if (started) throw new IllegalStateException("set the mode before start");
+		mode = Objects.requireNonNull(m);
+	}
+	/** The live scope now shown (null when none). */
+	public AccountScope liveScope() { return liveFrame == null ? null : liveFrame.scope(); }
+	/** The signed-in character's name for the sidebar only (never recorded), or null. */
+	public String liveName() { return liveFrame == null ? null : liveFrame.name(); }
+
+	/**
+	 * PLAY mode, EDT: one live reading from the game client. Ignored at the login screen and in REVIEW mode. A new
+	 * account (or the first reading after a suspension) always gets a brand-new scope, so no page built for one account
+	 * or for the demo is ever reused for another; later readings of the same account are same-scope revisions.
+	 */
+	public boolean live(LiveObservation o) {
+		requireEdt();
+		Objects.requireNonNull(o);
+		if (!started || disposed) return false;
+		if (mode != Mode.PLAY) return refused("live reading in " + mode + " mode");
+		if (phase == ClientPhase.OPEN) return refused("live reading at the login screen");
+		frame().publish(o);
+		fire();
+		return true;
+	}
 
 	/** First publication. Simulated data appears only if the phase is OPEN; otherwise the shell stays neutral. */
 	public void start(ClientPhase initial) {
@@ -136,7 +173,10 @@ public final class PlaytestSession implements Disposable {
 		record.event("phase", p.name());
 		if (p == ClientPhase.SUSPENDED) {
 			composition.suspend();
+			// Loading, hopping or a relog: the next live reading opens a fresh scope (never the previous pages).
+			if (liveFrame != null) liveFrame.reset();
 		} else {
+			if (liveFrame != null) liveFrame.reset();
 			selection = reEpoch(selection, ++epoch);
 			publishNewScope(false);
 		}
@@ -189,9 +229,14 @@ public final class PlaytestSession implements Disposable {
 
 	public String status() {
 		if (disposed) return "Closed";
+		if (mode == Mode.PLAY && suspended()) {
+			if (liveScope() == null) return "Signed in: demo data hidden; waiting for the first live reading from the game client";
+			return "LIVE: " + (liveName() == null ? "your account" : liveName()) + " | only what the game client reports is shown; everything else reads Unknown"
+				+ " | readings " + liveFrame.readings();
+		}
 		if (suspended()) return "Simulated data hidden: a game account may be signed in";
 		FixtureSnapshot s = fixtures.current();
-		String acct = selection.account == null ? "Signed out" : "Demo " + selection.account;
+		String acct = (mode == Mode.PLAY ? "DEMO (not your account) " : "") + (selection.account == null ? "Signed out" : "Demo " + selection.account);
 		return acct + " | scope " + (s == null ? "-" : s.scope()) + " | revision " + revision + " | "
 			+ composition.unregisteredRoutes().size() + " of " + RouteId.values().length + " routes awaiting lanes";
 	}
@@ -224,6 +269,11 @@ public final class PlaytestSession implements Disposable {
 		if (report == null) return false;
 		for (int v : report.values()) if (v != 0) return false;
 		return true;
+	}
+
+	private LiveFrame frame() {
+		if (liveFrame == null) liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event);
+		return liveFrame;
 	}
 
 	private boolean active() { return started && !disposed && phase == ClientPhase.OPEN; }
