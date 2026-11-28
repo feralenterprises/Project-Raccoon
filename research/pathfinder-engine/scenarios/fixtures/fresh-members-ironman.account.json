@@ -1,0 +1,193 @@
+{
+  "schema": "pathfinder.account/2",
+  "accountKey": "fixture",
+  "facts": {
+    "accountType": {
+      "status": "VERIFIED",
+      "value": "IRONMAN",
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "membership": {
+      "status": "VERIFIED",
+      "value": true,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "coins": {
+      "status": "VERIFIED",
+      "value": 25,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "item:995@bank": {
+      "status": "VERIFIED",
+      "value": 25,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "questPoints": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "quest:learning-the-ropes": {
+      "status": "VERIFIED",
+      "value": "COMPLETE",
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Attack": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Strength": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Defence": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Ranged": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Prayer": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Magic": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Runecraft": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Construction": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Hitpoints": {
+      "status": "VERIFIED",
+      "value": 1154,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Agility": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Herblore": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Thieving": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Crafting": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Fletching": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Slayer": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Hunter": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Mining": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Smithing": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Fishing": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Cooking": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Firemaking": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Woodcutting": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Farming": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    },
+    "skill:Sailing": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic"
+    }
+  },
+  "coverage": {
+    "bank": "COMPLETE",
+    "inventory": "COMPLETE",
+    "equipment": "COMPLETE",
+    "quests": "COMPLETE",
+    "skills": "COMPLETE"
+  }
+}

@@ -1,7 +1,7 @@
 {
   "schema": "pathfinder.scenario/1",
   "id": "ds1.members-iron.lapse-and-death",
-  "revision": 1,
+  "revision": 2,
   "title": "Members Ironman loses membership mid-journey, then dies to Elvarg",
   "description": "Exercises restrictive defaults after a lapse (R-MEM), re-planning with a stated switch reason, failure recovery (R-FAIL) and no invented facts.",
   "synthetic": true,
@@ -29,59 +29,9 @@
   "accounts": {
     "acct-a": {
       "base": {
-        "schema": "pathfinder.account/2",
-        "accountKey": "acct-a",
-        "facts": {
-          "accountType": {
-            "status": "VERIFIED",
-            "value": "IRONMAN",
-            "observedAt": "2026-11-28T12:00:00Z",
-            "source": "synthetic"
-          },
-          "membership": {
-            "status": "VERIFIED",
-            "value": true,
-            "observedAt": "2026-11-28T12:00:00Z",
-            "source": "synthetic"
-          },
-          "coins": {
-            "status": "VERIFIED",
-            "value": 25,
-            "observedAt": "2026-11-28T12:00:00Z",
-            "source": "synthetic"
-          },
-          "questPoints": {
-            "status": "VERIFIED",
-            "value": 1,
-            "observedAt": "2026-11-28T12:00:00Z",
-            "source": "synthetic"
-          },
-          "quest:learning-the-ropes": {
-            "status": "VERIFIED",
-            "value": "COMPLETE",
-            "observedAt": "2026-11-28T12:00:00Z",
-            "source": "synthetic"
-          }
-        },
-        "coverage": {
-          "bank": "COMPLETE",
-          "inventory": "COMPLETE",
-          "quests": "COMPLETE",
-          "skills": "COMPLETE"
-        }
-      },
-      "ops": [
-        {
-          "op": "setLevelsAtLeast",
-          "skills": "ALL",
-          "level": 1
-        },
-        {
-          "op": "setLevel",
-          "skill": "Hitpoints",
-          "level": 10
-        }
-      ]
+        "ref": "fixtures/fresh-members-ironman.account.json",
+        "sha256": "1abcea1d00f53efbc55e1ab542daaf0837fb528b996cae27544620569201bb1a"
+      }
     }
   },
   "world": {
@@ -121,7 +71,8 @@
           }
         }
       ],
-      "label": "lapse"
+      "label": "lapse",
+      "observed": "AUTO"
     },
     {
       "type": "CHECKPOINT",

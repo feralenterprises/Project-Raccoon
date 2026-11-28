@@ -1,0 +1,132 @@
+{
+  "schema": "pathfinder.scenario/1",
+  "id": "discovery.unknown-account.no-padding",
+  "revision": 1,
+  "title": "Discovery on an account with almost nothing observed",
+  "description": "R-DISC and R-OBS: nothing verifiable means no Ready Now padding; Worth Working Toward may list long-term goals with their deciding observations; evidence recovery leads.",
+  "synthetic": true,
+  "tags": [
+    "discovery",
+    "unknown",
+    "evidence-recovery"
+  ],
+  "provenance": {
+    "author": "claude-1",
+    "role": "ENGINE_TEAM",
+    "independence": "ENGINE_TEAM",
+    "createdOn": "2026-11-28",
+    "basis": "Format example."
+  },
+  "accounts": {
+    "acct-b": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "accountKey": "acct-b",
+        "facts": {
+          "coins": {
+            "status": "VERIFIED_ZERO",
+            "value": 5
+          }
+        },
+        "coverage": {
+          "bank": "NONE",
+          "quests": "NONE",
+          "skills": "NONE"
+        }
+      }
+    }
+  },
+  "world": {
+    "truth": {
+      "acct-b": {
+        "facts": {
+          "membership": {
+            "status": "VERIFIED",
+            "value": false,
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          },
+          "questPoints": {
+            "status": "VERIFIED",
+            "value": 7,
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          }
+        }
+      }
+    },
+    "outcomes": {
+      "resolver": "SCRIPTED",
+      "seed": 7
+    }
+  },
+  "start": {
+    "account": "acct-b",
+    "request": {
+      "mode": "DISCOVERY"
+    }
+  },
+  "timeline": [
+    {
+      "type": "CHECKPOINT",
+      "name": "blind"
+    },
+    {
+      "type": "OBSERVE",
+      "keys": "FROM_RECOMMENDATION"
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "after-first-look"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "no-padding",
+      "at": "checkpoint:blind",
+      "level": "MUST",
+      "assert": {
+        "discovery": {
+          "readyNow": {
+            "max": 0
+          }
+        }
+      },
+      "why": "Nothing is verified ready."
+    },
+    {
+      "id": "observe-first",
+      "at": "checkpoint:blind",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "kind": "OBSERVE"
+        }
+      },
+      "why": "R-OBS: guide the player to the missing evidence."
+    },
+    {
+      "id": "progress-after-look",
+      "at": "checkpoint:after-first-look",
+      "level": "SHOULD",
+      "assert": {
+        "any": [
+          {
+            "discovery": {
+              "readyNow": {
+                "min": 1
+              }
+            }
+          },
+          {
+            "next": {
+              "kind": "OBSERVE"
+            }
+          }
+        ]
+      },
+      "why": "Each observation should unlock options or lead to the next most valuable one."
+    }
+  ],
+  "_expectError": "SCHEMA"
+}
