@@ -135,10 +135,17 @@ public final class HostLifecycle {
 	/** Any thread: a live reading from the game client (PLAY mode only; ignored before mount and after stop). */
 	public void live(LiveObservation o) {
 		java.util.Objects.requireNonNull(o);
-		Runnable r = () -> { if (session != null && running) session.live(o); };
+		// Coalesced: readings arrive on every XP drop and container change; only the newest pending one is published.
+		if (pendingLive.getAndSet(o) != null) return;
+		Runnable r = () -> {
+			LiveObservation latest = pendingLive.getAndSet(null);
+			if (latest != null && session != null && running) session.live(latest);
+		};
 		if (SwingUtilities.isEventDispatchThread()) r.run();
 		else SwingUtilities.invokeLater(r);
 	}
+
+	private final java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
 
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
 	public Map<String, Integer> stop() {
