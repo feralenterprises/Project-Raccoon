@@ -76,10 +76,12 @@ public final class HostLifecycle {
 	public void start(Path runeliteDir, Supplier<ClientPhase> initialPhase) throws IOException {
 		requireEdt();
 		if (running) throw new IllegalStateException("already started");
-		Path profile = ProfileGuard.check(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY), play());
+		Path profile = play() ? ProfileGuard.checkOwn(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY))
+			: ProfileGuard.check(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY), false);
 		String run = props.getProperty(RUN, "run-unnamed");
 		if (!run.matches("[A-Za-z0-9-]{1,64}")) throw new IllegalStateException("bad run id");
-		record = RunRecord.in(runeliteDir.resolve("raccoon-r02-playtest").resolve(run));
+		// PLAY: beside the launcher's run record in Raccoon's own folder, never inside the owner's RuneLite folder.
+		record = RunRecord.in(play() ? ProfileGuard.playRunDir(profile, run).resolve("host") : runeliteDir.resolve("raccoon-r02-playtest").resolve(run));
 		record.event("start", "mode=" + (play() ? "play" : "review") + " profile=" + profile.getFileName() + " commit=" + safe(COMMIT) + " host=" + safe(HOST_SHA) + " lock=" + safe(LOCK_SHA)
 			+ " java=" + System.getProperty("java.version") + " dpiaware=" + System.getProperty("sun.java2d.dpiaware", "unset")
 			+ " uiScale=" + System.getProperty("sun.java2d.uiScale", "unset"));
@@ -117,6 +119,8 @@ public final class HostLifecycle {
 
 	/** Any thread: the client's GameState name. */
 	public void gameState(String name) {
+		// The gameplay result (not just startup): the first time the client reaches the game world.
+		if ("LOGGED_IN".equals(name) && !loggedIn && record != null) { loggedIn = true; record.event("logged-in", "first"); }
 		ClientPhase p = ClientPhase.ofGameState(name);
 		if (SwingUtilities.isEventDispatchThread()) applyPhase(p);
 		else SwingUtilities.invokeLater(() -> applyPhase(p));
@@ -139,11 +143,17 @@ public final class HostLifecycle {
 		if (pendingLive.getAndSet(o) != null) return;
 		Runnable r = () -> {
 			LiveObservation latest = pendingLive.getAndSet(null);
-			if (latest != null && session != null && running) session.live(latest);
+			if (latest != null && session != null && running && session.live(latest) && !liveRecorded) {
+				liveRecorded = true;
+				record.event("live", "first reading published");
+			}
 		};
 		if (SwingUtilities.isEventDispatchThread()) r.run();
 		else SwingUtilities.invokeLater(r);
 	}
+
+	private volatile boolean loggedIn;
+	private volatile boolean liveRecorded;
 
 	private final java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
 

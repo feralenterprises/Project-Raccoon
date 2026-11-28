@@ -143,8 +143,10 @@ public final class PlaytestLauncher {
 		/** The private approved-art pack ZIP (null: prototype painting, refused by check). */
 		Path art;
 		String scale = "java";
-		/** PLAY launch (the owner signs in); false is the no-login review. */
+		/** PLAY launch in the owner's own RuneLite folder; false is the isolated no-login review. */
 		boolean play;
+		/** The official RuneLite client version (bootstrap), or null when unknown. Tests replace it. */
+		java.util.function.Supplier<String> officialClientVersion = PlaytestLauncher::fetchOfficialClientVersion;
 		Map<String, String> environment;
 		Pattern allowedRemote = GITHUB_REMOTE;
 		String git = "git";
@@ -271,12 +273,13 @@ public final class PlaytestLauncher {
 		failed = false;
 		jars.clear();
 		host = null;
-		checkLatch();
+		if (!s.play) checkLatch();
 		checkJdk();
 		checkAccount();
-		if (s.play) info("PLAY: you sign in yourself with RuneLite's own Jagex Accounts button (Jagex's sign-in window). The saved sign-in stays in "
-			+ home(s.profile) + " only; your own RuneLite folder and sign-in are never read, copied or changed. The Jagex Launcher may stay open.");
-		if (ordinaryAccount()) info("ordinary account: the client still runs only in the playtest profile. Watched outside it: ~/.runelite and"
+		if (s.play) info("PLAY: RuneLite runs in your own RuneLite folder (" + home(ownRuneLite()) + ") with your own settings, Plugin Hub plugins and saved"
+			+ " sign-in, the way Burrow's developer client does. RuneLite reads its own files; Raccoon never reads, copies or changes a credential."
+			+ " The Jagex Launcher may stay open.");
+		if (ordinaryAccount() && !s.play) info("ordinary account: the client still runs only in the playtest profile. Watched outside it: ~/.runelite and"
 			+ " ~/jagexcache (recursively), new or removed top-level entries in your home" + (s.windows ? ", APPDATA and LOCALAPPDATA, their RuneLite"
 			+ (s.play ? " folders (recursively; the Jagex Launcher's own folders are not watched in PLAY), the shared Java preferences and the RuneLite SessionStore credential (never read; RuneLite may create it once)"
 			: ", Jagex and Jagex Launcher folders (recursively), the shared Java preferences and the RuneLite SessionStore credential (never read)") : " and the shared Java preferences")
@@ -288,8 +291,13 @@ public final class PlaytestLauncher {
 		checkPackage(packageRequired);
 		checkLaneInputs();
 		checkArt();
-		checkProfile();
-		checkProtectedLocations();
+		if (s.play) {
+			checkOwnRuneLite();
+			checkPluginHubVersion();
+		} else {
+			checkProfile();
+			checkProtectedLocations();
+		}
 		checkScale();
 		for (String r : report) s.out.println(r);
 		s.out.println(failed ? "RESULT: REFUSED (nothing was started)" : "RESULT: READY");
@@ -507,8 +515,210 @@ public final class PlaytestLauncher {
 		if (ok) pass("all " + listed.size() + " package payloads match SHA256SUMS.txt (recomputed now; no unlisted files or links)");
 	}
 
+	private void warn(String what) { report.add("WARN  " + what); }
+
 	private static String first(List<String> l) {
 		return l.size() <= 5 ? l.toString() : l.subList(0, 5) + " and " + (l.size() - 5) + " more";
+	}
+
+	// ---------------------------------------------------------------- PLAY in the owner's own RuneLite folder (28 Nov 2026)
+
+	/** The owner's own RuneLite folder: what PLAY runs in (RuneLite's RUNELITE_DIR for the real home). */
+	Path ownRuneLite() { return s.realHome.toAbsolutePath().normalize().resolve(".runelite"); }
+
+	/** Where PLAY keeps its run records and settings backups: Raccoon's own folder, never inside ~/.runelite. */
+	Path playRoot() { return s.realHome.toAbsolutePath().normalize().resolve(".raccoon-r02-playtest"); }
+
+	/** Sign-in sources RuneLite's developer client uses by itself, by presence only (never opened). */
+	static final List<String[]> OWN_SIGN_IN = Collections.unmodifiableList(Arrays.asList(
+		new String[] {"credentials.properties", "Jagex Launcher developer sign-in (RuneLite's documented --insecure-write-credentials file)"},
+		new String[] {"jagex-accounts.dat", "RuneLite's own Jagex Accounts sign-in"}));
+
+	private void checkOwnRuneLite() {
+		Path rl = ownRuneLite();
+		if (Files.isSymbolicLink(rl)) { fail("your RuneLite folder " + home(rl) + " is a link; PLAY refuses to follow it"); return; }
+		if (!Files.isDirectory(rl)) { info("no RuneLite folder yet (" + home(rl) + "): RuneLite creates it; there are no saved settings, plugins or sign-in to use"); return; }
+		List<String> found = new ArrayList<>();
+		for (String[] f : OWN_SIGN_IN) if (Files.isRegularFile(rl.resolve(f[0]))) found.add(f[0] + " = " + f[1]);
+		if (found.isEmpty()) warn("no saved Jagex sign-in in " + home(rl) + " that a developer client can use (credentials.properties or jagex-accounts.dat);"
+			+ " the same setup Burrow needs: see OWNER-INSTRUCTIONS.md, Signing in");
+		else pass("saved sign-in RuneLite will use itself (not opened by Raccoon): " + String.join("; ", found));
+		int plugins = 0;
+		try (java.util.stream.Stream<Path> st = Files.list(rl.resolve("plugins"))) {
+			plugins = (int) st.filter(f -> f.getFileName().toString().endsWith(".jar")).count();
+		} catch (IOException ignored) {
+			// no Plugin Hub cache yet
+		}
+		boolean settings = Files.isDirectory(rl.resolve("profiles2")) || Files.isRegularFile(rl.resolve("settings.properties"));
+		pass("your RuneLite settings " + (settings ? "found" : "not found yet") + "; Plugin Hub plugin files cached: " + plugins
+			+ " (RuneLite loads the ones you installed; settings are backed up before every PLAY start, sign-in files excluded)");
+	}
+
+	/** Plugin Hub serves plugins for the client's own version: warn when RuneLite has moved past the pinned client. */
+	private void checkPluginHubVersion() {
+		String latest = s.officialClientVersion == null ? null : s.officialClientVersion.get();
+		if (latest == null) info("current official RuneLite version not known (offline?); Plugin Hub plugins load only when it is " + RUNELITE_VERSION);
+		else if (latest.equals(RUNELITE_VERSION)) pass("RuneLite " + RUNELITE_VERSION + " is the current official release (Plugin Hub plugins match)");
+		else warn("RuneLite " + latest + " is now the official release; this candidate runs " + RUNELITE_VERSION
+			+ ", and Plugin Hub plugins built for " + latest + " may not load until Raccoon is updated");
+	}
+
+	/** The client version in RuneLite's official bootstrap (static.runelite.net), or null. Read-only, 5 s. */
+	static String fetchOfficialClientVersion() {
+		try {
+			java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL("https://static.runelite.net/bootstrap.json").openConnection();
+			c.setConnectTimeout(5000);
+			c.setReadTimeout(5000);
+			c.setRequestProperty("User-Agent", "raccoon-r02-playtest");
+			try (java.io.InputStream in = c.getInputStream()) {
+				java.util.regex.Matcher m = Pattern.compile("\"name\"\\s*:\\s*\"client-([0-9]+(?:\\.[0-9]+)+)\\.jar\"").matcher(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+				return m.find() ? m.group(1) : null;
+			} finally {
+				c.disconnect();
+			}
+		} catch (IOException | RuntimeException e) {
+			return null;
+		}
+	}
+
+	/** Settings files copied before PLAY starts: RuneLite profiles and settings only, never a sign-in file. */
+	static boolean backedUp(Path rel) {
+		String n = rel.getFileName().toString().toLowerCase(java.util.Locale.ROOT);
+		if (n.contains("credential") || n.contains("jagex-accounts") || n.contains("session") || n.contains("token")) return false;
+		String top = rel.getName(0).toString();
+		return rel.getNameCount() == 1 ? n.equals("settings.properties") : top.equals("profiles2");
+	}
+
+	static final int BACKUPS_KEPT = 5;
+
+	/** Copies the owner's RuneLite settings into Raccoon's folder (kept: the newest five). Returns the record line. */
+	String backupSettings(String runId) {
+		Path rl = ownRuneLite();
+		if (!Files.isDirectory(rl)) return "INFO  settings backup: no RuneLite folder yet";
+		Path root = playRoot().resolve("settings-backups"), dest = root.resolve(runId);
+		List<Path> files = new ArrayList<>();
+		long[] bytes = {0};
+		try {
+			for (Path start : new Path[] {rl.resolve("settings.properties"), rl.resolve("profiles2")}) {
+				if (!Files.exists(start, java.nio.file.LinkOption.NOFOLLOW_LINKS)) continue;
+				Files.walkFileTree(start, new java.nio.file.SimpleFileVisitor<Path>() {
+					@Override
+					public java.nio.file.FileVisitResult visitFile(Path f, BasicFileAttributes a) {
+						if (a.isRegularFile() && backedUp(rl.relativize(f))) { files.add(f); bytes[0] += a.size(); }
+						return java.nio.file.FileVisitResult.CONTINUE;
+					}
+				});
+			}
+			if (files.size() > 5000 || bytes[0] > 100L * 1024 * 1024) return "WARN  settings backup skipped: " + files.size() + " files, " + bytes[0] + " bytes (too large)";
+			for (Path f : files) {
+				Path to = dest.resolve(rl.relativize(f).toString());
+				Files.createDirectories(to.getParent());
+				Files.copy(f, to, java.nio.file.StandardCopyOption.COPY_ATTRIBUTES, java.nio.file.LinkOption.NOFOLLOW_LINKS);
+			}
+			List<Path> old = new ArrayList<>();
+			try (java.util.stream.Stream<Path> st = Files.list(root)) {
+				st.filter(d -> d.getFileName().toString().matches("run-[0-9]{8}-[0-9]{6}(-[0-9]+)?") && Files.isDirectory(d, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted().forEach(old::add);
+			}
+			for (int i = 0; i < old.size() - BACKUPS_KEPT; i++) deleteOwnTree(old.get(i));
+			return "INFO  settings backup: " + files.size() + " file(s) (RuneLite profiles and settings, no sign-in file) in " + home(dest);
+		} catch (IOException e) {
+			return "WARN  settings backup failed (" + e.getMessage() + "); RuneLite starts anyway";
+		}
+	}
+
+	/** Deletes a backup folder Raccoon made; links are removed themselves, never followed. */
+	private static void deleteOwnTree(Path dir) throws IOException {
+		Files.walkFileTree(dir, new java.nio.file.SimpleFileVisitor<Path>() {
+			@Override
+			public java.nio.file.FileVisitResult visitFile(Path f, BasicFileAttributes a) throws IOException { Files.delete(f); return java.nio.file.FileVisitResult.CONTINUE; }
+			@Override
+			public java.nio.file.FileVisitResult postVisitDirectory(Path d, IOException e) throws IOException { Files.delete(d); return java.nio.file.FileVisitResult.CONTINUE; }
+		});
+	}
+
+	/** What the host saw in a PLAY run (its events.log): login and live account data, the gameplay result. */
+	static List<String> gameplaySummary(Path hostEvents) {
+		List<String> out = new ArrayList<>();
+		List<String> ev;
+		try {
+			ev = Files.readAllLines(hostEvents, StandardCharsets.UTF_8);
+		} catch (IOException e) {
+			out.add("FAIL  gameplay: the Raccoon host left no record (it did not start)");
+			return out;
+		}
+		boolean started = false, loggedIn = false, live = false;
+		for (String l : ev) {
+			String[] p = l.split(" ", 3);
+			if (p.length < 2) continue;
+			if (p[1].equals("session")) started = true;
+			if (p[1].equals("logged-in")) loggedIn = true;
+			if (p[1].equals("live")) live = true;
+		}
+		out.add(started ? "PASS  gameplay: the Raccoon panel started" : "FAIL  gameplay: the Raccoon panel did not start");
+		out.add(loggedIn ? "PASS  gameplay: the client logged in to the game" : "FAIL  gameplay: the client never logged in to the game (startup alone is not gameplay)");
+		out.add(live ? "PASS  gameplay: live account data reached Raccoon" : "FAIL  gameplay: no live account data reached Raccoon" + (loggedIn ? "" : " (needs a login)"));
+		return out;
+	}
+
+	/** PLAY: verify, back up settings, start RuneLite in the owner's own RuneLite folder, wait, report gameplay. */
+	int launchOwn() throws IOException, InterruptedException {
+		if (!check(true)) return 1;
+		if (!acquireLock()) return 1;
+		try {
+			String base = "run-" + ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")), runId = base;
+			// Two starts in the same second never share a run record or a settings backup.
+			for (int n = 2; Files.exists(runDir(runId), java.nio.file.LinkOption.NOFOLLOW_LINKS) || Files.exists(playRoot().resolve("settings-backups").resolve(runId)); n++) runId = base + "-" + n;
+			Path runDir = runDir(runId);
+			Files.createDirectories(runDir);
+			List<String> rec = new ArrayList<>(report);
+			rec.add("INFO  run " + runId + " (PLAY in your own RuneLite folder " + home(ownRuneLite()) + ")");
+			rec.add(backupSettings(runId));
+			List<String> removed = new ArrayList<>();
+			ProcessBuilder pb = new ProcessBuilder(childCommand(runId));
+			pb.environment().clear();
+			pb.environment().putAll(childEnvironment(removed));
+			pb.directory(s.realHome.toFile());
+			pb.redirectErrorStream(true);
+			pb.redirectOutput(runDir.resolve("client-console.log").toFile());
+			rec.add("INFO  environment removed from the client: " + (removed.isEmpty() ? "none" : String.join(", ", removed)));
+			rec.add("INFO  client arguments " + CLIENT_ARGS);
+			writeRecord(runDir, rec, null);
+			Thread hook = new Thread(this::terminate, "raccoon-r02-teardown");
+			Runtime.getRuntime().addShutdownHook(hook);
+			s.out.println("Starting RuneLite " + RUNELITE_VERSION + " with Raccoon in your own RuneLite folder (" + runId + "). Log in as usual, then open the"
+				+ " Raccoon tab. Close the client window to finish.");
+			int rc;
+			ModuleWatch modules = null;
+			long pid = -1;
+			try {
+				child = pb.start();
+				pid = child.pid();
+				if (s.windows) modules = new ModuleWatch(pid);
+				rc = child.waitFor();
+			} finally {
+				if (modules != null) modules.stop();
+				terminate();
+				try { Runtime.getRuntime().removeShutdownHook(hook); } catch (IllegalStateException ignored) { }
+			}
+			s.phase.accept("launch:postflight");
+			rec.add("INFO  client exit code " + rc);
+			List<String> crash = crashDiagnostics(runDir, pid, rc, modules == null ? null : modules.last());
+			rec.addAll(crash);
+			List<String> game = gameplaySummary(runDir.resolve("host").resolve("events.log"));
+			rec.addAll(game);
+			writeRecord(runDir, rec, null);
+			s.out.println("Finished (client exit " + rc + "). Run record: " + home(runDir));
+			for (String g : game) s.out.println(g);
+			if (nativeCrash(rc, s.windows) || hasCrashReport(crash)) {
+				s.out.println("CRASH: the client stopped abnormally (" + describeExit(rc, s.windows) + "). Crash diagnostics are in " + home(runDir) + ":");
+				for (String line : crash) if (!line.startsWith("INFO  host:")) s.out.println("  " + line);
+				s.out.println("Send that folder to Solis. A JVM crash report (jvm_crash_pid_*.log), if present, lists your environment variables and"
+					+ " folder paths; look it over first if you wish.");
+			}
+			return rc;
+		} finally {
+			releaseLock();
+		}
 	}
 
 	private void checkProfile() {
@@ -693,7 +903,7 @@ public final class PlaytestLauncher {
 		}
 		if (s.play) {
 			if (running.isEmpty()) pass("your normal RuneLite is not running" + (jagexLauncherOpen ? "; the Jagex Launcher is open (allowed in PLAY)" : ""));
-			else fail("close your normal RuneLite first (running: " + running + "); the Jagex Launcher may stay open");
+			else fail("close your normal RuneLite first (running: " + running + "); PLAY uses the same RuneLite folder. The Jagex Launcher may stay open");
 		} else if (running.isEmpty()) pass("RuneLite and the Jagex Launcher are not running");
 		else fail("close RuneLite and the Jagex Launcher first (running: " + running + ")");
 	}
@@ -1008,6 +1218,8 @@ public final class PlaytestLauncher {
 			env.put(k, e.getValue());
 		}
 		Collections.sort(removed);
+		// PLAY runs in the owner's own folders: nothing is redirected, only the variables above are removed.
+		if (s.play) return env;
 		Path prof = s.profile.toAbsolutePath().normalize();
 		for (String[] r : PROFILE_ROOTS) put(env, r[0], (r[1].isEmpty() ? prof : prof.resolve(r[1])).toString());
 		if (s.windows) {
@@ -1033,7 +1245,10 @@ public final class PlaytestLauncher {
 		for (String[] r : PROFILE_ROOTS) if (!r[1].isEmpty() && !out.contains(prof.resolve(r[1]))) out.add(prof.resolve(r[1]));
 		return out;
 	}
-	Path runDir(String runId) { return s.profile.toAbsolutePath().normalize().resolve(".runelite").resolve("raccoon-r02-playtest").resolve(runId); }
+	Path runDir(String runId) {
+		if (s.play) return playRoot().resolve("play-runs").resolve(runId);
+		return s.profile.toAbsolutePath().normalize().resolve(".runelite").resolve("raccoon-r02-playtest").resolve(runId);
+	}
 
 	List<String> childCommand(String runId) {
 		List<String> c = new ArrayList<>();
@@ -1044,11 +1259,17 @@ public final class PlaytestLauncher {
 		c.add(STABLE_COMPILER_THREADS);
 		c.add("-XX:ErrorFile=" + runDir(runId).resolve(CRASH_REPORT_PATTERN));
 		if (s.windows) c.addAll(OFFICIAL_WINDOWS_JAVA2D);
-		c.add("-Duser.home=" + s.profile);
-		c.add("-Djava.io.tmpdir=" + s.profile.resolve("tmp"));
-		c.add("-Djava.util.prefs.PreferencesFactory=" + ISOLATION_MAIN_FACTORY);
-		c.add("-Draccoon.r02.prefsDir=" + s.profile.resolve("java-prefs"));
-		c.add("-Draccoon.r02.profile=" + s.profile);
+		if (s.play) {
+			// The owner's own home and RuneLite folder, as with Burrow's developer client (user.home stated, not redirected).
+			c.add("-Duser.home=" + s.realHome.toAbsolutePath().normalize());
+			c.add("-Draccoon.r02.profile=" + s.realHome.toAbsolutePath().normalize());
+		} else {
+			c.add("-Duser.home=" + s.profile);
+			c.add("-Djava.io.tmpdir=" + s.profile.resolve("tmp"));
+			c.add("-Djava.util.prefs.PreferencesFactory=" + ISOLATION_MAIN_FACTORY);
+			c.add("-Draccoon.r02.prefsDir=" + s.profile.resolve("java-prefs"));
+			c.add("-Draccoon.r02.profile=" + s.profile);
+		}
 		c.add("-Draccoon.r02.package=" + s.packageDir);
 		if (s.laneInputs != null) c.add("-Draccoon.r02.laneInputs=" + s.laneInputs);
 		if (s.art != null) c.add("-Draccoon.r02.art=" + s.art);
@@ -1069,6 +1290,7 @@ public final class PlaytestLauncher {
 
 	/** Verifies, prepares the profile, starts the client and waits. Returns the process exit code (1 = refused). */
 	public int launch() throws IOException, InterruptedException {
+		if (s.play) return launchOwn();
 		if (!check(true)) return 1;
 		if (!acquireLock()) return 1;
 		try {
@@ -1271,7 +1493,7 @@ public final class PlaytestLauncher {
 		out.add("INFO  client exit: " + describeExit(rc, s.windows));
 		List<Path> reports = new ArrayList<>();
 		Path prof = s.profile.toAbsolutePath().normalize();
-		for (Path dir : new Path[] {runDir, prof, prof.resolve("tmp")}) {
+		for (Path dir : s.play ? new Path[] {runDir, s.realHome.toAbsolutePath().normalize()} : new Path[] {runDir, prof, prof.resolve("tmp")}) {
 			try (java.util.stream.Stream<Path> st = Files.list(dir)) {
 				st.filter(f -> f.getFileName().toString().matches("(hs_err_pid|jvm_crash_pid_)[0-9]+\\.log") && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS))
 					.sorted().forEach(reports::add);

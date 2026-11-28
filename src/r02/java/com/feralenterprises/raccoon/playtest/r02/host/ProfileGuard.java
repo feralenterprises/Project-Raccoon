@@ -35,6 +35,24 @@ public final class ProfileGuard {
 	 * As {@link #check(String, Path, String)}; {@code play} requires the play profile's marker instead. A review profile
 	 * never runs in play mode and a play profile (which may hold a saved sign-in) never runs the no-login review.
 	 */
+	/**
+	 * PLAY (owner decision, 28 Nov 2026): the owner's own home and RuneLite folder, as with Burrow's developer client.
+	 * The launcher names the home it meant; RuneLite must use exactly that home's {@code .runelite}, and a Raccoon review
+	 * profile (the no-login fixture folder) is never accepted as a home.
+	 */
+	public static Path checkOwn(String userHome, Path runeliteDir, String profileProperty) {
+		if (profileProperty == null || profileProperty.isEmpty())
+			throw new IllegalStateException("not started by the R02 playtest launcher (" + PROFILE_PROPERTY + " unset); refusing to run");
+		Path home = Paths.get(userHome).toAbsolutePath().normalize();
+		if (!home.equals(Paths.get(profileProperty).toAbsolutePath().normalize())) throw new IllegalStateException("user.home is not the home the launcher named; refusing to run");
+		if (!runeliteDir.toAbsolutePath().normalize().equals(home.resolve(".runelite"))) throw new IllegalStateException("RuneLite folder is not this home's .runelite; refusing to run");
+		if (Files.exists(home.resolve(MARKER))) throw new IllegalStateException("this home is a Raccoon review profile; PLAY runs only in your own home");
+		return home;
+	}
+
+	/** PLAY run records: Raccoon's own folder in the home (the launcher writes launcher.txt there too). */
+	public static Path playRunDir(Path home, String run) { return home.resolve(".raccoon-r02-playtest").resolve("play-runs").resolve(run); }
+
 	public static Path check(String userHome, Path runeliteDir, String profileProperty, boolean play) {
 		if (profileProperty == null || profileProperty.isEmpty())
 			throw new IllegalStateException("not started by the R02 playtest launcher (" + PROFILE_PROPERTY + " unset); refusing to run");

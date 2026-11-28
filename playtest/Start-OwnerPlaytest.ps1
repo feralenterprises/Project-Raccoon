@@ -1,5 +1,6 @@
-# Review (START-R02.cmd): the no-login fixture review. Play (PLAY-RACCOON.cmd): the same checked candidate in a separate
-# play profile where you sign in with RuneLite's own Jagex Accounts button and Raccoon shows your own live values.
+# Review (START-R02.cmd): the isolated no-login fixture review. Play (PLAY-RACCOON.cmd): the same checked candidate in your
+# own RuneLite folder with your own settings, Plugin Hub plugins and saved sign-in (as Burrow's developer client), with
+# Raccoon showing your live account values.
 param([ValidateSet('Review', 'Play')][string]$Mode = 'Review')
 $ErrorActionPreference = 'Stop'
 
@@ -262,7 +263,7 @@ function Invoke-Playtest {
     }
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed during preparation. Pull origin and retry.' }
     if ($Mode -eq 'Play') {
-        Write-Host 'Close your normal RuneLite window and the Burrow developer client. The Jagex Launcher may stay open.'
+        Write-Host 'Close your normal RuneLite window and the Burrow developer client (they use the same RuneLite folder). The Jagex Launcher may stay open.'
         $report = @(& $launcher play-check --package $review --lane-inputs $lanes --art $art)
     } else {
         Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
@@ -275,8 +276,7 @@ function Invoke-Playtest {
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed after preflight. Pull origin and retry.' }
     Confirm-RemoteCandidate $sha
     if ($Mode -eq 'Play') {
-        Write-Host 'PLAY: when RuneLite opens, click the Jagex Accounts button in its right-hand sidebar, sign in with your Jagex account'
-        Write-Host '(first time only; Jagex''s own sign-in window), then click your character. Then open the Raccoon tab.'
+        Write-Host 'PLAY: RuneLite opens with your own plugins, settings and saved sign-in. Log in as usual, then open the Raccoon tab.'
         & $launcher play --package $review --lane-inputs $lanes --art $art | Out-Host
         return $LASTEXITCODE
     }

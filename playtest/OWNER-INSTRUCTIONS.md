@@ -5,17 +5,28 @@
 1. Pull origin in GitHub Desktop (branch `test/r02-windows-playtest`), then **Repository → Show in Explorer**.
 2. Make sure `%USERPROFILE%\RaccoonPlaytest\inputs` holds the **three** private ZIPs (the two below plus
    `Project-Raccoon-R02-Art.zip`, the approved artwork, SHA-256 `f96f64dc1ea0430d2930f3d77cd61447d8e4efb6e4748e9686af6cdae10cb6b5`).
-3. Close your normal RuneLite (and the Burrow developer client). **The Jagex Launcher may stay open.**
+3. Close your normal RuneLite (and the Burrow developer client): PLAY uses the same RuneLite folder. **The Jagex
+   Launcher may stay open.**
 4. Double-click **PLAY-RACCOON.cmd** (not *Run as administrator*). It runs the same checks as START-R02.cmd.
-5. When RuneLite opens, click the **Jagex Accounts** button in RuneLite's right-hand sidebar, sign in with your Jagex
-   account in Jagex's own sign-in window (first time only; it is remembered in Raccoon's own play profile), then click
-   your character. Open the Raccoon tab.
+5. RuneLite opens **in your own RuneLite folder**, exactly like Burrow's developer client: your settings, your Plugin Hub
+   plugins and your saved sign-in. Log in as usual, then open the Raccoon tab.
 
 At the login screen Raccoon shows the demo (footnote "Demo A · Offline"). Once you are logged in it shows only what the
 game client reports for your account (levels, experience, worn items, inventory, and your bank as of when you last
-opened it); everything else reads Unknown. The footnote then shows your character and "Live". Your normal RuneLite
-folder, settings and sign-in are never read, copied or changed; `r02-playtest.cmd play-wipe` removes Raccoon's saved
-sign-in.
+opened it); everything else reads Unknown. The footnote then shows your character and "Live".
+
+**What PLAY does with your RuneLite data.** RuneLite reads and writes its own folder as it always does. Raccoon never
+opens, copies or changes a sign-in file (`credentials.properties`, `jagex-accounts.dat`); it only reports which of
+them exist. Before every start it copies your RuneLite settings (`settings.properties`, `profiles2`; never a sign-in
+file) to `%USERPROFILE%\.raccoon-r02-playtest\settings-backups\` (the newest five are kept). Run records are in
+`%USERPROFILE%\.raccoon-r02-playtest\play-runs\`. When the client closes, the console says whether it **logged in**
+and whether **live account data reached Raccoon**; a start alone is not a gameplay result.
+
+**Signing in.** A RuneLite developer client (Burrow's or Raccoon's) cannot receive the Jagex Launcher's sign-in
+directly. It uses the sign-in your RuneLite folder already holds: if Burrow logs you in, PLAY will too. If the check
+says `no saved Jagex sign-in`, set it up once the way RuneLite documents for developers ("Using Jagex Accounts" on the
+RuneLite wiki), then run PLAY-RACCOON.cmd again. `r02-playtest.cmd play-wipe` removes only Raccoon's old separate play
+profile from earlier candidates, never your own RuneLite folder.
 
 This is how you run the first visual playtest of the R02 interface inside a real RuneLite window, using **simulated
 data only**. It does not read your account, your bank or your RuneLite settings, and it does not change your normal
