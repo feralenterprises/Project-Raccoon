@@ -58,6 +58,7 @@ public final class LauncherTests {
 		safetyRegressions();
 		ordinaryAccount();
 		playMode();
+		crashDiagnostics();
 		if (frozen == null) System.out.println("LauncherTests: frozen package not given; the accepted package's own verification SKIPPED");
 		else frozenPackage(frozen);
 		System.exit(T.finish());
@@ -127,6 +128,12 @@ public final class LauncherTests {
 		+ "    if (\"webview\".equals(mode)) Files.createDirectories(Paths.get(System.getProperty(\"java.io.tmpdir\"), \"runelite_jagexauth123.WebView2\"));\n"
 		+ "    if (\"jagexlauncher\".equals(mode)) { Path r = Paths.get(System.getenv(\"RACCOON_FAKE_REALHOME\"), \"AppData\", \"Local\", \"Jagex Launcher\"); Files.createDirectories(r); Files.write(r.resolve(\"launcher.log\"), new byte[] {1}); }\n"
 		+ "    if (\"signin\".equals(mode)) { Files.createDirectories(home.resolve(\".runelite\")); Files.write(home.resolve(\".runelite/jagex-accounts.dat\"), new byte[] {1}); }\n"
+		+ "    if (\"crashreport\".equals(mode)) {\n"
+		+ "      System.out.println(\"[raccoon-r02] LWJGL natives preloaded on the main thread before any other thread (fake)\");\n"
+		+ "      for (String o : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments())\n"
+		+ "        if (o.startsWith(\"-XX:ErrorFile=\")) Files.write(Paths.get(o.substring(14).replace(\"%p\", \"4242\")), \"# A fatal error has been detected\".getBytes());\n"
+		+ "      System.exit(1);\n"
+		+ "    }\n"
 		+ "    System.exit(\"exit7\".equals(mode) ? 7 : 0);\n"
 		+ "  }\n"
 		+ "}\n";
@@ -1180,6 +1187,147 @@ public final class LauncherTests {
 				&& !ps.toLowerCase(java.util.Locale.ROOT).contains("credentials.properties"));
 		} else {
 			System.out.println("  SKIP A12 quick-launch text checks: not run from the checkout root");
+		}
+	}
+
+	// ------------------------------------------------------------------ owner playtest crash (28 Nov 2026): lwjgl.dll+0x10c5
+
+	private static final String EVENTS = "Event[0]:\n  Log Name: Application\n  Source: Application Error\n  Event ID: 1000\n  Description:\n"
+		+ "Faulting application name: java.exe, version: 11.0.33.0, time stamp: 0x6501\nFaulting module name: chrome.dll, version: 1.0\n"
+		+ "Exception code: 0xc0000005\nFault offset: 0x0000000000001111\nFaulting process id: 0x99\n\n"
+		+ "Event[1]:\n  Log Name: Application\n  Source: Application Error\n  Event ID: 1000\n  Description:\n"
+		+ "Faulting application name: java.exe, version: 11.0.33.0, time stamp: 0x6501\nFaulting module name: lwjgl.dll, version: 3.3.2.13, time stamp: 0x642d\n"
+		+ "Exception code: 0xc0000005\nFault offset: 0x00000000000010c5\nFaulting process id: 0x1a2b\nFaulting application start time: 0x01db\n";
+
+	private static void crashDiagnostics() throws Exception {
+		wipeIfOurs();
+		// C1: the client starts with the official RuneLite launch options (less -Xmx), a fixed compiler-thread pool and a
+		// crash report in the run folder.
+		T.that("C1 official options pinned: -Xss2m and -XX:CompileThreshold=1500 (runelite/launcher native/config.json, bootstrap clientJvm17Arguments)",
+			PlaytestLauncher.OFFICIAL_JVM_OPTIONS.equals(Arrays.asList("-Xss2m", "-XX:CompileThreshold=1500")));
+		T.that("C1 official Windows Java2D: AUTO = DIRECTDRAW (d3d on, opengl off)", PlaytestLauncher.OFFICIAL_WINDOWS_JAVA2D.equals(Arrays.asList("-Dsun.java2d.d3d=true", "-Dsun.java2d.opengl=false")));
+		T.that("C1 official blocked DLLs: the 16 names of bootstrap.json runelite.launcher.blacklistedDlls", PlaytestLauncher.OFFICIAL_BLOCKED_DLLS.size() == 16
+			&& PlaytestLauncher.OFFICIAL_BLOCKED_DLLS.containsAll(Arrays.asList("RTSSHooks64.dll", "NahimicOSD.dll", "OWClient.dll", "GTIII-OSD64-GL.dll", "k_fps64.dll")));
+		PlaytestLauncher.Settings s = settings();
+		int rc = new PlaytestLauncher(s).launch();
+		Map<String, String> r = report(s.profile);
+		Path run = runDir(s.profile);
+		String jvm = r.get("jvm");
+		T.that("C1 launch: child has -Xss2m, -XX:CompileThreshold=1500 and " + PlaytestLauncher.STABLE_COMPILER_THREADS, rc == 0 && jvm.contains("-Xss2m")
+			&& jvm.contains("-XX:CompileThreshold=1500") && jvm.contains("-XX:-UseDynamicNumberOfCompilerThreads"));
+		T.that("C1 launch: the JVM crash report goes to the run folder", jvm.contains("-XX:ErrorFile=" + run.resolve("jvm_crash_pid_%p.log")));
+		T.that("C1 launch: heap stays the JVM default (no -Xmx)", !jvm.contains("-Xmx"));
+		T.that("C1 launch: Java2D pipeline properties only on Windows", !jvm.contains("sun.java2d.d3d") && !jvm.contains("sun.java2d.opengl"));
+		String rec = new String(Files.readAllBytes(run.resolve("launcher.txt")), StandardCharsets.UTF_8);
+		T.that("C1 record: normal exit described, no crash report", rec.contains("INFO  client exit: exit code 0, normal") && rec.contains("INFO  no JVM crash report") && !out().contains("CRASH:"));
+		{
+			PlaytestLauncher.Settings w = windowsSettings(LauncherTests::fakeWindows);
+			w.account = () -> new String[] {"owner", "yes", "no"};
+			PlaytestLauncher wl = new PlaytestLauncher(w);
+			wl.check(true);
+			List<String> cmd = wl.childCommand("run-test");
+			T.that("C1 Windows: the child also gets the official d3d/opengl properties", cmd.contains("-Dsun.java2d.d3d=true") && cmd.contains("-Dsun.java2d.opengl=false")
+				&& cmd.indexOf("-XX:-UseDynamicNumberOfCompilerThreads") < cmd.indexOf(PlaytestLauncher.MAIN_CLASS));
+		}
+
+		// C2: exit meanings.
+		T.that("C2 exit: 0xC0000005 is a native access violation the JVM did not handle",
+			PlaytestLauncher.describeExit(-1073741819, true).contains("0xC0000005") && PlaytestLauncher.describeExit(-1073741819, true).contains("access violation")
+			&& PlaytestLauncher.nativeCrash(-1073741819, true));
+		T.that("C2 exit: 0xC00000FD is a stack overflow", PlaytestLauncher.describeExit(0xC00000FD, true).contains("stack overflow"));
+		T.that("C2 exit: ordinary codes are not native crashes", !PlaytestLauncher.nativeCrash(1, true) && !PlaytestLauncher.nativeCrash(7, true)
+			&& !PlaytestLauncher.nativeCrash(-1073741819, false) && "exit code 1".equals(PlaytestLauncher.describeExit(1, true)));
+
+		// C3: the Windows Application Error event of exactly this process.
+		String[] ev = PlaytestLauncher.applicationError(EVENTS, 0x1a2b);
+		T.that("C3 event log: the event of this process id is found (not another java.exe)", ev != null && "lwjgl.dll".equals(ev[0]) && "0x00000000000010c5".equals(ev[1])
+			&& "0xc0000005".equals(ev[2]) && ev[3].contains("Faulting process id: 0x1a2b") && !ev[3].contains("chrome.dll"));
+		T.that("C3 event log: no event for another process", PlaytestLauncher.applicationError(EVENTS, 0x1a2c) == null && PlaytestLauncher.applicationError(null, 1) == null);
+		T.that("C3 signature: lwjgl.dll+0x10c5 is the LWJGL 3.3.2 DllMain thread-detach crash", PlaytestLauncher.knownLwjglDetachCrash("lwjgl.dll", "0x00000000000010c5")
+			&& PlaytestLauncher.knownLwjglDetachCrash("LWJGL.DLL", "0x10C5") && !PlaytestLauncher.knownLwjglDetachCrash("lwjgl.dll", "0x10c6")
+			&& !PlaytestLauncher.knownLwjglDetachCrash("rlawt.dll", "0x10c5"));
+
+		// C4: loaded modules and the overlays RuneLite's own launcher blocks.
+		String csv = "\"java.exe\",\"6699\",\"ntdll.dll,KERNEL32.DLL,jvm.dll,RTSSHooks64.dll,lwjgl.dll,NahimicOSD.dll\"\r\n";
+		List<String> mods = PlaytestLauncher.modulesFrom(csv);
+		T.that("C4 modules: tasklist /m csv parsed", mods.equals(Arrays.asList("ntdll.dll", "KERNEL32.DLL", "jvm.dll", "RTSSHooks64.dll", "lwjgl.dll", "NahimicOSD.dll")));
+		T.that("C4 modules: officially blocked overlays found", PlaytestLauncher.blockedModules(mods).equals(Arrays.asList("RTSSHooks64.dll", "NahimicOSD.dll"))
+			&& PlaytestLauncher.blockedModules(Arrays.asList("ntdll.dll", "jvm.dll")).isEmpty() && PlaytestLauncher.modulesFrom("INFO: No tasks are running").isEmpty());
+		{
+			PlaytestLauncher.Settings w = windowsSettings(c -> c.get(0).startsWith("tasklist") ? csv : fakeWindows(c));
+			PlaytestLauncher wl = new PlaytestLauncher(w);
+			wl.moduleWatchFirstMillis = 10;
+			wl.moduleWatchEveryMillis = 20;
+			PlaytestLauncher.ModuleWatch mw = wl.new ModuleWatch(6699);
+			long until = System.currentTimeMillis() + 5000;
+			while (mw.last() == null && System.currentTimeMillis() < until) Thread.sleep(10);
+			mw.stop();
+			T.that("C4 module watch: polls tasklist for the client's process while it runs", csv.equals(mw.last()));
+		}
+
+		// C5: after a native crash on Windows the record holds the exit meaning, the event and the modules.
+		{
+			List<List<String>> asked = new ArrayList<>();
+			PlaytestLauncher.Settings w = windowsSettings(c -> { asked.add(c); return c.get(0).startsWith("wevtutil") ? EVENTS : fakeWindows(c); });
+			PlaytestLauncher wl = new PlaytestLauncher(w);
+			Path rd = Files.createDirectories(work.resolve("crash-run"));
+			Files.write(rd.resolve("client-console.log"), "x\n[raccoon-r02] LWJGL natives preloaded on the main thread before any other thread (3 ms, threads alive 4)\ny\n".getBytes(StandardCharsets.UTF_8));
+			List<String> d = wl.crashDiagnostics(rd, 0x1a2b, -1073741819, csv);
+			String all = String.join("\n", d);
+			T.that("C5 crash record: exit meaning", all.contains("0xC0000005, access violation in native code"));
+			T.that("C5 crash record: no JVM report explained", all.contains("no JVM crash report") && all.contains("could not handle"));
+			T.that("C5 crash record: Windows event module/offset/code and the known signature", all.contains("module lwjgl.dll, offset 0x00000000000010c5, exception 0xc0000005")
+				&& all.contains("signature: LWJGL 3.3.2 DllMain thread-detach before JNI_OnLoad") && Files.readString(rd.resolve("windows-application-error.txt")).contains("0x1a2b"));
+			T.that("C5 crash record: the event log is only read (wevtutil qe)", asked.stream().anyMatch(c -> c.get(0).equals("wevtutil.exe") && c.get(1).equals("qe"))
+				&& asked.stream().noneMatch(c -> c.contains("cl") || c.contains("sl") || c.contains("set-log") || c.contains("clear-log")));
+			T.that("C5 crash record: blocked overlays warned, modules written", all.contains("WARN  overlay or monitoring DLLs") && all.contains("RTSSHooks64.dll")
+				&& Files.readAllLines(rd.resolve("client-modules.txt")).contains("lwjgl.dll"));
+			T.that("C5 crash record: the host's LWJGL preload line is carried over", all.contains("INFO  host: [raccoon-r02] LWJGL natives preloaded on the main thread"));
+			List<String> calm = wl.crashDiagnostics(rd, 0x1a2b, 0, null);
+			T.that("C5 normal exit: the event log is not read", String.join("\n", calm).contains("exit code 0, normal") && asked.stream().filter(c -> c.get(0).equals("wevtutil.exe")).count() == 1);
+		}
+
+		// C6: a JVM crash report the client leaves in the run folder is reported to the owner.
+		{
+			PlaytestLauncher.Settings c = settings();
+			c.environment.put("RACCOON_FAKE_MODE", "crashreport");
+			int crc = new PlaytestLauncher(c).launch();
+			Path cr = runDir(c.profile);
+			String crec = new String(Files.readAllBytes(cr.resolve("launcher.txt")), StandardCharsets.UTF_8);
+			T.that("C6 crash report: the -XX:ErrorFile report in the run folder is listed", crc == 1 && Files.exists(cr.resolve("jvm_crash_pid_4242.log"))
+				&& crec.contains("FAIL  JVM crash report") && crec.contains("jvm_crash_pid_4242.log"));
+			T.that("C6 crash report: the owner is told where the diagnostics are", out().contains("CRASH: the client stopped abnormally") && out().contains("Send that folder to Solis"));
+			T.that("C6 crash report: the host preload line reaches the record", crec.contains("INFO  host: [raccoon-r02] LWJGL natives preloaded"));
+			T.that("C6 crash report: nothing latched", !Files.exists(home.resolve(".raccoon-r02-playtest/" + PlaytestLauncher.LATCH)));
+		}
+
+		// C7: the host loads LWJGL first, on the main thread, with the GPU plugin's extraction folder.
+		{
+			Path fake = Files.createTempDirectory(work, "fake-lwjgl");
+			Map<String, String> src = new LinkedHashMap<>();
+			src.put("org.lwjgl.system.Configuration", "package org.lwjgl.system;\npublic final class Configuration<T> {\n"
+				+ "  public static final Configuration<String> SHARED_LIBRARY_EXTRACT_DIRECTORY = new Configuration<>();\n"
+				+ "  public static final StringBuilder LOG = new StringBuilder();\n"
+				+ "  public void set(T value) { LOG.append(\"set:\").append(value).append(';'); }\n}\n");
+			src.put("org.lwjgl.system.Library", "package org.lwjgl.system;\npublic final class Library {\n"
+				+ "  public static void initialize() { Configuration.LOG.append(\"initialize:\").append(Thread.currentThread().getName()).append(';'); }\n}\n");
+			Compile.into(fake, null, src);
+			ClassLoader cl = new java.net.URLClassLoader(new java.net.URL[] {fake.toUri().toURL()}, null);
+			String line = com.feralenterprises.raccoon.playtest.r02.runelite.NativePreloadAccess.preload(true, cl);
+			Object log = cl.loadClass("org.lwjgl.system.Configuration").getField("LOG").get(null);
+			T.that("C7 preload: LWJGL Library initialised on the calling thread after the lwjgl-rl extraction folder is set",
+				line.startsWith(PlaytestLauncher.PRELOAD_LINE + " preloaded on the main thread") && ("set:lwjgl-rl;initialize:" + Thread.currentThread().getName() + ";").equals(log.toString()));
+			T.that("C7 preload: not on Windows nothing is loaded", com.feralenterprises.raccoon.playtest.r02.runelite.NativePreloadAccess.preload(false, cl).contains("not preloaded (only needed on Windows)"));
+			T.that("C7 preload: without LWJGL the client still starts (reported, not thrown)",
+				com.feralenterprises.raccoon.playtest.r02.runelite.NativePreloadAccess.preload(true, new java.net.URLClassLoader(new java.net.URL[0], null)).contains("not on the classpath"));
+			Path main = Paths.get("playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02PlaytestMain.java");
+			if (Files.isRegularFile(main)) {
+				String m = Files.readString(main);
+				int pre = m.indexOf("NativePreload.preloadLwjgl("), plug = m.indexOf("ExternalPluginManager.loadBuiltin("), rl = m.indexOf("RuneLite.main(");
+				T.that("C7 host main: the preload runs first, before the host plugin is registered and RuneLite starts", pre > 0 && pre < plug && plug < rl);
+			} else {
+				System.out.println("  SKIP C7 host main order: not run from the checkout root");
+			}
 		}
 	}
 

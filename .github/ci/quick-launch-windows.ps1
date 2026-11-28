@@ -83,6 +83,60 @@ Assert 'the wrapper preparation succeeds (launcher, isolation JAR, host compiled
 Assert 'after preparation the wrapper does not prepare again' (!(Test-NeedingPrepare $repo $sha))
 Assert 'after preparation the checkout is still clean (the wrapper refuses untracked files)' (!(& $script:GitExe -C $repo status --porcelain --untracked-files=all))
 
+# Owner playtest crash (lwjgl.dll+0x10c5): pin the analysed LWJGL binary and probe the thread-exit race on real Windows.
+$cpLines = @(Get-Content -LiteralPath (Join-Path $repo 'playtest\host-plugin\build\playtest\classpath.txt') | Where-Object { $_ -notmatch '^#' })
+function Get-LockedJar([string]$Coordinate) {
+    foreach ($l in $cpLines) { $p = $l -split ' ', 3; if ($p.Count -eq 3 -and $p[1] -ceq $Coordinate) { return $p[2] } }
+    throw "classpath has no $Coordinate"
+}
+$core = Get-LockedJar 'org.lwjgl:lwjgl:3.3.2'; $coreNatives = Get-LockedJar 'org.lwjgl:lwjgl:3.3.2:natives-windows'
+$gl = Get-LockedJar 'org.lwjgl:lwjgl-opengl:3.3.2'; $glNatives = Get-LockedJar 'org.lwjgl:lwjgl-opengl:3.3.2:natives-windows'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [IO.Compression.ZipFile]::OpenRead($coreNatives)
+try {
+    $buffer = New-Object IO.MemoryStream
+    $stream = $zip.GetEntry('windows/x64/org/lwjgl/lwjgl.dll').Open(); $stream.CopyTo($buffer); $stream.Close()
+} finally { $zip.Dispose() }
+$dllSha1 = ([BitConverter]::ToString([Security.Cryptography.SHA1]::Create().ComputeHash($buffer.ToArray()))).Replace('-', '').ToLowerInvariant()
+Write-Host "locked lwjgl.dll SHA-1 $dllSha1"
+Assert 'the locked lwjgl.dll is the analysed 3.3.2 build (DllMain thread-detach GetEnv at +0x10c5)' ($dllSha1 -eq '2a78383cdda7062a6a7fea9acaf0b1f3dcdf8577')
+
+$probe = Join-Path $env:RUNNER_TEMP 'lwjgl-probe'
+New-Item -ItemType Directory -Force -Path $probe | Out-Null
+$ErrorActionPreference = 'Continue'
+& (Join-Path $jdk 'bin\javac.exe') -nowarn -d $probe -cp "$core;$gl" (Join-Path $repo '.github\ci\LwjglDetachProbe.java') 2>&1 | Out-Host
+$ErrorActionPreference = 'Stop'
+Assert 'the LWJGL thread-exit probe compiles against the locked LWJGL' ($LASTEXITCODE -eq 0)
+$probeCp = "$probe;$core;$coreNatives;$gl;$glNatives"
+function Invoke-Probe([string]$Mode, [int]$Index, [string[]]$Extra) {
+    $tmp = Join-Path $env:RUNNER_TEMP "lwjgl-tmp-$Mode-$Index"
+    New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+    $arguments = @("-Djava.io.tmpdir=$tmp") + $Extra + @('-cp', $probeCp, 'LwjglDetachProbe', $Mode)
+    $p = Start-Process -FilePath (Join-Path $jdk 'bin\java.exe') -ArgumentList $arguments -PassThru -NoNewWindow `
+        -RedirectStandardOutput (Join-Path $tmp 'out.txt') -RedirectStandardError (Join-Path $tmp 'err.txt')
+    $null = $p.Handle  # keeps ExitCode readable after exit
+    if (!$p.WaitForExit(60000)) { $p.Kill(); $p.WaitForExit(); return [pscustomobject]@{ Exit = 'hung'; Pid = $p.Id } }
+    $p.WaitForExit()
+    [pscustomobject]@{ Exit = $p.ExitCode; Pid = $p.Id }
+}
+$runs = 25
+$control = @(for ($i = 0; $i -lt $runs; $i++) { Invoke-Probe 'load-during-churn' $i @() })
+$fixed = @(for ($i = 0; $i -lt $runs; $i++) { Invoke-Probe 'preload-then-churn' $i @('-XX:-UseDynamicNumberOfCompilerThreads') })
+$controlCrashes = @($control | Where-Object { $_.Exit -eq -1073741819 })
+Write-Host ("LWJGL probe, LWJGL loaded while threads end: {0}/{1} runs crashed with 0xC0000005; exits {2}" -f $controlCrashes.Count, $runs, (($control | ForEach-Object { $_.Exit }) -join ','))
+Write-Host ("LWJGL probe, preloaded on the quiet main thread first: exits {0}" -f (($fixed | ForEach-Object { $_.Exit }) -join ','))
+Assert "LWJGL preloaded first survives thread churn in all $runs runs (core load, then lwjgl_opengl loaded during churn)" (@($fixed | Where-Object { $_.Exit -ne 0 }).Count -eq 0)
+if ($controlCrashes.Count -gt 0) {
+    Start-Sleep -Seconds 5
+    $events = (& wevtutil.exe qe Application '/q:*[System[(EventID=1000)]]' /c:60 /rd:true /f:text) -join "`n"
+    $hex = '0x{0:x}' -f $controlCrashes[0].Pid
+    $mine = @($events -split '(?m)^Event\[' | Where-Object { $_ -match "(?i)Faulting process id:\s*$hex\b" })
+    if ($mine.Count -gt 0) { Write-Host ('Event[' + $mine[0].Trim()) }
+    Assert 'the reproduced crash is the owner''s signature: lwjgl.dll at offset 0x10c5' ($mine.Count -gt 0 -and $mine[0] -match '(?i)Faulting module name:\s*lwjgl\.dll' -and $mine[0] -match '(?i)Fault offset:\s*0x0*10c5\b')
+} else {
+    Write-Host 'NOTE  the unprotected order did not crash on this runner in these runs; the race was not reproduced here'
+}
+
 $report = @(& $launcher check)
 $checkExit = $LASTEXITCODE
 Assert "a refused preflight exits nonzero through r02-playtest.cmd ($checkExit)" ($checkExit -ne 0)
