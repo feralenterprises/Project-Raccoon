@@ -1,5 +1,22 @@
 # R02 native playtest: owner instructions
 
+## Play Old School RuneScape with Raccoon (PLAY-RACCOON.cmd)
+
+1. Pull origin in GitHub Desktop (branch `test/r02-windows-playtest`), then **Repository → Show in Explorer**.
+2. Make sure `%USERPROFILE%\RaccoonPlaytest\inputs` holds the **three** private ZIPs (the two below plus
+   `Project-Raccoon-R02-Art.zip`, the approved artwork, SHA-256 `f96f64dc1ea0430d2930f3d77cd61447d8e4efb6e4748e9686af6cdae10cb6b5`).
+3. Close your normal RuneLite (and the Burrow developer client). **The Jagex Launcher may stay open.**
+4. Double-click **PLAY-RACCOON.cmd** (not *Run as administrator*). It runs the same checks as START-R02.cmd.
+5. When RuneLite opens, click the **Jagex Accounts** button in RuneLite's right-hand sidebar, sign in with your Jagex
+   account in Jagex's own sign-in window (first time only; it is remembered in Raccoon's own play profile), then click
+   your character. Open the Raccoon tab.
+
+At the login screen Raccoon shows the demo (footnote "Demo A · Offline"). Once you are logged in it shows only what the
+game client reports for your account (levels, experience, worn items, inventory, and your bank as of when you last
+opened it); everything else reads Unknown. The footnote then shows your character and "Live". Your normal RuneLite
+folder, settings and sign-in are never read, copied or changed; `r02-playtest.cmd play-wipe` removes Raccoon's saved
+sign-in.
+
 This is how you run the first visual playtest of the R02 interface inside a real RuneLite window, using **simulated
 data only**. It does not read your account, your bank or your RuneLite settings, and it does not change your normal
 RuneLite.
@@ -12,6 +29,7 @@ RuneLite.
 
 - `Project-Raccoon-R02-Review.zip`
 - `Project-Raccoon-R02-Lane-Inputs.zip`
+- `Project-Raccoon-R02-Art.zip` (the approved artwork: rail icons, textures, portraits; required since the owner repair)
 
 **Every playtest:** Pull origin in GitHub Desktop. Choose **Repository → Show in Explorer** and double-click **START-R02.cmd** at the repository root (a normal double-click, not *Run as administrator*). Close your normal RuneLite and the Jagex Launcher first. It prepares the build automatically when needed and starts RuneLite only after the existing preflight reports READY. Stay at the RuneLite login screen. If the console stops on an error, keep its message for Solis.
 
