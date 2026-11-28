@@ -1,0 +1,9 @@
+{
+  "schema": "pathfinder.ds1.replay/1",
+  "catalogSha256": "cb87e150099e89105fcf85882da4a0b362fc08b531005a84508ce13a646e00e4",
+  "completed": false,
+  "stopReason": "cannot resolve observe:quest-points without observation",
+  "turns": 0,
+  "earnSteps": 0,
+  "appliedStepIds": []
+}

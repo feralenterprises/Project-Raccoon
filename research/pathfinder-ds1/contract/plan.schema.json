@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.ds1.plan/1",
+  "title": "Pathfinder Dragon Slayer I plan",
+  "type": "object",
+  "required": [
+    "schema",
+    "catalogVersion",
+    "account",
+    "status",
+    "headline",
+    "nextStepId",
+    "summary",
+    "steps",
+    "unknowns",
+    "limitations"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pathfinder.ds1.plan/1"
+    },
+    "catalogVersion": {
+      "type": "string"
+    },
+    "account": {
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "COMPLETE",
+        "IN_PROGRESS",
+        "READY_TO_START",
+        "PREPARING",
+        "NEEDS_OBSERVATION"
+      ]
+    },
+    "headline": {
+      "type": "string"
+    },
+    "nextStepId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "type": "object"
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "step": {
+      "type": "object",
+      "required": [
+        "id",
+        "phase",
+        "kind",
+        "requirement",
+        "status",
+        "confidence",
+        "title",
+        "why",
+        "missing",
+        "how",
+        "alternatives",
+        "dependsOn",
+        "sources",
+        "modelledEffects"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "phase": {
+          "enum": [
+            "QUEST_POINTS",
+            "SUPPLIES",
+            "SKILLS",
+            "FUNDING",
+            "PREPARATION",
+            "DRAGON_SLAYER"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "OBSERVE",
+            "QUEST",
+            "ACQUIRE",
+            "TRAIN",
+            "EARN",
+            "PREPARE",
+            "QUEST_STAGE"
+          ]
+        },
+        "requirement": {
+          "enum": [
+            "MANDATORY",
+            "ROUTE",
+            "RECOMMENDED",
+            "OPTIONAL"
+          ]
+        },
+        "status": {
+          "enum": [
+            "DONE",
+            "PLANNED",
+            "READY",
+            "BLOCKED",
+            "UNKNOWN"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "VERIFIED",
+            "STALE",
+            "UNKNOWN",
+            "PROJECTED"
+          ]
+        },
+        "title": {
+          "type": "string"
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "how": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label",
+              "availableNow"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "availableNow": {
+                "type": "boolean"
+              },
+              "because": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Always ids of earlier steps."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "modelledEffects": {
+          "type": "object",
+          "description": "Reference-replay hints, not game guarantees."
+        }
+      }
+    }
+  }
+}

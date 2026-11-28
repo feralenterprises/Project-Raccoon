@@ -1,0 +1,1038 @@
+{
+  "schema": "pathfinder.ds1.plan/1",
+  "catalogVersion": "1.0.0",
+  "account": "synthetic members-ironman-fresh",
+  "status": "PREPARING",
+  "headline": "31 more quest points needed; 11 quests planned.",
+  "nextStepId": "quest:monks-friend",
+  "summary": {
+    "questPointsAfterPlan": 32,
+    "questPoints": {
+      "required": 32,
+      "observed": 1,
+      "evidence": "VERIFIED"
+    },
+    "funding": {
+      "coinsObserved": 25,
+      "coinsEvidence": "VERIFIED",
+      "requiredKnown": 2384,
+      "requiredIsLowerBound": false,
+      "unpricedPurchases": [],
+      "projectedQuestIncome": 4000,
+      "lines": {
+        "Buy the Lady Lumbridge from Klarense": 2000,
+        "Wizard's mind bomb: Rising Sun Inn, Falador": 3,
+        "Lobster pot: Gerrant's Fishy Business, Port Sarim": 20,
+        "Silk: Silk trader, Al Kharid (2-3 coins; the toll gate costs 10 coins unless Prince Ali Rescue is complete)": 3,
+        "Hammer: General store north of the Blue Moon Inn, Varrock": 1,
+        "Steel nails: Sawmill operator, north-east of Varrock (members, 3 coins each)": 270,
+        "Costs inside the planned quests": 87
+      },
+      "status": "FUNDED_BY_PLANNED_QUESTS",
+      "shortfall": 0
+    },
+    "routeChoices": {
+      "item:anti-dragon-shield": "opt:shield-duke",
+      "item:unfired-bowl": "opt:bowl-make",
+      "item:wizards-mind-bomb": "opt:mindbomb-rising-sun",
+      "item:lobster-pot": "opt:pot-gerrant",
+      "item:silk": "opt:silk-alkharid",
+      "item:hammer": "opt:hammer-store",
+      "item:steel-nails": "opt:nails-sawmill",
+      "item:plank": "opt:plank-members-spawn",
+      "choice:lozar-piece": "opt:lozar-telegrab"
+    },
+    "plannedQuests": ["Monk's Friend", "Mudfoot's Big Adventure", "Goblin Diplomacy", "Prince Ali Rescue", "Ernest the Chicken", "Black Knights' Fortress", "Waterfall Quest", "Romeo & Juliet", "Misthalin Mystery", "Druidic Ritual", "Vampyre Slayer"],
+    "combatLevel": {
+      "current": 3,
+      "projectedAfterPlannedQuests": 23,
+      "recommended": 45
+    },
+    "account": {
+      "type": "IRONMAN",
+      "plannedAs": "IRONMAN",
+      "members": "true"
+    }
+  },
+  "steps": [
+    {
+      "id": "quest:monks-friend",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Monk's Friend",
+      "why": "1 quest point toward the 32 needed. 2,000 Woodcutting XP. Its 8 law runes cover Telekinetic Grab for Lozar's piece. Included because your chosen route for Lozar's piece uses its reward.",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Monk%27s_Friend"],
+      "modelledEffects": {
+        "completeQuest": "Monk's Friend",
+        "questPoints": 1,
+        "xp": {
+          "Woodcutting": 2000
+        },
+        "coins": 0,
+        "lamps": [],
+        "addItems": {
+          "563": 8
+        }
+      }
+    },
+    {
+      "id": "quest:mudfoots-big-adventure",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Mudfoot's Big Adventure",
+      "why": "1 quest point toward the 32 needed. 4 lamps of 500 XP (any combat skill, including Prayer). 500 coins. Its Ranged and Magic gear also covers the Wormbrain option. Included because your chosen route for Lozar's piece uses its reward.",
+      "missing": [],
+      "how": ["Released 3 November 2026. Gear to beat the outlaws is given during the quest.", "Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure"],
+      "modelledEffects": {
+        "completeQuest": "Mudfoot's Big Adventure",
+        "questPoints": 1,
+        "xp": {},
+        "coins": 500,
+        "lamps": [
+          {
+            "xp": 500,
+            "count": 4,
+            "scope": "COMBAT"
+          }
+        ],
+        "addItems": {
+          "556": 80
+        }
+      }
+    },
+    {
+      "id": "quest:goblin-diplomacy",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Goblin Diplomacy",
+      "why": "5 quest points toward the 32 needed. 200 Crafting XP (toward 8 Crafting for the unfired bowl).",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Goblin_Diplomacy"],
+      "modelledEffects": {
+        "completeQuest": "Goblin Diplomacy",
+        "questPoints": 5,
+        "xp": {
+          "Crafting": 200
+        },
+        "coins": -44,
+        "lamps": []
+      }
+    },
+    {
+      "id": "quest:prince-ali-rescue",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Prince Ali Rescue",
+      "why": "3 quest points toward the 32 needed. 500 Smithing XP. 500 Crafting XP (toward 8 Crafting for the unfired bowl). 700 coins. Unlocks: Free passage through the Lumbridge-Al Kharid toll gate.",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Prince_Ali_Rescue"],
+      "modelledEffects": {
+        "completeQuest": "Prince Ali Rescue",
+        "questPoints": 3,
+        "xp": {
+          "Smithing": 500,
+          "Crafting": 500
+        },
+        "coins": 660,
+        "lamps": []
+      }
+    },
+    {
+      "id": "quest:ernest-the-chicken",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Ernest the Chicken",
+      "why": "4 quest points toward the 32 needed. 1 lamp of 500 XP (any skill). 300 coins.",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Ernest_the_Chicken"],
+      "modelledEffects": {
+        "completeQuest": "Ernest the Chicken",
+        "questPoints": 4,
+        "xp": {},
+        "coins": 300,
+        "lamps": [
+          {
+            "xp": 500,
+            "count": 1,
+            "scope": "ANY"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quest:black-knights-fortress",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Black Knights' Fortress",
+      "why": "3 quest points toward the 32 needed. 2 lamps of 1,000 XP (any combat skill, including Prayer). 2,500 coins.",
+      "missing": ["12 quest points to start (reached by the earlier quests in this list)."],
+      "how": ["Needs a cabbage (not from Draynor Manor), an iron chainbody and a bronze med helm.", "Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": ["quest:monks-friend", "quest:mudfoots-big-adventure", "quest:goblin-diplomacy", "quest:prince-ali-rescue", "quest:ernest-the-chicken"],
+      "sources": ["https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress"],
+      "modelledEffects": {
+        "completeQuest": "Black Knights' Fortress",
+        "questPoints": 3,
+        "xp": {},
+        "coins": 2500,
+        "lamps": [
+          {
+            "xp": 1000,
+            "count": 2,
+            "scope": "COMBAT"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quest:waterfall-quest",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Waterfall Quest",
+      "why": "1 quest point toward the 32 needed. 13,750 Attack XP (toward the recommended combat level). 13,750 Strength XP (toward the recommended combat level).",
+      "missing": [],
+      "how": ["Needs 6 air, 6 earth and 6 water runes and a rope. You must get past level 84-86 monsters without equipment.", "Follow the Wiki quest guide linked in sources.", "Recommended combat level 25 (yours is 3); not required."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Waterfall_Quest"],
+      "modelledEffects": {
+        "completeQuest": "Waterfall Quest",
+        "questPoints": 1,
+        "xp": {
+          "Attack": 13750,
+          "Strength": 13750
+        },
+        "coins": 0,
+        "lamps": []
+      }
+    },
+    {
+      "id": "quest:romeo-and-juliet",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Romeo & Juliet",
+      "why": "5 quest points toward the 32 needed. 1 lamp of 500 XP (any skill).",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Romeo_%26_Juliet"],
+      "modelledEffects": {
+        "completeQuest": "Romeo & Juliet",
+        "questPoints": 5,
+        "xp": {},
+        "coins": 0,
+        "lamps": [
+          {
+            "xp": 500,
+            "count": 1,
+            "scope": "ANY"
+          }
+        ]
+      }
+    },
+    {
+      "id": "quest:misthalin-mystery",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Misthalin Mystery",
+      "why": "1 quest point toward the 32 needed. 600 Crafting XP (toward 8 Crafting for the unfired bowl).",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Misthalin_Mystery"],
+      "modelledEffects": {
+        "completeQuest": "Misthalin Mystery",
+        "questPoints": 1,
+        "xp": {
+          "Crafting": 600
+        },
+        "coins": 0,
+        "lamps": []
+      }
+    },
+    {
+      "id": "quest:druidic-ritual",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Druidic Ritual",
+      "why": "4 quest points toward the 32 needed. 250 Herblore XP. Unlocks: The Herblore skill.",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Druidic_Ritual"],
+      "modelledEffects": {
+        "completeQuest": "Druidic Ritual",
+        "questPoints": 4,
+        "xp": {
+          "Herblore": 250
+        },
+        "coins": 0,
+        "lamps": []
+      }
+    },
+    {
+      "id": "quest:vampyre-slayer",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Vampyre Slayer",
+      "why": "3 quest points toward the 32 needed. 4,825 Attack XP (toward the recommended combat level).",
+      "missing": [],
+      "how": ["Follow the Wiki quest guide linked in sources.", "Recommended combat level 20 (yours is 3); not required."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Vampyre_Slayer"],
+      "modelledEffects": {
+        "completeQuest": "Vampyre Slayer",
+        "questPoints": 3,
+        "xp": {
+          "Attack": 4825
+        },
+        "coins": -3,
+        "lamps": []
+      }
+    },
+    {
+      "id": "qp:gate",
+      "phase": "QUEST_POINTS",
+      "kind": "QUEST",
+      "requirement": "MANDATORY",
+      "status": "PLANNED",
+      "confidence": "PROJECTED",
+      "title": "Reach 32 quest points",
+      "why": "You have 1; the quests above add 31, reaching 32 of 32.",
+      "missing": [],
+      "how": [],
+      "alternatives": [
+        {
+          "id": "quest:cooks-assistant",
+          "label": "Cook's Assistant (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:sheep-shearer",
+          "label": "Sheep Shearer (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:x-marks-the-spot",
+          "label": "X Marks the Spot (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:pirates-treasure",
+          "label": "Pirate's Treasure (2 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:rune-mysteries",
+          "label": "Rune Mysteries (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:the-restless-ghost",
+          "label": "The Restless Ghost (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:imp-catcher",
+          "label": "Imp Catcher (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:dorics-quest",
+          "label": "Doric's Quest (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:shield-of-arrav",
+          "label": "Shield of Arrav (1 QP)",
+          "availableNow": false,
+          "because": "needs a second player"
+        },
+        {
+          "id": "quest:demon-slayer",
+          "label": "Demon Slayer (3 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:below-ice-mountain",
+          "label": "Below Ice Mountain (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:the-knights-sword",
+          "label": "The Knight's Sword (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:witchs-potion",
+          "label": "Witch's Potion (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:the-corsair-curse",
+          "label": "The Corsair Curse (2 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:the-ides-of-milk",
+          "label": "The Ides of Milk (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:witchs-house",
+          "label": "Witch's House (4 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:fight-arena",
+          "label": "Fight Arena (2 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:tree-gnome-village",
+          "label": "Tree Gnome Village (2 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:plague-city",
+          "label": "Plague City (1 QP)",
+          "availableNow": true
+        },
+        {
+          "id": "quest:clock-tower",
+          "label": "Clock Tower (1 QP)",
+          "availableNow": true
+        }
+      ],
+      "dependsOn": ["quest:monks-friend", "quest:mudfoots-big-adventure", "quest:goblin-diplomacy", "quest:prince-ali-rescue", "quest:ernest-the-chicken", "quest:black-knights-fortress", "quest:waterfall-quest", "quest:romeo-and-juliet", "quest:misthalin-mystery", "quest:druidic-ritual", "quest:vampyre-slayer"],
+      "sources": ["https://oldschool.runescape.wiki/w/Quests/List"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "skill:crafting:8",
+      "phase": "SKILLS",
+      "kind": "TRAIN",
+      "requirement": "ROUTE",
+      "status": "PLANNED",
+      "confidence": "PROJECTED",
+      "title": "8 Crafting (boostable)",
+      "why": "Needed for the route you are on: the unfired bowl. Not a Dragon Slayer I requirement by itself. Quest XP from Goblin Diplomacy, Prince Ali Rescue, Misthalin Mystery takes you there, so no separate training is needed.",
+      "missing": [],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["quest:goblin-diplomacy", "quest:prince-ali-rescue", "quest:misthalin-mystery"],
+      "sources": ["https://oldschool.runescape.wiki/w/Crafting"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "skill:magic:33",
+      "phase": "SKILLS",
+      "kind": "TRAIN",
+      "requirement": "ROUTE",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "33 Magic (boostable)",
+      "why": "Needed for the route you are on: Telekinetic Grab of Lozar's piece. Not a Dragon Slayer I requirement by itself.",
+      "missing": ["18,247 Magic XP after the planned quest rewards (level 1 now)"],
+      "how": ["Optional: lamps from your planned quests can add up to 5,000 XP here, if you choose to use them on Magic.", "The level is boostable, so a boost can cover the last level or two.", "Cast combat spells such as Wind Strike on low-level monsters."],
+      "alternatives": [
+        {
+          "id": "opt:lozar-pay",
+          "label": "Skip the training: Pay Wormbrain 10,000 coins (10,000 coins)",
+          "availableNow": true
+        }
+      ],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Magic"],
+      "modelledEffects": {
+        "raiseXpTo": {
+          "Magic": 18247
+        }
+      }
+    },
+    {
+      "id": "funding:coins",
+      "phase": "FUNDING",
+      "kind": "EARN",
+      "requirement": "MANDATORY",
+      "status": "PLANNED",
+      "confidence": "PROJECTED",
+      "title": "Coins for the journey",
+      "why": "You have 25 coins and this plan needs 2,384 coins. Coin rewards from the planned quests (4,000) cover the rest, so no separate money making is needed.",
+      "missing": [],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["quest:mudfoots-big-adventure", "quest:prince-ali-rescue", "quest:ernest-the-chicken", "quest:black-knights-fortress"],
+      "sources": ["https://oldschool.runescape.wiki/w/Money_making_guide/Free-to-play"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "item:unfired-bowl",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "1 x Unfired bowl",
+      "why": "Required by Dragon Slayer I (Thalzar's map piece).",
+      "missing": [],
+      "how": ["Make one from soft clay on a potter's wheel (soft clay = clay + a water container)"],
+      "alternatives": [
+        {
+          "id": "opt:bowl-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        }
+      ],
+      "dependsOn": ["skill:crafting:8"],
+      "sources": ["https://oldschool.runescape.wiki/w/Unfired_bowl"],
+      "modelledEffects": {
+        "addItems": {
+          "1791": 1
+        },
+        "coins": 0
+      }
+    },
+    {
+      "id": "item:wizards-mind-bomb",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "1 x Wizard's mind bomb",
+      "why": "Required by Dragon Slayer I (Thalzar's map piece).",
+      "missing": [],
+      "how": ["Rising Sun Inn, Falador (3 coins)"],
+      "alternatives": [
+        {
+          "id": "opt:mindbomb-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        }
+      ],
+      "dependsOn": ["funding:coins"],
+      "sources": ["https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"],
+      "modelledEffects": {
+        "addItems": {
+          "1907": 1
+        },
+        "coins": -3
+      }
+    },
+    {
+      "id": "item:lobster-pot",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "1 x Lobster pot",
+      "why": "Required by Dragon Slayer I (Thalzar's map piece).",
+      "missing": [],
+      "how": ["Gerrant's Fishy Business, Port Sarim (20 coins)"],
+      "alternatives": [
+        {
+          "id": "opt:pot-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        }
+      ],
+      "dependsOn": ["funding:coins"],
+      "sources": ["https://oldschool.runescape.wiki/w/Lobster_pot"],
+      "modelledEffects": {
+        "addItems": {
+          "301": 1
+        },
+        "coins": -20
+      }
+    },
+    {
+      "id": "item:silk",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "1 x Silk",
+      "why": "Required by Dragon Slayer I (Thalzar's map piece).",
+      "missing": [],
+      "how": ["Silk trader, Al Kharid (2-3 coins; the toll gate costs 10 coins unless Prince Ali Rescue is complete) (3 coins)"],
+      "alternatives": [
+        {
+          "id": "opt:silk-thessalia",
+          "label": "Thessalia's Fine Clothes, Varrock (30 coins)",
+          "availableNow": true
+        },
+        {
+          "id": "opt:silk-steal",
+          "label": "Steal from the Ardougne silk stall",
+          "availableNow": true
+        },
+        {
+          "id": "opt:silk-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        }
+      ],
+      "dependsOn": ["funding:coins"],
+      "sources": ["https://oldschool.runescape.wiki/w/Silk"],
+      "modelledEffects": {
+        "addItems": {
+          "950": 1
+        },
+        "coins": -3
+      }
+    },
+    {
+      "id": "item:hammer",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "1 x Hammer",
+      "why": "Required by Dragon Slayer I (repairing the ship).",
+      "missing": [],
+      "how": ["General store north of the Blue Moon Inn, Varrock (1 coin)"],
+      "alternatives": [],
+      "dependsOn": ["funding:coins"],
+      "sources": ["https://oldschool.runescape.wiki/w/Vampyre_Slayer"],
+      "modelledEffects": {
+        "addItems": {
+          "2347": 1
+        },
+        "coins": -1
+      }
+    },
+    {
+      "id": "item:steel-nails",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "90 x Steel nails",
+      "why": "Required by Dragon Slayer I (repairing the ship).",
+      "missing": [],
+      "how": ["Sawmill operator, north-east of Varrock (members, 3 coins each) (270 coins)"],
+      "alternatives": [
+        {
+          "id": "opt:nails-smith",
+          "label": "Smith 6 steel bars on an anvil (15 nails per bar)",
+          "availableNow": true
+        },
+        {
+          "id": "opt:nails-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        }
+      ],
+      "dependsOn": ["funding:coins"],
+      "sources": ["https://oldschool.runescape.wiki/w/Steel_nails"],
+      "modelledEffects": {
+        "addItems": {
+          "1539": 90
+        },
+        "coins": -270
+      }
+    },
+    {
+      "id": "item:plank",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "3 x Plank",
+      "why": "Required by Dragon Slayer I (repairing the ship). Only normal planks work.",
+      "missing": [],
+      "how": ["Members spawns, e.g. north of the Barbarian Outpost agility course (4) or Port Khazard (2)"],
+      "alternatives": [
+        {
+          "id": "opt:plank-sawmill",
+          "label": "Sawmill operator, north-east of Varrock: 1 logs + 100 coins per plank (300 coins)",
+          "availableNow": true
+        },
+        {
+          "id": "opt:plank-graveyard",
+          "label": "Pick up spawns at the Graveyard of Shadows (Wilderness, PvP risk)",
+          "availableNow": true,
+          "because": "Wilderness: other players can attack you there."
+        },
+        {
+          "id": "opt:plank-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        },
+        {
+          "id": "opt:plank-crandor",
+          "label": "Not used: The Crandor spawns are only reachable after sailing the repaired ship, so they can never supply the planks that repair it.",
+          "availableNow": false,
+          "because": "CIRCULAR"
+        }
+      ],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Plank"],
+      "modelledEffects": {
+        "addItems": {
+          "960": 3
+        },
+        "coins": 0
+      }
+    },
+    {
+      "id": "choice:lozar-piece",
+      "phase": "SUPPLIES",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Lozar's map piece (Wormbrain)",
+      "why": "One of the three map pieces. Two ways to get it; pick either.",
+      "missing": ["33 Magic (boostable)"],
+      "how": ["Kill Wormbrain (5 Hitpoints) with Ranged or Magic, then Telekinetic Grab the piece", "Law rune: Monk's Friend gives 8.", "Air rune: Mudfoot's Big Adventure gives 80 (mage outlaw drop).", "Kill Wormbrain with a Ranged or Magic attack first. Mudfoot's Big Adventure gives a shortbow with arrows and a staff with runes.", "You do this during the quest, after talking to the Guildmaster."],
+      "alternatives": [
+        {
+          "id": "opt:lozar-pay",
+          "label": "Pay Wormbrain 10,000 coins (10,000 coins)",
+          "availableNow": true
+        }
+      ],
+      "dependsOn": ["skill:magic:33"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "choice": "opt:lozar-telegrab",
+        "coinsAtStage": 0
+      }
+    },
+    {
+      "id": "prep:combat-45",
+      "phase": "PREPARATION",
+      "kind": "PREPARE",
+      "requirement": "RECOMMENDED",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Combat level 45 (recommended)",
+      "why": "Combat 3 now, 23 after the planned quests. The Wiki recommends 45; you may go in lower with more food or train first.",
+      "missing": [],
+      "how": ["Train Attack, Strength, Defence and Hitpoints, or Ranged or Magic, on monsters you can fight safely.", "Combat lamps from your planned quests add up to 4,000 XP you can place."],
+      "alternatives": [
+        {
+          "id": "quest:fight-arena",
+          "label": "Fight Arena also gives 12,175 Attack XP",
+          "availableNow": true
+        },
+        {
+          "id": "quest:tree-gnome-village",
+          "label": "Tree Gnome Village also gives 11,450 Attack XP",
+          "availableNow": true
+        }
+      ],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "prep:prayer-37",
+      "phase": "PREPARATION",
+      "kind": "PREPARE",
+      "requirement": "RECOMMENDED",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "37 Prayer for Protect from Magic (recommended)",
+      "why": "Protect from Magic blocks Elvarg's magic attacks; with the shield it cuts dragonfire to 7 max. Prayer 37 is not boostable and not required.",
+      "missing": [],
+      "how": ["Bury bones, or put combat lamps into Prayer (they allow it).", "Without it, eat more: the anti-dragon shield alone caps dragonfire at 10."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "prep:equipment",
+      "phase": "PREPARATION",
+      "kind": "PREPARE",
+      "requirement": "RECOMMENDED",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Weapon, armour and food for Elvarg",
+      "why": "Only the anti-dragon shield is required. The rest is your choice.",
+      "missing": [],
+      "how": ["Outfitter owns equipment choices: plan the encounter 'Elvarg' there with the anti-dragon shield locked in the shield slot.", "Rune platebody, green d'hide body and dragon platebody are rewards of this quest, so you cannot wear them for the fight.", "Bring food. Pathfinder does not estimate how much."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "prep:antifire",
+      "phase": "PREPARATION",
+      "kind": "PREPARE",
+      "requirement": "OPTIONAL",
+      "status": "READY",
+      "confidence": "VERIFIED",
+      "title": "Antifire potion (members, optional)",
+      "why": "With the anti-dragon shield it lowers dragonfire from 10 to 7 max.",
+      "missing": [],
+      "how": ["Make or buy an antifire potion if you want the extra protection."],
+      "alternatives": [],
+      "dependsOn": [],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {}
+    },
+    {
+      "id": "ds1:start",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Start Dragon Slayer I",
+      "why": "Talk to the Guildmaster in the Champions' Guild (needs 32 quest points), then Oziach in Edgeville. Ask the Guildmaster about all three map pieces; he gives you the maze key.",
+      "missing": ["32 quest points (you have 1)."],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["qp:gate"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "setQuest": {
+          "Dragon Slayer I": "IN_PROGRESS"
+        },
+        "ds1Stage": "ds1:start"
+      }
+    },
+    {
+      "id": "item:anti-dragon-shield",
+      "phase": "DRAGON_SLAYER",
+      "kind": "ACQUIRE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "1 x Anti-dragon shield",
+      "why": "Required by Dragon Slayer I (the Elvarg fight). Starting Dragon Slayer I is required to use dragonfire protection. Ironmen cannot buy it on the Grand Exchange.",
+      "missing": ["Start Dragon Slayer I first."],
+      "how": ["Free from Duke Horacio, Lumbridge Castle, during the quest"],
+      "alternatives": [
+        {
+          "id": "opt:shield-ge",
+          "label": "Buy on the Grand Exchange (price not observed)",
+          "availableNow": false,
+          "because": "Ironmen cannot use the Grand Exchange."
+        }
+      ],
+      "dependsOn": ["ds1:start"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "addItems": {
+          "1540": 1
+        },
+        "coins": 0
+      }
+    },
+    {
+      "id": "ds1:melzar",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Melzar's map piece",
+      "why": "Melzar's piece: complete Melzar's Maze with the maze key. Kill monsters in order for the red, orange, yellow, blue, magenta (Melzar the Mad) and green (lesser demon, level 82) keys; the green key opens the chest.",
+      "missing": ["Start Dragon Slayer I"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:start"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:melzar"
+      }
+    },
+    {
+      "id": "ds1:thalzar",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Thalzar's map piece",
+      "why": "Thalzar's piece: ask the Oracle on Ice Mountain, then use an unfired bowl, wizard's mind bomb, silk and lobster pot on the magic door in the north-east Dwarven Mine and search the chest.",
+      "missing": ["Start Dragon Slayer I", "1 x Unfired bowl", "1 x Wizard's mind bomb", "1 x Lobster pot", "1 x Silk"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:start", "item:unfired-bowl", "item:wizards-mind-bomb", "item:lobster-pot", "item:silk"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:thalzar",
+        "removeItems": {
+          "301": 1,
+          "950": 1,
+          "1791": 1,
+          "1907": 1
+        }
+      }
+    },
+    {
+      "id": "ds1:lozar",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Lozar's map piece",
+      "why": "Lozar's piece: Wormbrain, Port Sarim jail. Pay 10,000 coins, or kill him with Ranged or Magic and Telekinetic Grab the dropped piece.",
+      "missing": ["Start Dragon Slayer I", "Lozar's map piece (Wormbrain)"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:start", "choice:lozar-piece"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:lozar"
+      }
+    },
+    {
+      "id": "ds1:ship",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Buy and repair the Lady Lumbridge",
+      "why": "Buy the Lady Lumbridge from Klarense in Port Sarim for 2,000 coins and repair the hull with 3 planks, 90 steel nails and a hammer.",
+      "missing": ["Start Dragon Slayer I", "3 x Plank", "90 x Steel nails", "1 x Hammer"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:start", "item:plank", "item:steel-nails", "item:hammer", "funding:coins"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:ship",
+        "coins": -2000,
+        "removeItems": {
+          "1539": 90,
+          "960": 3
+        }
+      }
+    },
+    {
+      "id": "ds1:captain",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Hire Ned as captain",
+      "why": "Hire Ned in Draynor Village as captain, with the completed map.",
+      "missing": ["Melzar's map piece", "Thalzar's map piece", "Lozar's map piece", "Buy and repair the Lady Lumbridge"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:melzar", "ds1:thalzar", "ds1:lozar", "ds1:ship"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:captain"
+      }
+    },
+    {
+      "id": "ds1:elvarg",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Defeat Elvarg",
+      "why": "Sail to Crandor and defeat Elvarg with the anti-dragon shield equipped.",
+      "missing": ["Hire Ned as captain", "1 x Anti-dragon shield"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:captain", "item:anti-dragon-shield"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:elvarg"
+      }
+    },
+    {
+      "id": "ds1:finish",
+      "phase": "DRAGON_SLAYER",
+      "kind": "QUEST_STAGE",
+      "requirement": "MANDATORY",
+      "status": "BLOCKED",
+      "confidence": "VERIFIED",
+      "title": "Finish Dragon Slayer I",
+      "why": "Return Elvarg's head to Oziach to finish the quest.",
+      "missing": ["Defeat Elvarg"],
+      "how": [],
+      "alternatives": [],
+      "dependsOn": ["ds1:elvarg"],
+      "sources": ["https://oldschool.runescape.wiki/w/Dragon_Slayer_I"],
+      "modelledEffects": {
+        "ds1Stage": "ds1:finish",
+        "completeQuest": "Dragon Slayer I",
+        "questPoints": 2,
+        "xp": {
+          "Strength": 18650,
+          "Defence": 18650
+        }
+      }
+    }
+  ],
+  "unknowns": [],
+  "limitations": ["Members quests are a curated subset of 8; others are not evaluated and are not claimed unavailable.", "Grand Exchange prices are not fetched; market purchases count as unpriced unless a price is supplied.", "Money-making figures are Wiki snapshots (2026-11-28) computed from cached GE prices, not modelled earnings.", "Progress inside Dragon Slayer I (map pieces, ship) is not observable from the quest list.", "Equipment is delegated to Outfitter; Pathfinder only enforces the anti-dragon shield and the quest's own unlock rules.", "Combat difficulty is advisory; recommended levels never block a step.", "Free-to-play Ironman law rune sources are not verified beyond 'monster drops'."]
+}

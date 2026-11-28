@@ -1,0 +1,212 @@
+Account: synthetic f2p-ironman-fresh
+Status: PREPARING - 31 more quest points needed; 13 quests planned.
+Next: Goblin Diplomacy
+
+== QUEST_POINTS ==
+[READY  ] ROUTE       Goblin Diplomacy
+          why: 5 quest points toward the 32 needed. 200 Crafting XP (toward 8 Crafting for the unfired bowl).
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Prince Ali Rescue
+          why: 3 quest points toward the 32 needed. 500 Smithing XP (toward 34 Smithing for the steel nails). 500 Crafting XP (toward 8 Crafting for the unfired bowl). 700 coins. Unlocks: Free passage through the Lumbridge-Al Kharid toll gate.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Ernest the Chicken
+          why: 4 quest points toward the 32 needed. 1 lamp of 500 XP (any skill). 300 coins.
+          how: Follow the Wiki quest guide linked in sources.
+[BLOCKED] ROUTE       Black Knights' Fortress
+          why: 3 quest points toward the 32 needed. 2 lamps of 1,000 XP (any combat skill, including Prayer). 2,500 coins.
+          missing: 12 quest points to start (reached by the earlier quests in this list).
+          how: Needs a cabbage (not from Draynor Manor), an iron chainbody and a bronze med helm.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Romeo & Juliet
+          why: 5 quest points toward the 32 needed. 1 lamp of 500 XP (any skill).
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Misthalin Mystery
+          why: 1 quest point toward the 32 needed. 600 Crafting XP (toward 8 Crafting for the unfired bowl).
+          how: Follow the Wiki quest guide linked in sources.
+[BLOCKED] ROUTE       The Knight's Sword
+          why: 1 quest point toward the 32 needed. 12,725 Smithing XP (toward 34 Smithing for the steel nails).
+          missing: 15 Smithing for smelting the 2 iron bars (level 5 by this point)
+          missing: 15 Mining for mining the iron ore for the bars (level 1 by this point)
+          missing: 10 Cooking for cooking the redberry pie (level 1 by this point)
+          how: Needs a redberry pie (Cooking 10 to make one) and 2 iron bars.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Iron bars: level 18 Wilderness spawns west of the Graveyard of Shadows (Clan Wars teleport), or a 1/42.67 drop from dwarves in the mines under Falador.
+          how: As an Ironman you make these items yourself. Train the skill, then come back; other quests on this list can be done meanwhile.
+[READY  ] ROUTE       Vampyre Slayer
+          why: 3 quest points toward the 32 needed. 4,825 Attack XP (toward the recommended combat level).
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 20 (yours is 3); not required.
+[READY  ] ROUTE       Pirate's Treasure
+          why: 2 quest points toward the 32 needed. 800 Cooking XP. 450 coins.
+          how: Boat fares and rum cost 60 coins; Luthas pays 30 for loading his crate. The treasure chest holds 450 coins, a gold ring and an emerald.
+          how: Follow the Wiki quest guide linked in sources.
+[BLOCKED] ROUTE       Below Ice Mountain
+          why: 1 quest point toward the 32 needed. 1,200 Mining XP (toward 30 Mining for the steel bars for the nails (coal)). 2,000 coins. Unlocks: Ruins of Camdozaal.
+          missing: 16 quest points to start (reached by the earlier quests in this list).
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Mudfoot's Big Adventure
+          why: 1 quest point toward the 32 needed. 4 lamps of 500 XP (any combat skill, including Prayer). 500 coins. Its Ranged and Magic gear also covers the Wormbrain option.
+          how: Released 3 November 2026. Gear to beat the outlaws is given during the quest.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Sheep Shearer
+          why: 1 quest point toward the 32 needed. 150 Crafting XP (toward 8 Crafting for the unfired bowl). 60 coins.
+          how: 20 balls of wool. Spinning them yourself adds 50 Crafting XP.
+          how: Follow the Wiki quest guide linked in sources.
+[BLOCKED] ROUTE       Doric's Quest
+          why: 1 quest point toward the 32 needed. 1,300 Mining XP (toward 30 Mining for the steel bars for the nails (coal)). 180 coins.
+          missing: 15 Mining for mining the 2 iron ore (level 10 by this point)
+          how: 6 clay, 4 copper ore and 2 iron ore. A bronze pickaxe is given at the start.
+          how: Follow the Wiki quest guide linked in sources.
+          how: As an Ironman you make these items yourself. Train the skill, then come back; other quests on this list can be done meanwhile.
+[PLANNED] MANDATORY   Reach 32 quest points
+          why: You have 1; the quests above add 31, reaching 32 of 32.
+          or: Cook's Assistant (1 QP)
+          or: X Marks the Spot (1 QP)
+          or: Rune Mysteries (1 QP)
+          or: The Restless Ghost (1 QP)
+          or: Imp Catcher (1 QP)
+          or: Shield of Arrav (1 QP) (not available now: needs a second player)
+          or: Demon Slayer (3 QP)
+          or: Witch's Potion (1 QP)
+          or: The Corsair Curse (2 QP)
+          or: The Ides of Milk (1 QP)
+          or: Waterfall Quest (1 QP) (not available now: members quest)
+          or: Druidic Ritual (4 QP) (not available now: members quest)
+          or: Witch's House (4 QP) (not available now: members quest)
+          or: Fight Arena (2 QP) (not available now: members quest)
+          or: Tree Gnome Village (2 QP) (not available now: members quest)
+          or: Monk's Friend (1 QP) (not available now: members quest)
+          or: Plague City (1 QP) (not available now: members quest)
+          or: Clock Tower (1 QP) (not available now: members quest)
+== SKILLS ==
+[PLANNED] ROUTE       8 Crafting (boostable)
+          why: Needed for the route you are on: the unfired bowl. Not a Dragon Slayer I requirement by itself. Quest XP from Goblin Diplomacy, Prince Ali Rescue, Misthalin Mystery, Sheep Shearer takes you there, so no separate training is needed.
+[READY  ] ROUTE       34 Smithing (boostable)
+          why: Needed for the route you are on: the steel nails. Not a Dragon Slayer I requirement by itself.
+          missing: 6,999 Smithing XP after the planned quest rewards (level 1 now)
+          how: Do Prince Ali Rescue, The Knight's Sword first; their XP reduces the training.
+          how: Train to 15 Smithing first so you can do The Knight's Sword (smelting the 2 iron bars); its 12,725 XP then covers much of the rest.
+          how: Optional: lamps from your planned quests can add up to 1,000 XP here, if you choose to use them on Smithing.
+          how: The level is boostable, so a boost can cover the last level or two.
+          how: Smelt bars at a furnace and smith them on an anvil. Smelting and smithing the six steel bars for the nails also gives Smithing XP.
+          or: Skip the training: Sawmill operator, north-east of Varrock (members, 3 coins each) (270 coins) (not available now: Members only.)
+          or: Skip the training: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[READY  ] ROUTE       30 Mining (boostable)
+          why: Needed for the route you are on: the steel bars for the nails (coal). Not a Dragon Slayer I requirement by itself.
+          missing: 10,863 Mining XP after the planned quest rewards (level 1 now)
+          how: Do Below Ice Mountain, Doric's Quest first; their XP reduces the training.
+          how: Train to 15 Mining first so you can do Doric's Quest (mining the 2 iron ore); its 1,300 XP then covers much of the rest.
+          how: Optional: lamps from your planned quests can add up to 1,000 XP here, if you choose to use them on Mining.
+          how: The level is boostable, so a boost can cover the last level or two.
+          how: Mine copper or tin, then iron at 15 Mining and coal at 30.
+          or: Skip the training: Sawmill operator, north-east of Varrock (members, 3 coins each) (270 coins) (not available now: Members only.)
+          or: Skip the training: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+== FUNDING ==
+[READY  ] MANDATORY   Coins for the journey
+          why: This plan needs 12,477 coins. You have 25 and the planned quests add 6,690.
+          missing: 5,762 coins
+          how: Earn about 5,762 coins, then stop. Nothing else in this plan needs more.
+          how: Picking up coin spawns in the Varrock West Bank basement: Wiki figure 13,500 coins/hour (direct coins); the Wiki does not say whether Ironmen can use it
+          how: Grand Exchange profit figures do not apply to Ironmen. For Ironmen, quest coin rewards come first: they are fixed amounts from the quests that also earn quest points.
+          how: Wiki profit figures are calculated from cached Grand Exchange prices. They are indicative only and change daily.
+          or: Or save 10,000 coins: get 33 Magic and Telekinetic Grab Lozar's piece (not available now: Law rune: none in your bank, and the Wiki names no specific free-to-play Ironman source beyond monster drops. Air rune: Mudfoot's Big Adventure gives 80 (mage outlaw drop). Kill Wormbrain with a Ranged or Magic attack first. Mudfoot's Big Adventure gives a shortbow with arrows and a staff with runes.)
+== SUPPLIES ==
+[READY  ] MANDATORY   1 x Unfired bowl
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Make one from soft clay on a potter's wheel (soft clay = clay + a water container)
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[READY  ] MANDATORY   1 x Wizard's mind bomb
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Rising Sun Inn, Falador (3 coins)
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[READY  ] MANDATORY   1 x Lobster pot
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Gerrant's Fishy Business, Port Sarim (20 coins)
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[READY  ] MANDATORY   1 x Silk
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Silk trader, Al Kharid (2-3 coins; the toll gate costs 10 coins unless Prince Ali Rescue is complete) (3 coins)
+          or: Thessalia's Fine Clothes, Varrock (30 coins)
+          or: Steal from the Ardougne silk stall (not available now: Members only.)
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[READY  ] MANDATORY   1 x Hammer
+          why: Required by Dragon Slayer I (repairing the ship).
+          how: General store north of the Blue Moon Inn, Varrock (1 coin)
+[BLOCKED] MANDATORY   90 x Steel nails
+          why: Required by Dragon Slayer I (repairing the ship).
+          missing: 34 Smithing (boostable)
+          missing: 30 Mining (boostable)
+          how: Smith 6 steel bars on an anvil (15 nails per bar)
+          how: A steel bar is smelted from 1 iron ore and 2 coal at 30 Smithing (iron ore needs 15 Mining, coal needs 30 Mining). Smelting 6 bars needs 6 iron ore and 12 coal.
+          or: Sawmill operator, north-east of Varrock (members, 3 coins each) (270 coins) (not available now: Members only.)
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[READY  ] MANDATORY   3 x Plank
+          why: Required by Dragon Slayer I (repairing the ship). Only normal planks work.
+          how: Sawmill operator, north-east of Varrock: 1 logs + 100 coins per plank (300 coins)
+          or: Pick up spawns at the Graveyard of Shadows (Wilderness, PvP risk)
+          or: Members spawns, e.g. north of the Barbarian Outpost agility course (4) or Port Khazard (2) (not available now: Members only.)
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+          or: Not used: The Crandor spawns are only reachable after sailing the repaired ship, so they can never supply the planks that repair it. (not available now: CIRCULAR)
+[BLOCKED] MANDATORY   Lozar's map piece (Wormbrain)
+          why: One of the three map pieces. Two ways to get it; pick either.
+          missing: Coins (see the funding step).
+          how: Pay Wormbrain 10,000 coins (10,000 coins)
+          how: You do this during the quest, after talking to the Guildmaster.
+          or: Kill Wormbrain (5 Hitpoints) with Ranged or Magic, then Telekinetic Grab the piece (not available now: Law rune: none in your bank, and the Wiki names no specific free-to-play Ironman source beyond monster drops. Air rune: Mudfoot's Big Adventure gives 80 (mage outlaw drop). Kill Wormbrain with a Ranged or Magic attack first. Mudfoot's Big Adventure gives a shortbow with arrows and a staff with runes.)
+== PREPARATION ==
+[READY  ] RECOMMENDED Combat level 45 (recommended)
+          why: Combat 3 now, 9 after the planned quests. The Wiki recommends 45; you may go in lower with more food or train first.
+          how: Train Attack, Strength, Defence and Hitpoints, or Ranged or Magic, on monsters you can fight safely.
+          how: Combat lamps from your planned quests add up to 4,000 XP you can place.
+[READY  ] RECOMMENDED 37 Prayer for Protect from Magic (recommended)
+          why: Protect from Magic blocks Elvarg's magic attacks; with the shield it cuts dragonfire to 7 max. Prayer 37 is not boostable and not required.
+          how: Bury bones, or put combat lamps into Prayer (they allow it).
+          how: Without it, eat more: the anti-dragon shield alone caps dragonfire at 10.
+[READY  ] RECOMMENDED Weapon, armour and food for Elvarg
+          why: Only the anti-dragon shield is required. The rest is your choice.
+          how: Outfitter owns equipment choices: plan the encounter 'Elvarg' there with the anti-dragon shield locked in the shield slot.
+          how: Rune platebody, green d'hide body and dragon platebody are rewards of this quest, so you cannot wear them for the fight.
+          how: Bring food. Pathfinder does not estimate how much.
+== DRAGON_SLAYER ==
+[BLOCKED] MANDATORY   Start Dragon Slayer I
+          why: Talk to the Guildmaster in the Champions' Guild (needs 32 quest points), then Oziach in Edgeville. Ask the Guildmaster about all three map pieces; he gives you the maze key.
+          missing: 32 quest points (you have 1).
+[BLOCKED] MANDATORY   1 x Anti-dragon shield
+          why: Required by Dragon Slayer I (the Elvarg fight). Starting Dragon Slayer I is required to use dragonfire protection. Ironmen cannot buy it on the Grand Exchange.
+          missing: Start Dragon Slayer I first.
+          how: Free from Duke Horacio, Lumbridge Castle, during the quest
+          or: Buy on the Grand Exchange (price not observed) (not available now: Ironmen cannot use the Grand Exchange.)
+[BLOCKED] MANDATORY   Melzar's map piece
+          why: Melzar's piece: complete Melzar's Maze with the maze key. Kill monsters in order for the red, orange, yellow, blue, magenta (Melzar the Mad) and green (lesser demon, level 82) keys; the green key opens the chest.
+          missing: Start Dragon Slayer I
+[BLOCKED] MANDATORY   Thalzar's map piece
+          why: Thalzar's piece: ask the Oracle on Ice Mountain, then use an unfired bowl, wizard's mind bomb, silk and lobster pot on the magic door in the north-east Dwarven Mine and search the chest.
+          missing: Start Dragon Slayer I
+          missing: 1 x Unfired bowl
+          missing: 1 x Wizard's mind bomb
+          missing: 1 x Lobster pot
+          missing: 1 x Silk
+[BLOCKED] MANDATORY   Lozar's map piece
+          why: Lozar's piece: Wormbrain, Port Sarim jail. Pay 10,000 coins, or kill him with Ranged or Magic and Telekinetic Grab the dropped piece.
+          missing: Start Dragon Slayer I
+          missing: Lozar's map piece (Wormbrain)
+[BLOCKED] MANDATORY   Buy and repair the Lady Lumbridge
+          why: Buy the Lady Lumbridge from Klarense in Port Sarim for 2,000 coins and repair the hull with 3 planks, 90 steel nails and a hammer.
+          missing: Start Dragon Slayer I
+          missing: 3 x Plank
+          missing: 90 x Steel nails
+          missing: 1 x Hammer
+          missing: Coins for the journey
+[BLOCKED] MANDATORY   Hire Ned as captain
+          why: Hire Ned in Draynor Village as captain, with the completed map.
+          missing: Melzar's map piece
+          missing: Thalzar's map piece
+          missing: Lozar's map piece
+          missing: Buy and repair the Lady Lumbridge
+[BLOCKED] MANDATORY   Defeat Elvarg
+          why: Sail to Crandor and defeat Elvarg with the anti-dragon shield equipped.
+          missing: Hire Ned as captain
+          missing: 1 x Anti-dragon shield
+[BLOCKED] MANDATORY   Finish Dragon Slayer I
+          why: Return Elvarg's head to Oziach to finish the quest.
+          missing: Defeat Elvarg

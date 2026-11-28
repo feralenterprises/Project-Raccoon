@@ -1,0 +1,179 @@
+Account: synthetic members-main-fresh
+Status: PREPARING - 31 more quest points needed; 10 quests planned.
+Next: Goblin Diplomacy
+
+== QUEST_POINTS ==
+[READY  ] ROUTE       Goblin Diplomacy
+          why: 5 quest points toward the 32 needed. 200 Crafting XP.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Ernest the Chicken
+          why: 4 quest points toward the 32 needed. 1 lamp of 500 XP (any skill). 300 coins.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Waterfall Quest
+          why: 1 quest point toward the 32 needed. 13,750 Attack XP (toward the recommended combat level). 13,750 Strength XP (toward the recommended combat level).
+          how: Needs 6 air, 6 earth and 6 water runes and a rope. You must get past level 84-86 monsters without equipment.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 25 (yours is 3); not required.
+[READY  ] ROUTE       Romeo & Juliet
+          why: 5 quest points toward the 32 needed. 1 lamp of 500 XP (any skill).
+          how: Follow the Wiki quest guide linked in sources.
+[BLOCKED] ROUTE       Black Knights' Fortress
+          why: 3 quest points toward the 32 needed. 2 lamps of 1,000 XP (any combat skill, including Prayer). 2,500 coins.
+          missing: 12 quest points to start (reached by the earlier quests in this list).
+          how: Needs a cabbage (not from Draynor Manor), an iron chainbody and a bronze med helm.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Druidic Ritual
+          why: 4 quest points toward the 32 needed. 250 Herblore XP. Unlocks: The Herblore skill.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Vampyre Slayer
+          why: 3 quest points toward the 32 needed. 4,825 Attack XP (toward the recommended combat level).
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 20 (yours is 3); not required.
+[READY  ] ROUTE       Prince Ali Rescue
+          why: 3 quest points toward the 32 needed. 500 Smithing XP. 500 Crafting XP. 700 coins. Unlocks: Free passage through the Lumbridge-Al Kharid toll gate.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Pirate's Treasure
+          why: 2 quest points toward the 32 needed. 800 Cooking XP. 450 coins.
+          how: Boat fares and rum cost 60 coins; Luthas pays 30 for loading his crate. The treasure chest holds 450 coins, a gold ring and an emerald.
+          how: Follow the Wiki quest guide linked in sources.
+[READY  ] ROUTE       Fight Arena
+          why: 2 quest points toward the 32 needed. 12,175 Attack XP (toward the recommended combat level). 2,175 Thieving XP. 1,000 coins.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 50 (yours is 3); not required.
+[PLANNED] MANDATORY   Reach 32 quest points
+          why: You have 1; the quests above add 32, reaching 33 of 32.
+          or: Cook's Assistant (1 QP)
+          or: Sheep Shearer (1 QP)
+          or: X Marks the Spot (1 QP)
+          or: Rune Mysteries (1 QP)
+          or: The Restless Ghost (1 QP)
+          or: Mudfoot's Big Adventure (1 QP)
+          or: Misthalin Mystery (1 QP)
+          or: Imp Catcher (1 QP)
+          or: Doric's Quest (1 QP)
+          or: Shield of Arrav (1 QP) (not available now: needs a second player)
+          or: Demon Slayer (3 QP)
+          or: Below Ice Mountain (1 QP)
+          or: The Knight's Sword (1 QP)
+          or: Witch's Potion (1 QP)
+          or: The Corsair Curse (2 QP)
+          or: The Ides of Milk (1 QP)
+          or: Witch's House (4 QP)
+          or: Tree Gnome Village (2 QP)
+          or: Monk's Friend (1 QP)
+          or: Plague City (1 QP)
+          or: Clock Tower (1 QP)
+== FUNDING ==
+[READY  ] MANDATORY   Coins for the journey
+          why: This plan needs 12,449 coins plus the Grand Exchange price of: unfired bowl. You have 25 and the planned quests add 4,950.
+          missing: 7,474 coins
+          how: Earn about 7,474 coins, then stop. Nothing else in this plan needs more.
+          how: Killing cows and tanning cowhide: Wiki figure 49,000 coins/hour (2026-11-28 Grand Exchange snapshot). Bonus: Combat XP toward the recommended 45 combat
+          how: Making pie shells: Wiki figure 262,000 coins/hour (2026-11-28 Grand Exchange snapshot); needs starting capital
+          how: Collecting anti-dragon shields (free-to-play): Wiki figure 209,000 coins/hour (2026-11-28 Grand Exchange snapshot). Bonus: Duke Horacio also gives your own quest shield
+          how: Wiki profit figures are calculated from cached Grand Exchange prices. They are indicative only and change daily.
+          or: Tanning cowhide: Wiki figure 135,000 coins/hour (2026-11-28 Grand Exchange snapshot); needs starting capital
+          or: Mining clay: Wiki figure 45,000 coins/hour (2026-11-28 Grand Exchange snapshot). Bonus: Mining XP; clay also makes the soft clay for the unfired bowl
+          or: Picking up coin spawns in the Varrock West Bank basement: Wiki figure 13,500 coins/hour (direct coins)
+          or: Or save 10,000 coins: get 33 Magic and Telekinetic Grab Lozar's piece
+== SUPPLIES ==
+[READY  ] MANDATORY   1 x Unfired bowl
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Buy on the Grand Exchange (price not observed)
+          or: Make one from soft clay on a potter's wheel (soft clay = clay + a water container)
+[READY  ] MANDATORY   1 x Wizard's mind bomb
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Rising Sun Inn, Falador (3 coins)
+          or: Buy on the Grand Exchange (price not observed)
+[READY  ] MANDATORY   1 x Lobster pot
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Gerrant's Fishy Business, Port Sarim (20 coins)
+          or: Buy on the Grand Exchange (price not observed)
+[READY  ] MANDATORY   1 x Silk
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Silk trader, Al Kharid (2-3 coins; the toll gate costs 10 coins unless Prince Ali Rescue is complete) (3 coins)
+          or: Thessalia's Fine Clothes, Varrock (30 coins)
+          or: Steal from the Ardougne silk stall
+          or: Buy on the Grand Exchange (price not observed)
+[READY  ] MANDATORY   1 x Hammer
+          why: Required by Dragon Slayer I (repairing the ship).
+          how: General store north of the Blue Moon Inn, Varrock (1 coin)
+[READY  ] MANDATORY   90 x Steel nails
+          why: Required by Dragon Slayer I (repairing the ship).
+          how: Sawmill operator, north-east of Varrock (members, 3 coins each) (270 coins)
+          or: Smith 6 steel bars on an anvil (15 nails per bar)
+          or: Buy on the Grand Exchange (price not observed)
+[READY  ] MANDATORY   3 x Plank
+          why: Required by Dragon Slayer I (repairing the ship). Only normal planks work.
+          how: Members spawns, e.g. north of the Barbarian Outpost agility course (4) or Port Khazard (2)
+          or: Sawmill operator, north-east of Varrock: 1 logs + 100 coins per plank (300 coins)
+          or: Pick up spawns at the Graveyard of Shadows (Wilderness, PvP risk)
+          or: Buy on the Grand Exchange (price not observed)
+          or: Not used: The Crandor spawns are only reachable after sailing the repaired ship, so they can never supply the planks that repair it. (not available now: CIRCULAR)
+[BLOCKED] MANDATORY   Lozar's map piece (Wormbrain)
+          why: One of the three map pieces. Two ways to get it; pick either.
+          missing: Coins (see the funding step).
+          how: Pay Wormbrain 10,000 coins (10,000 coins)
+          how: You do this during the quest, after talking to the Guildmaster.
+          or: Kill Wormbrain (5 Hitpoints) with Ranged or Magic, then Telekinetic Grab the piece
+== PREPARATION ==
+[READY  ] RECOMMENDED Combat level 45 (recommended)
+          why: Combat 3 now, 24 after the planned quests. The Wiki recommends 45; you may go in lower with more food or train first.
+          how: Train Attack, Strength, Defence and Hitpoints, or Ranged or Magic, on monsters you can fight safely.
+          how: Combat lamps from your planned quests add up to 2,000 XP you can place.
+          or: Tree Gnome Village also gives 11,450 Attack XP
+[READY  ] RECOMMENDED 37 Prayer for Protect from Magic (recommended)
+          why: Protect from Magic blocks Elvarg's magic attacks; with the shield it cuts dragonfire to 7 max. Prayer 37 is not boostable and not required.
+          how: Bury bones, or put combat lamps into Prayer (they allow it).
+          how: Without it, eat more: the anti-dragon shield alone caps dragonfire at 10.
+[READY  ] RECOMMENDED Weapon, armour and food for Elvarg
+          why: Only the anti-dragon shield is required. The rest is your choice.
+          how: Outfitter owns equipment choices: plan the encounter 'Elvarg' there with the anti-dragon shield locked in the shield slot.
+          how: Rune platebody, green d'hide body and dragon platebody are rewards of this quest, so you cannot wear them for the fight.
+          how: Bring food. Pathfinder does not estimate how much.
+[READY  ] OPTIONAL    Antifire potion (members, optional)
+          why: With the anti-dragon shield it lowers dragonfire from 10 to 7 max.
+          how: Make or buy an antifire potion if you want the extra protection.
+== DRAGON_SLAYER ==
+[BLOCKED] MANDATORY   Start Dragon Slayer I
+          why: Talk to the Guildmaster in the Champions' Guild (needs 32 quest points), then Oziach in Edgeville. Ask the Guildmaster about all three map pieces; he gives you the maze key.
+          missing: 32 quest points (you have 1).
+[BLOCKED] MANDATORY   1 x Anti-dragon shield
+          why: Required by Dragon Slayer I (the Elvarg fight). Starting Dragon Slayer I is required to use dragonfire protection. Ironmen cannot buy it on the Grand Exchange.
+          missing: Start Dragon Slayer I first.
+          how: Free from Duke Horacio, Lumbridge Castle, during the quest
+          or: Buy on the Grand Exchange (price not observed)
+[BLOCKED] MANDATORY   Melzar's map piece
+          why: Melzar's piece: complete Melzar's Maze with the maze key. Kill monsters in order for the red, orange, yellow, blue, magenta (Melzar the Mad) and green (lesser demon, level 82) keys; the green key opens the chest.
+          missing: Start Dragon Slayer I
+[BLOCKED] MANDATORY   Thalzar's map piece
+          why: Thalzar's piece: ask the Oracle on Ice Mountain, then use an unfired bowl, wizard's mind bomb, silk and lobster pot on the magic door in the north-east Dwarven Mine and search the chest.
+          missing: Start Dragon Slayer I
+          missing: 1 x Unfired bowl
+          missing: 1 x Wizard's mind bomb
+          missing: 1 x Lobster pot
+          missing: 1 x Silk
+[BLOCKED] MANDATORY   Lozar's map piece
+          why: Lozar's piece: Wormbrain, Port Sarim jail. Pay 10,000 coins, or kill him with Ranged or Magic and Telekinetic Grab the dropped piece.
+          missing: Start Dragon Slayer I
+          missing: Lozar's map piece (Wormbrain)
+[BLOCKED] MANDATORY   Buy and repair the Lady Lumbridge
+          why: Buy the Lady Lumbridge from Klarense in Port Sarim for 2,000 coins and repair the hull with 3 planks, 90 steel nails and a hammer.
+          missing: Start Dragon Slayer I
+          missing: 3 x Plank
+          missing: 90 x Steel nails
+          missing: 1 x Hammer
+          missing: Coins for the journey
+[BLOCKED] MANDATORY   Hire Ned as captain
+          why: Hire Ned in Draynor Village as captain, with the completed map.
+          missing: Melzar's map piece
+          missing: Thalzar's map piece
+          missing: Lozar's map piece
+          missing: Buy and repair the Lady Lumbridge
+[BLOCKED] MANDATORY   Defeat Elvarg
+          why: Sail to Crandor and defeat Elvarg with the anti-dragon shield equipped.
+          missing: Hire Ned as captain
+          missing: 1 x Anti-dragon shield
+[BLOCKED] MANDATORY   Finish Dragon Slayer I
+          why: Return Elvarg's head to Oziach to finish the quest.
+          missing: Defeat Elvarg

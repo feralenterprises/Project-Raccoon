@@ -1,0 +1,528 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.account/1",
+  "title": "Pathfinder synthetic account snapshot",
+  "type": "object",
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pathfinder.account/1"
+    },
+    "label": {
+      "type": "string"
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "accountType": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "VERIFIED_ZERO",
+            "VERIFIED_ABSENT",
+            "STALE",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {
+          "enum": [
+            "MAIN",
+            "IRONMAN",
+            "HARDCORE_IRONMAN",
+            "ULTIMATE_IRONMAN",
+            "GROUP_IRONMAN"
+          ]
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "STALE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "observedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "VERIFIED",
+                  "VERIFIED_ZERO"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "members": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "VERIFIED_ZERO",
+            "VERIFIED_ABSENT",
+            "STALE",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {
+          "type": "boolean"
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "STALE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "observedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "VERIFIED",
+                  "VERIFIED_ZERO"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "questPoints": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "VERIFIED_ZERO",
+            "VERIFIED_ABSENT",
+            "STALE",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "STALE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "observedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "VERIFIED",
+                  "VERIFIED_ZERO"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "quests": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NONE"
+          ]
+        },
+        "observedAt": {
+          "type": "string"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "states": {
+          "type": "object",
+          "additionalProperties": {
+            "enum": [
+              "NOT_STARTED",
+              "IN_PROGRESS",
+              "COMPLETE"
+            ]
+          }
+        }
+      },
+      "description": "COMPLETE coverage: unlisted quests are NOT_STARTED. PARTIAL/NONE: unlisted quests are UNKNOWN."
+    },
+    "questStages": {
+      "type": "object",
+      "properties": {
+        "Dragon Slayer I": {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "VERIFIED",
+                "VERIFIED_ZERO",
+                "VERIFIED_ABSENT",
+                "STALE",
+                "UNKNOWN",
+                "UNAVAILABLE",
+                "NOT_APPLICABLE"
+              ]
+            },
+            "value": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^ds1:"
+              }
+            },
+            "observedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "const": "STALE"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "value",
+                  "observedAt"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "VERIFIED",
+                      "VERIFIED_ZERO"
+                    ]
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "value"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "skills": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NONE"
+          ]
+        },
+        "observedAt": {
+          "type": "string"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "xp": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 200000000
+          }
+        }
+      },
+      "description": "Experience, not levels. Unlisted skills are UNKNOWN; COMPLETE coverage must list all 24."
+    },
+    "coins": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "VERIFIED_ZERO",
+            "VERIFIED_ABSENT",
+            "STALE",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "STALE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "observedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "VERIFIED",
+                  "VERIFIED_ZERO"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        }
+      ]
+    },
+    "bank": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "enum": [
+            "COMPLETE",
+            "PARTIAL",
+            "NONE"
+          ]
+        },
+        "observedAt": {
+          "type": "string"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[0-9]+$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "description": "Bank + inventory + equipment by native item id. Only COMPLETE coverage can prove absence."
+    },
+    "prices": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[0-9]+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "VERIFIED_ZERO",
+              "VERIFIED_ABSENT",
+              "STALE",
+              "UNKNOWN",
+              "UNAVAILABLE",
+              "NOT_APPLICABLE"
+            ]
+          },
+          "value": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "observedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "STALE"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "value",
+                "observedAt"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "VERIFIED",
+                    "VERIFIED_ZERO"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "choices": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "item:* or choice:* id -> opt:* id"
+        },
+        "avoid": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "PARTNER_QUESTS",
+              "ALLOW_WILDERNESS"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

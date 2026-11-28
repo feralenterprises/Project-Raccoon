@@ -1,0 +1,9 @@
+{
+  "schema": "pathfinder.ds1.replay/1",
+  "catalogSha256": "cb87e150099e89105fcf85882da4a0b362fc08b531005a84508ce13a646e00e4",
+  "completed": true,
+  "stopReason": "complete",
+  "turns": 26,
+  "earnSteps": 1,
+  "appliedStepIds": ["quest:goblin-diplomacy", "quest:ernest-the-chicken", "quest:waterfall-quest", "quest:vampyre-slayer", "quest:black-knights-fortress", "quest:romeo-and-juliet", "quest:druidic-ritual", "quest:demon-slayer", "quest:prince-ali-rescue", "funding:coins", "item:unfired-bowl", "item:wizards-mind-bomb", "item:lobster-pot", "item:silk", "item:hammer", "item:steel-nails", "item:plank", "ds1:start", "item:anti-dragon-shield", "ds1:melzar", "ds1:thalzar", "ds1:lozar", "ds1:ship", "ds1:captain", "ds1:elvarg", "ds1:finish"]
+}

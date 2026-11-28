@@ -1,0 +1,244 @@
+{
+  "schema": "pathfinder.ds1.catalog/1",
+  "catalogId": "PATHFINDER-DS1-001",
+  "catalogVersion": "1.0.0",
+  "verifiedOn": "2026-11-28",
+  "sourcePolicy": "Every fact below was read from the OSRS Wiki on verifiedOn. Facts are game data with source links, not copied prose. Money-making rates are Wiki snapshots computed from cached Grand Exchange prices and are not modelled reality. Anything not verified is marked unverified and never used as a hard gate.",
+  "combatSkills": ["Attack", "Strength", "Defence", "Hitpoints", "Ranged", "Magic", "Prayer"],
+
+  "goal": {
+    "id": "quest:dragon-slayer-i",
+    "name": "Dragon Slayer I",
+    "members": false,
+    "difficulty": "Experienced",
+    "length": "Medium",
+    "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "sourceRevision": "revision 15405352, last modified 2026-11-18 13:03",
+    "mandatory": {
+      "questPoints": 32,
+      "questPointsNote": "32 quest points are needed to enter the Champions' Guild and start the quest.",
+      "skills": [],
+      "quests": [],
+      "other": ["Ability to defeat Elvarg (level 83)."]
+    },
+    "recommended": [
+      {"id": "rec:combat-45", "kind": "COMBAT_LEVEL", "value": 45, "text": "Combat level 45 is recommended, not required."},
+      {"id": "rec:magic-33", "kind": "SKILL", "skill": "Magic", "level": 33, "boostable": true, "text": "33 Magic (boostable) lets you Telekinetic Grab Lozar's map piece instead of paying 10,000 coins."},
+      {"id": "rec:prayer-37", "kind": "SKILL", "skill": "Prayer", "level": 37, "boostable": false, "text": "37 Prayer (not boostable) unlocks Protect from Magic against Elvarg's magic attacks."},
+      {"id": "rec:antifire", "kind": "ITEM", "membersOnly": true, "text": "Antifire potions (members). With the anti-dragon shield they cut Elvarg's dragonfire max hit from 10 to 7."},
+      {"id": "rec:food", "kind": "SUPPLY", "text": "Food for Melzar's Maze and Elvarg."},
+      {"id": "rec:travel", "kind": "TRAVEL", "text": "Teleports help: one Champions' Guild trip plus one extra trip."}
+    ],
+    "enemies": [
+      {"name": "Zombie rat", "level": 3},
+      {"name": "Ghost", "level": 19},
+      {"name": "Skeleton", "level": 22},
+      {"name": "Zombie", "level": 24},
+      {"name": "Melzar the Mad", "level": 43},
+      {"name": "Lesser demon", "level": 82},
+      {"name": "Wormbrain", "level": 2, "optional": true},
+      {"name": "Elvarg", "level": 83}
+    ],
+    "dragonfireMaxHit": [
+      {"protection": "None", "maxHit": 70},
+      {"protection": "Anti-dragon shield", "maxHit": 10},
+      {"protection": "Protect from Magic", "maxHit": 55},
+      {"protection": "Antifire potion(4)", "maxHit": 55},
+      {"protection": "Anti-dragon shield + Protect from Magic", "maxHit": 7},
+      {"protection": "Anti-dragon shield + Antifire potion(4)", "maxHit": 7},
+      {"protection": "Anti-dragon shield + Protect from Magic + Antifire potion(4)", "maxHit": 4},
+      {"protection": "Super antifire potion(4)", "maxHit": 0}
+    ],
+    "rewards": {
+      "questPoints": 2,
+      "xp": [{"skill": "Strength", "xp": 18650}, {"skill": "Defence", "xp": 18650}],
+      "unlocks": [
+        "Wear the rune platebody, green d'hide body and dragon platebody.",
+        "Access to Crandor and the Corsair Cove Resource Area.",
+        "Dragons can be assigned as Slayer tasks after starting the quest.",
+        "Elvarg in the Nightmare Zone.",
+        "Cabin Boy Jenkins as a Sailing crewmate at 60 Sailing."
+      ],
+      "unlockedEquipmentItemNames": ["Rune platebody", "Green d'hide body", "Dragon platebody"],
+      "requiredFor": ["Heroes' Quest", "Rag and Bone Man III", "Legends' Quest", "Dragon Slayer II", "Royal Trouble", "Throne of Miscellania", "The Fremennik Exiles", "Recipe for Disaster - Freeing Sir Amik Varze"]
+    },
+    "stages": [
+      {"id": "ds1:start", "title": "starting the quest", "text": "Talk to the Guildmaster in the Champions' Guild (needs 32 quest points), then Oziach in Edgeville. Ask the Guildmaster about all three map pieces; he gives you the maze key."},
+      {"id": "ds1:shield", "title": "the anti-dragon shield", "text": "Collect an anti-dragon shield from Duke Horacio in Lumbridge Castle (free during the quest)."},
+      {"id": "ds1:melzar", "title": "Melzar's map piece", "text": "Melzar's piece: complete Melzar's Maze with the maze key. Kill monsters in order for the red, orange, yellow, blue, magenta (Melzar the Mad) and green (lesser demon, level 82) keys; the green key opens the chest."},
+      {"id": "ds1:thalzar", "title": "Thalzar's map piece", "text": "Thalzar's piece: ask the Oracle on Ice Mountain, then use an unfired bowl, wizard's mind bomb, silk and lobster pot on the magic door in the north-east Dwarven Mine and search the chest."},
+      {"id": "ds1:lozar", "title": "Lozar's map piece", "text": "Lozar's piece: Wormbrain, Port Sarim jail. Pay 10,000 coins, or kill him with Ranged or Magic and Telekinetic Grab the dropped piece."},
+      {"id": "ds1:ship", "title": "repairing the ship", "text": "Buy the Lady Lumbridge from Klarense in Port Sarim for 2,000 coins and repair the hull with 3 planks, 90 steel nails and a hammer."},
+      {"id": "ds1:captain", "title": "hiring a captain", "text": "Hire Ned in Draynor Village as captain, with the completed map."},
+      {"id": "ds1:elvarg", "title": "the Elvarg fight", "text": "Sail to Crandor and defeat Elvarg with the anti-dragon shield equipped."},
+      {"id": "ds1:finish", "title": "finishing the quest", "text": "Return Elvarg's head to Oziach to finish the quest."}
+    ]
+  },
+
+  "items": [
+    {
+      "id": "item:anti-dragon-shield", "itemId": 1540, "name": "Anti-dragon shield", "quantity": 1, "mandatory": true, "usedFor": "ds1:elvarg",
+      "note": "Starting Dragon Slayer I is required to use dragonfire protection. Ironmen cannot buy it on the Grand Exchange.",
+      "options": [
+        {"id": "opt:shield-duke", "method": "QUEST_NPC", "label": "Free from Duke Horacio, Lumbridge Castle, during the quest", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 0, "afterStage": "ds1:start"},
+        {"id": "opt:shield-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 1540}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    },
+    {
+      "id": "item:unfired-bowl", "itemId": 1791, "name": "Unfired bowl", "quantity": 1, "mandatory": true, "usedFor": "ds1:thalzar",
+      "options": [
+        {"id": "opt:bowl-make", "method": "MAKE", "label": "Make one from soft clay on a potter's wheel (soft clay = clay + a water container)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 0, "skills": [{"skill": "Crafting", "level": 8, "boostable": true}], "inputs": [{"itemId": 1761, "name": "Soft clay", "quantity": 1}]},
+        {"id": "opt:bowl-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 1791}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Unfired_bowl"
+    },
+    {
+      "id": "item:wizards-mind-bomb", "itemId": 1907, "name": "Wizard's mind bomb", "quantity": 1, "mandatory": true, "usedFor": "ds1:thalzar",
+      "options": [
+        {"id": "opt:mindbomb-rising-sun", "method": "SHOP", "label": "Rising Sun Inn, Falador", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 3},
+        {"id": "opt:mindbomb-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 1907}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"
+    },
+    {
+      "id": "item:lobster-pot", "itemId": 301, "name": "Lobster pot", "quantity": 1, "mandatory": true, "usedFor": "ds1:thalzar",
+      "options": [
+        {"id": "opt:pot-gerrant", "method": "SHOP", "label": "Gerrant's Fishy Business, Port Sarim", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 20},
+        {"id": "opt:pot-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 301}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Lobster_pot"
+    },
+    {
+      "id": "item:silk", "itemId": 950, "name": "Silk", "quantity": 1, "mandatory": true, "usedFor": "ds1:thalzar",
+      "options": [
+        {"id": "opt:silk-thessalia", "method": "SHOP", "label": "Thessalia's Fine Clothes, Varrock", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 30},
+        {"id": "opt:silk-alkharid", "method": "SHOP", "label": "Silk trader, Al Kharid (2-3 coins; the toll gate costs 10 coins unless Prince Ali Rescue is complete)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 3, "extraCoinCostUnlessQuest": {"quest": "Prince Ali Rescue", "coins": 10}},
+        {"id": "opt:silk-steal", "method": "THIEVE", "label": "Steal from the Ardougne silk stall", "accounts": ["MAIN", "IRONMAN"], "membersOnly": true, "coinCost": 0, "skills": [{"skill": "Thieving", "level": 20, "boostable": true}]},
+        {"id": "opt:silk-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 950}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Silk"
+    },
+    {
+      "id": "item:hammer", "itemId": 2347, "name": "Hammer", "quantity": 1, "mandatory": true, "usedFor": "ds1:ship", "consumed": false,
+      "options": [
+        {"id": "opt:hammer-store", "method": "SHOP", "label": "General store north of the Blue Moon Inn, Varrock", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 1}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+    },
+    {
+      "id": "item:steel-nails", "itemId": 1539, "name": "Steel nails", "quantity": 90, "mandatory": true, "usedFor": "ds1:ship",
+      "options": [
+        {"id": "opt:nails-smith", "method": "MAKE", "label": "Smith 6 steel bars on an anvil (15 nails per bar)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 0, "skills": [{"skill": "Smithing", "level": 34, "boostable": true}], "inputs": [{"itemId": 2353, "name": "Steel bar", "quantity": 6}],
+         "inputHow": "A steel bar is smelted from 1 iron ore and 2 coal at 30 Smithing (iron ore needs 15 Mining, coal needs 30 Mining). Smelting 6 bars needs 6 iron ore and 12 coal.",
+         "inputSkills": [{"skill": "Smithing", "level": 30, "boostable": true}, {"skill": "Mining", "level": 15, "boostable": true, "for": "iron ore"}, {"skill": "Mining", "level": 30, "boostable": true, "for": "coal"}],
+         "xpGained": [{"skill": "Smithing", "xp": 225}]},
+        {"id": "opt:nails-sawmill", "method": "SHOP", "label": "Sawmill operator, north-east of Varrock (members, 3 coins each)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": true, "coinCost": 270},
+        {"id": "opt:nails-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 1539}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Steel_nails"
+    },
+    {
+      "id": "item:plank", "itemId": 960, "name": "Plank", "quantity": 3, "mandatory": true, "usedFor": "ds1:ship", "note": "Only normal planks work.",
+      "options": [
+        {"id": "opt:plank-sawmill", "method": "SERVICE", "label": "Sawmill operator, north-east of Varrock: 1 logs + 100 coins per plank", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 300, "inputs": [{"itemId": 1511, "name": "Logs", "quantity": 3}]},
+        {"id": "opt:plank-graveyard", "method": "SPAWN", "label": "Pick up spawns at the Graveyard of Shadows (Wilderness, PvP risk)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "coinCost": 0, "wilderness": true},
+        {"id": "opt:plank-members-spawn", "method": "SPAWN", "label": "Members spawns, e.g. north of the Barbarian Outpost agility course (4) or Port Khazard (2)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": true, "coinCost": 0},
+        {"id": "opt:plank-ge", "method": "MARKET", "label": "Buy on the Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 960}
+      ],
+      "excludedOptions": [
+        {"id": "opt:plank-crandor", "reason": "CIRCULAR", "text": "The Crandor spawns are only reachable after sailing the repaired ship, so they can never supply the planks that repair it."}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Plank"
+    }
+  ],
+
+  "coinCosts": [
+    {"id": "cost:ship", "label": "Buy the Lady Lumbridge from Klarense", "coins": 2000, "mandatory": true, "stage": "ds1:ship", "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"}
+  ],
+
+  "choices": [
+    {
+      "id": "choice:lozar-piece", "label": "Lozar's map piece (Wormbrain)", "stage": "ds1:lozar",
+      "options": [
+        {"id": "opt:lozar-pay", "label": "Pay Wormbrain 10,000 coins", "coinCost": 10000, "accounts": ["MAIN", "IRONMAN"], "membersOnly": false},
+        {"id": "opt:lozar-telegrab", "label": "Kill Wormbrain (5 Hitpoints) with Ranged or Magic, then Telekinetic Grab the piece", "coinCost": 0, "accounts": ["MAIN", "IRONMAN"], "membersOnly": false,
+         "skills": [{"skill": "Magic", "level": 33, "boostable": true}],
+         "needs": [
+           {"itemId": 563, "name": "Law rune", "quantity": 1, "sources": [
+             {"label": "Monk's Friend reward (8 law runes)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": true, "quest": "Monk's Friend"},
+             {"label": "Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 563},
+             {"label": "Monster drops (Wiki names no specific free-to-play source)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "unverified": true}
+           ]},
+           {"itemId": 556, "name": "Air rune", "quantity": 1, "sources": [
+             {"label": "Mage outlaw drop in Mudfoot's Big Adventure (80 air runes)", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "quest": "Mudfoot's Big Adventure"},
+             {"label": "Grand Exchange", "accounts": ["MAIN"], "membersOnly": false, "marketItemId": 556}
+           ]},
+           {"name": "A Ranged or Magic attack", "sources": [
+             {"label": "Shortbow and 80 bronze arrows, or a staff with mind and air runes, from Mudfoot's Big Adventure", "accounts": ["MAIN", "IRONMAN"], "membersOnly": false, "quest": "Mudfoot's Big Adventure"}
+           ]}
+         ]}
+      ],
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    }
+  ],
+
+  "quests": [
+    {"id": "quest:cooks-assistant", "name": "Cook's Assistant", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "rewards": {"xp": [{"skill": "Cooking", "xp": 300}]}, "source": "https://oldschool.runescape.wiki/w/Cook%27s_Assistant"},
+    {"id": "quest:sheep-shearer", "name": "Sheep Shearer", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "rewards": {"xp": [{"skill": "Crafting", "xp": 150}], "coins": 60}, "notes": ["20 balls of wool. Spinning them yourself adds 50 Crafting XP."], "source": "https://oldschool.runescape.wiki/w/Sheep_Shearer"},
+    {"id": "quest:x-marks-the-spot", "name": "X Marks the Spot", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "rewards": {"lamps": [{"xp": 300, "count": 1, "scope": "ANY"}], "coins": 200}, "notes": ["Needs a spade."], "source": "https://oldschool.runescape.wiki/w/X_Marks_the_Spot"},
+    {"id": "quest:pirates-treasure", "name": "Pirate's Treasure", "members": false, "qp": 2, "length": "Very Short", "requirements": {}, "rewards": {"xp": [{"skill": "Cooking", "xp": 800}], "coins": 450}, "costs": {"coins": 60}, "notes": ["Boat fares and rum cost 60 coins; Luthas pays 30 for loading his crate. The treasure chest holds 450 coins, a gold ring and an emerald."], "source": "https://oldschool.runescape.wiki/w/Pirate%27s_Treasure"},
+    {"id": "quest:rune-mysteries", "name": "Rune Mysteries", "members": false, "qp": 1, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Runecraft", "xp": 500}]}, "source": "https://oldschool.runescape.wiki/w/Rune_Mysteries"},
+    {"id": "quest:romeo-and-juliet", "name": "Romeo & Juliet", "members": false, "qp": 5, "length": "Short", "requirements": {}, "rewards": {"lamps": [{"xp": 500, "count": 1, "scope": "ANY"}]}, "source": "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet"},
+    {"id": "quest:the-restless-ghost", "name": "The Restless Ghost", "members": false, "qp": 1, "length": "Short", "requirements": {}, "combat": {"enemies": [{"name": "Skeleton", "level": 13, "avoidable": true}]}, "rewards": {"xp": [{"skill": "Prayer", "xp": 1125}]}, "source": "https://oldschool.runescape.wiki/w/The_Restless_Ghost"},
+    {"id": "quest:mudfoots-big-adventure", "name": "Mudfoot's Big Adventure", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "combat": {"enemies": [{"name": "Warrior outlaw", "level": 8}]}, "rewards": {"lamps": [{"xp": 500, "count": 4, "scope": "COMBAT"}], "coins": 500, "items": ["Shortbow and 80 bronze arrows", "Staff, 80 mind runes and 80 air runes", "Iron scimitar and iron kiteshield"], "itemGrants": [{"itemId": 556, "name": "Air rune", "quantity": 80, "note": "Dropped by the mage outlaw"}]}, "notes": ["Released 3 November 2026. Gear to beat the outlaws is given during the quest."], "source": "https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure"},
+    {"id": "quest:prince-ali-rescue", "name": "Prince Ali Rescue", "members": false, "qp": 3, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Smithing", "xp": 500}, {"skill": "Crafting", "xp": 500}], "coins": 700, "unlocks": ["Free passage through the Lumbridge-Al Kharid toll gate"]}, "costs": {"coins": 40, "basis": "Wiki estimate of 30-40 coins; upper bound used"}, "source": "https://oldschool.runescape.wiki/w/Prince_Ali_Rescue"},
+    {"id": "quest:misthalin-mystery", "name": "Misthalin Mystery", "members": false, "qp": 1, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Crafting", "xp": 600}]}, "source": "https://oldschool.runescape.wiki/w/Misthalin_Mystery"},
+    {"id": "quest:imp-catcher", "name": "Imp Catcher", "members": false, "qp": 1, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Magic", "xp": 875}]}, "notes": ["Beads drop from imps at 5/128 each; mains can buy them."], "source": "https://oldschool.runescape.wiki/w/Imp_Catcher"},
+    {"id": "quest:ernest-the-chicken", "name": "Ernest the Chicken", "members": false, "qp": 4, "length": "Very Short", "requirements": {}, "rewards": {"lamps": [{"xp": 500, "count": 1, "scope": "ANY"}], "coins": 300}, "source": "https://oldschool.runescape.wiki/w/Ernest_the_Chicken"},
+    {"id": "quest:vampyre-slayer", "name": "Vampyre Slayer", "members": false, "qp": 3, "length": "Very Short", "requirements": {}, "combat": {"recommendedCombat": 20, "enemies": [{"name": "Count Draynor", "level": 34, "safespot": true}]}, "rewards": {"xp": [{"skill": "Attack", "xp": 4825}]}, "costs": {"coins": 3}, "source": "https://oldschool.runescape.wiki/w/Vampyre_Slayer"},
+    {"id": "quest:dorics-quest", "name": "Doric's Quest", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "rewards": {"xp": [{"skill": "Mining", "xp": 1300}], "coins": 180}, "notes": ["6 clay, 4 copper ore and 2 iron ore. A bronze pickaxe is given at the start."], "ironman": {"skills": [{"skill": "Mining", "level": 15, "for": "mining the 2 iron ore"}], "alternatives": []}, "source": "https://oldschool.runescape.wiki/w/Doric%27s_Quest"},
+    {"id": "quest:black-knights-fortress", "name": "Black Knights' Fortress", "members": false, "qp": 3, "length": "Very Short", "requirements": {"questPoints": 12}, "rewards": {"lamps": [{"xp": 1000, "count": 2, "scope": "COMBAT"}], "coins": 2500}, "notes": ["Needs a cabbage (not from Draynor Manor), an iron chainbody and a bronze med helm."], "source": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress"},
+    {"id": "quest:shield-of-arrav", "name": "Shield of Arrav", "members": false, "qp": 1, "length": "Short", "requirements": {"partnerRequired": true}, "rewards": {"lamps": [{"xp": 500, "count": 1, "scope": "ANY"}], "coins": 600}, "costs": {"coins": 20}, "notes": ["Needs a second player in the opposite gang. Ironmen can finish it by using the key or certificate halves on their partner."], "source": "https://oldschool.runescape.wiki/w/Shield_of_Arrav"},
+    {"id": "quest:demon-slayer", "name": "Demon Slayer", "members": false, "qp": 3, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 15, "enemies": [{"name": "Delrith", "level": 27}]}, "rewards": {"lamps": [{"xp": 1000, "count": 2, "scope": "COMBAT"}]}, "costs": {"coins": 1}, "notes": ["Needs 25 bones and a water container."], "source": "https://oldschool.runescape.wiki/w/Demon_Slayer"},
+    {"id": "quest:below-ice-mountain", "name": "Below Ice Mountain", "members": false, "qp": 1, "length": "Short", "requirements": {"questPoints": 16}, "rewards": {"xp": [{"skill": "Mining", "xp": 1200}], "coins": 2000, "unlocks": ["Ruins of Camdozaal"]}, "costs": {"coins": 3}, "source": "https://oldschool.runescape.wiki/w/Below_Ice_Mountain"},
+    {"id": "quest:the-knights-sword", "name": "The Knight's Sword", "members": false, "qp": 1, "length": "Short", "requirements": {"laterSkills": [{"skill": "Mining", "level": 10, "boostable": true}]}, "rewards": {"xp": [{"skill": "Smithing", "xp": 12725}]}, "notes": ["Needs a redberry pie (Cooking 10 to make one) and 2 iron bars."], "ironman": {"skills": [{"skill": "Smithing", "level": 15, "for": "smelting the 2 iron bars"}, {"skill": "Mining", "level": 15, "for": "mining the iron ore for the bars"}, {"skill": "Cooking", "level": 10, "for": "cooking the redberry pie"}], "alternatives": ["Iron bars: level 18 Wilderness spawns west of the Graveyard of Shadows (Clan Wars teleport), or a 1/42.67 drop from dwarves in the mines under Falador."]}, "source": "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword"},
+    {"id": "quest:witchs-potion", "name": "Witch's Potion", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "rewards": {"xp": [{"skill": "Magic", "xp": 325}]}, "source": "https://oldschool.runescape.wiki/w/Witch%27s_Potion"},
+    {"id": "quest:the-corsair-curse", "name": "The Corsair Curse", "members": false, "qp": 2, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 20, "enemies": [{"name": "Ithoi the Navigator", "level": 35}]}, "rewards": {"xp": [{"skill": "Firemaking", "xp": 1200}]}, "source": "https://oldschool.runescape.wiki/w/The_Corsair_Curse"},
+    {"id": "quest:goblin-diplomacy", "name": "Goblin Diplomacy", "members": false, "qp": 5, "length": "Very Short", "requirements": {}, "rewards": {"xp": [{"skill": "Crafting", "xp": 200}]}, "costs": {"coins": 44, "basis": "Wiki approximation: Aggie's dye fees up to 15, woad leaves about 20, redberries 3 each (9)"}, "source": "https://oldschool.runescape.wiki/w/Goblin_Diplomacy"},
+    {"id": "quest:the-ides-of-milk", "name": "The Ides of Milk", "members": false, "qp": 1, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 15, "enemies": [{"name": "Brutus"}]}, "rewards": {"lamps": [{"xp": 1000, "count": 1, "scope": "COMBAT"}]}, "source": "https://oldschool.runescape.wiki/w/The_Ides_of_Milk"},
+    {"id": "quest:learning-the-ropes", "name": "Learning the Ropes", "members": false, "qp": 1, "length": "Very Short", "requirements": {}, "rewards": {}, "tutorial": true, "notes": ["Tutorial Island became a quest on 22 October 2025. The Wiki does not say whether older accounts have it, so its state must be observed."], "source": "https://oldschool.runescape.wiki/w/Learning_the_Ropes"},
+
+    {"id": "quest:waterfall-quest", "name": "Waterfall Quest", "members": true, "qp": 1, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 25, "enemies": [{"name": "Fire giant", "level": 86, "avoidable": true}, {"name": "Moss Guardian", "level": 84, "avoidable": true}]}, "rewards": {"xp": [{"skill": "Attack", "xp": 13750}, {"skill": "Strength", "xp": 13750}]}, "notes": ["Needs 6 air, 6 earth and 6 water runes and a rope. You must get past level 84-86 monsters without equipment."], "source": "https://oldschool.runescape.wiki/w/Waterfall_Quest"},
+    {"id": "quest:druidic-ritual", "name": "Druidic Ritual", "members": true, "qp": 4, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Herblore", "xp": 250}], "unlocks": ["The Herblore skill"]}, "source": "https://oldschool.runescape.wiki/w/Druidic_Ritual"},
+    {"id": "quest:witchs-house", "name": "Witch's House", "members": true, "qp": 4, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 35, "enemies": [{"name": "Witch's experiment (four forms)", "level": 53}]}, "rewards": {"xp": [{"skill": "Hitpoints", "xp": 6325}]}, "source": "https://oldschool.runescape.wiki/w/Witch%27s_House"},
+    {"id": "quest:fight-arena", "name": "Fight Arena", "members": true, "qp": 2, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 50, "enemies": [{"name": "Bouncer", "level": 137, "safespot": true}]}, "rewards": {"xp": [{"skill": "Attack", "xp": 12175}, {"skill": "Thieving", "xp": 2175}], "coins": 1000}, "costs": {"coins": 5}, "source": "https://oldschool.runescape.wiki/w/Fight_Arena"},
+    {"id": "quest:tree-gnome-village", "name": "Tree Gnome Village", "members": true, "qp": 2, "length": "Short", "requirements": {}, "combat": {"recommendedCombat": 45, "enemies": [{"name": "Khazard warlord", "level": 112, "safespot": true}]}, "rewards": {"xp": [{"skill": "Attack", "xp": 11450}], "unlocks": ["Spirit tree transport"]}, "source": "https://oldschool.runescape.wiki/w/Tree_Gnome_Village"},
+    {"id": "quest:monks-friend", "name": "Monk's Friend", "members": true, "qp": 1, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Woodcutting", "xp": 2000}], "items": ["8 law runes"], "itemGrants": [{"itemId": 563, "name": "Law rune", "quantity": 8}]}, "source": "https://oldschool.runescape.wiki/w/Monk%27s_Friend"},
+    {"id": "quest:plague-city", "name": "Plague City", "members": true, "qp": 1, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Mining", "xp": 2425}], "unlocks": ["Ardougne Teleport scroll"]}, "source": "https://oldschool.runescape.wiki/w/Plague_City"},
+    {"id": "quest:clock-tower", "name": "Clock Tower", "members": true, "qp": 1, "length": "Short", "requirements": {}, "rewards": {"xp": [{"skill": "Firemaking", "xp": 1000}], "coins": 500}, "source": "https://oldschool.runescape.wiki/w/Clock_Tower"}
+  ],
+  "questCoverage": {
+    "freeToPlay": "All 25 free-to-play quests (47 quest points including Dragon Slayer I), per Quests/List on verifiedOn.",
+    "members": "Curated subset of 8 short members quests. Members can also do every free-to-play quest. Members quests not listed are not evaluated and are not claimed unavailable."
+  },
+
+  "moneyMaking": {
+    "snapshotDate": "2026-11-28",
+    "source": "https://oldschool.runescape.wiki/w/Money_making_guide/Free-to-play",
+    "basisNote": "Wiki profit figures are calculated from cached Grand Exchange prices. They are indicative only and change daily.",
+    "methods": [
+      {"id": "mm:tanning-cowhide", "name": "Tanning cowhide", "coinsPerHour": 135000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [], "needsCapital": true, "intensity": "Low", "secondary": []},
+      {"id": "mm:anti-dragon-shields", "name": "Collecting anti-dragon shields (free-to-play)", "coinsPerHour": 209000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [], "needsCapital": false, "intensity": "Moderate", "secondary": ["Duke Horacio also gives your own quest shield"]},
+      {"id": "mm:pie-shells", "name": "Making pie shells", "coinsPerHour": 262000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [], "needsCapital": true, "intensity": "Low", "secondary": []},
+      {"id": "mm:cows-and-tanning", "name": "Killing cows and tanning cowhide", "coinsPerHour": 49000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [], "recommendedCombat": 20, "needsCapital": false, "intensity": "Low", "secondary": ["Combat XP toward the recommended 45 combat"]},
+      {"id": "mm:hill-giants", "name": "Killing hill giants", "coinsPerHour": 66000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [{"skill": "Attack", "level": 30}, {"skill": "Strength", "level": 30}, {"skill": "Defence", "level": 30}], "needsCapital": false, "intensity": "Moderate", "secondary": ["Combat XP toward the recommended 45 combat"]},
+      {"id": "mm:steel-bars", "name": "Smelting steel bars", "coinsPerHour": 70000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [{"skill": "Smithing", "level": 30}], "needsCapital": true, "intensity": "Low", "secondary": ["Smithing XP; the same bars make steel nails at 34 Smithing"]},
+      {"id": "mm:mining-clay", "name": "Mining clay", "coinsPerHour": 45000, "basis": "GE_SNAPSHOT", "accounts": ["MAIN"], "membersOnly": false, "skills": [], "needsCapital": false, "intensity": "Low", "secondary": ["Mining XP; clay also makes the soft clay for the unfired bowl"]},
+      {"id": "mm:varrock-coin-spawns", "name": "Picking up coin spawns in the Varrock West Bank basement", "coinsPerHour": 13500, "basis": "DIRECT_COINS", "accounts": ["MAIN", "IRONMAN"], "ironmanEligibility": "UNSTATED", "membersOnly": false, "skills": [], "needsCapital": false, "intensity": "High", "secondary": [],
+       "note": "The Wiki method page lists 13,500 coins/hour from the floor spawns alone (18,900 with the infinite money bag, which needs Crack the Clue III). The page was last modified 17 December 2024 and does not say whether Ironmen can use it.",
+       "source": "https://oldschool.runescape.wiki/w/Money_making_guide/Taking_from_the_infinite_money_bag_while_picking_up_coin_spawns_in_Varrock_West_bank"}
+    ],
+    "ironmanNote": "Grand Exchange profit figures do not apply to Ironmen. For Ironmen, quest coin rewards come first: they are fixed amounts from the quests that also earn quest points."
+  }
+}

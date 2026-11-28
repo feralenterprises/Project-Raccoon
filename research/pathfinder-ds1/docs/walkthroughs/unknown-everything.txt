@@ -1,0 +1,194 @@
+Account: synthetic nothing-observed
+Status: NEEDS_OBSERVATION - Quest points are unknown; check them so Pathfinder can plan the route to 32.
+Next: Check your quest points
+
+== QUEST_POINTS ==
+[UNKNOWN] MANDATORY   Check your quest points
+          why: Dragon Slayer I needs 32 quest points to start. Yours were not observed, so the shortfall is unknown.
+          how: Open the Quest List tab; the total is shown at the top.
+[UNKNOWN] ROUTE       Goblin Diplomacy
+          why: 5 quest points toward the 32 needed. 200 Crafting XP (toward 8 Crafting for the unfired bowl).
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Ernest the Chicken
+          why: 4 quest points toward the 32 needed. 1 lamp of 500 XP (any skill). 300 coins.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Vampyre Slayer
+          why: 3 quest points toward the 32 needed. 4,825 Attack XP (toward the recommended combat level).
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 20 (yours was not observed); not required.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Black Knights' Fortress
+          why: 3 quest points toward the 32 needed. 2 lamps of 1,000 XP (any combat skill, including Prayer). 2,500 coins.
+          how: Needs a cabbage (not from Draynor Manor), an iron chainbody and a bronze med helm.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Romeo & Juliet
+          why: 5 quest points toward the 32 needed. 1 lamp of 500 XP (any skill).
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Demon Slayer
+          why: 3 quest points toward the 32 needed. 2 lamps of 1,000 XP (any combat skill, including Prayer).
+          how: Needs 25 bones and a water container.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 15 (yours was not observed); not required.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Pirate's Treasure
+          why: 2 quest points toward the 32 needed. 800 Cooking XP. 450 coins.
+          how: Boat fares and rum cost 60 coins; Luthas pays 30 for loading his crate. The treasure chest holds 450 coins, a gold ring and an emerald.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Prince Ali Rescue
+          why: 3 quest points toward the 32 needed. 500 Smithing XP (toward 34 Smithing for the steel nails). 500 Crafting XP (toward 8 Crafting for the unfired bowl). 700 coins. Unlocks: Free passage through the Lumbridge-Al Kharid toll gate.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Mudfoot's Big Adventure
+          why: 1 quest point toward the 32 needed. 4 lamps of 500 XP (any combat skill, including Prayer). 500 coins. Its Ranged and Magic gear also covers the Wormbrain option.
+          how: Released 3 November 2026. Gear to beat the outlaws is given during the quest.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       The Corsair Curse
+          why: 2 quest points toward the 32 needed. 1,200 Firemaking XP.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Recommended combat level 20 (yours was not observed); not required.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] ROUTE       Cook's Assistant
+          why: 1 quest point toward the 32 needed. 300 Cooking XP.
+          how: Follow the Wiki quest guide linked in sources.
+          how: Its completion was not observed. If it is already done, skip it.
+[UNKNOWN] MANDATORY   Reach 32 quest points
+          why: Dragon Slayer I needs 32 quest points to enter the Champions' Guild. Your current total is unknown.
+          how: Check your quest points first; the quests below are options, not an order.
+          or: Sheep Shearer (1 QP)
+          or: X Marks the Spot (1 QP)
+          or: Rune Mysteries (1 QP)
+          or: The Restless Ghost (1 QP)
+          or: Misthalin Mystery (1 QP)
+          or: Imp Catcher (1 QP)
+          or: Doric's Quest (1 QP)
+          or: Shield of Arrav (1 QP) (not available now: needs a second player)
+          or: Below Ice Mountain (1 QP)
+          or: The Knight's Sword (1 QP)
+          or: Witch's Potion (1 QP)
+          or: The Ides of Milk (1 QP)
+          or: Waterfall Quest (1 QP) (not available now: members quest)
+          or: Druidic Ritual (4 QP) (not available now: members quest)
+          or: Witch's House (4 QP) (not available now: members quest)
+          or: Fight Arena (2 QP) (not available now: members quest)
+          or: Tree Gnome Village (2 QP) (not available now: members quest)
+          or: Monk's Friend (1 QP) (not available now: members quest)
+          or: Plague City (1 QP) (not available now: members quest)
+          or: Clock Tower (1 QP) (not available now: members quest)
+== SKILLS ==
+[UNKNOWN] ROUTE       8 Crafting (boostable)
+          why: Needed for the route you are on: the unfired bowl. Not a Dragon Slayer I requirement by itself.
+          how: Check your Crafting level in the Skills tab.
+[UNKNOWN] ROUTE       34 Smithing (boostable)
+          why: Needed for the route you are on: the steel nails. Not a Dragon Slayer I requirement by itself.
+          how: Check your Smithing level in the Skills tab.
+[UNKNOWN] ROUTE       30 Mining (boostable)
+          why: Needed for the route you are on: the steel bars for the nails (coal). Not a Dragon Slayer I requirement by itself.
+          how: Check your Mining level in the Skills tab.
+== FUNDING ==
+[UNKNOWN] MANDATORY   Coins for the journey
+          why: This plan needs 12,475 coins. Your coins were not observed.
+          how: Open your bank so Pathfinder can see your coins.
+== SUPPLIES ==
+[UNKNOWN] MANDATORY   1 x Unfired bowl
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Make one from soft clay on a potter's wheel (soft clay = clay + a water container)
+          how: Your bank was not observed: check it for 1 Unfired bowl before getting more.
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+[UNKNOWN] MANDATORY   1 x Wizard's mind bomb
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Rising Sun Inn, Falador (3 coins)
+          how: Your bank was not observed: check it for 1 Wizard's mind bomb before getting more.
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+[UNKNOWN] MANDATORY   1 x Lobster pot
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Gerrant's Fishy Business, Port Sarim (20 coins)
+          how: Your bank was not observed: check it for 1 Lobster pot before getting more.
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+[UNKNOWN] MANDATORY   1 x Silk
+          why: Required by Dragon Slayer I (Thalzar's map piece).
+          how: Silk trader, Al Kharid (2-3 coins; the toll gate costs 10 coins unless Prince Ali Rescue is complete) (3 coins)
+          how: Your bank was not observed: check it for 1 Silk before getting more.
+          or: Thessalia's Fine Clothes, Varrock (30 coins)
+          or: Steal from the Ardougne silk stall (not available now: needs membership (not observed))
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+[UNKNOWN] MANDATORY   1 x Hammer
+          why: Required by Dragon Slayer I (repairing the ship).
+          how: General store north of the Blue Moon Inn, Varrock (1 coin)
+          how: Your bank was not observed: check it for 1 Hammer before getting more.
+[UNKNOWN] MANDATORY   90 x Steel nails
+          why: Required by Dragon Slayer I (repairing the ship).
+          how: Smith 6 steel bars on an anvil (15 nails per bar)
+          how: A steel bar is smelted from 1 iron ore and 2 coal at 30 Smithing (iron ore needs 15 Mining, coal needs 30 Mining). Smelting 6 bars needs 6 iron ore and 12 coal.
+          how: Your bank was not observed: check it for 90 Steel nails before getting more.
+          or: Sawmill operator, north-east of Varrock (members, 3 coins each) (270 coins) (not available now: needs membership (not observed))
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+[UNKNOWN] MANDATORY   3 x Plank
+          why: Required by Dragon Slayer I (repairing the ship). Only normal planks work.
+          how: Sawmill operator, north-east of Varrock: 1 logs + 100 coins per plank (300 coins)
+          how: Your bank was not observed: check it for 3 Plank before getting more.
+          or: Pick up spawns at the Graveyard of Shadows (Wilderness, PvP risk)
+          or: Members spawns, e.g. north of the Barbarian Outpost agility course (4) or Port Khazard (2) (not available now: needs membership (not observed))
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+          or: Not used: The Crandor spawns are only reachable after sailing the repaired ship, so they can never supply the planks that repair it. (not available now: CIRCULAR)
+[UNKNOWN] MANDATORY   Lozar's map piece (Wormbrain)
+          why: One of the three map pieces. Two ways to get it; pick either.
+          how: Pay Wormbrain 10,000 coins (10,000 coins)
+          how: You do this during the quest, after talking to the Guildmaster.
+          or: Kill Wormbrain (5 Hitpoints) with Ranged or Magic, then Telekinetic Grab the piece (not available now: Law rune: not observed in your bank. For free-to-play Ironmen the Wiki names no specific source beyond monster drops. Air rune: Mudfoot's Big Adventure gives 80 (mage outlaw drop). Kill Wormbrain with a Ranged or Magic attack first. Mudfoot's Big Adventure gives a shortbow with arrows and a staff with runes.)
+== PREPARATION ==
+[UNKNOWN] RECOMMENDED Combat level 45 (recommended)
+          why: The Wiki recommends combat level 45 for Elvarg (level 83) and Melzar's Maze (lesser demon, level 82). It is not required to start or finish.
+          how: Combat skills were not all observed.
+[UNKNOWN] RECOMMENDED 37 Prayer for Protect from Magic (recommended)
+          why: Protect from Magic blocks Elvarg's magic attacks; with the shield it cuts dragonfire to 7 max. Prayer 37 is not boostable and not required.
+          how: Prayer was not observed.
+[READY  ] RECOMMENDED Weapon, armour and food for Elvarg
+          why: Only the anti-dragon shield is required. The rest is your choice.
+          how: Outfitter owns equipment choices: plan the encounter 'Elvarg' there with the anti-dragon shield locked in the shield slot.
+          how: Rune platebody, green d'hide body and dragon platebody are rewards of this quest, so you cannot wear them for the fight.
+          how: Bring food. Pathfinder does not estimate how much.
+[UNKNOWN] OPTIONAL    Antifire potion (members, optional)
+          why: With the anti-dragon shield it lowers dragonfire from 10 to 7 max.
+          how: Only if this account is a member.
+== DRAGON_SLAYER ==
+[UNKNOWN] MANDATORY   Start Dragon Slayer I
+          why: Talk to the Guildmaster in the Champions' Guild (needs 32 quest points), then Oziach in Edgeville. Ask the Guildmaster about all three map pieces; he gives you the maze key.
+          how: Check your quest points first.
+[UNKNOWN] MANDATORY   1 x Anti-dragon shield
+          why: Required by Dragon Slayer I (the Elvarg fight). Starting Dragon Slayer I is required to use dragonfire protection. Ironmen cannot buy it on the Grand Exchange.
+          how: Free from Duke Horacio, Lumbridge Castle, during the quest
+          how: Your bank was not observed: check it for 1 Anti-dragon shield before getting more.
+          or: Buy on the Grand Exchange (price not observed) (not available now: only if this is not an Ironman account (account type not observed))
+[UNKNOWN] MANDATORY   Melzar's map piece
+          why: Melzar's piece: complete Melzar's Maze with the maze key. Kill monsters in order for the red, orange, yellow, blue, magenta (Melzar the Mad) and green (lesser demon, level 82) keys; the green key opens the chest.
+          how: Waiting on unobserved account facts above.
+[UNKNOWN] MANDATORY   Thalzar's map piece
+          why: Thalzar's piece: ask the Oracle on Ice Mountain, then use an unfired bowl, wizard's mind bomb, silk and lobster pot on the magic door in the north-east Dwarven Mine and search the chest.
+          how: Waiting on unobserved account facts above.
+[UNKNOWN] MANDATORY   Lozar's map piece
+          why: Lozar's piece: Wormbrain, Port Sarim jail. Pay 10,000 coins, or kill him with Ranged or Magic and Telekinetic Grab the dropped piece.
+          how: Waiting on unobserved account facts above.
+[UNKNOWN] MANDATORY   Buy and repair the Lady Lumbridge
+          why: Buy the Lady Lumbridge from Klarense in Port Sarim for 2,000 coins and repair the hull with 3 planks, 90 steel nails and a hammer.
+          how: Waiting on unobserved account facts above.
+[UNKNOWN] MANDATORY   Hire Ned as captain
+          why: Hire Ned in Draynor Village as captain, with the completed map.
+          how: Waiting on unobserved account facts above.
+[UNKNOWN] MANDATORY   Defeat Elvarg
+          why: Sail to Crandor and defeat Elvarg with the anti-dragon shield equipped.
+          how: Waiting on unobserved account facts above.
+[UNKNOWN] MANDATORY   Finish Dragon Slayer I
+          why: Return Elvarg's head to Oziach to finish the quest.
+          how: Waiting on unobserved account facts above.
+
+Unknown:
+  - Account type was not observed. Only options that work for both main and Ironman accounts are used; Grand Exchange options are shown as alternatives.
+  - Membership was not observed (or is stale). Free-to-play options are used; members options are shown as alternatives.
+  - Quest points were not observed. Open the quest list so Pathfinder can count them.
+  - Learning the Ropes (Tutorial Island, 1 QP) completion was not observed; accounts made before 22 October 2025 may not have it.

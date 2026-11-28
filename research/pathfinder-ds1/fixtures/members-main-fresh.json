@@ -1,0 +1,78 @@
+{
+  "schema": "pathfinder.account/1",
+  "label": "synthetic members-main-fresh",
+  "synthetic": true,
+  "accountType": {
+    "status": "VERIFIED",
+    "value": "MAIN",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "members": {
+    "status": "VERIFIED",
+    "value": true,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "questPoints": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "quests": {
+    "coverage": "COMPLETE",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "states": {
+      "Learning the Ropes": "COMPLETE"
+    }
+  },
+  "skills": {
+    "coverage": "COMPLETE",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "xp": {
+      "Attack": 0,
+      "Strength": 0,
+      "Defence": 0,
+      "Ranged": 0,
+      "Prayer": 0,
+      "Magic": 0,
+      "Runecraft": 0,
+      "Construction": 0,
+      "Hitpoints": 1154,
+      "Agility": 0,
+      "Herblore": 0,
+      "Thieving": 0,
+      "Crafting": 0,
+      "Fletching": 0,
+      "Slayer": 0,
+      "Hunter": 0,
+      "Mining": 0,
+      "Smithing": 0,
+      "Fishing": 0,
+      "Cooking": 0,
+      "Firemaking": 0,
+      "Woodcutting": 0,
+      "Farming": 0,
+      "Sailing": 0
+    }
+  },
+  "coins": {
+    "status": "VERIFIED",
+    "value": 25,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "bank": {
+    "coverage": "COMPLETE",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "items": {
+      "995": 25
+    }
+  },
+  "prices": {},
+  "preferences": {
+    "choices": {},
+    "avoid": []
+  }
+}
