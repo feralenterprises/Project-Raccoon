@@ -262,13 +262,19 @@ public final class HostTests {
 			"net/runelite/client/eventbus/Subscribe", "net/runelite/client/game/ItemManager", "net/runelite/client/game/SpriteManager",
 			"net/runelite/client/plugins/Plugin", "net/runelite/client/plugins/PluginDescriptor", "net/runelite/client/ui/ClientToolbar",
 			"net/runelite/client/ui/NavigationButton", "net/runelite/client/ui/NavigationButton$Builder", "net/runelite/client/ui/PluginPanel",
-			"net/runelite/client/ui/FontManager", "net/runelite/client/util/AsyncBufferedImage", "net/runelite/client/externalplugins/ExternalPluginManager"));
+			"net/runelite/client/ui/FontManager", "net/runelite/client/util/AsyncBufferedImage", "net/runelite/client/externalplugins/ExternalPluginManager",
+			// PLAY mode live readings (owner repair): read-only account state of the signed-in player.
+			"net/runelite/api/Player", "net/runelite/api/Skill", "net/runelite/api/Item", "net/runelite/api/ItemContainer",
+			"net/runelite/api/events/StatChanged", "net/runelite/api/events/ItemContainerChanged", "net/runelite/api/gameval/InventoryID"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
 		List<String> clientCalls = new ArrayList<>();
 		for (String m : glue.methods) if (m.startsWith("net/runelite/api/Client.")) clientCalls.add(m);
-		T.that("scan: the only Client call is getGameState " + clientCalls, clientCalls.equals(Collections.singletonList("net/runelite/api/Client.getGameState")));
+		// Read-only calls only; which of them run in which launch is proven functionally by LiveTests (REVIEW: getGameState only).
+		T.that("scan: Client calls are the read-only set " + clientCalls, new HashSet<>(Arrays.asList("net/runelite/api/Client.getGameState",
+			"net/runelite/api/Client.getAccountHash", "net/runelite/api/Client.getLocalPlayer", "net/runelite/api/Client.getRealSkillLevel",
+			"net/runelite/api/Client.getSkillExperience", "net/runelite/api/Client.getItemContainer")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		T.that("scan: item manager used only for names and images", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
@@ -574,7 +580,7 @@ public final class HostTests {
 		items.names.put(4550, "Bullseye lantern");
 		items.names.put(21512, "Bird house");
 		AtomicReference<net.runelite.api.GameState> state = new AtomicReference<>(net.runelite.api.GameState.LOGIN_SCREEN);
-		net.runelite.api.Client client = state::get;
+		net.runelite.api.Client client = new LiveTests.FakeClient(state::get);
 		inject(plugin, "clientToolbar", toolbar);
 		inject(plugin, "client", client);
 		inject(plugin, "clientThread", ct);

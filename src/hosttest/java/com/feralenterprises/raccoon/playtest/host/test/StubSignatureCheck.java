@@ -69,6 +69,27 @@ public final class StubSignatureCheck {
 			"CONNECTION_LOST(40),", "HOPPING(45);"},
 		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "GameState getGameState();"},
 		{A + "events/GameStateChanged.java", "f62ee5547ee669c2017e9124bbbad2fef48c96d9", "private GameState gameState;"},
+		// PLAY mode live readings (owner repair 27 Nov 2026): only these read-only client calls and events are used.
+		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "Player getLocalPlayer();", "int getRealSkillLevel(Skill skill);",
+			"int getSkillExperience(Skill skill);", "ItemContainer getItemContainer(int id);", "public interface Client extends OAuthApi, GameEngine"},
+		{"runelite-api/src/main/java/com/jagex/oldscape/pub/OAuthApi.java", "80e1313f897ba1581cf285058f730457c1398b09", "long getAccountHash();"},
+		{A + "Actor.java", "5a9b379d76fd7e404252752704a83f782dbbc8c0", "String getName();"},
+		{A + "Player.java", "06e2c93432e507cb8c47b54eb650e418f16e9dd3", "public interface Player extends Actor"},
+		{A + "Skill.java", "3537692066be8c3cc25648139b7c44ffcbd854e8", "ATTACK(\"Attack\", false),", "CONSTRUCTION(\"Construction\", true),",
+			"SAILING(\"Sailing\", true),", "public static final Skill OVERALL = null;"},
+		{A + "Item.java", "4f8d3c32d6eafa33d6f48bd5fb2ae6b3ebcc97f2", "private final int id;", "private final int quantity;"},
+		{A + "ItemContainer.java", "87d91cee05cd518cb1eaf7ab5bcd533887ca2472", "Item[] getItems();"},
+		{A + "gameval/InventoryID.java", "596c6f022200ce5bda47f2d09406f0001d694852", "public static final int INV = 93;",
+			"public static final int WORN = 94;", "public static final int BANK = 95;"},
+		{A + "events/StatChanged.java", "b5fd373731eba0ec77bc06a8f192a898c726261e", "private final Skill skill;"},
+		{A + "events/ItemContainerChanged.java", "f2ff89a6794c21097a80261eddd7c22a19752d09", "private final int containerId;",
+			"private final ItemContainer itemContainer;"},
+		// Fact (PLAY mode sign-in): the developer client's own Jagex Accounts panel runs Jagex's sign-in helper
+		// (--prompt=login), keeps the session encrypted in RUNELITE_DIR/jagex-accounts.dat and logs in via switchJagexAccount.
+		{C + "plugins/jagexauth/JagexAuthPanel.java", "88ff96382bf17671b3af82ece6e30836f3e37713", "jagexAuthService.performJagexAuthFlow();"},
+		{C + "rs/auth/JagexAuthService.java", "3a529dac75e5a72018709014b035dbe65f9d7718", "public void performJagexAuthFlow() throws IOException, InterruptedException",
+			"temp = Files.createTempFile(\"runelite_jagexauth\", \"\");", "\"--prompt=login\"",
+			"clientThread.invoke(() -> client.switchJagexAccount(sessionId, sub, displayName));"},
 	};
 
 	public static void main(String[] args) throws Exception {
