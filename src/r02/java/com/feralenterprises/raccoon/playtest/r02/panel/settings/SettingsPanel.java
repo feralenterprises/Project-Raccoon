@@ -76,8 +76,15 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 
 		interfacePage = new Card(ui, "Appearance");
 		com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry skins = ui.skins();
-		skin = skins == null ? null : new RDropdown<>(ui, "Skin", skins.skins(), p -> p.name,
-			p -> { if (p != null && !p.id.equals(ui.skinPack().id)) ui.selectSkin(p.id); });
+		skin = skins == null ? null : new RDropdown<com.feralenterprises.raccoon.ui.r02.skin.SkinPack>(ui, "Skin", skins.skins(), p -> p.name,
+			p -> { if (p != null && !p.id.equals(ui.skinPack().id)) ui.selectSkin(p.id); }) {
+				private static final long serialVersionUID = 1L;
+				/** Shows the active skin after any appearance change. */
+				@Override public void contextChanged() {
+					super.contextChanged();
+					restore(skins.getOrClassic(SettingsPanel.this.ui.skinPack().id));
+				}
+			};
 		if (skin != null) {
 			field(interfacePage, "skin", "Skin", skin);
 			skin.restore(skins.getOrClassic(ui.skinPack().id));
