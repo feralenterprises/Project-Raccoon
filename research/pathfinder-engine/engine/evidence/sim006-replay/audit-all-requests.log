@@ -1,0 +1,7 @@
+unique requests 9298
+ENGINE-002 statuses Counter({'NEEDS_EVIDENCE': 9087, 'READY': 211})
+ENGINE-003 statuses Counter({'CHECKPOINT': 4711, 'NEEDS_EVIDENCE': 4094, 'READY': 493})
+ENGINE-003 feasibility Counter({'NEEDS_EVIDENCE': 9087, 'FEASIBLE': 211})
+offers {('IMMEDIATE', 'CHECKPOINT', 'quest:ernest-the-chicken'): 1145, ('IMMEDIATE', 'CHECKPOINT', 'quest:goblin-diplomacy'): 1046, ('IMMEDIATE', 'CHECKPOINT', 'quest:prince-ali-rescue'): 156, ('IMMEDIATE', 'CHECKPOINT', 'quest:black-knights-fortress'): 1210, ('IMMEDIATE', 'CHECKPOINT', 'quest:pirates-treasure'): 194, ('IMMEDIATE', 'CHECKPOINT', 'quest:vampyre-slayer'): 452, ('IMMEDIATE', 'READY', 'ds1:start'): 282, ('ROUTE', 'READY', 'ds1:finish'): 211, ('IMMEDIATE', 'CHECKPOINT', 'quest:romeo-and-juliet'): 312, ('IMMEDIATE', 'CHECKPOINT', 'quest:druidic-ritual'): 164, ('IMMEDIATE', 'CHECKPOINT', 'quest:dorics-quest'): 20, ('IMMEDIATE', 'CHECKPOINT', 'quest:demon-slayer'): 12}
+regression vs ENGINE-002 offers {'ENGINE-002 offer preserved': 211}
+legality problems none {}

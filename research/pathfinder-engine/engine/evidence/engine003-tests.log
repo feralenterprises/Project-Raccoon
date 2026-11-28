@@ -1,0 +1,132 @@
+# ENGINE-003 green run (code identical to the final commit; tests at 4dc0c8778f90cc2aad9e394f3d15fab3eb9f2807 plus the Bowfa loop tightening in the final commit)
+# 2026-11-28T20:30:07Z
+PASS MEM-UNKNOWN-PREFERRED green uses legal route
+PASS MEM-PREFERENCE selected after verification
+PASS MEM-STALE is conditional
+PASS MEM-WORLD contradiction fails closed
+PASS MEM-WORLD disallows members action on F2P world
+PASS DS1-forecast-f2p-main-fresh
+PASS DS1-conservation-f2p-main-fresh
+PASS DS1-modeled-replay-f2p-main-fresh
+REPLAY f2p-main-fresh turns=27 gp=312
+PASS DS1-forecast-f2p-ironman-fresh
+PASS DS1-conservation-f2p-ironman-fresh
+PASS DS1-modeled-replay-f2p-ironman-fresh
+REPLAY f2p-ironman-fresh turns=55 gp=3737
+PASS DS1-forecast-members-main-fresh
+PASS DS1-conservation-members-main-fresh
+PASS DS1-modeled-replay-members-main-fresh
+REPLAY members-main-fresh turns=25 gp=403
+PASS DS1-forecast-members-ironman-fresh
+PASS DS1-conservation-members-ironman-fresh
+PASS DS1-modeled-replay-members-ironman-fresh
+REPLAY members-ironman-fresh turns=28 gp=1201
+PASS DS1 observed stages do not reconsume supplies
+PASS DS1 verified gear from equipment
+PASS DS1 already finished
+PASS DS1 empty unknown is not eligibility
+PASS DS1 stale QP cannot enable start
+PASS quantity contradictions fail closed
+PASS Bowfa self sing preferred with present XP
+PASS Bowfa elf route consumes 150 shards
+PASS Bowfa eligible preferences choose slower route
+PASS Bowfa RNG requires checkpoint
+PASS Bowfa unknown membership does not select members actions
+PASS Bowfa fresh branch includes prerequisite quest chain
+PASS Bowfa positive partial worn variant establishes ownership
+PASS Bowfa stale equipment does not establish possession or absence
+PASS Bowfa exact ID excludes corrupted Saeldor
+PASS Bowfa funded main can acquire inactive variant
+PASS stale quote cannot fund a market action
+PASS unknown account kind cannot select market
+PASS funded DS1 needs no earning
+PASS scoped first frame accepted
+PASS same revision rejected
+PASS new evidence accepted and recalculates
+PASS old epoch cannot publish
+PASS foreign platform authority cannot publish
+PASS other account cannot publish
+PASS funding requests only exact upcoming shortfall
+PASS funding stops when latest frame is sufficient
+PASS failed Gauntlet has no seed grant
+PASS observed seed replaces contingent acquisition
+PASS partial container shortfall is an observation gap
+PASS explicit account-type conflict rejected
+PASS legacy verified-zero evidence keeps exact zero
+PASS legacy QP reward evidence yields a lower bound
+PASS ordered cash and shared prerequisites recover after greedy failure
+PASS CP04 target-dependent alternate rejected
+PASS CP04 malformed fact token rejected
+PASS CP04 duplicate actions rejected
+PASS CP04 insufficient source can't produce false READY
+55 engine assertions passed.
+PASS top-level OR picks one branch
+PASS action AND requires both branches and shares verified projected bench
+PASS independent goal calls have no shared projection
+PASS numeric XP threshold works in action requirements
+PASS large funding gap reaches a bounded search result
+PASS near the cash threshold, projected earnings are exactly the shortfall
+PASS v1 goal parser does not accept a native numeric goal shape
+PASS ULTIMATE_IRONMAN does not inherit known main or iron account permissions
+PASS GROUP_IRONMAN does not inherit known main or iron account permissions
+9 structural checks passed.
+PASS E3-P01 MEMBERS 32 QP verified start is READY with unresolved route
+PASS E3-P02 MEMBERS route blocker stays visible (shield possession unknown)
+PASS E3-P01 F2P 32 QP verified start is READY with unresolved route
+PASS E3-P02 F2P route blocker stays visible (shield possession unknown)
+PASS E3-P03 unknown QP never yields READY start
+PASS E3-P03b stale QP never yields READY start
+PASS E3-P04 31 QP does not offer ds1:start
+PASS E3-P05 unknown shield possession is not re-acquired blindly
+PASS E3-P06 derived incompleteness is reported
+PASS E3-P07 unknown predecessor derives nothing
+PASS E3-P08 unobserved captain with verified-incomplete predecessors keeps the full route
+PASS E3-P09 UNSUPPORTED route has no immediate offer
+PASS E3-P10 contradictory stages still CONFLICT
+PASS E3-P11 feasible route keeps ROUTE basis
+PASS E3-P12 Bowfa plan carries readiness and feasibility
+PASS E3-P13 UNSUPPORTED (item:10 has no producer) offers no immediate step
+16 ENGINE-003 planner checks passed, 0 failed.
+PASS E3-L01 verified start receipt accepted
+PASS E3-L02 identical duplicate is DUPLICATE with unchanged frame
+PASS E3-L02b reused attempt ID with different content is REJECTED
+PASS E3-L03 completed milestone cannot be re-awarded
+PASS E3-L03b failed attempt at a completed milestone rejected
+PASS E3-L04 item overdraw rejected (90 nails, 10 held)
+PASS E3-L04b GP overdraw rejected (10,000 of 500)
+PASS E3-L05 extra reward on fixed action rejected
+PASS E3-L06 failed action cannot award
+PASS E3-L06b failed receipt without reason rejected
+PASS E3-L06c failed repair depletes 30 nails; no stage; replan re-sources nails before the ship
+PASS E3-L06d failure cannot consume more than the action uses
+PASS E3-L07 changed GP evidence returns EVIDENCE_CHANGED and no frame
+PASS E3-L07b recovery after re-observation is accepted with exact balances
+PASS E3-L08 stale base revision is EVIDENCE_CHANGED
+PASS E3-L08b foreign authority rejected
+PASS E3-L08c epoch mismatch rejected
+PASS E3-L09 unknown immediate requirement returns NEEDS_EVIDENCE
+PASS E3-L09b unmet immediate requirement rejected
+PASS E3-L10 FORECAST source rejected
+PASS E3-L10b plan fields in a receipt rejected
+PASS E3-L10c a plan response is not a receipt
+PASS E3-L10d planning leaves the observed frame byte-identical
+PASS E3-L11 exact XP stays exact (1,000 + 18,650)
+PASS E3-L11b unobserved Defence XP becomes a lower bound of 18,650
+PASS E3-L11c exact QP 32 + 2 = 34 and goal complete
+PASS E3-L12 observed training XP accepted
+PASS E3-L12b training cannot award another skill
+PASS E3-L13 Bowfa Gauntlet success awards one seed and debits food
+PASS E3-L13b completed attempt with no drop is accepted without a seed
+PASS E3-L13c failed attempt depletes all food, no seed
+PASS E3-L13d over-award (2 seeds) rejected
+PASS E3-L13e food overdraw rejected (13 of 12)
+PASS E3-L14 captain receipt with ship stage incomplete rejected
+PASS E3-L15 members action on F2P world rejected
+PASS E3-L16 inconsistent before/after arithmetic rejected
+PASS E3-L17 DS1 observed-ledger loop completes f2p-main-fresh (turns=27, duplicates refused=27)
+PASS E3-L17 DS1 observed-ledger loop completes f2p-ironman-fresh (turns=55, duplicates refused=55)
+PASS E3-L17 DS1 observed-ledger loop completes members-main-fresh (turns=25, duplicates refused=25)
+PASS E3-L17 DS1 observed-ledger loop completes members-ironman-fresh (turns=28, duplicates refused=28)
+PASS E3-L17 Bowfa observed-ledger loop completes (turns=1)
+PASS E3-L17 Bowfa fresh loop completes under controlled attempt success (turns=27)
+42 ENGINE-003 ledger checks passed, 0 failed.

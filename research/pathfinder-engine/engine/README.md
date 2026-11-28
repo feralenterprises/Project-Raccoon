@@ -1,4 +1,8 @@
-# FERAL-PF-ENGINE-002 | Account Intelligence Hardening
+# FERAL-PF-ENGINE-003 | Readiness, feasibility and observed outcomes
+
+ENGINE-003 builds on ENGINE-002 (`870a5ae1`). Start with [ENGINE-003.md](ENGINE-003.md) (verification receipt and handback) and [contract/SIM-CONTRACT.md](contract/SIM-CONTRACT.md) (simulator contract). Plan responses are now `pathfinder.engine.plan/2`: separate `readiness` (immediate action) and `feasibility` (full route), plus `derived` progression facts. `java -jar build/pathfinder-engine.jar receipt < request.json` checks one observed action receipt through `pf.Ledger`. The ENGINE-002 text below is kept as written; where it says READY requires a full route, plan/2 replaces that.
+
+## ENGINE-002 baseline description
 
 An isolated Java 11 planner for Dragon Slayer I completion and Bow of Faerdhinen ownership. Both goals are declarative in `data/catalog.json`. The planner and numeric ledger carry no goal-specific branches. A separate legacy input adapter translates Claude's DS1 account schema. The executable uses only the Java standard library.
 
@@ -25,7 +29,8 @@ The review package also contains a prebuilt JAR. A `READY` result identifies an 
 | Snapshot.java | Immutable account-scoped evidence, quantities and preference gating. Session rejects foreign authority/account, older epochs and non-increasing revisions. |
 | Planner.java | Goal-directed construction, ordered spending and reward projection, bounded alternative exploration and checked first action |
 | LegacySnapshot.java | Read-side normalization for `pathfinder.account/1`. Retains unknown, partial, conflict and stale evidence. |
-| Main.java | Side-effect-free command line via stdin with scope- and digest-tagged JSON response |
+| Main.java | Side-effect-free command line via stdin with scope- and digest-tagged JSON response; `plan`, `receipt`, `catalog-sha` |
+| Ledger.java | ENGINE-003 observed-outcome intake: receipts, attempt IDs, overdraw/duplicate protection, EVIDENCE_CHANGED |
 | tools/compile_catalog.py | Deterministic normalization of the pinned DS1 facts plus authored Bowfa and support rows |
 | src/test/java/pf | Migrated engine assertions, independent transition interpreter, modeled replay and benchmark |
 | reference/Ds1Tests.java | Byte-for-byte original 56-case suite, kept separate from the engine runtime |

@@ -33,3 +33,7 @@ The test-side interpreter verifies gate quantities, cost and reward identity, on
 - Goal selection covers DS1 finish and Bowfa ownership. Bowfa wield requirements, charging, detailed SOTE tasks, ranged attack supplies in Wormbrain's combat checkpoint, precise boosts, and full account-specific training are separate follow-ups.
 - UIM and GIM special storage/trading differences remain unspecified in the legacy bridge. Both fall back to unknown mode rather than enabling main-only trading. No native world, skill, stage or wallet readers are wired. Observation authority decides freshness before sending a frame.
 - Runtime is Corretto Java 11.0.33.1 here. Pinned Temurin toolchain, native RuneLite, production integration, rights clearance, final distribution size and owner acceptance remain open. The source and catalog are a private review handback.
+
+## ENGINE-003 addendum
+
+ENGINE-002 rows above stay as written. ENGINE-003 adds plan/2 readiness/feasibility, progression-derived incompleteness and `pf.Ledger`. One assertion migration (partial-container route gap now read from `feasibility`) is recorded in [ENGINE-003.md](ENGINE-003.md). Catalog, weights, bounds and the legacy bridge are unchanged.

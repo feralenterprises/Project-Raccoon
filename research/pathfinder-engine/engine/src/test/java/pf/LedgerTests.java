@@ -277,8 +277,8 @@ public final class LedgerTests {
         Loop bowLoop = closedLoop(EngineTests.bow("IRONMAN", true, 1, 150), EngineTests.BOW, 40);
         check("E3-L17 Bowfa observed-ledger loop completes (turns=" + bowLoop.turns + ")", bowLoop.complete && bowLoop.duplicates == bowLoop.turns, bowLoop.stop);
         Loop bowFresh = closedLoop(EngineTests.bow("IRONMAN", false, 0, 0), EngineTests.BOW, 200);
-        check("E3-L17 Bowfa fresh loop reaches a contingent checkpoint or completes without ledger refusals (turns=" + bowFresh.turns + ")",
-                bowFresh.complete || (bowFresh.stop != null && !bowFresh.stop.startsWith("REJECTED") && !bowFresh.stop.startsWith("EVIDENCE")), bowFresh.stop);
+        check("E3-L17 Bowfa fresh loop completes under controlled attempt success (turns=" + bowFresh.turns + ")",
+                bowFresh.complete && bowFresh.duplicates == bowFresh.turns, bowFresh.stop);
         System.out.println(passed + " ENGINE-003 ledger checks passed, " + failed + " failed.");
         if (failed > 0) System.exit(1);
     }

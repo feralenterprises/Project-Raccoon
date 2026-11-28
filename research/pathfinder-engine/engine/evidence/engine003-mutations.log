@@ -1,0 +1,15 @@
+# ENGINE-003 mutation checks at 4dc0c8778f90cc2aad9e394f3d15fab3eb9f2807; each mutation applied alone to a fresh copy; all Java suites + adapter (python -O)
+M01-no-duplicate-detection: CAUGHT by LedgerTests(FAIL E3-L02 identical duplicate is DUPLICATE with unchanged frame :: attempt ID reused wit) adapter
+M02-no-overdraw: CAUGHT by LedgerTests(FAIL E3-L04 item overdraw rejected (90 nails, 10 held) :: negative observed balance for it) adapter
+M03-failed-may-award: CAUGHT by LedgerTests(FAIL E3-L06 failed action cannot award :: failure recorded; consumption applied; no reward)
+M04-forecast-source-accepted: CAUGHT by LedgerTests(FAIL E3-L10 FORECAST source rejected :: ) adapter
+M05-no-evidence-changed: CAUGHT by LedgerTests(FAIL E3-L07 changed GP evidence returns EVIDENCE_CHANGED and no frame :: applied) adapter
+M06-ledger-ignores-unmet-needs: CAUGHT by LedgerTests(FAIL E3-L09b unmet immediate requirement rejected :: applied)
+M07-no-progression-derivation: CAUGHT by Engine003PlannerTests(FAIL E3-P01 MEMBERS 32 QP verified start is READY with unresolved route :: {schema=pathfin) adapter
+M08-union-not-intersection: CAUGHT by EngineTests() Engine003PlannerTests() LedgerTests() adapter
+M09-immediate-allows-unknown-gate: CAUGHT by EngineTests(Exception in thread "main" java.lang.AssertionError: DS1 stale QP cannot enable start) Engine003PlannerTests(FAIL E3-P03 unknown QP never yields READY start :: {schema=pathfinder.engine.plan/2, fence) adapter
+M10-immediate-ignores-once: CAUGHT by adapter
+M11-immediate-on-unsupported: CAUGHT by Engine003PlannerTests(FAIL E3-P13 UNSUPPORTED (item:10 has no producer) offers no immediate step :: {schema=path)
+M12-no-reward-identity: CAUGHT by LedgerTests(FAIL E3-L05 extra reward on fixed action rejected :: applied)
+M13-unknown-output-offered: CAUGHT by EngineTests(Exception in thread "main" java.lang.AssertionError: DS1 stale QP cannot enable start) Engine003PlannerTests(FAIL E3-P01 MEMBERS 32 QP verified start is READY with unresolved route :: {schema=pathfin) adapter
+M14-no-milestone-reaward-guard: CAUGHT by LedgerTests(FAIL E3-L03b failed attempt at a completed milestone rejected :: failure recorded; consump)
