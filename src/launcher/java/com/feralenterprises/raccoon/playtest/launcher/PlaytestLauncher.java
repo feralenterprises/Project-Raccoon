@@ -610,7 +610,7 @@ public final class PlaytestLauncher {
 			}
 			List<Path> old = new ArrayList<>();
 			try (java.util.stream.Stream<Path> st = Files.list(root)) {
-				st.filter(d -> d.getFileName().toString().matches("run-[0-9]{8}-[0-9]{6}(-[0-9]+)?") && Files.isDirectory(d, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted(java.util.Comparator.comparing((Path d) -> d.getFileName().toString().substring(0, 19))
+				st.filter(d -> d.getFileName().toString().matches("run-[0-9]{8}-[0-9]{6}(-[0-9]{1,6})?") && Files.isDirectory(d, java.nio.file.LinkOption.NOFOLLOW_LINKS)).sorted(java.util.Comparator.comparing((Path d) -> d.getFileName().toString().substring(0, 19))
 					.thenComparingInt(d -> d.getFileName().toString().length() > 19 ? Integer.parseInt(d.getFileName().toString().substring(20)) : 1)).forEach(old::add);
 			}
 			for (int i = 0; i < old.size() - BACKUPS_KEPT; i++) deleteOwnTree(old.get(i));
