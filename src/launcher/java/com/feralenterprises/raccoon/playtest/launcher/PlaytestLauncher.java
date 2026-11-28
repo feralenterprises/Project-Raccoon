@@ -108,6 +108,29 @@ public final class PlaytestLauncher {
 	/** Fixed client arguments. Never --insecure-write-credentials, --sessionfile, --profile, --jav_config. */
 	public static final List<String> CLIENT_ARGS = Collections.unmodifiableList(Arrays.asList("--developer-mode", "--disable-telemetry"));
 
+	/**
+	 * JVM options of RuneLite's official Windows launch (runelite/launcher native/config.json and bootstrap.json
+	 * clientJvm17Arguments, checked 28 Nov 2026), less -Xmx768m: the R02 host adds the panel and approved art, so the
+	 * heap stays the JVM default. -XX:ErrorFile is added per run (the crash report goes into the run record folder).
+	 */
+	public static final List<String> OFFICIAL_JVM_OPTIONS = Collections.unmodifiableList(Arrays.asList("-Xss2m", "-XX:CompileThreshold=1500"));
+	/** The official launcher's AUTO hardware acceleration on Windows (HardwareAccelerationMode.DIRECTDRAW). */
+	public static final List<String> OFFICIAL_WINDOWS_JAVA2D = Collections.unmodifiableList(Arrays.asList("-Dsun.java2d.d3d=true", "-Dsun.java2d.opengl=false"));
+	/**
+	 * LWJGL 3.3.2's Windows DllMain dereferences its JavaVM pointer on every thread exit (lwjgl.dll+0x10c5); the pointer
+	 * is set only by JNI_OnLoad. A thread that ends while lwjgl.dll is mapped but before JNI_OnLoad has run crashes
+	 * the process with 0xC0000005 and no JVM report. The host loads LWJGL on the main thread before any other thread
+	 * starts (NativePreload); this option keeps the JVM's own compiler threads from ending meanwhile.
+	 */
+	public static final String STABLE_COMPILER_THREADS = "-XX:-UseDynamicNumberOfCompilerThreads";
+	/** The DLLs RuneLite's official launcher refuses to load into the client (bootstrap.json runelite.launcher.blacklistedDlls). */
+	public static final List<String> OFFICIAL_BLOCKED_DLLS = Collections.unmodifiableList(Arrays.asList("RTSSHooks.dll", "RTSSHooks64.dll",
+		"NahimicOSD.dll", "NahimicMSIOSD.dll", "Nahimic2OSD.dll", "Nahimic2DevProps.dll", "k_fps32.dll", "k_fps64.dll", "SS2DevProps.dll", "SS2OSD.dll",
+		"GTIII-OSD64-GL.dll", "GTIII-OSD64-VK.dll", "GTIII-OSD64.dll", "OWExplorer.dll", "OWClient.dll", "OWUtils.dll"));
+	/** The host's console line for the LWJGL preload (NativePreload.LINE_PREFIX). */
+	public static final String PRELOAD_LINE = "[raccoon-r02] LWJGL natives";
+	public static final String CRASH_REPORT_PATTERN = "jvm_crash_pid_%p.log";
+
 	/** Everything a test may vary. Production values come from {@link #production}. */
 	public static final class Settings {
 		Path repo;
@@ -1010,11 +1033,17 @@ public final class PlaytestLauncher {
 		for (String[] r : PROFILE_ROOTS) if (!r[1].isEmpty() && !out.contains(prof.resolve(r[1]))) out.add(prof.resolve(r[1]));
 		return out;
 	}
+	Path runDir(String runId) { return s.profile.toAbsolutePath().normalize().resolve(".runelite").resolve("raccoon-r02-playtest").resolve(runId); }
+
 	List<String> childCommand(String runId) {
 		List<String> c = new ArrayList<>();
 		c.add(javaExe().toString());
 		c.add("-ea");
 		c.add("-XX:+DisableAttachMechanism");
+		c.addAll(OFFICIAL_JVM_OPTIONS);
+		c.add(STABLE_COMPILER_THREADS);
+		c.add("-XX:ErrorFile=" + runDir(runId).resolve(CRASH_REPORT_PATTERN));
+		if (s.windows) c.addAll(OFFICIAL_WINDOWS_JAVA2D);
 		c.add("-Duser.home=" + s.profile);
 		c.add("-Djava.io.tmpdir=" + s.profile.resolve("tmp"));
 		c.add("-Djava.util.prefs.PreferencesFactory=" + ISOLATION_MAIN_FACTORY);
@@ -1069,7 +1098,7 @@ public final class PlaytestLauncher {
 				return 1;
 			}
 			String runId = "run-" + ZonedDateTime.now(ZoneOffset.UTC).format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
-			Path runDir = profile.resolve(".runelite").resolve("raccoon-r02-playtest").resolve(runId);
+			Path runDir = runDir(runId);
 			Files.createDirectories(runDir);
 			List<String> removed = new ArrayList<>();
 			ProcessBuilder pb = new ProcessBuilder(childCommand(runId));
@@ -1095,10 +1124,15 @@ public final class PlaytestLauncher {
 			if (s.play) s.out.println("PLAY: in RuneLite's right-hand sidebar click the Jagex Accounts button, sign in with your Jagex account"
 				+ " (first time only), then click your character. Raccoon shows only your own live values while you are logged in.");
 			int rc;
+			ModuleWatch modules = null;
+			long pid = -1;
 			try {
 				child = pb.start();
+				pid = child.pid();
+				if (s.windows) modules = new ModuleWatch(pid);
 				rc = child.waitFor();
 			} finally {
+				if (modules != null) modules.stop();
 				terminate();
 				try { Runtime.getRuntime().removeShutdownHook(hook); } catch (IllegalStateException ignored) { }
 			}
@@ -1113,6 +1147,8 @@ public final class PlaytestLauncher {
 			}
 			List<String> after = signInFiles(profile);
 			rec.add("INFO  client exit code " + rc);
+			List<String> crash = crashDiagnostics(runDir, pid, rc, modules == null ? null : modules.last());
+			rec.addAll(crash);
 			boolean isolated = changed.isEmpty() && afterSnap.incomplete.isEmpty();
 			if (isolated) rec.add("PASS  protected locations outside the profile unchanged (" + before.entries.size() + " entries)");
 			else {
@@ -1130,12 +1166,176 @@ public final class PlaytestLauncher {
 			s.out.println("Finished (client exit " + rc + ", launcher exit " + (isolated ? rc : EXIT_ISOLATION_FAILED) + "). Run record: " + home(runDir));
 			if (!s.play && !after.isEmpty()) s.out.println("WARNING: the profile now holds sign-in files " + after + ". Run the wipe step.");
 			if (Files.exists(latchFile())) s.out.println("STOPPED: something outside the playtest profile changed. Send the run record to Solis; no further launches.");
+			if (nativeCrash(rc, s.windows) || hasCrashReport(crash)) {
+				s.out.println("CRASH: the client stopped abnormally (" + describeExit(rc, s.windows) + "). Crash diagnostics are in " + home(runDir) + ":");
+				for (String line : crash) if (!line.startsWith("INFO  host:")) s.out.println("  " + line);
+				s.out.println("Send that folder to Solis. Your RuneLite, sign-in and protected locations are reported above.");
+			}
 			// A failed isolation check is a failed run even when the client itself exited successfully.
 			return isolated ? rc : EXIT_ISOLATION_FAILED;
 		} finally {
 			releaseLock();
 		}
 	}
+
+	// ------------------------------------------------------------------ crash diagnostics (owner playtest, 28 Nov 2026)
+
+	/** Whether the exit code is a Windows NTSTATUS failure (the process died in native code, not through System.exit). */
+	static boolean nativeCrash(int rc, boolean windows) {
+		return windows && (rc & 0xC0000000) == 0xC0000000;
+	}
+
+	static String describeExit(int rc, boolean windows) {
+		if (rc == 0) return "exit code 0, normal";
+		if (nativeCrash(rc, windows)) {
+			String hex = String.format("0x%08X", rc);
+			String what;
+			switch (hex) {
+				case "0xC0000005": what = "access violation in native code"; break;
+				case "0xC00000FD": what = "stack overflow in native code"; break;
+				case "0xC0000409": what = "stack buffer overrun / fail-fast in native code"; break;
+				case "0xC000001D": what = "illegal instruction in native code"; break;
+				case "0xC0000374": what = "heap corruption in native code"; break;
+				default: what = "Windows native failure";
+			}
+			return "exit code " + rc + " = " + hex + ", " + what + "; the JVM did not handle it";
+		}
+		return "exit code " + rc;
+	}
+
+	/** {module, offset, exception code, raw event} of the Windows Application Error event for {@code pid}, or null. */
+	static String[] applicationError(String wevtutilText, long pid) {
+		if (wevtutilText == null || pid < 0) return null;
+		String want = "0x" + Long.toHexString(pid);
+		for (String ev : wevtutilText.split("(?m)^Event\\[")) {
+			String low = ev.toLowerCase(java.util.Locale.ROOT);
+			java.util.regex.Matcher pm = Pattern.compile("faulting process id:\\s*(0x[0-9a-f]+)").matcher(low);
+			if (!pm.find() || !pm.group(1).equals(want)) continue;
+			return new String[] {field(ev, "Faulting module name:\\s*([^,\\r\\n]+)"), field(ev, "Fault offset:\\s*(0x[0-9A-Fa-f]+)"),
+				field(ev, "Exception code:\\s*(0x[0-9A-Fa-f]+)"), "Event[" + ev.trim()};
+		}
+		return null;
+	}
+
+	private static String field(String text, String regex) {
+		java.util.regex.Matcher m = Pattern.compile(regex).matcher(text);
+		return m.find() ? m.group(1).trim() : "?";
+	}
+
+	/** lwjgl.dll+0x10c5: LWJGL 3.3.2's DllMain thread-detach call through a JavaVM pointer JNI_OnLoad has not set. */
+	static boolean knownLwjglDetachCrash(String module, String offset) {
+		if (module == null || offset == null || !module.trim().equalsIgnoreCase("lwjgl.dll")) return false;
+		try {
+			return Long.parseLong(offset.trim().replaceFirst("^0[xX]", ""), 16) == 0x10c5L;
+		} catch (NumberFormatException e) {
+			return false;
+		}
+	}
+
+	/** Module file names from {@code tasklist /m /fo csv /nh} output (the last field of each row). */
+	static List<String> modulesFrom(String csv) {
+		List<String> out = new ArrayList<>();
+		if (csv == null || csv.startsWith("EXIT ")) return out;
+		Pattern row = Pattern.compile("^\"[^\"]*\",\"[0-9]+\",\"([^\"]*)\"\\s*$");
+		for (String line : csv.split("\\R")) {
+			java.util.regex.Matcher m = row.matcher(line.trim());
+			if (!m.matches()) continue;
+			for (String mod : m.group(1).split(",")) if (!mod.trim().isEmpty() && !mod.trim().equalsIgnoreCase("N/A")) out.add(mod.trim());
+		}
+		return out;
+	}
+
+	/** The loaded modules RuneLite's official launcher would have refused (overlay and monitoring hooks). */
+	static List<String> blockedModules(List<String> modules) {
+		List<String> out = new ArrayList<>();
+		for (String m : modules) for (String b : OFFICIAL_BLOCKED_DLLS) if (b.equalsIgnoreCase(m) && !out.contains(b)) out.add(b);
+		return out;
+	}
+
+	static boolean hasCrashReport(List<String> lines) {
+		for (String l : lines) if (l.startsWith("FAIL  JVM crash report")) return true;
+		return false;
+	}
+
+	/** After the client exits: exit meaning, JVM crash reports, the Windows Application Error event, loaded modules, host preload line. */
+	List<String> crashDiagnostics(Path runDir, long pid, int rc, String modulesCsv) {
+		List<String> out = new ArrayList<>();
+		out.add("INFO  client exit: " + describeExit(rc, s.windows));
+		List<Path> reports = new ArrayList<>();
+		Path prof = s.profile.toAbsolutePath().normalize();
+		for (Path dir : new Path[] {runDir, prof, prof.resolve("tmp")}) {
+			try (java.util.stream.Stream<Path> st = Files.list(dir)) {
+				st.filter(f -> f.getFileName().toString().matches("(hs_err_pid|jvm_crash_pid_)[0-9]+\\.log") && Files.isRegularFile(f, java.nio.file.LinkOption.NOFOLLOW_LINKS))
+					.sorted().forEach(reports::add);
+			} catch (IOException ignored) {
+				// absent folder: nothing to report
+			}
+		}
+		for (Path r : reports) out.add("FAIL  JVM crash report " + home(r));
+		if (reports.isEmpty()) out.add("INFO  no JVM crash report (searched the run folder, the profile and its tmp folder)" + (nativeCrash(rc, s.windows)
+			? "; consistent with a crash the JVM could not handle (for example inside a DLL's DllMain under the loader lock)" : ""));
+		if (nativeCrash(rc, s.windows)) {
+			String[] ev = null;
+			// Windows Error Reporting writes the event shortly after the process ends.
+			for (int i = 0; i < 6 && ev == null; i++) {
+				ev = applicationError(s.command.apply(Arrays.asList("wevtutil.exe", "qe", "Application", "/q:*[System[(EventID=1000)]]", "/c:40", "/rd:true", "/f:text")), pid);
+				if (ev == null) try { Thread.sleep(i == 0 ? 500 : 2000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+			}
+			if (ev == null) out.add("INFO  no Windows Application Error event found for process " + pid);
+			else {
+				out.add("INFO  Windows Application Error: module " + ev[0] + ", offset " + ev[1] + ", exception " + ev[2] + " (windows-application-error.txt)");
+				try { Files.write(runDir.resolve("windows-application-error.txt"), ev[3].getBytes(StandardCharsets.UTF_8)); } catch (IOException ignored) { }
+				if (knownLwjglDetachCrash(ev[0], ev[1])) out.add("INFO  signature: LWJGL 3.3.2 DllMain thread-detach before JNI_OnLoad (lwjgl.dll+0x10c5), see " + STABLE_COMPILER_THREADS + " and NativePreload");
+			}
+		}
+		if (modulesCsv != null) {
+			List<String> mods = modulesFrom(modulesCsv);
+			try { Files.write(runDir.resolve("client-modules.txt"), (String.join("\n", mods) + "\n").getBytes(StandardCharsets.UTF_8)); } catch (IOException ignored) { }
+			List<String> blocked = blockedModules(mods);
+			out.add("INFO  client modules recorded: " + mods.size() + " (client-modules.txt)");
+			if (!blocked.isEmpty()) out.add("WARN  overlay or monitoring DLLs RuneLite's own launcher refuses were loaded into the client: " + blocked
+				+ " (close RivaTuner/MSI Afterburner, Nahimic, Overwolf or similar overlays and retry)");
+		}
+		try {
+			for (String line : Files.readAllLines(runDir.resolve("client-console.log"), StandardCharsets.UTF_8))
+				if (line.startsWith(PRELOAD_LINE)) out.add("INFO  host: " + line);
+		} catch (IOException ignored) {
+			// no console log
+		}
+		return out;
+	}
+
+	/** Polls the client's loaded modules (tasklist /m) while it runs; the last answer survives a crash. */
+	final class ModuleWatch {
+		private final Thread thread;
+		private volatile String last;
+
+		ModuleWatch(long pid) {
+			thread = new Thread(() -> {
+				try {
+					Thread.sleep(moduleWatchFirstMillis);
+					while (!Thread.currentThread().isInterrupted()) {
+						String o = s.command.apply(Arrays.asList("tasklist.exe", "/m", "/fo", "csv", "/nh", "/fi", "PID eq " + pid));
+						if (o != null && !o.startsWith("EXIT ") && o.contains("\"")) last = o;
+						Thread.sleep(moduleWatchEveryMillis);
+					}
+				} catch (InterruptedException ignored) {
+					// stopped
+				}
+			}, "raccoon-r02-module-watch");
+			thread.setDaemon(true);
+			thread.start();
+		}
+
+		String last() { return last; }
+
+		void stop() {
+			thread.interrupt();
+			try { thread.join(2000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+		}
+	}
+
+	long moduleWatchFirstMillis = 15000, moduleWatchEveryMillis = 60000;
 
 	/** Takes the single-instance lock (never through a link); false, with the reason printed, when it cannot. */
 	private boolean acquireLock() {

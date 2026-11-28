@@ -16,6 +16,9 @@ public final class R02PlaytestMain {
 			System.err.println("Start this through the R02 playtest launcher (it creates the isolated profile).");
 			System.exit(2);
 		}
+		// First, before RuneLite or Raccoon start any thread (see NativePreload).
+		System.out.println(NativePreload.preloadLwjgl(NativePreload.windows(), R02PlaytestMain.class.getClassLoader()));
+		System.out.flush();
 		ExternalPluginManager.loadBuiltin(R02PlaytestPlugin.class);
 		RuneLite.main(args);
 	}
