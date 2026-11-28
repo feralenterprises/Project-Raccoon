@@ -115,6 +115,7 @@ public final class R02LookTests {
 		refused("pack: a ZIP without sums is refused", zip(dir.resolve("nosums.zip"), files, null, null), "not an R02 art pack");
 	}
 
+	@SuppressWarnings("try") // the pack is opened only to be refused
 	private static void refused(String name, Path p, String msg) {
 		try (ArtPack x = ArtPack.open(p)) { that(name, false); } catch (IOException e) { that(name + " (" + e.getMessage() + ")", e.getMessage().contains(msg)); }
 	}
