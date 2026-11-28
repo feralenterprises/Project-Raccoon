@@ -1,0 +1,114 @@
+package com.feralenterprises.raccoon.ui.r02.paint;
+
+import java.awt.AlphaComposite;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.Shape;
+import java.awt.geom.Area;
+import java.awt.geom.Rectangle2D;
+import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * CSS {@code box-shadow} list (outer and inset, offset, blur, spread), parsed once. Each shadow is rendered once per
+ * (size, radius, device scale) as a blurred mask in {@link PaintCache#SHARED} and blitted afterwards.
+ */
+public final class BoxShadow {
+	public static final BoxShadow NONE = new BoxShadow(Collections.<One>emptyList(), "");
+
+	static final class One {
+		final Color color;
+		final float x, y, blur, spread;
+		final boolean inset;
+
+		One(Color color, float x, float y, float blur, float spread, boolean inset) {
+			this.color = color; this.x = x; this.y = y; this.blur = blur; this.spread = spread; this.inset = inset;
+		}
+	}
+
+	private final List<One> shadows; // CSS order: first is on top
+	private final String key;
+
+	private BoxShadow(List<One> shadows, String key) {
+		this.shadows = Collections.unmodifiableList(shadows);
+		this.key = key;
+	}
+
+	public static BoxShadow parse(String css) {
+		if (css == null || css.trim().isEmpty() || css.trim().equals("none")) return NONE;
+		List<One> out = new ArrayList<>();
+		for (String s : Css.split(css, ',')) {
+			Color c = null;
+			boolean inset = false;
+			List<Float> n = new ArrayList<>();
+			for (String t : Css.words(s)) {
+				if (t.equals("inset")) inset = true;
+				else if (Css.isColor(t)) c = Css.color(t);
+				else n.add(Css.length(t, 0));
+			}
+			if (c == null || c.getAlpha() == 0) continue;
+			out.add(new One(c, n.get(0), n.get(1), n.size() > 2 ? n.get(2) : 0, n.size() > 3 ? n.get(3) : 0, inset));
+		}
+		return new BoxShadow(out, css.trim());
+	}
+
+	public boolean isEmpty() { return shadows.isEmpty(); }
+
+	public void paintOuter(Graphics2D g, Rectangle2D box, double radius) { paint(g, box, radius, false); }
+
+	public void paintInset(Graphics2D g, Rectangle2D box, double radius) { paint(g, box, radius, true); }
+
+	private void paint(Graphics2D g, Rectangle2D box, double radius, boolean inset) {
+		int W = (int) Math.ceil(box.getWidth()), H = (int) Math.ceil(box.getHeight());
+		if (W <= 0 || H <= 0) return;
+		int scale = deviceScale(g);
+		Shape box0 = radius > 0 ? new RoundRectangle2D.Double(box.getX(), box.getY(), box.getWidth(), box.getHeight(), 2 * radius, 2 * radius) : box;
+		for (int i = shadows.size() - 1; i >= 0; i--) {
+			One s = shadows.get(i);
+			if (s.inset != inset) continue;
+			int pad = (int) Math.ceil(s.blur + Math.abs(s.spread) + Math.max(Math.abs(s.x), Math.abs(s.y))) + 2;
+			if (inset) pad = (int) Math.ceil(s.blur) + 2;
+			final int p = pad;
+			BufferedImage img = PaintCache.SHARED.get(Collections.unmodifiableList(java.util.Arrays.<Object>asList("shadow", key, i, W, H, radius, scale)),
+				() -> render(s, W, H, radius, p, scale));
+			Shape old = g.getClip();
+			if (inset) g.clip(box0);
+			g.drawImage(img, (int) Math.floor(box.getX()) - p, (int) Math.floor(box.getY()) - p, W + 2 * p, H + 2 * p, null);
+			g.setClip(old);
+		}
+	}
+
+	static int deviceScale(Graphics2D g) { return (int) Math.max(1, Math.ceil(g.getTransform().getScaleX() - 1e-6)); }
+
+	private static BufferedImage render(One s, int W, int H, double radius, int pad, int S) {
+		BufferedImage m = new BufferedImage((W + 2 * pad) * S, (H + 2 * pad) * S, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = m.createGraphics();
+		g.scale(S, S);
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(s.color);
+		if (!s.inset) {
+			double r = radius + s.spread;
+			g.fill(new RoundRectangle2D.Double(pad + s.x - s.spread, pad + s.y - s.spread, W + 2 * s.spread, H + 2 * s.spread, 2 * Math.max(0, r), 2 * Math.max(0, r)));
+		} else {
+			Area a = new Area(new Rectangle2D.Double(0, 0, W + 2 * pad, H + 2 * pad));
+			double r = Math.max(0, radius - s.spread);
+			a.subtract(new Area(new RoundRectangle2D.Double(pad + s.x + s.spread, pad + s.y + s.spread, W - 2 * s.spread, H - 2 * s.spread, 2 * r, 2 * r)));
+			g.fill(a);
+		}
+		g.dispose();
+		if (s.blur > 0) m = Blur.gaussian(m, s.blur * S / 2f);
+		if (!s.inset) { // CSS paints outer shadows only outside the border box
+			Graphics2D h = m.createGraphics();
+			h.scale(S, S);
+			h.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			h.setComposite(AlphaComposite.Clear);
+			h.fill(new RoundRectangle2D.Double(pad, pad, W, H, 2 * radius, 2 * radius));
+			h.dispose();
+		}
+		return m;
+	}
+}
