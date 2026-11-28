@@ -211,15 +211,21 @@ public final class LiveTests {
 	}
 
 	private static void guard(Path work) throws Exception {
-		Path prof = work.resolve("play-profile");
-		Files.createDirectories(prof);
-		Path rl = prof.resolve(".runelite");
-		Files.write(prof.resolve(ProfileGuard.MARKER), ProfileGuard.PLAY_MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
-		T.that("guard: play profile accepted in play mode", ProfileGuard.check(prof.toString(), rl, prof.toString(), true).equals(prof.toAbsolutePath().normalize()));
-		T.throwsOn("guard: play profile refused by the no-login review", () -> ProfileGuard.check(prof.toString(), rl, prof.toString(), false), "marker");
-		Files.write(prof.resolve(ProfileGuard.MARKER), ProfileGuard.MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
-		T.throwsOn("guard: review profile refused in play mode", () -> ProfileGuard.check(prof.toString(), rl, prof.toString(), true), "marker");
-		T.that("guard: play marker identical to the launcher's", ProfileGuard.PLAY_MARKER_CONTENT.equals(PlaytestLauncher.PLAY_MARKER_CONTENT));
+		// PLAY (owner decision, 28 Nov 2026): the owner's own home and its .runelite, as with Burrow's developer client.
+		Path own = Files.createDirectories(work.resolve("owner-home"));
+		Path rl = own.resolve(".runelite");
+		T.that("guard PLAY: your own home and its .runelite are accepted", ProfileGuard.checkOwn(own.toString(), rl, own.toString()).equals(own.toAbsolutePath().normalize()));
+		T.throwsOn("guard PLAY: a home other than the one the launcher named is refused", () -> ProfileGuard.checkOwn(own.toString(), rl, work.toString()), "named");
+		T.throwsOn("guard PLAY: a RuneLite folder outside that home is refused", () -> ProfileGuard.checkOwn(own.toString(), work.resolve(".runelite"), own.toString()), ".runelite");
+		T.throwsOn("guard PLAY: not started by the launcher is refused", () -> ProfileGuard.checkOwn(own.toString(), rl, null), "unset");
+		Path review = Files.createDirectories(work.resolve("review-profile"));
+		Files.write(review.resolve(ProfileGuard.MARKER), ProfileGuard.MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
+		T.throwsOn("guard PLAY: a Raccoon review profile is never a PLAY home", () -> ProfileGuard.checkOwn(review.toString(), review.resolve(".runelite"), review.toString()), "review profile");
+		T.that("guard REVIEW: the isolated review profile still requires its marker", ProfileGuard.check(review.toString(), review.resolve(".runelite"), review.toString(), false)
+			.equals(review.toAbsolutePath().normalize()));
+		T.throwsOn("guard REVIEW: your own home is refused by the no-login review", () -> ProfileGuard.check(own.toString(), rl, own.toString(), false), "marker");
+		T.that("guard PLAY: host record beside the launcher's, outside .runelite", ProfileGuard.playRunDir(own, "run-1").equals(own.resolve(".raccoon-r02-playtest/play-runs/run-1"))
+			&& !ProfileGuard.playRunDir(own, "run-1").startsWith(rl));
 	}
 
 	private static void inject(Object target, String field, Object value) throws Exception {

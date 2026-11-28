@@ -128,6 +128,11 @@ public final class LauncherTests {
 		+ "    if (\"webview\".equals(mode)) Files.createDirectories(Paths.get(System.getProperty(\"java.io.tmpdir\"), \"runelite_jagexauth123.WebView2\"));\n"
 		+ "    if (\"jagexlauncher\".equals(mode)) { Path r = Paths.get(System.getenv(\"RACCOON_FAKE_REALHOME\"), \"AppData\", \"Local\", \"Jagex Launcher\"); Files.createDirectories(r); Files.write(r.resolve(\"launcher.log\"), new byte[] {1}); }\n"
 		+ "    if (\"signin\".equals(mode)) { Files.createDirectories(home.resolve(\".runelite\")); Files.write(home.resolve(\".runelite/jagex-accounts.dat\"), new byte[] {1}); }\n"
+		+ "    if (\"playhost\".equals(mode)) {\n"
+		+ "      Path ev = Paths.get(System.getProperty(\"raccoon.r02.profile\"), \".raccoon-r02-playtest\", \"play-runs\", System.getProperty(\"raccoon.r02.run\"), \"host\");\n"
+		+ "      Files.createDirectories(ev);\n"
+		+ "      Files.write(ev.resolve(\"events.log\"), \"t start mode=play\\nt session package=x\\nt logged-in first\\nt live first reading published\\n\".getBytes());\n"
+		+ "    }\n"
 		+ "    if (\"crashreport\".equals(mode)) {\n"
 		+ "      System.out.println(\"[raccoon-r02] LWJGL natives preloaded on the main thread before any other thread (fake)\");\n"
 		+ "      for (String o : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments())\n"
@@ -913,6 +918,7 @@ public final class LauncherTests {
 		s.account = () -> facts;
 		s.play = true;
 		s.profile = PlaytestLauncher.playProfile(home);
+		s.officialClientVersion = () -> PlaytestLauncher.RUNELITE_VERSION;
 		return s;
 	}
 
@@ -929,86 +935,118 @@ public final class LauncherTests {
 	 * separate play profile. Red before the repair: there was no play launch; every launch refused a running Jagex
 	 * Launcher and any saved sign-in, so a playable session could never be started or kept.
 	 */
+	/**
+	 * PLAY (owner decision, 28 Nov 2026): RuneLite runs in the owner's own RuneLite folder with the owner's settings,
+	 * Plugin Hub plugins and saved sign-in, the way Burrow's developer client does. Raccoon never opens, copies or
+	 * changes a sign-in file, backs up settings (never sign-in files) first, and reports the gameplay result.
+	 */
 	private static void playMode() throws Exception {
 		credentialPresent = false;
-		// The owner's own RuneLite, with a saved sign-in of its own (as with Burrow).
 		Path ownRl = Files.createDirectories(home.resolve(".runelite"));
 		Files.write(ownRl.resolve("settings.properties"), "owner-setting=1\n".getBytes(StandardCharsets.UTF_8));
+		Files.write(ownRl.resolve("credentials.properties"), ("JX_SESSION_ID=" + SECRET + "\n").getBytes(StandardCharsets.UTF_8));
 		Files.write(ownRl.resolve("jagex-accounts.dat"), new byte[] {9, 9, 9});
+		Path prof2 = Files.createDirectories(ownRl.resolve("profiles2"));
+		Files.write(prof2.resolve("profiles.json"), "{\"profiles\":[]}".getBytes(StandardCharsets.UTF_8));
+		Files.write(prof2.resolve("default-123.properties"), "hoverlite.enabled=true\n".getBytes(StandardCharsets.UTF_8));
+		Files.write(prof2.resolve("session-token.properties"), "x\n".getBytes(StandardCharsets.UTF_8));
+		Path plugins = Files.createDirectories(ownRl.resolve("plugins"));
+		Files.write(plugins.resolve("hoverlite.jar"), new byte[] {1});
 		Path latch = home.resolve(".raccoon-r02-playtest/" + PlaytestLauncher.LATCH);
 		Files.deleteIfExists(latch);
-		Path review = home.resolve(".raccoon-r02-playtest/profile");
-		T.that("P0 play profile is separate from the review profile", !PlaytestLauncher.playProfile(home).equals(review)
-			&& PlaytestLauncher.playProfile(home).getParent().equals(review.getParent()));
 
 		PlaytestLauncher.Settings c = play("owner", "yes", "no");
 		c.processes = () -> Arrays.asList("JagexLauncher.exe", "explorer.exe");
 		boolean ready = new PlaytestLauncher(c).check(true);
 		if (!ready) System.out.println(out());
-		T.that("P1 play: READY with the Jagex Launcher open", ready && out().contains("the Jagex Launcher is open (allowed in PLAY)")
-			&& out().contains("Jagex Accounts button"));
+		T.that("N1 play: READY with the Jagex Launcher open", ready && out().contains("the Jagex Launcher is open (allowed in PLAY)"));
+		T.that("N1 play: says it runs in your own RuneLite folder like Burrow", out().contains("RuneLite runs in your own RuneLite folder") && out().contains("Burrow"));
+		T.that("N1 play: the saved sign-in is found by name only and left to RuneLite", out().contains("saved sign-in RuneLite will use itself (not opened by Raccoon)")
+			&& out().contains("credentials.properties") && !out().contains(SECRET));
+		T.that("N1 play: settings and Plugin Hub plugins reported", out().contains("your RuneLite settings found; Plugin Hub plugin files cached: 1"));
+		T.that("N1 play: the pinned client is the current official release", out().contains("RuneLite 1.13.8 is the current official release"));
+		PlaytestLauncher.Settings newer = play("owner", "yes", "no");
+		newer.officialClientVersion = () -> "1.13.9";
+		T.that("N1 play: a newer official RuneLite is a warning about Plugin Hub plugins, not a refusal",
+			new PlaytestLauncher(newer).check(true) && out().contains("WARN  RuneLite 1.13.9 is now the official release"));
+		PlaytestLauncher.Settings offline = play("owner", "yes", "no");
+		offline.officialClientVersion = () -> null;
+		T.that("N1 play: unknown official version (offline) is only information", new PlaytestLauncher(offline).check(true) && out().contains("current official RuneLite version not known"));
+		PlaytestLauncher.Settings rl = play("owner", "yes", "no");
+		rl.processes = () -> Collections.singletonList("RuneLite.exe");
+		T.that("N1 play: the owner's normal RuneLite must be closed (same folder)", !new PlaytestLauncher(rl).check(true) && out().contains("close your normal RuneLite first"));
+		T.that("N1 play: an elevated start is still refused", !new PlaytestLauncher(play("owner", "yes", "yes")).check(true) && out().contains("running elevated"));
 		PlaytestLauncher.Settings r = windowsSettings(LauncherTests::fakeWindowsOwner);
 		r.account = () -> new String[] {"owner", "yes", "no"};
 		r.processes = () -> Collections.singletonList("JagexLauncher.exe");
-		T.that("P1 review launch unchanged: the Jagex Launcher is still refused", !new PlaytestLauncher(r).check(true) && out().contains("close RuneLite and the Jagex Launcher"));
-		PlaytestLauncher.Settings rl = play("owner", "yes", "no");
-		rl.processes = () -> Collections.singletonList("RuneLite.exe");
-		T.that("P1 play: the owner's normal RuneLite must still be closed", !new PlaytestLauncher(rl).check(true) && out().contains("close your normal RuneLite first"));
-		T.that("P1 play: an elevated start is still refused", !new PlaytestLauncher(play("owner", "yes", "yes")).check(true) && out().contains("running elevated"));
+		T.that("N1 review launch unchanged: still isolated, the Jagex Launcher still refused", !new PlaytestLauncher(r).check(true) && out().contains("close RuneLite and the Jagex Launcher"));
 
 		PlaytestLauncher.Settings first = play("owner", "yes", "no");
 		first.processes = () -> Collections.singletonList("JagexLauncher.exe");
-		first.environment.put("RACCOON_FAKE_MODE", "signin");
-		// RuneLite creates its SessionStore key the first time it saves a sign-in.
-		first.phase = ph -> { if ("launch:postflight".equals(ph)) credentialPresent = true; };
+		first.environment.put("RACCOON_FAKE_MODE", "playhost");
+		first.environment.put("JX_SESSION_ID", SECRET);
 		int rc = new PlaytestLauncher(first).launch();
-		Map<String, String> rep = report(first.profile);
+		Map<String, String> rep = report(home);
 		if (rc != 0) System.out.println(out());
-		T.that("P2 play launch: runs in the play profile with mode=play", rc == 0 && first.profile.toString().equals(rep.get("user.home"))
-			&& "play".equals(rep.get("raccoon.r02.mode")) && PlaytestLauncher.isOurs(first.profile, PlaytestLauncher.PLAY_MARKER_CONTENT));
-		T.that("P2 play launch: the same client arguments (never --insecure-write-credentials, --sessionfile or --profile)",
-			"[--developer-mode, --disable-telemetry]".equals(rep.get("args")));
-		T.that("P2 play launch: Jagex Launcher session variables still stripped", !rep.get("env").toUpperCase(java.util.Locale.ROOT).contains("JX_") && !rep.get("envvalues").contains(SECRET));
-		T.that("P2 play launch: the sign-in saved there is kept (no warning) and the new SessionStore key does not latch",
-			!out().contains("WARNING") && !Files.exists(latch) && PlaytestLauncher.signInFiles(first.profile).contains(".runelite/jagex-accounts.dat"));
-		String recd = new String(Files.readAllBytes(runDir(first.profile).resolve("launcher.txt")), StandardCharsets.UTF_8);
-		T.that("P2 play record: key creation noted, sign-in kept noted", recd.contains("created its SessionStore key") && recd.contains("PLAY profile sign-in files kept: 1"));
-		T.that("P2 play: the owner's own RuneLite sign-in was neither read into nor copied to the play profile",
-			Arrays.equals(new byte[] {9, 9, 9}, Files.readAllBytes(home.resolve(".runelite/jagex-accounts.dat"))) && Arrays.equals(new byte[] {1}, Files.readAllBytes(first.profile.resolve(".runelite/jagex-accounts.dat"))));
+		T.that("N2 play launch: the client's home is your real home and RuneLite uses your own .runelite", rc == 0 && home.toString().equals(rep.get("user.home"))
+			&& home.toString().equals(rep.get("raccoon.r02.profile")) && "play".equals(rep.get("raccoon.r02.mode")) && home.toString().equals(rep.get("cwd")));
+		T.that("N2 play launch: no folder redirection (TEMP, APPDATA, Java preferences are your own)", rep.get("jvm").contains("-Duser.home=" + home) && !rep.get("jvm").contains("java.io.tmpdir")
+			&& !rep.get("jvm").contains("PreferencesFactory") && !String.valueOf(rep.get("TEMP")).contains(".raccoon-r02-playtest"));
+		T.that("N2 play launch: same client arguments (never --insecure-write-credentials)", "[--developer-mode, --disable-telemetry]".equals(rep.get("args")));
+		T.that("N2 play launch: Jagex Launcher session variables and injected JVM options still stripped", !rep.get("env").toUpperCase(java.util.Locale.ROOT).contains("JX_")
+			&& !rep.get("envvalues").contains(SECRET));
+		T.that("N2 play launch: LWJGL repair and official options kept", rep.get("jvm").contains("-XX:-UseDynamicNumberOfCompilerThreads") && rep.get("jvm").contains("-Xss2m"));
+		T.that("N2 play launch: the owner's sign-in files are untouched", Arrays.equals(new byte[] {9, 9, 9}, Files.readAllBytes(ownRl.resolve("jagex-accounts.dat")))
+			&& new String(Files.readAllBytes(ownRl.resolve("credentials.properties")), StandardCharsets.UTF_8).contains(SECRET));
+		Path runs = home.resolve(".raccoon-r02-playtest/play-runs");
+		Path run;
+		try (Stream<Path> st = Files.list(runs)) { run = st.sorted().reduce((a, b) -> b).get(); }
+		String recd = new String(Files.readAllBytes(run.resolve("launcher.txt")), StandardCharsets.UTF_8);
+		T.that("N2 play record: outside your RuneLite folder, in Raccoon's own folder", !run.startsWith(ownRl) && Files.isRegularFile(run.resolve("client-console.log")));
+		T.that("N2 play record: no credential value anywhere in Raccoon's folder", !treeContains(home.resolve(".raccoon-r02-playtest"), SECRET));
+		T.that("N3 gameplay: login and live data from the host record are the result, not startup", recd.contains("PASS  gameplay: the Raccoon panel started")
+			&& recd.contains("PASS  gameplay: the client logged in to the game") && recd.contains("PASS  gameplay: live account data reached Raccoon") && out().contains("PASS  gameplay: the client logged in"));
+		Path backup = home.resolve(".raccoon-r02-playtest/settings-backups").resolve(run.getFileName());
+		T.that("N4 settings backup: RuneLite profiles and settings copied first", Files.isRegularFile(backup.resolve("settings.properties"))
+			&& Files.isRegularFile(backup.resolve("profiles2/default-123.properties")) && Files.isRegularFile(backup.resolve("profiles2/profiles.json")));
+		T.that("N4 settings backup: never a sign-in file", !Files.exists(backup.resolve("credentials.properties")) && !Files.exists(backup.resolve("jagex-accounts.dat"))
+			&& !Files.exists(backup.resolve("profiles2/session-token.properties")) && !treeContains(backup, SECRET) && !Files.exists(backup.resolve("plugins")));
+		T.that("N4 backedUp rule", PlaytestLauncher.backedUp(Paths.get("settings.properties")) && PlaytestLauncher.backedUp(Paths.get("profiles2/x.properties"))
+			&& !PlaytestLauncher.backedUp(Paths.get("credentials.properties")) && !PlaytestLauncher.backedUp(Paths.get("jagex-accounts.dat"))
+			&& !PlaytestLauncher.backedUp(Paths.get("profiles2/jagex-accounts.dat")) && !PlaytestLauncher.backedUp(Paths.get("plugins/a.jar")) && !PlaytestLauncher.backedUp(Paths.get("logs/client.log")));
 
-		PlaytestLauncher.Settings again = play("owner", "yes", "no");
-		again.environment.put("RACCOON_FAKE_MODE", "jagexlauncher");
-		again.environment.put("RACCOON_FAKE_REALHOME", home.toString());
-		T.that("P3 play: the next launch keeps the saved sign-in (no wipe needed) and Jagex Launcher activity does not latch",
-			new PlaytestLauncher(again).launch() == 0 && !Files.exists(latch) && out().contains("your saved Raccoon sign-in is kept here"));
+		PlaytestLauncher.Settings bare = play("owner", "yes", "no");
+		T.that("N3 gameplay: a client that never logs in is reported as a gameplay failure", new PlaytestLauncher(bare).launch() == 0
+			&& out().contains("FAIL  gameplay: the Raccoon host left no record"));
+		Path hostEv = Files.createDirectories(work.resolve("host-only")).resolve("events.log");
+		Files.write(hostEv, "t session package=x\nt phase initial=OPEN\n".getBytes(StandardCharsets.UTF_8));
+		String g = String.join("\n", PlaytestLauncher.gameplaySummary(hostEv));
+		T.that("N3 gameplay summary: started but not logged in", g.contains("PASS  gameplay: the Raccoon panel started") && g.contains("FAIL  gameplay: the client never logged in")
+			&& g.contains("FAIL  gameplay: no live account data reached Raccoon (needs a login)"));
 
-		credentialPresent = true;
-		PlaytestLauncher.Settings gone = play("owner", "yes", "no");
-		gone.phase = ph -> { if ("launch:postflight".equals(ph)) credentialPresent = false; };
-		T.that("P4 play: a removed SessionStore key still latches (exit 3)", new PlaytestLauncher(gone).launch() == 3 && Files.exists(latch));
+		for (int i = 0; i < PlaytestLauncher.BACKUPS_KEPT + 2; i++) Files.createDirectories(home.resolve(".raccoon-r02-playtest/settings-backups/run-2000010" + i + "-000000"));
+		new PlaytestLauncher(play("owner", "yes", "no")).launch();
+		long kept;
+		try (Stream<Path> st = Files.list(home.resolve(".raccoon-r02-playtest/settings-backups"))) { kept = st.count(); }
+		if (kept != PlaytestLauncher.BACKUPS_KEPT) System.out.println("backups kept " + kept + "\n" + out());
+		T.that("N4 settings backups: only the newest " + PlaytestLauncher.BACKUPS_KEPT + " are kept", kept == PlaytestLauncher.BACKUPS_KEPT);
+
+		Files.write(latch, "x".getBytes(StandardCharsets.UTF_8));
+		T.that("N5 play: a review latch does not block playing", new PlaytestLauncher(play("owner", "yes", "no")).check(true));
+		T.that("N5 review: the latch still blocks the review launch", !new PlaytestLauncher(settings()).check(true) && out().contains("changed a protected location"));
 		Files.deleteIfExists(latch);
-		PlaytestLauncher.Settings tr = play("owner", "yes", "no");
-		tr.environment.put("RACCOON_FAKE_MODE", "touchrunelite");
-		tr.environment.put("RACCOON_FAKE_REALHOME", home.toString());
-		T.that("P4 play: a write into the owner's own .runelite still latches", new PlaytestLauncher(tr).launch() == 3 && Files.exists(latch));
-		Files.deleteIfExists(latch);
-		Files.write(home.resolve(".runelite/settings.properties"), "owner-setting=1\n".getBytes(StandardCharsets.UTF_8));
-
-		PlaytestLauncher.Settings mixed = windowsSettings(LauncherTests::fakeWindowsOwner);
-		mixed.account = () -> new String[] {"owner", "yes", "no"};
-		mixed.profile = PlaytestLauncher.playProfile(home);
-		T.that("P5 the review launch refuses the play profile", new PlaytestLauncher(mixed).launch() == 1 && out().contains("not made by this launcher"));
-		Path rev = Files.createDirectories(home.resolve(".raccoon-r02-playtest/profile"));
-		Files.write(rev.resolve(PlaytestLauncher.MARKER), PlaytestLauncher.MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
-		PlaytestLauncher.Settings cross = play("owner", "yes", "no");
-		cross.profile = rev;
-		T.that("P5 the play launch refuses the review profile", new PlaytestLauncher(cross).launch() == 1 && out().contains("not made by this launcher for PLAY"));
+		Path oldPlay = Files.createDirectories(PlaytestLauncher.playProfile(home));
+		Files.write(oldPlay.resolve(PlaytestLauncher.MARKER), PlaytestLauncher.PLAY_MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
+		Files.createDirectories(oldPlay.resolve(".runelite"));
+		Files.write(oldPlay.resolve(".runelite/jagex-accounts.dat"), new byte[] {1});
 		PlaytestLauncher.Settings w = play("owner", "yes", "no");
-		T.that("P6 play-wipe removes the play profile and its saved sign-in", new PlaytestLauncher(w).wipe() && !Files.exists(w.profile));
-		T.that("P6 play-wipe never touches the owner's own sign-in", Arrays.equals(new byte[] {9, 9, 9}, Files.readAllBytes(ownRl.resolve("jagex-accounts.dat"))));
-		credentialPresent = false;
+		T.that("N6 play-wipe removes only the old separate play profile", new PlaytestLauncher(w).wipe() && !Files.exists(oldPlay)
+			&& Arrays.equals(new byte[] {9, 9, 9}, Files.readAllBytes(ownRl.resolve("jagex-accounts.dat"))) && Files.isRegularFile(ownRl.resolve("settings.properties")));
+		T.that("N6 play-wipe never targets your home", !PlaytestLauncher.playProfile(home).equals(home) && PlaytestLauncher.playProfile(home).startsWith(home.resolve(".raccoon-r02-playtest")));
+		Files.deleteIfExists(home.resolve("child-report.txt"));
 		deleteTree(ownRl);
-		deleteTree(rev);
+		deleteTree(home.resolve(".raccoon-r02-playtest/play-runs"));
+		deleteTree(home.resolve(".raccoon-r02-playtest/settings-backups"));
 	}
 
 	private static PlaytestLauncher.Settings ordinary(String... facts) {
