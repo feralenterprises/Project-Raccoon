@@ -49,12 +49,22 @@ public final class PlaytestSession implements Disposable {
 	public static final class Package {
 		public final Path root;
 		public final FrozenDataset data;
+		/** Null for the built-in package. */
 		public final FrozenPackageAssets assets;
+		/** True: no private package; reference catalogs only, no demo data (every normal install). */
+		public final boolean builtIn;
 
 		private Package(Path root, FrozenDataset data, FrozenPackageAssets assets) {
 			this.root = root;
 			this.data = data;
 			this.assets = assets;
+			this.builtIn = root == null;
+		}
+
+		/** The plugin's own reference data (no private ZIP). Off the EDT. */
+		public static Package builtIn() throws IOException {
+			if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
+			return new Package(null, FrozenDataset.reference(), null);
 		}
 
 		public static Package load(Path given) throws IOException {
@@ -109,14 +119,22 @@ public final class PlaytestSession implements Disposable {
 		this.pkg = Objects.requireNonNull(pkg);
 		this.record = Objects.requireNonNull(record);
 		Objects.requireNonNull(fonts);
-		ui = new UiContext(look == null ? fonts : new com.feralenterprises.raccoon.ui.r02.type.R02FontSource(look.skin.type), new HostAssets(pkg.assets, nativeAssets));
+		com.feralenterprises.raccoon.playtest.r02.shared.R02Assets laneAssets = pkg.assets;
+		if (pkg.builtIn) {
+			try {
+				laneAssets = new BuiltInAssets(look == null ? n -> null : look.skin::image, nativeAssets);
+			} catch (IOException e) {
+				throw new IllegalStateException("built-in art index unreadable", e);
+			}
+		}
+		ui = new UiContext(look == null ? fonts : new com.feralenterprises.raccoon.ui.r02.type.R02FontSource(look.skin.type), new HostAssets(laneAssets, nativeAssets));
 		if (look != null) ui.setLook(look);
 		uiListenerBaseline = ui.listenerCount();
 		fixtures = Objects.requireNonNull(dispatcher);
 		scenarios = new FrozenScenarios(pkg.data);
-		composition = new R02Composition(ui, fixtures, pkg.assets, lanes);
+		composition = new R02Composition(ui, fixtures, laneAssets, lanes);
 		fixtures.setActionHandler(this::action);
-		record.event("session", "package=" + pkg.root.getFileName() + " sums=" + PackagePin.SUMS_SHA256.substring(0, 12)
+		record.event("session", "package=" + (pkg.builtIn ? "built-in reference (no demo data)" : pkg.root.getFileName() + " sums=" + PackagePin.SUMS_SHA256.substring(0, 12))
 			+ " lanes=" + lanes.size() + " placeholders=" + composition.unregisteredRoutes().size());
 		for (RouteRegistration r : lanes) record.event("lane", r.route().id() + " owner=" + r.owner());
 	}
@@ -164,7 +182,8 @@ public final class PlaytestSession implements Disposable {
 		requireEdt();
 		if (started || disposed) throw new IllegalStateException("start once");
 		started = true;
-		selection = Selection.demoA(++epoch);
+		// A normal install has no demo: before a live reading it shows the signed-out (unavailable) state.
+		selection = pkg.builtIn ? Selection.signedOut(++epoch) : Selection.demoA(++epoch);
 		phase = Objects.requireNonNull(initial);
 		record.event("phase", "initial=" + initial);
 		if (phase == ClientPhase.OPEN) publishNewScope(true);
@@ -195,6 +214,7 @@ public final class PlaytestSession implements Disposable {
 	public boolean selectAccount(String account) {
 		requireEdt();
 		if (!active()) return refused("select-account");
+		if (pkg.builtIn && account != null) return refused("select-account: no demo accounts in a normal install");
 		int e = ++epoch;
 		selection = account == null ? Selection.signedOut(e) : "A".equals(account) ? Selection.demoA(e)
 			: "B".equals(account) ? Selection.demoB(e) : null;

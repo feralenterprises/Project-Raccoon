@@ -75,7 +75,7 @@ public final class LaneDiscovery {
 	}
 
 	/**
-	 * Calls every present lane entry (off the EDT) and validates the result. {@code laneInputs} null: nothing is called.
+	 * Calls every present lane entry (off the EDT) and validates the result. {@code laneInputs} null: the lanes read the built-in reference catalogs.
 	 * @throws IOException when the lane inputs are not the accepted ZIP or a lane cannot read them
 	 */
 	public static List<RouteRegistration> load(ClassLoader loader, Path laneInputs, Path frozenReview, FixtureDispatcher fixtures) throws IOException {
@@ -86,10 +86,13 @@ public final class LaneDiscovery {
 	public static List<RouteRegistration> load(ClassLoader loader, Path laneInputs, Path frozenReview, FixtureDispatcher fixtures,
 		String acceptedSha256) throws IOException {
 		Inspection found = inspect(loader);
-		if (laneInputs == null || found.entries.isEmpty()) return Collections.emptyList();
-		if (!Files.isRegularFile(laneInputs)) throw new IOException("lane inputs ZIP not found");
-		String d = FrozenPackageAssets.sha256(Files.readAllBytes(laneInputs));
-		if (!acceptedSha256.equals(d)) throw new IOException("lane inputs ZIP is not the accepted one (" + d.substring(0, 12) + ")");
+		if (found.entries.isEmpty()) return Collections.emptyList();
+		// laneInputs null: every lane reads the plugin's own reference catalogs (no private ZIP; no demo data)
+		if (laneInputs != null) {
+			if (!Files.isRegularFile(laneInputs)) throw new IOException("lane inputs ZIP not found");
+			String d = FrozenPackageAssets.sha256(Files.readAllBytes(laneInputs));
+			if (!acceptedSha256.equals(d)) throw new IOException("lane inputs ZIP is not the accepted one (" + d.substring(0, 12) + ")");
+		}
 		List<RouteRegistration> out = new ArrayList<>();
 		Set<RouteId> seen = EnumSet.noneOf(RouteId.class);
 		for (Map.Entry<Lane, Method> e : found.entries.entrySet()) {

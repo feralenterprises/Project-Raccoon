@@ -109,7 +109,8 @@ public final class ActivityInputs {
 	private final Map<String, Environment> environments = new ConcurrentHashMap<>();
 	private final Map<String, BufferedImage> decoded = new ConcurrentHashMap<>();
 
-	private ActivityInputs(LaneInputs lane, String html) throws IOException {
+	/** {@code noSamples}: the built-in extract (normal installs) has no development sample sessions. */
+	private ActivityInputs(LaneInputs lane, String html, boolean noSamples) throws IOException {
 		for (Object o : (List<?>) lane.json("A/activity-catalog.json")) {
 			Entry e = new Entry(o);
 			catalog.put(e.id, e);
@@ -124,14 +125,12 @@ public final class ActivityInputs {
 			BufferedImage img = dataImage(String.valueOf(a.getValue()));
 			if (img != null) activityArt.put(a.getKey(), img);
 		}
-		parseLabels(html);
+		if (!noSamples) parseLabels(html);
 	}
 
 	/** Loads off the EDT: the accepted Lane Inputs ZIP and the extracted frozen review ({@code Project-Raccoon-R02/}). */
 	public static ActivityInputs load(LaneInputs lane, Path frozenReview) throws IOException {
-		byte[] html = Files.readAllBytes(frozenReview.resolve("Project-Raccoon-R02.html"));
-		if (!FROZEN_HTML_SHA256.equals(LaneInputs.sha256(html))) throw new IOException("Frozen R02 review SHA-256 mismatch");
-		return new ActivityInputs(lane, new String(html, StandardCharsets.UTF_8));
+		return new ActivityInputs(lane, com.feralenterprises.raccoon.playtest.r02.shared.FrozenPage.text(frozenReview), com.feralenterprises.raccoon.playtest.r02.shared.FrozenPage.extract(frozenReview));
 	}
 
 	Entry entry(String id) { return id == null ? null : catalog.get(id); }

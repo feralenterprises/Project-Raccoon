@@ -76,6 +76,7 @@ public final class FrozenDataset {
 	private final Map<String, String> referencePetOwnership;
 	private final List<String> questNames;
 	private final List<String> diaryTiers;
+	private boolean reference;
 
 	private FrozenDataset(String page) {
 		this.page = page;
@@ -131,6 +132,65 @@ public final class FrozenDataset {
 		questNames = Collections.unmodifiableList(qn);
 		diaryTiers = Collections.unmodifiableList(new ArrayList<>(map(model.get("diaries")).keySet()));
 	}
+
+	/**
+	 * The production dataset (no private package): the shared registry built from the plugin's own reference catalogs
+	 * (item names, the 60 encounters and their difficulty, quest names and diary tiers). It holds no demo or account
+	 * data at all: every demo accessor is empty, so nothing simulated can be shown as real account information.
+	 */
+	public static FrozenDataset reference() throws IOException {
+		Map<String, byte[]> ref = com.feralenterprises.raccoon.playtest.r02.shared.ReferenceData.files();
+		Map<String, Object> itemNames = map(JsLiteral.parse(new String(ref.get("shared/item-names.json"), java.nio.charset.StandardCharsets.UTF_8)));
+		Map<String, Object> outfitter = map(JsLiteral.parse(new String(ref.get("B/outfitter.json"), java.nio.charset.StandardCharsets.UTF_8)));
+		Map<String, Object> chronicle = map(JsLiteral.parse(new String(ref.get("B/boss-chronicle.json"), java.nio.charset.StandardCharsets.UTF_8)));
+		Map<String, Object> quests = map(JsLiteral.parse(new String(ref.get("D/quest-and-pathfinder.json"), java.nio.charset.StandardCharsets.UTF_8)));
+		Map<Integer, String> names = new LinkedHashMap<>();
+		itemNames.forEach((k, v) -> names.put(Integer.valueOf(k), (String) v));
+		names.putAll(NAME_CORRECTIONS);
+		List<ItemDef> items = new ArrayList<>();
+		for (Map.Entry<Integer, String> e : names.entrySet())
+			items.add(new ItemDef(e.getKey(), e.getValue(), e.getKey() == 10828 ? ItemDef.Tradeability.TRADEABLE : ItemDef.Tradeability.UNKNOWN, "Unclassified", null));
+		Map<String, Integer> difficulty = new LinkedHashMap<>();
+		for (Object o : list(chronicle.get("encounters"))) {
+			Map<String, Object> e = map(o);
+			if (e.get("difficulty") != null) difficulty.put((String) e.get("encounterKey"), i(e.get("difficulty")));
+		}
+		List<EncounterDef> enc = new ArrayList<>();
+		for (Object o : list(outfitter.get("encounters"))) {
+			Map<String, Object> e = map(o);
+			String key = (String) e.get("key");
+			Integer rank = difficulty.get(key);
+			List<String> kc = key.equals("dagannoth-kings") ? DAGANNOTH_KC_KEYS : Collections.singletonList(key);
+			enc.add(new EncounterDef(key, (String) e.get("name"), (String) e.get("group"), rank == null || rank < 1 || rank >= RANKS.length ? null : RANKS[rank], kc));
+		}
+		List<String> qn = new ArrayList<>();
+		for (Object q : list(quests.get("quests"))) qn.add((String) map(q).get("name"));
+		List<String> tiers = new ArrayList<>();
+		for (String line : new String(ref.get("D/diary-tasks.tsv"), java.nio.charset.StandardCharsets.UTF_8).split("\\R"))
+			if (line.startsWith("@\t")) tiers.add(line.split("\t")[1]);
+		return new FrozenDataset(new Registry(items, enc), qn, tiers);
+	}
+
+	private FrozenDataset(Registry registry, List<String> questNames, List<String> diaryTiers) {
+		this.page = "";
+		this.registry = registry;
+		this.bank = Collections.emptyList();
+		this.bankSampleB = Collections.emptyMap();
+		this.officialKc = Collections.emptyMap();
+		this.archive = Collections.emptyMap();
+		this.archivedActivity = Collections.emptyMap();
+		this.questDemo = Collections.emptyMap();
+		this.diaryDemo = Collections.emptyMap();
+		this.routeQuests = Collections.emptyList();
+		this.routeScenarios = Collections.emptyMap();
+		this.referencePetOwnership = Collections.emptyMap();
+		this.questNames = Collections.unmodifiableList(questNames);
+		this.diaryTiers = Collections.unmodifiableList(diaryTiers);
+		this.reference = true;
+	}
+
+	/** True for the production dataset (no demo data). */
+	public boolean referenceOnly() { return reference; }
 
 	/** Loads and verifies the frozen page from an extracted package root. */
 	public static FrozenDataset load(Path packageRoot) throws IOException {

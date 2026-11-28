@@ -49,6 +49,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	/** Skin selector (only when the host offers skins): switches immediately and is saved by the host. */
 	private final RDropdown<com.feralenterprises.raccoon.ui.r02.skin.SkinPack> skin;
 	private final Card interfacePage, combat, account, privacy, experimental;
+	/** Attribution for the shipped reference data (OSRS Wiki CC BY-NC-SA 3.0, Banked Experience BSD 2-Clause). */
+	private final Expandable about;
 	private boolean tracking;
 	private Reset pending;
 	private Runnable backChanged = () -> { };
@@ -113,6 +115,13 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		experimental = new Card(ui, "Experimental features").addAll(
 			note("Bandit’s Bounties is an offline preview. Public availability and GIM are deferred."));
 
+		StackPanel credits = new StackPanel(3);
+		credits.add(note("Reference data includes material from the Old School RuneScape Wiki (oldschool.runescape.wiki) by the OSRS Wiki contributors, licensed CC BY-NC-SA 3.0. Project Raccoon extracted and restructured it; page links and revision ids ship in reference/osrs-wiki."));
+		credits.add(note("XP recipe and modifier data: Banked Experience, Copyright (c) 2019 TheStonedTurtle, BSD 2-Clause licence."));
+		credits.add(note("Old School RuneScape and its game images belong to Jagex Ltd. Game sprites and item images are drawn from your RuneLite client. Not affiliated with Jagex or the OSRS Wiki."));
+		about = new Expandable(ui, "About & credits", credits);
+		about.setName("settings-about");
+
 		resetPreferences = button("settings-reset-preferences", Reset.PREFERENCES.label, () -> confirm(Reset.PREFERENCES));
 		resetObservations = button("settings-reset-observations", Reset.OBSERVATIONS.label, () -> confirm(Reset.OBSERVATIONS));
 		page.add(new Card(ui, "Reset").addAll(resetPreferences, resetObservations));
@@ -165,6 +174,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		} else {
 			body.add(interfacePage);
 			body.add(new Card(ui, "Navigation").addAll(button("settings-tools", "Tools", () -> navigate(RouteId.TOOLS))));
+			body.add(new Card(ui, "About").addAll(about));
 		}
 		revalidate();
 		repaint();

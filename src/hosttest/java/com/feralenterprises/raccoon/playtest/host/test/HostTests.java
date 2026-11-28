@@ -177,7 +177,9 @@ public final class HostTests {
 		ClassLoader two = lanes(ok);
 		LaneDiscovery.Inspection in = LaneDiscovery.inspect(two);
 		T.that("lanes: present and absent lanes reported", in.entries.keySet().equals(EnumSet.of(Lane.ADVENTURE, Lane.COMBAT)) && in.absent.contains(Lane.ACCOUNT));
-		T.that("lanes: no inputs, no lane is called", LaneDiscovery.load(two, null, review, null).isEmpty() && homeLog(two).isEmpty());
+		// Self-contained install (multi-skin candidate): with no private lane inputs every lane is called with null and reads
+		// the plugin's own reference catalogs.
+		T.that("lanes: no private inputs, every lane loads from the built-in reference", LaneDiscovery.load(two, null, review, null).size() == 3);
 		List<RouteRegistration> regs = LaneDiscovery.load(two, laneInputs, review, null, laneInputsSha);
 		T.that("lanes: both lanes' routes registered", regs.size() == 3);
 		T.that("lanes: entry called off the EDT", homeLog(two).contains("loaded on EDT=false"));
@@ -549,7 +551,7 @@ public final class HostTests {
 			&& h5.failure().contains("not the accepted") && h5.session() == null);
 		edt(h5::stop);
 		T.that("record: lanes found and their state recorded", events.contains(" lanes present=" + LaneDiscovery.inspect(HostTests.class.getClassLoader()).entries.keySet())
-			&& events.contains("not-called=no-lane-inputs") && (lanesOnClasspath || events.contains("absent=[ADVENTURE, COMBAT, ACCOUNT, PROGRESSION, COLLECTION]")));
+			&& events.contains("inputs=built-in-reference") && (lanesOnClasspath || events.contains("absent=[ADVENTURE, COMBAT, ACCOUNT, PROGRESSION, COLLECTION]")));
 
 		// Outside an isolated profile nothing starts and nothing is written.
 		Path plain = work.resolve("plain-home");

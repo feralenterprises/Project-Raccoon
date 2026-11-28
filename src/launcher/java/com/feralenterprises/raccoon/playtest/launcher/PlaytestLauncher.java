@@ -208,7 +208,7 @@ public final class PlaytestLauncher {
 			case "launch": rc = l.launch(); break;
 			case "record-lock": rc = l.recordLock() ? 0 : 1; break;
 			case "wipe": rc = l.wipe() ? 0 : 1; break;
-			case "play-check": rc = l.check(true) ? 0 : 1; break;
+			case "play-check": rc = l.check(false) ? 0 : 1; break;
 			case "play": rc = l.launch(); break;
 			case "play-wipe": rc = l.wipe() ? 0 : 1; break;
 			default: usage(); rc = 2;
@@ -426,7 +426,11 @@ public final class PlaytestLauncher {
 	}
 
 	private void checkPackage(boolean required) {
-		if (s.packageDir == null) { if (required) fail("no --package given (the extracted Project-Raccoon-R02 folder)"); return; }
+		if (s.packageDir == null) {
+			if (required) fail("no --package given (the extracted Project-Raccoon-R02 folder)");
+			else info("no --package: normal install (built-in reference catalogs, art and skins; your signed-in account's values; no demo data)");
+			return;
+		}
 		Path root = s.packageDir;
 		if (!Files.isRegularFile(root.resolve("SHA256SUMS.txt")) && Files.isDirectory(root.resolve("Project-Raccoon-R02"))) root = root.resolve("Project-Raccoon-R02");
 		root = root.toAbsolutePath().normalize();
@@ -694,10 +698,12 @@ public final class PlaytestLauncher {
 		}
 	}
 
-	/** The approved art is required: without it the owner would see the rejected prototype look again. */
+	/**
+	 * Optional: the approved look and its cleared art ship with the plugin. The private pack only fills in approved art
+	 * still pending provenance (boss portraits, four rail icons); when given it must be the accepted one.
+	 */
 	private void checkArt() {
-		// The owner wrapper always passes it (and refuses to start without it); a bare developer run may omit it.
-		if (s.art == null) { info("no --art: the approved artwork pack (" + ART_PACK_NAME + ") is not loaded; panels use the prototype painting"); return; }
+		if (s.art == null) { info("no --art: built-in approved art (art pending provenance shows its fallback)"); return; }
 		try {
 			if (!Files.isRegularFile(s.art)) { fail("approved art pack not found: " + home(s.art) + " (copy " + ART_PACK_NAME + " into the private inputs folder)"); return; }
 			if (s.art.toAbsolutePath().normalize().startsWith(s.repo)) { fail("approved art pack is inside the repository; keep it outside (private)"); return; }
@@ -710,7 +716,7 @@ public final class PlaytestLauncher {
 	}
 
 	private void checkLaneInputs() {
-		if (s.laneInputs == null) { info("no --lane-inputs: lane panels are not loaded (every route shows its placeholder)"); return; }
+		if (s.laneInputs == null) { info("no --lane-inputs: lanes read the built-in reference catalogs"); return; }
 		try {
 			if (!Files.isRegularFile(s.laneInputs)) { fail("lane inputs ZIP not found: " + home(s.laneInputs)); return; }
 			if (s.laneInputs.toAbsolutePath().normalize().startsWith(s.repo)) { fail("lane inputs ZIP is inside the repository; keep it outside (private)"); return; }
@@ -1020,7 +1026,7 @@ public final class PlaytestLauncher {
 		c.add("-Djava.util.prefs.PreferencesFactory=" + ISOLATION_MAIN_FACTORY);
 		c.add("-Draccoon.r02.prefsDir=" + s.profile.resolve("java-prefs"));
 		c.add("-Draccoon.r02.profile=" + s.profile);
-		c.add("-Draccoon.r02.package=" + s.packageDir);
+		if (s.packageDir != null) c.add("-Draccoon.r02.package=" + s.packageDir);
 		if (s.laneInputs != null) c.add("-Draccoon.r02.laneInputs=" + s.laneInputs);
 		if (s.art != null) c.add("-Draccoon.r02.art=" + s.art);
 		c.add("-Draccoon.r02.run=" + runId);
@@ -1040,7 +1046,8 @@ public final class PlaytestLauncher {
 
 	/** Verifies, prepares the profile, starts the client and waits. Returns the process exit code (1 = refused). */
 	public int launch() throws IOException, InterruptedException {
-		if (!check(true)) return 1;
+		// PLAY is a normal install: the plugin's own reference data and the signed-in player; no private package needed.
+		if (!check(!s.play)) return 1;
 		if (!acquireLock()) return 1;
 		try {
 			// Re-judged under the lock: nothing may have changed the profile between the check and now.

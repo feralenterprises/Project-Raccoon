@@ -54,9 +54,7 @@ public final class ToolsInputs {
 	private ToolsInputs(List<Action> actions) { this.actions = Collections.unmodifiableList(actions); }
 
 	public static ToolsInputs load(LaneInputs lane, Path frozenReview) throws IOException {
-		byte[] bytes = Files.readAllBytes(frozenReview.resolve("Project-Raccoon-R02.html"));
-		if (!FROZEN_HTML_SHA256.equals(LaneInputs.sha256(bytes))) throw new IOException("Frozen R02 review SHA-256 mismatch");
-		String html = new String(bytes, StandardCharsets.UTF_8);
+		String html = com.feralenterprises.raccoon.playtest.r02.shared.FrozenPage.text(frozenReview);
 		Map<String, BufferedImage> rail = new HashMap<>();
 		for (String label : ICON_LABEL.values()) {
 			Matcher m = Pattern.compile("<button[^>]*aria-label=\"" + Pattern.quote(label)

@@ -100,6 +100,34 @@ public final class BuiltInArt {
 		return m.get(sha256);
 	}
 
+	/** A committed (cleared) approved image by its SHA-256, tagged with its art name for skins; null when not shipped. */
+	public static BufferedImage imageForSha(String sha256) {
+		String name = nameForSha(sha256);
+		if (name == null) return null;
+		try {
+			ArtIndex.Entry e = ArtIndex.parse(text("art/art-index.json")).entry(name).orElse(null);
+			if (e == null) return null;
+			try (InputStream in = BuiltInArt.class.getResourceAsStream(ROOT + "/art/" + e.path)) {
+				if (in == null) return null;
+				byte[] b = in.readAllBytes();
+				if (!sha256.equals(sha(b))) return null;
+				return com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.tag(javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b)), name);
+			}
+		} catch (IOException | RuntimeException ex) {
+			return null;
+		}
+	}
+
+	private static String sha(byte[] b) {
+		try {
+			StringBuilder sb = new StringBuilder();
+			for (byte x : java.security.MessageDigest.getInstance("SHA-256").digest(b)) sb.append(String.format("%02x", x));
+			return sb.toString();
+		} catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	static BufferedImage trim(BufferedImage b) {
 		int w = b.getWidth(), h = b.getHeight(), x0 = w, y0 = h, x1 = -1, y1 = -1;
 		for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) if ((b.getRGB(x, y) >>> 24) != 0) {

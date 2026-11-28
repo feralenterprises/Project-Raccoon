@@ -192,6 +192,14 @@ tasks.register('skinTests', JavaExec) {
 	headless(it)
 }
 
+tasks.register('selfContainedTests', JavaExec) {
+	group = 'verification'
+	description = 'Normal install with no private ZIP: licensed reference catalogs, every destination, no demo data, attribution'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.acceptance.SelfContainedTests'
+	headless(it)
+}
+
 tasks.register('r02LookTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner repair: approved R02 look (rail art mapping, geometry, footnote, art-pack verification); -Pr02ArtPack=ZIP for pack checks'
@@ -326,4 +334,4 @@ tasks.register('verificationInputs') {
 		println "Sprite id check: ${project.findProperty('runeliteSource') ? 'RUN against ' + project.findProperty('runeliteSource') : 'SKIPPED - pass -PruneliteSource=PATH (runelite checkout at ' + pins['runelite.commit'].take(8) + ')'}"
 	}
 }
-tasks.named('check') { dependsOn 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'skinTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'skinTests', 'selfContainedTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

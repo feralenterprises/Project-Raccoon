@@ -42,10 +42,17 @@ public final class CombatCatalog {
 	}
 
 	public static CombatCatalog load(Path archive, Path frozenReview) throws IOException {
+		Map<String, byte[]> entries = new LinkedHashMap<>();
+		boolean bundled = archive == null;
+		if (bundled) {
+			// the plugin's own reference catalogs; item images come from RuneLite's ItemManager at runtime
+			Map<String, byte[]> ref = com.feralenterprises.raccoon.playtest.r02.shared.ReferenceData.files();
+			entries.put("B/outfitter.json", ref.get("B/outfitter.json"));
+			entries.put("B/boss-chronicle.json", ref.get("B/boss-chronicle.json"));
+		} else {
 		if (Files.size(archive) != 5_028_223) throw new IOException("Unexpected Lane Inputs archive length");
 		byte[] input = Files.readAllBytes(archive);
 		if (!INPUT_SHA256.equals(sha256(input))) throw new IOException("Lane Inputs archive SHA-256 mismatch");
-		Map<String, byte[]> entries = new LinkedHashMap<>();
 		try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(input))) {
 			for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
 				String name = entry.getName();
@@ -54,6 +61,7 @@ public final class CombatCatalog {
 					entries.put(name.substring(PREFIX.length()), zip.readAllBytes());
 				}
 			}
+		}
 		}
 		try {
 			Map<String, Object> outfitter = LaneJson.read(new String(entries.get("B/outfitter.json"), StandardCharsets.UTF_8));
@@ -80,11 +88,12 @@ public final class CombatCatalog {
 				String offline = string(row, "offlineSpritePath");
 				if (offline.isEmpty()) continue;
 				byte[] png = entries.get(offline);
+				if (png == null && bundled) continue;
 				BufferedImage image = png == null ? null : ImageIO.read(new ByteArrayInputStream(png));
 				if (image == null) throw new IOException("Invalid offline item sprite: " + offline);
 				sprites.put(integer(row.get("itemId")), image);
 			}
-			return new CombatCatalog(encounters, sprites, frozenReview == null ? FrozenCombatArt.NONE : FrozenCombatArt.load(frozenReview));
+			return new CombatCatalog(encounters, sprites, bundled || frozenReview != null ? FrozenCombatArt.load(frozenReview) : FrozenCombatArt.NONE);
 		} catch (IllegalArgumentException | ClassCastException | NullPointerException | IndexOutOfBoundsException e) {
 			throw new IOException("Invalid combat data in the pinned archive", e);
 		}

@@ -235,16 +235,22 @@ function Invoke-Playtest {
     }
     $reviewZip = Join-Path $inputs $ReviewName
     $lanes = Join-Path $inputs $LaneName
-    Confirm-Archive $reviewZip $ReviewHash
-    Confirm-Archive $lanes $LaneHash
+    # PLAY is a normal install: no private ZIP is needed. The offline simulator (no-login review) still uses the
+    # private review and lane inputs (development only).
+    if ($Mode -ne 'Play') {
+        Confirm-Archive $reviewZip $ReviewHash
+        Confirm-Archive $lanes $LaneHash
+    }
+    # Optional: the previous approved-art pack only fills in art still pending provenance (portraits, four rail icons).
     $art = Join-Path $inputs $ArtName
-    Confirm-Archive $art $ArtHash
+    $artArgs = @()
+    if (Test-Path -LiteralPath $art) { Confirm-Archive $art $ArtHash; $artArgs = @('--art', $art) }
     $jdk = Use-PinnedJdk $root
     Write-Host "Raccoon Java runtime: $jdk"
     Confirm-Toolchain $repo
 
     $review = Join-Path $inputs 'Project-Raccoon-R02'
-    if (!(Test-Path -LiteralPath $review)) {
+    if ($Mode -ne 'Play' -and !(Test-Path -LiteralPath $review)) {
         $temp = Join-Path $inputs ('.extract-' + [guid]::NewGuid().ToString('N'))
         try {
             Expand-Archive -LiteralPath $reviewZip -DestinationPath $temp
@@ -263,10 +269,10 @@ function Invoke-Playtest {
     if ((Get-CheckedOutCandidate $repo) -cne $sha) { throw 'The checkout changed during preparation. Pull origin and retry.' }
     if ($Mode -eq 'Play') {
         Write-Host 'Close your normal RuneLite window and the Burrow developer client. The Jagex Launcher may stay open.'
-        $report = @(& $launcher play-check --package $review --lane-inputs $lanes --art $art)
+        $report = @(& $launcher play-check @artArgs)
     } else {
         Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
-        $report = @(& $launcher check --package $review --lane-inputs $lanes --art $art)
+        $report = @(& $launcher check --package $review --lane-inputs $lanes @artArgs)
     }
     $exitCode = $LASTEXITCODE
     $report | Out-Host
@@ -277,11 +283,11 @@ function Invoke-Playtest {
     if ($Mode -eq 'Play') {
         Write-Host 'PLAY: when RuneLite opens, click the Jagex Accounts button in its right-hand sidebar, sign in with your Jagex account'
         Write-Host '(first time only; Jagex''s own sign-in window), then click your character. Then open the Raccoon tab.'
-        & $launcher play --package $review --lane-inputs $lanes --art $art | Out-Host
+        & $launcher play @artArgs | Out-Host
         return $LASTEXITCODE
     }
     Write-Host 'No-login fixture review. Stay at the RuneLite login screen.'
-    & $launcher launch --package $review --lane-inputs $lanes --art $art | Out-Host
+    & $launcher launch --package $review --lane-inputs $lanes @artArgs | Out-Host
     return $LASTEXITCODE
 }
 

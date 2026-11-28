@@ -1,0 +1,9 @@
+This folder contains material derived from the Old School RuneScape Wiki (https://oldschool.runescape.wiki),
+written by the OSRS Wiki contributors and licensed under the Creative Commons Attribution-NonCommercial-ShareAlike 3.0
+licence (CC BY-NC-SA 3.0): https://creativecommons.org/licenses/by-nc-sa/3.0/
+
+Attribution: OSRS Wiki contributors. Modifications by Project Raccoon: extracted, summarised and restructured as data
+(see MANIFEST.json "modification" per file). These derived files are distributed under the same licence
+(CC BY-NC-SA 3.0): non-commercial use only; adaptations must be shared alike and attributed.
+This licence applies to the files in this folder only, not to the rest of Project Raccoon.
+Old School RuneScape is a trademark of Jagex Ltd. This material is not endorsed by Jagex or the OSRS Wiki.

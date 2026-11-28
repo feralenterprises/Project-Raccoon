@@ -29,11 +29,7 @@ final class FrozenCombatArt {
 	}
 
 	static FrozenCombatArt load(Path root) throws IOException {
-		Path file = root.resolve("Project-Raccoon-R02.html");
-		if (Files.size(file) != 6_844_795L) throw new IOException("Unexpected frozen R02 review length");
-		byte[] bytes = Files.readAllBytes(file);
-		if (!HTML_SHA256.equals(CombatCatalog.sha256(bytes))) throw new IOException("Frozen R02 review SHA-256 mismatch");
-		String html = new String(bytes, StandardCharsets.UTF_8);
+		String html = com.feralenterprises.raccoon.playtest.r02.shared.FrozenPage.text(root);
 
 		Map<String, String> values = new HashMap<>();
 		Matcher png = PNG.matcher(html);

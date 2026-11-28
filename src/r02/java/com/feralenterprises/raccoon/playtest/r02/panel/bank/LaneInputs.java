@@ -30,7 +30,12 @@ public final class LaneInputs {
 
 	private LaneInputs(Map<String, byte[]> files) { this.files = files; }
 
+	/**
+	 * {@code archive} null: the plugin's own reference catalogs (no private ZIP; development-only demo files are
+	 * present only as empty placeholders). Otherwise the accepted private ZIP (development and verification).
+	 */
 	public static LaneInputs open(Path archive) throws IOException {
+		if (archive == null) return new LaneInputs(com.feralenterprises.raccoon.playtest.r02.shared.ReferenceData.files());
 		byte[] zip = Files.readAllBytes(archive);
 		if (!ARCHIVE_SHA256.equals(sha256(zip))) throw new IOException("Lane inputs archive SHA-256 mismatch: " + archive.getFileName());
 		Map<String, byte[]> raw = new HashMap<>();
@@ -67,7 +72,8 @@ public final class LaneInputs {
 	/** A frozen R02 raster by its SHA-256 ({@code shared/frozen-art/<sha>.png}); null when absent, so callers fall back. */
 	public BufferedImage frozenArt(String sha256) {
 		byte[] b = files.get("shared/frozen-art/" + sha256 + ".png");
-		return b == null ? null : com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.tag(decode(b), com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.nameForSha(sha256));
+		if (b == null) return com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.imageForSha(sha256);
+		return com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.tag(decode(b), com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.nameForSha(sha256));
 	}
 
 	public boolean has(String rel) { return files.containsKey(rel); }

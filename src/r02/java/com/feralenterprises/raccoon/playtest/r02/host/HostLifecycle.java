@@ -96,7 +96,10 @@ public final class HostLifecycle {
 		int mine = ++token;
 		Thread t = new Thread(() -> {
 			try {
-				PlaytestSession.Package loaded = PlaytestSession.Package.load(pkg == null ? null : Paths.get(pkg));
+				// No private review package: a normal install (reference catalogs, live account values, no demo). The private
+				// lane inputs are development material and are only used together with the review package.
+				PlaytestSession.Package loaded = pkg == null ? PlaytestSession.Package.builtIn() : PlaytestSession.Package.load(Paths.get(pkg));
+				String lanesZip = pkg == null ? null : laneInputs;
 				com.feralenterprises.raccoon.ui.r02.R02Look look = openLook(art == null ? null : Paths.get(art));
 				record.event("art", look == null ? "absent (prototype painting)" : "built-in=" + com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.present()
 					+ " supplement=" + (artPack == null ? "none" : "approved pack entries=" + artPack.entries())
@@ -105,10 +108,10 @@ public final class HostLifecycle {
 				LaneDiscovery.Inspection found = LaneDiscovery.inspect(laneLoader);
 				FixtureDispatcher fixtures = PlaytestSession.newDispatcher(loaded);
 				// Lane C: the verified lane item-sprite pack fills frozen bank items the package has no sprite for.
-				if (laneInputs != null) loaded.assets.withLaneSprites(LaneInputsArchive.open(Paths.get(laneInputs)));
-				List<RouteRegistration> lanes = LaneDiscovery.load(laneLoader, laneInputs == null ? null : Paths.get(laneInputs), loaded.root, fixtures);
+				if (lanesZip != null) loaded.assets.withLaneSprites(LaneInputsArchive.open(Paths.get(lanesZip)));
+				List<RouteRegistration> lanes = LaneDiscovery.load(laneLoader, lanesZip == null ? null : Paths.get(lanesZip), loaded.root, fixtures);
 				record.event("lanes", "present=" + found.entries.keySet() + " absent=" + found.absent
-					+ (laneInputs == null ? " not-called=no-lane-inputs" : " routes=" + lanes.size()));
+					+ (lanesZip == null ? " inputs=built-in-reference" : " inputs=private-lane-zip") + " routes=" + lanes.size());
 				SwingUtilities.invokeLater(() -> mount(mine, loaded, fixtures, lanes, initialPhase, look));
 			} catch (IOException | RuntimeException e) {
 				String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

@@ -44,10 +44,22 @@ final class FriendsCatalog {
 	}
 
 	static FriendsCatalog load(Path laneInputs, Path frozenReview) throws IOException {
-		verified(laneInputs, 5_028_223L, LANE_SHA);
-		String html = new String(verified(frozenReview.resolve("Project-Raccoon-R02.html"), 6_844_795L, REVIEW_SHA), StandardCharsets.UTF_8);
-		try (ZipFile archive = new ZipFile(laneInputs.toFile())) {
-			Map<String, Object> data = LaneJson.read(read(archive, "E/friends.json"));
+		// laneInputs null: the plugin's own reference catalogs and presentation extract (no private ZIP)
+		Map<String, String> archive = new LinkedHashMap<>();
+		if (laneInputs == null) {
+			Map<String, byte[]> ref = com.feralenterprises.raccoon.playtest.r02.shared.ReferenceData.files();
+			for (String f : List.of("E/friends.json", "E/pet-catalogue.tsv", "B/outfitter.json", "B/boss-chronicle.json"))
+				archive.put(f, new String(ref.get(f), StandardCharsets.UTF_8));
+		} else {
+			verified(laneInputs, 5_028_223L, LANE_SHA);
+			try (ZipFile zip = new ZipFile(laneInputs.toFile())) {
+				for (String f : List.of("E/friends.json", "E/pet-catalogue.tsv", "B/outfitter.json", "B/boss-chronicle.json")) archive.put(f, read(zip, f));
+			}
+		}
+		String html = laneInputs == null ? com.feralenterprises.raccoon.playtest.r02.shared.FrozenPage.text(null)
+			: new String(verified(frozenReview.resolve("Project-Raccoon-R02.html"), 6_844_795L, REVIEW_SHA), StandardCharsets.UTF_8);
+		try {
+			Map<String, Object> data = LaneJson.read(archive.get("E/friends.json"));
 			Map<String, Object> refs = object(data.get("preparedPetSourceReferences"));
 			Map<String, Object> skill = object(data.get("skillLabels"));
 			Map<String, Object> methods = object(data.get("methods"));
@@ -56,7 +68,7 @@ final class FriendsCatalog {
 			object(data.get("categories")).forEach((k, v) -> categories.put(k, (String) v));
 			Map<String, List<EncounterLink>> links = rewardLinks(archive);
 			Map<String, Pet> pets = new LinkedHashMap<>();
-			for (String line : read(archive, "E/pet-catalogue.tsv").split("\\R")) {
+			for (String line : archive.get("E/pet-catalogue.tsv").split("\\R")) {
 				if (line.isBlank() || line.startsWith("#") || line.startsWith("version\t")) continue;
 				String[] row = line.split("\\t", -1);
 				String key = row[0];
@@ -90,14 +102,14 @@ final class FriendsCatalog {
 
 	int spriteId(String key) { return sprites.get(key).id; }
 
-	private static Map<String, List<EncounterLink>> rewardLinks(ZipFile archive) throws IOException {
+	private static Map<String, List<EncounterLink>> rewardLinks(Map<String, String> archive) throws IOException {
 		Map<String, String> names = new LinkedHashMap<>();
-		for (Object entry : array(LaneJson.read(read(archive, "B/outfitter.json")).get("encounters"))) {
+		for (Object entry : array(LaneJson.read(archive.get("B/outfitter.json")).get("encounters"))) {
 			Map<String, Object> row = object(entry);
 			names.put(string(row, "key"), string(row, "name"));
 		}
 		Map<String, List<EncounterLink>> byId = new LinkedHashMap<>();
-		for (Object entry : array(LaneJson.read(read(archive, "B/boss-chronicle.json")).get("encounters"))) {
+		for (Object entry : array(LaneJson.read(archive.get("B/boss-chronicle.json")).get("encounters"))) {
 			Map<String, Object> row = object(entry);
 			String key = string(row, "encounterKey");
 			Map<String, Object> rewards = object(row.get("rewardArchive"));

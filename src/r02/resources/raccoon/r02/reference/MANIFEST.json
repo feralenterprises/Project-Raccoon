@@ -1,0 +1,198 @@
+{
+ "schema": "raccoon-reference/1",
+ "policy": "Reference catalogs only. No account observations, saved sessions, bank contents, KC or progress; those are development-only (Demo A/B) and never ship.",
+ "files": {
+  "A/activity-catalog.json": {
+   "folder": "project",
+   "sha256": "a88189f1cc1ff82adb9a6f2e77d02963bfad0da07a7b5b1c66af2d914b501d0d",
+   "bytes": 35106,
+   "licence": "Project Raccoon",
+   "source": "R02 lane inputs A (project activity registry)",
+   "source_sha256": "a2b3de56b56ce24e808a12e8f41df3aa2765afa3f36fc3607089b3b53e850001",
+   "modification": "none (re-serialised JSON)"
+  },
+  "A/home-and-tools.json": {
+   "folder": "project",
+   "sha256": "82fb8b7c3820df5e20898b7b1457cf6f4d51fa6a8416eae0de8ce98eccbabc5a",
+   "bytes": 601,
+   "licence": "Project Raccoon",
+   "source": "R02 lane inputs A",
+   "source_sha256": "04e30667060a3bf82c99bf4470453e1d81f37f939e74070ea334214ad9aa68d5",
+   "modification": "demoWinsRecord (development demo pointer) cleared"
+  },
+  "shared/item-names.json": {
+   "folder": "project",
+   "sha256": "e9bcc60deeae0ebe464ce11e78a1330760018aa6575a6daff7389c0fb81ddd7f",
+   "bytes": 3358,
+   "licence": "Project Raccoon (item names are OSRS game identifiers)",
+   "source": "R02 lane inputs shared",
+   "source_sha256": "db11f25abd895b9ed26ab20bc82180e1c437d849a1aea8ab95dd16917fca98b2",
+   "modification": "none"
+  },
+  "E/settings.json": {
+   "folder": "project",
+   "sha256": "8414bf516f3ed49acbfe29c596f024e9a90e789492abaac4b8c57cc47d039c6e",
+   "bytes": 498,
+   "licence": "Project Raccoon",
+   "source": "R02 lane inputs E",
+   "source_sha256": "13e9458259cf3f200fa2da6774c65b197217681457d4a8e7412e9ac7e2ef1654",
+   "modification": "none"
+  },
+  "B/boss-chronicle.json": {
+   "folder": "osrs-wiki",
+   "sha256": "f342ef4441c7c6a32278b4ec4d7bc9866367c833347485305ec38f1c6fd2c02d",
+   "bytes": 105910,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors)",
+   "source": "OSRS Wiki boss, strategy and drop pages (URLs inside each entry)",
+   "source_sha256": "0fec7986af79994823a283c3f0145b05868f52a00aeaa58a7fba9fc1949ed2a4",
+   "modification": "extracted, summarised and restructured as JSON by Project Raccoon"
+  },
+  "B/outfitter.json": {
+   "folder": "osrs-wiki",
+   "sha256": "591072f27d15a9ed5e4930849adef13aa76928ec7fec3b480a0a5daa0b6f4448",
+   "bytes": 75685,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors)",
+   "source": "OSRS Wiki equipment and strategy pages (URLs and oldid revisions inside each entry)",
+   "source_sha256": "ae78091e0ae8c23aa88b43307a1eea5a45e0e3075649dcf7526d2bb7160c4083",
+   "modification": "example loadouts extracted and restructured as JSON; labelled \"archived templates, not owned gear\""
+  },
+  "D/bounties.json": {
+   "folder": "osrs-wiki",
+   "sha256": "f0655e19b5267596e248b7aefc8fb2d81989cfa3eff54b351b0ac9a830ca67af",
+   "bytes": 2115,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors) (wiki page names) and Project Raccoon",
+   "source": "R02 lane inputs D",
+   "source_sha256": "5b9c08a43369ad72272609d32220133338da2cf33380d10805f082048b978b34",
+   "modification": "demo account status and gear verdicts replaced by a neutral not-checked state"
+  },
+  "D/quest-and-pathfinder.json": {
+   "folder": "osrs-wiki",
+   "sha256": "2a5558f2fca3db50c6c58176bd6cd0a521fda886a5c9a62c23cc45144115625b",
+   "bytes": 73992,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors)",
+   "source": "OSRS Wiki quest pages and quest order (URLs inside each row)",
+   "source_sha256": "8ec2b3aab49b3367cacb912ce4411f542183c4c4fca7d080691c711ee75bcba6",
+   "modification": "215 quest rows and route nodes restructured as JSON"
+  },
+  "D/diary-tasks.tsv": {
+   "folder": "osrs-wiki",
+   "sha256": "f158fe41df546dc39cbab5e8b65c0712a85ef31c1ed41d7a926cc07eaa1f5c61",
+   "bytes": 57118,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors)",
+   "source": "OSRS Wiki achievement diary pages (page revision id on each tier line)",
+   "source_sha256": "f158fe41df546dc39cbab5e8b65c0712a85ef31c1ed41d7a926cc07eaa1f5c61",
+   "modification": "task lists extracted to TSV with requirement references"
+  },
+  "E/friends.json": {
+   "folder": "osrs-wiki",
+   "sha256": "cff22a98c4d569a99774d8949875ff827f4801c8d332efa70fc147983a2a3664",
+   "bytes": 31949,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors) and Project Raccoon",
+   "source": "OSRS Wiki pet and collection log pages",
+   "source_sha256": "97957570add37877c783f365ed5e9d2c4dd15b2d1d57cec8192e8ed4b35b4156",
+   "modification": "pet catalogue, method notes and categories restructured as JSON"
+  },
+  "E/pet-catalogue.tsv": {
+   "folder": "osrs-wiki",
+   "sha256": "7dbd040a1b46175ab104948a92d5f380d437d416d8144c091f456fcd3a267ba8",
+   "bytes": 7477,
+   "licence": "CC BY-NC-SA 3.0 (OSRS Wiki contributors)",
+   "source": "OSRS Wiki Pet / Collection log (page modified 18 Nov 2026)",
+   "source_sha256": "7dbd040a1b46175ab104948a92d5f380d437d416d8144c091f456fcd3a267ba8",
+   "modification": "72 rows extracted to TSV with RuneLite gameval constants"
+  },
+  "C/xp-recipes.json": {
+   "folder": "banked-experience",
+   "sha256": "02cb5151bc270ba160d5f358c283d39e5abc8ddad733a92f5993420d15588483",
+   "bytes": 216694,
+   "licence": "BSD 2-Clause (TheStonedTurtle, Banked Experience)",
+   "source": "Burrow vendored Banked Experience data at 9cbb9648",
+   "source_sha256": "5601e91114f3a51b695dcf4533f41708d78ac79e18c71fb7cb754a605ba13899",
+   "modification": "exported from enums to JSON"
+  },
+  "C/xp-modifiers.json": {
+   "folder": "banked-experience",
+   "sha256": "8814f551474080260f2c024efe1d7e3f5737d879cc11dc4fc237c0e205c862d6",
+   "bytes": 1410,
+   "licence": "BSD 2-Clause (TheStonedTurtle, Banked Experience)",
+   "source": "Burrow vendored Banked Experience modifiers at 9cbb9648",
+   "source_sha256": "149c995a8e29d1b5d2b2f5111f2c05442c62e410f112cc3abd8f5b9330a9cae0",
+   "modification": "exported to JSON"
+  },
+  "shared/bank-and-capture.json": {
+   "folder": "empty",
+   "sha256": "6a53f4e5eb449a0d2c377418c6b63042cd21a636bb87357a561ee0eb8f2ef4ad",
+   "bytes": 2002,
+   "licence": "Project Raccoon",
+   "source": "production placeholder",
+   "source_sha256": "b17ba44afb62590ade9e08e9d15a3e6020cf4e30c735e3ec4f629ba6d28c0840",
+   "modification": "no observations and no bank: production reads the signed-in player; capture source names and state labels kept"
+  },
+  "shared/saved-records.json": {
+   "folder": "empty",
+   "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "bytes": 2,
+   "licence": "Project Raccoon",
+   "source": "production placeholder",
+   "source_sha256": "36afbaab0753dac583afe446c2dffde7edd6b137d2a08511bfb2609d2da4158e",
+   "modification": "no saved records"
+  },
+  "shared/official-kc.json": {
+   "folder": "empty",
+   "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "bytes": 2,
+   "licence": "Project Raccoon",
+   "source": "production placeholder",
+   "source_sha256": "6a9b3156de10024e55bab7a818c429a62c2b0d11759455d6a112e51eaf35f8d1",
+   "modification": "no KC"
+  },
+  "shared/progression-observations.json": {
+   "folder": "empty",
+   "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+   "bytes": 2,
+   "licence": "Project Raccoon",
+   "source": "production placeholder",
+   "source_sha256": "5f0cf874e885038314b028e183620b7193f9ae8d4fc06ace6dc6b8111400e36d",
+   "modification": "no progress"
+  },
+  "A/replay-bindings.json": {
+   "folder": "empty",
+   "sha256": "d445546a094fe901c20a0cad17c3bf73d42f7a2f55c0e45a5891720ae7094888",
+   "bytes": 96,
+   "licence": "Project Raccoon",
+   "source": "production placeholder",
+   "source_sha256": "08fb930388d98aeeeaf53fa6a103813f64bf550ad4b0542cf97cc04f753fe387",
+   "modification": "no replays"
+  },
+  "frozen/presentation-extract.html": {
+   "folder": "project",
+   "sha256": "f1554428473994f53ddf6e7a6b625620ea9bb57d3c1475feb99bf97deb3af6ee",
+   "bytes": 1759281,
+   "licence": "Project Raccoon",
+   "source": "frozen R02 review page (7a299ad1...) presentation subset",
+   "source_sha256": null,
+   "modification": "only parsed presentation rules; 87 cleared images kept, 93 uncleared or OSRS images replaced by a transparent pixel; demo literals excluded"
+  }
+ },
+ "wiki_revisions": [
+  "15372306",
+  "15381056",
+  "15383964",
+  "15383983",
+  "15384294",
+  "15384597",
+  "15399339",
+  "15400847",
+  "15404224",
+  "15404231",
+  "15404232",
+  "15404235",
+  "15404237",
+  "15404239",
+  "15404240",
+  "15404241",
+  "15404243",
+  "15404244"
+ ],
+ "wiki_urls": 443
+}

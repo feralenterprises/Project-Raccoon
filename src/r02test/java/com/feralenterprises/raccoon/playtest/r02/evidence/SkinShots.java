@@ -49,13 +49,14 @@ import javax.swing.SwingUtilities;
  */
 public final class SkinShots {
 	public static void main(String[] a) throws Exception {
-		Path review = Paths.get(a[0]), lanesZip = Paths.get(a[1]), out = Paths.get(a[2]);
+		// "-" "-": a normal install (no private ZIPs: built-in reference catalogs, no demo data)
+		Path review = a[0].equals("-") ? null : Paths.get(a[0]), lanesZip = a[1].equals("-") ? null : Paths.get(a[1]), out = Paths.get(a[2]);
 		int scale = Integer.parseInt(a[3]);
 		Path standin = a.length > 4 ? Paths.get(a[4]) : null, items = a.length > 5 ? Paths.get(a[5]) : null;
 		Path sprites = a.length > 6 ? Paths.get(a[6]) : null, pending = a.length > 7 ? Paths.get(a[7]) : null;
 		Files.createDirectories(out);
 		Natives natives = new Natives(standin, items, sprites);
-		PlaytestSession.Package pkg = PlaytestSession.Package.load(review);
+		PlaytestSession.Package pkg = review == null ? PlaytestSession.Package.builtIn() : PlaytestSession.Package.load(review);
 		FixtureDispatcher fx = PlaytestSession.newDispatcher(pkg);
 		List<RouteRegistration> lanes = LaneDiscovery.load(HostLifecycle.class.getClassLoader(), lanesZip, pkg.root, fx);
 		R02Skin skin = BuiltInArt.skin(new R02Type(), Runnable::run, natives::byName, pending == null ? null : i -> ArtSource.directory(pending));
@@ -70,7 +71,7 @@ public final class SkinShots {
 				s.ui().setSkins(reg, id -> { });
 				s.start(ClientPhase.OPEN);
 				RaccoonShell shell = s.shell();
-				shell.setFootnote("Demo A · Offline", false);
+				shell.setFootnote(review == null ? "Not signed in" : "Demo A · Offline", false);
 				int w = shell.shellWidth(), h = 900;
 				shell.setSize(w, h);
 				System.out.println("shell " + w + "x" + h + " lanes=" + lanes.size());

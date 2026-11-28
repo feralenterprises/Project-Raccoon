@@ -1,0 +1,9 @@
+Project Raccoon reference data
+
+project/            Project Raccoon catalogs.
+osrs-wiki/          Derived from the Old School RuneScape Wiki, (c) OSRS Wiki contributors, CC BY-NC-SA 3.0.
+                    See osrs-wiki/LICENSE.txt and osrs-wiki/SOURCES.txt (page URLs and revision ids).
+banked-experience/  XP recipe and modifier data from Banked Experience, Copyright (c) 2019 TheStonedTurtle,
+                    BSD 2-Clause; see banked-experience/LICENSE.txt.
+empty/              Production placeholders (structure only): no account, demo, bank, KC or progress data.
+Old School RuneScape and its game data are the property of Jagex Ltd.
