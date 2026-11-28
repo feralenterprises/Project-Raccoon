@@ -1,0 +1,77 @@
+{
+ "expect": {
+  "action": "ds1:start",
+  "basis": "IMMEDIATE",
+  "derivedIncludes": "stage:ds1:captain",
+  "feasibility": "NEEDS_EVIDENCE",
+  "forecastGoal": false,
+  "status": "READY"
+ },
+ "fixture": "eligible-unknown-downstream",
+ "frame": {
+  "account": "contract-eligible-unknown-downstream",
+  "accountType": {
+   "status": "VERIFIED",
+   "value": "MAIN"
+  },
+  "authority": "fl-sim-007",
+  "containers": {
+   "inventory": {
+    "coverage": "PARTIAL",
+    "items": {}
+   }
+  },
+  "epoch": 1,
+  "facts": {
+   "gp": {
+    "status": "VERIFIED",
+    "value": 975
+   },
+   "qp": {
+    "status": "VERIFIED",
+    "value": 32
+   },
+   "quest:dragon-slayer-i": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:elvarg": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:finish": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:lozar": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:melzar": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:ship": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:start": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:thalzar": {
+    "status": "VERIFIED",
+    "value": 0
+   }
+  },
+  "membership": {
+   "status": "VERIFIED",
+   "value": "MEMBERS"
+  },
+  "questCoverage": "PARTIAL",
+  "revision": 1,
+  "schema": "pathfinder.engine.account/1"
+ },
+ "goal": "quest:dragon-slayer-i",
+ "note": "Verified 32 QP and stage:ds1:start incomplete; shield, silk and captain unobserved."
+}

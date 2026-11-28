@@ -221,5 +221,56 @@ class Engine003AdapterTests(unittest.TestCase):
             list(pool.map(request, range(12)))
 
 
+class ContractFixtureTests(unittest.TestCase):
+    """The three coordination-contract fixtures; expectations live in the fixture files themselves."""
+    DIR = ROOT / 'contract' / 'fixtures'
+
+    def check_plan(self, case):
+        result = plan(JAR, case['frame'], case['goal'], DIGEST, java=JAVA)
+        e = case['expect']
+        self.assertEqual((result['status'], result['readiness']['basis'], result['readiness']['action'],
+                          result['feasibility']['status'], result['forecastGoal']),
+                         (e['status'], e['basis'], e['action'], e['feasibility'], e['forecastGoal']))
+        if 'derivedIncludes' in e:
+            self.assertIn(e['derivedIncludes'], result['derived'])
+
+    def test_eligible_action_with_unknown_downstream(self):
+        self.check_plan(json.loads((self.DIR / 'eligible-unknown-downstream.json').read_text()))
+
+    def test_unknown_immediate_requirement(self):
+        case = json.loads((self.DIR / 'unknown-immediate-requirement.json').read_text())
+        self.check_plan(case)
+        decision = apply_receipt(JAR, case['frame'], case['receipt'], DIGEST, java=JAVA)
+        self.assertEqual(decision['verdict'], case['expectVerdict'])
+
+    def test_failed_action_then_depletion_and_changed_evidence(self):
+        case = json.loads((self.DIR / 'failed-then-depletion.json').read_text())
+        frame = case['frame']
+        for step in case['sequence']:
+            decision = apply_receipt(JAR, frame, step['receipt'], DIGEST, java=JAVA)
+            self.assertEqual(decision['verdict'], step['expectVerdict'], decision['reason'])
+            if 'reasonIncludes' in step:
+                self.assertIn(step['reasonIncludes'], decision['reason'])
+            if decision['verdict'] == 'ACCEPTED':
+                frame = decision['frame']
+                inv = frame['containers']['inventory']['items']
+                for key, value in step['expectAfter'].items():
+                    actual = frame['revision'] if key == 'revision' else inv.get(key, 0) + frame['containers']['bank']['items'].get(key, 0)
+                    self.assertEqual(actual, value, key)
+        after = plan(JAR, frame, case['goal'], DIGEST, java=JAVA)
+        self.assertTrue(after['steps'] and after['steps'][0]['kind'] == 'ATTEMPT', 'seed still contingent after failures')
+        changed = case['changedEvidence']
+        decision = apply_receipt(JAR, case['frame'], changed['receipt'], DIGEST, java=JAVA)
+        self.assertEqual(decision['verdict'], changed['expectVerdict'])
+        self.assertIsNone(decision['frame'])
+        reobserved = copy.deepcopy(case['frame'])
+        reobserved['revision'] = 2
+        reobserved['containers']['bank']['items']['item:23962'] = changed['reobservedShards']
+        resubmit = dict(changed['receipt'], baseRevision=2, attemptId='c2')
+        recovered = apply_receipt(JAR, reobserved, resubmit, DIGEST, java=JAVA)
+        self.assertEqual(recovered['verdict'], 'ACCEPTED')
+        self.assertEqual(recovered['balances']['item:23962']['after'], 165)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

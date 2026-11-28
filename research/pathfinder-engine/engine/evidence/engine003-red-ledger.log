@@ -1,0 +1,9 @@
+# ENGINE-003 LedgerTests compiled against ENGINE-002 870a5ae1c436abf509d1df330609e3fde03553bc (red receipt: no observed-outcome intake exists)
+      2   symbol:   class Ledger
+      3   symbol:   method derivedIncomplete(Snapshot)
+      1   symbol:   variable Basis
+      3   symbol:   variable Ledger
+      1   symbol:   variable basis
+      1 67 errors
+      2 src/test/java/pf/LedgerTests.java:107: error: cannot find symbol
+      1 src/test/java/pf/LedgerTests.java:110: error: package Ledger does not exist

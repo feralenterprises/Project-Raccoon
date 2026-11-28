@@ -133,6 +133,10 @@ public final class LedgerTests {
         // L03 one-time milestone cannot be awarded twice under a new attempt ID.
         Ledger.Decision twice = apply(ok.frame, receipt(ok.frame, "ds1:start", "a2", true, m(), m("stage:ds1:start", 1)));
         check("E3-L03 completed milestone cannot be re-awarded", twice.verdict == Ledger.Verdict.REJECTED, twice.reason);
+        // E3-L03b (mutation M14): an attempt at an already-complete one-time milestone is invalid even without a reward.
+        Ledger.Decision retry = apply(ok.frame, receipt(ok.frame, "ds1:start", "a3", false, m(), m()));
+        check("E3-L03b failed attempt at a completed milestone rejected", retry.verdict == Ledger.Verdict.REJECTED
+                && retry.reason.contains("already complete"), retry.reason);
         // L04 overdraw protection (items and GP).
         Map<String, Object> ship = EngineTests.read("unknown-membership-preferred");
         for (String s : List.of("start", "melzar", "lozar")) EngineTests.fact(ship, "stage:ds1:" + s, 1);

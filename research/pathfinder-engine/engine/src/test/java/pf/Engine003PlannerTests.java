@@ -130,6 +130,25 @@ public final class Engine003PlannerTests {
         Map<String, Object> p12 = json(bow, EngineTests.BOW);
         check("E3-P12 Bowfa plan carries readiness and feasibility", at(p12, "readiness", "status") != null
                 && at(p12, "feasibility", "status") != null && "pathfinder.engine.plan/2".equals(p12.get("schema")), p12.get("schema"));
+        // E3-P13 (mutation M11): a provably unsupported route gets no immediate work even when a local step is ready.
+        Map<String, Object> paid = new TreeMap<>();
+        paid.put("schema", "pathfinder.engine.account/1"); paid.put("authority", "fixture"); paid.put("account", "unsupported");
+        paid.put("epoch", 1); paid.put("revision", 1);
+        paid.put("facts", new TreeMap<>(Map.of("stage:paid", EngineTests.verified(0), "stage:x", EngineTests.verified(0))));
+        Map<String, Object> boxes = new TreeMap<>();
+        for (String c : List.of("bank", "inventory", "equipment")) boxes.put(c, Map.of("coverage", "COMPLETE", "items", Map.of()));
+        paid.put("containers", boxes);
+        Catalog tiny = new Catalog(Map.of("schema", "pathfinder.engine.catalog/1", "version", "test",
+                "goals", Map.of("fixture:goal", List.of("stage:paid")), "questNames", Map.of(),
+                "external", List.of("item:10", "stage:paid", "stage:x"),
+                "actions", List.of(
+                        Map.of("id", "c:pay", "label", "pay", "access", "ANY", "mode", "ANY", "kind", "EXACT", "effort", 1, "source", "fixture",
+                                "needs", Map.of("item:10", 1, "stage:x", 1), "grants", Map.of("stage:paid", 1)),
+                        Map.of("id", "x:make", "label", "make", "access", "ANY", "mode", "ANY", "kind", "EXACT", "effort", 1, "source", "fixture",
+                                "grants", Map.of("stage:x", 1)))));
+        Map<String, Object> p13 = new Planner(tiny).plan(new Snapshot(paid), "fixture:goal").json();
+        check("E3-P13 UNSUPPORTED (item:10 has no producer) offers no immediate step",
+                "UNSUPPORTED".equals(at(p13, "feasibility", "status")) && steps(p13).isEmpty(), p13);
         System.out.println(passed + " ENGINE-003 planner checks passed, " + failed + " failed.");
         if (failed > 0) System.exit(1);
     }

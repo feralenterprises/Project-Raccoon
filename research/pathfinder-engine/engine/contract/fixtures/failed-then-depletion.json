@@ -1,0 +1,230 @@
+{
+ "changedEvidence": {
+  "expectVerdict": "EVIDENCE_CHANGED",
+  "note": "Receipt observed 140 shards against a frame that holds exactly 150: EVIDENCE_CHANGED, no frame. A re-observed frame at a higher revision is then accepted.",
+  "receipt": {
+   "account": "contract-failed-depletion",
+   "actionId": "attempt:crystal-shards",
+   "attemptId": "c1",
+   "authority": "fl-sim-007",
+   "baseRevision": 1,
+   "consumed": {},
+   "epoch": 1,
+   "observedAfter": {
+    "item:23962": 165
+   },
+   "observedBefore": {
+    "item:23962": 140
+   },
+   "outcome": "SUCCEEDED",
+   "rewards": {
+    "item:23962": 25
+   },
+   "schema": "pathfinder.engine.receipt/1",
+   "source": "OBSERVED"
+  },
+  "reobservedShards": 140
+ },
+ "fixture": "failed-then-depletion-and-changed-evidence",
+ "frame": {
+  "account": "contract-failed-depletion",
+  "accountType": {
+   "status": "VERIFIED",
+   "value": "IRONMAN"
+  },
+  "authority": "fl-sim-007",
+  "containers": {
+   "bank": {
+    "coverage": "COMPLETE",
+    "items": {
+     "item:23962": 150,
+     "item:995": 25
+    }
+   },
+   "equipment": {
+    "coverage": "COMPLETE",
+    "items": {}
+   },
+   "inventory": {
+    "coverage": "COMPLETE",
+    "items": {
+     "item:385": 12
+    }
+   }
+  },
+  "epoch": 1,
+  "facts": {
+   "quest:song-of-the-elves": {
+    "status": "VERIFIED",
+    "value": 1
+   },
+   "xp:crafting": {
+    "status": "VERIFIED",
+    "value": 1000000
+   },
+   "xp:smithing": {
+    "status": "VERIFIED",
+    "value": 1000000
+   }
+  },
+  "membership": {
+   "status": "VERIFIED",
+   "value": "MEMBERS"
+  },
+  "questCoverage": "PARTIAL",
+  "revision": 1,
+  "schema": "pathfinder.engine.account/1",
+  "world": {
+   "status": "VERIFIED",
+   "value": "MEMBERS"
+  }
+ },
+ "goal": "item:bowfa",
+ "note": "Two failed Gauntlet attempts deplete food (an overdraw in between is refused); the duplicate of the first is a no-op; a singing claim without a seed is refused. Then changed evidence: see changedEvidence.",
+ "sequence": [
+  {
+   "expectAfter": {
+    "item:25859": 0,
+    "item:385": 3,
+    "revision": 2
+   },
+   "expectVerdict": "ACCEPTED",
+   "receipt": {
+    "account": "contract-failed-depletion",
+    "actionId": "attempt:corrupted-gauntlet",
+    "attemptId": "g1",
+    "authority": "fl-sim-007",
+    "baseRevision": 1,
+    "consumed": {
+     "item:385": 9
+    },
+    "epoch": 1,
+    "failureReason": "died at the Hunllef; food used",
+    "observedAfter": {
+     "item:385": 3
+    },
+    "observedBefore": {
+     "item:385": 12
+    },
+    "outcome": "FAILED",
+    "rewards": {},
+    "schema": "pathfinder.engine.receipt/1",
+    "source": "OBSERVED"
+   }
+  },
+  {
+   "expectVerdict": "REJECTED",
+   "reasonIncludes": "overdraw item:385",
+   "receipt": {
+    "account": "contract-failed-depletion",
+    "actionId": "attempt:corrupted-gauntlet",
+    "attemptId": "g2",
+    "authority": "fl-sim-007",
+    "baseRevision": 2,
+    "consumed": {
+     "item:385": 4
+    },
+    "epoch": 1,
+    "failureReason": "ran out of food",
+    "observedAfter": {
+     "item:385": -1
+    },
+    "observedBefore": {
+     "item:385": 3
+    },
+    "outcome": "FAILED",
+    "rewards": {},
+    "schema": "pathfinder.engine.receipt/1",
+    "source": "OBSERVED"
+   }
+  },
+  {
+   "expectAfter": {
+    "item:25859": 0,
+    "item:385": 0,
+    "revision": 3
+   },
+   "expectVerdict": "ACCEPTED",
+   "receipt": {
+    "account": "contract-failed-depletion",
+    "actionId": "attempt:corrupted-gauntlet",
+    "attemptId": "g3",
+    "authority": "fl-sim-007",
+    "baseRevision": 2,
+    "consumed": {
+     "item:385": 3
+    },
+    "epoch": 1,
+    "failureReason": "food depleted",
+    "observedAfter": {
+     "item:385": 0
+    },
+    "observedBefore": {
+     "item:385": 3
+    },
+    "outcome": "FAILED",
+    "rewards": {},
+    "schema": "pathfinder.engine.receipt/1",
+    "source": "OBSERVED"
+   }
+  },
+  {
+   "expectVerdict": "DUPLICATE",
+   "receipt": {
+    "account": "contract-failed-depletion",
+    "actionId": "attempt:corrupted-gauntlet",
+    "attemptId": "g1",
+    "authority": "fl-sim-007",
+    "baseRevision": 1,
+    "consumed": {
+     "item:385": 9
+    },
+    "epoch": 1,
+    "failureReason": "died at the Hunllef; food used",
+    "observedAfter": {
+     "item:385": 3
+    },
+    "observedBefore": {
+     "item:385": 12
+    },
+    "outcome": "FAILED",
+    "rewards": {},
+    "schema": "pathfinder.engine.receipt/1",
+    "source": "OBSERVED"
+   }
+  },
+  {
+   "expectVerdict": "REJECTED",
+   "note": "no seed was ever observed: the singing claim overdraws the seed and is refused",
+   "reasonIncludes": "overdraw item:25859",
+   "receipt": {
+    "account": "contract-failed-depletion",
+    "actionId": "bowfa:sing-elf",
+    "attemptId": "s1",
+    "authority": "fl-sim-007",
+    "baseRevision": 3,
+    "consumed": {
+     "item:23962": 150,
+     "item:25859": 1
+    },
+    "epoch": 1,
+    "observedAfter": {
+     "item:23962": 0,
+     "item:25859": -1,
+     "item:25865": 1
+    },
+    "observedBefore": {
+     "item:23962": 150,
+     "item:25859": 0,
+     "item:25865": 0
+    },
+    "outcome": "SUCCEEDED",
+    "rewards": {
+     "item:25865": 1
+    },
+    "schema": "pathfinder.engine.receipt/1",
+    "source": "OBSERVED"
+   }
+  }
+ ]
+}

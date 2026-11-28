@@ -1,0 +1,97 @@
+{
+ "expect": {
+  "action": null,
+  "basis": "NONE",
+  "feasibility": "NEEDS_EVIDENCE",
+  "forecastGoal": false,
+  "status": "NEEDS_EVIDENCE"
+ },
+ "expectVerdict": "NEEDS_EVIDENCE",
+ "fixture": "unknown-immediate-requirement",
+ "frame": {
+  "account": "contract-unknown-immediate",
+  "accountType": {
+   "status": "VERIFIED",
+   "value": "MAIN"
+  },
+  "authority": "fl-sim-007",
+  "containers": {
+   "inventory": {
+    "coverage": "PARTIAL",
+    "items": {}
+   }
+  },
+  "epoch": 1,
+  "facts": {
+   "gp": {
+    "status": "VERIFIED",
+    "value": 975
+   },
+   "qp": {
+    "status": "UNKNOWN"
+   },
+   "quest:dragon-slayer-i": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:elvarg": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:finish": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:lozar": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:melzar": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:ship": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:start": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "stage:ds1:thalzar": {
+    "status": "VERIFIED",
+    "value": 0
+   }
+  },
+  "membership": {
+   "status": "VERIFIED",
+   "value": "MEMBERS"
+  },
+  "questCoverage": "PARTIAL",
+  "revision": 1,
+  "schema": "pathfinder.engine.account/1"
+ },
+ "goal": "quest:dragon-slayer-i",
+ "note": "Quest points unobserved: the 32-QP start must not be READY and no step is offered.",
+ "receipt": {
+  "account": "contract-unknown-immediate",
+  "actionId": "ds1:start",
+  "attemptId": "u1",
+  "authority": "fl-sim-007",
+  "baseRevision": 1,
+  "consumed": {},
+  "epoch": 1,
+  "observedAfter": {
+   "stage:ds1:start": 1
+  },
+  "observedBefore": {
+   "stage:ds1:start": 0
+  },
+  "outcome": "SUCCEEDED",
+  "rewards": {
+   "stage:ds1:start": 1
+  },
+  "schema": "pathfinder.engine.receipt/1",
+  "source": "OBSERVED"
+ }
+}
