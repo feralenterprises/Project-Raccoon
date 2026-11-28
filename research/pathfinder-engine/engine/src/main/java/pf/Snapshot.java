@@ -151,6 +151,10 @@ public final class Snapshot {
         return "";
     }
 
+    boolean needsCurrentWorld(Catalog.Action action) {
+        return action.access.equals("MEMBERS") && !world.equals("MEMBERS");
+    }
+
     public Map<String, Object> fence() {
         return Map.of("authority", authority, "account", account, "epoch", epoch, "revision", revision);
     }

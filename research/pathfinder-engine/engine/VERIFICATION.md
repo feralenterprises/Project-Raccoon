@@ -1,18 +1,15 @@
-# Verification receipt
+# ENGINE-002 verification receipt
 
-Results are for the isolated source and packaged JAR in this handback. Linux x86_64, AMD EPYC 9V74, Corretto 11.0.33.1. Class file major version 55. The exact requested Temurin 11.0.33+10 was unavailable in this environment.
+Baseline `54ba2a8382476e1dd357ee661ae186c44f16fd7d`. Solis independently verified that handback. The new regression probes ran through the CLI and SIM-006 transport with unchanged request and response schema IDs.
 
-| Evidence | Result |
-|---|---|
-| Original DS1 regression suite | 56/56 passed against exact Claude source and fixtures |
-| Engine assertions | 55 passed, including same-guard membership regression, CP04 and historical evidence cases, four controlled complete DS1 replays, and Bowfa sourcing |
-| Transport tests | 7 passed under Python optimized mode, including 12 overlapping request scopes |
-| Original versus migrated | Six comparison fixtures. Same original membership counterexample selected the member spawn on the original. New engine selected the eligible sawmill. |
-| Four controlled fresh DS1 replays | 27 F2P main, 55 F2P Ironman, 25 members main, 28 members Ironman task actions. Controlled successful macro outcomes, not real players. |
-| Raw warm benchmark | 540 timed plans, 60 per fixture after 25 per fixture in one warmed Java process |
-| Warm p95 | 2.967–3.476 ms across the four fresh DS1 scenarios. 0.032–1.313 ms across the three Bowfa scenarios. |
-| Cold p95 | 257.744–292.200 ms across three cases, each 9 separate Java CLI launches including catalog parsing and response serialization |
-| Memory | Warm process 169,088 KiB peak RSS with `-Xmx128m`. Environment/JVM overhead included. Heap pool peaks recorded separately. |
-| Package | Engine JAR 45,559 bytes. Uncompressed catalog 46,996 bytes. Final installed plugin footprint cannot be measured without integration. |
+| Change | Red on ENGINE-001 | Green on ENGINE-002 |
+|---|---|---|
+| Verified member and missing, unknown, or stale world | Bowfa singer was published as READY in each case | CHECKPOINT with a world verification reason in each case. A verified members world restores READY. |
+| DS1 Elvarg complete with explicit incomplete start and captain | Finish was published as READY | CONFLICT, no steps and no success forecast. |
+| Evidence boundaries | Covered by new controls | Unknown/stale predecessor observations do not prove incompletion. An explicit incomplete ancestor is caught even when the intermediate stage is unknown. The legacy DS1 mapping and conflict-before-completion behavior also pass. |
 
-Raw files are under `evidence/`. Synthetic fixture quotes are controlled inputs. No native RuneLite or Windows UI runs, empirical progression speed claims or full SIM-006 population execution are implied.
+- 55/55 retained engine assertions, 9/9 structural checks, 11/11 SIM-006 adapter tests under `python -O`, and 56/56 pinned original DS1 reference tests passed.
+- The four synthetic fresh fixtures declare their test worlds explicitly. Two existing completion tests now clear synthetic intermediate-stage details before observing only quest completion, so the frames represent an incomplete survey rather than contradictory verified negatives.
+- Runtime was Corretto Java 11.0.33.1 with class file major version 55. The corrected executable is 46,740 bytes. Pinned Temurin, native RuneLite, Solis acceptance of this revision, and independent SIM-006 population execution remain open.
+- Baseline hashes and red assertions are under `evidence/hardening-*`. For a red rerun, place the two added regression methods from `tools/test_adapter.py` into the ENGINE-001 source layout. Use the ENGINE-001 binary and catalog there, then run `python3 -O tools/test_adapter.py AdapterTests.test_membership_does_not_verify_current_world AdapterTests.test_contradictory_ds1_stages_fail_closed`. Run the complete test file on ENGINE-002 for green.
+- The retained benchmark CSVs, example plans and original environment log are ENGINE-001 receipts. The hardening build log identifies the new JAR and catalog hashes.

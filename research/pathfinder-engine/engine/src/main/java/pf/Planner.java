@@ -161,6 +161,9 @@ public final class Planner {
         if (!input.conflicts.isEmpty())
             return new Result(goal, Status.CONFLICT, initial, search, false,
                     new ArrayList<>(new java.util.TreeSet<>(input.conflicts)), Map.of());
+        List<String> progressionConflicts = catalog.progressionConflicts(input);
+        if (!progressionConflicts.isEmpty())
+            return new Result(goal, Status.CONFLICT, initial, search, false, progressionConflicts, Map.of());
         for (String target : targets) {
             if (input.read(target).lower >= 1)
                 return new Result(goal, Status.COMPLETE, initial, search, true, List.of(), Map.of());
@@ -192,11 +195,13 @@ public final class Planner {
         List<String> reasons = new ArrayList<>();
         Step first = winner.steps.get(0);
         boolean pending = "QUEST".equals(first.action.kind) && !input.verifiedActions.contains(first.action.id);
+        boolean worldUnverified = input.needsCurrentWorld(first.action);
+        if (worldUnverified) reasons.add("Verify the current world is a members world before " + first.action.id);
         if (pending) reasons.add("Confirm quest supplies and readiness: " + first.action.id);
         if (first.action.kind.equals("ATTEMPT")) reasons.add("Outcome must be observed before using the reward.");
         if (first.action.kind.equals("EARN")) reasons.add("Earn only the shown shortfall. Confirm proceeds and replan.");
         if (first.action.kind.equals("TRAIN")) reasons.add("Choose an eligible training method and observe the XP before replanning.");
-        Status status = pending || Set.of("ATTEMPT", "EARN", "TRAIN").contains(first.action.kind) ? Status.CHECKPOINT : Status.READY;
+        Status status = worldUnverified || pending || Set.of("ATTEMPT", "EARN", "TRAIN").contains(first.action.kind) ? Status.CHECKPOINT : Status.READY;
         return new Result(goal, status, winner, search, true, reasons, search.alternatives);
     }
 

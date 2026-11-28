@@ -31,6 +31,7 @@ def augment(frame):
 args.output.mkdir(parents=True,exist_ok=True)
 for path in sorted(args.upstream.glob('*-fresh.json')):
     frame = augment(json.loads(path.read_text()))
+    frame['world'] = evidence('MEMBERS' if frame['members']['value'] else 'F2P')
     (args.output/path.name).write_text(json.dumps(frame,indent=2)+'\n')
 unknown = json.loads((args.upstream/'unknown-everything.json').read_text())
 (args.output/'unknown-everything.json').write_text(json.dumps(unknown,indent=2)+'\n')

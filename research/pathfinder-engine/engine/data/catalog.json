@@ -1,6 +1,6 @@
 {
   "schema": "pathfinder.engine.catalog/1",
-  "version": "feral-pf-engine-001.1",
+  "version": "feral-pf-engine-002.1",
   "actions": [
     {
       "id": "quest:cooks-assistant",
@@ -1863,5 +1863,32 @@
     "xp:smithing",
     "xp:thieving",
     "xp:woodcutting"
-  ]
+  ],
+  "progressionRequires": {
+    "stage:ds1:melzar": [
+      "stage:ds1:start"
+    ],
+    "stage:ds1:thalzar": [
+      "stage:ds1:start"
+    ],
+    "stage:ds1:lozar": [
+      "stage:ds1:start"
+    ],
+    "stage:ds1:ship": [
+      "stage:ds1:start"
+    ],
+    "stage:ds1:captain": [
+      "stage:ds1:start"
+    ],
+    "stage:ds1:elvarg": [
+      "stage:ds1:captain"
+    ],
+    "stage:ds1:finish": [
+      "stage:ds1:elvarg",
+      "quest:dragon-slayer-i"
+    ],
+    "quest:dragon-slayer-i": [
+      "stage:ds1:finish"
+    ]
+  }
 }

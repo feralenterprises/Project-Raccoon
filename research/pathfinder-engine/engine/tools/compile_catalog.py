@@ -207,5 +207,13 @@ for key in sorted(training):
 goals = {ds["goal"]["id"]:[ds["goal"]["id"]], "item:bowfa":[item(i) for i in (25862,25865,25867,25869,25884,25886,25888,25890,25892,25894,25896)]}
 references = {k for a in actions for k in a.get('needs',{})} | {k for a in actions for k in a.get('spend',{})}
 references |= {k for t in goals.values() for k in t} | {a['priceKey'] for a in actions if 'priceKey' in a}
-args.output.write_text(json.dumps(dict(schema='pathfinder.engine.catalog/1',version='feral-pf-engine-001.1',
-    actions=actions,goals=goals,questNames=quest_names,external=sorted(references)),indent=2)+'\n')
+# Permanent progression implications. Never infer these from temporary action gates or items.
+progression = {
+    **{stage('ds1:'+name): [stage('ds1:start')] for name in ('melzar','thalzar','lozar','ship')},
+    stage('ds1:captain'): [stage('ds1:start')],
+    stage('ds1:elvarg'): [stage('ds1:captain')],
+    stage('ds1:finish'): [stage('ds1:elvarg'), ds['goal']['id']],
+    ds['goal']['id']: [stage('ds1:finish')],
+}
+args.output.write_text(json.dumps(dict(schema='pathfinder.engine.catalog/1',version='feral-pf-engine-002.1',
+    actions=actions,goals=goals,questNames=quest_names,external=sorted(references),progressionRequires=progression),indent=2)+'\n')

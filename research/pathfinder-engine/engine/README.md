@@ -1,4 +1,4 @@
-# FERAL-PF-ENGINE-001 | Pathfinder Intelligence Engine
+# FERAL-PF-ENGINE-002 | Account Intelligence Hardening
 
 An isolated Java 11 planner for Dragon Slayer I completion and Bow of Faerdhinen ownership. Both goals are declarative in `data/catalog.json`. The planner and numeric ledger carry no goal-specific branches. A separate legacy input adapter translates Claude's DS1 account schema. The executable uses only the Java standard library.
 
@@ -31,11 +31,11 @@ The review package also contains a prebuilt JAR. A `READY` result identifies an 
 | reference/Ds1Tests.java | Byte-for-byte original 56-case suite, kept separate from the engine runtime |
 | tools/sim006_adapter.py | Strict, parallel-safe Python transport under normal and optimized execution |
 
-See [migration and evidence](MIGRATION.md), [Feral Labs contract](SIM-006.md), and [catalog provenance](data/PROVENANCE.md).
+See [the structural evaluation](STRUCTURAL-EVALUATION.md), [migration and evidence](MIGRATION.md), [Feral Labs contract](SIM-006.md), and [catalog provenance](data/PROVENANCE.md).
 
 ## Search policy
 
-1. Resolve observed completion and stop on contradictory evidence. Quantities distinguish exact observed counts from known lower bounds. A positive partial stack can satisfy a threshold. A missing row becomes zero only for its complete evidence domain.
+1. Check for contradictory observations before considering goal completion. Catalog progression rules describe permanent relationships separately from action gates. Quantities distinguish exact observed counts from known lower bounds. A positive partial stack can satisfy a threshold. A missing row becomes zero only for its complete evidence domain.
 2. Work backward through goal predicates and action producers. Bind eligible member and account-type rules and player exclusions before attempting a producer. Visit shared prerequisites once when their projected state still suffices. Recursively obtain materials and check every cost against the current ordered forecast. Spend only after all gates are satisfied in the projection.
 3. Retain a valid route while testing alternate producer commitments. If the first route fails, retry another requirement order and explore selected branch deviations. This recovers the shared-cash case where a cheap input consumes the only GP needed for a later fee. Rank by catalog effort, preference and GP tie-break. Ranking weights are synthetic. Default bounds are 2,400 expansions, depth 28, 96 projected actions and ten alternate trials. Known positive projections still require current observations before later steps can become ready. `alternatives` lists eligible candidate method IDs under account filters, with feasibility still subject to reported gates and resource state.
 4. Replan from a new accepted frame rather than mutating the old one. Monotonic quest or stock projections cannot enter live observations through this API. `Session` checks the scope, authority, epoch and revision. An asynchronous caller must discard responses if either the request fence or selected goal has changed.

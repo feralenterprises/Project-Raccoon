@@ -1,0 +1,5 @@
+baseline_commit=54ba2a8382476e1dd357ee661ae186c44f16fd7d
+6b234f7f577f45eb3e7e0facafb09f3569dfd361db04784a9b396945c1a63f97  ENGINE-001/pathfinder-engine.jar
+c368af341cb0c2f63820a51ec3dbf18fc51479fe606f24bbd8df493e48fbdfc5  ENGINE-001/data/catalog.json
+Red exit status 1 for both regression methods, including missing, unknown and stale world variants.
+Green command: python3 -O tools/test_adapter.py

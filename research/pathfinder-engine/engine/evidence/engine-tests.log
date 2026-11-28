@@ -58,3 +58,13 @@ PASS CP04 malformed fact token rejected
 PASS CP04 duplicate actions rejected
 PASS CP04 insufficient source can't produce false READY
 55 engine assertions passed.
+PASS top-level OR picks one branch
+PASS action AND requires both branches and shares verified projected bench
+PASS independent goal calls have no shared projection
+PASS numeric XP threshold works in action requirements
+PASS large funding gap reaches a bounded search result
+PASS near the cash threshold, projected earnings are exactly the shortfall
+PASS v1 goal parser does not accept a native numeric goal shape
+PASS ULTIMATE_IRONMAN does not inherit known main or iron account permissions
+PASS GROUP_IRONMAN does not inherit known main or iron account permissions
+9 structural checks passed.

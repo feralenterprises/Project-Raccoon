@@ -124,6 +124,7 @@ public final class EngineTests {
         Planner.Result continuePlan = plan(intermediate,DS1);
         check("DS1 observed stages do not reconsume supplies",ids(continuePlan).equals(List.of("ds1:captain","ds1:elvarg","ds1:finish")));
         check("DS1 verified gear from equipment", continuePlan.forecastGoal);
+        facts(intermediate).keySet().removeIf(key -> key.startsWith("stage:ds1:"));
         fact(intermediate, DS1,1);
         check("DS1 already finished", plan(intermediate,DS1).status==Planner.Status.COMPLETE);
         check("DS1 empty unknown is not eligibility", plan(read("unknown-everything"),DS1).status==Planner.Status.NEEDS_EVIDENCE);
@@ -178,6 +179,7 @@ public final class EngineTests {
         check("scoped first frame accepted",session.accept(new Snapshot(funded)));
         check("same revision rejected",!session.accept(new Snapshot(funded)));
         funded.put("revision",2);
+        facts(funded).keySet().removeIf(key -> key.startsWith("stage:ds1:"));
         fact(funded,DS1,1);
         check("new evidence accepted and recalculates",session.accept(new Snapshot(funded)) &&
                 session.recalculate(PLANNER,DS1).status==Planner.Status.COMPLETE);

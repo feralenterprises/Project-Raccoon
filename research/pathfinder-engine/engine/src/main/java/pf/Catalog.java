@@ -1,5 +1,6 @@
 package pf;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -58,6 +59,7 @@ public final class Catalog {
     public final Map<String, Action> actions;
     final Map<String, List<Action>> producers;
     final Set<String> external;
+    private final Map<String, Set<String>> progressionRequires;
 
     public Catalog(Map<String, Object> doc) {
         if (!"pathfinder.engine.catalog/1".equals(doc.get("schema"))) throw new IllegalArgumentException("catalog schema");
@@ -89,7 +91,51 @@ public final class Catalog {
         actions = Collections.unmodifiableMap(all);
         index.replaceAll((k, v) -> List.copyOf(v));
         producers = Collections.unmodifiableMap(index);
+        progressionRequires = readProgression(doc.get("progressionRequires"));
         validate();
+    }
+
+    // These are permanent observation implications, independent of action costs and temporary gates.
+    private Map<String, Set<String>> readProgression(Object input) {
+        Map<String, Set<String>> rules = new TreeMap<>();
+        optionalObject(input).forEach((fact, raw) -> {
+            requireProgressionFact(fact);
+            Set<String> required = new TreeSet<>();
+            for (Object value : list(raw)) {
+                String prerequisite = key(value);
+                requireProgressionFact(prerequisite);
+                if (fact.equals(prerequisite) || !required.add(prerequisite))
+                    throw new IllegalArgumentException("invalid progression implication for " + fact);
+            }
+            if (required.isEmpty()) throw new IllegalArgumentException("empty progression rule for " + fact);
+            rules.put(fact, Collections.unmodifiableSet(required));
+        });
+        return Collections.unmodifiableMap(rules);
+    }
+
+    private void requireProgressionFact(String fact) {
+        if ((!fact.startsWith("stage:") && !fact.startsWith("quest:"))
+                || (!external.contains(fact) && !producers.containsKey(fact))) {
+            throw new IllegalArgumentException("unknown progression fact " + fact);
+        }
+    }
+
+    List<String> progressionConflicts(Snapshot snapshot) {
+        List<String> conflicts = new ArrayList<>();
+        for (String observed : progressionRequires.keySet()) {
+            if (snapshot.read(observed).test(1) != Snapshot.Truth.MET) continue;
+            Set<String> visited = new TreeSet<>();
+            visited.add(observed);
+            ArrayDeque<String> pending = new ArrayDeque<>(progressionRequires.get(observed));
+            while (!pending.isEmpty()) {
+                String required = pending.removeFirst();
+                if (!visited.add(required)) continue;
+                if (snapshot.read(required).test(1) == Snapshot.Truth.UNMET)
+                    conflicts.add(observed + " is observed complete but " + required + " is observed incomplete");
+                pending.addAll(progressionRequires.getOrDefault(required, Set.of()));
+            }
+        }
+        return conflicts;
     }
 
     private void validate() {

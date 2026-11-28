@@ -1,12 +1,16 @@
+test_contradictory_ds1_stages_fail_closed (__main__.AdapterTests.test_contradictory_ds1_stages_fail_closed) ... ok
 test_duplicate_json_rejected (__main__.AdapterTests.test_duplicate_json_rejected) ... ok
+test_legacy_stage_contradiction (__main__.AdapterTests.test_legacy_stage_contradiction) ... ok
+test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) ... ok
 test_mutated_output_rejected (__main__.AdapterTests.test_mutated_output_rejected) ... ok
 test_parallel_fences (__main__.AdapterTests.test_parallel_fences) ... ok
 test_previous_response_rejected_after_rebind (__main__.AdapterTests.test_previous_response_rejected_after_rebind) ... ok
+test_progression_unknowns_and_transitive_conflicts (__main__.AdapterTests.test_progression_unknowns_and_transitive_conflicts) ... ok
 test_reject_bad_request_fence (__main__.AdapterTests.test_reject_bad_request_fence) ... ok
 test_timeout_is_actionless (__main__.AdapterTests.test_timeout_is_actionless) ... ok
 test_untrusted_ready_attempt_rejected (__main__.AdapterTests.test_untrusted_ready_attempt_rejected) ... ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 1.448s
+Ran 11 tests in 3.434s
 
 OK

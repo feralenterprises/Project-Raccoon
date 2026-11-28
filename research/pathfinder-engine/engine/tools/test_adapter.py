@@ -57,6 +57,67 @@ class AdapterTests(unittest.TestCase):
         with self.assertRaises(ContractError):
             plan(JAR, FRAME, GOAL, DIGEST, java=JAVA, timeout=0.00001)
 
+    def test_membership_does_not_verify_current_world(self):
+        base = json.loads((ROOT / 'fixtures' / 'bowfa-singer.json').read_text())
+        for world in (None, {'status':'UNKNOWN'}, {'status':'STALE','value':'MEMBERS'}):
+            with self.subTest(world=world):
+                frame = dict(base)
+                if world is None:
+                    frame.pop('world')
+                else:
+                    frame['world'] = world
+                result = plan(JAR, frame, 'item:bowfa', DIGEST, java=JAVA)
+                self.assertEqual(result['status'], 'CHECKPOINT')
+                self.assertEqual(result['steps'][0]['id'], 'bowfa:sing-elf')
+                self.assertTrue(any('world' in reason for reason in result['reasons']))
+        observed = plan(JAR, base, 'item:bowfa', DIGEST, java=JAVA)
+        self.assertEqual(observed['status'], 'READY')
+
+    def test_contradictory_ds1_stages_fail_closed(self):
+        frame = {
+            'schema':'pathfinder.engine.account/1', 'authority':'fixture',
+            'account':'progression-contradiction', 'epoch':1, 'revision':1,
+            'facts': {key:{'status':'VERIFIED','value':value} for key,value in {
+                GOAL:0, 'stage:ds1:start':0, 'stage:ds1:captain':0,
+                'stage:ds1:elvarg':1, 'stage:ds1:finish':0,
+            }.items()},
+        }
+        result = plan(JAR, frame, GOAL, DIGEST, java=JAVA)
+        self.assertEqual(result['status'], 'CONFLICT')
+        self.assertEqual(result['steps'], [])
+        self.assertFalse(result['forecastGoal'])
+
+    def test_progression_unknowns_and_transitive_conflicts(self):
+        frame = {
+            'schema':'pathfinder.engine.account/1', 'authority':'fixture',
+            'account':'progression-transitive', 'epoch':1, 'revision':1,
+            'facts': {key:{'status':'VERIFIED','value':value} for key,value in {
+                GOAL:0, 'stage:ds1:elvarg':1, 'stage:ds1:finish':0,
+            }.items()},
+        }
+        result = plan(JAR, frame, GOAL, DIGEST, java=JAVA)
+        self.assertEqual(result['status'], 'READY')
+        self.assertEqual(result['steps'][0]['id'], 'ds1:finish')
+        frame['facts']['stage:ds1:start'] = {'status':'STALE','value':0}
+        self.assertEqual(plan(JAR, frame, GOAL, DIGEST, java=JAVA)['status'], 'READY')
+        frame['facts']['stage:ds1:start'] = {'status':'VERIFIED','value':0}
+        self.assertEqual(plan(JAR, frame, GOAL, DIGEST, java=JAVA)['status'], 'CONFLICT')
+        frame['facts'] = {
+            GOAL:{'status':'VERIFIED','value':1},
+            'stage:ds1:finish':{'status':'VERIFIED','value':0},
+        }
+        other_goal = plan(JAR, frame, 'item:bowfa', DIGEST, java=JAVA)
+        self.assertEqual(other_goal['status'], 'CONFLICT')
+        self.assertEqual(other_goal['steps'], [])
+
+    def test_legacy_stage_contradiction(self):
+        frame = copy.deepcopy(FRAME)
+        frame['quests']['states']['Dragon Slayer I'] = 'IN_PROGRESS'
+        frame['questStages'] = {'Dragon Slayer I':{'status':'VERIFIED','value':['ds1:elvarg']}}
+        result = plan(JAR, frame, GOAL, DIGEST, java=JAVA)
+        self.assertEqual(result['status'], 'CONFLICT')
+        self.assertFalse(result['steps'])
+
     def test_untrusted_ready_attempt_rejected(self):
         modified = copy.deepcopy(self.valid)
         modified['steps'][0].update(kind='ATTEMPT')

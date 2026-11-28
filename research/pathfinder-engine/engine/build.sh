@@ -12,4 +12,5 @@ if [[ "${1:-}" == "test" ]]; then
   mkdir -p build/test
   "${jdk}javac" --release 11 -Xlint:all -Werror -cp build/classes -d build/test src/test/java/pf/*.java
   "${jdk}java" -cp build/classes:build/test pf.EngineTests
+  "${jdk}java" -cp build/classes:build/test pf.StructureTests
 fi

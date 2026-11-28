@@ -1,0 +1,54 @@
+test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) ...
+  test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) (world=None) ... FAIL
+  test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) (world={'status': 'UNKNOWN'}) ... FAIL
+  test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) (world={'status': 'STALE', 'value': 'MEMBERS'}) ... FAIL
+test_contradictory_ds1_stages_fail_closed (__main__.AdapterTests.test_contradictory_ds1_stages_fail_closed) ... FAIL
+
+======================================================================
+FAIL: test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) (world=None)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/e50ddceb4062/prototype/tools/test_adapter.py", line 70, in test_membership_does_not_verify_current_world
+    self.assertEqual(result['status'], 'CHECKPOINT')
+AssertionError: 'READY' != 'CHECKPOINT'
+- READY
++ CHECKPOINT
+
+
+======================================================================
+FAIL: test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) (world={'status': 'UNKNOWN'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/e50ddceb4062/prototype/tools/test_adapter.py", line 70, in test_membership_does_not_verify_current_world
+    self.assertEqual(result['status'], 'CHECKPOINT')
+AssertionError: 'READY' != 'CHECKPOINT'
+- READY
++ CHECKPOINT
+
+
+======================================================================
+FAIL: test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) (world={'status': 'STALE', 'value': 'MEMBERS'})
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/e50ddceb4062/prototype/tools/test_adapter.py", line 70, in test_membership_does_not_verify_current_world
+    self.assertEqual(result['status'], 'CHECKPOINT')
+AssertionError: 'READY' != 'CHECKPOINT'
+- READY
++ CHECKPOINT
+
+
+======================================================================
+FAIL: test_contradictory_ds1_stages_fail_closed (__main__.AdapterTests.test_contradictory_ds1_stages_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/e50ddceb4062/prototype/tools/test_adapter.py", line 86, in test_contradictory_ds1_stages_fail_closed
+    self.assertEqual(result['status'], 'CONFLICT')
+AssertionError: 'READY' != 'CONFLICT'
+- READY
++ CONFLICT
+
+
+----------------------------------------------------------------------
+Ran 2 tests in 1.422s
+
+FAILED (failures=4)
