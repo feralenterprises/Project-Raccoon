@@ -1,0 +1,26 @@
+{
+ "schema": "raccoon-skin/1",
+ "id": "my-burrow",
+ "name": "My Burrow",
+ "version": "0.1.0",
+ "author": "Your name",
+ "description": "One sentence about the look.",
+ "licence": "The licence of the art in this folder (it must be yours to share).",
+ "parent": "classic-burrow",
+ "ink": {
+  "map": { "#c9a25a": "#5aa0c9" },
+  "rules": [
+   { "note": "keep progress greens", "when": { "hue": [62, 165] }, "keep": true }
+  ]
+ },
+ "blocks": {
+  "card": { "border": "1px 1px 1px 1px solid rgb(90, 160, 201)" }
+ },
+ "art": {
+  "PR-032_rough_timber": { "filter": { "saturate": 0.5, "hueRotate": 160 } },
+  "nav-home": { "file": "art/nav-home.png" }
+ },
+ "backdrops": {
+  "*": { "mode": "overlay", "background-image": "linear-gradient(0deg, rgba(90, 160, 201, 0.12), rgba(90, 160, 201, 0) 30%)" }
+ }
+}

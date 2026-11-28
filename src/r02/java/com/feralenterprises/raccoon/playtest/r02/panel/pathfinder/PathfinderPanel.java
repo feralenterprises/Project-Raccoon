@@ -326,12 +326,12 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = Paints.prepare(g);
 			int w = getWidth(), h = getHeight();
-			g2.setColor(st == State.CURRENT ? new Color(0x4a3c24) : new Color(0x2a251d));
+			g2.setColor(st == State.CURRENT ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x4a3c24) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x2a251d));
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			g2.setColor(st == State.CURRENT ? new Color(0xe6ac38) : new Color(0x6f5b3b));
+			g2.setColor(st == State.CURRENT ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe6ac38) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x6f5b3b));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			Color dot = st == State.COMPLETE ? new Color(0x789b42) : st == State.CURRENT ? new Color(0xe6ac38) : st == State.AVAILABLE
-				? new Color(0xe5cf99) : st == State.BLOCKED ? new Color(0x6e6651) : new Color(0xa99b7a);
+			Color dot = st == State.COMPLETE ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x789b42) : st == State.CURRENT ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe6ac38) : st == State.AVAILABLE
+				? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe5cf99) : st == State.BLOCKED ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x6e6651) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xa99b7a);
 			g2.setColor(dot);
 			g2.fillOval(5, (h - 12) / 2, 12, 12);
 			g2.setColor(Color.BLACK);
@@ -345,14 +345,14 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 			}
 			g2.setFont(uiContext.font(FontRole.BODY));
 			FontMetrics fm = g2.getFontMetrics();
-			g2.setColor(st == State.BLOCKED ? new Color(0xa49b87) : new Color(0xf0dfbd));
+			g2.setColor(st == State.BLOCKED ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xa49b87) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf0dfbd));
 			List<String> lines = TextWrap.wrap(n.name, fm, Math.max(1, w - 62));
 			int y = (h - lines.size() * fm.getHeight()) / 2;
 			for (String l : lines) { g2.drawString(l, 47, y + fm.getAscent()); y += fm.getHeight(); }
-			g2.setColor(new Color(0xd3b681));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd3b681));
 			g2.drawString("›", w - 10, (h + fm.getAscent()) / 2 - 2);
 			if (isFocusOwner()) {
-				g2.setColor(new Color(0xd8bc73));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8bc73));
 				g2.setStroke(new BasicStroke(2f));
 				g2.drawRoundRect(1, 1, w - 3, h - 3, 6, 6);
 			}

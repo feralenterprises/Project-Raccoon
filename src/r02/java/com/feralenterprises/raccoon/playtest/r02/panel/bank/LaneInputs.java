@@ -67,7 +67,7 @@ public final class LaneInputs {
 	/** A frozen R02 raster by its SHA-256 ({@code shared/frozen-art/<sha>.png}); null when absent, so callers fall back. */
 	public BufferedImage frozenArt(String sha256) {
 		byte[] b = files.get("shared/frozen-art/" + sha256 + ".png");
-		return b == null ? null : decode(b);
+		return b == null ? null : com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.tag(decode(b), com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.nameForSha(sha256));
 	}
 
 	public boolean has(String rel) { return files.containsKey(rel); }

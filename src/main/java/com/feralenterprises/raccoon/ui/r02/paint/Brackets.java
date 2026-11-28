@@ -6,7 +6,7 @@ import java.awt.geom.Rectangle2D;
 
 /** The polished card's bronze corner brackets: four L-shapes of 1 px strokes, inset from the card edge. */
 public final class Brackets {
-	public static final Color COLOR = new Color(226, 190, 118, 179); // rgba(226,190,118,.70)
+	public static final Color COLOR = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(226, 190, 118, 179); // rgba(226,190,118,.70)
 	public static final int INSET = 2, LENGTH = 9;
 
 	private Brackets() { }

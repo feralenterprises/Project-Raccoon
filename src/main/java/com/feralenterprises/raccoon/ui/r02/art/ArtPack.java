@@ -79,6 +79,21 @@ public final class ArtPack implements Closeable {
 	public ArtSource source() { return this::bytes; }
 
 	/**
+	 * Reads by {@code index}'s paths, through this pack's own index (same names): lets the built-in art index take
+	 * names the plugin does not ship (pending provenance) from this verified pack.
+	 */
+	public ArtSource sourceFor(ArtIndex index) throws IOException {
+		ArtIndex mine = ArtIndex.parse(text("art-index.json"));
+		Map<String, String> paths = new LinkedHashMap<>();
+		for (ArtIndex.Entry e : index.entries().values()) mine.entry(e.name).ifPresent(m -> paths.put(e.path, m.path));
+		return path -> {
+			String p = paths.get(path);
+			if (p == null) throw new IOException("not in the art pack: " + path);
+			return bytes(p);
+		};
+	}
+
+	/**
 	 * The approved skin over this pack. {@code nativeArt} resolves native game art names (SpriteManager/ItemManager in
 	 * RuneLite; null where unavailable).
 	 */

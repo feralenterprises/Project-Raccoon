@@ -116,7 +116,7 @@ public final class R02Styles {
 		.text("rgb(228, 207, 170)", null).build();
 
 	/** Focus ring: 2 px #f2d58e, 1 px outside the control. */
-	public static final java.awt.Color FOCUS = new java.awt.Color(0xf2d58e);
+	public static final java.awt.Color FOCUS = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf2d58e);
 
 	private static String repeat(String s, int n) {
 		StringBuilder b = new StringBuilder();

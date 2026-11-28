@@ -446,19 +446,19 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 			java.awt.Shape r = new java.awt.geom.RoundRectangle2D.Float(0, 0, w - 1, h - 1, 10, 10);
 			Graphics2D c = (Graphics2D) g2.create();
 			c.clip(r);
-			if (wood != null) c.drawImage(wood, 0, (h - 110) / 2, w, 110, null);
-			c.setPaint(new GradientPaint(0, 0, new Color(0xb8, 0x87, 0x4e, 0x70), 0, h, new Color(0x3b, 0x27, 0x15, 0xc9)));
+			if (wood != null) c.drawImage(com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.texture(wood), 0, (h - 110) / 2, w, 110, null);
+			c.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xb8, 0x87, 0x4e, 0x70), 0, h, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x3b, 0x27, 0x15, 0xc9)));
 			c.fill(r);
 			c.dispose();
-			g2.setColor(new Color(0xd5ad6c));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd5ad6c));
 			g2.draw(r);
 			g2.setFont(Style.BUTTON.font(ui));
 			FontMetrics fm = g2.getFontMetrics();
 			String t = getText();
 			int x = (w - fm.stringWidth(t)) / 2, y = (h + fm.getAscent()) / 2 - 2;
-			g2.setColor(new Color(0x1b, 0x0d, 0x04, 0xc0));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1b, 0x0d, 0x04, 0xc0));
 			g2.drawString(t, x, y + 1);
-			g2.setColor(new Color(0xffe4ac));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xffe4ac));
 			g2.drawString(t, x, y);
 			if (isFocusOwner()) {
 				g2.setColor(AdventureUi.FOCUS);

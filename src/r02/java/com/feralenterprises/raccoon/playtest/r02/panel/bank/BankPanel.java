@@ -436,15 +436,15 @@ final class BankPanel extends StackPanel implements Disposable {
 			g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 			int w = getWidth(), h = getHeight();
 			boolean sel = selected != null && selected == r.id;
-			g2.setColor(sel ? new Color(0x3d3322) : new Color(0x1d1a15));
+			g2.setColor(sel ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x3d3322) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1d1a15));
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			g2.setColor(sel ? new Color(0xd3a85a) : new Color(0x6f5b3b));
+			g2.setColor(sel ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd3a85a) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x6f5b3b));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
 			BufferedImage img = sprite(r.id);
 			if (img != null) contain(g2, img, (w - 36) / 2, 14, 36, 32);
 			else {
 				g2.setFont(uiContext.font(FontRole.QUANTITY));
-				g2.setColor(new Color(0xc1b19a));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc1b19a));
 				String t = "#" + r.id;
 				g2.drawString(t, (w - g2.getFontMetrics().stringWidth(t)) / 2, 36);
 			}
@@ -454,7 +454,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			g2.drawString(ItemSlots.quantityText(q), 5, 4 + g2.getFontMetrics().getAscent());
 			g2.setColor(ItemSlots.quantityColor(q));
 			g2.drawString(ItemSlots.quantityText(q), 4, 3 + g2.getFontMetrics().getAscent());
-			focusRing(g2, this, new Color(0xd8bc73));
+			focusRing(g2, this, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8bc73));
 			g2.dispose();
 		}
 
@@ -502,18 +502,18 @@ final class BankPanel extends StackPanel implements Disposable {
 			if (img != null) contain(g2, img, 2, (h - 32) / 2, 36, 32);
 			g2.setFont(uiContext.font(FontRole.BODY));
 			FontMetrics fm = g2.getFontMetrics();
-			g2.setColor(new Color(0xf0dfbd));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf0dfbd));
 			List<String> lines = TextWrap.wrap(r.name, fm, Math.max(1, w - 40 - qtyW() - 18));
 			int y = (h - lines.size() * fm.getHeight()) / 2;
 			for (String l : lines) { g2.drawString(l, 42, y + fm.getAscent()); y += fm.getHeight(); }
 			g2.setFont(uiContext.font(FontRole.VALUE));
-			g2.setColor(new Color(0xf2ce79));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf2ce79));
 			g2.drawString(qty(), w - 14 - qtyW(), (h + g2.getFontMetrics().getAscent()) / 2 - 2);
-			g2.setColor(new Color(0xd3b681));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd3b681));
 			g2.drawString(selected != null && selected == r.id ? "⌄" : "›", w - 9, (h + g2.getFontMetrics().getAscent()) / 2 - 2);
-			g2.setColor(new Color(0x7c, 0x69, 0x43, 0x40));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x7c, 0x69, 0x43, 0x40));
 			g2.fillRect(0, h - 1, w, 1);
-			focusRing(g2, this, new Color(0xd8bc73));
+			focusRing(g2, this, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8bc73));
 			g2.dispose();
 		}
 

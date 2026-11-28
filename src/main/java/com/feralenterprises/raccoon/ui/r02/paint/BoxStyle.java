@@ -69,11 +69,18 @@ public final class BoxStyle {
 	public final TextFx textFx;
 	final List<Pseudo> before, after;
 	private final String id;
+	private final boolean skinned;
 
-	private BoxStyle(String id, LayerStack background, Border border, BoxShadow shadow, double radius, Color text, TextFx textFx, List<Pseudo> before, List<Pseudo> after) {
+	private BoxStyle(String id, LayerStack background, Border border, BoxShadow shadow, double radius, Color text, TextFx textFx, List<Pseudo> before, List<Pseudo> after, boolean skinned) {
 		this.id = id; this.background = background; this.border = border; this.shadow = shadow; this.radius = radius; this.text = text; this.textFx = textFx;
-		this.before = Collections.unmodifiableList(before); this.after = Collections.unmodifiableList(after);
+		this.before = Collections.unmodifiableList(before); this.after = Collections.unmodifiableList(after); this.skinned = skinned;
 	}
+
+	/** True for a style a skin built (it is painted as is; never looked up again). */
+	public boolean skinned() { return skinned; }
+
+	/** The active skin's version of this style (itself under Classic Burrow). Read text colours through this. */
+	public BoxStyle active() { return com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.style(this); }
 
 	/** Builder over the layout/component computed-style strings. */
 	public static Builder of(String id) { return new Builder(id); }
@@ -87,8 +94,26 @@ public final class BoxStyle {
 		private Color text;
 		private TextFx textFx = TextFx.NONE;
 		private final List<Pseudo> before = new ArrayList<>(), after = new ArrayList<>();
+		private boolean skinned;
 
 		Builder(String id) { this.id = id; }
+
+		/** Starts from every property of {@code base} (and its decorations, when {@code decorations}). */
+		public Builder from(BoxStyle base, boolean decorations) {
+			bg = base.background; border = base.border; shadow = base.shadow; radius = base.radius; text = base.text; textFx = base.textFx;
+			if (decorations) { before.addAll(base.before); after.addAll(base.after); }
+			return this;
+		}
+
+		/** Marks a skin-built style. */
+		public Builder skinned() { skinned = true; return this; }
+
+		/** Text colour and shadow; a null colour keeps {@code base}'s. */
+		public Builder text(String color, String textShadow, BoxStyle base) {
+			text = color == null ? base.text : Css.color(color);
+			textFx = TextFx.parse(textShadow);
+			return this;
+		}
 
 		public Builder background(String bgImage, String bgSize, String bgPos, String bgRepeat, String bgColor) { bg = LayerStack.parse(bgImage, bgSize, bgPos, bgRepeat, bgColor); return this; }
 		public Builder background(String bgImage) { bg = LayerStack.parse(bgImage); return this; }
@@ -99,13 +124,13 @@ public final class BoxStyle {
 		public Builder text(String color, String textShadow) { text = Css.color(color); textFx = TextFx.parse(textShadow); return this; }
 		public Builder before(Pseudo p) { before.add(p); return this; }
 		public Builder after(Pseudo p) { after.add(p); return this; }
-		public BoxStyle build() { return new BoxStyle(id, bg, border, shadow, radius, text, textFx, before, after); }
+		public BoxStyle build() { return new BoxStyle(id, bg, border, shadow, radius, text, textFx, before, after, skinned); }
 	}
 
 	public String id() { return id; }
 
 	/** CSS clamps radii to half the shorter side (999 px pills). */
-	public double radius(Rectangle2D r) { return Math.min(radius, Math.min(r.getWidth(), r.getHeight()) / 2); }
+	public double radius(Rectangle2D r) { return Math.min(skinned ? radius : active().radius, Math.min(r.getWidth(), r.getHeight()) / 2); }
 
 	public Shape shape(Rectangle2D r) {
 		double rr = radius(r);
@@ -123,6 +148,11 @@ public final class BoxStyle {
 
 	/** {@code decorations=false} leaves the pseudo-element boxes to {@link #paintDecorations} (drawn above children). */
 	public void paint(Graphics2D g, Rectangle2D r, Function<String, BufferedImage> images, boolean outer, boolean decorations) {
+		if (!skinned) {
+			BoxStyle s = active();
+			if (s != this) { s.paint(g, r, com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.images(images), outer, decorations); return; }
+			images = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.images(images);
+		}
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		double rad = radius(r);
 		if (outer) shadow.paintOuter(g, r, rad);
@@ -136,6 +166,11 @@ public final class BoxStyle {
 
 	/** Only the ::before / ::after boxes (the card's brackets and rule sit above its content in the master). */
 	public void paintDecorations(Graphics2D g, Rectangle2D r, Function<String, BufferedImage> images) {
+		if (!skinned) {
+			BoxStyle a = active();
+			images = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.images(images);
+			if (a != this) { a.paintDecorations(g, r, images); return; }
+		}
 		Shape s = shape(r);
 		for (Pseudo p : before) p.paint(g, r, s, images);
 		for (Pseudo p : after) p.paint(g, r, s, images);
@@ -153,7 +188,7 @@ public final class BoxStyle {
 	 */
 	public void paintCached(Graphics2D g, int w, int h, boolean ready, Function<String, BufferedImage> images, boolean outer) {
 		int s = BoxShadow.deviceScale(g), o = outer ? outset() : 0;
-		BufferedImage img = PaintCache.SHARED.get(Arrays.<Object>asList("box", id, w, h, s, ready, outer), () -> {
+		BufferedImage img = PaintCache.SHARED.get(Arrays.<Object>asList("box", id, w, h, s, ready, outer, com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.generation()), () -> {
 			BufferedImage b = new BufferedImage((w + 2 * o) * s, (h + 2 * o) * s, BufferedImage.TYPE_INT_ARGB_PRE);
 			Graphics2D bg = b.createGraphics();
 			bg.scale(s, s);
@@ -169,7 +204,8 @@ public final class BoxStyle {
 		Object aa = g.getRenderingHint(RenderingHints.KEY_ANTIALIASING);
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		Rectangle2D r = new Rectangle2D.Double(x, y, w, h);
-		shadow.paintOuter(g, r, radius(r));
+		BoxStyle a = active();
+		a.shadow.paintOuter(g, r, a.radius(r));
 		if (aa != null) g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, aa);
 	}
 

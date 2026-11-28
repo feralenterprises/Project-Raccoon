@@ -1,0 +1,246 @@
+{
+ "schema": "raccoon-skin/1",
+ "id": "ashen-burrow",
+ "name": "Ashen Burrow",
+ "version": "1.0.0",
+ "author": "Project Raccoon",
+ "description": "The burrow after the fire: basalt and blackened iron, ash-grey paper, ember light. Same panels, same data, same icons.",
+ "licence": "Project Raccoon (built from Construction Kit art already in the plugin)",
+ "parent": "classic-burrow",
+ "ink": {
+  "map": {
+   "#29251d": "#1b1613",
+   "#3e3527": "#2b231e",
+   "#181813": "#120f0d",
+   "#9a7950": "#7c6352",
+   "#c9a25a": "#e07a3a",
+   "#7a5c2e": "#8b4426",
+   "#f2d58e": "#ffb877",
+   "#eadcc4": "#f2e9df",
+   "#d0bf9c": "#d4c6b8",
+   "#b5a383": "#b9aa9c",
+   "#7f6f63": "#b3a395"
+  },
+  "rules": [
+   {
+    "note": "semantic greens (progress, live, ok) and blues stay",
+    "when": {
+     "hue": [
+      62,
+      165
+     ]
+    },
+    "keep": true
+   },
+   {
+    "when": {
+     "hue": [
+      175,
+      270
+     ]
+    },
+    "keep": true
+   },
+   {
+    "note": "semantic warning red stays",
+    "when": {
+     "hue": [
+      350,
+      14
+     ],
+     "sat": [
+      0.3,
+      1
+     ],
+     "light": [
+      0.3,
+      0.7
+     ]
+    },
+    "keep": true
+   },
+   {
+    "note": "brass and gold become ember",
+    "when": {
+     "hue": [
+      20,
+      62
+     ],
+     "sat": [
+      0.34,
+      1
+     ],
+     "light": [
+      0.34,
+      0.76
+     ]
+    },
+    "hue": 22,
+    "sat": 0.78
+   },
+   {
+    "note": "parchment and light text become warm ash white",
+    "when": {
+     "light": [
+      0.6,
+      1
+     ]
+    },
+    "hue": 28,
+    "satScale": 0.38,
+    "lightMin": 0.8
+   },
+   {
+    "note": "browns at the bottom become basalt",
+    "when": {
+     "light": [
+      0,
+      0.3
+     ]
+    },
+    "hue": 18,
+    "satScale": 0.42,
+    "lightScale": 0.8
+   },
+   {
+    "note": "middle browns become blackened iron",
+    "hue": 16,
+    "satScale": 0.5,
+    "lightScale": 0.86
+   }
+  ]
+ },
+ "blocks": {
+  "rail": {
+   "background-image": "linear-gradient(90deg, rgb(16, 13, 12), rgb(34, 27, 23) 72%, rgb(20, 15, 13))",
+   "box-shadow": "rgba(255, 112, 40, 0.55) -1px 0px 0px 0px inset, rgba(255, 90, 20, 0.22) -4px 0px 6px -3px inset, rgba(0, 0, 0, 0.9) -6px 0px 10px -6px inset"
+  },
+  "rail-active": {
+   "background-image": "radial-gradient(circle at 50% 70%, rgba(255, 150, 70, 0.42), rgba(150, 50, 18, 0.42) 58%, rgba(30, 14, 8, 0.7))",
+   "border": "1px 1px 1px 1px solid rgb(226, 120, 58)",
+   "box-shadow": "rgb(150, 62, 28) 0px 0px 0px 1px inset, rgba(255, 220, 180, 0.3) 0px 1px 0px 0px inset, rgba(255, 120, 40, 0.35) 0px 0px 7px 0px"
+  },
+  "rail-hover": {
+   "background-image": "radial-gradient(circle at 50% 70%, rgba(255, 150, 70, 0.16), rgba(150, 50, 18, 0.16) 60%, rgba(30, 14, 8, 0.3))",
+   "border": "1px 1px 1px 1px solid rgba(226, 120, 58, 0.55)"
+  },
+  "header": {
+   "background-image": "linear-gradient(rgba(70, 40, 26, 0.45), rgba(14, 10, 9, 0.8)), asset:PR-030_dark_dungeon_stone",
+   "background-size": "auto, 120px 120px",
+   "background-position": "0% 0%, 50% 50%",
+   "background-repeat": "repeat, repeat",
+   "text-shadow": "rgba(0, 0, 0, 0.9) 0px 1px 1px, rgba(255, 120, 40, 0.35) 0px 0px 8px"
+  },
+  "card": {
+   "background-image": "linear-gradient(170deg, rgba(36, 29, 25, 0.95), rgba(23, 18, 16, 0.95)), asset:PR-030_dark_dungeon_stone",
+   "background-size": "auto, 120px 120px",
+   "background-position": "0% 0%, 50% 50%",
+   "background-repeat": "repeat, repeat",
+   "border": "1px 1px 1px 1px solid rgba(132, 98, 78, 0.8)",
+   "box-shadow": "rgba(255, 140, 70, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.6) 0px 0px 0px 1px, rgba(0, 0, 0, 0.85) 0px 6px 14px -6px"
+  },
+  "meter-track": {
+   "background-color": "rgb(16, 12, 10)",
+   "border": "1px 1px 1px 1px solid rgb(150, 92, 60)"
+  },
+  "footnote": {
+   "background-color": "rgb(22, 17, 15)",
+   "border": "1px 0px 0px 0px solid rgb(150, 72, 36)"
+  },
+  "button-primary": {
+   "note": "ember call to action (ash-white text keeps 5:1)",
+   "background-image": "linear-gradient(rgba(255, 220, 180, 0.14), rgba(255, 255, 255, 0) 45%), linear-gradient(rgb(170, 74, 30), rgb(104, 38, 14))",
+   "border": "1px 1px 1px 1px solid rgb(240, 138, 72)",
+   "box-shadow": "rgba(255, 200, 150, 0.4) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.3) 0px -2px 0px 0px inset, rgba(0, 0, 0, 0.6) 0px 0px 0px 1px, rgba(255, 90, 20, 0.35) 0px 4px 10px -4px"
+  }
+ },
+ "art": {
+  "PR-034_worn_plaster": {
+   "note": "ash paper: stays light so dark heading text keeps its contrast",
+   "filter": {
+    "saturate": 0.18,
+    "brightness": 0.98,
+    "tint": "#d9cfc6",
+    "tintAmount": 0.25
+   }
+  },
+  "PR-030_dark_dungeon_stone": {
+   "note": "basalt",
+   "filter": {
+    "saturate": 0.35,
+    "brightness": 0.85,
+    "tint": "#2a1a14",
+    "tintAmount": 0.2
+   }
+  },
+  "PR-028_weathered_fieldstone": {
+   "note": "basalt",
+   "from": "PR-030_dark_dungeon_stone",
+   "filter": {
+    "saturate": 0.35,
+    "brightness": 0.85,
+    "tint": "#2a1a14",
+    "tintAmount": 0.2
+   }
+  },
+  "PR-032_rough_timber": {
+   "note": "timber becomes blackened basalt slab",
+   "from": "PR-030_dark_dungeon_stone",
+   "filter": {
+    "saturate": 0.3,
+    "brightness": 0.62,
+    "tint": "#2a140c",
+    "tintAmount": 0.22
+   }
+  },
+  "PR-03*": {
+   "note": "materials: scorched",
+   "filter": {
+    "saturate": 0.4,
+    "brightness": 0.7,
+    "tint": "#3a1a0e",
+    "tintAmount": 0.15
+   }
+  },
+  "PR-01*": {
+   "note": "scenery: smoke and ember",
+   "filter": {
+    "saturate": 0.65,
+    "brightness": 0.78,
+    "hueRotate": -8,
+    "tint": "#ff6a1a",
+    "tintAmount": 0.07
+   }
+  },
+  "PR-02*": {
+   "note": "scenery: smoke and ember",
+   "filter": {
+    "saturate": 0.65,
+    "brightness": 0.78,
+    "hueRotate": -8,
+    "tint": "#ff6a1a",
+    "tintAmount": 0.07
+   }
+  },
+  "arena-*": {
+   "note": "boss arenas: smoke and ember",
+   "filter": {
+    "saturate": 0.75,
+    "brightness": 0.82,
+    "tint": "#ff5a1a",
+    "tintAmount": 0.06
+   }
+  }
+ },
+ "backdrops": {
+  "*": {
+   "mode": "replace",
+   "note": "one basalt hall for every destination: consistent, with an ember floor glow",
+   "background-image": "linear-gradient(0deg, rgba(255, 96, 28, 0.16), rgba(255, 96, 28, 0) 30%), linear-gradient(rgba(10, 8, 7, 0.55), rgba(18, 14, 12, 0.7)), asset:PR-030_dark_dungeon_stone",
+   "background-size": "auto, auto, 120px 120px",
+   "background-position": "0% 0%, 0% 0%, 50% 50%",
+   "background-repeat": "repeat, repeat, repeat",
+   "background-color": "rgb(20, 16, 14)"
+  }
+ }
+}

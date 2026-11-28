@@ -74,6 +74,6 @@ public final class Environment {
 	private static Color c(Map<String, Object> t, String k) {
 		String v = R02Json.str(t, k);
 		if (v == null) throw new IllegalArgumentException("environment token missing: " + k);
-		return Css.color(v);
+		return Css.environmentColor(v);
 	}
 }

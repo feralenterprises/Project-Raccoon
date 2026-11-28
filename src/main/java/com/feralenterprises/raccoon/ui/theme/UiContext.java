@@ -36,6 +36,35 @@ public final class UiContext {
 		look = l;
 	}
 	public boolean themed() { return skin == Skin.THEMED; }
+
+	private volatile com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry skins;
+	private volatile java.util.function.Consumer<String> skinSaver = id -> { };
+
+	/**
+	 * Offers skin selection (Settings): the available skins and where the choice is saved. Without it only the active
+	 * skin (Classic Burrow by default) is used and no selector is shown.
+	 */
+	public void setSkins(com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry registry, java.util.function.Consumer<String> saver) {
+		skins = registry;
+		skinSaver = saver == null ? id -> { } : saver;
+	}
+
+	public com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry skins() { return skins; }
+
+	/** The active skin. */
+	public com.feralenterprises.raccoon.ui.r02.skin.SkinPack skinPack() { return com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.active(); }
+
+	/**
+	 * EDT: switches the whole interface to skin {@code id} (unknown ids fall back to Classic Burrow), saves the choice
+	 * and repaints. Only painting changes: components, pages, navigation, data and account state stay as they are.
+	 */
+	public void selectSkin(String id) {
+		com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry r = skins;
+		if (r == null) return;
+		com.feralenterprises.raccoon.ui.r02.skin.SkinPack p = r.activate(id);
+		skinSaver.accept(p.id);
+		fire();
+	}
 	public TextScale textScale() { return textScale; }
 	public AssetProvider assets() { return assets; }
 	public Palette palette() { return themed() ? (look != null ? Palette.R02 : Palette.THEMED) : Palette.STRUCTURAL; }

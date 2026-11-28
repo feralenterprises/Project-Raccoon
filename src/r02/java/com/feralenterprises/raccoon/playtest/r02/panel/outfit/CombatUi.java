@@ -107,10 +107,10 @@ public final class CombatUi {
 
 	public static Color outfitSurface(String environment) {
 		if (environment.contains("frozen") || environment.contains("glacial") || environment.contains("tidal"))
-			return new Color(30, 59, 79, 222);
+			return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(30, 59, 79, 222);
 		if (environment.contains("swamp") || environment.contains("moss") || environment.contains("grove"))
-			return new Color(42, 56, 40, 222);
-		return new Color(63, 44, 31, 220);
+			return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(42, 56, 40, 222);
+		return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(63, 44, 31, 220);
 	}
 
 	/** A fixed image well and wrapping text column, avoiding clipped labels beside portraits and sprite cells. */

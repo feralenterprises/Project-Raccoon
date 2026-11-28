@@ -200,11 +200,11 @@ public class SegmentedSelector extends RComponent implements TextFit {
 			boolean on = i == selected;
 			java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(r.x, r.y, r.width, r.height);
 			(on ? com.feralenterprises.raccoon.ui.r02.paint.R02Styles.TAB_SELECTED : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.TAB).paint(g2, box, look.skin.images());
-			if (!on && i == hover) { g2.setColor(new java.awt.Color(242, 213, 142, 28)); g2.fill(new java.awt.geom.RoundRectangle2D.Double(r.x + 1, r.y + 1, r.width - 2, r.height - 2, 8, 8)); }
+			if (!on && i == hover) { g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(242, 213, 142, 28)); g2.fill(new java.awt.geom.RoundRectangle2D.Double(r.x + 1, r.y + 1, r.width - 2, r.height - 2, 8, 8)); }
 			java.util.List<String> lines = TextWrap.wrap(options.get(i), fm, r.width - 8);
 			int y = r.y + (r.height - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
 			for (String l : lines) {
-				g2.setColor(on ? new java.awt.Color(0xffe3a2) : new java.awt.Color(0xeadac0));
+				g2.setColor(on ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xffe3a2) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xeadac0));
 				g2.drawString(l, r.x + (r.width - fm.stringWidth(l)) / 2, y);
 				y += fm.getHeight();
 			}

@@ -42,7 +42,7 @@ public final class Ambient {
 					double dur = 2.6 + i * 0.3, t = easeOut(phase(seconds, dur, -0.55 * i));
 					double op = t < 0.15 ? 0.95 * t / 0.15 : 0.95 * (1 - (t - 0.15) / 0.85);
 					double s = 1 - 0.4 * t, x = left + (i - 6) * 4 * t, y = box.getMaxY() + 4 - 3 - 120 * t;
-					dot(g, x, y, 2 * s, 3 * s, new Color(0xffcf7a), op, 4, new Color(0xff7a2a));
+					dot(g, x, y, 2 * s, 3 * s, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xffcf7a), op, 4, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xff7a2a));
 					break;
 				}
 				case BUBBLES: {

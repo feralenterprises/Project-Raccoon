@@ -84,11 +84,16 @@ public final class RouteBackdrops {
 		/** As above; for template routes the route root comes from {@code env} (falls back to the recorded stack). */
 		public void paint(Graphics2D g, int width, int height, int viewportTop, int viewportHeight, Function<String, BufferedImage> images, Environment env) {
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			images = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.images(images);
 			Rectangle2D all = new Rectangle2D.Double(0, 0, width, height), vp = new Rectangle2D.Double(0, viewportTop, width, viewportHeight);
-			panel.paint(g, all, images);
-			panelBefore.paint(g, all, images);
-			if (template != Template.NONE && env != null) byEnvironment.computeIfAbsent(env.key, k -> template.build(env)).paint(g, vp, images);
-			else for (LayerStack s : root) s.paint(g, vp, images);
+			com.feralenterprises.raccoon.ui.r02.skin.SkinPack.Backdrop skin = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.backdrop(route);
+			if (skin == null || com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.backdropOverlay(skin)) {
+				panel.paint(g, all, images);
+				panelBefore.paint(g, all, images);
+				if (template != Template.NONE && env != null) byEnvironment.computeIfAbsent(env.key, k -> template.build(env)).paint(g, vp, images);
+				else for (LayerStack s : root) s.paint(g, vp, images);
+			}
+			if (skin != null) com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.backdropStack(skin).paint(g, vp, images);
 		}
 
 		/** Paints from {@link PaintCache#BACKDROPS}; the first call at a size renders (a few ms), later calls blit. */
@@ -99,7 +104,7 @@ public final class RouteBackdrops {
 		public void paintCached(Graphics2D g, int width, int height, int viewportTop, int viewportHeight, Function<String, BufferedImage> images, Environment env) {
 			int s = (int) Math.max(1, Math.ceil(g.getTransform().getScaleX() - 1e-6));
 			String ek = template == Template.NONE || env == null ? "" : env.key;
-			BufferedImage img = PaintCache.BACKDROPS.get(Arrays.<Object>asList("backdrop", route, ek, width, height, viewportTop, viewportHeight, s), () -> {
+			BufferedImage img = PaintCache.BACKDROPS.get(Arrays.<Object>asList("backdrop", route, ek, width, height, viewportTop, viewportHeight, s, com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.generation()), () -> {
 				BufferedImage b = new BufferedImage(width * s, height * s, BufferedImage.TYPE_INT_ARGB_PRE);
 				Graphics2D bg = b.createGraphics();
 				bg.scale(s, s);

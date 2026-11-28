@@ -165,7 +165,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 					int cx = getWidth() / 2, cy = getHeight() / 2;
 					if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) {
 						// approved select chevron (⌄), #f3e5c9
-						g2.setColor(new java.awt.Color(0xf3e5c9));
+						g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf3e5c9));
 						g2.setStroke(new java.awt.BasicStroke(1.8f, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
 						g2.drawPolyline(new int[] {cx - 4, cx, cx + 4}, new int[] {cy - 2, cy + 2, cy - 2}, 3);
 						g2.dispose();
@@ -212,7 +212,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 					java.awt.FontMetrics fm = g2.getFontMetrics();
 					Rectangle r = rectangleForCurrentValue();
 					String s = clip(label.apply(sel), fm, r.width - 8);
-					g2.setColor(comboBox.isEnabled() ? new java.awt.Color(0xf3e5c9) : p.muted);
+					g2.setColor(comboBox.isEnabled() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf3e5c9) : p.muted);
 					g2.drawString(s, 7, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 				}
 				g2.dispose();

@@ -103,7 +103,7 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 	}
 
 	private JComponent paragraph(String text, String name) {
-		Label l = new Label(uiContext, text, Style.NOTE, new Color(0xeedbc0));
+		Label l = new Label(uiContext, text, Style.NOTE, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xeedbc0));
 		l.setName(name);
 		JPanel p = new StackPanel(0);
 		p.setOpaque(false);
@@ -153,10 +153,10 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 	@Override protected void paintComponent(Graphics g) {
 		Graphics2D g2 = AdventureUi.prepare(g);
 		int w = getWidth(), h = getHeight();
-		g2.setColor(new Color(0x211d17));
+		g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x211d17));
 		g2.fillRect(0, 0, w, h);
 		AdventureUi.tile(g2, stone, w, h, 150);
-		g2.setPaint(new GradientPaint(0, 0, new Color(0x20, 0x1b, 0x15, 0xde), w, h * 0.18f, new Color(0x32, 0x26, 0x1d, 0xc9)));
+		g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x20, 0x1b, 0x15, 0xde), w, h * 0.18f, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x32, 0x26, 0x1d, 0xc9)));
 		g2.fillRect(0, 0, w, h);
 		g2.dispose();
 	}
@@ -177,18 +177,18 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
 			g2.clip(new RoundRectangle2D.Float(0, 0, w, h, 8, 8));
-			g2.setColor(new Color(0x291c12));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x291c12));
 			g2.fillRect(0, 0, w, h);
 			if (camp != null) {
 				double s = Math.max(w / (double) camp.getWidth(), h / (double) camp.getHeight());
 				int dw = (int) Math.ceil(camp.getWidth() * s), dh = (int) Math.ceil(camp.getHeight() * s);
-				g2.drawImage(camp, (w - dw) / 2, Math.round((h - dh) * 0.6f), dw, dh, null);
+				g2.drawImage(com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.texture(camp), (w - dw) / 2, Math.round((h - dh) * 0.6f), dw, dh, null);
 			}
-			g2.setPaint(new GradientPaint(0, 0, new Color(0x29, 0x1c, 0x12, 0xa0), w, 0, new Color(0x36, 0x26, 0x18, 0x60)));
+			g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x29, 0x1c, 0x12, 0xa0), w, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x36, 0x26, 0x18, 0x60)));
 			g2.fillRect(0, 0, w, h);
 			if (desk != null) AdventureUi.contain(g2, desk, w - 4 - 115, h - 61, 115, 61);
 			g2.setClip(null);
-			g2.setColor(new Color(0x967449));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x967449));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
 			g2.dispose();
 		}
@@ -217,14 +217,14 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 			int w = getWidth(), h = getHeight();
 			g2.clip(new RoundRectangle2D.Float(0, 0, w, h, 8, 8));
 			AdventureUi.tile(g2, stone, w, h, 112);
-			g2.setPaint(new GradientPaint(0, 0, new Color(0x3b, 0x31, 0x26, 0xee), w, h * 0.5f, new Color(0x1e, 0x1b, 0x17, 0xee)));
+			g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x3b, 0x31, 0x26, 0xee), w, h * 0.5f, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1e, 0x1b, 0x17, 0xee)));
 			g2.fillRect(0, 0, w, h);
 			g2.dispose();
 		}
 
 		@Override protected void paintBorder(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
-			g2.setColor(new Color(0x9d8155));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x9d8155));
 			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
 			g2.dispose();
 		}
@@ -252,13 +252,13 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight() - 1;
 			AdventureUi.tile(g2, wood, w, h, 130);
-			g2.setPaint(new GradientPaint(0, 0, new Color(0x4a, 0x36, 0x25, 0xa8), 0, h, new Color(0x28, 0x1e, 0x16, 0xc7)));
+			g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x4a, 0x36, 0x25, 0xa8), 0, h, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x28, 0x1e, 0x16, 0xc7)));
 			g2.fillRect(0, 0, w, h);
-			g2.setColor(new Color(0x91724f));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x91724f));
 			g2.fillRect(0, h, w, 1);
 			g2.setFont(font());
 			FontMetrics fm = g2.getFontMetrics();
-			g2.setColor(new Color(0xfae0a7));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xfae0a7));
 			int y = 6;
 			for (String l : TextWrap.wrap(title, fm, Math.max(1, w - 16))) { g2.drawString(l, 8, y + fm.getAscent()); y += fm.getHeight(); }
 			g2.dispose();
@@ -301,20 +301,20 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
-			g2.setPaint(new GradientPaint(0, 0, getModel().isRollover() ? new Color(0x5e4b33) : new Color(0x51402c), 0, h, new Color(0x282116)));
+			g2.setPaint(new GradientPaint(0, 0, getModel().isRollover() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x5e4b33) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x51402c), 0, h, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x282116)));
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 8, 8);
-			g2.setColor(new Color(0x9a8057));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x9a8057));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 8, 8);
 			if (icon != null) AdventureUi.contain(g2, icon, 7, (h - 20) / 2, 20, 20);
 			g2.setFont(Style.ROW.font(uiContext));
 			FontMetrics fm = g2.getFontMetrics();
 			java.util.List<String> lines = TextWrap.wrap(getText(), fm, textW(w));
 			int y = (h - lines.size() * fm.getHeight()) / 2;
-			g2.setColor(new Color(0xf4dec0));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf4dec0));
 			for (String l : lines) { g2.drawString(l, textX(), y + fm.getAscent()); y += fm.getHeight(); }
 			g2.setFont(Style.HEAD.font(uiContext));
 			FontMetrics c = g2.getFontMetrics();
-			g2.setColor(new Color(0xe4bd72));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe4bd72));
 			g2.drawString("›", w - 7 - c.stringWidth("›"), (h + c.getAscent()) / 2 - 2);
 			if (isFocusOwner()) {
 				g2.setColor(AdventureUi.FOCUS);

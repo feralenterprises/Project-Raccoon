@@ -1,0 +1,4050 @@
+{
+ "schema": "raccoon-asset-provenance/1",
+ "generated": "2026-11-28",
+ "policy": {
+  "committed": "Project-original or project-derived art with established origin; byte-identical to the approved master; in src/r02/resources.",
+  "native-runtime": "Authentic OSRS art obtained from RuneLite SpriteManager/ItemManager at runtime; never committed.",
+  "pending-provenance": "Approved art whose source/licence is not yet established; not committed and not discarded; supplied only by an existing private pack until cleared."
+ },
+ "summary": {
+  "pending-provenance": 70,
+  "committed": 85,
+  "native-runtime": 17
+ },
+ "assets": [
+  {
+   "name": "portrait-abyssal-sire",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-abyssal-sire.png",
+   "sha256": "b526817d3ce788c635b6f86dd3585bf2f9ffa709d77114672828e6a5a74fd5f8",
+   "bytes": 17450,
+   "dims": "128x119",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-alchemical-hydra",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-alchemical-hydra.png",
+   "sha256": "a173d07bfa2fd23f4ac2ae700a19cbae20ea3e60255d1758f4c7059aca57c755",
+   "bytes": 52595,
+   "dims": "272x300",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-amoxliatl",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-amoxliatl.png",
+   "sha256": "4034d1e2a92dfce354abd249491136306c2896e701dfdd75f0aed64a27a1ef6b",
+   "bytes": 24547,
+   "dims": "128x266",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-araxxor",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-araxxor.png",
+   "sha256": "260234b1b2f51183e867b497bd28a9c4b9dc246957b4460a602830ed8771f93a",
+   "bytes": 11926,
+   "dims": "128x78",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-artio",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-artio.png",
+   "sha256": "86e9840bae8e2610fe7a4bc9ea522634804b71863ec825936ebb560ee5a3701b",
+   "bytes": 13467,
+   "dims": "128x101",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-barrows",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-barrows.png",
+   "sha256": "8319991750959bf92c99cba18ddde128afe927048baa74d61cb0f3421942e967",
+   "bytes": 5726,
+   "dims": "90x58",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:barrows",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded barrows.png",
+      "sha256": "8319991750959bf92c99cba18ddde128afe927048baa74d61cb0f3421942e967"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-blood-moon",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-blood-moon.png",
+   "sha256": "aed41379ba95236de809cb0fe252bf114bf8e7248e8befed5513fac914e1cf7b",
+   "bytes": 24525,
+   "dims": "128x237",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-blue-moon",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-blue-moon.png",
+   "sha256": "aeceaa3fe0d47f1c2428e1fc9f7312b9fa5d6596d12612ea7aba4f23cccd0354",
+   "bytes": 20880,
+   "dims": "128x221",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-brutus",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-brutus.png",
+   "sha256": "0cde779ceddf81f7766db8dc705bfa26189a41620c6bad6dd702b3003ff8017b",
+   "bytes": 40093,
+   "dims": "327x242",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:brutus",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded brutus.png",
+      "sha256": "0cde779ceddf81f7766db8dc705bfa26189a41620c6bad6dd702b3003ff8017b"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-bryophyta",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-bryophyta.png",
+   "sha256": "3283c3126a802c43f4cdbd18b0d5e958a59a925ec8279595b62613dbc2f8a533",
+   "bytes": 40841,
+   "dims": "191x300",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-callisto",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-callisto.png",
+   "sha256": "c5c7557058731899363a37c5bfdd60bdd6741f2a8a6bd9f1b8a1378ca9aa3e5c",
+   "bytes": 13171,
+   "dims": "128x100",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-calvar-ion",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-calvar-ion.png",
+   "sha256": "3cdbfdc5a1bb6a1681b9171dba10e37ed86c5e8afd62bfcd46345dd0e31079c5",
+   "bytes": 37970,
+   "dims": "128x234",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-cerberus",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-cerberus.png",
+   "sha256": "539690fa9c2fd273810c59dd6be47be0f4598c5aaa9a8a6dc8259c8f49739533",
+   "bytes": 13926,
+   "dims": "128x121",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-chaos-elemental",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-chaos-elemental.png",
+   "sha256": "a2425b6a149a9bcc89935e17537f27413cdacc77ac4a9d8a32e32c406364eb9d",
+   "bytes": 8120,
+   "dims": "128x56",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-chaos-fanatic",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-chaos-fanatic.png",
+   "sha256": "e96b996a09a1980de6bae37359904856f5e827353d9642a78afc9df525c5a9e9",
+   "bytes": 29601,
+   "dims": "128x226",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-commander-zilyana",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-commander-zilyana.png",
+   "sha256": "9053529b724ee3a6644bf7c5e20ddfe743a98b38f5a67b588b8dff3455813557",
+   "bytes": 37455,
+   "dims": "128x217",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-corporeal-beast",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-corporeal-beast.png",
+   "sha256": "7a0ed22386e52cd7c7cca87c7891a6c6e3743eda7cd3ab9498532e69f26da9a7",
+   "bytes": 23003,
+   "dims": "128x125",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-crazy-archaeologist",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-crazy-archaeologist.png",
+   "sha256": "eddb3561594a86901c3e90fadb82521e6deff6373cf660d10d861849bbbbcce0",
+   "bytes": 31566,
+   "dims": "108x320",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-dagannoth-kings",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-dagannoth-kings.png",
+   "sha256": "9fe52f00345ad37ed0f1130034f34f94889a9e53054af7c91e376737a5f44192",
+   "bytes": 66882,
+   "dims": "342x248",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:dagannoth-kings",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded dagannoth-kings.png",
+      "sha256": "9fe52f00345ad37ed0f1130034f34f94889a9e53054af7c91e376737a5f44192"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-demonic-gorillas",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-demonic-gorillas.png",
+   "sha256": "ce99039fe07b0fc8d29bff9e0f24f87d8eee14f6c3010735f964ab8792227b2f",
+   "bytes": 30406,
+   "dims": "224x187",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-deranged-archaeologist",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-deranged-archaeologist.png",
+   "sha256": "80c80741fb8a0535b4be05f6df10b739edb65bcaab947b5d59c22acdf761e45d",
+   "bytes": 30422,
+   "dims": "101x300",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-doom-of-mokhaiotl",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-doom-of-mokhaiotl.png",
+   "sha256": "5e018a6143264724d058bd6ee3a1ac0b28b98846778688db528216f5dc943ab6",
+   "bytes": 16370,
+   "dims": "128x91",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-duke-sucellus",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-duke-sucellus.png",
+   "sha256": "eb8ccbfcdef894e89dbea2c6efbfce85a5ba43d29b69f7e34dd50c9bf186d95c",
+   "bytes": 28400,
+   "dims": "128x142",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-eclipse-moon",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-eclipse-moon.png",
+   "sha256": "21ab54c85ce97dd5bcfd930f50db2bfa7be69b9f37bbdcfd80e77840ee343ac4",
+   "bytes": 22440,
+   "dims": "128x237",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-general-graardor",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-general-graardor.png",
+   "sha256": "6a135889072932c5f2d9cc2a74cca6cfb661d2ae5c5612e2fb3eae72a9c89dda",
+   "bytes": 30651,
+   "dims": "128x153",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-giant-mole",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-giant-mole.png",
+   "sha256": "9dd41fed82050a277b3fc5bb9c541c32e6704b0015c2aa59ab796a2160d3813c",
+   "bytes": 35795,
+   "dims": "350x197",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:giant-mole",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded giant-mole.png",
+      "sha256": "9dd41fed82050a277b3fc5bb9c541c32e6704b0015c2aa59ab796a2160d3813c"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-grotesque-guardians",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-grotesque-guardians.png",
+   "sha256": "9a7a4fac6a788c8d272377984b41a485c37fed9ec3ea501a17495485c0417c9a",
+   "bytes": 33606,
+   "dims": "270x180",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-hespori",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-hespori.png",
+   "sha256": "6e012ae20aa82d43e38de229bd659941fda5c4b4ca5af63362243c0f4d586bdd",
+   "bytes": 36382,
+   "dims": "149x300",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-hueycoatl",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-hueycoatl.png",
+   "sha256": "a37555a557b34392eef482bdadf7069d138d68e04cc9327e608b7bb596c9794b",
+   "bytes": 18713,
+   "dims": "128x87",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-k-ril-tsutsaroth",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-k-ril-tsutsaroth.png",
+   "sha256": "b3648dba13f1d0c703b156e3089e5e2544b48cb1a49f3461ebc7b9e36c33b310",
+   "bytes": 20977,
+   "dims": "128x139",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-kalphite-queen",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-kalphite-queen.png",
+   "sha256": "d62d2fc0b16d2eae0845cb07c21d9a5582dac3671dc462fa1c2e97642dd164cc",
+   "bytes": 15705,
+   "dims": "128x111",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-king-black-dragon",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-king-black-dragon.png",
+   "sha256": "46719ed4c9cd162dc4e6e11b25f2770378343e7c066885572792439ec1297b3f",
+   "bytes": 14424,
+   "dims": "128x93",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-kraken",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-kraken.png",
+   "sha256": "2f76533a5f95c8152adf4335010875b6f237bb9168bcdb84fd16905722551aee",
+   "bytes": 13315,
+   "dims": "128x96",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-kree-arra",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-kree-arra.png",
+   "sha256": "fa92fbacbe1a9837920b09242816db37e0d5cf96672dbb2d27b9a7fbf903dd11",
+   "bytes": 25341,
+   "dims": "128x136",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-lizardman-shamans",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-lizardman-shamans.png",
+   "sha256": "0258326c125c05623a6578efc23912992b9e6550f4152a576072a500df064de8",
+   "bytes": 35388,
+   "dims": "154x224",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-mad-angel",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-mad-angel.png",
+   "sha256": "e4c825408aa532eea5c3e843e7a32870fb409143e7309e1450ea4b6f63c44652",
+   "bytes": 30931,
+   "dims": "128x245",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-maggot-king",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-maggot-king.png",
+   "sha256": "41b56599e16c19caa5e968f14a784a017ab75f3b5bfbe792189d78552a80da43",
+   "bytes": 17603,
+   "dims": "128x100",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-nex",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-nex.png",
+   "sha256": "7fbd410a42eaad7fc953502c03c2972709936d1ac948fc7c21ce83d4c3a6f67a",
+   "bytes": 22893,
+   "dims": "128x149",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-obor",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-obor.png",
+   "sha256": "b37b29707d322a2ddf1b01bd635bb0cafaf35a6966ec2075aa8e84717a6454e9",
+   "bytes": 42122,
+   "dims": "141x300",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-phantom-muspah",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-phantom-muspah.png",
+   "sha256": "a7529f5e705c99efaa156231a46ec9f9a088e8b92b1a40807463977666d384ea",
+   "bytes": 57209,
+   "dims": "250x252",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:phantom-muspah",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded phantom-muspah.png",
+      "sha256": "a7529f5e705c99efaa156231a46ec9f9a088e8b92b1a40807463977666d384ea"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-phosani-s-nightmare",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-phosani-s-nightmare.png",
+   "sha256": "0b357cabfa443220678bcde63f7e486595441e461678fa3fb95ac79b57796e81",
+   "bytes": 33101,
+   "dims": "250x243",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-royal-titans",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-royal-titans.png",
+   "sha256": "dc3667cc85c57dae355b4d33a1db6d31b2de8592b7780a923794a8df30a1ce67",
+   "bytes": 48936,
+   "dims": "270x180",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-sarachnis",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-sarachnis.png",
+   "sha256": "a9df592fbe2f2490a580757e0cec13e2612e1e807f19ae06f53ea0abce8f0643",
+   "bytes": 49277,
+   "dims": "350x287",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:sarachnis",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded sarachnis.png",
+      "sha256": "a9df592fbe2f2490a580757e0cec13e2612e1e807f19ae06f53ea0abce8f0643"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-scorpia",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-scorpia.png",
+   "sha256": "44f2eef3f70f8d7a1810b24170be72e2bcb48125fda147ecc5a0fd0c39e78c57",
+   "bytes": 13267,
+   "dims": "128x97",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-scurrius",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-scurrius.png",
+   "sha256": "2f554fbbe51d5682c91d2c1ac6c19f656dd33b88a4d0a6781ee741d8e2c9418f",
+   "bytes": 20090,
+   "dims": "128x133",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:scurrius",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded scurrius.png",
+      "sha256": "2f554fbbe51d5682c91d2c1ac6c19f656dd33b88a4d0a6781ee741d8e2c9418f"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-shellbane-gryphon",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-shellbane-gryphon.png",
+   "sha256": "ee15082c07a0f141a5f5ff8abfbb5fe6f4c6d1ebcf903c5e4c2206168986c263",
+   "bytes": 18873,
+   "dims": "128x103",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-skotizo",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-skotizo.png",
+   "sha256": "8b9e167e493aecc3f8747099465c59c3e2dd25d5305322b89affe88d702da438",
+   "bytes": 26333,
+   "dims": "128x129",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-spindel",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-spindel.png",
+   "sha256": "001504cbfc7853625a0dc51b7cfb3c0db5238ae730bdc6c06374e9496c2ac334",
+   "bytes": 11073,
+   "dims": "128x70",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-the-leviathan",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-the-leviathan.png",
+   "sha256": "1d4c5a8eceb9bac8ff27ebc1ec0e420a9c7682c0277e5dc5bfa8d82d7089d525",
+   "bytes": 25242,
+   "dims": "128x155",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-the-mimic",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-the-mimic.png",
+   "sha256": "c3af5c476eeeb6b1f367011d69288981b3b0cb64ffab63a10a7b9437242db405",
+   "bytes": 17225,
+   "dims": "128x125",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-the-nightmare",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-the-nightmare.png",
+   "sha256": "8ee6b6da3e38abe75f22b782bd6f68924ac8bb516b1efa683b560955f6b6919b",
+   "bytes": 13376,
+   "dims": "128x124",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-the-whisperer",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-the-whisperer.png",
+   "sha256": "b0ff1bfba56f4b9977e0af82bb2ed6c46721b4ccfc656bef493a16814952cb9d",
+   "bytes": 35207,
+   "dims": "125x320",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-thermonuclear-smoke-devil",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-thermonuclear-smoke-devil.png",
+   "sha256": "d707ded867998c7956cec6d1e9c4a6250c7adda803b39e1644f00f4926a11e0b",
+   "bytes": 23375,
+   "dims": "128x159",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-tormented-demons",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-tormented-demons.png",
+   "sha256": "bee7861992a997be7fb24aac25f2c91de5d1ff037142c7f75bffd629365965ab",
+   "bytes": 192480,
+   "dims": "611x1266",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-vardorvis",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-vardorvis.png",
+   "sha256": "fd8cdea441550c727c1da4f3edb2bb14f9bc81755ee5071aebc0a036b62d90ad",
+   "bytes": 33518,
+   "dims": "128x232",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-vet-ion",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-vet-ion.png",
+   "sha256": "4bc3ad97ee3e71b63ac23876bd78fe020f1777471a510d9e79a3ceea6116fa9a",
+   "bytes": 41506,
+   "dims": "128x234",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-vorkath",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-vorkath.png",
+   "sha256": "88245fba6c72d70c109a8b089afe494c7d9aeafc6aea99e5d03021bf1a6b0067",
+   "bytes": 10599,
+   "dims": "128x63",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:vorkath",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded vorkath.png",
+      "sha256": "88245fba6c72d70c109a8b089afe494c7d9aeafc6aea99e5d03021bf1a6b0067"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-yama",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-yama.png",
+   "sha256": "348e2e7bf81fe80fb6d471d7c2f751184b722e77825053673483a11ab69a972d",
+   "bytes": 73828,
+   "dims": "319x291",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "portrait-zulrah",
+   "category": "boss-portrait",
+   "path": "boss-portraits/portrait-zulrah.png",
+   "sha256": "109f3646cf35f33b23cb646e772883ae2bfdce18651a4faf4a19847707319d5e",
+   "bytes": 49373,
+   "dims": "250x277",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "npc:zulrah",
+      "archive": "Raccoon_Outfitter_R02_Handoff_Fix_Review.zip",
+      "path": "Raccoon_Outfitter_R02_Handoff_Fix.html embedded zulrah.png",
+      "sha256": "109f3646cf35f33b23cb646e772883ae2bfdce18651a4faf4a19847707319d5e"
+     }
+    ],
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "bounty-brutus",
+   "category": "bounty-portrait",
+   "path": "bounty-posters/bounty-brutus.png",
+   "sha256": "94462794bd32a9544d46727707dfd391938c16fe65e1e21c7773091873f7e409",
+   "bytes": 40958,
+   "dims": "327x242",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "bounty-giant-mole",
+   "category": "bounty-portrait",
+   "path": "bounty-posters/bounty-giant-mole.png",
+   "sha256": "b1479961a0ece62863239b80d59e5a08662c25158d2cd9698deb5aa28d57d8e1",
+   "bytes": 36639,
+   "dims": "350x197",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "bounty-sarachnis",
+   "category": "bounty-portrait",
+   "path": "bounty-posters/bounty-sarachnis.png",
+   "sha256": "57d60313a61b8bce0be323be8e2aad19b7f8ffd337c3f02fc8784a82a332ba8e",
+   "bytes": 50258,
+   "dims": "350x287",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "bounty-scurrius",
+   "category": "bounty-portrait",
+   "path": "bounty-posters/bounty-scurrius.png",
+   "sha256": "32c0bf884ec4e646d7bdcf2d9ae390202df978bf5e3df035a77c0dc8d7797c50",
+   "bytes": 20222,
+   "dims": "128x133",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "bounty-vorkath",
+   "category": "bounty-portrait",
+   "path": "bounty-posters/bounty-vorkath.png",
+   "sha256": "12353adb895e535a6096db6e4058c0024755d98a5c912ae7bb2f011409b62958",
+   "bytes": 10952,
+   "dims": "128x63",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "bounty-zulrah",
+   "category": "bounty-portrait",
+   "path": "bounty-posters/bounty-zulrah.png",
+   "sha256": "392b859bf869c7e80cebceda80c46aa98e0677aa09ee1fe17c419516f574fe00",
+   "bytes": 55817,
+   "dims": "250x277",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Review package reports/asset-provenance.md: R06 embedded art with an inherited provenance gap (selected original portrait bytes); treated as private review material."
+  },
+  {
+   "name": "PR-002_armored_knight",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-002_armored_knight.png",
+   "sha256": "7ddd7a62b332f62d9de3f60fd96a7df3714628a97441ffba6a017498b39a728b",
+   "bytes": 5233,
+   "dims": "97x144",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-002_armored_knight.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "knight",
+      "path": "production/core/PR-002_armored_knight.png",
+      "sha256": "7ddd7a62b332f62d9de3f60fd96a7df3714628a97441ffba6a017498b39a728b"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-003_woodland_ranger",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-003_woodland_ranger.png",
+   "sha256": "3fcd5900f8276d5ac41dff75f8f23c0930125e3c21ed5e51364d07f58aae8e4e",
+   "bytes": 5434,
+   "dims": "104x144",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-003_woodland_ranger.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "ranger",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-003_woodland_ranger.png",
+      "sha256": "3fcd5900f8276d5ac41dff75f8f23c0930125e3c21ed5e51364d07f58aae8e4e"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "ranger",
+      "path": "production/core/PR-003_woodland_ranger.png",
+      "sha256": "3fcd5900f8276d5ac41dff75f8f23c0930125e3c21ed5e51364d07f58aae8e4e"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-004_arcane_mage",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-004_arcane_mage.png",
+   "sha256": "97fa2ef35414de8419a854b924f88b7adbbb6bb2f3f276a23c7227a2b60b8cc6",
+   "bytes": 5696,
+   "dims": "112x143",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-004_arcane_mage.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "mage",
+      "path": "production/core/PR-004_arcane_mage.png",
+      "sha256": "97fa2ef35414de8419a854b924f88b7adbbb6bb2f3f276a23c7227a2b60b8cc6"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-005_blacksmith",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-005_blacksmith.png",
+   "sha256": "71d5af14d725a7dcf303b96384084cdcb1ba43c35f463278f1d40f27cdde39f8",
+   "bytes": 4442,
+   "dims": "112x119",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-005_blacksmith.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "smith",
+      "path": "production/core/PR-005_blacksmith.png",
+      "sha256": "71d5af14d725a7dcf303b96384084cdcb1ba43c35f463278f1d40f27cdde39f8"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-006_sailor",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-006_sailor.png",
+   "sha256": "1adbf1eaa5413f6919ee212834fb21dc026f588d9a30c2c81b3f61f158731165",
+   "bytes": 5730,
+   "dims": "100x144",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-006_sailor.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "sailor",
+      "path": "production/core/PR-006_sailor.png",
+      "sha256": "1adbf1eaa5413f6919ee212834fb21dc026f588d9a30c2c81b3f61f158731165"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-007_farmer",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-007_farmer.png",
+   "sha256": "3454bfdcdfcbe9fb8c12b8d778af9750f6db61fbbd7b99d744717ef1aeb268c8",
+   "bytes": 5586,
+   "dims": "110x144",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-007_farmer.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "farmer",
+      "path": "production/core/PR-007_farmer.png",
+      "sha256": "3454bfdcdfcbe9fb8c12b8d778af9750f6db61fbbd7b99d744717ef1aeb268c8"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-008_explorer--v1",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-008_explorer--v1.png",
+   "sha256": "be610b96bafb027142198a2c9c9ab8407a2261b080308eff3f5033ea8007ad76",
+   "bytes": 5070,
+   "dims": "112x136",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-008_explorer.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "explorer",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-008_explorer.png",
+      "sha256": "be610b96bafb027142198a2c9c9ab8407a2261b080308eff3f5033ea8007ad76"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "banner",
+      "path": "production/core/PR-008_explorer.png",
+      "sha256": "be610b96bafb027142198a2c9c9ab8407a2261b080308eff3f5033ea8007ad76"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "explorer",
+      "path": "production/core/PR-008_explorer.png",
+      "sha256": "be610b96bafb027142198a2c9c9ab8407a2261b080308eff3f5033ea8007ad76"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-008_explorer--v2",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-008_explorer--v2.png",
+   "sha256": "c855d1b098fd1b82781dd9e8c4cb479fe20cdef16aba1eb2058233d3294eb0c7",
+   "bytes": 14051,
+   "dims": "112x136",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-008_explorer.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": null
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-009_fisher",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-009_fisher.png",
+   "sha256": "233f8b1d52958fbb0c1b13b50cc643b9b100a2b4b461927c3c20731556767953",
+   "bytes": 4434,
+   "dims": "112x112",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-009_fisher.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "fisher",
+      "path": "production/core/PR-009_fisher.png",
+      "sha256": "233f8b1d52958fbb0c1b13b50cc643b9b100a2b4b461927c3c20731556767953"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-010_cook",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-010_cook.png",
+   "sha256": "73d948ad10e9b373def641ac8a890a8d3a2faa6822d627559374665bc7c29bba",
+   "bytes": 5402,
+   "dims": "108x144",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-010_cook.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "cook",
+      "path": "production/core/PR-010_cook.png",
+      "sha256": "73d948ad10e9b373def641ac8a890a8d3a2faa6822d627559374665bc7c29bba"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-011_miner",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-011_miner.png",
+   "sha256": "42b411992170387d8e50026c3bdbec147e2523c95f8d05c90ae22e4d5016a28f",
+   "bytes": 5500,
+   "dims": "107x144",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-011_miner.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "miner",
+      "path": "production/core/PR-011_miner.png",
+      "sha256": "42b411992170387d8e50026c3bdbec147e2523c95f8d05c90ae22e4d5016a28f"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-013_varrock_square",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-013_varrock_square.png",
+   "sha256": "eb4d9c863aed093e3b8a92674864f55cbd99a0d951e6defc686bb1505a27f6ea",
+   "bytes": 21569,
+   "dims": "225x152",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-013_varrock_square.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "town",
+      "path": "production/core/PR-013_varrock_square.png",
+      "sha256": "eb4d9c863aed093e3b8a92674864f55cbd99a0d951e6defc686bb1505a27f6ea"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-014_lumbridge_approach",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-014_lumbridge_approach.png",
+   "sha256": "1d1b52493c2867ae1d4698cde877c28898af1814e99dc67408bbb5abdade87e8",
+   "bytes": 22447,
+   "dims": "225x155",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-014_lumbridge_approach.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "field",
+      "path": "production/core/PR-014_lumbridge_approach.png",
+      "sha256": "1d1b52493c2867ae1d4698cde877c28898af1814e99dc67408bbb5abdade87e8"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-016_falador_gardens",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-016_falador_gardens.png",
+   "sha256": "48df63d39e63f2c9c64ada306f62b1edb4db3a3a636d8987a45fb19ad0e1eb94",
+   "bytes": 23131,
+   "dims": "225x157",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-016_falador_gardens.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "garden",
+      "path": "production/core/PR-016_falador_gardens.png",
+      "sha256": "48df63d39e63f2c9c64ada306f62b1edb4db3a3a636d8987a45fb19ad0e1eb94"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-017_gnome_stronghold",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-017_gnome_stronghold.png",
+   "sha256": "bef3c089caf74b6113ecbafa276f4570e898b2743d543c521342a3033994b691",
+   "bytes": 24160,
+   "dims": "225x152",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-017_gnome_stronghold.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "woodland",
+      "path": "production/core/PR-017_gnome_stronghold.png",
+      "sha256": "bef3c089caf74b6113ecbafa276f4570e898b2743d543c521342a3033994b691"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-022_morytania_swamp",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-022_morytania_swamp.png",
+   "sha256": "6d3853b1c6c9614d76c94719fbd47d5745dcb91224242cfedbb77766f8cdabfb",
+   "bytes": 23264,
+   "dims": "225x147",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-022_morytania_swamp.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "swamp",
+      "path": "production/core/PR-022_morytania_swamp.png",
+      "sha256": "6d3853b1c6c9614d76c94719fbd47d5745dcb91224242cfedbb77766f8cdabfb"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-023_mining_tunnel",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-023_mining_tunnel.png",
+   "sha256": "4bb9b3af6cbfffe0f1e6baba3b3b767600eb95f4c56366391ce87d93046c415a",
+   "bytes": 23371,
+   "dims": "225x150",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-023_mining_tunnel.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "mine",
+      "path": "production/core/PR-023_mining_tunnel.png",
+      "sha256": "4bb9b3af6cbfffe0f1e6baba3b3b767600eb95f4c56366391ce87d93046c415a"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-024_slayer_cave",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-024_slayer_cave.png",
+   "sha256": "1786b66139c55905dd16ed30436e891f66039cc0f8b7c9ba1eaad56b0df91265",
+   "bytes": 25227,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-024_slayer_cave.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "cave",
+      "path": "production/core/PR-024_slayer_cave.png",
+      "sha256": "1786b66139c55905dd16ed30436e891f66039cc0f8b7c9ba1eaad56b0df91265"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-026_adventurer_camp",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-026_adventurer_camp.png",
+   "sha256": "a7945b9433c134f945945012866f3403d4e2f48fd729293c03a10ab8f4cfb036",
+   "bytes": 21402,
+   "dims": "225x156",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-026_adventurer_camp.png",
+    "kit_id": "PR-026",
+    "kit_archive_path": "production/core/PR-026_adventurer_camp.png",
+    "kit_production_sha256": "a7945b9433c134f945945012866f3403d4e2f48fd729293c03a10ab8f4cfb036",
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "camp",
+      "path": "production/core/PR-026_adventurer_camp.png",
+      "sha256": "a7945b9433c134f945945012866f3403d4e2f48fd729293c03a10ab8f4cfb036"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-026",
+      "id": "PR-026",
+      "family": "scenery",
+      "filename": "PR-026_adventurer_camp.png",
+      "intended_use": "Sessions and rest",
+      "source": "scenery.png",
+      "baseline_sha256": "fc2c1ff3b7e06c6b5dece06e938bdee546954f3d2460b0aeb8dd615502d9f7d7",
+      "master_dimensions": "319x221",
+      "master_bytes": "102755",
+      "master_sha256": "fc2c1ff3b7e06c6b5dece06e938bdee546954f3d2460b0aeb8dd615502d9f7d7",
+      "production_dimensions": "225x156",
+      "production_bytes": "21402",
+      "production_sha256": "a7945b9433c134f945945012866f3403d4e2f48fd729293c03a10ab8f4cfb036",
+      "type": "opaque",
+      "technical_check": "",
+      "change": "native source crop; no new render",
+      "approval": "pending",
+      "archive_path": "production/core/PR-026_adventurer_camp.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-027_port_sarim_docks",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-027_port_sarim_docks.png",
+   "sha256": "f76a1abdd79c37ab4a509b4ab9948b5f6323069138b5dcd7f081044ffe280c0e",
+   "bytes": 21243,
+   "dims": "225x151",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-027_port_sarim_docks.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "docks",
+      "path": "production/core/PR-027_port_sarim_docks.png",
+      "sha256": "f76a1abdd79c37ab4a509b4ab9948b5f6323069138b5dcd7f081044ffe280c0e"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-028_weathered_fieldstone",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-028_weathered_fieldstone.png",
+   "sha256": "f59f1f64e06671e9bb7edd3ab32b6a2cff444d1df24a7850cecabc291a7e8b3f",
+   "bytes": 19776,
+   "dims": "160x160",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-028_weathered_fieldstone.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "stone",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-028_weathered_fieldstone.png",
+      "sha256": "f59f1f64e06671e9bb7edd3ab32b6a2cff444d1df24a7850cecabc291a7e8b3f"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "stone",
+      "path": "production/core/PR-028_weathered_fieldstone.png",
+      "sha256": "f59f1f64e06671e9bb7edd3ab32b6a2cff444d1df24a7850cecabc291a7e8b3f"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-029_cut_stone",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-029_cut_stone.png",
+   "sha256": "aee19f8d17d33a2a00789dee340ae4ac3ec8444138df593a9d84edef1b3c1798",
+   "bytes": 9562,
+   "dims": "160x76",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-029_cut_stone.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "cut",
+      "path": "production/core/PR-029_cut_stone.png",
+      "sha256": "aee19f8d17d33a2a00789dee340ae4ac3ec8444138df593a9d84edef1b3c1798"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-030_dark_dungeon_stone",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-030_dark_dungeon_stone.png",
+   "sha256": "ae08ac7d6754913ae5150ed73dccfde1c3018d486c06c67f691cec9628f5218d",
+   "bytes": 9213,
+   "dims": "160x74",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-030_dark_dungeon_stone.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "dungeon",
+      "path": "production/core/PR-030_dark_dungeon_stone.png",
+      "sha256": "ae08ac7d6754913ae5150ed73dccfde1c3018d486c06c67f691cec9628f5218d"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "stone",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-030_dark_dungeon_stone.png",
+      "sha256": "ae08ac7d6754913ae5150ed73dccfde1c3018d486c06c67f691cec9628f5218d"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-031_mossy_rock",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-031_mossy_rock.png",
+   "sha256": "a17bcd7125b1af645ddd13ceda846ad59d85553c7e15ac200f1de03af0e68a95",
+   "bytes": 8028,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-031_mossy_rock.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "rock",
+      "path": "production/core/PR-031_mossy_rock.png",
+      "sha256": "a17bcd7125b1af645ddd13ceda846ad59d85553c7e15ac200f1de03af0e68a95"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-032_rough_timber",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-032_rough_timber.png",
+   "sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135",
+   "bytes": 20172,
+   "dims": "160x160",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-032_rough_timber.png",
+    "kit_id": "PR-032",
+    "kit_archive_path": "production/core/PR-032_rough_timber.png",
+    "kit_production_sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135",
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "wood",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-032_rough_timber.png",
+      "sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "timber",
+      "path": "production/core/PR-032_rough_timber.png",
+      "sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "timber",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-032_rough_timber.png",
+      "sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-034_worn_plaster",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-034_worn_plaster.png",
+   "sha256": "ddfec5cd2ba812c9cecadf186dceb37fa100cd854e43505d9861701646bed6ee",
+   "bytes": 11394,
+   "dims": "160x95",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-034_worn_plaster.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "plaster",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-034_worn_plaster.png",
+      "sha256": "ddfec5cd2ba812c9cecadf186dceb37fa100cd854e43505d9861701646bed6ee"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-035_packed_earth",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-035_packed_earth.png",
+   "sha256": "2a5c2784d6dd07cb695520e90461d548ebf33da4136c4a4e34b3e047d6cfa820",
+   "bytes": 20776,
+   "dims": "159x160",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-035_packed_earth.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "footer_earth",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-035_packed_earth.png",
+      "sha256": "2a5c2784d6dd07cb695520e90461d548ebf33da4136c4a4e34b3e047d6cfa820"
+     },
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "earth",
+      "path": "production/core/PR-035_packed_earth.png",
+      "sha256": "2a5c2784d6dd07cb695520e90461d548ebf33da4136c4a4e34b3e047d6cfa820"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "earth",
+      "path": "production/core/PR-035_packed_earth.png",
+      "sha256": "2a5c2784d6dd07cb695520e90461d548ebf33da4136c4a4e34b3e047d6cfa820"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-036_worn_cobblestone",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-036_worn_cobblestone.png",
+   "sha256": "c0a4f339dffcac744917ea9ce36558f8015b4646b637352fa8bba150db6eb982",
+   "bytes": 12603,
+   "dims": "160x101",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-036_worn_cobblestone.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "cobble",
+      "path": "production/core/PR-036_worn_cobblestone.png",
+      "sha256": "c0a4f339dffcac744917ea9ce36558f8015b4646b637352fa8bba150db6eb982"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-037_aged_roof_tile",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-037_aged_roof_tile.png",
+   "sha256": "49a3fd44880a2e4d52bbcc4513fb2cd5dc727182ee66d4eb04cf3a4e1015a73f",
+   "bytes": 12809,
+   "dims": "160x111",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-037_aged_roof_tile.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "roof",
+      "path": "production/core/PR-037_aged_roof_tile.png",
+      "sha256": "49a3fd44880a2e4d52bbcc4513fb2cd5dc727182ee66d4eb04cf3a4e1015a73f"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-038_canvas",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-038_canvas.png",
+   "sha256": "9a5045778a2b7732f124fe8453c12f190d43b2ba4b95ed62c3a02f827bac1e7e",
+   "bytes": 20268,
+   "dims": "159x160",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-038_canvas.png",
+    "kit_id": "PR-038",
+    "kit_archive_path": "production/core/PR-038_canvas.png",
+    "kit_production_sha256": "9a5045778a2b7732f124fe8453c12f190d43b2ba4b95ed62c3a02f827bac1e7e",
+    "approved_master_provenance": [
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "canvas",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-038_canvas.png",
+      "sha256": "9a5045778a2b7732f124fe8453c12f190d43b2ba4b95ed62c3a02f827bac1e7e"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-038",
+      "id": "PR-038",
+      "family": "materials",
+      "filename": "PR-038_canvas.png",
+      "intended_use": "Fabric",
+      "source": "four_tile_low_poly_village_texture_sheet.png",
+      "baseline_sha256": "70d1c2228acbcf505119f72afaff8aa8129544056ed8d6c5cd2231642decd586",
+      "master_dimensions": "585x589",
+      "master_bytes": "433480",
+      "master_sha256": "ce3ae2724dee1117666503e725e60539ec9cfd570082a8a081eb34b544c827e4",
+      "production_dimensions": "159x160",
+      "production_bytes": "20268",
+      "production_sha256": "9a5045778a2b7732f124fe8453c12f190d43b2ba4b95ed62c3a02f827bac1e7e",
+      "type": "tile",
+      "technical_check": "exact opposite-edge pixels: True",
+      "change": "existing post-audit texture crop; paired edges blended",
+      "approval": "pending",
+      "archive_path": "production/core/PR-038_canvas.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-039_leather",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-039_leather.png",
+   "sha256": "e18a71849a2a8e35ba80021efeee87fc76242d1c2221120d1f2c28b70a6f35d0",
+   "bytes": 13458,
+   "dims": "160x105",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-039_leather.png",
+    "kit_id": "PR-039",
+    "kit_archive_path": "production/core/PR-039_leather.png",
+    "kit_production_sha256": "e18a71849a2a8e35ba80021efeee87fc76242d1c2221120d1f2c28b70a6f35d0",
+    "approved_master_provenance": [
+     {
+      "src": "r02-model-data",
+      "key": "PR-039",
+      "id": "PR-039",
+      "family": "materials",
+      "filename": "PR-039_leather.png",
+      "intended_use": "Neutral card backing",
+      "source": "materials.png",
+      "baseline_sha256": "2cfe8553a2c55e22cf18448960624e09420caf683bdf7fadceed90a1434d31eb",
+      "master_dimensions": "365x239",
+      "master_bytes": "91523",
+      "master_sha256": "7f1e739f3cbad23d13dea6fea7f3a3aacd4bd248f16c6e648e2de8ad027ebd24",
+      "production_dimensions": "160x105",
+      "production_bytes": "13458",
+      "production_sha256": "e18a71849a2a8e35ba80021efeee87fc76242d1c2221120d1f2c28b70a6f35d0",
+      "type": "tile",
+      "technical_check": "exact opposite-edge pixels: True",
+      "change": "original source crop; paired edges blended",
+      "approval": "pending",
+      "archive_path": "production/core/PR-039_leather.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-040_moss_rocks",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-040_moss_rocks.png",
+   "sha256": "3a794ea9b73f46eb63ae90c4e78d057df90f0891e81715eac5c8cf57f679cd8a",
+   "bytes": 4115,
+   "dims": "128x90",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-040_moss_rocks.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "moss",
+      "path": "production/core/PR-040_moss_rocks.png",
+      "sha256": "3a794ea9b73f46eb63ae90c4e78d057df90f0891e81715eac5c8cf57f679cd8a"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "moss",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-040_moss_rocks.png",
+      "sha256": "3a794ea9b73f46eb63ae90c4e78d057df90f0891e81715eac5c8cf57f679cd8a"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-041_hanging_vines",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-041_hanging_vines.png",
+   "sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1",
+   "bytes": 4816,
+   "dims": "117x128",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-041_hanging_vines.png",
+    "kit_id": "PR-041",
+    "kit_archive_path": "production/core/PR-041_hanging_vines.png",
+    "kit_production_sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1",
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "ivy",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-041_hanging_vines.png",
+      "sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1"
+     },
+     {
+      "src": "asset-provenance",
+      "key": "footer_ivy_left",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-041_hanging_vines.png",
+      "sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "vines",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-041_hanging_vines.png",
+      "sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-042_ruined_arch",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-042_ruined_arch.png",
+   "sha256": "e9c52adca234b54c2848d4f2be9f3296ccd3f1c83f87ee1fc5f4a3cb9f855c70",
+   "bytes": 4649,
+   "dims": "128x112",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-042_ruined_arch.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "arch",
+      "path": "production/core/PR-042_ruined_arch.png",
+      "sha256": "e9c52adca234b54c2848d4f2be9f3296ccd3f1c83f87ee1fc5f4a3cb9f855c70"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-043_purple_crystals",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-043_purple_crystals.png",
+   "sha256": "ead079f8f8bd8dd0c4b23dcfc430b418dac55095a144037263e4a2ae57622ae8",
+   "bytes": 4020,
+   "dims": "120x128",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-043_purple_crystals.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "crystal",
+      "path": "production/core/PR-043_purple_crystals.png",
+      "sha256": "ead079f8f8bd8dd0c4b23dcfc430b418dac55095a144037263e4a2ae57622ae8"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-044_exposed_roots",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-044_exposed_roots.png",
+   "sha256": "3ea6c178880392e78f412860f8e597092976a8689165e0a934cf227d7f4062ac",
+   "bytes": 4378,
+   "dims": "128x94",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-044_exposed_roots.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "roots",
+      "path": "production/core/PR-044_exposed_roots.png",
+      "sha256": "3ea6c178880392e78f412860f8e597092976a8689165e0a934cf227d7f4062ac"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-045_mushroom_cluster",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-045_mushroom_cluster.png",
+   "sha256": "6d6d0af1f32201f6a2150170472e77460687f0937248cde5f2fee6fa6c88082c",
+   "bytes": 4568,
+   "dims": "128x91",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-045_mushroom_cluster.png",
+    "kit_id": "PR-045",
+    "kit_archive_path": "production/core/PR-045_mushroom_cluster.png",
+    "kit_production_sha256": "6d6d0af1f32201f6a2150170472e77460687f0937248cde5f2fee6fa6c88082c",
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "footer_mushrooms",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-045_mushroom_cluster.png",
+      "sha256": "6d6d0af1f32201f6a2150170472e77460687f0937248cde5f2fee6fa6c88082c"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-045",
+      "id": "PR-045",
+      "family": "decorations",
+      "filename": "PR-045_mushroom_cluster.png",
+      "intended_use": "Woodland",
+      "source": "low_poly_forest_overlay_asset_set.png",
+      "baseline_sha256": "4163ebdcef91e70ad9f30a2fdb791302a37e36538bc6d8868fd8e159a1ae1bc5",
+      "master_dimensions": "516x366",
+      "master_bytes": "180462",
+      "master_sha256": "69726f5d76e9344e43764eb872b1281fd5f111b46467b7aca9a2959333fe29ac",
+      "production_dimensions": "128x91",
+      "production_bytes": "4568",
+      "production_sha256": "6d6d0af1f32201f6a2150170472e77460687f0937248cde5f2fee6fa6c88082c",
+      "type": "transparent",
+      "technical_check": "zero alpha pixels 4525; center alpha 2",
+      "change": "existing post-audit replacement; alpha cleaned; changed silhouette requires review",
+      "approval": "pending",
+      "archive_path": "production/core/PR-045_mushroom_cluster.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-046_grass_and_weeds",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-046_grass_and_weeds.png",
+   "sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774",
+   "bytes": 5271,
+   "dims": "128x127",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-046_grass_and_weeds.png",
+    "kit_id": "PR-046",
+    "kit_archive_path": "production/core/PR-046_grass_and_weeds.png",
+    "kit_production_sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774",
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "footer_grass",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-046_grass_and_weeds.png",
+      "sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "grass",
+      "path": "production/core/PR-046_grass_and_weeds.png",
+      "sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-046",
+      "id": "PR-046",
+      "family": "decorations",
+      "filename": "PR-046_grass_and_weeds.png",
+      "intended_use": "Terrain edge",
+      "source": "low_poly_forest_overlay_asset_set.png",
+      "baseline_sha256": "4c68cf617026ba051538b04e120eecfd3feba63ad3343f2d1f4bfa94c7a914f6",
+      "master_dimensions": "492x487",
+      "master_bytes": "158195",
+      "master_sha256": "2a21e982b1e6366e4e1de64c706c111683170487b125c70a0b062cf83ad147a3",
+      "production_dimensions": "128x127",
+      "production_bytes": "5271",
+      "production_sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774",
+      "type": "transparent",
+      "technical_check": "zero alpha pixels 8892; center alpha 4",
+      "change": "existing post-audit replacement; alpha cleaned; changed silhouette requires review",
+      "approval": "pending",
+      "archive_path": "production/core/PR-046_grass_and_weeds.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-047_fallen_leaves",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-047_fallen_leaves.png",
+   "sha256": "6ed615b381cd76bd0c4fb8a015a5af8a97a6b5e3de1751190b5a45d4f7d729c7",
+   "bytes": 3209,
+   "dims": "128x75",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-047_fallen_leaves.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "leaves",
+      "path": "production/core/PR-047_fallen_leaves.png",
+      "sha256": "6ed615b381cd76bd0c4fb8a015a5af8a97a6b5e3de1751190b5a45d4f7d729c7"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-048_scattered_rubble",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-048_scattered_rubble.png",
+   "sha256": "5a998f6ebba83063d034bd43b8c57c14172857674552f9801b9ae46db2c12623",
+   "bytes": 3808,
+   "dims": "128x84",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-048_scattered_rubble.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "rubble",
+      "path": "production/core/PR-048_scattered_rubble.png",
+      "sha256": "5a998f6ebba83063d034bd43b8c57c14172857674552f9801b9ae46db2c12623"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-049_broken_planks",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-049_broken_planks.png",
+   "sha256": "d4dffd486c90899e4b5abe6b377bbb7b561007bef0e6d7163f07156bb5043b89",
+   "bytes": 3714,
+   "dims": "128x99",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-049_broken_planks.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "planks",
+      "path": "production/core/PR-049_broken_planks.png",
+      "sha256": "d4dffd486c90899e4b5abe6b377bbb7b561007bef0e6d7163f07156bb5043b89"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "planks",
+      "path": "production/core/PR-049_broken_planks.png",
+      "sha256": "d4dffd486c90899e4b5abe6b377bbb7b561007bef0e6d7163f07156bb5043b89"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-050_mossy_masonry",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-050_mossy_masonry.png",
+   "sha256": "f724c2001d5b1c3e0d230070952ca3e75cefb41e4bcd11f7be5ef262fe0d7e06",
+   "bytes": 4210,
+   "dims": "128x93",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-050_mossy_masonry.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "masonry",
+      "path": "production/core/PR-050_mossy_masonry.png",
+      "sha256": "f724c2001d5b1c3e0d230070952ca3e75cefb41e4bcd11f7be5ef262fe0d7e06"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-051_cobweb_wall",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-051_cobweb_wall.png",
+   "sha256": "f200ee1a9293021a25f10236087ac2c87e4d6497b7954f1de3740f2697d989b1",
+   "bytes": 3656,
+   "dims": "128x92",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-051_cobweb_wall.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "web",
+      "path": "production/core/PR-051_cobweb_wall.png",
+      "sha256": "f200ee1a9293021a25f10236087ac2c87e4d6497b7954f1de3740f2697d989b1"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-052_creeping_ivy",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-052_creeping_ivy.png",
+   "sha256": "9484cf5189633631704db4f7b9b85b2d5812ecfb5f4cd3a39e15f3f13edfed7a",
+   "bytes": 3957,
+   "dims": "128x115",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-052_creeping_ivy.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "footer_ivy_right",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-052_creeping_ivy.png",
+      "sha256": "9484cf5189633631704db4f7b9b85b2d5812ecfb5f4cd3a39e15f3f13edfed7a"
+     },
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "ivy",
+      "path": "production/core/PR-052_creeping_ivy.png",
+      "sha256": "9484cf5189633631704db4f7b9b85b2d5812ecfb5f4cd3a39e15f3f13edfed7a"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-053_skeletal_remains",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-053_skeletal_remains.png",
+   "sha256": "4316046de11a250be1629b27a4b9d69ae41ec3e4ab65f9e3096f03a2e18831a1",
+   "bytes": 3792,
+   "dims": "128x74",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-053_skeletal_remains.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "bones",
+      "path": "production/core/PR-053_skeletal_remains.png",
+      "sha256": "4316046de11a250be1629b27a4b9d69ae41ec3e4ab65f9e3096f03a2e18831a1"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-054_mineral_veined_rocks",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-054_mineral_veined_rocks.png",
+   "sha256": "790c866a12bed03e7d3f1ae55d7e3fcc3d0aa52b6df51931fe42afa4098eab99",
+   "bytes": 3923,
+   "dims": "128x94",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-054_mineral_veined_rocks.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "mineral",
+      "path": "production/core/PR-054_mineral_veined_rocks.png",
+      "sha256": "790c866a12bed03e7d3f1ae55d7e3fcc3d0aa52b6df51931fe42afa4098eab99"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "mineral",
+      "path": "production/core/PR-054_mineral_veined_rocks.png",
+      "sha256": "790c866a12bed03e7d3f1ae55d7e3fcc3d0aa52b6df51931fe42afa4098eab99"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-064_bronze_corner_bracket",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-064_bronze_corner_bracket.png",
+   "sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae",
+   "bytes": 1499,
+   "dims": "67x87",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-064_bronze_corner_bracket.png",
+    "kit_id": "PR-064",
+    "kit_archive_path": "production/core/PR-064_bronze_corner_bracket.png",
+    "kit_production_sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae",
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "corner",
+      "path": "production/core/PR-064_bronze_corner_bracket.png",
+      "sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "corner",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-064_bronze_corner_bracket.png",
+      "sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-064",
+      "id": "PR-064",
+      "family": "framing",
+      "filename": "PR-064_bronze_corner_bracket.png",
+      "intended_use": "Alternate ornamental corner",
+      "source": "overview_alt.png",
+      "baseline_sha256": "ecde8a35f6156655129bfde70a53c1171a7538ca03f3ae722c55d84dc5f542df",
+      "master_dimensions": "67x87",
+      "master_bytes": "5238",
+      "master_sha256": "e3f5f70828dc1678d5c61e4d139a61df0337dc6593422e06d96ebd1426a13842",
+      "production_dimensions": "67x87",
+      "production_bytes": "1499",
+      "production_sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae",
+      "type": "transparent",
+      "technical_check": "zero alpha pixels 3399; center alpha 0",
+      "change": "native source crop; derived alpha mask, visual acceptance pending",
+      "approval": "pending",
+      "archive_path": "production/core/PR-064_bronze_corner_bracket.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-066_map_desk",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-066_map_desk.png",
+   "sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802",
+   "bytes": 3190,
+   "dims": "112x93",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-066_map_desk.png",
+    "kit_id": "PR-066",
+    "kit_archive_path": "production/core/PR-066_map_desk.png",
+    "kit_production_sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802",
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "map",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-066_map_desk.png",
+      "sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "map",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-066_map_desk.png",
+      "sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-066",
+      "id": "PR-066",
+      "family": "props",
+      "filename": "PR-066_map_desk.png",
+      "intended_use": "Pathfinder exploration",
+      "source": "overview.png",
+      "baseline_sha256": "c42a5c6dcdcb9dc9029c2d386399f6f909000cc24bbfeb37dec755b320c91103",
+      "master_dimensions": "154x128",
+      "master_bytes": "23351",
+      "master_sha256": "a37b3b1166a456ee357ec9c16f5ad0d465d8d4be8bf02700db5666556354c177",
+      "production_dimensions": "112x93",
+      "production_bytes": "3190",
+      "production_sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802",
+      "type": "transparent",
+      "technical_check": "zero alpha pixels 4025; center alpha 254",
+      "change": "native source crop; derived alpha mask, visual acceptance pending",
+      "approval": "pending",
+      "archive_path": "production/core/PR-066_map_desk.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-067_anvil_station",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-067_anvil_station.png",
+   "sha256": "de726efbc345d6e81a5c5dd5580597894d07413c24e596324ca929e72e1a0192",
+   "bytes": 2066,
+   "dims": "88x94",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-067_anvil_station.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "of-art-provenance",
+      "key": "anvil",
+      "path": "production/core/PR-067_anvil_station.png",
+      "sha256": "de726efbc345d6e81a5c5dd5580597894d07413c24e596324ca929e72e1a0192"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "anvil",
+      "path": "production/core/PR-067_anvil_station.png",
+      "sha256": "de726efbc345d6e81a5c5dd5580597894d07413c24e596324ca929e72e1a0192"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-068_cooking_tripod",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-068_cooking_tripod.png",
+   "sha256": "0f638225c61f1feb72a4915dcca64a6328166a6347b8de979e6f7e1afde3fa6e",
+   "bytes": 4067,
+   "dims": "98x112",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-068_cooking_tripod.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "footer_tripod",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-068_cooking_tripod.png",
+      "sha256": "0f638225c61f1feb72a4915dcca64a6328166a6347b8de979e6f7e1afde3fa6e"
+     },
+     {
+      "src": "activity-asset-provenance",
+      "key": "tripod",
+      "path": "production/core/PR-068_cooking_tripod.png",
+      "sha256": "0f638225c61f1feb72a4915dcca64a6328166a6347b8de979e6f7e1afde3fa6e"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-069_open_treasure_chest",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-069_open_treasure_chest.png",
+   "sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b",
+   "bytes": 4383,
+   "dims": "112x109",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-069_open_treasure_chest.png",
+    "kit_id": "PR-069",
+    "kit_archive_path": "production/core/PR-069_open_treasure_chest.png",
+    "kit_production_sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b",
+    "approved_master_provenance": [
+     {
+      "src": "of-dynamic-asset-provenance",
+      "key": "chest",
+      "path": "production/core/PR-069_open_treasure_chest.png",
+      "sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b"
+     },
+     {
+      "src": "bounty-workshop-provenance",
+      "key": "chest",
+      "archive": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-069_open_treasure_chest.png",
+      "sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-069",
+      "id": "PR-069",
+      "family": "props",
+      "filename": "PR-069_open_treasure_chest.png",
+      "intended_use": "Reward and completion",
+      "source": "overview.png",
+      "baseline_sha256": "5b198b60b148fab451263888dc2c3f9fde443792b4942006c04295b4e15c5eda",
+      "master_dimensions": "116x113",
+      "master_bytes": "19851",
+      "master_sha256": "24d4050042f478173a9df78f8f633272e9aec38c0a2d63bd13474a375234c80c",
+      "production_dimensions": "112x109",
+      "production_bytes": "4383",
+      "production_sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b",
+      "type": "transparent",
+      "technical_check": "zero alpha pixels 3061; center alpha 255",
+      "change": "native source crop; derived alpha mask, visual acceptance pending",
+      "approval": "pending",
+      "archive_path": "production/core/PR-069_open_treasure_chest.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-072_crop_bed",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-072_crop_bed.png",
+   "sha256": "2642383ffc3986289630d63da03c3fab06aa4372c8878464da82eb6d4d562bef",
+   "bytes": 4052,
+   "dims": "112x86",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-072_crop_bed.png",
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "activity-asset-provenance",
+      "key": "crop",
+      "path": "production/core/PR-072_crop_bed.png",
+      "sha256": "2642383ffc3986289630d63da03c3fab06aa4372c8878464da82eb6d4d562bef"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "PR-075_reading_lectern",
+   "category": "custom-art",
+   "path": "construction-kit-art/PR-075_reading_lectern.png",
+   "sha256": "e495cfbeac54c4ea3a47e41769e6bae0dc298f5c9a134a030e9de5dd09da96ec",
+   "bytes": 2689,
+   "dims": "86x109",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": "PR-075_reading_lectern.png",
+    "kit_id": "PR-075",
+    "kit_archive_path": "production/core/PR-075_reading_lectern.png",
+    "kit_production_sha256": "e495cfbeac54c4ea3a47e41769e6bae0dc298f5c9a134a030e9de5dd09da96ec",
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "book",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/core/PR-075_reading_lectern.png",
+      "sha256": "e495cfbeac54c4ea3a47e41769e6bae0dc298f5c9a134a030e9de5dd09da96ec"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "PR-075",
+      "id": "PR-075",
+      "family": "props",
+      "filename": "PR-075_reading_lectern.png",
+      "intended_use": "Progression and study",
+      "source": "overview.png",
+      "baseline_sha256": "c49a27dde094eaffd872928e6c84779b4973fec125bf11fd4ebf1f3416af9bc5",
+      "master_dimensions": "86x109",
+      "master_bytes": "13420",
+      "master_sha256": "8c7ccf295cbc95931d71f9de807844850babc68a77295e6d41edae3ed1f51145",
+      "production_dimensions": "86x109",
+      "production_bytes": "2689",
+      "production_sha256": "e495cfbeac54c4ea3a47e41769e6bae0dc298f5c9a134a030e9de5dd09da96ec",
+      "type": "transparent",
+      "technical_check": "zero alpha pixels 3925; center alpha 254",
+      "change": "native source crop; derived alpha mask, visual acceptance pending",
+      "approval": "pending",
+      "archive_path": "production/core/PR-075_reading_lectern.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "SIG-03_burrow_entrance",
+   "category": "custom-art",
+   "path": "construction-kit-art/SIG-03_burrow_entrance.png",
+   "sha256": "bb100ba637ca9ff76cbee9cc9897034c55900fd3d819fb8afd32bcd445ff4c37",
+   "bytes": 17788,
+   "dims": "225x127",
+   "status": "committed",
+   "origin": "project-original",
+   "source": "Raccoon Construction Kit (Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip)",
+   "evidence": {
+    "construction_kit_file": null,
+    "kit_id": null,
+    "kit_archive_path": null,
+    "kit_production_sha256": null,
+    "approved_master_provenance": [
+     {
+      "src": "asset-provenance",
+      "key": "entrance",
+      "source": "Project_Raccoon_R02_Frozen_UI_Construction_Kit.zip",
+      "path": "production/signatures/SIG-03_burrow_entrance.png",
+      "sha256": "bb100ba637ca9ff76cbee9cc9897034c55900fd3d819fb8afd32bcd445ff4c37"
+     },
+     {
+      "src": "r02-model-data",
+      "key": "SIG-03",
+      "id": "SIG-03",
+      "family": "supplemental signature",
+      "filename": "SIG-03_burrow_entrance.png",
+      "intended_use": "Home bottom banner / branding",
+      "source": "project_raccoon_burrow_entrance.png",
+      "baseline_sha256": "",
+      "master_dimensions": "1672x941",
+      "master_bytes": "1663462",
+      "master_sha256": "cb463f0a9560e1c84684d7cf47bbcc9e80ed19c7990503b332e44921062cde7b",
+      "production_dimensions": "225x127",
+      "production_bytes": "17788",
+      "production_sha256": "bb100ba637ca9ff76cbee9cc9897034c55900fd3d819fb8afd32bcd445ff4c37",
+      "type": "opaque",
+      "technical_check": "existing correction artwork; visual review pending",
+      "change": "supplemental; not part of 75 core",
+      "approval": "pending",
+      "archive_path": "production/signatures/SIG-03_burrow_entrance.png"
+     }
+    ]
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit raccoons, props and scenes cleared for the repository"
+  },
+  {
+   "name": "arena-arch",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-arch.png",
+   "sha256": "1c9ed1c31e6c3c48ebf969aa3856eda537c315c17f2800e028c4f3d220f9e1cd",
+   "bytes": 10215,
+   "dims": "128x112",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-042_ruined_arch.png",
+   "evidence": {
+    "kit_file": "PR-042_ruined_arch.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 22.4,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-ash-earth",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-ash-earth.png",
+   "sha256": "d17fdce786d76f2811e540ff0f55968de69b9e29c88bc4c4f9419f6a4d0d8d14",
+   "bytes": 22304,
+   "dims": "159x160",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-035_packed_earth.png",
+   "evidence": {
+    "kit_file": "PR-035_packed_earth.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 10.2,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-bare-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-bare-rock.png",
+   "sha256": "a49b15390e10e2d16ac79fdf0cc161c588f4c046210c1692b2630d801b0ad236",
+   "bytes": 10505,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.4,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-bare-rubble",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-bare-rubble.png",
+   "sha256": "e16427025dd00b3719ae84c1419b6fa9bebeae766dc2da8d7a2293aebfb59d33",
+   "bytes": 9125,
+   "dims": "128x84",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-048_scattered_rubble.png",
+   "evidence": {
+    "kit_file": "PR-048_scattered_rubble.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 13.5,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-bear-cave",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-bear-cave.png",
+   "sha256": "120b011d46c25a1dd4147eaa190583b0b5d37aca5d7547b53d0cbb476cecead9",
+   "bytes": 27849,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 2.1,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-bear-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-bear-rock.png",
+   "sha256": "df6b6e51d7bfe811eb9b8bf90e9c069b3dc9c9e2bbfc77755606bf68b4d66469",
+   "bytes": 9382,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 6.7,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-cave",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-cave.png",
+   "sha256": "12159318a47711cb3427c050b28424002355723ba055ad1ccc57136e69b45033",
+   "bytes": 30854,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 5.0,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-cave-abyss",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-cave-abyss.png",
+   "sha256": "b6b43a2031f24b3756f8f8a7484bc96210c25f264598ce9369a9124e9be16388",
+   "bytes": 28982,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.5,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-cave-fire",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-cave-fire.png",
+   "sha256": "da33355591b49fc7bc5e4758bf96ce103900dfa7598a92a2e076e37b80e11dd2",
+   "bytes": 28476,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 2.4,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-cave-wet",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-cave-wet.png",
+   "sha256": "0b5d53f5ddf95b9899666135f6b2ed0b9619b6a43ea92a7edc40424efb362dc3",
+   "bytes": 33101,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 1.9,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-cold-arch",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-cold-arch.png",
+   "sha256": "d414666205f0a9a27bf175eddc21bd5bad62758745b70bb098723d3f4f5861f2",
+   "bytes": 10190,
+   "dims": "128x112",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-042_ruined_arch.png",
+   "evidence": {
+    "kit_file": "PR-042_ruined_arch.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 25.0,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-desat-summit",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-desat-summit.png",
+   "sha256": "4acc8cc6389dfd442c188ad6abae703766d69ea3b1dedf2ff4f0f2f3d45fb608",
+   "bytes": 10196,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.1,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-fire-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-fire-rock.png",
+   "sha256": "8940cbba2a5523038119ea5c4d3d305e8b3f992c3b58179f75a789848d2cf17b",
+   "bytes": 9558,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 4.3,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-fire-shards",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-fire-shards.png",
+   "sha256": "224f1aa9c46e5c7660ca6099b682e502bcd66710b8cf0edf91cbbf7890277978",
+   "bytes": 9387,
+   "dims": "120x128",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-043_purple_crystals.png",
+   "evidence": {
+    "kit_file": "PR-043_purple_crystals.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 18.2,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-haze",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-haze.png",
+   "sha256": "13fd57221fbefcbe50743d751561b5083aa7aaded97c4cfac15ad177a431583b",
+   "bytes": 29312,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 2.0,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-ice-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-ice-rock.png",
+   "sha256": "83b84d5cfdd27563c8cd457cf96fc4cf55d2e1d547309d87972c16276b56e4da",
+   "bytes": 10926,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.7,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-ice-shards",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-ice-shards.png",
+   "sha256": "9e5de0b96b7386695430e2c929d19824d60b34cdf9da51a91788e229152a9188",
+   "bytes": 9587,
+   "dims": "120x128",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-043_purple_crystals.png",
+   "evidence": {
+    "kit_file": "PR-043_purple_crystals.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 23.2,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-ice-stone",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-ice-stone.png",
+   "sha256": "e155b733e89178423b3f8864132729d6cbf8ecf0a7e27e966c3076cf5e0d84ce",
+   "bytes": 11210,
+   "dims": "160x76",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-029_cut_stone.png",
+   "evidence": {
+    "kit_file": "PR-029_cut_stone.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.7,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-kbd-cave",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-kbd-cave.png",
+   "sha256": "5bcc72d6e6c6ad8791f6cd5108390ce811a99b6f1d26490cc3b732d12bfc53f9",
+   "bytes": 30009,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.3,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-kbd-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-kbd-rock.png",
+   "sha256": "9756588e77184f0d82acbffd67f76577933cf2d796ec1a6da84ebd0d332cafb2",
+   "bytes": 9866,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.9,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-night-arch",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-night-arch.png",
+   "sha256": "beb94e7110c694c87fa811fac06ed7fdab249391aea061f6f7d3935e480fc4d1",
+   "bytes": 10448,
+   "dims": "128x112",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-042_ruined_arch.png",
+   "evidence": {
+    "kit_file": "PR-042_ruined_arch.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 20.5,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-night-stone",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-night-stone.png",
+   "sha256": "54f199a809514fc4ba6537747a3b50a589a7a1377b8adc3ded99fb3eeef7fd86",
+   "bytes": 11179,
+   "dims": "160x76",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-029_cut_stone.png",
+   "evidence": {
+    "kit_file": "PR-029_cut_stone.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 3.6,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-scorpia-cave",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-scorpia-cave.png",
+   "sha256": "45ad941509efdc0ca7b5093289041efff1a8f067114c5dabddcdc5c30e6467bc",
+   "bytes": 23622,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 1.8,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-shadow-stone",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-shadow-stone.png",
+   "sha256": "8da878a7c0f8fd2257881338397c5173e00b7be86417b50cbf3be1940393ddf5",
+   "bytes": 11199,
+   "dims": "160x76",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-029_cut_stone.png",
+   "evidence": {
+    "kit_file": "PR-029_cut_stone.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 2.7,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-tomb-stone",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-tomb-stone.png",
+   "sha256": "b9df310363697df3b211b263a14fc071c0912fa19b7d87899c1bed2b0cba6e1f",
+   "bytes": 9359,
+   "dims": "160x74",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-030_dark_dungeon_stone.png",
+   "evidence": {
+    "kit_file": "PR-030_dark_dungeon_stone.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 5.1,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-treasure-timber",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-treasure-timber.png",
+   "sha256": "8b60c3ac8ac5209b5e31ccb7b18e8c00746754ba8caf4704f32efe9f2877fa18",
+   "bytes": 14130,
+   "dims": "160x160",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-032_rough_timber.png",
+   "evidence": {
+    "kit_file": "PR-032_rough_timber.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 5.8,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-water-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-water-rock.png",
+   "sha256": "337e680c84c87f4ccfef0b89a69dbe9d8c342f9352406853ef5cd16ec7fffec0",
+   "bytes": 9828,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 4.8,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-web-cave",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-web-cave.png",
+   "sha256": "7e6d225433160350d8736f28d8c5e7c219a302d9d337f953b84abfde8f5f48fa",
+   "bytes": 29314,
+   "dims": "225x154",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-024_slayer_cave.png",
+   "evidence": {
+    "kit_file": "PR-024_slayer_cave.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 2.2,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-web-rock",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-web-rock.png",
+   "sha256": "7992d8e34cf31bff790159b81d5089c1c6d60663a485658b80b147de8de6d877",
+   "bytes": 8125,
+   "dims": "160x72",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-031_mossy_rock.png",
+   "evidence": {
+    "kit_file": "PR-031_mossy_rock.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 6.8,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "arena-wild-ash",
+   "category": "environment-art",
+   "path": "encounter-environments/arena-wild-ash.png",
+   "sha256": "cf5c91f416eac08973d62a763d7c5dcfa334efc67427a2dae8c055354391a1d9",
+   "bytes": 29663,
+   "dims": "225x147",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "recoloured crop of Construction Kit PR-018_wilderness.png",
+   "evidence": {
+    "kit_file": "PR-018_wilderness.png",
+    "alpha_mask_mean_abs_diff": 0.0,
+    "luminance_structure_diff": 2.4,
+    "method": "skwork/derive.py: identical alpha mask at native size and matching autocontrast luminance vs the kit file; 2nd-best kit match differs by >30"
+   },
+   "clearance": "owner, 28 Nov 2026: original project-created environments and textures may be committed once origin is established (established above)"
+  },
+  {
+   "name": "rail-activity",
+   "category": "rail-icon",
+   "path": "rail-icons/rail-activity.png",
+   "sha256": "84ded4844632fa5de5562df5bad13abad03b2077933892086fd72d6e5da99699",
+   "bytes": 418,
+   "dims": "18x18",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS game sprite",
+   "source": "SpriteManager.getSprite(2274, 0)",
+   "evidence": {
+    "osrs_sprite": "2274_0",
+    "match": "audit.py: pixel-identical to the OSRS 1x sprite export"
+   }
+  },
+  {
+   "name": "rail-bank",
+   "category": "rail-icon",
+   "path": "rail-icons/rail-bank.png",
+   "sha256": "414532a1ff818a6082ea91e01e5bd094593b0bdb9fae313014461e849f235832",
+   "bytes": 378,
+   "dims": "32x32",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Icon creation records searched (28 Nov 2026): absent from the frozen R02 review build and its asset-inventory.csv (1,025 rasters); first appear in the Icon Pack Review R02 build with no source block; no byte, pixel, recolour or silhouette match in the Construction Kit runtime set, the 12,027-frame OSRS sprite export, or the 752 + review OSRS item images. Origin unknown; approved design preserved unchanged."
+  },
+  {
+   "name": "rail-chronicle",
+   "category": "rail-icon",
+   "path": "rail-icons/rail-chronicle.png",
+   "sha256": "a6c071d2c1094c6619f5c95ba2c0292493838ac3e80c75a0b1504d1805c08e58",
+   "bytes": 867,
+   "dims": "23x29",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Icon creation records searched (28 Nov 2026): absent from the frozen R02 review build and its asset-inventory.csv (1,025 rasters); first appear in the Icon Pack Review R02 build with no source block; no byte, pixel, recolour or silhouette match in the Construction Kit runtime set, the 12,027-frame OSRS sprite export, or the 752 + review OSRS item images. Origin unknown; approved design preserved unchanged."
+  },
+  {
+   "name": "rail-files",
+   "category": "rail-icon",
+   "path": "rail-icons/rail-files.png",
+   "sha256": "2fd94187497d1ff44807744f1ad8e9c2f2b0b776ff8a54fafa8f26f2d467b3c6",
+   "bytes": 366,
+   "dims": "32x32",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Icon creation records searched (28 Nov 2026): absent from the frozen R02 review build and its asset-inventory.csv (1,025 rasters); first appear in the Icon Pack Review R02 build with no source block; no byte, pixel, recolour or silhouette match in the Construction Kit runtime set, the 12,027-frame OSRS sprite export, or the 752 + review OSRS item images. Origin unknown; approved design preserved unchanged."
+  },
+  {
+   "name": "rail-friends",
+   "category": "rail-icon",
+   "path": "rail-icons/rail-friends.png",
+   "sha256": "0624bf51d9a789c928d631e19b9d4fda51fc25729c9398364129b002465df95e",
+   "bytes": 1081,
+   "dims": "31x23",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(20663), transparent border trimmed",
+   "evidence": {
+    "item_id": 20663,
+    "match": "approved master names this image Rocky (--scene-rocky, friends key \"rocky\"): the OSRS thieving pet raccoon, item 20663; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "rail-home",
+   "category": "rail-icon",
+   "path": "rail-icons/rail-home.png",
+   "sha256": "97bc6ed719ae8cf58e2005e691570ed8906222520bd1b530ee902d288f421a5b",
+   "bytes": 751,
+   "dims": "30x30",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "Icon creation records searched (28 Nov 2026): absent from the frozen R02 review build and its asset-inventory.csv (1,025 rasters); first appear in the Icon Pack Review R02 build with no source block; no byte, pixel, recolour or silhouette match in the Construction Kit runtime set, the 12,027-frame OSRS sprite export, or the 752 + review OSRS item images. Origin unknown; approved design preserved unchanged."
+  },
+  {
+   "name": "m-entrance",
+   "category": "scene-art",
+   "path": "scene-pets/m-entrance.png",
+   "sha256": "cc7ab02d7f912cea59f11fa029e6a2d107bb744e7ba94e04708b7fb802f96f8e",
+   "bytes": 41036,
+   "dims": "225x127",
+   "status": "committed",
+   "origin": "project-derivative",
+   "source": "Construction Kit SIG-03_burrow_entrance (same pixels, opaque copy)",
+   "evidence": {
+    "kit_file": "SIG-03_burrow_entrance.png",
+    "rgb_mean_abs_diff": 0.0,
+    "note": "identical RGB at 225x127; differs only in alpha"
+   },
+   "clearance": "owner, 28 Nov 2026: Construction Kit art cleared"
+  },
+  {
+   "name": "scene-baby_chinchompa",
+   "category": "scene-art",
+   "path": "scene-pets/scene-baby_chinchompa.png",
+   "sha256": "65c55e9a5255414fcb0411198860289432d359c86438bf5bf6f55fde4cf7dcba",
+   "bytes": 864,
+   "dims": "23x22",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(13324), transparent border trimmed",
+   "evidence": {
+    "item_id": 13324,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "scene-baby_mole",
+   "category": "scene-art",
+   "path": "scene-pets/scene-baby_mole.png",
+   "sha256": "4bcb49c60d66a2a2e9def2936fbb5b2226f73171f0a61d2eae1bf8ef22d5e880",
+   "bytes": 1176,
+   "dims": "30x30",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(12646), transparent border trimmed",
+   "evidence": {
+    "item_id": 12646,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "scene-chompy_chick",
+   "category": "scene-art",
+   "path": "scene-pets/scene-chompy_chick.png",
+   "sha256": "9f22bce6522ff1d8dbb8de1e38e8120178753416e3fca28c07b25ea54f3107cf",
+   "bytes": 1068,
+   "dims": "23x27",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(13071), transparent border trimmed",
+   "evidence": {
+    "item_id": 13071,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "scene-giant_squirrel",
+   "category": "scene-art",
+   "path": "scene-pets/scene-giant_squirrel.png",
+   "sha256": "4291549e1d9c0c6cd7098e1202ccd6373ed36ab1ba685a242ed92aae7f102103",
+   "bytes": 1054,
+   "dims": "27x32",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(20659), transparent border trimmed",
+   "evidence": {
+    "item_id": 20659,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "scene-heron",
+   "category": "scene-art",
+   "path": "scene-pets/scene-heron.png",
+   "sha256": "7e6613379fdf8e8159c14914745dda0f12055488308a86afe5c33374bbbf5413",
+   "bytes": 1000,
+   "dims": "25x22",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(13320), transparent border trimmed",
+   "evidence": {
+    "item_id": 13320,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "scene-tangleroot",
+   "category": "scene-art",
+   "path": "scene-pets/scene-tangleroot.png",
+   "sha256": "971ce06f7e352b6db94404e3fc05e60c262563130ccba93bf6426cf5d92610b7",
+   "bytes": 1226,
+   "dims": "20x31",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(20661), transparent border trimmed",
+   "evidence": {
+    "item_id": 20661,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "scene-venenatis_spiderling",
+   "category": "scene-art",
+   "path": "scene-pets/scene-venenatis_spiderling.png",
+   "sha256": "186bda47b82d5f64ebb1fc058dc2a241d4ca84d84be9fc327056a06e2183ce19",
+   "bytes": 1271,
+   "dims": "30x32",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(13177), transparent border trimmed",
+   "evidence": {
+    "item_id": 13177,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "skill-construction",
+   "category": "skill-icon",
+   "path": "skill-icons/skill-construction.png",
+   "sha256": "b1c762d4d2d33f5c9e204a96cda9ba1e2c579a3fda7d431ae4bba88c32f8ce9e",
+   "bytes": 818,
+   "dims": "25x25",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS game sprite",
+   "source": "SpriteManager.getSprite(221, 0)",
+   "evidence": {
+    "osrs_sprite": "221_0",
+    "match": "fuzzy.py mean abs diff < 2.3/255 against the OSRS 1x sprite export"
+   }
+  },
+  {
+   "name": "skill-farming",
+   "category": "skill-icon",
+   "path": "skill-icons/skill-farming.png",
+   "sha256": "6806c14f208d3a4b46a82319dfcf523264053b78995d0f26a90dc92d8d9ccb9d",
+   "bytes": 590,
+   "dims": "25x23",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS game sprite",
+   "source": "SpriteManager.getSprite(217, 0)",
+   "evidence": {
+    "osrs_sprite": "217_0",
+    "match": "fuzzy.py mean abs diff < 2.3/255 against the OSRS 1x sprite export"
+   }
+  },
+  {
+   "name": "skill-hunter",
+   "category": "skill-icon",
+   "path": "skill-icons/skill-hunter.png",
+   "sha256": "4329ae2927b3c997207c406e26371b4294be2c15b2cddd2f16e7b7e0e3d614ac",
+   "bytes": 398,
+   "dims": "22x23",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS game sprite",
+   "source": "SpriteManager.getSprite(220, 0)",
+   "evidence": {
+    "osrs_sprite": "220_0",
+    "match": "fuzzy.py mean abs diff < 2.3/255 against the OSRS 1x sprite export"
+   }
+  },
+  {
+   "name": "skill-runecraft",
+   "category": "skill-icon",
+   "path": "skill-icons/skill-runecraft.png",
+   "sha256": "346f9c5491af47571110b6d8c48cb85b56604ebe9a23025bc08c9d33023e3e76",
+   "bytes": 476,
+   "dims": "25x25",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS game sprite",
+   "source": "SpriteManager.getSprite(215, 0)",
+   "evidence": {
+    "osrs_sprite": "215_0",
+    "match": "fuzzy.py mean abs diff < 2.3/255 against the OSRS 1x sprite export"
+   }
+  },
+  {
+   "name": "skill-slayer",
+   "category": "skill-icon",
+   "path": "skill-icons/skill-slayer.png",
+   "sha256": "b70566ce572dc24173f5bceb0f8076fa105b1105b5b17e259b68f849d251b4a1",
+   "bytes": 559,
+   "dims": "23x24",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS game sprite",
+   "source": "SpriteManager.getSprite(216, 0)",
+   "evidence": {
+    "osrs_sprite": "216_0",
+    "match": "fuzzy.py mean abs diff < 2.3/255 against the OSRS 1x sprite export"
+   }
+  },
+  {
+   "name": "collection",
+   "category": "ui-art",
+   "path": "ui/collection.png",
+   "sha256": "a0d1e5a62c3e4e0a575831fa15b8daecd02daf1d438d651df2d8686f7f808508",
+   "bytes": 1103,
+   "dims": "30x28",
+   "status": "pending-provenance",
+   "origin": "unknown",
+   "source": "approved master embedded image; no licence or source record",
+   "evidence": {
+    "approved_master_provenance": null,
+    "checked": [
+     "Construction Kit runtime set (exact and derivative)",
+     "OSRS 1x sprite export (exact, trimmed, fuzzy, silhouette)"
+    ]
+   },
+   "delivery": "not committed; kept in the approved masters and the existing private art pack until cleared; graceful fallback without it",
+   "investigation": "frozen R02 asset-inventory.csv: \"R06 inherited embedded art, mask or game icon; individual provenance pending\" (capture:collection)."
+  },
+  {
+   "name": "dagannoth-prime",
+   "category": "ui-art",
+   "path": "ui/dagannoth-prime.png",
+   "sha256": "aec96350a1c2f2468b112969d990cfca95ae1a4ab11d8f67cadb8b3331dc50ae",
+   "bytes": 981,
+   "dims": "17x31",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(12644), transparent border trimmed",
+   "evidence": {
+    "item_id": 12644,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "dagannoth-rex",
+   "category": "ui-art",
+   "path": "ui/dagannoth-rex.png",
+   "sha256": "f078954e4f49dbd00707671f1a4dd7f95108e4ee48083ad59583b831da7861a9",
+   "bytes": 973,
+   "dims": "17x31",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(12645), transparent border trimmed",
+   "evidence": {
+    "item_id": 12645,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  },
+  {
+   "name": "dagannoth-supreme",
+   "category": "ui-art",
+   "path": "ui/dagannoth-supreme.png",
+   "sha256": "9ea73a93984adc50e387f3d24cd87dfff80707d9618802b523f4e805c78ea2c5",
+   "bytes": 956,
+   "dims": "17x31",
+   "status": "native-runtime",
+   "origin": "Jagex OSRS item image",
+   "source": "ItemManager.getImage(12643), transparent border trimmed",
+   "evidence": {
+    "item_id": 12643,
+    "match": "item id from the approved master pet table; offline pixel comparison not possible (no cache image of this id in the private inputs)"
+   }
+  }
+ ]
+}

@@ -28,10 +28,10 @@ public final class Palette {
 	 * brass, meter track, focus ring, status.ok, text.dim; loading/unavailable/stale keep their semantic hues.
 	 */
 	public static final Palette R02 = new Palette(
-		new Color(0x29251d), new Color(0x29251d), new Color(0x3e3527), new Color(0xeadcc4), new Color(0xd0bf9c),
-		new Color(0x9a7950), new Color(0xc9a25a), new Color(0x7a5c2e), new Color(0x869a59), new Color(0xc9a25a),
-		new Color(0x181813), new Color(0xf2d58e), new Color(0x9fc27a), new Color(0xb5a383), new Color(0x8b9bb0),
-		new Color(0xb26d5c), new Color(0xc99a4a), new Color(0, 0, 0, 140));
+		com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x29251d), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x29251d), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x3e3527), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xeadcc4), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd0bf9c),
+		com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x9a7950), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc9a25a), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x7a5c2e), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x869a59), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc9a25a),
+		com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x181813), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf2d58e), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x9fc27a), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xb5a383), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x8b9bb0),
+		com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xb26d5c), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc99a4a), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 140));
 
 	public static final Palette STRUCTURAL = new Palette(
 		new Color(0xf4f4f4), new Color(0xffffff), new Color(0xeaeaea), new Color(0x1a1a1a), new Color(0x5c5c5c),

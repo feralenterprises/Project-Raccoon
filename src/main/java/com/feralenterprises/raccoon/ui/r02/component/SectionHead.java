@@ -26,7 +26,7 @@ import javax.swing.JComponent;
 public final class SectionHead extends JComponent implements HeightForWidth {
 	public enum Variant { PARCHMENT, TIMBER }
 
-	private static final Color CHEVRON = new Color(214, 189, 138);
+	private static final Color CHEVRON = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(214, 189, 138);
 	private final R02Skin skin;
 	private final Variant variant;
 	private String title;

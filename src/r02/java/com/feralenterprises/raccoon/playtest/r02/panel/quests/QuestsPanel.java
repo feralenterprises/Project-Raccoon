@@ -323,23 +323,23 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = Paints.prepare(g);
 			int w = getWidth(), h = getHeight();
-			g2.setColor(new Color(0x2a251d));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x2a251d));
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			g2.setColor(new Color(0x6f5b3b));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x6f5b3b));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
 			g2.setFont(uiContext.font(FontRole.BODY));
 			FontMetrics fm = g2.getFontMetrics();
-			g2.setColor(new Color(0xf0dfbd));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf0dfbd));
 			List<String> lines = TextWrap.wrap(title, fm, Math.max(1, w - stateW() - 30));
 			int y = (h - lines.size() * fm.getHeight()) / 2;
 			for (String l : lines) { g2.drawString(l, 7, y + fm.getAscent()); y += fm.getHeight(); }
 			g2.setFont(uiContext.font(FontRole.SMALL));
-			g2.setColor(state.equals("Complete") ? new Color(0xa9ca7c) : state.equals("Unknown") ? new Color(0xb8b1a5) : new Color(0xe6c06a));
+			g2.setColor(state.equals("Complete") ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xa9ca7c) : state.equals("Unknown") ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xb8b1a5) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe6c06a));
 			g2.drawString(state, w - 16 - stateW(), (h + g2.getFontMetrics().getAscent()) / 2 - 2);
-			g2.setColor(new Color(0xd3b681));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd3b681));
 			g2.drawString("›", w - 10, (h + g2.getFontMetrics().getAscent()) / 2 - 2);
 			if (isFocusOwner()) {
-				g2.setColor(new Color(0xd8bc73));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8bc73));
 				g2.setStroke(new BasicStroke(2f));
 				g2.drawRoundRect(1, 1, w - 3, h - 3, 6, 6);
 			}

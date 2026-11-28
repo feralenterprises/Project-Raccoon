@@ -55,7 +55,7 @@ public final class ShellFootnote extends javax.swing.JPanel {
 		while (fm.stringWidth(t) > max && t.length() > 1) t = t.substring(0, t.length() - 2) + "…";
 		int tw = fm.stringWidth(t), x = (w - (7 + 6 + tw)) / 2, cy = h / 2 + 1;
 		(live ? R02Look.DOT_LIVE : R02Look.DOT_OFFLINE).paint(g2, new Rectangle2D.Double(x, cy - 4, 7, 7), look.skin.images());
-		g2.setColor(new java.awt.Color(0xe4cfaa));
+		g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe4cfaa));
 		g2.drawString(t, x + 13, cy - fm.getHeight() / 2 + fm.getAscent());
 		g2.dispose();
 	}

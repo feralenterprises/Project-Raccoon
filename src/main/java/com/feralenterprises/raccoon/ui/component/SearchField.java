@@ -74,7 +74,7 @@ public class SearchField extends JTextField implements HeightForWidth, com.feral
 			if (getText().isEmpty()) {
 				g2.setFont(ctx.font(FontRole.BODY).deriveFont(java.awt.Font.ITALIC));
 				FontMetrics fm = g2.getFontMetrics();
-				g2.setColor(new java.awt.Color(0xb5a383));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xb5a383));
 				g2.drawString(placeholder, 7, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 			}
 			g2.dispose();

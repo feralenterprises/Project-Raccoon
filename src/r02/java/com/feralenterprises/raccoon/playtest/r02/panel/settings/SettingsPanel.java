@@ -46,6 +46,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private final RDropdown<String> size, surface;
 	private final RDropdown<Appearance.Accent> accent;
 	private final RDropdown<Appearance.Weight> weight;
+	/** Skin selector (only when the host offers skins): switches immediately and is saved by the host. */
+	private final RDropdown<com.feralenterprises.raccoon.ui.r02.skin.SkinPack> skin;
 	private final Card interfacePage, combat, account, privacy, experimental;
 	private boolean tracking;
 	private Reset pending;
@@ -71,6 +73,13 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		page.add(body);
 
 		interfacePage = new Card(ui, "Appearance");
+		com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry skins = ui.skins();
+		skin = skins == null ? null : new RDropdown<>(ui, "Skin", skins.skins(), p -> p.name,
+			p -> { if (p != null && !p.id.equals(ui.skinPack().id)) ui.selectSkin(p.id); });
+		if (skin != null) {
+			field(interfacePage, "skin", "Skin", skin);
+			skin.restore(skins.getOrClassic(ui.skinPack().id));
+		}
 		size = new RDropdown<>(ui, "Text size", List.of("Compact", "Default", "Large", "Extra large"),
 			v -> isSizeAvailable(v) ? v : v + " (unavailable)", this::changeSize);
 		accent = new RDropdown<>(ui, "Accent", List.of(Appearance.Accent.values()), SettingsPanel::label,

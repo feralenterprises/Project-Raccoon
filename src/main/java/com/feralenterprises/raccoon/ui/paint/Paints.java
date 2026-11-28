@@ -71,5 +71,5 @@ public final class Paints {
 		g.setStroke(old);
 	}
 
-	public static Color alpha(Color c, int a) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), a); }
+	public static Color alpha(Color c, int a) { return com.feralenterprises.raccoon.ui.r02.skin.Ink.withAlpha(c, a); }
 }

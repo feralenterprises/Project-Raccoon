@@ -101,9 +101,9 @@ public class InventoryGrid extends RComponent
 		BufferedImage bg = ctx.themed() ? ctx.assets().nativeSprite(NativeSprite.INVENTORY_BACKGROUND, repaintLater) : null;
 		if (bg != null) g2.drawImage(bg, area.x, area.y, area.width, area.height, null);
 		else {
-			g2.setColor(ctx.themed() ? new java.awt.Color(0x3e3529) : p.panel);
+			g2.setColor(ctx.themed() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x3e3529) : p.panel);
 			g2.fillRect(area.x, area.y, area.width, area.height);
-			g2.setColor(ctx.themed() ? new java.awt.Color(0x1f1a14) : p.border);
+			g2.setColor(ctx.themed() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1f1a14) : p.border);
 			g2.drawRect(area.x, area.y, area.width - 1, area.height - 1);
 		}
 		if (!ctx.themed()) {

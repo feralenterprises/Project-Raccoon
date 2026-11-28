@@ -20,7 +20,7 @@ import javax.swing.JTextField;
 
 /** The inset dark field (search, notes): Swing text editing unchanged, R02 well, placeholder and focus ring. */
 public class R02TextField extends JTextField implements HeightForWidth {
-	private static final Color PLACEHOLDER = new Color(176, 160, 132);
+	private static final Color PLACEHOLDER = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(176, 160, 132);
 	private final R02Skin skin;
 	private final String placeholder;
 
@@ -32,7 +32,7 @@ public class R02TextField extends JTextField implements HeightForWidth {
 		setFont(skin.type.font(TypeRole.FIELD));
 		setForeground(R02Styles.FIELD.text);
 		setCaretColor(R02Styles.FIELD.text);
-		setSelectionColor(new Color(201, 162, 90, 120));
+		setSelectionColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(201, 162, 90, 120));
 		getAccessibleContext().setAccessibleName(placeholder);
 		addFocusListener(new FocusAdapter() {
 			@Override public void focusGained(FocusEvent e) { repaint(); }

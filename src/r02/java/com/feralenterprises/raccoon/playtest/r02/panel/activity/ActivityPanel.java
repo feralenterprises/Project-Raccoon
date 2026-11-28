@@ -166,7 +166,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		g2.dispose();
 	}
 
-	static Color alpha(Color c, float a) { return new Color(c.getRed(), c.getGreen(), c.getBlue(), Math.round(255 * a)); }
+	static Color alpha(Color c, float a) { return com.feralenterprises.raccoon.ui.r02.skin.Ink.withAlpha(c, Math.round(255 * a)); }
 
 	static Color mix(Color a, Color b, float wa) {
 		return new Color(Math.round(a.getRed() * wa + b.getRed() * (1 - wa)), Math.round(a.getGreen() * wa + b.getGreen() * (1 - wa)),
@@ -232,7 +232,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			g2.setFont(f);
 			FontMetrics fm = g2.getFontMetrics();
 			for (String l : TextWrap.wrap(s, fm, width)) {
-				g2.setColor(new Color(0, 0, 0, 200));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 200));
 				g2.drawString(l, x, y + fm.getAscent() + 2);
 				g2.setColor(c);
 				g2.drawString(l, x, y + fm.getAscent());
@@ -267,11 +267,11 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		StatusRow() { setName("activity-status"); }
 
 		private Color dot() {
-			if (model.planned) return new Color(0xa7a398);
+			if (model.planned) return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xa7a398);
 			switch (model.state) {
-				case IDLE: return new Color(0xd4b66d);
-				case UNAVAILABLE: return new Color(0x9a9b95);
-				default: return new Color(0xa9ca7c);
+				case IDLE: return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd4b66d);
+				case UNAVAILABLE: return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x9a9b95);
+				default: return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xa9ca7c);
 			}
 		}
 
@@ -349,7 +349,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 		@Override protected void paintBorder(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
-			g2.setColor(mix(env.edge, new Color(0x1d1c16), 0.7f));
+			g2.setColor(mix(env.edge, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1d1c16), 0.7f));
 			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
 			g2.dispose();
 		}
@@ -371,7 +371,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 				g2.setPaint(new java.awt.LinearGradientPaint(0, 0, w, h * 0.2f, new float[] {0f, 0.5f, 1f},
 					new Color[] {alpha(env.face, 0.8f), alpha(env.tint, 0.5f), alpha(env.ink, 0.7f)}));
 				g2.fillRect(0, 0, w, h);
-				g2.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 0x15), 0, h, new Color(0, 0, 0, 0x33)));
+				g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(255, 255, 255, 0x15), 0, h, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 0x33)));
 				g2.fillRect(0, 0, w, h);
 				g2.setColor(alpha(env.metal, 0.5f));
 				g2.fillRect(0, 0, w, 1);
@@ -382,7 +382,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 				List<String> lines = TextWrap.wrap(heading, fm, Math.max(1, w - 12));
 				int y = (h - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
 				for (String l : lines) {
-					g2.setColor(new Color(0x10, 0x0a, 0x04, 0xc0));
+					g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x10, 0x0a, 0x04, 0xc0));
 					g2.drawString(l, 6, y + 1);
 					g2.setColor(env.light);
 					g2.drawString(l, 6, y);
@@ -584,7 +584,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		private void bottom(Graphics2D g2, BufferedImage img, int x, int width, int h, boolean right) {
 			if (img == null || img.getWidth() <= 1) return;
 			int ih = Math.round(width * img.getHeight() / (float) img.getWidth());
-			g2.drawImage(img, x, h - ih, width, ih, null);
+			g2.drawImage(com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.texture(img), x, h - ih, width, ih, null);
 		}
 	}
 }

@@ -159,11 +159,11 @@ public final class ShellHeader extends JPanel {
 			if (!isEnabled()) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.42f));
 			int w = getWidth(), h = getHeight();
 			R02Look.HEADER_ICON.paint(g2, new java.awt.geom.Rectangle2D.Double(1, 1, w - 2, h - 2), look.skin.images());
-			if (getModel().isRollover() && isEnabled()) { g2.setColor(new java.awt.Color(242, 213, 142, 40)); g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12)); }
+			if (getModel().isRollover() && isEnabled()) { g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(242, 213, 142, 40)); g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 12, 12)); }
 			double s = 18 / 18.0 * (w - 2) / 24.0, cx = w / 2.0, cy = h / 2.0;
 			for (int pass = 0; pass < 2; pass++) {
 				// text-shadow 0 1px 2px #100a04 under the glyph
-				g2.setColor(pass == 0 ? new java.awt.Color(16, 10, 4, 200) : new java.awt.Color(242, 213, 142));
+				g2.setColor(pass == 0 ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(16, 10, 4, 200) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(242, 213, 142));
 				double oy = pass == 0 ? 1 : 0;
 				g2.setStroke(new BasicStroke((float) (1.8 * s), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				if (backGlyph == null) {
@@ -218,9 +218,9 @@ public final class ShellHeader extends JPanel {
 			int lh = 16, y = (lh - fm.getHeight()) / 2 + fm.getAscent();
 			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
 				// text-shadow: rgba(0,0,0,.85) 0 -1px, rgba(255,225,160,.18) 0 1px, then the glyphs
-				g2.setColor(new java.awt.Color(0, 0, 0, 217)); g2.drawString(l, 0, y - 1);
-				g2.setColor(new java.awt.Color(255, 225, 160, 46)); g2.drawString(l, 0, y + 1);
-				g2.setColor(new java.awt.Color(241, 215, 165)); g2.drawString(l, 0, y);
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 217)); g2.drawString(l, 0, y - 1);
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(255, 225, 160, 46)); g2.drawString(l, 0, y + 1);
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(241, 215, 165)); g2.drawString(l, 0, y);
 				y += lh;
 			}
 			g2.dispose();

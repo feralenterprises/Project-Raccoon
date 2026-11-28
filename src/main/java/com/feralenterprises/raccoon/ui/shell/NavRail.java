@@ -129,7 +129,7 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 		/** True when this button currently draws its approved icon (not the monogram fallback). */
 		public boolean showsIcon() {
 			R02Look look = R02Look.of(ctx);
-			return look != null && iconName() != null && look.skin.image(iconName()) != null;
+			return look != null && (com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.navIcon(d.id()) != null || iconName() != null && look.skin.image(iconName()) != null);
 		}
 
 		@Override public JToolTip createToolTip() { return ThemedToolTip.create(ctx, this); }
@@ -174,7 +174,8 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			boolean on = isCurrent();
 			if (on) R02Look.RAIL_ACTIVE.paint(g2, box, look.skin.images());
 			else if (getModel().isRollover() || getModel().isPressed()) R02Look.RAIL_HOVER.paint(g2, box, look.skin.images());
-			java.awt.image.BufferedImage icon = iconName() == null ? null : look.skin.image(iconName());
+			java.awt.image.BufferedImage icon = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.navIcon(d.id());
+			if (icon == null) icon = iconName() == null ? null : look.skin.image(iconName());
 			int ix = (w - R02Look.RAIL_ICON) / 2, iy = (h - R02Look.RAIL_ICON) / 2;
 			if (icon != null) {
 				int[] r = com.feralenterprises.raccoon.ui.r02.paint.ImageFx.contain(icon, ix, iy, R02Look.RAIL_ICON, R02Look.RAIL_ICON);
@@ -184,7 +185,7 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			} else {
 				g2.setFont(ctx.font(FontRole.SMALL).deriveFont(java.awt.Font.BOLD));
 				FontMetrics fm = g2.getFontMetrics();
-				g2.setColor(on ? new java.awt.Color(241, 215, 165) : new java.awt.Color(201, 189, 165));
+				g2.setColor(on ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(241, 215, 165) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(201, 189, 165));
 				String m = d.monogram();
 				g2.drawString(m, (w - fm.stringWidth(m)) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
 			}

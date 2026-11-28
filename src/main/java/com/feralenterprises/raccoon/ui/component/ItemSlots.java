@@ -18,9 +18,9 @@ public final class ItemSlots {
 	private ItemSlots() { }
 
 	/** Native item-quantity colours: yellow below 100K, white "K" below 10M, green "M" above. */
-	public static final Color QTY_YELLOW = new Color(255, 255, 0);
-	public static final Color QTY_WHITE = new Color(255, 255, 255);
-	public static final Color QTY_GREEN = new Color(0, 255, 128);
+	public static final Color QTY_YELLOW = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(255, 255, 0);
+	public static final Color QTY_WHITE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(255, 255, 255);
+	public static final Color QTY_GREEN = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 255, 128);
 
 	public static String quantityText(int q) {
 		if (q < 100_000) return Integer.toString(q);

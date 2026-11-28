@@ -110,7 +110,7 @@ public final class HeaderHero extends JComponent implements HeightForWidth, Ambi
 	protected void paintComponent(Graphics g0) {
 		Graphics2D g = (Graphics2D) g0.create();
 		int w = getWidth();
-		if (env == null) { g.setColor(new Color(0x29241d)); g.fillRect(0, 0, w, HEIGHT); g.dispose(); return; }
+		if (env == null) { g.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x29241d)); g.fillRect(0, 0, w, HEIGHT); g.dispose(); return; }
 		boolean still = skin.clock.reducedMotion();
 		double t = skin.clock.seconds();
 		double rest = env.portraitHidden() ? 0.8 : 1.0;
@@ -233,7 +233,7 @@ public final class HeaderHero extends JComponent implements HeightForWidth, Ambi
 		if (p == null || pb == null) return;
 		int[] r = ImageFx.contain(p, pb[0], pb[1], pb[2], pb[3]);
 		ImageFx.glow(g, p, r[0], r[1], r[2], r[3], Css.withAlpha(env.glint, 0.55), 8);
-		ImageFx.glow(g, p, r[0], r[1], r[2], r[3], new Color(0, 0, 0, 230), 1);
+		ImageFx.glow(g, p, r[0], r[1], r[2], r[3], com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 230), 1);
 		if (env.pixelHeroImage()) ImageFx.sprite(g, p, r[0], r[1], r[2], r[3]); else ImageFx.art(g, p, r[0], r[1], r[2], r[3]);
 	}
 

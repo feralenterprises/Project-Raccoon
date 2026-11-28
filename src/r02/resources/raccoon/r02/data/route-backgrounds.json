@@ -1,0 +1,709 @@
+{
+ "$schema": "raccoon-route-backgrounds/1",
+ "note": "Full-height route backgrounds, bottom to top: panel stack, panel ::before, then each route_root layer (style then its pseudo-elements). Values are computed styles from the approved master layouts; asset:<name> refers to manifest names. Extracted from layout/<route>/<first state>.layout.json by the implementation-readiness pass.",
+ "routes": {
+  "activity": {
+   "source_state": "banking.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "activity.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(90deg, rgba(8, 10, 11, 0.565), color(srgb 0.411765 0.411765 0.356863 / 0.55), rgba(8, 10, 11, 0.5)), linear-gradient(90deg, rgba(8, 10, 11, 0.565), color(srgb 0.411765 0.411765 0.356863 / 0.55), rgba(8, 10, 11, 0.5)), linear-gradient(0deg, color(srgb 0.133333 0.137255 0.121569 / 0.88), color(srgb 0.133333 0.137255 0.121569 / 0.7)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "5px 100%, 5px 100%, auto, 180px auto",
+      "bgPos": "0% 0%, 100% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "no-repeat, no-repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "bank": {
+   "source_state": "awaiting.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "bank.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(90deg, rgba(18, 16, 11, 0.44), rgba(0, 0, 0, 0) 13%, rgba(0, 0, 0, 0) 87%, rgba(18, 16, 11, 0.44)), linear-gradient(rgba(41, 37, 27, 0.145), rgba(33, 29, 23, 0.333)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 160px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "bounties": {
+   "source_state": "default.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "bounties.r02-extension",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 20% 3%, rgba(182, 122, 52, 0.2), rgba(0, 0, 0, 0) 75%), asset:PR-030_dark_dungeon_stone",
+      "bgSize": "auto, 90px auto",
+      "bgPos": "0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat"
+     },
+     "pseudo": {}
+    },
+    {
+     "node": ".bb-guild",
+     "box": [
+      4,
+      33,
+      217,
+      671
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 12% 7%, rgba(243, 163, 69, 0.396) 0%, rgba(231, 163, 69, 0.094) 28%, rgba(0, 0, 0, 0) 64%), radial-gradient(at 100% 78%, rgba(210, 134, 52, 0.25), rgba(0, 0, 0, 0) 55%), linear-gradient(105deg, rgba(66, 40, 18, 0.533), rgba(115, 80, 44, 0.19) 47%, rgba(36, 23, 15, 0.753)), asset:PR-032_rough_timber",
+      "bgSize": "auto, auto, auto, 100px auto",
+      "bgPos": "0% 0%, 0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat, repeat"
+     },
+     "pseudo": {
+      "::before": {
+       "bgImage": "asset:PR-064_bronze_corner_bracket",
+       "bgSize": "contain",
+       "bgPos": "50% 50%",
+       "bgRepeat": "no-repeat",
+       "inset": "-6px 192px 645.781px -6px",
+       "size": "17pxx17px"
+      },
+      "::after": {
+       "bgImage": "asset:PR-064_bronze_corner_bracket",
+       "bgSize": "contain",
+       "bgPos": "50% 50%",
+       "bgRepeat": "no-repeat",
+       "inset": "-6px -6px 645.781px 192px",
+       "size": "17pxx17px"
+      }
+     }
+    }
+   ]
+  },
+  "capture": {
+   "source_state": "about-open.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "capture.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(90deg, rgba(18, 16, 11, 0.44), rgba(0, 0, 0, 0) 13%, rgba(0, 0, 0, 0) 87%, rgba(18, 16, 11, 0.44)), linear-gradient(rgba(41, 37, 27, 0.145), rgba(33, 29, 23, 0.333)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 160px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    },
+    {
+     "node": ".card capture-checklist",
+     "box": [
+      7,
+      351,
+      211,
+      1211
+     ],
+     "style": {
+      "bgImage": "linear-gradient(110deg, rgba(41, 37, 29, 0.93), rgba(37, 34, 25, 0.91)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto",
+      "bgPos": "0% 0%, 0% 0%",
+      "bgRepeat": "repeat, repeat",
+      "opacity": "0.350674",
+      "animation": "rp-rise 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) 1"
+     },
+     "pseudo": {
+      "::before": {
+       "bgImage": "linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7)), linear-gradient(rgba(226, 190, 118, 0.7), rgba(226, 190, 118, 0.7))",
+       "bgSize": "9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px, 9px 1px, 1px 9px",
+       "bgPos": "0% 0%, 0% 0%, 100% 0%, 100% 0%, 0% 100%, 0% 100%, 100% 100%, 100% 100%",
+       "bgRepeat": "no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat",
+       "inset": "2px 2px 2px 2px",
+       "size": "205pxx1205px"
+      },
+      "::after": {
+       "bgImage": "linear-gradient(90deg, rgba(242, 213, 142, 0), rgba(242, 213, 142, 0.35), rgba(242, 213, 142, 0))",
+       "bgSize": "auto",
+       "bgPos": "0% 0%",
+       "bgRepeat": "repeat",
+       "inset": "0px 8px 1208px 8px",
+       "size": "193pxx1px"
+      }
+     }
+    }
+   ]
+  },
+  "chronicle": {
+   "source_state": "brutus-locked-b.layout.json",
+   "panel": {
+    "bgImage": "asset:PR-028_weathered_fieldstone",
+    "bgSize": "140px auto",
+    "bgPos": "50% 50%",
+    "bgRepeat": "repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "chronicle.",
+     "box": [
+      0,
+      29,
+      225,
+      844
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 52% 0%, rgba(185, 133, 57, 0.2), rgba(0, 0, 0, 0) 42%), linear-gradient(90deg, rgba(8, 10, 10, 0.9), rgba(40, 40, 34, 0.314) 13%, rgba(40, 40, 34, 0.314) 87%, rgba(8, 10, 10, 0.9)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 155px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    },
+    {
+     "node": "bc-content.",
+     "box": [
+      0,
+      29,
+      225,
+      844
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 50% 0%, rgba(186, 130, 60, 0.208), rgba(0, 0, 0, 0) 45%), linear-gradient(90deg, rgba(17, 16, 14, 0.69), rgba(33, 28, 22, 0.627), rgba(17, 16, 14, 0.69)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 155px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "files": {
+   "source_state": "journal.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "feral-files.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(90deg, rgba(18, 16, 11, 0.5), rgba(0, 0, 0, 0) 12%, rgba(0, 0, 0, 0) 88%, rgba(18, 16, 11, 0.5)), linear-gradient(rgba(41, 37, 27, 0.145), rgba(33, 29, 23, 0.333)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 160px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "friends": {
+   "source_state": "home.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "friends.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(rgba(69, 90, 43, 0.3), rgba(35, 61, 36, 0.71) 60%, rgba(64, 81, 42, 0.4)), asset:PR-014_lumbridge_approach, asset:PR-032_rough_timber",
+      "bgSize": "auto, auto 146px, auto",
+      "bgPos": "0% 0%, 50% 0%, 0% 0%",
+      "bgRepeat": "repeat, no-repeat, repeat"
+     },
+     "pseudo": {}
+    },
+    {
+     "node": "friends-content.content",
+     "box": [
+      0,
+      138,
+      225,
+      813
+     ],
+     "style": {
+      "bgSize": "auto",
+      "bgPos": "0% 0%",
+      "bgRepeat": "repeat"
+     },
+     "pseudo": {
+      "::before": {
+       "bgImage": "asset:PR-032_rough_timber",
+       "bgSize": "70px 90px",
+       "bgPos": "50% 50%",
+       "bgRepeat": "repeat",
+       "inset": "0px 220px 0px 0px",
+       "size": "5pxx813px"
+      },
+      "::after": {
+       "bgImage": "asset:PR-032_rough_timber",
+       "bgSize": "70px 90px",
+       "bgPos": "50% 50%",
+       "bgRepeat": "repeat",
+       "inset": "0px 0px 0px 220px",
+       "size": "5pxx813px"
+      }
+     }
+    }
+   ]
+  },
+  "home": {
+   "source_state": "account-b.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "home.content",
+     "box": [
+      0,
+      29,
+      225,
+      597
+     ],
+     "style": {
+      "bgSize": "auto",
+      "bgPos": "0% 0%",
+      "bgRepeat": "repeat"
+     },
+     "pseudo": {
+      "::before": {
+       "bgImage": "asset:PR-032_rough_timber",
+       "bgSize": "70px 90px",
+       "bgPos": "50% 50%",
+       "bgRepeat": "repeat",
+       "inset": "0px 220px 0px 0px",
+       "size": "5pxx596.844px"
+      },
+      "::after": {
+       "bgImage": "asset:PR-032_rough_timber",
+       "bgSize": "70px 90px",
+       "bgPos": "50% 50%",
+       "bgRepeat": "repeat",
+       "inset": "0px 0px 0px 220px",
+       "size": "5pxx596.844px"
+      }
+     }
+    }
+   ]
+  },
+  "outfit": {
+   "source_state": "brutus-magic.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "route.route",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(90deg, rgba(9, 11, 12, 0.6) 0%, rgba(0, 0, 0, 0) 10%, rgba(0, 0, 0, 0) 90%, rgba(9, 11, 12, 0.6) 100%), linear-gradient(color(srgb 0.611765 0.443137 0.231373 / 0.3), rgba(0, 0, 0, 0) 45%, color(srgb 0.137255 0.109804 0.0705882 / 0.65)), asset:PR-035_packed_earth",
+      "bgSize": "auto, auto, 145px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    },
+    {
+     "node": ".of-main",
+     "box": [
+      0,
+      129,
+      225,
+      897
+     ],
+     "style": {
+      "bgSize": "auto",
+      "bgPos": "0% 0%",
+      "bgRepeat": "repeat"
+     },
+     "pseudo": {
+      "::before": {
+       "bgImage": "linear-gradient(90deg, rgba(8, 10, 11, 0.565), color(srgb 0.611765 0.443137 0.231373 / 0.55), rgba(8, 10, 11, 0.5)), asset:PR-035_packed_earth",
+       "bgSize": "auto, 50px auto",
+       "bgPos": "0% 0%, 50% 50%",
+       "bgRepeat": "repeat, repeat",
+       "inset": "0px 220px 0px 0px",
+       "size": "5pxx897px"
+      },
+      "::after": {
+       "bgImage": "linear-gradient(90deg, rgba(8, 10, 11, 0.565), color(srgb 0.611765 0.443137 0.231373 / 0.55), rgba(8, 10, 11, 0.5)), asset:PR-035_packed_earth",
+       "bgSize": "auto, 50px auto",
+       "bgPos": "0% 0%, 50% 50%",
+       "bgRepeat": "repeat, repeat",
+       "inset": "0px 0px 0px 220px",
+       "size": "5pxx897px"
+      }
+     }
+    }
+   ]
+  },
+  "pathfinder": {
+   "source_state": "earlier-expanded.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "pathfinder.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(90deg, rgba(20, 22, 17, 0.72), rgba(41, 43, 31, 0.667) 50%, rgba(19, 23, 16, 0.85)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, 145px auto",
+      "bgPos": "0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat"
+     },
+     "pseudo": {}
+    },
+    {
+     "node": "pf-content.",
+     "box": [
+      0,
+      29,
+      225,
+      962
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 70% 12%, rgba(182, 156, 84, 0.14), rgba(0, 0, 0, 0) 42%), linear-gradient(rgba(0, 0, 0, 0) 60%, rgba(18, 23, 16, 0.46))",
+      "bgSize": "auto, auto",
+      "bgPos": "0% 0%, 0% 0%",
+      "bgRepeat": "repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "profile": {
+   "source_state": "default.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": []
+  },
+  "quests": {
+   "source_state": "diaries.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "quests-panel.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 80% 3%, rgba(153, 112, 68, 0.196), rgba(0, 0, 0, 0) 34%), linear-gradient(90deg, rgba(25, 23, 15, 0.88), rgba(38, 35, 24, 0.627) 50%, rgba(21, 22, 16, 0.875)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 145px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "settings": {
+   "source_state": "interface.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "settings-panel.r02-extension",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(100deg, rgba(32, 27, 21, 0.87), rgba(50, 38, 29, 0.79)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, 150px auto",
+      "bgPos": "0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "tools": {
+   "source_state": "default.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "tools-panel.r02-extension",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "linear-gradient(100deg, rgba(32, 27, 21, 0.87), rgba(50, 38, 29, 0.79)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, 150px auto",
+      "bgPos": "0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  },
+  "xpstash": {
+   "source_state": "calc.layout.json",
+   "panel": {
+    "bgImage": "linear-gradient(rgba(41, 37, 28, 0.46), rgba(32, 28, 23, 0.69)), asset:PR-028_weathered_fieldstone",
+    "bgSize": "auto, 160px 160px",
+    "bgPos": "0% 0%, 0% 0%",
+    "bgRepeat": "repeat, repeat"
+   },
+   "panel_pseudo": {
+    "::before": {
+     "bgImage": "radial-gradient(130% 42% at 50% 0px, rgba(255, 206, 130, 0.13), rgba(0, 0, 0, 0) 70%), linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(10, 7, 4, 0.42) 85%, rgba(6, 4, 2, 0.6)), radial-gradient(140% 100%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35))",
+     "bgSize": "auto, auto, auto",
+     "bgPos": "0% 0%, 0% 0%, 0% 0%",
+     "bgRepeat": "repeat, repeat, repeat",
+     "inset": "0px 0px 0px 0px"
+    }
+   },
+   "route_root": [
+    {
+     "node": "xpstash.",
+     "box": [
+      0,
+      29,
+      225,
+      847
+     ],
+     "style": {
+      "bgImage": "radial-gradient(at 88% 4%, rgba(167, 108, 48, 0.22), rgba(0, 0, 0, 0) 35%), linear-gradient(90deg, rgba(25, 20, 14, 0.88), rgba(43, 36, 25, 0.79), rgba(20, 18, 14, 0.914)), asset:PR-028_weathered_fieldstone",
+      "bgSize": "auto, auto, 145px auto",
+      "bgPos": "0% 0%, 0% 0%, 50% 50%",
+      "bgRepeat": "repeat, repeat, repeat"
+     },
+     "pseudo": {}
+    }
+   ]
+  }
+ }
+}

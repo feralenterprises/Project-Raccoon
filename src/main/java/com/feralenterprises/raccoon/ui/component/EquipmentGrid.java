@@ -143,12 +143,12 @@ public class EquipmentGrid extends RComponent
 		if (bg != null) {
 			g2.drawImage(bg, r.x, r.y, r.width, r.height, null);
 		} else {
-			g2.setColor(ctx.themed() ? new java.awt.Color(0x3e3529) : p.panel);
+			g2.setColor(ctx.themed() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x3e3529) : p.panel);
 			g2.fillRect(r.x, r.y, r.width, r.height);
-			g2.setColor(ctx.themed() ? new java.awt.Color(0x1f1a14) : p.border);
+			g2.setColor(ctx.themed() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1f1a14) : p.border);
 			g2.drawRect(r.x, r.y, r.width - 1, r.height - 1);
 			if (ctx.themed()) {
-				g2.setColor(new java.awt.Color(0x5a4c39));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x5a4c39));
 				g2.drawLine(r.x + 1, r.y + r.height - 2, r.x + r.width - 2, r.y + r.height - 2);
 			}
 		}

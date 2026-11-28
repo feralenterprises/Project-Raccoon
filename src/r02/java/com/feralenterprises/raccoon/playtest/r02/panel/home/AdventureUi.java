@@ -41,15 +41,15 @@ import javax.swing.border.EmptyBorder;
  * appearance text size still scales. Every component reports height-for-width so text wraps instead of clipping.
  */
 public final class AdventureUi {
-	public static final Color HEAD = new Color(0xf1d7a5), FEATURE_HEAD = new Color(0x342519), ROW_TITLE = new Color(0xf0dfbd),
-		MUTED = new Color(0xc1b19a), END = new Color(0xdfc69c), CHEVRON = new Color(0xd3b681), DETAIL = new Color(0xd4c6ad),
-		DETAIL_RULE = new Color(0x85704d), LINK = new Color(0xe8c477), TEXT_ACTION = new Color(0xc9bda5),
-		CARD_EDGE = new Color(0x8f7148), FEATURE_EDGE = new Color(0xb08c53), HEAD_RULE = new Color(0x9a7950),
-		ROW_RULE = new Color(0x7c, 0x69, 0x43, 0x2e), REMAINING = new Color(0xc9d799), SNAPSHOT = new Color(0xd8c8ac),
-		SNAPSHOT_VALUE = new Color(0xf1dfb9), GOAL_TITLE = new Color(0xf5e1b8), FOCUS = new Color(0xd8bc73),
-		METER_EDGE = new Color(0xbb955e), METER_TROUGH = new Color(0x181813), FILL_TOP = new Color(0xa4b575),
-		FILL_BOTTOM = new Color(0x667e3d), PRIMARY_TOP = new Color(0x657543), PRIMARY_BOTTOM = new Color(0x4b572e),
-		PRIMARY_EDGE = new Color(0xaab575), PRIMARY_TEXT = new Color(0xf3ead4);
+	public static final Color HEAD = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf1d7a5), FEATURE_HEAD = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x342519), ROW_TITLE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf0dfbd),
+		MUTED = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc1b19a), END = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xdfc69c), CHEVRON = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd3b681), DETAIL = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd4c6ad),
+		DETAIL_RULE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x85704d), LINK = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe8c477), TEXT_ACTION = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc9bda5),
+		CARD_EDGE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x8f7148), FEATURE_EDGE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xb08c53), HEAD_RULE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x9a7950),
+		ROW_RULE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x7c, 0x69, 0x43, 0x2e), REMAINING = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc9d799), SNAPSHOT = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8c8ac),
+		SNAPSHOT_VALUE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf1dfb9), GOAL_TITLE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf5e1b8), FOCUS = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8bc73),
+		METER_EDGE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xbb955e), METER_TROUGH = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x181813), FILL_TOP = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xa4b575),
+		FILL_BOTTOM = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x667e3d), PRIMARY_TOP = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x657543), PRIMARY_BOTTOM = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x4b572e),
+		PRIMARY_EDGE = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xaab575), PRIMARY_TEXT = com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf3ead4);
 
 	private AdventureUi() { }
 
@@ -86,12 +86,14 @@ public final class AdventureUi {
 
 	public static void tile(Graphics2D g, BufferedImage img, int w, int h, int tile) {
 		if (img == null || tile <= 0) return;
+		img = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.texture(img);
 		int th = Math.max(1, Math.round(tile * img.getHeight() / (float) img.getWidth()));
 		for (int y = 0; y < h; y += th) for (int x = 0; x < w; x += tile) g.drawImage(img, x, y, tile, th, null);
 	}
 
 	public static void contain(Graphics2D g, BufferedImage img, int x, int y, int w, int h) {
 		if (img == null) return;
+		img = com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.texture(img);
 		double s = Math.min(w / (double) img.getWidth(), h / (double) img.getHeight());
 		int dw = (int) Math.round(img.getWidth() * s), dh = (int) Math.round(img.getHeight() * s);
 		g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh, null);
@@ -270,14 +272,14 @@ public final class AdventureUi {
 			java.awt.Shape clip = new java.awt.geom.RoundRectangle2D.Float(0, 0, getWidth(), getHeight(), 6, 6);
 			g2.clip(clip);
 			if (plain) {
-				g2.setPaint(new GradientPaint(0, 0, new Color(0x28, 0x24, 0x1c, 0xe8), 0, getHeight(), new Color(0x20, 0x1d, 0x18, 0xed)));
+				g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x28, 0x24, 0x1c, 0xe8), 0, getHeight(), com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x20, 0x1d, 0x18, 0xed)));
 				g2.fillRect(0, 0, getWidth(), getHeight());
 				g2.dispose();
 				return;
 			}
 			tile(g2, art.stone, getWidth(), getHeight(), 160);
-			g2.setPaint(new GradientPaint(0, 0, new Color(0x29, 0x25, 0x1d, 0xed), getWidth(), getHeight() / 3f,
-				new Color(0x25, 0x22, 0x19, 0xe8)));
+			g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x29, 0x25, 0x1d, 0xed), getWidth(), getHeight() / 3f,
+				com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x25, 0x22, 0x19, 0xe8)));
 			g2.fillRect(0, 0, getWidth(), getHeight());
 			g2.dispose();
 		}
@@ -347,15 +349,15 @@ public final class AdventureUi {
 					.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, w, h + 1), lk.skin.images(), false);
 			} else if (feature && art.plaster != null) {
 				int ph = Math.round(w * art.plaster.getHeight() / (float) art.plaster.getWidth());
-				g2.drawImage(art.plaster, 0, (h - ph) / 2, w, ph, null);
-				g2.setPaint(new GradientPaint(0, 0, new Color(0xff, 0xf0, 0xb8, 0x2c), 0, h, new Color(0x50, 0x33, 0x11, 0x30)));
+				g2.drawImage(com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.texture(art.plaster), 0, (h - ph) / 2, w, ph, null);
+				g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xff, 0xf0, 0xb8, 0x2c), 0, h, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x50, 0x33, 0x11, 0x30)));
 			} else {
 				tile(g2, art.wood, w, h, 130);
-				g2.setPaint(new GradientPaint(0, 0, new Color(0xbc, 0x98, 0x6b, 0x33), 0, h, new Color(0x2a, 0x19, 0x0a, 0x55)));
+				g2.setPaint(new GradientPaint(0, 0, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xbc, 0x98, 0x6b, 0x33), 0, h, com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x2a, 0x19, 0x0a, 0x55)));
 			}
 			if (lk == null) {
 				g2.fillRect(0, 0, w, h);
-				g2.setColor(feature ? new Color(0x97, 0x73, 0x45) : HEAD_RULE);
+				g2.setColor(feature ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x97, 0x73, 0x45) : HEAD_RULE);
 				g2.fillRect(0, h, w, 1);
 			}
 			if (icon != null) contain(g2, icon, 6, (h - 17) / 2, 17, 17);
@@ -365,7 +367,7 @@ public final class AdventureUi {
 			int y = (h - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
 			for (String l : lines) {
 				if (!feature) {
-					g2.setColor(new Color(0x10, 0x0a, 0x04, 0xc0));
+					g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x10, 0x0a, 0x04, 0xc0));
 					g2.drawString(l, textX(), y + 1);
 				}
 				g2.setColor(feature ? FEATURE_HEAD : HEAD);
@@ -373,7 +375,7 @@ public final class AdventureUi {
 				y += fm.getHeight();
 			}
 			if (toggle != null) {
-				g2.setColor(new Color(0xd6bd8a));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd6bd8a));
 				g2.drawString(expanded ? "⌄" : "›", w - 6 - fm.stringWidth("⌄"), (h + fm.getAscent()) / 2 - 2);
 			}
 			focusRing(g2, this);
@@ -498,7 +500,7 @@ public final class AdventureUi {
 			int iy = (sh - 25) / 2;
 			if (icon != null) contain(g2, icon, 0, iy, 25, 25);
 			else {
-				g2.setColor(new Color(0x7c, 0x69, 0x43, 0x80));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x7c, 0x69, 0x43, 0x80));
 				g2.drawRect(0, iy, 24, 24);
 				g2.setFont(Style.TINY.font(ui));
 				String ab = initials(fallback);
@@ -609,11 +611,11 @@ public final class AdventureUi {
 			if (lk != null) {
 				// Approved button.primary (green gloss, Georgia 13 bold)
 				com.feralenterprises.raccoon.ui.r02.paint.R02Styles.BUTTON_PRIMARY.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, w, h), lk.skin.images());
-				if (getModel().isRollover()) { g2.setColor(new Color(255, 255, 230, 26)); g2.fillRoundRect(1, 1, w - 2, h - 2, 8, 8); }
+				if (getModel().isRollover()) { g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(255, 255, 230, 26)); g2.fillRoundRect(1, 1, w - 2, h - 2, 8, 8); }
 			} else {
 			g2.setPaint(new GradientPaint(0, 0, getModel().isRollover() ? PRIMARY_TOP.brighter() : PRIMARY_TOP, 0, h, PRIMARY_BOTTOM));
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			g2.setColor(new Color(0xd3, 0xdf, 0x9b, 0x66));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd3, 0xdf, 0x9b, 0x66));
 			g2.drawLine(3, 1, w - 4, 1);
 			g2.setColor(PRIMARY_EDGE);
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
@@ -624,7 +626,7 @@ public final class AdventureUi {
 			int y = (h - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
 			for (String l : lines) {
 				int x = (w - fm.stringWidth(l)) / 2;
-				g2.setColor(new Color(0x14, 0x16, 0x0b, 0xc0));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x14, 0x16, 0x0b, 0xc0));
 				g2.drawString(l, x, y + 1);
 				g2.setColor(PRIMARY_TEXT);
 				g2.drawString(l, x, y);

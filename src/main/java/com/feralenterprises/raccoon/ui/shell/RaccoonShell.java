@@ -521,7 +521,7 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			if (look != null) { paintBackdrop((Graphics2D) g, look); return; }
 			Graphics2D g2 = Paints.prepare(g);
 			Palette p = ctx.palette();
-			g2.setColor(ctx.themed() ? new java.awt.Color(0x1a1916) : p.border);
+			g2.setColor(ctx.themed() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1a1916) : p.border);
 			g2.fillRect(0, 0, getWidth(), getHeight());
 			if (ctx.themed() && chrome > 0) {
 				g2.setColor(Paints.alpha(p.accent, 110));
@@ -539,7 +539,7 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			String id = nav.current();
 			java.util.Optional<com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops.Backdrop> b = id == null ? java.util.Optional.empty() : look.skin.backdrops.route(id);
 			if (!b.isPresent()) b = look.skin.backdrops.route("home");
-			g2.setColor(new java.awt.Color(0x29251d));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x29251d));
 			g2.fillRect(0, 0, w, h);
 			if (b.isPresent()) b.get().paintCached(g2, w, h, 0, h, look.skin.images());
 			g2.dispose();

@@ -78,15 +78,15 @@ public final class ActivityInputs {
 
 		Environment(String name, Map<String, String> vars, ActivityInputs in) {
 			this.name = name;
-			ink = in.color(vars, "--ink", new Color(0x151b1c));
-			face = in.color(vars, "--face", new Color(0x30383a));
-			edge = in.color(vars, "--edge", new Color(0x8b9a91));
-			light = in.color(vars, "--light", new Color(0xc6e5e6));
-			shade = in.color(vars, "--shade", new Color(0x22323e));
-			tint = in.color(vars, "--tint", new Color(0x426f8c));
-			metal = in.color(vars, "--metal", new Color(0xaac9d8));
-			text = in.color(vars, "--text", new Color(0xc5dce7));
-			glint = in.color(vars, "--glint", new Color(0xbdeeff));
+			ink = in.color(vars, "--ink", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x151b1c));
+			face = in.color(vars, "--face", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x30383a));
+			edge = in.color(vars, "--edge", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x8b9a91));
+			light = in.color(vars, "--light", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc6e5e6));
+			shade = in.color(vars, "--shade", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x22323e));
+			tint = in.color(vars, "--tint", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x426f8c));
+			metal = in.color(vars, "--metal", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xaac9d8));
+			text = in.color(vars, "--text", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xc5dce7));
+			glint = in.color(vars, "--glint", com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xbdeeff));
 			scene = in.image(vars, "--encounter-scene");
 			surface = in.image(vars, "--surface");
 			propA = in.image(vars, "--prop-a");
@@ -210,7 +210,7 @@ public final class ActivityInputs {
 		}
 		int rgb = Integer.parseInt(h.substring(0, 6), 16);
 		int a = h.length() == 8 ? Integer.parseInt(h.substring(6), 16) : 255;
-		return new Color((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, a);
+		return com.feralenterprises.raccoon.ui.r02.skin.Ink.of((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, a);
 	}
 
 	BufferedImage image(Map<String, String> vars, String name) {

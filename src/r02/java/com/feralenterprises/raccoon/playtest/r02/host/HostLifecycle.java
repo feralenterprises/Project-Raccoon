@@ -44,6 +44,8 @@ public final class HostLifecycle {
 	private RunRecord record;
 	private java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> nativeByName = (n, r) -> null;
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
+	/** The verified playtest profile: the skin preference and community skins live here. */
+	private volatile Path profileDir;
 	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
@@ -77,6 +79,7 @@ public final class HostLifecycle {
 		requireEdt();
 		if (running) throw new IllegalStateException("already started");
 		Path profile = ProfileGuard.check(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY), play());
+		profileDir = profile;
 		String run = props.getProperty(RUN, "run-unnamed");
 		if (!run.matches("[A-Za-z0-9-]{1,64}")) throw new IllegalStateException("bad run id");
 		record = RunRecord.in(runeliteDir.resolve("raccoon-r02-playtest").resolve(run));
@@ -94,8 +97,9 @@ public final class HostLifecycle {
 		Thread t = new Thread(() -> {
 			try {
 				PlaytestSession.Package loaded = PlaytestSession.Package.load(pkg == null ? null : Paths.get(pkg));
-				com.feralenterprises.raccoon.ui.r02.R02Look look = art == null ? null : openLook(Paths.get(art));
-				record.event("art", look == null ? "absent (prototype painting)" : "approved pack entries=" + artPack.entries()
+				com.feralenterprises.raccoon.ui.r02.R02Look look = openLook(art == null ? null : Paths.get(art));
+				record.event("art", look == null ? "absent (prototype painting)" : "built-in=" + com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.present()
+					+ " supplement=" + (artPack == null ? "none" : "approved pack entries=" + artPack.entries())
 					+ " images=" + look.skin.art.index().entries().size());
 				// Lane entries read private inputs: off the EDT, after the frozen package is verified.
 				LaneDiscovery.Inspection found = LaneDiscovery.inspect(laneLoader);
@@ -170,18 +174,40 @@ public final class HostLifecycle {
 	}
 
 	public PlaytestSession session() { return session; }
+
+	/** EDT: the skin registry (built-ins + the profile's raccoon-skins folder) and the saved choice. */
+	private void installSkins(com.feralenterprises.raccoon.ui.theme.UiContext ui) {
+		java.nio.file.Path dir = profileDir;
+		com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry reg = com.feralenterprises.raccoon.ui.r02.skin.SkinRegistry.load(HostLifecycle.class,
+			dir == null ? null : dir.resolve("raccoon-skins"));
+		com.feralenterprises.raccoon.ui.r02.skin.SkinPreference pref = dir == null ? null : new com.feralenterprises.raccoon.ui.r02.skin.SkinPreference(dir);
+		com.feralenterprises.raccoon.ui.r02.skin.SkinPack active = reg.activate(pref == null ? null : pref.load());
+		ui.setSkins(reg, id -> {
+			if (pref == null) return;
+			try { pref.save(id); } catch (IOException e) { record.event("skin", "preference not saved: " + e.getMessage()); }
+		});
+		record.event("skin", "active=" + active.id + " available=" + reg.skins().size() + " refused=" + reg.refused().keySet());
+	}
 	public RunRecord record() { return record; }
 	public String failure() { return failure; }
 	public boolean running() { return running; }
 
-	/** Off the EDT: opens and verifies the art pack, and builds the approved look over it (decoding on a daemon thread). */
+	/**
+	 * Off the EDT: builds the approved look over the plugin's built-in art (no private ZIP needed). An optional verified
+	 * art pack only supplies approved art still pending provenance. Null only without built-in art and without a pack.
+	 */
 	private com.feralenterprises.raccoon.ui.r02.R02Look openLook(java.nio.file.Path file) throws IOException {
-		artPack = com.feralenterprises.raccoon.ui.r02.art.ArtPack.open(file);
+		boolean builtIn = com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.present();
+		if (file == null && !builtIn) return null;
+		if (file != null) artPack = com.feralenterprises.raccoon.ui.r02.art.ArtPack.open(file);
 		artDecoder = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread d = new Thread(r, "raccoon-r02-art"); d.setDaemon(true); return d; });
 		java.util.function.Function<String, java.awt.image.BufferedImage> natives = n -> nativeByName.apply(n, () -> SwingUtilities.invokeLater(() -> {
 			if (session != null && running) session.shell().repaint();
 		}));
-		com.feralenterprises.raccoon.ui.r02.R02Skin skin = artPack.skin(new com.feralenterprises.raccoon.ui.r02.type.R02Type(), artDecoder, natives);
+		com.feralenterprises.raccoon.ui.r02.R02Skin skin = builtIn
+			? com.feralenterprises.raccoon.ui.r02.art.BuiltInArt.skin(new com.feralenterprises.raccoon.ui.r02.type.R02Type(), artDecoder, natives, artPack)
+			: artPack.skin(new com.feralenterprises.raccoon.ui.r02.type.R02Type(), artDecoder, natives);
+		com.feralenterprises.raccoon.ui.r02.skin.SkinRuntime.setArtSource(skin::image);
 		skin.art.preload(skin.art.index().entries().keySet());
 		return new com.feralenterprises.raccoon.ui.r02.R02Look(skin, com.feralenterprises.raccoon.playtest.r02.shared.R02RailIcons.byDestination());
 	}
@@ -190,6 +216,7 @@ public final class HostLifecycle {
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
+		if (look != null) installSkins(s.ui());
 		PlaytestControls c = new PlaytestControls(s);
 		if (play()) s.setMode(PlaytestSession.Mode.PLAY);
 		session = s;

@@ -394,7 +394,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 			Graphics2D g2 = Paints.prepare(g);
 			FontMetrics fm = g2.getFontMetrics(uiContext.font(FontRole.SMALL));
 			int box = 12, by = 2 + (fm.getHeight() - box) / 2;
-			g2.setColor(new Color(0x1d1a15));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0x1d1a15));
 			g2.fillRect(1, by, box, box);
 			g2.setColor(uiContext.palette().accent);
 			g2.drawRect(1, by, box, box);
@@ -408,7 +408,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 			int y = 2;
 			for (String l : TextWrap.wrap(label, fm, Math.max(1, getWidth() - 20))) { g2.drawString(l, 19, y + fm.getAscent()); y += fm.getHeight(); }
 			if (isFocusOwner()) {
-				g2.setColor(new Color(0xd8bc73));
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xd8bc73));
 				g2.setStroke(new BasicStroke(1f));
 				g2.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
 			}

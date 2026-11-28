@@ -1,0 +1,1553 @@
+{
+ "schema": "raccoon-art-index/1",
+ "entries": [
+  {
+   "name": "portrait-abyssal-sire",
+   "path": "boss-portraits/portrait-abyssal-sire.png",
+   "sha256": "b526817d3ce788c635b6f86dd3585bf2f9ffa709d77114672828e6a5a74fd5f8",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 119,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-alchemical-hydra",
+   "path": "boss-portraits/portrait-alchemical-hydra.png",
+   "sha256": "a173d07bfa2fd23f4ac2ae700a19cbae20ea3e60255d1758f4c7059aca57c755",
+   "category": "boss-portrait",
+   "w": 272,
+   "h": 300,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-amoxliatl",
+   "path": "boss-portraits/portrait-amoxliatl.png",
+   "sha256": "4034d1e2a92dfce354abd249491136306c2896e701dfdd75f0aed64a27a1ef6b",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 266,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-araxxor",
+   "path": "boss-portraits/portrait-araxxor.png",
+   "sha256": "260234b1b2f51183e867b497bd28a9c4b9dc246957b4460a602830ed8771f93a",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 78,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-artio",
+   "path": "boss-portraits/portrait-artio.png",
+   "sha256": "86e9840bae8e2610fe7a4bc9ea522634804b71863ec825936ebb560ee5a3701b",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 101,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-barrows",
+   "path": "boss-portraits/portrait-barrows.png",
+   "sha256": "8319991750959bf92c99cba18ddde128afe927048baa74d61cb0f3421942e967",
+   "category": "boss-portrait",
+   "w": 90,
+   "h": 58,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-blood-moon",
+   "path": "boss-portraits/portrait-blood-moon.png",
+   "sha256": "aed41379ba95236de809cb0fe252bf114bf8e7248e8befed5513fac914e1cf7b",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 237,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-blue-moon",
+   "path": "boss-portraits/portrait-blue-moon.png",
+   "sha256": "aeceaa3fe0d47f1c2428e1fc9f7312b9fa5d6596d12612ea7aba4f23cccd0354",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 221,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-brutus",
+   "path": "boss-portraits/portrait-brutus.png",
+   "sha256": "0cde779ceddf81f7766db8dc705bfa26189a41620c6bad6dd702b3003ff8017b",
+   "category": "boss-portrait",
+   "w": 327,
+   "h": 242,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-bryophyta",
+   "path": "boss-portraits/portrait-bryophyta.png",
+   "sha256": "3283c3126a802c43f4cdbd18b0d5e958a59a925ec8279595b62613dbc2f8a533",
+   "category": "boss-portrait",
+   "w": 191,
+   "h": 300,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-callisto",
+   "path": "boss-portraits/portrait-callisto.png",
+   "sha256": "c5c7557058731899363a37c5bfdd60bdd6741f2a8a6bd9f1b8a1378ca9aa3e5c",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 100,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-calvar-ion",
+   "path": "boss-portraits/portrait-calvar-ion.png",
+   "sha256": "3cdbfdc5a1bb6a1681b9171dba10e37ed86c5e8afd62bfcd46345dd0e31079c5",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 234,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-cerberus",
+   "path": "boss-portraits/portrait-cerberus.png",
+   "sha256": "539690fa9c2fd273810c59dd6be47be0f4598c5aaa9a8a6dc8259c8f49739533",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 121,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-chaos-elemental",
+   "path": "boss-portraits/portrait-chaos-elemental.png",
+   "sha256": "a2425b6a149a9bcc89935e17537f27413cdacc77ac4a9d8a32e32c406364eb9d",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 56,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-chaos-fanatic",
+   "path": "boss-portraits/portrait-chaos-fanatic.png",
+   "sha256": "e96b996a09a1980de6bae37359904856f5e827353d9642a78afc9df525c5a9e9",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 226,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-commander-zilyana",
+   "path": "boss-portraits/portrait-commander-zilyana.png",
+   "sha256": "9053529b724ee3a6644bf7c5e20ddfe743a98b38f5a67b588b8dff3455813557",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 217,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-corporeal-beast",
+   "path": "boss-portraits/portrait-corporeal-beast.png",
+   "sha256": "7a0ed22386e52cd7c7cca87c7891a6c6e3743eda7cd3ab9498532e69f26da9a7",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 125,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-crazy-archaeologist",
+   "path": "boss-portraits/portrait-crazy-archaeologist.png",
+   "sha256": "eddb3561594a86901c3e90fadb82521e6deff6373cf660d10d861849bbbbcce0",
+   "category": "boss-portrait",
+   "w": 108,
+   "h": 320,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-dagannoth-kings",
+   "path": "boss-portraits/portrait-dagannoth-kings.png",
+   "sha256": "9fe52f00345ad37ed0f1130034f34f94889a9e53054af7c91e376737a5f44192",
+   "category": "boss-portrait",
+   "w": 342,
+   "h": 248,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-demonic-gorillas",
+   "path": "boss-portraits/portrait-demonic-gorillas.png",
+   "sha256": "ce99039fe07b0fc8d29bff9e0f24f87d8eee14f6c3010735f964ab8792227b2f",
+   "category": "boss-portrait",
+   "w": 224,
+   "h": 187,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-deranged-archaeologist",
+   "path": "boss-portraits/portrait-deranged-archaeologist.png",
+   "sha256": "80c80741fb8a0535b4be05f6df10b739edb65bcaab947b5d59c22acdf761e45d",
+   "category": "boss-portrait",
+   "w": 101,
+   "h": 300,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-doom-of-mokhaiotl",
+   "path": "boss-portraits/portrait-doom-of-mokhaiotl.png",
+   "sha256": "5e018a6143264724d058bd6ee3a1ac0b28b98846778688db528216f5dc943ab6",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 91,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-duke-sucellus",
+   "path": "boss-portraits/portrait-duke-sucellus.png",
+   "sha256": "eb8ccbfcdef894e89dbea2c6efbfce85a5ba43d29b69f7e34dd50c9bf186d95c",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 142,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-eclipse-moon",
+   "path": "boss-portraits/portrait-eclipse-moon.png",
+   "sha256": "21ab54c85ce97dd5bcfd930f50db2bfa7be69b9f37bbdcfd80e77840ee343ac4",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 237,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-general-graardor",
+   "path": "boss-portraits/portrait-general-graardor.png",
+   "sha256": "6a135889072932c5f2d9cc2a74cca6cfb661d2ae5c5612e2fb3eae72a9c89dda",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 153,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-giant-mole",
+   "path": "boss-portraits/portrait-giant-mole.png",
+   "sha256": "9dd41fed82050a277b3fc5bb9c541c32e6704b0015c2aa59ab796a2160d3813c",
+   "category": "boss-portrait",
+   "w": 350,
+   "h": 197,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-grotesque-guardians",
+   "path": "boss-portraits/portrait-grotesque-guardians.png",
+   "sha256": "9a7a4fac6a788c8d272377984b41a485c37fed9ec3ea501a17495485c0417c9a",
+   "category": "boss-portrait",
+   "w": 270,
+   "h": 180,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-hespori",
+   "path": "boss-portraits/portrait-hespori.png",
+   "sha256": "6e012ae20aa82d43e38de229bd659941fda5c4b4ca5af63362243c0f4d586bdd",
+   "category": "boss-portrait",
+   "w": 149,
+   "h": 300,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-hueycoatl",
+   "path": "boss-portraits/portrait-hueycoatl.png",
+   "sha256": "a37555a557b34392eef482bdadf7069d138d68e04cc9327e608b7bb596c9794b",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 87,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-k-ril-tsutsaroth",
+   "path": "boss-portraits/portrait-k-ril-tsutsaroth.png",
+   "sha256": "b3648dba13f1d0c703b156e3089e5e2544b48cb1a49f3461ebc7b9e36c33b310",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 139,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-kalphite-queen",
+   "path": "boss-portraits/portrait-kalphite-queen.png",
+   "sha256": "d62d2fc0b16d2eae0845cb07c21d9a5582dac3671dc462fa1c2e97642dd164cc",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 111,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-king-black-dragon",
+   "path": "boss-portraits/portrait-king-black-dragon.png",
+   "sha256": "46719ed4c9cd162dc4e6e11b25f2770378343e7c066885572792439ec1297b3f",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 93,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-kraken",
+   "path": "boss-portraits/portrait-kraken.png",
+   "sha256": "2f76533a5f95c8152adf4335010875b6f237bb9168bcdb84fd16905722551aee",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 96,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-kree-arra",
+   "path": "boss-portraits/portrait-kree-arra.png",
+   "sha256": "fa92fbacbe1a9837920b09242816db37e0d5cf96672dbb2d27b9a7fbf903dd11",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 136,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-lizardman-shamans",
+   "path": "boss-portraits/portrait-lizardman-shamans.png",
+   "sha256": "0258326c125c05623a6578efc23912992b9e6550f4152a576072a500df064de8",
+   "category": "boss-portrait",
+   "w": 154,
+   "h": 224,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-mad-angel",
+   "path": "boss-portraits/portrait-mad-angel.png",
+   "sha256": "e4c825408aa532eea5c3e843e7a32870fb409143e7309e1450ea4b6f63c44652",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 245,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-maggot-king",
+   "path": "boss-portraits/portrait-maggot-king.png",
+   "sha256": "41b56599e16c19caa5e968f14a784a017ab75f3b5bfbe792189d78552a80da43",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 100,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-nex",
+   "path": "boss-portraits/portrait-nex.png",
+   "sha256": "7fbd410a42eaad7fc953502c03c2972709936d1ac948fc7c21ce83d4c3a6f67a",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 149,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-obor",
+   "path": "boss-portraits/portrait-obor.png",
+   "sha256": "b37b29707d322a2ddf1b01bd635bb0cafaf35a6966ec2075aa8e84717a6454e9",
+   "category": "boss-portrait",
+   "w": 141,
+   "h": 300,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-phantom-muspah",
+   "path": "boss-portraits/portrait-phantom-muspah.png",
+   "sha256": "a7529f5e705c99efaa156231a46ec9f9a088e8b92b1a40807463977666d384ea",
+   "category": "boss-portrait",
+   "w": 250,
+   "h": 252,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-phosani-s-nightmare",
+   "path": "boss-portraits/portrait-phosani-s-nightmare.png",
+   "sha256": "0b357cabfa443220678bcde63f7e486595441e461678fa3fb95ac79b57796e81",
+   "category": "boss-portrait",
+   "w": 250,
+   "h": 243,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-royal-titans",
+   "path": "boss-portraits/portrait-royal-titans.png",
+   "sha256": "dc3667cc85c57dae355b4d33a1db6d31b2de8592b7780a923794a8df30a1ce67",
+   "category": "boss-portrait",
+   "w": 270,
+   "h": 180,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-sarachnis",
+   "path": "boss-portraits/portrait-sarachnis.png",
+   "sha256": "a9df592fbe2f2490a580757e0cec13e2612e1e807f19ae06f53ea0abce8f0643",
+   "category": "boss-portrait",
+   "w": 350,
+   "h": 287,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-scorpia",
+   "path": "boss-portraits/portrait-scorpia.png",
+   "sha256": "44f2eef3f70f8d7a1810b24170be72e2bcb48125fda147ecc5a0fd0c39e78c57",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 97,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-scurrius",
+   "path": "boss-portraits/portrait-scurrius.png",
+   "sha256": "2f554fbbe51d5682c91d2c1ac6c19f656dd33b88a4d0a6781ee741d8e2c9418f",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 133,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-shellbane-gryphon",
+   "path": "boss-portraits/portrait-shellbane-gryphon.png",
+   "sha256": "ee15082c07a0f141a5f5ff8abfbb5fe6f4c6d1ebcf903c5e4c2206168986c263",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 103,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-skotizo",
+   "path": "boss-portraits/portrait-skotizo.png",
+   "sha256": "8b9e167e493aecc3f8747099465c59c3e2dd25d5305322b89affe88d702da438",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 129,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-spindel",
+   "path": "boss-portraits/portrait-spindel.png",
+   "sha256": "001504cbfc7853625a0dc51b7cfb3c0db5238ae730bdc6c06374e9496c2ac334",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 70,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-the-leviathan",
+   "path": "boss-portraits/portrait-the-leviathan.png",
+   "sha256": "1d4c5a8eceb9bac8ff27ebc1ec0e420a9c7682c0277e5dc5bfa8d82d7089d525",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 155,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-the-mimic",
+   "path": "boss-portraits/portrait-the-mimic.png",
+   "sha256": "c3af5c476eeeb6b1f367011d69288981b3b0cb64ffab63a10a7b9437242db405",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 125,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-the-nightmare",
+   "path": "boss-portraits/portrait-the-nightmare.png",
+   "sha256": "8ee6b6da3e38abe75f22b782bd6f68924ac8bb516b1efa683b560955f6b6919b",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 124,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-the-whisperer",
+   "path": "boss-portraits/portrait-the-whisperer.png",
+   "sha256": "b0ff1bfba56f4b9977e0af82bb2ed6c46721b4ccfc656bef493a16814952cb9d",
+   "category": "boss-portrait",
+   "w": 125,
+   "h": 320,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-thermonuclear-smoke-devil",
+   "path": "boss-portraits/portrait-thermonuclear-smoke-devil.png",
+   "sha256": "d707ded867998c7956cec6d1e9c4a6250c7adda803b39e1644f00f4926a11e0b",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 159,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-tormented-demons",
+   "path": "boss-portraits/portrait-tormented-demons.png",
+   "sha256": "bee7861992a997be7fb24aac25f2c91de5d1ff037142c7f75bffd629365965ab",
+   "category": "boss-portrait",
+   "w": 611,
+   "h": 1266,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-vardorvis",
+   "path": "boss-portraits/portrait-vardorvis.png",
+   "sha256": "fd8cdea441550c727c1da4f3edb2bb14f9bc81755ee5071aebc0a036b62d90ad",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 232,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-vet-ion",
+   "path": "boss-portraits/portrait-vet-ion.png",
+   "sha256": "4bc3ad97ee3e71b63ac23876bd78fe020f1777471a510d9e79a3ceea6116fa9a",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 234,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-vorkath",
+   "path": "boss-portraits/portrait-vorkath.png",
+   "sha256": "88245fba6c72d70c109a8b089afe494c7d9aeafc6aea99e5d03021bf1a6b0067",
+   "category": "boss-portrait",
+   "w": 128,
+   "h": 63,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-yama",
+   "path": "boss-portraits/portrait-yama.png",
+   "sha256": "348e2e7bf81fe80fb6d471d7c2f751184b722e77825053673483a11ab69a972d",
+   "category": "boss-portrait",
+   "w": 319,
+   "h": 291,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "portrait-zulrah",
+   "path": "boss-portraits/portrait-zulrah.png",
+   "sha256": "109f3646cf35f33b23cb646e772883ae2bfdce18651a4faf4a19847707319d5e",
+   "category": "boss-portrait",
+   "w": 250,
+   "h": 277,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "bounty-brutus",
+   "path": "bounty-posters/bounty-brutus.png",
+   "sha256": "94462794bd32a9544d46727707dfd391938c16fe65e1e21c7773091873f7e409",
+   "category": "bounty-portrait",
+   "w": 327,
+   "h": 242,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "bounty-giant-mole",
+   "path": "bounty-posters/bounty-giant-mole.png",
+   "sha256": "b1479961a0ece62863239b80d59e5a08662c25158d2cd9698deb5aa28d57d8e1",
+   "category": "bounty-portrait",
+   "w": 350,
+   "h": 197,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "bounty-sarachnis",
+   "path": "bounty-posters/bounty-sarachnis.png",
+   "sha256": "57d60313a61b8bce0be323be8e2aad19b7f8ffd337c3f02fc8784a82a332ba8e",
+   "category": "bounty-portrait",
+   "w": 350,
+   "h": 287,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "bounty-scurrius",
+   "path": "bounty-posters/bounty-scurrius.png",
+   "sha256": "32c0bf884ec4e646d7bdcf2d9ae390202df978bf5e3df035a77c0dc8d7797c50",
+   "category": "bounty-portrait",
+   "w": 128,
+   "h": 133,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "bounty-vorkath",
+   "path": "bounty-posters/bounty-vorkath.png",
+   "sha256": "12353adb895e535a6096db6e4058c0024755d98a5c912ae7bb2f011409b62958",
+   "category": "bounty-portrait",
+   "w": 128,
+   "h": 63,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "bounty-zulrah",
+   "path": "bounty-posters/bounty-zulrah.png",
+   "sha256": "392b859bf869c7e80cebceda80c46aa98e0677aa09ee1fe17c419516f574fe00",
+   "category": "bounty-portrait",
+   "w": 250,
+   "h": 277,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "PR-002_armored_knight",
+   "path": "construction-kit-art/PR-002_armored_knight.png",
+   "sha256": "7ddd7a62b332f62d9de3f60fd96a7df3714628a97441ffba6a017498b39a728b",
+   "category": "custom-art",
+   "w": 97,
+   "h": 144,
+   "status": "committed"
+  },
+  {
+   "name": "PR-003_woodland_ranger",
+   "path": "construction-kit-art/PR-003_woodland_ranger.png",
+   "sha256": "3fcd5900f8276d5ac41dff75f8f23c0930125e3c21ed5e51364d07f58aae8e4e",
+   "category": "custom-art",
+   "w": 104,
+   "h": 144,
+   "status": "committed"
+  },
+  {
+   "name": "PR-004_arcane_mage",
+   "path": "construction-kit-art/PR-004_arcane_mage.png",
+   "sha256": "97fa2ef35414de8419a854b924f88b7adbbb6bb2f3f276a23c7227a2b60b8cc6",
+   "category": "custom-art",
+   "w": 112,
+   "h": 143,
+   "status": "committed"
+  },
+  {
+   "name": "PR-005_blacksmith",
+   "path": "construction-kit-art/PR-005_blacksmith.png",
+   "sha256": "71d5af14d725a7dcf303b96384084cdcb1ba43c35f463278f1d40f27cdde39f8",
+   "category": "custom-art",
+   "w": 112,
+   "h": 119,
+   "status": "committed"
+  },
+  {
+   "name": "PR-006_sailor",
+   "path": "construction-kit-art/PR-006_sailor.png",
+   "sha256": "1adbf1eaa5413f6919ee212834fb21dc026f588d9a30c2c81b3f61f158731165",
+   "category": "custom-art",
+   "w": 100,
+   "h": 144,
+   "status": "committed"
+  },
+  {
+   "name": "PR-007_farmer",
+   "path": "construction-kit-art/PR-007_farmer.png",
+   "sha256": "3454bfdcdfcbe9fb8c12b8d778af9750f6db61fbbd7b99d744717ef1aeb268c8",
+   "category": "custom-art",
+   "w": 110,
+   "h": 144,
+   "status": "committed"
+  },
+  {
+   "name": "PR-008_explorer--v1",
+   "path": "construction-kit-art/PR-008_explorer--v1.png",
+   "sha256": "be610b96bafb027142198a2c9c9ab8407a2261b080308eff3f5033ea8007ad76",
+   "category": "custom-art",
+   "w": 112,
+   "h": 136,
+   "status": "committed"
+  },
+  {
+   "name": "PR-008_explorer--v2",
+   "path": "construction-kit-art/PR-008_explorer--v2.png",
+   "sha256": "c855d1b098fd1b82781dd9e8c4cb479fe20cdef16aba1eb2058233d3294eb0c7",
+   "category": "custom-art",
+   "w": 112,
+   "h": 136,
+   "status": "committed"
+  },
+  {
+   "name": "PR-009_fisher",
+   "path": "construction-kit-art/PR-009_fisher.png",
+   "sha256": "233f8b1d52958fbb0c1b13b50cc643b9b100a2b4b461927c3c20731556767953",
+   "category": "custom-art",
+   "w": 112,
+   "h": 112,
+   "status": "committed"
+  },
+  {
+   "name": "PR-010_cook",
+   "path": "construction-kit-art/PR-010_cook.png",
+   "sha256": "73d948ad10e9b373def641ac8a890a8d3a2faa6822d627559374665bc7c29bba",
+   "category": "custom-art",
+   "w": 108,
+   "h": 144,
+   "status": "committed"
+  },
+  {
+   "name": "PR-011_miner",
+   "path": "construction-kit-art/PR-011_miner.png",
+   "sha256": "42b411992170387d8e50026c3bdbec147e2523c95f8d05c90ae22e4d5016a28f",
+   "category": "custom-art",
+   "w": 107,
+   "h": 144,
+   "status": "committed"
+  },
+  {
+   "name": "PR-013_varrock_square",
+   "path": "construction-kit-art/PR-013_varrock_square.png",
+   "sha256": "eb4d9c863aed093e3b8a92674864f55cbd99a0d951e6defc686bb1505a27f6ea",
+   "category": "custom-art",
+   "w": 225,
+   "h": 152,
+   "status": "committed"
+  },
+  {
+   "name": "PR-014_lumbridge_approach",
+   "path": "construction-kit-art/PR-014_lumbridge_approach.png",
+   "sha256": "1d1b52493c2867ae1d4698cde877c28898af1814e99dc67408bbb5abdade87e8",
+   "category": "custom-art",
+   "w": 225,
+   "h": 155,
+   "status": "committed"
+  },
+  {
+   "name": "PR-016_falador_gardens",
+   "path": "construction-kit-art/PR-016_falador_gardens.png",
+   "sha256": "48df63d39e63f2c9c64ada306f62b1edb4db3a3a636d8987a45fb19ad0e1eb94",
+   "category": "custom-art",
+   "w": 225,
+   "h": 157,
+   "status": "committed"
+  },
+  {
+   "name": "PR-017_gnome_stronghold",
+   "path": "construction-kit-art/PR-017_gnome_stronghold.png",
+   "sha256": "bef3c089caf74b6113ecbafa276f4570e898b2743d543c521342a3033994b691",
+   "category": "custom-art",
+   "w": 225,
+   "h": 152,
+   "status": "committed"
+  },
+  {
+   "name": "PR-022_morytania_swamp",
+   "path": "construction-kit-art/PR-022_morytania_swamp.png",
+   "sha256": "6d3853b1c6c9614d76c94719fbd47d5745dcb91224242cfedbb77766f8cdabfb",
+   "category": "custom-art",
+   "w": 225,
+   "h": 147,
+   "status": "committed"
+  },
+  {
+   "name": "PR-023_mining_tunnel",
+   "path": "construction-kit-art/PR-023_mining_tunnel.png",
+   "sha256": "4bb9b3af6cbfffe0f1e6baba3b3b767600eb95f4c56366391ce87d93046c415a",
+   "category": "custom-art",
+   "w": 225,
+   "h": 150,
+   "status": "committed"
+  },
+  {
+   "name": "PR-024_slayer_cave",
+   "path": "construction-kit-art/PR-024_slayer_cave.png",
+   "sha256": "1786b66139c55905dd16ed30436e891f66039cc0f8b7c9ba1eaad56b0df91265",
+   "category": "custom-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "PR-026_adventurer_camp",
+   "path": "construction-kit-art/PR-026_adventurer_camp.png",
+   "sha256": "a7945b9433c134f945945012866f3403d4e2f48fd729293c03a10ab8f4cfb036",
+   "category": "custom-art",
+   "w": 225,
+   "h": 156,
+   "status": "committed"
+  },
+  {
+   "name": "PR-027_port_sarim_docks",
+   "path": "construction-kit-art/PR-027_port_sarim_docks.png",
+   "sha256": "f76a1abdd79c37ab4a509b4ab9948b5f6323069138b5dcd7f081044ffe280c0e",
+   "category": "custom-art",
+   "w": 225,
+   "h": 151,
+   "status": "committed"
+  },
+  {
+   "name": "PR-028_weathered_fieldstone",
+   "path": "construction-kit-art/PR-028_weathered_fieldstone.png",
+   "sha256": "f59f1f64e06671e9bb7edd3ab32b6a2cff444d1df24a7850cecabc291a7e8b3f",
+   "category": "custom-art",
+   "w": 160,
+   "h": 160,
+   "status": "committed"
+  },
+  {
+   "name": "PR-029_cut_stone",
+   "path": "construction-kit-art/PR-029_cut_stone.png",
+   "sha256": "aee19f8d17d33a2a00789dee340ae4ac3ec8444138df593a9d84edef1b3c1798",
+   "category": "custom-art",
+   "w": 160,
+   "h": 76,
+   "status": "committed"
+  },
+  {
+   "name": "PR-030_dark_dungeon_stone",
+   "path": "construction-kit-art/PR-030_dark_dungeon_stone.png",
+   "sha256": "ae08ac7d6754913ae5150ed73dccfde1c3018d486c06c67f691cec9628f5218d",
+   "category": "custom-art",
+   "w": 160,
+   "h": 74,
+   "status": "committed"
+  },
+  {
+   "name": "PR-031_mossy_rock",
+   "path": "construction-kit-art/PR-031_mossy_rock.png",
+   "sha256": "a17bcd7125b1af645ddd13ceda846ad59d85553c7e15ac200f1de03af0e68a95",
+   "category": "custom-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "PR-032_rough_timber",
+   "path": "construction-kit-art/PR-032_rough_timber.png",
+   "sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135",
+   "category": "custom-art",
+   "w": 160,
+   "h": 160,
+   "status": "committed"
+  },
+  {
+   "name": "PR-034_worn_plaster",
+   "path": "construction-kit-art/PR-034_worn_plaster.png",
+   "sha256": "ddfec5cd2ba812c9cecadf186dceb37fa100cd854e43505d9861701646bed6ee",
+   "category": "custom-art",
+   "w": 160,
+   "h": 95,
+   "status": "committed"
+  },
+  {
+   "name": "PR-035_packed_earth",
+   "path": "construction-kit-art/PR-035_packed_earth.png",
+   "sha256": "2a5c2784d6dd07cb695520e90461d548ebf33da4136c4a4e34b3e047d6cfa820",
+   "category": "custom-art",
+   "w": 159,
+   "h": 160,
+   "status": "committed"
+  },
+  {
+   "name": "PR-036_worn_cobblestone",
+   "path": "construction-kit-art/PR-036_worn_cobblestone.png",
+   "sha256": "c0a4f339dffcac744917ea9ce36558f8015b4646b637352fa8bba150db6eb982",
+   "category": "custom-art",
+   "w": 160,
+   "h": 101,
+   "status": "committed"
+  },
+  {
+   "name": "PR-037_aged_roof_tile",
+   "path": "construction-kit-art/PR-037_aged_roof_tile.png",
+   "sha256": "49a3fd44880a2e4d52bbcc4513fb2cd5dc727182ee66d4eb04cf3a4e1015a73f",
+   "category": "custom-art",
+   "w": 160,
+   "h": 111,
+   "status": "committed"
+  },
+  {
+   "name": "PR-038_canvas",
+   "path": "construction-kit-art/PR-038_canvas.png",
+   "sha256": "9a5045778a2b7732f124fe8453c12f190d43b2ba4b95ed62c3a02f827bac1e7e",
+   "category": "custom-art",
+   "w": 159,
+   "h": 160,
+   "status": "committed"
+  },
+  {
+   "name": "PR-039_leather",
+   "path": "construction-kit-art/PR-039_leather.png",
+   "sha256": "e18a71849a2a8e35ba80021efeee87fc76242d1c2221120d1f2c28b70a6f35d0",
+   "category": "custom-art",
+   "w": 160,
+   "h": 105,
+   "status": "committed"
+  },
+  {
+   "name": "PR-040_moss_rocks",
+   "path": "construction-kit-art/PR-040_moss_rocks.png",
+   "sha256": "3a794ea9b73f46eb63ae90c4e78d057df90f0891e81715eac5c8cf57f679cd8a",
+   "category": "custom-art",
+   "w": 128,
+   "h": 90,
+   "status": "committed"
+  },
+  {
+   "name": "PR-041_hanging_vines",
+   "path": "construction-kit-art/PR-041_hanging_vines.png",
+   "sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1",
+   "category": "custom-art",
+   "w": 117,
+   "h": 128,
+   "status": "committed"
+  },
+  {
+   "name": "PR-042_ruined_arch",
+   "path": "construction-kit-art/PR-042_ruined_arch.png",
+   "sha256": "e9c52adca234b54c2848d4f2be9f3296ccd3f1c83f87ee1fc5f4a3cb9f855c70",
+   "category": "custom-art",
+   "w": 128,
+   "h": 112,
+   "status": "committed"
+  },
+  {
+   "name": "PR-043_purple_crystals",
+   "path": "construction-kit-art/PR-043_purple_crystals.png",
+   "sha256": "ead079f8f8bd8dd0c4b23dcfc430b418dac55095a144037263e4a2ae57622ae8",
+   "category": "custom-art",
+   "w": 120,
+   "h": 128,
+   "status": "committed"
+  },
+  {
+   "name": "PR-044_exposed_roots",
+   "path": "construction-kit-art/PR-044_exposed_roots.png",
+   "sha256": "3ea6c178880392e78f412860f8e597092976a8689165e0a934cf227d7f4062ac",
+   "category": "custom-art",
+   "w": 128,
+   "h": 94,
+   "status": "committed"
+  },
+  {
+   "name": "PR-045_mushroom_cluster",
+   "path": "construction-kit-art/PR-045_mushroom_cluster.png",
+   "sha256": "6d6d0af1f32201f6a2150170472e77460687f0937248cde5f2fee6fa6c88082c",
+   "category": "custom-art",
+   "w": 128,
+   "h": 91,
+   "status": "committed"
+  },
+  {
+   "name": "PR-046_grass_and_weeds",
+   "path": "construction-kit-art/PR-046_grass_and_weeds.png",
+   "sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774",
+   "category": "custom-art",
+   "w": 128,
+   "h": 127,
+   "status": "committed"
+  },
+  {
+   "name": "PR-047_fallen_leaves",
+   "path": "construction-kit-art/PR-047_fallen_leaves.png",
+   "sha256": "6ed615b381cd76bd0c4fb8a015a5af8a97a6b5e3de1751190b5a45d4f7d729c7",
+   "category": "custom-art",
+   "w": 128,
+   "h": 75,
+   "status": "committed"
+  },
+  {
+   "name": "PR-048_scattered_rubble",
+   "path": "construction-kit-art/PR-048_scattered_rubble.png",
+   "sha256": "5a998f6ebba83063d034bd43b8c57c14172857674552f9801b9ae46db2c12623",
+   "category": "custom-art",
+   "w": 128,
+   "h": 84,
+   "status": "committed"
+  },
+  {
+   "name": "PR-049_broken_planks",
+   "path": "construction-kit-art/PR-049_broken_planks.png",
+   "sha256": "d4dffd486c90899e4b5abe6b377bbb7b561007bef0e6d7163f07156bb5043b89",
+   "category": "custom-art",
+   "w": 128,
+   "h": 99,
+   "status": "committed"
+  },
+  {
+   "name": "PR-050_mossy_masonry",
+   "path": "construction-kit-art/PR-050_mossy_masonry.png",
+   "sha256": "f724c2001d5b1c3e0d230070952ca3e75cefb41e4bcd11f7be5ef262fe0d7e06",
+   "category": "custom-art",
+   "w": 128,
+   "h": 93,
+   "status": "committed"
+  },
+  {
+   "name": "PR-051_cobweb_wall",
+   "path": "construction-kit-art/PR-051_cobweb_wall.png",
+   "sha256": "f200ee1a9293021a25f10236087ac2c87e4d6497b7954f1de3740f2697d989b1",
+   "category": "custom-art",
+   "w": 128,
+   "h": 92,
+   "status": "committed"
+  },
+  {
+   "name": "PR-052_creeping_ivy",
+   "path": "construction-kit-art/PR-052_creeping_ivy.png",
+   "sha256": "9484cf5189633631704db4f7b9b85b2d5812ecfb5f4cd3a39e15f3f13edfed7a",
+   "category": "custom-art",
+   "w": 128,
+   "h": 115,
+   "status": "committed"
+  },
+  {
+   "name": "PR-053_skeletal_remains",
+   "path": "construction-kit-art/PR-053_skeletal_remains.png",
+   "sha256": "4316046de11a250be1629b27a4b9d69ae41ec3e4ab65f9e3096f03a2e18831a1",
+   "category": "custom-art",
+   "w": 128,
+   "h": 74,
+   "status": "committed"
+  },
+  {
+   "name": "PR-054_mineral_veined_rocks",
+   "path": "construction-kit-art/PR-054_mineral_veined_rocks.png",
+   "sha256": "790c866a12bed03e7d3f1ae55d7e3fcc3d0aa52b6df51931fe42afa4098eab99",
+   "category": "custom-art",
+   "w": 128,
+   "h": 94,
+   "status": "committed"
+  },
+  {
+   "name": "PR-064_bronze_corner_bracket",
+   "path": "construction-kit-art/PR-064_bronze_corner_bracket.png",
+   "sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae",
+   "category": "custom-art",
+   "w": 67,
+   "h": 87,
+   "status": "committed"
+  },
+  {
+   "name": "PR-066_map_desk",
+   "path": "construction-kit-art/PR-066_map_desk.png",
+   "sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802",
+   "category": "custom-art",
+   "w": 112,
+   "h": 93,
+   "status": "committed"
+  },
+  {
+   "name": "PR-067_anvil_station",
+   "path": "construction-kit-art/PR-067_anvil_station.png",
+   "sha256": "de726efbc345d6e81a5c5dd5580597894d07413c24e596324ca929e72e1a0192",
+   "category": "custom-art",
+   "w": 88,
+   "h": 94,
+   "status": "committed"
+  },
+  {
+   "name": "PR-068_cooking_tripod",
+   "path": "construction-kit-art/PR-068_cooking_tripod.png",
+   "sha256": "0f638225c61f1feb72a4915dcca64a6328166a6347b8de979e6f7e1afde3fa6e",
+   "category": "custom-art",
+   "w": 98,
+   "h": 112,
+   "status": "committed"
+  },
+  {
+   "name": "PR-069_open_treasure_chest",
+   "path": "construction-kit-art/PR-069_open_treasure_chest.png",
+   "sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b",
+   "category": "custom-art",
+   "w": 112,
+   "h": 109,
+   "status": "committed"
+  },
+  {
+   "name": "PR-072_crop_bed",
+   "path": "construction-kit-art/PR-072_crop_bed.png",
+   "sha256": "2642383ffc3986289630d63da03c3fab06aa4372c8878464da82eb6d4d562bef",
+   "category": "custom-art",
+   "w": 112,
+   "h": 86,
+   "status": "committed"
+  },
+  {
+   "name": "PR-075_reading_lectern",
+   "path": "construction-kit-art/PR-075_reading_lectern.png",
+   "sha256": "e495cfbeac54c4ea3a47e41769e6bae0dc298f5c9a134a030e9de5dd09da96ec",
+   "category": "custom-art",
+   "w": 86,
+   "h": 109,
+   "status": "committed"
+  },
+  {
+   "name": "SIG-03_burrow_entrance",
+   "path": "construction-kit-art/SIG-03_burrow_entrance.png",
+   "sha256": "bb100ba637ca9ff76cbee9cc9897034c55900fd3d819fb8afd32bcd445ff4c37",
+   "category": "custom-art",
+   "w": 225,
+   "h": 127,
+   "status": "committed"
+  },
+  {
+   "name": "arena-arch",
+   "path": "encounter-environments/arena-arch.png",
+   "sha256": "1c9ed1c31e6c3c48ebf969aa3856eda537c315c17f2800e028c4f3d220f9e1cd",
+   "category": "environment-art",
+   "w": 128,
+   "h": 112,
+   "status": "committed"
+  },
+  {
+   "name": "arena-ash-earth",
+   "path": "encounter-environments/arena-ash-earth.png",
+   "sha256": "d17fdce786d76f2811e540ff0f55968de69b9e29c88bc4c4f9419f6a4d0d8d14",
+   "category": "environment-art",
+   "w": 159,
+   "h": 160,
+   "status": "committed"
+  },
+  {
+   "name": "arena-bare-rock",
+   "path": "encounter-environments/arena-bare-rock.png",
+   "sha256": "a49b15390e10e2d16ac79fdf0cc161c588f4c046210c1692b2630d801b0ad236",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-bare-rubble",
+   "path": "encounter-environments/arena-bare-rubble.png",
+   "sha256": "e16427025dd00b3719ae84c1419b6fa9bebeae766dc2da8d7a2293aebfb59d33",
+   "category": "environment-art",
+   "w": 128,
+   "h": 84,
+   "status": "committed"
+  },
+  {
+   "name": "arena-bear-cave",
+   "path": "encounter-environments/arena-bear-cave.png",
+   "sha256": "120b011d46c25a1dd4147eaa190583b0b5d37aca5d7547b53d0cbb476cecead9",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-bear-rock",
+   "path": "encounter-environments/arena-bear-rock.png",
+   "sha256": "df6b6e51d7bfe811eb9b8bf90e9c069b3dc9c9e2bbfc77755606bf68b4d66469",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-cave",
+   "path": "encounter-environments/arena-cave.png",
+   "sha256": "12159318a47711cb3427c050b28424002355723ba055ad1ccc57136e69b45033",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-cave-abyss",
+   "path": "encounter-environments/arena-cave-abyss.png",
+   "sha256": "b6b43a2031f24b3756f8f8a7484bc96210c25f264598ce9369a9124e9be16388",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-cave-fire",
+   "path": "encounter-environments/arena-cave-fire.png",
+   "sha256": "da33355591b49fc7bc5e4758bf96ce103900dfa7598a92a2e076e37b80e11dd2",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-cave-wet",
+   "path": "encounter-environments/arena-cave-wet.png",
+   "sha256": "0b5d53f5ddf95b9899666135f6b2ed0b9619b6a43ea92a7edc40424efb362dc3",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-cold-arch",
+   "path": "encounter-environments/arena-cold-arch.png",
+   "sha256": "d414666205f0a9a27bf175eddc21bd5bad62758745b70bb098723d3f4f5861f2",
+   "category": "environment-art",
+   "w": 128,
+   "h": 112,
+   "status": "committed"
+  },
+  {
+   "name": "arena-desat-summit",
+   "path": "encounter-environments/arena-desat-summit.png",
+   "sha256": "4acc8cc6389dfd442c188ad6abae703766d69ea3b1dedf2ff4f0f2f3d45fb608",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-fire-rock",
+   "path": "encounter-environments/arena-fire-rock.png",
+   "sha256": "8940cbba2a5523038119ea5c4d3d305e8b3f992c3b58179f75a789848d2cf17b",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-fire-shards",
+   "path": "encounter-environments/arena-fire-shards.png",
+   "sha256": "224f1aa9c46e5c7660ca6099b682e502bcd66710b8cf0edf91cbbf7890277978",
+   "category": "environment-art",
+   "w": 120,
+   "h": 128,
+   "status": "committed"
+  },
+  {
+   "name": "arena-haze",
+   "path": "encounter-environments/arena-haze.png",
+   "sha256": "13fd57221fbefcbe50743d751561b5083aa7aaded97c4cfac15ad177a431583b",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-ice-rock",
+   "path": "encounter-environments/arena-ice-rock.png",
+   "sha256": "83b84d5cfdd27563c8cd457cf96fc4cf55d2e1d547309d87972c16276b56e4da",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-ice-shards",
+   "path": "encounter-environments/arena-ice-shards.png",
+   "sha256": "9e5de0b96b7386695430e2c929d19824d60b34cdf9da51a91788e229152a9188",
+   "category": "environment-art",
+   "w": 120,
+   "h": 128,
+   "status": "committed"
+  },
+  {
+   "name": "arena-ice-stone",
+   "path": "encounter-environments/arena-ice-stone.png",
+   "sha256": "e155b733e89178423b3f8864132729d6cbf8ecf0a7e27e966c3076cf5e0d84ce",
+   "category": "environment-art",
+   "w": 160,
+   "h": 76,
+   "status": "committed"
+  },
+  {
+   "name": "arena-kbd-cave",
+   "path": "encounter-environments/arena-kbd-cave.png",
+   "sha256": "5bcc72d6e6c6ad8791f6cd5108390ce811a99b6f1d26490cc3b732d12bfc53f9",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-kbd-rock",
+   "path": "encounter-environments/arena-kbd-rock.png",
+   "sha256": "9756588e77184f0d82acbffd67f76577933cf2d796ec1a6da84ebd0d332cafb2",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-night-arch",
+   "path": "encounter-environments/arena-night-arch.png",
+   "sha256": "beb94e7110c694c87fa811fac06ed7fdab249391aea061f6f7d3935e480fc4d1",
+   "category": "environment-art",
+   "w": 128,
+   "h": 112,
+   "status": "committed"
+  },
+  {
+   "name": "arena-night-stone",
+   "path": "encounter-environments/arena-night-stone.png",
+   "sha256": "54f199a809514fc4ba6537747a3b50a589a7a1377b8adc3ded99fb3eeef7fd86",
+   "category": "environment-art",
+   "w": 160,
+   "h": 76,
+   "status": "committed"
+  },
+  {
+   "name": "arena-scorpia-cave",
+   "path": "encounter-environments/arena-scorpia-cave.png",
+   "sha256": "45ad941509efdc0ca7b5093289041efff1a8f067114c5dabddcdc5c30e6467bc",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-shadow-stone",
+   "path": "encounter-environments/arena-shadow-stone.png",
+   "sha256": "8da878a7c0f8fd2257881338397c5173e00b7be86417b50cbf3be1940393ddf5",
+   "category": "environment-art",
+   "w": 160,
+   "h": 76,
+   "status": "committed"
+  },
+  {
+   "name": "arena-tomb-stone",
+   "path": "encounter-environments/arena-tomb-stone.png",
+   "sha256": "b9df310363697df3b211b263a14fc071c0912fa19b7d87899c1bed2b0cba6e1f",
+   "category": "environment-art",
+   "w": 160,
+   "h": 74,
+   "status": "committed"
+  },
+  {
+   "name": "arena-treasure-timber",
+   "path": "encounter-environments/arena-treasure-timber.png",
+   "sha256": "8b60c3ac8ac5209b5e31ccb7b18e8c00746754ba8caf4704f32efe9f2877fa18",
+   "category": "environment-art",
+   "w": 160,
+   "h": 160,
+   "status": "committed"
+  },
+  {
+   "name": "arena-water-rock",
+   "path": "encounter-environments/arena-water-rock.png",
+   "sha256": "337e680c84c87f4ccfef0b89a69dbe9d8c342f9352406853ef5cd16ec7fffec0",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-web-cave",
+   "path": "encounter-environments/arena-web-cave.png",
+   "sha256": "7e6d225433160350d8736f28d8c5e7c219a302d9d337f953b84abfde8f5f48fa",
+   "category": "environment-art",
+   "w": 225,
+   "h": 154,
+   "status": "committed"
+  },
+  {
+   "name": "arena-web-rock",
+   "path": "encounter-environments/arena-web-rock.png",
+   "sha256": "7992d8e34cf31bff790159b81d5089c1c6d60663a485658b80b147de8de6d877",
+   "category": "environment-art",
+   "w": 160,
+   "h": 72,
+   "status": "committed"
+  },
+  {
+   "name": "arena-wild-ash",
+   "path": "encounter-environments/arena-wild-ash.png",
+   "sha256": "cf5c91f416eac08973d62a763d7c5dcfa334efc67427a2dae8c055354391a1d9",
+   "category": "environment-art",
+   "w": 225,
+   "h": 147,
+   "status": "committed"
+  },
+  {
+   "name": "rail-activity",
+   "path": "rail-icons/rail-activity.png",
+   "sha256": "84ded4844632fa5de5562df5bad13abad03b2077933892086fd72d6e5da99699",
+   "category": "rail-icon",
+   "w": 18,
+   "h": 18,
+   "status": "native-runtime"
+  },
+  {
+   "name": "rail-bank",
+   "path": "rail-icons/rail-bank.png",
+   "sha256": "414532a1ff818a6082ea91e01e5bd094593b0bdb9fae313014461e849f235832",
+   "category": "rail-icon",
+   "w": 32,
+   "h": 32,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "rail-chronicle",
+   "path": "rail-icons/rail-chronicle.png",
+   "sha256": "a6c071d2c1094c6619f5c95ba2c0292493838ac3e80c75a0b1504d1805c08e58",
+   "category": "rail-icon",
+   "w": 23,
+   "h": 29,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "rail-files",
+   "path": "rail-icons/rail-files.png",
+   "sha256": "2fd94187497d1ff44807744f1ad8e9c2f2b0b776ff8a54fafa8f26f2d467b3c6",
+   "category": "rail-icon",
+   "w": 32,
+   "h": 32,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "rail-friends",
+   "path": "rail-icons/rail-friends.png",
+   "sha256": "0624bf51d9a789c928d631e19b9d4fda51fc25729c9398364129b002465df95e",
+   "category": "rail-icon",
+   "w": 31,
+   "h": 23,
+   "status": "native-runtime"
+  },
+  {
+   "name": "rail-home",
+   "path": "rail-icons/rail-home.png",
+   "sha256": "97bc6ed719ae8cf58e2005e691570ed8906222520bd1b530ee902d288f421a5b",
+   "category": "rail-icon",
+   "w": 30,
+   "h": 30,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "m-entrance",
+   "path": "scene-pets/m-entrance.png",
+   "sha256": "cc7ab02d7f912cea59f11fa029e6a2d107bb744e7ba94e04708b7fb802f96f8e",
+   "category": "scene-art",
+   "w": 225,
+   "h": 127,
+   "status": "committed"
+  },
+  {
+   "name": "scene-baby_chinchompa",
+   "path": "scene-pets/scene-baby_chinchompa.png",
+   "sha256": "65c55e9a5255414fcb0411198860289432d359c86438bf5bf6f55fde4cf7dcba",
+   "category": "scene-art",
+   "w": 23,
+   "h": 22,
+   "status": "native-runtime"
+  },
+  {
+   "name": "scene-baby_mole",
+   "path": "scene-pets/scene-baby_mole.png",
+   "sha256": "4bcb49c60d66a2a2e9def2936fbb5b2226f73171f0a61d2eae1bf8ef22d5e880",
+   "category": "scene-art",
+   "w": 30,
+   "h": 30,
+   "status": "native-runtime"
+  },
+  {
+   "name": "scene-chompy_chick",
+   "path": "scene-pets/scene-chompy_chick.png",
+   "sha256": "9f22bce6522ff1d8dbb8de1e38e8120178753416e3fca28c07b25ea54f3107cf",
+   "category": "scene-art",
+   "w": 23,
+   "h": 27,
+   "status": "native-runtime"
+  },
+  {
+   "name": "scene-giant_squirrel",
+   "path": "scene-pets/scene-giant_squirrel.png",
+   "sha256": "4291549e1d9c0c6cd7098e1202ccd6373ed36ab1ba685a242ed92aae7f102103",
+   "category": "scene-art",
+   "w": 27,
+   "h": 32,
+   "status": "native-runtime"
+  },
+  {
+   "name": "scene-heron",
+   "path": "scene-pets/scene-heron.png",
+   "sha256": "7e6613379fdf8e8159c14914745dda0f12055488308a86afe5c33374bbbf5413",
+   "category": "scene-art",
+   "w": 25,
+   "h": 22,
+   "status": "native-runtime"
+  },
+  {
+   "name": "scene-tangleroot",
+   "path": "scene-pets/scene-tangleroot.png",
+   "sha256": "971ce06f7e352b6db94404e3fc05e60c262563130ccba93bf6426cf5d92610b7",
+   "category": "scene-art",
+   "w": 20,
+   "h": 31,
+   "status": "native-runtime"
+  },
+  {
+   "name": "scene-venenatis_spiderling",
+   "path": "scene-pets/scene-venenatis_spiderling.png",
+   "sha256": "186bda47b82d5f64ebb1fc058dc2a241d4ca84d84be9fc327056a06e2183ce19",
+   "category": "scene-art",
+   "w": 30,
+   "h": 32,
+   "status": "native-runtime"
+  },
+  {
+   "name": "skill-construction",
+   "path": "skill-icons/skill-construction.png",
+   "sha256": "b1c762d4d2d33f5c9e204a96cda9ba1e2c579a3fda7d431ae4bba88c32f8ce9e",
+   "category": "skill-icon",
+   "w": 25,
+   "h": 25,
+   "status": "native-runtime"
+  },
+  {
+   "name": "skill-farming",
+   "path": "skill-icons/skill-farming.png",
+   "sha256": "6806c14f208d3a4b46a82319dfcf523264053b78995d0f26a90dc92d8d9ccb9d",
+   "category": "skill-icon",
+   "w": 25,
+   "h": 23,
+   "status": "native-runtime"
+  },
+  {
+   "name": "skill-hunter",
+   "path": "skill-icons/skill-hunter.png",
+   "sha256": "4329ae2927b3c997207c406e26371b4294be2c15b2cddd2f16e7b7e0e3d614ac",
+   "category": "skill-icon",
+   "w": 22,
+   "h": 23,
+   "status": "native-runtime"
+  },
+  {
+   "name": "skill-runecraft",
+   "path": "skill-icons/skill-runecraft.png",
+   "sha256": "346f9c5491af47571110b6d8c48cb85b56604ebe9a23025bc08c9d33023e3e76",
+   "category": "skill-icon",
+   "w": 25,
+   "h": 25,
+   "status": "native-runtime"
+  },
+  {
+   "name": "skill-slayer",
+   "path": "skill-icons/skill-slayer.png",
+   "sha256": "b70566ce572dc24173f5bceb0f8076fa105b1105b5b17e259b68f849d251b4a1",
+   "category": "skill-icon",
+   "w": 23,
+   "h": 24,
+   "status": "native-runtime"
+  },
+  {
+   "name": "collection",
+   "path": "ui/collection.png",
+   "sha256": "a0d1e5a62c3e4e0a575831fa15b8daecd02daf1d438d651df2d8686f7f808508",
+   "category": "ui-art",
+   "w": 30,
+   "h": 28,
+   "status": "pending-provenance"
+  },
+  {
+   "name": "dagannoth-prime",
+   "path": "ui/dagannoth-prime.png",
+   "sha256": "aec96350a1c2f2468b112969d990cfca95ae1a4ab11d8f67cadb8b3331dc50ae",
+   "category": "ui-art",
+   "w": 17,
+   "h": 31,
+   "status": "native-runtime"
+  },
+  {
+   "name": "dagannoth-rex",
+   "path": "ui/dagannoth-rex.png",
+   "sha256": "f078954e4f49dbd00707671f1a4dd7f95108e4ee48083ad59583b831da7861a9",
+   "category": "ui-art",
+   "w": 17,
+   "h": 31,
+   "status": "native-runtime"
+  },
+  {
+   "name": "dagannoth-supreme",
+   "path": "ui/dagannoth-supreme.png",
+   "sha256": "9ea73a93984adc50e387f3d24cd87dfff80707d9618802b523f4e805c78ea2c5",
+   "category": "ui-art",
+   "w": 17,
+   "h": 31,
+   "status": "native-runtime"
+  }
+ ]
+}

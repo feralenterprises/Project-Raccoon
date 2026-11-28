@@ -26,7 +26,8 @@ sourceSets {
 	main {
 		// The unchanged framework, the R02 module (shared contract, fixtures, lanes, host core) and the RuneLite glue.
 		java.srcDirs = ['src/main/java', '../../src/main/java', '../../src/r02/java']
-		resources.srcDirs = []
+		// built-in art, data, reference catalogs and skins (no private ZIP needed)
+		resources.srcDirs = ['../../src/r02/resources']
 	}
 }
 

@@ -152,7 +152,7 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 		java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
 		(m.isSelected() ? R02_ACTION_ON : R02_ACTION).paint(g2, box, look.skin.images());
 		if (isEnabled() && (m.isRollover() || m.isPressed())) {
-			g2.setColor(m.isPressed() ? new java.awt.Color(0, 0, 0, 50) : new java.awt.Color(242, 213, 142, 26));
+			g2.setColor(m.isPressed() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 50) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(242, 213, 142, 26));
 			g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 6, 6));
 		}
 		int y = 8;
@@ -171,14 +171,14 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 			java.awt.Font cf = r02Font().deriveFont(16f);
 			FontMetrics cm = g2.getFontMetrics(cf);
 			g2.setFont(cf);
-			g2.setColor(new java.awt.Color(0xe4bd72));
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xe4bd72));
 			g2.drawString("›", w - 7 - cm.stringWidth("›"), (h - cm.getHeight()) / 2 + cm.getAscent());
 			g2.setFont(r02Font());
 		}
 		for (String l : lines) {
 			int x = row ? 7 : (w - fm.stringWidth(l)) / 2;
-			g2.setColor(new java.awt.Color(0, 0, 0, 140)); g2.drawString(l, x, y + 1);
-			g2.setColor(m.isSelected() ? new java.awt.Color(0xffe3a2) : new java.awt.Color(0xf4dec0)); g2.drawString(l, x, y);
+			g2.setColor(com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0, 0, 0, 140)); g2.drawString(l, x, y + 1);
+			g2.setColor(m.isSelected() ? com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xffe3a2) : com.feralenterprises.raccoon.ui.r02.skin.Ink.of(0xf4dec0)); g2.drawString(l, x, y);
 			y += fm.getHeight();
 		}
 		if (isFocusOwner()) {

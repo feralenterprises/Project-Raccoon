@@ -1,0 +1,22 @@
+{
+ "schema": "raccoon-native-aliases/1",
+ "aliases": {
+  "rail-activity": "sprite-2274_0-native",
+  "rail-friends": "item-20663-native",
+  "scene-baby_chinchompa": "item-13324-native",
+  "scene-baby_mole": "item-12646-native",
+  "scene-chompy_chick": "item-13071-native",
+  "scene-giant_squirrel": "item-20659-native",
+  "scene-heron": "item-13320-native",
+  "scene-tangleroot": "item-20661-native",
+  "scene-venenatis_spiderling": "item-13177-native",
+  "skill-construction": "sprite-221_0-native",
+  "skill-farming": "sprite-217_0-native",
+  "skill-hunter": "sprite-220_0-native",
+  "skill-runecraft": "sprite-215_0-native",
+  "skill-slayer": "sprite-216_0-native",
+  "dagannoth-prime": "item-12644-native",
+  "dagannoth-rex": "item-12645-native",
+  "dagannoth-supreme": "item-12643-native"
+ }
+}

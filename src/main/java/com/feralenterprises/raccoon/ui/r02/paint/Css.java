@@ -38,26 +38,41 @@ public final class Css {
 		return t.startsWith("rgb") || t.startsWith("color(") || t.startsWith("#") || t.equals("transparent") || t.equals("currentcolor");
 	}
 
-	public static Color color(String c) {
+	/** A parsed colour that resolves through the active skin (an {@link com.feralenterprises.raccoon.ui.r02.skin.Ink}). */
+	public static Color color(String c) { return com.feralenterprises.raccoon.ui.r02.skin.Ink.of(argb(c), true); }
+
+	/** A boss/activity scene colour: resolves through the skin's environment transform (unchanged by default). */
+	public static Color environmentColor(String c) { return com.feralenterprises.raccoon.ui.r02.skin.Ink.environment(argb(c)); }
+
+	/** The approved ARGB value of a CSS colour. */
+	public static int argb(String c) {
 		c = c.trim();
-		if (c.equals("transparent")) return new Color(0, 0, 0, 0);
+		if (c.equals("transparent")) return 0;
 		if (c.startsWith("#")) {
 			String h = c.substring(1);
 			if (h.length() == 3) h = "" + h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
 			long v = Long.parseLong(h, 16);
-			if (h.length() == 6) return new Color((int) v);
-			return new Color((int) (v >> 24) & 255, (int) (v >> 16) & 255, (int) (v >> 8) & 255, (int) v & 255);
+			if (h.length() == 6) return 0xff000000 | (int) v;
+			if (h.length() != 8) throw new IllegalArgumentException("bad hex colour " + c);
+			return pack((int) (v >> 24) & 255, (int) (v >> 16) & 255, (int) (v >> 8) & 255, (int) v & 255);
 		}
+		if (!c.startsWith("rgb") && !c.startsWith("color(")) throw new IllegalArgumentException("unsupported colour " + c);
 		String inner = c.substring(c.indexOf('(') + 1, c.lastIndexOf(')'));
 		if (c.startsWith("color(")) {
 			String[] p = inner.replace("srgb", " ").replace("/", " ").trim().split("\\s+");
 			float a = p.length > 3 ? Float.parseFloat(p[3]) : 1f;
-			return new Color(unit(p[0]), unit(p[1]), unit(p[2]), clamp(a));
+			return pack(Math.round(unit(p[0]) * 255), Math.round(unit(p[1]) * 255), Math.round(unit(p[2]) * 255), Math.round(clamp(a) * 255));
 		}
 		String[] p = inner.split("[,/\\s]+");
 		int a = p.length > 3 ? Math.round(Float.parseFloat(p[3]) * 255) : 255;
-		return new Color(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), Math.max(0, Math.min(255, a)));
+		return pack(Integer.parseInt(p[0]), Integer.parseInt(p[1]), Integer.parseInt(p[2]), a);
 	}
+
+	private static int pack(int r, int g, int b, int a) {
+		return (cl(a) << 24) | (cl(r) << 16) | (cl(g) << 8) | cl(b);
+	}
+
+	private static int cl(int v) { return Math.max(0, Math.min(255, v)); }
 
 	private static float unit(String v) { return clamp(Float.parseFloat(v)); }
 	private static float clamp(float f) { return Math.max(0f, Math.min(1f, f)); }
@@ -96,6 +111,6 @@ public final class Css {
 	}
 
 	public static Color withAlpha(Color c, double alpha) {
-		return new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) Math.round(Math.max(0, Math.min(1, alpha)) * 255));
+		return com.feralenterprises.raccoon.ui.r02.skin.Ink.withAlpha(c, (int) Math.round(Math.max(0, Math.min(1, alpha)) * 255));
 	}
 }

@@ -185,7 +185,7 @@ public final class LayerStack {
 				if (i - d >= 0 && stops.get(i - d).color.getAlpha() > 0) n = stops.get(i - d).color;
 				else if (i + d < c.length && stops.get(i + d).color.getAlpha() > 0) n = stops.get(i + d).color;
 			}
-			if (n != null) c[i] = new Color(n.getRed(), n.getGreen(), n.getBlue(), 0);
+			if (n != null) c[i] = com.feralenterprises.raccoon.ui.r02.skin.Ink.withAlpha(n, 0);
 		}
 		return c;
 	}
