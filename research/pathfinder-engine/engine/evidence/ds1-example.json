@@ -1,0 +1,181 @@
+{
+  "schema": "pathfinder.engine.plan/1",
+  "fence": {
+    "account": "test-membership",
+    "authority": "fixture",
+    "epoch": 1,
+    "revision": 1
+  },
+  "goal": "quest:dragon-slayer-i",
+  "status": "READY",
+  "forecastGoal": true,
+  "capped": false,
+  "expansions": 29,
+  "reasons": [],
+  "alternatives": {
+    "stage:ds1:lozar": ["opt:lozar-pay", "opt:lozar-telegrab"]
+  },
+  "steps": [
+    {
+      "id": "ds1:start",
+      "label": "Start Dragon Slayer I at the Champions’ Guild",
+      "kind": "EXACT",
+      "status": "READY",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "qp": 32
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:start": 1
+      }
+    },
+    {
+      "id": "opt:lozar-pay",
+      "label": "Pay Wormbrain for Lozar’s piece",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "gp": 10000,
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {
+        "gp": 10000
+      },
+      "forecastOnly": {
+        "stage:ds1:lozar": 1
+      }
+    },
+    {
+      "id": "ds1:melzar",
+      "label": "Obtain Melzar’s map piece",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:melzar": 1
+      }
+    },
+    {
+      "id": "opt:plank-sawmill",
+      "label": "Acquire Plank via service",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Plank",
+      "requires": {
+        "gp": 300,
+        "item:1511": 3
+      },
+      "spendIfSelected": {
+        "gp": 300,
+        "item:1511": 3
+      },
+      "forecastOnly": {
+        "item:960": 3
+      }
+    },
+    {
+      "id": "ds1:ship",
+      "label": "Buy and repair the ship",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "gp": 2000,
+        "item:1539": 90,
+        "item:2347": 1,
+        "item:960": 3,
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {
+        "gp": 2000,
+        "item:1539": 90,
+        "item:960": 3
+      },
+      "forecastOnly": {
+        "stage:ds1:ship": 1
+      }
+    },
+    {
+      "id": "ds1:thalzar",
+      "label": "Obtain Thalzar’s map piece",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "item:1791": 1,
+        "item:1907": 1,
+        "item:301": 1,
+        "item:950": 1,
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {
+        "item:1791": 1,
+        "item:1907": 1,
+        "item:301": 1,
+        "item:950": 1
+      },
+      "forecastOnly": {
+        "stage:ds1:thalzar": 1
+      }
+    },
+    {
+      "id": "ds1:captain",
+      "label": "Hire Ned after assembling the map and repairing the ship",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:lozar": 1,
+        "stage:ds1:melzar": 1,
+        "stage:ds1:ship": 1,
+        "stage:ds1:thalzar": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:captain": 1
+      }
+    },
+    {
+      "id": "ds1:elvarg",
+      "label": "Prepare for and defeat Elvarg",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "item:1540": 1,
+        "stage:ds1:captain": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:elvarg": 1
+      }
+    },
+    {
+      "id": "ds1:finish",
+      "label": "Return to Oziach",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:elvarg": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "qp": 2,
+        "quest:dragon-slayer-i": 1,
+        "stage:ds1:finish": 1,
+        "unlock:crandor": 1,
+        "unlock:ds1-equipment": 1,
+        "xp:defence": 18650,
+        "xp:strength": 18650
+      }
+    }
+  ],
+  "catalogSha256": "c368af341cb0c2f63820a51ec3dbf18fc51479fe606f24bbd8df493e48fbdfc5"
+}

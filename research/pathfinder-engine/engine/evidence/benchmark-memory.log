@@ -1,0 +1,8 @@
+peak heap pool G1 Eden Space bytes=77594624
+peak heap pool G1 Old Gen bytes=0
+peak heap pool G1 Survivor Space bytes=2097152
+gc G1 Young Generation count=11 time_ms=15
+gc G1 Old Generation count=0 time_ms=0
+process_peak_rss_kib=169088 elapsed_s=1.422
+jar_bytes=45559
+catalog_bytes_uncompressed=46996

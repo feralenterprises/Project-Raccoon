@@ -1,0 +1,12 @@
+test_duplicate_json_rejected (__main__.AdapterTests.test_duplicate_json_rejected) ... ok
+test_mutated_output_rejected (__main__.AdapterTests.test_mutated_output_rejected) ... ok
+test_parallel_fences (__main__.AdapterTests.test_parallel_fences) ... ok
+test_previous_response_rejected_after_rebind (__main__.AdapterTests.test_previous_response_rejected_after_rebind) ... ok
+test_reject_bad_request_fence (__main__.AdapterTests.test_reject_bad_request_fence) ... ok
+test_timeout_is_actionless (__main__.AdapterTests.test_timeout_is_actionless) ... ok
+test_untrusted_ready_attempt_rejected (__main__.AdapterTests.test_untrusted_ready_attempt_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.448s
+
+OK

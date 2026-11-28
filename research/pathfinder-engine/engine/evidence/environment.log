@@ -1,0 +1,9 @@
+Linux 6.18.57 x86_64
+model name	: AMD EPYC 9V74 80-Core Processor
+openjdk version "11.0.33.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Corretto-11.0.33.1.1 (build 11.0.33.1+1-LTS)
+OpenJDK 64-Bit Server VM Corretto-11.0.33.1.1 (build 11.0.33.1+1-LTS, mixed mode)
+javac 11.0.33.1
+  major version: 55
+6b234f7f577f45eb3e7e0facafb09f3569dfd361db04784a9b396945c1a63f97  prototype/build/pathfinder-engine.jar
+c368af341cb0c2f63820a51ec3dbf18fc51479fe606f24bbd8df493e48fbdfc5  prototype/data/catalog.json

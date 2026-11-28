@@ -1,0 +1,60 @@
+PASS MEM-UNKNOWN-PREFERRED green uses legal route
+PASS MEM-PREFERENCE selected after verification
+PASS MEM-STALE is conditional
+PASS MEM-WORLD contradiction fails closed
+PASS MEM-WORLD disallows members action on F2P world
+PASS DS1-forecast-f2p-main-fresh
+PASS DS1-conservation-f2p-main-fresh
+PASS DS1-modeled-replay-f2p-main-fresh
+REPLAY f2p-main-fresh turns=27 gp=312
+PASS DS1-forecast-f2p-ironman-fresh
+PASS DS1-conservation-f2p-ironman-fresh
+PASS DS1-modeled-replay-f2p-ironman-fresh
+REPLAY f2p-ironman-fresh turns=55 gp=3737
+PASS DS1-forecast-members-main-fresh
+PASS DS1-conservation-members-main-fresh
+PASS DS1-modeled-replay-members-main-fresh
+REPLAY members-main-fresh turns=25 gp=403
+PASS DS1-forecast-members-ironman-fresh
+PASS DS1-conservation-members-ironman-fresh
+PASS DS1-modeled-replay-members-ironman-fresh
+REPLAY members-ironman-fresh turns=28 gp=1201
+PASS DS1 observed stages do not reconsume supplies
+PASS DS1 verified gear from equipment
+PASS DS1 already finished
+PASS DS1 empty unknown is not eligibility
+PASS DS1 stale QP cannot enable start
+PASS quantity contradictions fail closed
+PASS Bowfa self sing preferred with present XP
+PASS Bowfa elf route consumes 150 shards
+PASS Bowfa eligible preferences choose slower route
+PASS Bowfa RNG requires checkpoint
+PASS Bowfa unknown membership does not select members actions
+PASS Bowfa fresh branch includes prerequisite quest chain
+PASS Bowfa positive partial worn variant establishes ownership
+PASS Bowfa stale equipment does not establish possession or absence
+PASS Bowfa exact ID excludes corrupted Saeldor
+PASS Bowfa funded main can acquire inactive variant
+PASS stale quote cannot fund a market action
+PASS unknown account kind cannot select market
+PASS funded DS1 needs no earning
+PASS scoped first frame accepted
+PASS same revision rejected
+PASS new evidence accepted and recalculates
+PASS old epoch cannot publish
+PASS foreign platform authority cannot publish
+PASS other account cannot publish
+PASS funding requests only exact upcoming shortfall
+PASS funding stops when latest frame is sufficient
+PASS failed Gauntlet has no seed grant
+PASS observed seed replaces contingent acquisition
+PASS partial container shortfall is an observation gap
+PASS explicit account-type conflict rejected
+PASS legacy verified-zero evidence keeps exact zero
+PASS legacy QP reward evidence yields a lower bound
+PASS ordered cash and shared prerequisites recover after greedy failure
+PASS CP04 target-dependent alternate rejected
+PASS CP04 malformed fact token rejected
+PASS CP04 duplicate actions rejected
+PASS CP04 insufficient source can't produce false READY
+55 engine assertions passed.

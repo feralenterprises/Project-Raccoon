@@ -1,0 +1,5 @@
+{
+  "schema": "pathfinder.account/1",
+  "label": "synthetic nothing-observed",
+  "synthetic": true
+}

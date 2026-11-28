@@ -1,0 +1,42 @@
+{
+  "schema": "pathfinder.engine.plan/1",
+  "fence": {
+    "account": "bowfa-example",
+    "authority": "synthetic",
+    "epoch": 1,
+    "revision": 1
+  },
+  "goal": "item:bowfa",
+  "status": "READY",
+  "forecastGoal": true,
+  "capped": false,
+  "expansions": 28,
+  "reasons": [],
+  "alternatives": {
+    "item:25865": ["bowfa:sing-elf", "bowfa:sing-self"],
+    "xp:crafting": ["train:crafting", "bowfa:sing-self", "quest:misthalin-mystery", "quest:prince-ali-rescue", "quest:goblin-diplomacy", "quest:sheep-shearer"],
+    "xp:smithing": ["train:smithing", "quest:the-knights-sword:iron", "bowfa:sing-self", "quest:prince-ali-rescue"]
+  },
+  "steps": [
+    {
+      "id": "bowfa:sing-elf",
+      "label": "Have the elf sing the bow",
+      "kind": "EXACT",
+      "status": "READY",
+      "source": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+      "requires": {
+        "item:23962": 150,
+        "item:25859": 1,
+        "quest:song-of-the-elves": 1
+      },
+      "spendIfSelected": {
+        "item:23962": 150,
+        "item:25859": 1
+      },
+      "forecastOnly": {
+        "item:25865": 1
+      }
+    }
+  ],
+  "catalogSha256": "c368af341cb0c2f63820a51ec3dbf18fc51479fe606f24bbd8df493e48fbdfc5"
+}

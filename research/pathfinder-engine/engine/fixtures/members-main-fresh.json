@@ -1,0 +1,201 @@
+{
+  "schema": "pathfinder.account/1",
+  "label": "synthetic members-main-fresh",
+  "synthetic": true,
+  "accountType": {
+    "status": "VERIFIED",
+    "value": "MAIN",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "members": {
+    "status": "VERIFIED",
+    "value": true,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "questPoints": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "quests": {
+    "coverage": "COMPLETE",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "states": {
+      "Learning the Ropes": "COMPLETE"
+    }
+  },
+  "skills": {
+    "coverage": "COMPLETE",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "xp": {
+      "Attack": 0,
+      "Strength": 0,
+      "Defence": 0,
+      "Ranged": 0,
+      "Prayer": 0,
+      "Magic": 0,
+      "Runecraft": 0,
+      "Construction": 0,
+      "Hitpoints": 1154,
+      "Agility": 0,
+      "Herblore": 0,
+      "Thieving": 0,
+      "Crafting": 0,
+      "Fletching": 0,
+      "Slayer": 0,
+      "Hunter": 0,
+      "Mining": 0,
+      "Smithing": 0,
+      "Fishing": 0,
+      "Cooking": 0,
+      "Firemaking": 0,
+      "Woodcutting": 0,
+      "Farming": 0,
+      "Sailing": 0
+    }
+  },
+  "coins": {
+    "status": "VERIFIED",
+    "value": 25,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+  },
+  "bank": {
+    "coverage": "COMPLETE",
+    "observedAt": "2026-11-28T12:00:00Z",
+    "items": {
+      "995": 25
+    }
+  },
+  "prices": {
+    "1791": {
+      "status": "VERIFIED",
+      "value": 38,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "1539": {
+      "status": "VERIFIED",
+      "value": 10,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "960": {
+      "status": "VERIFIED",
+      "value": 220,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "563": {
+      "status": "VERIFIED",
+      "value": 150,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "556": {
+      "status": "VERIFIED",
+      "value": 5,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "1761": {
+      "status": "VERIFIED",
+      "value": 60,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "2353": {
+      "status": "VERIFIED",
+      "value": 400,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "1540": {
+      "status": "VERIFIED",
+      "value": 70,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "1907": {
+      "status": "VERIFIED",
+      "value": 40,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "301": {
+      "status": "VERIFIED",
+      "value": 40,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "950": {
+      "status": "VERIFIED",
+      "value": 30,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    }
+  },
+  "preferences": {
+    "choices": {},
+    "avoid": []
+  },
+  "account": "test-members-main-fresh",
+  "authority": "fixture",
+  "epoch": 1,
+  "revision": 1,
+  "inventory": {
+    "coverage": "COMPLETE",
+    "items": {}
+  },
+  "equipment": {
+    "coverage": "COMPLETE",
+    "items": {}
+  },
+  "unlocks": {
+    "unlock:can-cut-logs": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "unlock:can-mine": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "unlock:water-container": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "unlock:ranged-or-magic-attack": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "unlock:varrock-coin-spawn": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "unlock:stronghold-cash-access": {
+      "status": "VERIFIED",
+      "value": 1,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    },
+    "unlock:stronghold-cash-claimed": {
+      "status": "VERIFIED",
+      "value": 0,
+      "observedAt": "2026-11-28T12:00:00Z",
+      "source": "synthetic fixture"
+    }
+  }
+}

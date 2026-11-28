@@ -1,0 +1,1867 @@
+{
+  "schema": "pathfinder.engine.catalog/1",
+  "version": "feral-pf-engine-001.1",
+  "actions": [
+    {
+      "id": "quest:cooks-assistant",
+      "label": "Cook's Assistant",
+      "source": "https://oldschool.runescape.wiki/w/Cook%27s_Assistant",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "xp:cooking": 300,
+        "quest:cooks-assistant": 1
+      },
+      "once": "quest:cooks-assistant"
+    },
+    {
+      "id": "quest:sheep-shearer",
+      "label": "Sheep Shearer",
+      "source": "https://oldschool.runescape.wiki/w/Sheep_Shearer",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "xp:crafting": 150,
+        "gp": 60,
+        "quest:sheep-shearer": 1
+      },
+      "once": "quest:sheep-shearer"
+    },
+    {
+      "id": "quest:x-marks-the-spot",
+      "label": "X Marks the Spot",
+      "source": "https://oldschool.runescape.wiki/w/X_Marks_the_Spot",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "gp": 200,
+        "quest:x-marks-the-spot": 1
+      },
+      "once": "quest:x-marks-the-spot"
+    },
+    {
+      "id": "quest:pirates-treasure",
+      "label": "Pirate's Treasure",
+      "source": "https://oldschool.runescape.wiki/w/Pirate%27s_Treasure",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 2,
+        "xp:cooking": 800,
+        "gp": 450,
+        "quest:pirates-treasure": 1
+      },
+      "spend": {
+        "gp": 60
+      },
+      "once": "quest:pirates-treasure"
+    },
+    {
+      "id": "quest:rune-mysteries",
+      "label": "Rune Mysteries",
+      "source": "https://oldschool.runescape.wiki/w/Rune_Mysteries",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:runecraft": 500,
+        "quest:rune-mysteries": 1
+      },
+      "once": "quest:rune-mysteries"
+    },
+    {
+      "id": "quest:romeo-and-juliet",
+      "label": "Romeo & Juliet",
+      "source": "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 5,
+        "quest:romeo-and-juliet": 1
+      },
+      "once": "quest:romeo-and-juliet"
+    },
+    {
+      "id": "quest:the-restless-ghost",
+      "label": "The Restless Ghost",
+      "source": "https://oldschool.runescape.wiki/w/The_Restless_Ghost",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:prayer": 1125,
+        "quest:the-restless-ghost": 1
+      },
+      "once": "quest:the-restless-ghost"
+    },
+    {
+      "id": "quest:mudfoots-big-adventure",
+      "label": "Mudfoot's Big Adventure",
+      "source": "https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "item:556": 80,
+        "gp": 500,
+        "quest:mudfoots-big-adventure": 1
+      },
+      "once": "quest:mudfoots-big-adventure"
+    },
+    {
+      "id": "quest:prince-ali-rescue",
+      "label": "Prince Ali Rescue",
+      "source": "https://oldschool.runescape.wiki/w/Prince_Ali_Rescue",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 3,
+        "xp:smithing": 500,
+        "xp:crafting": 500,
+        "gp": 700,
+        "quest:prince-ali-rescue": 1
+      },
+      "spend": {
+        "gp": 40
+      },
+      "once": "quest:prince-ali-rescue"
+    },
+    {
+      "id": "quest:misthalin-mystery",
+      "label": "Misthalin Mystery",
+      "source": "https://oldschool.runescape.wiki/w/Misthalin_Mystery",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:crafting": 600,
+        "quest:misthalin-mystery": 1
+      },
+      "once": "quest:misthalin-mystery"
+    },
+    {
+      "id": "quest:imp-catcher",
+      "label": "Imp Catcher",
+      "source": "https://oldschool.runescape.wiki/w/Imp_Catcher",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:magic": 875,
+        "quest:imp-catcher": 1
+      },
+      "once": "quest:imp-catcher"
+    },
+    {
+      "id": "quest:ernest-the-chicken",
+      "label": "Ernest the Chicken",
+      "source": "https://oldschool.runescape.wiki/w/Ernest_the_Chicken",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 4,
+        "gp": 300,
+        "quest:ernest-the-chicken": 1
+      },
+      "once": "quest:ernest-the-chicken"
+    },
+    {
+      "id": "quest:vampyre-slayer",
+      "label": "Vampyre Slayer",
+      "source": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 3,
+        "xp:attack": 4825,
+        "quest:vampyre-slayer": 1
+      },
+      "spend": {
+        "gp": 3
+      },
+      "once": "quest:vampyre-slayer"
+    },
+    {
+      "id": "quest:dorics-quest",
+      "label": "Doric's Quest",
+      "source": "https://oldschool.runescape.wiki/w/Doric%27s_Quest",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "xp:mining": 1300,
+        "gp": 180,
+        "quest:dorics-quest": 1
+      },
+      "once": "quest:dorics-quest"
+    },
+    {
+      "id": "quest:dorics-quest:iron",
+      "label": "Doric's Quest",
+      "source": "https://oldschool.runescape.wiki/w/Doric%27s_Quest",
+      "access": "ANY",
+      "mode": "IRONMAN",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "xp:mining": 1300,
+        "gp": 180,
+        "quest:dorics-quest": 1
+      },
+      "needs": {
+        "xp:mining": 2411
+      },
+      "once": "quest:dorics-quest"
+    },
+    {
+      "id": "quest:black-knights-fortress",
+      "label": "Black Knights' Fortress",
+      "source": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 3,
+        "gp": 2500,
+        "quest:black-knights-fortress": 1
+      },
+      "needs": {
+        "qp": 12
+      },
+      "once": "quest:black-knights-fortress"
+    },
+    {
+      "id": "quest:shield-of-arrav",
+      "label": "Shield of Arrav",
+      "source": "https://oldschool.runescape.wiki/w/Shield_of_Arrav",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "gp": 600,
+        "quest:shield-of-arrav": 1
+      },
+      "spend": {
+        "gp": 20
+      },
+      "once": "quest:shield-of-arrav",
+      "partner": true
+    },
+    {
+      "id": "quest:demon-slayer",
+      "label": "Demon Slayer",
+      "source": "https://oldschool.runescape.wiki/w/Demon_Slayer",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 3,
+        "quest:demon-slayer": 1
+      },
+      "spend": {
+        "gp": 1
+      },
+      "once": "quest:demon-slayer"
+    },
+    {
+      "id": "quest:below-ice-mountain",
+      "label": "Below Ice Mountain",
+      "source": "https://oldschool.runescape.wiki/w/Below_Ice_Mountain",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:mining": 1200,
+        "gp": 2000,
+        "quest:below-ice-mountain": 1
+      },
+      "needs": {
+        "qp": 16
+      },
+      "spend": {
+        "gp": 3
+      },
+      "once": "quest:below-ice-mountain"
+    },
+    {
+      "id": "quest:the-knights-sword",
+      "label": "The Knight's Sword",
+      "source": "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:smithing": 12725,
+        "quest:the-knights-sword": 1
+      },
+      "needs": {
+        "xp:mining": 1154
+      },
+      "once": "quest:the-knights-sword"
+    },
+    {
+      "id": "quest:the-knights-sword:iron",
+      "label": "The Knight's Sword",
+      "source": "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword",
+      "access": "ANY",
+      "mode": "IRONMAN",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:smithing": 12725,
+        "quest:the-knights-sword": 1
+      },
+      "needs": {
+        "xp:mining": 2411,
+        "xp:smithing": 2411,
+        "xp:cooking": 1154
+      },
+      "once": "quest:the-knights-sword"
+    },
+    {
+      "id": "quest:witchs-potion",
+      "label": "Witch's Potion",
+      "source": "https://oldschool.runescape.wiki/w/Witch%27s_Potion",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "xp:magic": 325,
+        "quest:witchs-potion": 1
+      },
+      "once": "quest:witchs-potion"
+    },
+    {
+      "id": "quest:the-corsair-curse",
+      "label": "The Corsair Curse",
+      "source": "https://oldschool.runescape.wiki/w/The_Corsair_Curse",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 2,
+        "xp:firemaking": 1200,
+        "quest:the-corsair-curse": 1
+      },
+      "once": "quest:the-corsair-curse"
+    },
+    {
+      "id": "quest:goblin-diplomacy",
+      "label": "Goblin Diplomacy",
+      "source": "https://oldschool.runescape.wiki/w/Goblin_Diplomacy",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 5,
+        "xp:crafting": 200,
+        "quest:goblin-diplomacy": 1
+      },
+      "spend": {
+        "gp": 44
+      },
+      "once": "quest:goblin-diplomacy"
+    },
+    {
+      "id": "quest:the-ides-of-milk",
+      "label": "The Ides of Milk",
+      "source": "https://oldschool.runescape.wiki/w/The_Ides_of_Milk",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "quest:the-ides-of-milk": 1
+      },
+      "once": "quest:the-ides-of-milk"
+    },
+    {
+      "id": "quest:learning-the-ropes",
+      "label": "Learning the Ropes",
+      "source": "https://oldschool.runescape.wiki/w/Learning_the_Ropes",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 8,
+      "grants": {
+        "qp": 1,
+        "quest:learning-the-ropes": 1
+      },
+      "once": "quest:learning-the-ropes"
+    },
+    {
+      "id": "quest:waterfall-quest",
+      "label": "Waterfall Quest",
+      "source": "https://oldschool.runescape.wiki/w/Waterfall_Quest",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:attack": 13750,
+        "xp:strength": 13750,
+        "quest:waterfall-quest": 1
+      },
+      "once": "quest:waterfall-quest"
+    },
+    {
+      "id": "quest:druidic-ritual",
+      "label": "Druidic Ritual",
+      "source": "https://oldschool.runescape.wiki/w/Druidic_Ritual",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 4,
+        "xp:herblore": 250,
+        "quest:druidic-ritual": 1
+      },
+      "once": "quest:druidic-ritual"
+    },
+    {
+      "id": "quest:witchs-house",
+      "label": "Witch's House",
+      "source": "https://oldschool.runescape.wiki/w/Witch%27s_House",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 4,
+        "xp:hitpoints": 6325,
+        "quest:witchs-house": 1
+      },
+      "once": "quest:witchs-house"
+    },
+    {
+      "id": "quest:fight-arena",
+      "label": "Fight Arena",
+      "source": "https://oldschool.runescape.wiki/w/Fight_Arena",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 2,
+        "xp:attack": 12175,
+        "xp:thieving": 2175,
+        "gp": 1000,
+        "quest:fight-arena": 1
+      },
+      "spend": {
+        "gp": 5
+      },
+      "once": "quest:fight-arena"
+    },
+    {
+      "id": "quest:tree-gnome-village",
+      "label": "Tree Gnome Village",
+      "source": "https://oldschool.runescape.wiki/w/Tree_Gnome_Village",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 2,
+        "xp:attack": 11450,
+        "quest:tree-gnome-village": 1
+      },
+      "once": "quest:tree-gnome-village"
+    },
+    {
+      "id": "quest:monks-friend",
+      "label": "Monk's Friend",
+      "source": "https://oldschool.runescape.wiki/w/Monk%27s_Friend",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:woodcutting": 2000,
+        "item:563": 8,
+        "quest:monks-friend": 1
+      },
+      "once": "quest:monks-friend"
+    },
+    {
+      "id": "quest:plague-city",
+      "label": "Plague City",
+      "source": "https://oldschool.runescape.wiki/w/Plague_City",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:mining": 2425,
+        "quest:plague-city": 1
+      },
+      "once": "quest:plague-city"
+    },
+    {
+      "id": "quest:clock-tower",
+      "label": "Clock Tower",
+      "source": "https://oldschool.runescape.wiki/w/Clock_Tower",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 12,
+      "grants": {
+        "qp": 1,
+        "xp:firemaking": 1000,
+        "gp": 500,
+        "quest:clock-tower": 1
+      },
+      "once": "quest:clock-tower"
+    },
+    {
+      "id": "opt:shield-duke",
+      "label": "Acquire Anti-dragon shield via quest npc",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 5,
+      "grants": {
+        "item:1540": 1
+      },
+      "needs": {
+        "stage:ds1:start": 1
+      },
+      "choice": "item:anti-dragon-shield"
+    },
+    {
+      "id": "opt:shield-ge",
+      "label": "Acquire Anti-dragon shield via market",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1540": 1
+      },
+      "choice": "item:anti-dragon-shield",
+      "priceKey": "price:1540",
+      "priceQuantity": 1
+    },
+    {
+      "id": "opt:bowl-make",
+      "label": "Acquire Unfired bowl via make",
+      "source": "https://oldschool.runescape.wiki/w/Unfired_bowl",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 5,
+      "grants": {
+        "item:1791": 1
+      },
+      "needs": {
+        "xp:crafting": 801
+      },
+      "spend": {
+        "item:1761": 1
+      },
+      "choice": "item:unfired-bowl"
+    },
+    {
+      "id": "opt:bowl-ge",
+      "label": "Acquire Unfired bowl via market",
+      "source": "https://oldschool.runescape.wiki/w/Unfired_bowl",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1791": 1
+      },
+      "choice": "item:unfired-bowl",
+      "priceKey": "price:1791",
+      "priceQuantity": 1
+    },
+    {
+      "id": "opt:mindbomb-rising-sun",
+      "label": "Acquire Wizard's mind bomb via shop",
+      "source": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1907": 1
+      },
+      "spend": {
+        "gp": 3
+      },
+      "choice": "item:wizards-mind-bomb"
+    },
+    {
+      "id": "opt:mindbomb-ge",
+      "label": "Acquire Wizard's mind bomb via market",
+      "source": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1907": 1
+      },
+      "choice": "item:wizards-mind-bomb",
+      "priceKey": "price:1907",
+      "priceQuantity": 1
+    },
+    {
+      "id": "opt:pot-gerrant",
+      "label": "Acquire Lobster pot via shop",
+      "source": "https://oldschool.runescape.wiki/w/Lobster_pot",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:301": 1
+      },
+      "spend": {
+        "gp": 20
+      },
+      "choice": "item:lobster-pot"
+    },
+    {
+      "id": "opt:pot-ge",
+      "label": "Acquire Lobster pot via market",
+      "source": "https://oldschool.runescape.wiki/w/Lobster_pot",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:301": 1
+      },
+      "choice": "item:lobster-pot",
+      "priceKey": "price:301",
+      "priceQuantity": 1
+    },
+    {
+      "id": "opt:silk-thessalia",
+      "label": "Acquire Silk via shop",
+      "source": "https://oldschool.runescape.wiki/w/Silk",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:950": 1
+      },
+      "spend": {
+        "gp": 30
+      },
+      "choice": "item:silk"
+    },
+    {
+      "id": "opt:silk-alkharid:no-toll",
+      "label": "Buy silk at the Al Kharid trader with toll unlocked",
+      "source": "https://oldschool.runescape.wiki/w/Silk",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:950": 1
+      },
+      "needs": {
+        "quest:prince-ali-rescue": 1
+      },
+      "spend": {
+        "gp": 3
+      },
+      "choice": "item:silk"
+    },
+    {
+      "id": "opt:silk-alkharid",
+      "label": "Acquire Silk via shop",
+      "source": "https://oldschool.runescape.wiki/w/Silk",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:950": 1
+      },
+      "spend": {
+        "gp": 13
+      },
+      "choice": "item:silk"
+    },
+    {
+      "id": "opt:silk-steal",
+      "label": "Acquire Silk via thieve",
+      "source": "https://oldschool.runescape.wiki/w/Silk",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 5,
+      "grants": {
+        "item:950": 1
+      },
+      "needs": {
+        "xp:thieving": 4470
+      },
+      "choice": "item:silk"
+    },
+    {
+      "id": "opt:silk-ge",
+      "label": "Acquire Silk via market",
+      "source": "https://oldschool.runescape.wiki/w/Silk",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:950": 1
+      },
+      "choice": "item:silk",
+      "priceKey": "price:950",
+      "priceQuantity": 1
+    },
+    {
+      "id": "opt:hammer-store",
+      "label": "Acquire Hammer via shop",
+      "source": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:2347": 1
+      },
+      "spend": {
+        "gp": 1
+      },
+      "choice": "item:hammer"
+    },
+    {
+      "id": "opt:nails-smith",
+      "label": "Acquire Steel nails via make",
+      "source": "https://oldschool.runescape.wiki/w/Steel_nails",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 5,
+      "grants": {
+        "item:1539": 15
+      },
+      "needs": {
+        "xp:smithing": 20224,
+        "item:2347": 1
+      },
+      "spend": {
+        "item:2353": 1
+      },
+      "choice": "item:steel-nails",
+      "batch": true
+    },
+    {
+      "id": "opt:nails-sawmill",
+      "label": "Acquire Steel nails via shop",
+      "source": "https://oldschool.runescape.wiki/w/Steel_nails",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1539": 1
+      },
+      "spend": {
+        "gp": 3
+      },
+      "choice": "item:steel-nails",
+      "batch": true
+    },
+    {
+      "id": "opt:nails-ge",
+      "label": "Acquire Steel nails via market",
+      "source": "https://oldschool.runescape.wiki/w/Steel_nails",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1539": 1
+      },
+      "choice": "item:steel-nails",
+      "batch": true,
+      "priceKey": "price:1539",
+      "priceQuantity": 1
+    },
+    {
+      "id": "opt:plank-sawmill",
+      "label": "Acquire Plank via service",
+      "source": "https://oldschool.runescape.wiki/w/Plank",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 5,
+      "grants": {
+        "item:960": 1
+      },
+      "spend": {
+        "item:1511": 1,
+        "gp": 100
+      },
+      "choice": "item:plank",
+      "batch": true
+    },
+    {
+      "id": "opt:plank-graveyard",
+      "label": "Acquire Plank via spawn",
+      "source": "https://oldschool.runescape.wiki/w/Plank",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:960": 3
+      },
+      "choice": "item:plank",
+      "risk": true
+    },
+    {
+      "id": "opt:plank-members-spawn",
+      "label": "Acquire Plank via spawn",
+      "source": "https://oldschool.runescape.wiki/w/Plank",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:960": 3
+      },
+      "choice": "item:plank"
+    },
+    {
+      "id": "opt:plank-ge",
+      "label": "Acquire Plank via market",
+      "source": "https://oldschool.runescape.wiki/w/Plank",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:960": 1
+      },
+      "choice": "item:plank",
+      "batch": true,
+      "priceKey": "price:960",
+      "priceQuantity": 1
+    },
+    {
+      "id": "gather:logs",
+      "label": "Gather regular logs",
+      "source": "https://oldschool.runescape.wiki/w/Logs",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:1511": 3
+      },
+      "needs": {
+        "unlock:can-cut-logs": 1
+      }
+    },
+    {
+      "id": "gather:clay",
+      "label": "Mine clay",
+      "source": "https://oldschool.runescape.wiki/w/Clay",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:434": 1
+      },
+      "needs": {
+        "unlock:can-mine": 1
+      }
+    },
+    {
+      "id": "make:soft-clay",
+      "label": "Soften clay using a water source/container",
+      "source": "https://oldschool.runescape.wiki/w/Soft_clay",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:1761": 1
+      },
+      "needs": {
+        "unlock:water-container": 1
+      },
+      "spend": {
+        "item:434": 1
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:440": 1
+      },
+      "needs": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:453": 2
+      },
+      "needs": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:2353": 1
+      },
+      "needs": {
+        "xp:smithing": 13363
+      },
+      "spend": {
+        "item:440": 1,
+        "item:453": 2
+      }
+    },
+    {
+      "id": "market:563",
+      "label": "Buy item 563",
+      "source": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:563": 1
+      },
+      "priceKey": "price:563",
+      "priceQuantity": 1
+    },
+    {
+      "id": "market:556",
+      "label": "Buy item 556",
+      "source": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:556": 1
+      },
+      "priceKey": "price:556",
+      "priceQuantity": 1
+    },
+    {
+      "id": "market:1761",
+      "label": "Buy item 1761",
+      "source": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:1761": 1
+      },
+      "priceKey": "price:1761",
+      "priceQuantity": 1
+    },
+    {
+      "id": "market:2353",
+      "label": "Buy item 2353",
+      "source": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "item:2353": 1
+      },
+      "priceKey": "price:2353",
+      "priceQuantity": 1
+    },
+    {
+      "id": "ds1:start",
+      "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:start": 1
+      },
+      "needs": {
+        "qp": 32
+      },
+      "once": "stage:ds1:start"
+    },
+    {
+      "id": "ds1:melzar",
+      "label": "Obtain Melzar\u2019s map piece",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:melzar": 1
+      },
+      "needs": {
+        "stage:ds1:start": 1
+      },
+      "once": "stage:ds1:melzar"
+    },
+    {
+      "id": "ds1:thalzar",
+      "label": "Obtain Thalzar\u2019s map piece",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:thalzar": 1
+      },
+      "needs": {
+        "stage:ds1:start": 1
+      },
+      "spend": {
+        "item:1791": 1,
+        "item:1907": 1,
+        "item:950": 1,
+        "item:301": 1
+      },
+      "once": "stage:ds1:thalzar"
+    },
+    {
+      "id": "opt:lozar-pay",
+      "label": "Pay Wormbrain for Lozar\u2019s piece",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:lozar": 1
+      },
+      "needs": {
+        "stage:ds1:start": 1
+      },
+      "spend": {
+        "gp": 10000
+      },
+      "once": "stage:ds1:lozar",
+      "choice": "choice:lozar-piece"
+    },
+    {
+      "id": "opt:lozar-telegrab",
+      "label": "Defeat Wormbrain at range and Telekinetic Grab the piece",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:lozar": 1
+      },
+      "needs": {
+        "stage:ds1:start": 1,
+        "xp:magic": 18247,
+        "unlock:ranged-or-magic-attack": 1
+      },
+      "spend": {
+        "item:563": 1,
+        "item:556": 1
+      },
+      "once": "stage:ds1:lozar",
+      "choice": "choice:lozar-piece"
+    },
+    {
+      "id": "ds1:ship",
+      "label": "Buy and repair the ship",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:ship": 1
+      },
+      "needs": {
+        "stage:ds1:start": 1,
+        "item:2347": 1
+      },
+      "spend": {
+        "gp": 2000,
+        "item:960": 3,
+        "item:1539": 90
+      },
+      "once": "stage:ds1:ship"
+    },
+    {
+      "id": "ds1:captain",
+      "label": "Hire Ned after assembling the map and repairing the ship",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:captain": 1
+      },
+      "needs": {
+        "stage:ds1:melzar": 1,
+        "stage:ds1:thalzar": 1,
+        "stage:ds1:lozar": 1,
+        "stage:ds1:ship": 1
+      },
+      "once": "stage:ds1:captain"
+    },
+    {
+      "id": "ds1:elvarg",
+      "label": "Prepare for and defeat Elvarg",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:elvarg": 1
+      },
+      "needs": {
+        "stage:ds1:captain": 1,
+        "item:1540": 1
+      },
+      "once": "stage:ds1:elvarg"
+    },
+    {
+      "id": "ds1:finish",
+      "label": "Return to Oziach",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:finish": 1,
+        "quest:dragon-slayer-i": 1,
+        "qp": 2,
+        "xp:strength": 18650,
+        "xp:defence": 18650,
+        "unlock:crandor": 1,
+        "unlock:ds1-equipment": 1
+      },
+      "needs": {
+        "stage:ds1:elvarg": 1
+      },
+      "once": "stage:ds1:finish"
+    },
+    {
+      "id": "earn:varrock-coins",
+      "label": "Collect direct coin spawns until this goal\u2019s next expense is covered",
+      "source": "https://oldschool.runescape.wiki/w/Money_making_guide/Taking_from_the_infinite_money_bag_while_picking_up_coin_spawns_in_Varrock_West_bank",
+      "access": "ANY",
+      "mode": "MAIN",
+      "kind": "EARN",
+      "effort": 45,
+      "grants": {
+        "gp": 10000
+      },
+      "needs": {
+        "unlock:varrock-coin-spawn": 1
+      }
+    },
+    {
+      "id": "cash:stronghold",
+      "label": "Claim unclaimed Stronghold of Security cash rewards",
+      "source": "https://oldschool.runescape.wiki/w/Stronghold_of_Security",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 30,
+      "grants": {
+        "gp": 10000,
+        "unlock:stronghold-cash-claimed": 1
+      },
+      "needs": {
+        "unlock:stronghold-cash-access": 1
+      },
+      "once": "unlock:stronghold-cash-claimed"
+    },
+    {
+      "id": "quest:biohazard",
+      "label": "Biohazard",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:biohazard": 1
+      },
+      "needs": {
+        "quest:plague-city": 1
+      },
+      "once": "quest:biohazard"
+    },
+    {
+      "id": "quest:underground-pass",
+      "label": "Underground Pass",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:underground-pass": 1
+      },
+      "needs": {
+        "quest:biohazard": 1
+      },
+      "once": "quest:underground-pass"
+    },
+    {
+      "id": "quest:regicide",
+      "label": "Regicide",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:regicide": 1
+      },
+      "needs": {
+        "quest:underground-pass": 1
+      },
+      "once": "quest:regicide"
+    },
+    {
+      "id": "quest:roving-elves",
+      "label": "Roving Elves",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:roving-elves": 1
+      },
+      "needs": {
+        "quest:regicide": 1,
+        "quest:waterfall-quest": 1
+      },
+      "once": "quest:roving-elves"
+    },
+    {
+      "id": "quest:big-chompy-bird-hunting",
+      "label": "Big Chompy Bird Hunting",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:big-chompy-bird-hunting": 1
+      },
+      "once": "quest:big-chompy-bird-hunting"
+    },
+    {
+      "id": "quest:sheep-herder",
+      "label": "Sheep Herder",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:sheep-herder": 1
+      },
+      "once": "quest:sheep-herder"
+    },
+    {
+      "id": "quest:mournings-end-part-i",
+      "label": "Mourning\u2019s End Part I",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:mournings-end-part-i": 1
+      },
+      "needs": {
+        "quest:roving-elves": 1,
+        "quest:big-chompy-bird-hunting": 1,
+        "quest:sheep-herder": 1
+      },
+      "once": "quest:mournings-end-part-i"
+    },
+    {
+      "id": "quest:mournings-end-part-ii",
+      "label": "Mourning\u2019s End Part II",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:mournings-end-part-ii": 1
+      },
+      "needs": {
+        "quest:mournings-end-part-i": 1
+      },
+      "once": "quest:mournings-end-part-ii"
+    },
+    {
+      "id": "quest:priest-in-peril",
+      "label": "Priest in Peril",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:priest-in-peril": 1
+      },
+      "once": "quest:priest-in-peril"
+    },
+    {
+      "id": "quest:making-history",
+      "label": "Making History",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 24,
+      "grants": {
+        "quest:making-history": 1
+      },
+      "needs": {
+        "quest:priest-in-peril": 1,
+        "quest:the-restless-ghost": 1
+      },
+      "once": "quest:making-history"
+    },
+    {
+      "id": "quest:song-of-the-elves",
+      "label": "Song of the Elves",
+      "source": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 40,
+      "grants": {
+        "quest:song-of-the-elves": 1
+      },
+      "needs": {
+        "quest:mournings-end-part-ii": 1,
+        "quest:making-history": 1,
+        "xp:agility": 737627,
+        "xp:construction": 737627,
+        "xp:farming": 737627,
+        "xp:herblore": 737627,
+        "xp:hunter": 737627,
+        "xp:mining": 737627,
+        "xp:smithing": 737627,
+        "xp:woodcutting": 737627
+      },
+      "once": "quest:song-of-the-elves"
+    },
+    {
+      "id": "attempt:corrupted-gauntlet",
+      "label": "Attempt Corrupted Gauntlet for the enhanced seed",
+      "source": "https://oldschool.runescape.wiki/w/The_Gauntlet",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "ATTEMPT",
+      "effort": 28,
+      "grants": {
+        "item:25859": 1
+      },
+      "needs": {
+        "quest:song-of-the-elves": 1
+      },
+      "choice": "method:seed"
+    },
+    {
+      "id": "attempt:regular-gauntlet",
+      "label": "Attempt regular Gauntlet for the enhanced seed",
+      "source": "https://oldschool.runescape.wiki/w/The_Gauntlet",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "ATTEMPT",
+      "effort": 32,
+      "grants": {
+        "item:25859": 1
+      },
+      "needs": {
+        "quest:song-of-the-elves": 1
+      },
+      "choice": "method:seed"
+    },
+    {
+      "id": "attempt:crystal-shards",
+      "label": "Gather crystal shards from an eligible Prifddinas activity and verify stock",
+      "source": "https://oldschool.runescape.wiki/w/Crystal_shard",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "ATTEMPT",
+      "effort": 12,
+      "grants": {
+        "item:23962": 25
+      },
+      "needs": {
+        "quest:song-of-the-elves": 1
+      }
+    },
+    {
+      "id": "market:enhanced-seed",
+      "label": "Buy an enhanced crystal weapon seed",
+      "source": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+      "access": "MEMBERS",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:25859": 1
+      },
+      "choice": "method:seed",
+      "priceKey": "price:25859",
+      "priceQuantity": 1
+    },
+    {
+      "id": "market:inactive-bowfa",
+      "label": "Buy an inactive Bow of Faerdhinen",
+      "source": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+      "access": "MEMBERS",
+      "mode": "MAIN",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "item:25862": 1
+      },
+      "choice": "method:bowfa",
+      "priceKey": "price:25862",
+      "priceQuantity": 1
+    },
+    {
+      "id": "bowfa:sing-self",
+      "label": "Sing the bow yourself",
+      "source": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 8,
+      "grants": {
+        "item:25865": 1,
+        "xp:crafting": 5000,
+        "xp:smithing": 5000
+      },
+      "needs": {
+        "quest:song-of-the-elves": 1,
+        "xp:crafting": 2421087,
+        "xp:smithing": 2421087
+      },
+      "spend": {
+        "item:25859": 1,
+        "item:23962": 100
+      },
+      "choice": "method:bowfa"
+    },
+    {
+      "id": "bowfa:sing-elf",
+      "label": "Have the elf sing the bow",
+      "source": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 12,
+      "grants": {
+        "item:25865": 1
+      },
+      "needs": {
+        "quest:song-of-the-elves": 1
+      },
+      "spend": {
+        "item:25859": 1,
+        "item:23962": 150
+      },
+      "choice": "method:bowfa"
+    },
+    {
+      "id": "train:agility",
+      "label": "Train agility to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:agility": 200000000
+      }
+    },
+    {
+      "id": "train:construction",
+      "label": "Train construction to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:construction": 200000000
+      }
+    },
+    {
+      "id": "train:cooking",
+      "label": "Train cooking to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:cooking": 200000000
+      }
+    },
+    {
+      "id": "train:crafting",
+      "label": "Train crafting to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:crafting": 200000000
+      }
+    },
+    {
+      "id": "train:farming",
+      "label": "Train farming to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:farming": 200000000
+      }
+    },
+    {
+      "id": "train:herblore",
+      "label": "Train herblore to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:herblore": 200000000
+      }
+    },
+    {
+      "id": "train:hunter",
+      "label": "Train hunter to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:hunter": 200000000
+      }
+    },
+    {
+      "id": "train:magic",
+      "label": "Train magic to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:magic": 200000000
+      }
+    },
+    {
+      "id": "train:mining",
+      "label": "Train mining to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:mining": 200000000
+      }
+    },
+    {
+      "id": "train:smithing",
+      "label": "Train smithing to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:smithing": 200000000
+      }
+    },
+    {
+      "id": "train:thieving",
+      "label": "Train thieving to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "MEMBERS",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:thieving": 200000000
+      }
+    },
+    {
+      "id": "train:woodcutting",
+      "label": "Train woodcutting to the required XP threshold",
+      "source": "manual:training-method-and-outcome",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "TRAIN",
+      "effort": 25,
+      "grants": {
+        "xp:woodcutting": 200000000
+      }
+    }
+  ],
+  "goals": {
+    "quest:dragon-slayer-i": [
+      "quest:dragon-slayer-i"
+    ],
+    "item:bowfa": [
+      "item:25862",
+      "item:25865",
+      "item:25867",
+      "item:25869",
+      "item:25884",
+      "item:25886",
+      "item:25888",
+      "item:25890",
+      "item:25892",
+      "item:25894",
+      "item:25896"
+    ]
+  },
+  "questNames": {
+    "Cook's Assistant": "quest:cooks-assistant",
+    "Sheep Shearer": "quest:sheep-shearer",
+    "X Marks the Spot": "quest:x-marks-the-spot",
+    "Pirate's Treasure": "quest:pirates-treasure",
+    "Rune Mysteries": "quest:rune-mysteries",
+    "Romeo & Juliet": "quest:romeo-and-juliet",
+    "The Restless Ghost": "quest:the-restless-ghost",
+    "Mudfoot's Big Adventure": "quest:mudfoots-big-adventure",
+    "Prince Ali Rescue": "quest:prince-ali-rescue",
+    "Misthalin Mystery": "quest:misthalin-mystery",
+    "Imp Catcher": "quest:imp-catcher",
+    "Ernest the Chicken": "quest:ernest-the-chicken",
+    "Vampyre Slayer": "quest:vampyre-slayer",
+    "Doric's Quest": "quest:dorics-quest",
+    "Black Knights' Fortress": "quest:black-knights-fortress",
+    "Shield of Arrav": "quest:shield-of-arrav",
+    "Demon Slayer": "quest:demon-slayer",
+    "Below Ice Mountain": "quest:below-ice-mountain",
+    "The Knight's Sword": "quest:the-knights-sword",
+    "Witch's Potion": "quest:witchs-potion",
+    "The Corsair Curse": "quest:the-corsair-curse",
+    "Goblin Diplomacy": "quest:goblin-diplomacy",
+    "The Ides of Milk": "quest:the-ides-of-milk",
+    "Learning the Ropes": "quest:learning-the-ropes",
+    "Waterfall Quest": "quest:waterfall-quest",
+    "Druidic Ritual": "quest:druidic-ritual",
+    "Witch's House": "quest:witchs-house",
+    "Fight Arena": "quest:fight-arena",
+    "Tree Gnome Village": "quest:tree-gnome-village",
+    "Monk's Friend": "quest:monks-friend",
+    "Plague City": "quest:plague-city",
+    "Clock Tower": "quest:clock-tower",
+    "Dragon Slayer I": "quest:dragon-slayer-i",
+    "Biohazard": "quest:biohazard",
+    "Underground Pass": "quest:underground-pass",
+    "Regicide": "quest:regicide",
+    "Roving Elves": "quest:roving-elves",
+    "Big Chompy Bird Hunting": "quest:big-chompy-bird-hunting",
+    "Sheep Herder": "quest:sheep-herder",
+    "Mourning\u2019s End Part I": "quest:mournings-end-part-i",
+    "Mourning\u2019s End Part II": "quest:mournings-end-part-ii",
+    "Priest in Peril": "quest:priest-in-peril",
+    "Making History": "quest:making-history",
+    "Song of the Elves": "quest:song-of-the-elves"
+  },
+  "external": [
+    "gp",
+    "item:1511",
+    "item:1539",
+    "item:1540",
+    "item:1761",
+    "item:1791",
+    "item:1907",
+    "item:2347",
+    "item:2353",
+    "item:23962",
+    "item:25859",
+    "item:25862",
+    "item:25865",
+    "item:25867",
+    "item:25869",
+    "item:25884",
+    "item:25886",
+    "item:25888",
+    "item:25890",
+    "item:25892",
+    "item:25894",
+    "item:25896",
+    "item:301",
+    "item:434",
+    "item:440",
+    "item:453",
+    "item:556",
+    "item:563",
+    "item:950",
+    "item:960",
+    "price:1539",
+    "price:1540",
+    "price:1761",
+    "price:1791",
+    "price:1907",
+    "price:2353",
+    "price:25859",
+    "price:25862",
+    "price:301",
+    "price:556",
+    "price:563",
+    "price:950",
+    "price:960",
+    "qp",
+    "quest:big-chompy-bird-hunting",
+    "quest:biohazard",
+    "quest:dragon-slayer-i",
+    "quest:making-history",
+    "quest:mournings-end-part-i",
+    "quest:mournings-end-part-ii",
+    "quest:plague-city",
+    "quest:priest-in-peril",
+    "quest:prince-ali-rescue",
+    "quest:regicide",
+    "quest:roving-elves",
+    "quest:sheep-herder",
+    "quest:song-of-the-elves",
+    "quest:the-restless-ghost",
+    "quest:underground-pass",
+    "quest:waterfall-quest",
+    "stage:ds1:captain",
+    "stage:ds1:elvarg",
+    "stage:ds1:lozar",
+    "stage:ds1:melzar",
+    "stage:ds1:ship",
+    "stage:ds1:start",
+    "stage:ds1:thalzar",
+    "unlock:can-cut-logs",
+    "unlock:can-mine",
+    "unlock:ranged-or-magic-attack",
+    "unlock:stronghold-cash-access",
+    "unlock:varrock-coin-spawn",
+    "unlock:water-container",
+    "xp:agility",
+    "xp:construction",
+    "xp:cooking",
+    "xp:crafting",
+    "xp:farming",
+    "xp:herblore",
+    "xp:hunter",
+    "xp:magic",
+    "xp:mining",
+    "xp:smithing",
+    "xp:thieving",
+    "xp:woodcutting"
+  ]
+}

@@ -1,0 +1,13 @@
+mode,fixture,samples,p50_ms,p95_ms,max_ms,max_expansions
+warm,f2p-main-fresh,60,2.163,3.476,8.778,1086
+warm,f2p-ironman-fresh,60,2.721,3.09,6.534,1621
+warm,members-main-fresh,60,2.548,2.967,4.628,902
+warm,members-ironman-fresh,60,2.625,3.465,13.064,959
+warm,unknown-membership-preferred,60,0.036,0.095,1.046,29
+warm,unknown-everything,60,0.016,0.035,0.292,0
+warm,bowfa-singer,60,0.022,0.032,0.321,26
+warm,bowfa-drop,60,0.024,0.037,0.502,42
+warm,bowfa-fresh,60,0.516,1.313,4.13,567
+cold,members-main-fresh,9,237.887,292.2,292.2,902
+cold,f2p-ironman-fresh,9,247.858,282.384,282.384,1621
+cold,unknown-membership-preferred,9,211.813,257.744,257.744,29
