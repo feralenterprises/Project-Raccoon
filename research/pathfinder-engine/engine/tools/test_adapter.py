@@ -6,7 +6,7 @@ from pathlib import Path
 import os
 import unittest
 
-from sim006_adapter import ContractError, fence_for, plan, unpack, validate
+from sim006_adapter import ContractError, apply_receipt, fence_for, plan, unpack, validate, validate_decision
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -123,6 +123,102 @@ class AdapterTests(unittest.TestCase):
         modified['steps'][0].update(kind='ATTEMPT')
         with self.assertRaises(ContractError):
             validate(modified, fence_for(FRAME), GOAL, DIGEST)
+
+
+def sim006_shape(qp=32, membership='MEMBERS'):
+    """Synthetic copy of the SIM-006 START_DS1-eligible frame shape (not a frozen cohort file)."""
+    facts = {k: {'status': 'VERIFIED', 'value': 0} for k in
+             ['stage:ds1:' + s for s in ('start', 'melzar', 'thalzar', 'lozar', 'ship', 'elvarg', 'finish')] + [GOAL]}
+    facts.update(gp={'status': 'VERIFIED', 'value': 975}, qp={'status': 'VERIFIED', 'value': qp})
+    return {'schema': 'pathfinder.engine.account/1', 'authority': 'fixture', 'account': 'adapter-sim006',
+            'epoch': 1, 'revision': 1, 'accountType': {'status': 'VERIFIED', 'value': 'MAIN'},
+            'membership': {'status': 'VERIFIED', 'value': membership}, 'questCoverage': 'PARTIAL',
+            'facts': facts, 'containers': {'inventory': {'coverage': 'PARTIAL', 'items': {}}}}
+
+
+def start_receipt(frame, attempt='a1', **over):
+    r = {'schema': 'pathfinder.engine.receipt/1', 'source': 'OBSERVED', 'authority': frame['authority'],
+         'account': frame['account'], 'epoch': frame['epoch'], 'baseRevision': frame['revision'],
+         'actionId': 'ds1:start', 'attemptId': attempt, 'outcome': 'SUCCEEDED', 'consumed': {},
+         'rewards': {'stage:ds1:start': 1}, 'observedBefore': {'stage:ds1:start': 0},
+         'observedAfter': {'stage:ds1:start': 1}}
+    r.update(over)
+    return r
+
+
+class Engine003AdapterTests(unittest.TestCase):
+    def test_immediate_start_on_unresolved_route(self):
+        result = plan(JAR, sim006_shape(), GOAL, DIGEST, java=JAVA)
+        self.assertEqual((result['status'], result['readiness']['basis'], result['feasibility']['status']),
+                         ('READY', 'IMMEDIATE', 'NEEDS_EVIDENCE'))
+        self.assertEqual([s['id'] for s in result['steps']], ['ds1:start'])
+        self.assertFalse(result['forecastGoal'])
+        self.assertIn('stage:ds1:captain', result['derived'])
+
+    def test_unknown_immediate_requirement_not_ready(self):
+        frame = sim006_shape()
+        frame['facts']['qp'] = {'status': 'UNKNOWN'}
+        result = plan(JAR, frame, GOAL, DIGEST, java=JAVA)
+        self.assertNotEqual(result['status'], 'READY')
+        self.assertEqual(result['steps'], [])
+
+    def test_immediate_contract_mutations_rejected(self):
+        valid = plan(JAR, sim006_shape(), GOAL, DIGEST, java=JAVA)
+        fence = fence_for(sim006_shape())
+        for change in (lambda p: p.update(forecastGoal=True),
+                       lambda p: p['steps'].append(dict(p['steps'][0], id='ds1:melzar', status='FORECAST')),
+                       lambda p: p['feasibility'].update(status='UNSUPPORTED'),
+                       lambda p: p['readiness'].update(action='ds1:finish'),
+                       lambda p: p.update(schema='pathfinder.engine.plan/1')):
+            modified = copy.deepcopy(valid)
+            change(modified)
+            with self.subTest(modified=modified['readiness']), self.assertRaises(ContractError):
+                validate(modified, fence, GOAL, DIGEST)
+
+    def test_receipt_roundtrip_duplicate_and_overdraw(self):
+        frame = sim006_shape()
+        receipt = start_receipt(frame)
+        accepted = apply_receipt(JAR, frame, receipt, DIGEST, java=JAVA)
+        self.assertEqual(accepted['verdict'], 'ACCEPTED')
+        self.assertEqual(accepted['frame']['revision'], 2)
+        duplicate = apply_receipt(JAR, accepted['frame'], receipt, DIGEST, java=JAVA)
+        self.assertEqual(duplicate['verdict'], 'DUPLICATE')
+        replanned = plan(JAR, accepted['frame'], GOAL, DIGEST, java=JAVA)
+        self.assertNotEqual(replanned['readiness']['action'], 'ds1:start')
+        pay = start_receipt(accepted['frame'], 'pay1', actionId='opt:lozar-pay', consumed={'gp': 10000},
+                            rewards={'stage:ds1:lozar': 1}, observedBefore={'gp': 975, 'stage:ds1:lozar': 0},
+                            observedAfter={'gp': -9025, 'stage:ds1:lozar': 1})
+        refused = apply_receipt(JAR, accepted['frame'], pay, DIGEST, java=JAVA)
+        self.assertEqual(refused['verdict'], 'REJECTED')
+        self.assertIn('overdraw gp', refused['reason'])
+
+    def test_receipt_tampering_rejected(self):
+        frame = sim006_shape()
+        receipt = start_receipt(frame)
+        good = apply_receipt(JAR, frame, receipt, DIGEST, java=JAVA)
+        for change in (lambda d: d.update(verdict='MAYBE'), lambda d: d.update(attemptId='other'),
+                       lambda d: d['frame'].update(revision=7), lambda d: d.update(catalogSha256='0' * 64)):
+            modified = copy.deepcopy(good)
+            change(modified)
+            with self.assertRaises(ContractError):
+                validate_decision(modified, frame, receipt, DIGEST)
+        refused = dict(good, verdict='REJECTED')
+        with self.assertRaises(ContractError):
+            validate_decision(refused, frame, receipt, DIGEST)
+
+    def test_forecast_receipt_rejected(self):
+        frame = sim006_shape()
+        result = apply_receipt(JAR, frame, start_receipt(frame, source='FORECAST'), DIGEST, java=JAVA)
+        self.assertEqual(result['verdict'], 'REJECTED')
+        self.assertIsNone(result['frame'])
+
+    def test_parallel_receipts_isolated(self):
+        def request(index):
+            frame = dict(sim006_shape(), account=f'receipt-{index}', revision=index + 1)
+            r = apply_receipt(JAR, frame, start_receipt(frame, f'p{index}'), DIGEST, java=JAVA)
+            self.assertEqual((r['verdict'], r['frame']['account'], r['frame']['revision']), ('ACCEPTED', f'receipt-{index}', index + 2))
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(request, range(12)))
 
 
 if __name__ == '__main__':

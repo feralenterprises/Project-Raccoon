@@ -13,4 +13,6 @@ if [[ "${1:-}" == "test" ]]; then
   "${jdk}javac" --release 11 -Xlint:all -Werror -cp build/classes -d build/test src/test/java/pf/*.java
   "${jdk}java" -cp build/classes:build/test pf.EngineTests
   "${jdk}java" -cp build/classes:build/test pf.StructureTests
+  "${jdk}java" -cp build/classes:build/test pf.Engine003PlannerTests
+  "${jdk}java" -cp build/classes:build/test pf.LedgerTests
 fi

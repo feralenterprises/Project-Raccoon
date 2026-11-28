@@ -1,4 +1,4 @@
-"""One-shot Java 11 plan transport for independent SIM-006 use."""
+"""One-shot Java 11 plan and receipt transport for independent SIM-006/SIM-007 use (ENGINE-003, plan/2)."""
 import argparse
 import json
 from pathlib import Path
@@ -15,6 +15,9 @@ STATES = {
     'SEARCH_BUDGET', 'CONFLICT',
 }
 KINDS = {'EXACT', 'QUEST', 'ATTEMPT', 'EARN', 'TRAIN'}
+FEASIBILITY = {'FEASIBLE', 'COMPLETE', 'NEEDS_EVIDENCE', 'UNSUPPORTED', 'SEARCH_BUDGET', 'CONFLICT'}
+BASES = {'ROUTE', 'IMMEDIATE', 'NONE'}
+VERDICTS = {'ACCEPTED', 'DUPLICATE', 'REJECTED', 'EVIDENCE_CHANGED', 'NEEDS_EVIDENCE'}
 FENCE_FIELDS = ('authority', 'account', 'epoch', 'revision')
 MAX_BYTES = 2_000_000
 ID = re.compile(r'[a-z][a-z0-9:_-]{0,127}\Z')
@@ -41,7 +44,7 @@ def fence_for(snapshot):
 
 
 def validate(plan, fence, goal, catalog_digest):
-    require(isinstance(plan, dict) and plan.get('schema') == 'pathfinder.engine.plan/1',
+    require(isinstance(plan, dict) and plan.get('schema') == 'pathfinder.engine.plan/2',
             'unexpected response schema')
     require(plan.get('catalogSha256') == catalog_digest and isinstance(catalog_digest, str)
             and SHA.fullmatch(catalog_digest), 'catalog pin mismatch')
@@ -62,8 +65,27 @@ def validate(plan, fence, goal, catalog_digest):
     steps = plan.get('steps')
     require(isinstance(steps, list), 'missing plan steps')
     require(bool(steps) == (status in {'READY', 'CHECKPOINT'}), 'plan status and next step disagree')
-    require(plan['forecastGoal'] == (status in {'COMPLETE','READY','CHECKPOINT'}),
-            'plan status and forecast disagree')
+    route_status = plan.get('feasibility', {}).get('status') if isinstance(plan.get('feasibility'), dict) else None
+    require(plan['forecastGoal'] == (route_status in {'COMPLETE', 'FEASIBLE'}),
+            'feasibility and forecast disagree')
+    readiness, route = plan.get('readiness'), plan.get('feasibility')
+    require(isinstance(readiness, dict) and set(readiness) == {'status', 'basis', 'action'}, 'bad readiness')
+    require(isinstance(route, dict) and set(route) == {'status', 'reasons'}, 'bad feasibility')
+    require(route['status'] in FEASIBILITY and isinstance(route['reasons'], list)
+            and all(isinstance(x, str) for x in route['reasons']), 'bad feasibility status')
+    require(readiness['basis'] in BASES, 'bad readiness basis')
+    derived = plan.get('derived')
+    require(isinstance(derived, list) and all(isinstance(x, str) and ID.fullmatch(x) for x in derived), 'bad derived facts')
+    if steps:
+        require(readiness['status'] == status and readiness['action'] == steps[0].get('id'), 'readiness disagrees with first step')
+    else:
+        require(readiness == {'status': 'NONE', 'basis': 'NONE', 'action': None}, 'readiness without a step')
+        require(route['status'] == status, 'status must equal feasibility when no action is offered')
+    if readiness['basis'] == 'ROUTE':
+        require(route['status'] == 'FEASIBLE', 'route basis without a feasible route')
+    if readiness['basis'] == 'IMMEDIATE':
+        require(len(steps) == 1 and route['status'] in {'NEEDS_EVIDENCE', 'SEARCH_BUDGET'},
+                'immediate action must be a single step on an unresolved route')
     for index, step in enumerate(steps):
         require(isinstance(step, dict) and isinstance(step.get('id'), str) and ID.fullmatch(step['id']),
                 'malformed step')
@@ -107,6 +129,49 @@ def plan(jar, snapshot, goal, catalog_digest, java='java', timeout=10):
     require(proc.returncode == 0, 'planner rejected request: ' + proc.stderr.decode(errors='replace').strip())
     require(len(proc.stdout) <= MAX_BYTES, 'response exceeds cap')
     return validate(unpack(proc.stdout), fence, goal, catalog_digest)
+
+
+def validate_decision(decision, frame, receipt, catalog_digest):
+    """Check the Java receipt decision against the request; returns the decision. Never trusts a frame on refusal."""
+    require(isinstance(decision, dict) and decision.get('schema') == 'pathfinder.engine.receipt-decision/1',
+            'unexpected decision schema')
+    require(decision.get('catalogSha256') == catalog_digest, 'catalog pin mismatch')
+    verdict = decision.get('verdict')
+    require(verdict in VERDICTS, 'unknown verdict')
+    require(isinstance(decision.get('reason'), str), 'missing reason')
+    require(decision.get('attemptId') == receipt.get('attemptId'), 'attempt echo mismatch')
+    require(decision.get('actionId') == receipt.get('actionId'), 'action echo mismatch')
+    nxt = decision.get('frame')
+    if verdict in {'REJECTED', 'EVIDENCE_CHANGED', 'NEEDS_EVIDENCE'}:
+        require(nxt is None and decision.get('balances') == {}, 'refused receipt must not return a frame')
+    elif verdict == 'DUPLICATE':
+        require(nxt == frame, 'duplicate must return the unchanged frame')
+    else:
+        require(isinstance(nxt, dict), 'accepted receipt must return a frame')
+        before, after = fence_for(frame), fence_for(nxt)
+        require(all(after[k] == before[k] for k in ('authority', 'account', 'epoch')), 'accepted frame changed scope')
+        require(after['revision'] == before['revision'] + 1, 'accepted frame must advance one revision')
+        log = nxt.get('receipts')
+        require(isinstance(log, list) and log and log[-1].get('attemptId') == receipt.get('attemptId'),
+                'accepted receipt missing from log')
+    return decision
+
+
+def apply_receipt(jar, frame, receipt, catalog_digest, java='java', timeout=10):
+    """Submit one observed outcome. The returned frame (if any) is the next observed frame; forecasts never are."""
+    fence_for(frame)
+    require(isinstance(receipt, dict) and receipt.get('schema') == 'pathfinder.engine.receipt/1', 'bad receipt schema')
+    require(isinstance(catalog_digest, str) and SHA.fullmatch(catalog_digest), 'catalog pin required')
+    body = json.dumps({'frame': frame, 'receipt': receipt}, allow_nan=False).encode()
+    require(len(body) <= MAX_BYTES, 'request exceeds cap')
+    try:
+        proc = subprocess.run([java, '-jar', str(Path(jar)), 'receipt'],
+                              input=body, capture_output=True, timeout=timeout, check=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ContractError('ledger launch failed or timed out') from exc
+    require(proc.returncode == 0, 'ledger rejected request: ' + proc.stderr.decode(errors='replace').strip())
+    require(len(proc.stdout) <= MAX_BYTES, 'response exceeds cap')
+    return validate_decision(unpack(proc.stdout), frame, receipt, catalog_digest)
 
 
 if __name__ == '__main__':
