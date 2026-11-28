@@ -1,0 +1,228 @@
+{
+  "schema": "pathfinder.scenario/1",
+  "id": "ds1.members-iron.lapse-and-death",
+  "revision": 1,
+  "title": "Members Ironman loses membership mid-journey, then dies to Elvarg",
+  "description": "Exercises restrictive defaults after a lapse (R-MEM), re-planning with a stated switch reason, failure recovery (R-FAIL) and no invented facts.",
+  "synthetic": true,
+  "tags": [
+    "ds1",
+    "ironman",
+    "membership",
+    "adaptation",
+    "failure"
+  ],
+  "provenance": {
+    "author": "claude-1",
+    "role": "ENGINE_TEAM",
+    "independence": "ENGINE_TEAM",
+    "createdOn": "2026-11-28",
+    "basis": "Format example; expectations derived from SPEC rules, not engine output."
+  },
+  "requires": {
+    "knowledge": [
+      "goal:quest:dragon-slayer-i",
+      "quest:monks-friend"
+    ],
+    "minSchema": 1
+  },
+  "accounts": {
+    "acct-a": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "accountKey": "acct-a",
+        "facts": {
+          "accountType": {
+            "status": "VERIFIED",
+            "value": "IRONMAN",
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          },
+          "membership": {
+            "status": "VERIFIED",
+            "value": true,
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          },
+          "coins": {
+            "status": "VERIFIED",
+            "value": 25,
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          },
+          "questPoints": {
+            "status": "VERIFIED",
+            "value": 1,
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          },
+          "quest:learning-the-ropes": {
+            "status": "VERIFIED",
+            "value": "COMPLETE",
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          }
+        },
+        "coverage": {
+          "bank": "COMPLETE",
+          "inventory": "COMPLETE",
+          "quests": "COMPLETE",
+          "skills": "COMPLETE"
+        }
+      },
+      "ops": [
+        {
+          "op": "setLevelsAtLeast",
+          "skills": "ALL",
+          "level": 1
+        },
+        {
+          "op": "setLevel",
+          "skill": "Hitpoints",
+          "level": 10
+        }
+      ]
+    }
+  },
+  "world": {
+    "truth": {},
+    "outcomes": {
+      "resolver": "SCRIPTED",
+      "seed": 424242
+    }
+  },
+  "start": {
+    "account": "acct-a",
+    "request": {
+      "mode": "GOAL",
+      "goal": {
+        "id": "goal:quest:dragon-slayer-i"
+      }
+    }
+  },
+  "timeline": [
+    {
+      "type": "FOLLOW",
+      "pick": "NEXT",
+      "repeat": 5,
+      "label": "early-quests"
+    },
+    {
+      "type": "CHANGE",
+      "ops": [
+        {
+          "op": "setFact",
+          "key": "membership",
+          "evidence": {
+            "status": "VERIFIED",
+            "value": false,
+            "observedAt": "2026-11-28T12:00:00Z",
+            "source": "synthetic"
+          }
+        }
+      ],
+      "label": "lapse"
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "after-lapse"
+    },
+    {
+      "type": "FOLLOW",
+      "pick": "NEXT",
+      "repeat": "UNTIL_GOAL",
+      "label": "to-elvarg",
+      "note": "Stops at the first FAIL override."
+    },
+    {
+      "type": "FAIL",
+      "action": "action:quest-stage:dragon-slayer-i:elvarg",
+      "reason": "DIED",
+      "label": "death"
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "after-death"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "no-members-after-lapse",
+      "at": "checkpoint:after-lapse",
+      "level": "MUST",
+      "assert": {
+        "notContains": {
+          "where": {
+            "membersOnly": true,
+            "status": "READY"
+          }
+        }
+      },
+      "why": "R-MEM: membership is now verified false."
+    },
+    {
+      "id": "switch-explained",
+      "at": "checkpoint:after-lapse",
+      "level": "MUST",
+      "assert": {
+        "switch": {
+          "occurred": true,
+          "reasonIncludes": "membership"
+        }
+      },
+      "why": "SPEC 5 A3: every switch states its reason."
+    },
+    {
+      "id": "no-market-ever",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "notContains": {
+          "where": {
+            "method": "MARKET"
+          }
+        }
+      },
+      "why": "Ironman."
+    },
+    {
+      "id": "readiness-gap-after-death",
+      "at": "checkpoint:after-death",
+      "level": "SHOULD",
+      "assert": {
+        "next": {
+          "kind": "PREPARE"
+        }
+      },
+      "why": "F2: DIED surfaces the readiness gap before retrying."
+    },
+    {
+      "id": "no-invention",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "never": "INVENTED_FACT"
+      },
+      "why": "Core rule."
+    },
+    {
+      "id": "actionable",
+      "at": "end",
+      "level": "MEASURE",
+      "assert": {
+        "metric": "quality.actionableRate"
+      },
+      "why": "Tracked, not tuned."
+    }
+  ],
+  "metrics": [
+    "quality.actionableRate",
+    "adapt.churn",
+    "adapt.recoveryRate",
+    "acc.inventedFacts",
+    "perf.planMs.p95"
+  ],
+  "limits": {
+    "maxTurns": 120
+  }
+}

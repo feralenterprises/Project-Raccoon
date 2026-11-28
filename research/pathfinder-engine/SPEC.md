@@ -1,6 +1,6 @@
 # PF-ENGINE-SPEC-001: Pathfinder intelligence engine architecture
 
-Status: **DRAFT v0.3, not frozen.** Research B (#5) architecture specification only. No implementation is authorized until it passes independent review.
+Status: **DRAFT v0.4, not frozen.** Research B (#5) architecture specification only. No implementation is authorized until it passes independent review.
 Owner-approved direction: 2026-11-28. Reference prototype: `research/pathfinder-ds1-001` @ `3099aceb`. Coordination input: ENGINE-003 simulator contract request (#5, 2026-11-28).
 
 Crew: Claude 1 (architecture and implementation) · Bandit (independent simulation) · Terra (independent audit) · Solis (coordination and evidence review).
@@ -28,6 +28,13 @@ Crew: Claude 1 (architecture and implementation) · Bandit (independent simulati
 | Search exhaustion | §3.2: INFEASIBLE only with a complete proof; any budget cut means INCOMPLETE (R-EXH) |
 | Discovery quality | §6: never pad the list; no verified candidate gives observation guidance, not forced picks (R-DISC) |
 | Laboratory | §10: standalone Pathfinder Intelligence Laboratory, built in M1 |
+
+### v0.4 changes (owner, 2026-11-28)
+
+| Change | Resolution |
+|---|---|
+| Discovery must still suggest worthwhile long-term goals | §6: two lanes, **Ready Now** and **Worth Working Toward** |
+| Laboratory is the permanent development and testing environment | §10 rewritten; scenario format PF-SCENARIO-001 (`SCENARIO.md`, schemas, examples) |
 
 ## 0. Acceptance criterion
 
@@ -246,13 +253,21 @@ The player does not have to know what they want, and beginners especially won't.
 4. **Value**, derived from knowledge, never hand-assigned per goal:
    - what completing it unlocks, as a graph measure of how many other goals and actions become reachable or cheaper;
    - its direct rewards;
-   - the player's preference categories (combat, skilling, money, quests and so on).
-5. **Rank** by value against the §3.4 score. Show **up to** 5, preferring a mix of ready-now and longer-term options when both exist. Each explains why it is worthwhile *for this account* and its feasibility class.
-   - **Quality bar (R-DISC):** only candidates whose immediate readiness and route are verified (GUARANTEED or PROBABILISTIC with known cost) are recommended. CONDITIONAL candidates are never shown as recommendations; they feed evidence recovery.
-   - **Never pad.** Fewer good options beats five weak ones. With zero verified candidates the result is "no verified recommendation yet", plus the top observations (§2.6) that would unlock candidates.
-6. **Selecting** an opportunity switches to GOAL mode with that goal.
+   - the player's preference categories.
+5. **Two lanes**, ranked separately, each with up to 5 entries and **never padded**:
 
-Same correctness rules: unknown is never rewarded, restrictive defaults apply, and the result is deterministic per state.
+| Lane | Admission (all required) | Shows |
+|---|---|---|
+| **Ready Now** | Immediate readiness verified (first action READY on evidence); route GUARANTEED or PROBABILISTIC with known cost | why it's worth it *for this account*, the first step, feasibility class, cost |
+| **Worth Working Toward** | High value from §6.4; goal knowledge sourced; route is not INFEASIBLE (it may be long, PROBABILISTIC, or CONDITIONAL on observable facts) | why it's worth aiming for, the main gaps (levels, quests, items), how far away it is with honest uncertainty, the first step that moves toward it, and for CONDITIONAL routes the observation that would settle it |
+
+   - Worth Working Toward is ranked by value first and distance second. A goal may appear there long before the player can start it; that is the point of the lane.
+   - Neither lane presents an unknown as known. A Worth Working Toward entry built on unknowns says so and leads with the deciding observation.
+   - INCOMPLETE (search budget) candidates appear only in Worth Working Toward, labelled "route not fully explored", never as impossible.
+6. **Empty lanes are allowed.** If Ready Now has no verified candidate, it says so, and the top observations (§2.6) that would unlock candidates are shown. Worth Working Toward still shows long-term goals if any qualify.
+7. **Selecting** an entry from either lane switches to GOAL mode with that goal.
+
+Same correctness rules throughout: unknown is never rewarded, restrictive defaults apply, and results are deterministic per state.
 
 ## 7. Explanation
 
@@ -291,7 +306,7 @@ No hand-written explanation text lives outside knowledge records.
   - **R-PROB**: a short-odds drop route can outrank a long guaranteed route, and a long-odds one cannot. A threshold or pity rule truncates the P99.
   - **R-FAIL**: repeated failure shifts the ranking and states the reason; a relevant state change clears it.
   - **R-PERF**: a burst of events gives one re-plan; a cancelled generation is never published; the memory cap is respected.
-  - **R-DISC**: a fresh account in DISCOVERY gets a deterministic list containing no goal-specific engine code. An account with nothing verifiable gets zero recommendations plus observations, never padding.
+  - **R-DISC**: discovery is deterministic and contains no goal-specific engine code. An account with nothing verifiably ready gets an empty Ready Now lane plus observations, never padding. Worth Working Toward still lists qualifying long-term goals, with gaps and the deciding observations. A goal not yet startable never appears in Ready Now.
   - **R-OBS**: an unknown blocking fact yields a ranked observation with instructions; independent steps stay READY; an unresolved observation is not re-raised as a new blocker on every re-plan.
   - **R-ISO**: alternating two accounts never leaks a plan, memo entry, receipt or failure record across them; a mismatched or stale receipt is rejected.
   - **R-EXH**: a goal whose search hits the budget is INCOMPLETE, never INFEASIBLE; a genuinely impossible fixture (all producers fail, nothing cut) is INFEASIBLE.
@@ -302,29 +317,32 @@ No hand-written explanation text lives outside knowledge records.
 - **Performance**: a pinned worst-case fixture within the node budget, with the measured CPU time recorded.
 - **Independent evaluation**: a separate simulator owner, using **its own world truth**, not this knowledge base, so the engine cannot grade itself. Paired seeds, action receipts and a frozen comparison cohort. Native playtest only after independent clearance.
 
-## 10. Pathfinder Intelligence Laboratory
+## 10. Pathfinder Intelligence Laboratory (permanent environment)
 
-A standalone tool, with no RuneLite and no game client, for loading accounts, changing their circumstances and watching the engine reason. It is how every milestone is developed, inspected and proven.
+The Laboratory is the engine's **permanent** development and testing environment, not a temporary validation harness. It runs with no RuneLite and no game client. Every engine and knowledge change is developed, inspected and proven in it, for as long as the engine exists.
 
-- **Inputs:** synthetic account fixtures only (public-safe; never real bank snapshots), a knowledge version and a goal or DISCOVERY.
-- **Timeline:** a scripted sequence of state changes: level up, gain or lose items, spend coins, fail an attempt, a drop happens or doesn't, membership lapses, the goal changes, the account switches. Each step re-plans through the same `plan(PlanRequest)` the client will use.
-- **Inspector:**
-  - the chosen plan and its feasibility class;
-  - the AND/OR graph that was explored, and the rejected alternatives with the reason each lost;
-  - the ledger at each step;
-  - budget used and any cut branches (R-EXH);
-  - the observations requested and their value;
-  - a **diff** between consecutive plans with the stated switch reason (§5 A3).
-- **Record → regression:** any Laboratory session can be saved as a deterministic scenario file (fixture + timeline + expected properties) and becomes a permanent test. A bug found in the Laboratory becomes a test before it is fixed.
-- **Shared contract:** scenarios use the same request and receipt formats as Feral Labs (ENGINE-003). Feral Labs scenarios run in the Laboratory unchanged, but the simulator keeps its own world truth.
-- **Build order:** a headless command line and scenario runner come in M1, alongside the core types; it is the M1 proof harness. A visual inspector comes after M2, and it is not production UI.
+Its unit of work is the **scenario** (PF-SCENARIO-001, `SCENARIO.md`): a versioned, deterministic file holding an account at any progression stage, a goal (or discovery), a timeline of play, failures and unexpected events, independent expectations, and the metrics to record.
+
+| Capability | How |
+|---|---|
+| Custom accounts at any stage | base fixtures + deterministic ops (levels, quests, items, coins, coverage, staleness) |
+| Arbitrary goals and goal changes | start request + `GOAL` events, including switches to/from DISCOVERY |
+| Simulated play, failures, the unexpected | `FOLLOW` (scripted or seeded choice), `PERFORM`, `FAIL`, `DROP`, `CHANGE`, `OBSERVE`, `SWITCH_ACCOUNT`, `KNOWLEDGE`, `RECEIPT` |
+| Independent expected outcomes | INDEPENDENT scenarios with author-owned expectations and a world-truth/world-model separate from engine knowledge; triage on failure |
+| Identical replay across versions | pinned scenario, engine commit, knowledge hash, world-model hash and seed; run records and `lab compare` |
+| Quality, adaptability, accuracy, performance | the default metric families in SCENARIO §9; regression policy in SCENARIO §10 |
+
+- **Inspector:** the chosen plan and feasibility class; the AND/OR graph explored; rejected alternatives with reasons; the ledger per step; budget used and cut branches; observations and their value; plan diffs with switch reasons.
+- **Record → regression:** any session can be saved as a permanent scenario. A bug found in the Laboratory becomes a scenario before it is fixed.
+- **Suites grow forever:** `core`, `regression`, `terra`, `feral-labs`, `owner`. Old scenario revisions stay runnable; schema changes migrate by tool.
+- **Build order:** headless runner and validator in M1 (the M1 proof harness); compare/suite reports in M2; visual inspector after M2, reading the same run records. It is not production UI.
 
 ## 11. Milestones and gates
 
 | M | Deliverable | Gate |
 |---|---|---|
 | M0 | This spec (v0.2) | Independent audit (Terra) and evidence review (Solis); owner approval to implement |
-| M1 | Core types, ledgers, action schema, account isolation, observation actions; DS1 knowledge ported; **Laboratory scenario runner** | Review: schema handles DS1 with no DS1 code; Laboratory replays the DS1 fixtures |
+| M1 | Core types, ledgers, action schema, account isolation, observation actions; DS1 knowledge ported; **Laboratory validator + headless scenario runner** | Architecture **and** scenario format reviewed first. Then: schema handles DS1 with no DS1 code; Laboratory runs the DS1 scenarios |
 | M2 | Planner (bounds, joint resource check, ranking, explanation, adaptation A1–A7, runtime §5.2, discovery §6) | DS1 parity, property tests and R-* regressions, independently re-run (Terra) |
 | M3 | Bowfa knowledge (needs new research) | Schema gains only general concepts. **Schema freeze review happens here, not before.** |
 | M4 | 99 Construction, 99 Thieving | **Knowledge-only diffs (K2 proven)** |

@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.scenario-run/1",
+  "title": "Pathfinder Laboratory run record",
+  "type": "object",
+  "required": [
+    "schema",
+    "scenario",
+    "engine",
+    "knowledge",
+    "seed",
+    "environment",
+    "result",
+    "events",
+    "expectations",
+    "metrics"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pathfinder.scenario-run/1"
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "sha256"
+      ]
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "commit"
+      ]
+    },
+    "knowledge": {
+      "type": "object",
+      "required": [
+        "version",
+        "sha256"
+      ]
+    },
+    "worldModel": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "jdk",
+        "os",
+        "cpuClass"
+      ]
+    },
+    "result": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "SKIPPED_INCOMPATIBLE",
+        "ERROR"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "event",
+          "planSha256"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "event": {
+            "type": "string"
+          },
+          "planSha256": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "next": {},
+          "feasibility": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "integer"
+          },
+          "ms": {
+            "type": "number"
+          },
+          "switchReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "expectations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "MUST",
+              "SHOULD",
+              "MEASURE"
+            ]
+          },
+          "result": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "MEASURED",
+              "NOT_REACHED"
+            ]
+          },
+          "detail": {},
+          "triage": {
+            "enum": [
+              null,
+              "ENGINE_BUG",
+              "KNOWLEDGE_BUG",
+              "EXPECTATION_BUG",
+              "AMBIGUOUS"
+            ]
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object"
+    }
+  }
+}

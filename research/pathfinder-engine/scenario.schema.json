@@ -1,0 +1,1090 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.scenario/1",
+  "title": "Pathfinder Laboratory scenario",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "revision",
+    "title",
+    "synthetic",
+    "provenance",
+    "accounts",
+    "world",
+    "start",
+    "timeline",
+    "expectations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pathfinder.scenario/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "author",
+        "independence",
+        "createdOn"
+      ],
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "independence": {
+          "enum": [
+            "INDEPENDENT",
+            "ENGINE_TEAM"
+          ]
+        },
+        "createdOn": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        }
+      }
+    },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "knowledge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "minSchema": {
+          "type": "integer"
+        }
+      }
+    },
+    "accounts": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^acct-[a-z0-9-]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/account"
+      }
+    },
+    "world": {
+      "type": "object",
+      "required": [
+        "outcomes"
+      ],
+      "properties": {
+        "truth": {
+          "type": "object"
+        },
+        "outcomes": {
+          "type": "object",
+          "required": [
+            "resolver",
+            "seed"
+          ],
+          "properties": {
+            "resolver": {
+              "enum": [
+                "SCRIPTED",
+                "MODEL"
+              ]
+            },
+            "model": {
+              "type": "object",
+              "required": [
+                "id",
+                "version",
+                "sha256"
+              ]
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "overrides": {
+              "type": "array"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "resolver": {
+                    "const": "MODEL"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "model"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "start": {
+      "type": "object",
+      "required": [
+        "account",
+        "request"
+      ],
+      "properties": {
+        "account": {
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/request"
+        }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "expectations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/expectation"
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(quality|adapt|acc|perf)\\."
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxTurns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxNodesPerPlan": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "maxMsPerPlan": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "VERIFIED_ZERO",
+            "VERIFIED_ABSENT",
+            "STALE",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {},
+        "observedAt": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "STALE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "observedAt"
+            ]
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "account2": {
+      "type": "object",
+      "required": [
+        "schema",
+        "facts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "pathfinder.account/2"
+        },
+        "accountKey": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(accountType|membership|world|coins|questPoints|skill:[A-Za-z]+|item:[0-9]+@(bank|inventory|equipment|any)|quest:[a-z0-9-]+|questStage:[a-z0-9-]+:[a-z0-9:-]+|unlock:[a-z0-9:-]+)$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "bank": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "inventory": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "equipment": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "quests": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "skills": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "op": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "skill",
+            "level"
+          ],
+          "properties": {
+            "op": {
+              "const": "setLevel"
+            },
+            "skill": {
+              "type": "string"
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "skill",
+            "xp"
+          ],
+          "properties": {
+            "op": {
+              "const": "setXp"
+            },
+            "skill": {
+              "type": "string"
+            },
+            "xp": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "skills",
+            "level"
+          ],
+          "properties": {
+            "op": {
+              "const": "setLevelsAtLeast"
+            },
+            "skills": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "ALL",
+                    "COMBAT"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "ids"
+          ],
+          "properties": {
+            "op": {
+              "const": "completeQuests"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^quest:"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "tag"
+          ],
+          "properties": {
+            "op": {
+              "const": "completeQuestsWhere"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "id",
+            "state"
+          ],
+          "properties": {
+            "op": {
+              "const": "setQuest"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^quest:"
+            },
+            "state": {
+              "enum": [
+                "NOT_STARTED",
+                "IN_PROGRESS",
+                "COMPLETE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "item",
+            "qty"
+          ],
+          "properties": {
+            "op": {
+              "const": "setItem"
+            },
+            "item": {
+              "type": "integer"
+            },
+            "qty": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "location": {
+              "enum": [
+                "bank",
+                "inventory",
+                "equipment"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "item",
+            "qty"
+          ],
+          "properties": {
+            "op": {
+              "const": "addItem"
+            },
+            "item": {
+              "type": "integer"
+            },
+            "qty": {
+              "type": "integer"
+            },
+            "location": {
+              "enum": [
+                "bank",
+                "inventory",
+                "equipment"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "setCoins"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "addCoins"
+            },
+            "value": {
+              "type": "integer"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "key",
+            "evidence"
+          ],
+          "properties": {
+            "op": {
+              "const": "setFact"
+            },
+            "key": {
+              "pattern": "^(accountType|membership|world|coins|questPoints|skill:[A-Za-z]+|item:[0-9]+@(bank|inventory|equipment|any)|quest:[a-z0-9-]+|questStage:[a-z0-9-]+:[a-z0-9:-]+|unlock:[a-z0-9:-]+)$"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "scope",
+            "coverage"
+          ],
+          "properties": {
+            "op": {
+              "const": "setCoverage"
+            },
+            "scope": {
+              "enum": [
+                "bank",
+                "inventory",
+                "equipment",
+                "quests",
+                "skills"
+              ]
+            },
+            "coverage": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "keys",
+            "observedAt"
+          ],
+          "properties": {
+            "op": {
+              "const": "markStale"
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "observedAt": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "keys"
+          ],
+          "properties": {
+            "op": {
+              "const": "forget"
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "account": {
+      "type": "object",
+      "required": [
+        "base"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/account2"
+            }
+          ]
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/op"
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "GOAL",
+            "DISCOVERY"
+          ]
+        },
+        "goal": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^goal:"
+            },
+            "constraints": {
+              "type": "object"
+            }
+          }
+        },
+        "preferences": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "GOAL"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "goal"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "DISCOVERY"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "goal"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "pick"
+          ],
+          "properties": {
+            "type": {
+              "const": "FOLLOW"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "pick": {
+              "type": "string",
+              "pattern": "^(NEXT|RANDOM_READY|ALTERNATIVE:[0-9]+|ACTION:.+)$"
+            },
+            "repeat": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "const": "UNTIL_GOAL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action",
+            "result"
+          ],
+          "properties": {
+            "type": {
+              "const": "PERFORM"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "result": {
+              "enum": [
+                "SUCCESS",
+                "FAIL",
+                "PARTIAL"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "produced": {
+              "type": "object"
+            },
+            "consumed": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "const": "FAIL"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "reason": {
+              "enum": [
+                "DIED",
+                "RAN_OUT",
+                "REQUIREMENT_MISSING",
+                "ABANDONED",
+                "OTHER"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action",
+            "resource",
+            "occurred"
+          ],
+          "properties": {
+            "type": {
+              "const": "DROP"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "occurred": {
+              "type": "boolean"
+            },
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ops"
+          ],
+          "properties": {
+            "type": {
+              "const": "CHANGE"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "ops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/op"
+              },
+              "minItems": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "keys"
+          ],
+          "properties": {
+            "type": {
+              "const": "OBSERVE"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "keys": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "const": "FROM_RECOMMENDATION"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "request"
+          ],
+          "properties": {
+            "type": {
+              "const": "GOAL"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "request": {
+              "$ref": "#/$defs/request"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "account"
+          ],
+          "properties": {
+            "type": {
+              "const": "SWITCH_ACCOUNT"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "account": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "version"
+          ],
+          "properties": {
+            "type": {
+              "const": "KNOWLEDGE"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "receipt"
+          ],
+          "properties": {
+            "type": {
+              "const": "RECEIPT"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "receipt": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "name"
+          ],
+          "properties": {
+            "type": {
+              "const": "CHECKPOINT"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "expectation": {
+      "type": "object",
+      "required": [
+        "id",
+        "at",
+        "level",
+        "assert",
+        "why"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^(every|end|after:.+|checkpoint:.+)$"
+        },
+        "level": {
+          "enum": [
+            "MUST",
+            "SHOULD",
+            "MEASURE"
+          ]
+        },
+        "assert": {
+          "type": "object",
+          "minProperties": 1
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
