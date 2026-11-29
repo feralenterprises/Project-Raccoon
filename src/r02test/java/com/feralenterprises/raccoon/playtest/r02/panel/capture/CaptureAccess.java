@@ -25,9 +25,9 @@ public final class CaptureAccess {
 		return m;
 	}
 
-	/** {count, identity, summary, intro, guidance, footer-mode}. */
+	/** {count, identity, summary, intro, guidance, footer-mode, legend}. */
 	public static String[] texts(FixtureSnapshot s) {
 		CaptureModel m = model(s);
-		return new String[] {m.count, m.identity, m.summary, m.intro, String.valueOf(m.guidance()), m.live ? "Live" : "Offline preview"};
+		return new String[] {m.count, m.identity, m.summary, m.intro, String.valueOf(m.guidance()), m.live ? "Live" : "Offline preview", m.legend};
 	}
 }

@@ -1,6 +1,12 @@
 package com.feralenterprises.raccoon.playtest.r02.acceptance;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills;
+import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
+import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
+import com.feralenterprises.raccoon.playtest.r02.panel.settings.SettingsAccess;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
@@ -46,7 +52,18 @@ public final class P0LiveTests {
 		return m;
 	}
 
-	public static void main(String[] args) {
+	/** A reading with exactly these skills (upper-case client names), all at {@code level}. */
+	static LiveObservation.Builder only(String key, int level, String... skills) {
+		LiveObservation.Builder b = LiveObservation.builder(key, NOW).displayName("Feralologist");
+		for (String s : skills) b.skill(s, level, 1_000L * level);
+		return b;
+	}
+
+	static String[] without(String skill) {
+		return Arrays.stream(SKILLS).filter(x -> !x.equals(skill)).toArray(String[]::new);
+	}
+
+	public static void main(String[] args) throws Exception {
 		String key = LiveObservation.accountKey(123456789L);
 		check("live account keys are live scopes; demo ids are not", AccountScope.of(key, 1).live() && !AccountScope.of("A", 1).live()
 			&& !AccountScope.signedOut(1).live() && "Live account".equals(AccountScope.of(key, 1).label()) && "Demo A".equals(AccountScope.of("A", 1).label()));
@@ -88,6 +105,65 @@ public final class P0LiveTests {
 		for (String k : combat) { maxed.skill(k, 99, 0); fresh.skill(k, k.equals("HITPOINTS") ? 10 : 1, 0); }
 		check("home: combat 126 maxed, 3 fresh", Integer.valueOf(126).equals(HomeAccess.combatLevel(snap(maxed.build())))
 			&& Integer.valueOf(3).equals(HomeAccess.combatLevel(snap(fresh.build()))));
+
+		// Exact skill set of the pinned client (Solis review of PR #11).
+		check("skill set: exactly the 24 skills of RuneLite 1.13.8 (Sailing included, no Overall), unique",
+			AccountSkills.ALL.size() == 24 && new java.util.HashSet<>(AccountSkills.ALL).size() == 24 && AccountSkills.ALL.contains("sailing")
+			&& !AccountSkills.ALL.contains("overall") && Arrays.equals(AccountSkills.ALL.stream().map(x -> x.toUpperCase(java.util.Locale.ROOT)).toArray(), SKILLS));
+		FixtureSnapshot sparse = snap(only(key, 60, "ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "RANGED", "PRAYER", "MAGIC").build());
+		check("sparse skill map (7 of 24, all real levels) is Incomplete, never Verified; no total (combat level from its own seven)",
+			"Incomplete".equals(CaptureAccess.states(sparse).get("skills")) && HomeAccess.totalLevel(sparse) == null
+			&& HomeAccess.combatLevel(sparse) != null);
+		for (String gone : new String[] {"HERBLORE", "ATTACK", "CONSTRUCTION", "SAILING"}) {
+			FixtureSnapshot m = snap(only(key, 60, without(gone)).build());
+			check("missing " + gone.toLowerCase(java.util.Locale.ROOT) + " (23 of 24 present) is Incomplete with no total",
+				"Incomplete".equals(CaptureAccess.states(m).get("skills")) && HomeAccess.totalLevel(m) == null
+				&& !m.skill(gone.toLowerCase(java.util.Locale.ROOT)).level().hasValue());
+		}
+		boolean paddedOk;
+		try {
+			FixtureSnapshot padded = snap(only(key, 60, without("HERBLORE")).skill("OVERALL", 1380, 0).skill("NOT_A_SKILL", 99, 0).build());
+			paddedOk = "Incomplete".equals(CaptureAccess.states(padded).get("skills")) && HomeAccess.totalLevel(padded) == null
+				&& !padded.skill("overall").level().hasValue();
+		} catch (RuntimeException e) {
+			paddedOk = false; // e.g. an Overall-sized level rejected mid-build: the whole live reading would be lost
+		}
+		check("names outside the pinned set are ignored and never fill a gap (23 real + Overall + unknown is still Incomplete)", paddedOk);
+		FixtureSnapshot.Builder forged = FixtureSnapshot.builder(AccountScope.of(key, 3)).generation(1).revision(1)
+			.capture(LiveSnapshots.SKILLS, Evidence.verified(CaptureState.VERIFIED, NOW, "test"));
+		for (String k : AccountSkills.ALL) if (!k.equals("herblore"))
+			forged.skill(k, new SkillObservation(Evidence.verified(60, NOW, "test"), Evidence.verified(1L, NOW, "test")));
+		check("home: even a capture marked Verified gives no total when a non-Sailing skill is missing",
+			HomeAccess.totalLevel(forged.build()) == null);
+
+		// Account Capture summary: each state counted under its own name (unsupported is never pending).
+		check("capture summary, logged in: " + t[2], "3 verified now · 0 saved · 1 pending · 6 unavailable".equals(t[2]));
+		String wb = CaptureAccess.texts(withBank)[2];
+		check("capture summary, after the bank: " + wb, "3 verified now · 1 saved · 0 pending · 6 unavailable".equals(wb));
+		String es = CaptureAccess.texts(early)[2];
+		check("capture summary, partial reading: " + es, "0 verified now · 0 saved · 1 incomplete · 3 pending · 6 unavailable".equals(es));
+		String ss = CaptureAccess.texts(sparse)[2];
+		check("capture summary, sparse skills with worn items unknown: " + ss, "0 verified now · 0 saved · 1 incomplete · 3 pending · 6 unavailable".equals(ss));
+		check("capture legend names every state shown: " + t[6] + " / " + CaptureAccess.texts(early)[6],
+			"Verified · Saved · Pending · Unavailable".equals(t[6]) && "Verified · Saved · Incomplete · Pending · Unavailable".equals(CaptureAccess.texts(early)[6]));
+		check("capture legend, demo A keeps the approved wording", "Verified · Saved · Pending".equals(CaptureAccess.texts(TestFixtures.demoA(1, 1))[6]));
+		String ds = CaptureAccess.texts(TestFixtures.demoA(1, 1))[2];
+		check("capture summary, demo A keeps the approved three-part wording: " + ds, ds.matches("\\d+ verified now · \\d+ saved · \\d+ pending"));
+
+		// Settings in live play: no demo/offline/preview wording; the demo observation reset cannot touch live observations.
+		SettingsAccess.Audit la = SettingsAccess.audit(g -> LiveSnapshots.build(reading(key, 60).equipment(items(4151, 1)).build(), AccountScope.of(key, 7), g, 1));
+		java.util.List<String> banned = new java.util.ArrayList<>();
+		for (String x : la.texts) if (x.toLowerCase(java.util.Locale.ROOT).matches("(?s).*(demo|offline|preview|simulat|review|sample).*")) banned.add(x);
+		check("settings live: no demo, offline, preview, simulator or review wording " + banned, banned.isEmpty() && la.texts.size() > 10);
+		check("settings live: no 'Reset demo observations' control is offered", !la.resetObservationsOffered);
+		check("settings live: reset is preferences only (" + la.resetPreferencesLabel + " / " + la.confirmHeading + " / " + la.notice + ")",
+			"Reset preferences".equals(la.resetPreferencesLabel) && "Reset preferences?".equals(la.confirmHeading) && "Preferences restored.".equals(la.notice));
+		check("settings live: resetting dispatches nothing and leaves the live snapshot in place " + la.dispatched,
+			la.dispatched.isEmpty() && la.snapshotUnchanged);
+		SettingsAccess.Audit da = SettingsAccess.audit(g -> TestFixtures.demoA(g, 1));
+		check("settings demo unchanged: demo reset controls and wording remain " + da.dispatched, da.resetObservationsOffered
+			&& "Reset demo preferences".equals(da.resetPreferencesLabel) && "Reset demo?".equals(da.confirmHeading)
+			&& "Demo preferences restored.".equals(da.notice) && da.dispatched.contains(FixtureAction.Kind.RESET_OBSERVATIONS));
 
 		// Labels elsewhere and no fixture leakage.
 		check("bank: live account line", BankAccess.accountNote(withBank).startsWith("Live account · ") && !BankAccess.accountNote(withBank).contains("Demo"));

@@ -49,8 +49,8 @@ final class CaptureModel {
 		String lastComplete() { return at == null ? "Last complete: unavailable" : "Last complete: " + TIME.format(at); }
 	}
 
-	final String account, title, intro, count, summary, identity, nextTitle, nextCopy, nextButton, nextId, meterText;
-	final int verified, saved, covered;
+	final String account, title, intro, count, summary, legend, identity, nextTitle, nextCopy, nextButton, nextId, meterText;
+	final int verified, saved, covered, pending, incomplete, unavailable;
 	/** A live game account (PLAY): no demo or offline-preview wording. */
 	final boolean live;
 	final List<Row> rows;
@@ -70,7 +70,18 @@ final class CaptureModel {
 			: covered == total ? "Saved evidence may be out of date." : "Play normally; supported observations are automatic.";
 		count = account == null ? "—" : covered + " / " + total;
 		meterText = account == null ? "Unavailable while logged out" : covered + " of " + total + " sources have complete evidence";
-		summary = account == null ? "No account observations are exposed." : verified + " verified now · " + saved + " saved · " + (total - covered) + " pending";
+		pending = (int) rows.stream().filter(x -> x.state == State.WAITING).count();
+		incomplete = (int) rows.stream().filter(x -> x.state == State.INCOMPLETE).count();
+		unavailable = (int) rows.stream().filter(x -> x.state == State.UNAVAILABLE).count();
+		int savedOnly = (int) rows.stream().filter(x -> x.state == State.HISTORICAL).count();
+		// Each state is counted once under its own name: unsupported sources are Unavailable and partial ones Incomplete,
+		// never Pending (pending promises an observation that will arrive automatically). Zero extras are omitted, so the
+		// approved demo summary ("V verified now · S saved · P pending") is unchanged.
+		summary = account == null ? "No account observations are exposed." : verified + " verified now · " + savedOnly + " saved"
+			+ (incomplete > 0 ? " · " + incomplete + " incomplete" : "") + " · " + pending + " pending"
+			+ (unavailable > 0 ? " · " + unavailable + " unavailable" : "");
+		// The legend names every state a row shows (approved base "Verified · Saved · Pending"; extras only when present).
+		legend = "Verified · Saved" + (incomplete > 0 ? " · Incomplete" : "") + " · Pending" + (unavailable > 0 && account != null ? " · Unavailable" : "");
 		identity = account == null ? "Offline" : s.scope().label();
 
 		Row bank = rows.stream().filter(x -> x.source.id.equals("bank")).findFirst().orElse(null);

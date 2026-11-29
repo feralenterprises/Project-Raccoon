@@ -98,7 +98,7 @@ final class CapturePanel extends StackPanel implements Disposable {
 
 		Card rows = new Card(uiContext, "Account observations · " + model.identity);
 		rows.setName("capture-rows");
-		rows.addAll(text("capture-legend", FontRole.SMALL, Tone.MUTED, "Verified · Saved · Pending"));
+		rows.addAll(text("capture-legend", FontRole.SMALL, Tone.MUTED, model.legend));
 		for (CaptureModel.Row r : model.rows) rows.addAll(row(r));
 		add(rows);
 		add(new Expandable(uiContext, "How capture works", text("capture-how", FontRole.SMALL, Tone.TEXT, HOW)));

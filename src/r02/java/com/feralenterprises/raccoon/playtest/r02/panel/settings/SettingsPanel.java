@@ -28,15 +28,21 @@ import javax.swing.SwingUtilities;
 
 final class SettingsPanel extends StackPanel implements LocalBack {
 	private enum Reset {
-		PREFERENCES("Reset demo preferences", "Restore appearance defaults. Your demo observations will stay as they are."),
-		OBSERVATIONS("Reset demo observations", "Reset the simulator observations for this review. Your appearance preferences will stay as they are.");
-		final String label, detail;
-		Reset(String label, String detail) { this.label = label; this.detail = detail; }
+		PREFERENCES("Reset demo preferences", "Restore appearance defaults. Your demo observations will stay as they are.",
+			"Reset preferences", "Restore appearance defaults. Your account observations are not affected."),
+		OBSERVATIONS("Reset demo observations", "Reset the simulator observations for this review. Your appearance preferences will stay as they are.",
+			null, null);
+		final String label, detail, liveLabel, liveDetail;
+		Reset(String label, String detail, String liveLabel, String liveDetail) {
+			this.label = label; this.detail = detail; this.liveLabel = liveLabel; this.liveDetail = liveDetail;
+		}
 	}
 
 	private final RouteContext context;
 	private final UiContext ui;
 	private final AccountScope openedScope;
+	/** A live game account (PLAY): no demo or preview wording, and the demo observation reset does not exist. */
+	private final boolean live;
 	private final Consumer<Appearance> updateAppearance;
 	private final StackPanel page = new StackPanel(5);
 	private final StackPanel confirmation = new StackPanel(0);
@@ -57,6 +63,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		this.updateAppearance = updateAppearance;
 		ui = context.ui();
 		openedScope = context.snapshot().scope();
+		live = openedScope.live();
 		setName("r02-settings");
 		add(page);
 		add(confirmation);
@@ -83,7 +90,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		field(interfacePage, "accent", "Accent", accent);
 		field(interfacePage, "weight", "Text weight", weight);
 		field(interfacePage, "surface", "Surface", surface);
-		notice = note("Accent and weight are shared preview settings. This framework renders the selected text size.");
+		notice = note(live ? "Accent and weight are shared settings. This framework renders the selected text size."
+			: "Accent and weight are shared preview settings. This framework renders the selected text size.");
 		notice.setName("settings-appearance-status");
 		interfacePage.add(notice);
 
@@ -99,17 +107,20 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		account = new Card(ui, "Account & data").addAll(
 			button("settings-capture", "Account Capture", () -> navigate(RouteId.CAPTURE)),
 			button("settings-bank", "Bank Memory", () -> navigate(RouteId.BANK)),
-			note(context.snapshot().scope().live() ? "Skills, worn items, inventory and the bank (when opened) are read from the game; other sources are not observed in this build."
+			note(live ? "Skills, worn items, inventory and the bank (when opened) are read from the game; other sources are not observed in this build."
 				: "All observations are simulated. Changes stay in this review."));
-		privacy = new Card(ui, "Privacy").addAll(note(context.snapshot().scope().live()
+		privacy = new Card(ui, "Privacy").addAll(note(live
 			? "Raccoon reads no credentials; RuneLite handles your sign-in. Only this account's own observations are shown."
 			: "This offline review reads no credentials and has no account connection."));
 		experimental = new Card(ui, "Experimental features").addAll(
-			note("Bandit’s Bounties is an offline preview. Public availability and GIM are deferred."));
+			note(live ? "Bandit’s Bounties is experimental and does not read your account. Public availability and GIM are deferred."
+				: "Bandit’s Bounties is an offline preview. Public availability and GIM are deferred."));
 
-		resetPreferences = button("settings-reset-preferences", Reset.PREFERENCES.label, () -> confirm(Reset.PREFERENCES));
+		resetPreferences = button("settings-reset-preferences", live ? Reset.PREFERENCES.liveLabel : Reset.PREFERENCES.label, () -> confirm(Reset.PREFERENCES));
 		resetObservations = button("settings-reset-observations", Reset.OBSERVATIONS.label, () -> confirm(Reset.OBSERVATIONS));
-		page.add(new Card(ui, "Reset").addAll(resetPreferences, resetObservations));
+		// Live account observations come only from the game client: there is no demo observation reset to offer.
+		if (live) page.add(new Card(ui, "Reset").addAll(resetPreferences));
+		else page.add(new Card(ui, "Reset").addAll(resetPreferences, resetObservations));
 
 		getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "cancelReset");
 		getActionMap().put("cancelReset", new AbstractAction() {
@@ -181,7 +192,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			apply(context.appearance().withSize(Appearance.Size.valueOf(value.toUpperCase(Locale.ROOT))));
 		} else {
 			size.restore(label(context.appearance().size()));
-			notice.setText(value + " text is unavailable in this preview.");
+			notice.setText(value + " text is unavailable in this " + (live ? "build." : "preview."));
 		}
 	}
 
@@ -190,7 +201,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			apply(context.appearance().withSurface(Appearance.Surface.STONE));
 		} else if (value.equals("Bronze")) {
 			surface.restore(label(context.appearance().surface()));
-			notice.setText("The Bronze surface is unavailable in this preview.");
+			notice.setText("The Bronze surface is unavailable in this " + (live ? "build." : "preview."));
 		}
 	}
 
@@ -199,14 +210,14 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private void navigate(RouteId route) { if (currentScope()) context.navigate(route); }
 
 	private void confirm(Reset reset) {
-		if (!currentScope() || pending != null) return;
+		if (!currentScope() || pending != null || (live && reset == Reset.OBSERVATIONS)) return;
 		pending = reset;
 		RButton cancel = button("settings-cancel", "Cancel", this::localBack);
 		RButton submit = button("settings-confirm", "Reset", this::applyReset);
 		ColumnsPanel actions = new ColumnsPanel(2, 4);
 		actions.add(cancel);
 		actions.add(submit);
-		confirmation.add(new Card(ui, "Reset demo?").addAll(note(reset.detail), actions));
+		confirmation.add(new Card(ui, live ? "Reset preferences?" : "Reset demo?").addAll(note(live ? reset.liveDetail : reset.detail), actions));
 		page.setVisible(false);
 		confirmation.setVisible(true);
 		backChanged.run();
@@ -221,9 +232,9 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		localBack();
 		if (reset == Reset.PREFERENCES) {
 			apply(Appearance.DEFAULTS);
-			notice.setText("Demo preferences restored.");
+			notice.setText(live ? "Preferences restored." : "Demo preferences restored.");
 			showTab(false);
-		} else {
+		} else if (!live) {
 			context.dispatch(FixtureAction.of(FixtureAction.Kind.RESET_OBSERVATIONS));
 		}
 	}

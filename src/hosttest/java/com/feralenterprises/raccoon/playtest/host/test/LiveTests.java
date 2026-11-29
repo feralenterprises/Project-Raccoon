@@ -96,6 +96,12 @@ public final class LiveTests {
 		T.that("snapshot: live skill is VERIFIED with the live source", s.skill("firemaking").level().status() == EvidenceStatus.VERIFIED
 			&& s.skill("firemaking").level().value() == 60 && LiveSnapshots.SOURCE.equals(s.skill("firemaking").level().source()));
 		T.that("snapshot: unread skill stays unobserved", s.skill("slayer").level().status() == EvidenceStatus.UNKNOWN);
+		java.util.List<String> pinned = new ArrayList<>();
+		for (Skill k : Skill.values()) pinned.add(k.name().toLowerCase(java.util.Locale.ROOT));
+		T.that("skill set: AccountSkills is exactly the pinned client's Skill.values() " + pinned,
+			pinned.equals(com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL));
+		T.that("snapshot: a sparse skill map is never a complete skills capture",
+			s.capture(LiveSnapshots.SKILLS).value() == com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState.PARTIAL);
 		T.that("snapshot: worn items CURRENT", s.container(Container.EQUIPMENT).state() == ContainerState.CURRENT
 			&& s.container(Container.EQUIPMENT).items().equals(Collections.singletonMap(4587, 1L)));
 		T.that("snapshot: observed empty inventory is a verified empty", s.container(Container.INVENTORY).verifiedEmpty());

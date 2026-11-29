@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills;
 import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
@@ -35,12 +36,14 @@ public final class LiveSnapshots {
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
 		int known = 0, missing = 0;
-		for (Map.Entry<String, Integer> e : o.levels().entrySet()) {
-			// A real level is at least 1: 0 means the client has not sent that stat yet, which stays unknown (never 0).
-			if (e.getValue() == null || e.getValue() < 1) { missing++; continue; }
+		// Only the pinned client's exact skill set counts. A skill absent from the reading (a sparse map) or not yet sent
+		// (level 0) is missing and stays unknown, never 0; a name outside the set is ignored, never counted.
+		for (String skill : AccountSkills.ALL) {
+			Integer level = o.levels().get(skill);
+			if (level == null || level < 1) { missing++; continue; }
 			known++;
-			Long xp = o.xp().get(e.getKey());
-			b.skill(e.getKey(), new SkillObservation(Evidence.verified(e.getValue(), o.observedAt(), SOURCE),
+			Long xp = o.xp().get(skill);
+			b.skill(skill, new SkillObservation(Evidence.verified(level, o.observedAt(), SOURCE),
 				xp == null || xp < 0 ? Evidence.unavailable() : Evidence.verified(xp, o.observedAt(), SOURCE)));
 		}
 		// Account Capture: what this live reading actually observed (owner P0-01). Sources this candidate has no game

@@ -86,17 +86,15 @@ final class HomeModel {
 
 	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in) { return new HomeModel(s, r, in); }
 
-	/** Every skill of the account, by OSRS skill name. */
-	static final String[] SKILLS = {"attack", "strength", "defence", "ranged", "prayer", "magic", "runecraft", "construction", "hitpoints",
-		"agility", "herblore", "thieving", "crafting", "fletching", "slayer", "hunter", "mining", "smithing", "fishing", "cooking",
-		"firemaking", "woodcutting", "farming", "sailing"};
+	/** Every skill of the account: the pinned client's exact set (RuneLite 1.13.8, 24 including Sailing). */
+	static final String[] SKILLS = com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL.toArray(new String[0]);
 
 	private static Integer level(FixtureSnapshot s, String skill) {
 		Evidence<Integer> e = s.skill(skill).level();
 		return e.status() == EvidenceStatus.VERIFIED && e.value() != null && e.value() >= 1 ? e.value() : null;
 	}
 
-	/** Sum of the verified real levels; null unless the skills capture is complete (no partial totals). */
+	/** Sum of the verified real levels; null unless the skills capture is complete and every skill of the set is verified. */
 	static Integer totalLevel(FixtureSnapshot s) {
 		Evidence<CaptureState> cap = s.capture("skills");
 		if (cap.status() != EvidenceStatus.VERIFIED || cap.value() != CaptureState.VERIFIED) return null;
@@ -105,8 +103,8 @@ final class HomeModel {
 			Integer l = level(s, k);
 			if (l != null) { sum += l; n++; }
 		}
-		// Older clients without Sailing report 23 skills; anything fewer is not a complete account.
-		return n >= SKILLS.length - 1 ? sum : null;
+		// No partial totals: one missing skill (Sailing or any other) leaves the total unavailable.
+		return n == SKILLS.length ? sum : null;
 	}
 
 	/** The OSRS combat level from verified real levels; null when any of the seven is not verified. */
