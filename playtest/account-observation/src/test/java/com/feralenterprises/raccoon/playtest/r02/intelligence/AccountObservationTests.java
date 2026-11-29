@@ -1,0 +1,412 @@
+package com.feralenterprises.raccoon.playtest.r02.intelligence;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
+import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.State;
+import java.lang.reflect.Proxy;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.Quest;
+import net.runelite.api.ScriptID;
+import net.runelite.api.WorldType;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.gameval.DBTableID;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.widgets.Widget;
+
+public final class AccountObservationTests {
+	private static int checks;
+
+	public static void main(String[] args) {
+		loginModesAndIsolation();
+		questAndDiarySurvey();
+		slayerAssignment();
+		logPagesAndChat();
+		cacheRoundTrip();
+		boundedTickWork();
+		System.out.println("AccountObservationTests: " + checks + " checks passed");
+	}
+
+	private static void loginModesAndIsolation() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.onClientThread = false;
+		f.tick(3);
+		check(f.nativeReads == 0 && f.events.isEmpty(), "EDT callbacks cannot touch gameplay reads");
+		f.onClientThread = true;
+		f.worlds = EnumSet.of(WorldType.SEASONAL);
+		f.tick(4);
+		check(f.nativeReads == 0 && f.events.isEmpty(), "seasonal progress is excluded");
+		f.worlds = EnumSet.noneOf(WorldType.class);
+		f.hash = 21;
+		f.tick(4);
+		check(f.nativeReads == 0 && f.events.isEmpty(), "changed hash cannot publish under the current scope");
+		f.hash = 20;
+		f.tick(2);
+		check(f.nativeReads == 0, "login data waits for two settled game ticks");
+		f.tick(1);
+		check(f.value(Source.ACCOUNT_TYPE, "type") == RuneLiteAccountObserver.AccountType.GROUP, "group mode from pinned account-type varbit");
+		for (int mode = 0; mode <= 6; mode++) {
+			f.varbits.put(VarbitID.IRONMAN, mode);
+			f.observer.varChanged(f.scope, -1, VarbitID.IRONMAN);
+			f.tick(1);
+			check(f.value(Source.ACCOUNT_TYPE, "type") == RuneLiteAccountObserver.AccountType.values()[mode],
+				"supported account mode " + mode);
+		}
+		f.varbits.put(VarbitID.IRONMAN, 7);
+		f.observer.varChanged(f.scope, -1, VarbitID.IRONMAN);
+		f.tick(1);
+		check(f.ledger.state(Source.ACCOUNT_TYPE) == State.STALE, "unrecognized mode retains the former value as stale");
+		check(f.row(Source.ACCOUNT_TYPE, "type").status() == EvidenceStatus.STALE, "unrecognized mode never defaults to regular");
+		f.phase = GameState.HOPPING;
+		f.tick(1);
+		check(f.ledger.state(Source.QUESTS) == State.STALE, "hop marks existing quest rows stale");
+		check(f.ledger.state(Source.COLLECTION_LOG) == State.UNAVAILABLE, "hop does not manufacture historical evidence");
+		f.phase = GameState.LOGGED_IN;
+		int reads = f.nativeReads;
+		f.tick(2);
+		check(f.nativeReads == reads, "hop restarts the readiness gate");
+		boolean refused = false;
+		try {
+			new RuneLiteAccountObserver(f.client, f.scope, 21);
+		} catch (IllegalArgumentException expected) {
+			refused = true;
+		}
+		check(refused, "constructor rejects a mismatched authenticated account");
+	}
+
+	private static void questAndDiarySurvey() {
+		Fixture f = new Fixture();
+		f.questResults.put(Quest.DADDYS_HOME.getId(), 2);
+		f.questResults.put(Quest.COOKS_ASSISTANT.getId(), 99);
+		f.varbits.put(VarbitID.ATJUN_EASY_DONE, 1);
+		f.varbits.put(VarbitID.ATJUN_MED_DONE, 2);
+		f.varbits.put(VarbitID.DESERT_HARD_COUNT, 2);
+		f.varps.put(VarPlayerID.DESERT_ACHIEVEMENT_DIARY, 1 << 24);
+		f.varps.put(VarPlayerID.DESERT_ACHIEVEMENT_DIARY2, 2);
+		f.failedVarbits = Set.of(VarbitID.VARROCK_EASY_COUNT);
+		f.tick(180);
+		check(Quest.DADDYS_HOME.getId() == 17229 && f.value(Source.QUESTS, "Daddy's Home") == QuestState.COMPLETE,
+			"Daddy's Home uses current pinned ID");
+		check(f.ledger.state(Source.QUESTS) == State.INCOMPLETE && f.row(Source.QUESTS, "Cook's Assistant") == null,
+			"unknown quest code produces incomplete survey and no invented state");
+		check(f.maxQuestScripts <= RuneLiteAccountObserver.QUESTS_PER_TICK, "quest survey respects the per-tick script cap");
+		check(f.questScripts == Quest.values().length, "each pinned quest is visited once");
+		check(f.ledger.state(Source.DIARIES) == State.INCOMPLETE && f.row(Source.DIARIES, "Varrock Easy:tasks") == null,
+			"unread diary counter stays missing without discarding other tiers");
+		check(Boolean.FALSE.equals(f.value(Source.DIARIES, "Karamja Easy:complete")), "legacy Karamja started is incomplete");
+		check(Boolean.TRUE.equals(f.value(Source.DIARIES, "Karamja Medium:complete")), "legacy Karamja done is complete");
+		check(f.row(Source.DIARIES, "Ardougne Easy:tasks").status() == EvidenceStatus.VERIFIED_ZERO, "server-observed zero diary tasks");
+		check(f.ledger.rows(Source.DIARIES).size() == 105, "48 paired tiers and 10 mapped tasks, with one unread tier field");
+		check(Boolean.TRUE.equals(f.value(Source.DIARIES, "Desert Hard:task:1")) &&
+			Boolean.TRUE.equals(f.value(Source.DIARIES, "Desert Hard:task:10")) &&
+			Boolean.FALSE.equals(f.value(Source.DIARIES, "Desert Hard:task:2")), "both server task words agree with the diary count");
+		f.varps.put(VarPlayerID.DESERT_ACHIEVEMENT_DIARY2, 0);
+		f.observer.varChanged(f.scope, VarPlayerID.DESERT_ACHIEVEMENT_DIARY2, -1);
+		f.tick(12);
+		check(f.row(Source.DIARIES, "Desert Hard:task:10").status() == EvidenceStatus.STALE,
+			"inconsistent task bits cannot overwrite an earlier positive");
+
+		f.questResults.put(Quest.COOKS_ASSISTANT.getId(), 0);
+		f.observer.varChanged(f.scope, VarPlayerID.QP, -1);
+		f.failedVarbits = Set.of();
+		f.varbits.put(VarbitID.VARROCK_EASY_COUNT, 8);
+		f.observer.widgetLoaded(f.scope, InterfaceID.AREA_TASK);
+		f.tick(180);
+		check(f.ledger.state(Source.QUESTS) == State.VERIFIED &&
+			f.value(Source.QUESTS, "Cook's Assistant") == QuestState.IN_PROGRESS, "quest-point change refreshes the survey");
+		check(f.ledger.state(Source.DIARIES) == State.VERIFIED &&
+			f.value(Source.DIARIES, "Varrock Easy:tasks").equals(8), "diary screen arms a fresh server survey");
+		f.failedVarbits = Set.of(VarbitID.VARROCK_EASY_COUNT);
+		f.observer.varChanged(f.scope, -1, VarbitID.VARROCK_EASY_COUNT);
+		f.tick(12);
+		check(f.row(Source.DIARIES, "Varrock Easy:tasks").status() == EvidenceStatus.STALE &&
+			f.value(Source.DIARIES, "Varrock Easy:tasks").equals(8), "partial refresh preserves the prior exact reading as stale");
+		f.stackSize = 0;
+		f.observer.scriptFinished(f.scope, ScriptID.QUESTLIST_INIT);
+		f.tick(180);
+		check(f.ledger.state(Source.QUESTS) == State.STALE, "empty script stack leaves only dated quest history");
+	}
+
+	private static void slayerAssignment() {
+		Fixture f = new Fixture();
+		f.varps.put(VarPlayerID.SLAYER_COUNT, 17);
+		f.varps.put(VarPlayerID.SLAYER_COUNT_ORIGINAL, 20);
+		f.varps.put(VarPlayerID.SLAYER_TARGET, 98);
+		f.varps.put(VarPlayerID.SLAYER_AREA, 12);
+		f.varbits.put(VarbitID.SLAYER_MASTER, 7);
+		f.varbits.put(VarbitID.SLAYER_TARGET_BOSSID, 13);
+		f.varbits.put(VarbitID.SLAYER_MODIFIER_ID, 2);
+		f.varbits.put(VarbitID.SLAYER_MODIFIER_NEGATIVE, 1);
+		f.varbits.put(VarbitID.SLAYER_MODIFIER_VALUE, 2);
+		f.tick(3);
+		check(f.ledger.state(Source.SLAYER) == State.VERIFIED && "Zulrah".equals(f.value(Source.SLAYER, "target")),
+			"boss subtable resolves the witnessed task");
+		check("Isafdar".equals(f.value(Source.SLAYER, "area")) && f.value(Source.SLAYER, "original").equals(18),
+			"pins preserve area and server count modifier");
+		f.varps.put(VarPlayerID.SLAYER_TARGET, 3);
+		f.unreadTask = true;
+		f.observer.varChanged(f.scope, VarPlayerID.SLAYER_TARGET, -1);
+		f.tick(1);
+		check(f.ledger.state(Source.SLAYER) == State.INCOMPLETE && f.row(Source.SLAYER, "target").status() == EvidenceStatus.STALE,
+			"unresolved new target cannot inherit an authenticated prior assignment");
+		check(f.value(Source.SLAYER, "remaining").equals(17), "other exact slayer fields still publish");
+		f.varps.put(VarPlayerID.SLAYER_COUNT, 0);
+		f.observer.varChanged(f.scope, VarPlayerID.SLAYER_COUNT, -1);
+		f.tick(1);
+		check(f.ledger.state(Source.SLAYER) == State.VERIFIED && Boolean.FALSE.equals(f.value(Source.SLAYER, "active")),
+			"zero from the ready game verifies no active assignment");
+		check(f.row(Source.SLAYER, "remaining").status() == EvidenceStatus.VERIFIED_ZERO, "task ended at observed zero");
+		f.varps.put(VarPlayerID.SLAYER_COUNT, -1);
+		f.observer.refresh(f.scope, Source.SLAYER);
+		f.tick(1);
+		check(f.ledger.state(Source.SLAYER) == State.STALE, "negative task count is unreadable");
+	}
+
+	private static void logPagesAndChat() {
+		Fixture f = new Fixture();
+		f.tick(5);
+		f.collection("Zulrah", "Obtained: 1/2", "Kill count: 1,513", new Widget[] {item(123, 0)});
+		f.observer.widgetLoaded(f.scope, InterfaceID.COLLECTION);
+		f.tick(3);
+		check(f.ledger.rows(Source.COLLECTION_LOG).isEmpty(), "partially drawn page cannot mark items obtained");
+		f.collection("Zulrah", "Obtained: 1/2", "Kill count: 1,513", new Widget[] {item(123, 0), item(456, 128)});
+		f.varbits.put(VarbitID.COLLECTION_POH_HOST_BOOK_OPEN, 1);
+		f.observer.scriptFinished(f.scope, ScriptID.COLLECTION_DRAW_LIST);
+		f.tick(4);
+		check(f.ledger.rows(Source.COLLECTION_LOG).isEmpty(), "foreign POH log is rejected");
+		f.varbits.put(VarbitID.COLLECTION_POH_HOST_BOOK_OPEN, 0);
+		f.observer.scriptFinished(f.scope, ScriptID.COLLECTION_DRAW_LIST);
+		f.tick(1);
+		check(f.ledger.rows(Source.COLLECTION_LOG).isEmpty(), "first complete-looking draw needs a confirming read");
+		f.tick(2);
+		check(f.ledger.state(Source.COLLECTION_LOG) == State.INCOMPLETE &&
+			Boolean.TRUE.equals(f.value(Source.COLLECTION_LOG, "item:123")) && f.row(Source.COLLECTION_LOG, "item:456") == null,
+			"personal page records positive items without implied negatives or whole-log coverage");
+		check(f.value(Source.OFFICIAL_KC, "kill:zulrah").equals(1513L), "exact personal Collection Log KC");
+
+		f.widgets.clear();
+		f.killLog("Boss Kill Log", new String[] {"Zulrah", "Vorkath", "Unspecified", ""}, new String[] {"1,514", "0", "Lots!", ""});
+		f.observer.widgetLoaded(f.scope, InterfaceID.KILL_LOG);
+		f.tick(6);
+		check(f.value(Source.OFFICIAL_KC, "boss:zulrah").equals(1514L), "opened Kill Log provides an absolute count");
+		check(f.row(Source.OFFICIAL_KC, "boss:vorkath").status() == EvidenceStatus.VERIFIED_ZERO, "printed zero is exact evidence");
+		check(f.row(Source.OFFICIAL_KC, "boss:unspecified") == null, "Lots! remains unknown");
+		f.killLog("Slayer Kill Log", new String[] {"Zulrah"}, new String[] {"7"});
+		f.observer.widgetLoaded(f.scope, InterfaceID.KILL_LOG);
+		f.tick(5);
+		check(f.value(Source.OFFICIAL_KC, "slayer:zulrah").equals(7L) &&
+			f.value(Source.OFFICIAL_KC, "boss:zulrah").equals(1514L), "boss and slayer namespaces cannot overwrite one another");
+		f.killLog("Boss Kill Log", new String[] {"Zulrah", "Zulrah"}, new String[] {"2", "3"});
+		check(NativeLogReaders.killLog(f.client) == null, "duplicate widget identity rejects the page");
+
+		check(f.chat(ChatMessageType.PUBLICCHAT, "Player", "Your Zulrah kill count is: 5.").isEmpty(), "player chat spoof ignored");
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Zulrah kill count is: 1,5.").isEmpty(), "malformed numeric count ignored");
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "NPC", "Your Zulrah kill count is: 5.").isEmpty(), "labelled message ignored");
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Barrows kill count is: 5.").isEmpty(), "Barrows kill count cannot become chest count");
+		check(f.chat(ChatMessageType.SPAM, "", "<col=fff>Your Barrows chest count is: 5.</col>").size() == 1 &&
+			f.value(Source.OFFICIAL_KC, "chest:barrows").equals(5L), "official chest count is separate");
+		f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Barrows chest count is: 6.");
+		check(f.value(Source.OFFICIAL_KC, "chest:barrows").equals(6L), "repeated official messages replace the absolute count");
+		String unlock = "New item added to your collection log: Tanzanite fang";
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).isEmpty(), "collection notice requires the native setting");
+		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 1 &&
+			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
+	}
+
+	private static void cacheRoundTrip() {
+		Fixture f = new Fixture();
+		f.tick(4);
+		AccountScope newEpoch = AccountScope.of(f.scope.account(), 2);
+		AccountObservationLedger restored = new AccountObservationLedger(newEpoch, 20);
+		check(!restored.restore(99, Source.QUESTS, f.ledger.rows(Source.QUESTS)),
+			"same-source history from the wrong account is rejected");
+		check(restored.restore(20, Source.QUESTS, f.ledger.rows(Source.QUESTS)) &&
+			restored.state(Source.QUESTS) == State.STALE, "same-account history restores stale");
+		check(!restored.apply(f.events.get(0)), "queued previous-epoch deltas cannot apply after relog");
+		AccountObservation last = f.events.get(f.events.size() - 1);
+		check(!f.ledger.apply(last), "duplicate delta cannot roll a source back");
+		int reads = f.nativeReads;
+		f.observer.tick(newEpoch, Instant.EPOCH);
+		check(f.nativeReads == reads, "an observer never rebinds to a new epoch");
+		f.observer.widgetLoaded(f.scope, InterfaceID.KILL_LOG);
+		f.apply(f.observer.suspend(f.scope, Instant.EPOCH.plusSeconds(f.tick)));
+		f.killLog("Boss Kill Log", new String[] {"Zulrah"}, new String[] {"1"});
+		f.tick(10);
+		check(f.ledger.rows(Source.OFFICIAL_KC).isEmpty(), "a suspended log watch cannot leak a previous screen");
+	}
+
+	private static void boundedTickWork() {
+		Fixture f = new Fixture();
+		f.tick(180);
+		String[] labels = new String[500];
+		String[] values = new String[500];
+		for (int i = 0; i < labels.length; i++) {
+			labels[i] = "Entity " + i;
+			values[i] = Integer.toString(i);
+		}
+		f.killLog("Boss Kill Log", labels, values);
+		f.observer.widgetLoaded(f.scope, InterfaceID.KILL_LOG);
+		f.tick(6);
+		check(f.ledger.rows(Source.OFFICIAL_KC).size() == 500, "bounded maximum widget size is handled");
+		int work = f.nativeReads;
+		f.observer.tick(f.scope, Instant.EPOCH.plusSeconds(f.tick));
+		check(f.nativeReads == work, "duplicate game tick does no additional read work");
+		long[] durations = new long[80];
+		for (int i = 0; i < durations.length; i++) {
+			long start = System.nanoTime();
+			f.tick(1);
+			durations[i] = System.nanoTime() - start;
+		}
+		java.util.Arrays.sort(durations);
+		System.out.printf("500-row synthetic Kill Log tick harness p95 %.3f ms, max %.3f ms. Max quest scripts/tick %d.%n",
+			durations[75] / 1e6, durations[79] / 1e6, f.maxQuestScripts);
+	}
+
+	private static Widget item(int id, int opacity) {
+		return widget("", false, null, id, opacity);
+	}
+
+	private static Widget widget(String text, boolean hidden, Widget[] children, int id, int opacity) {
+		return (Widget) Proxy.newProxyInstance(Widget.class.getClassLoader(), new Class<?>[] {Widget.class}, (proxy, method, args) -> {
+			switch (method.getName()) {
+				case "getText": return text;
+				case "isHidden": return hidden;
+				case "getChildren":
+				case "getDynamicChildren": return children;
+				case "getItemId": return id;
+				case "getOpacity": return opacity;
+				default: throw new AssertionError(method);
+			}
+		});
+	}
+
+	private static Widget[] textRows(String... texts) {
+		Widget[] rows = new Widget[texts.length];
+		for (int i = 0; i < rows.length; i++) rows[i] = widget(texts[i], false, null, -1, 0);
+		return rows;
+	}
+
+	private static void check(boolean pass, String label) {
+		if (!pass) throw new AssertionError(label);
+		checks++;
+	}
+
+	private static final class Fixture {
+		final AccountScope scope = AccountScope.of(LiveObservation.accountKey(20), 1);
+		final AccountObservationLedger ledger = new AccountObservationLedger(scope, 20);
+		final List<AccountObservation> events = new ArrayList<>();
+		final Map<Integer, Integer> varps = new HashMap<>();
+		final Map<Integer, Integer> varbits = new HashMap<>();
+		final Map<Integer, Integer> questResults = new HashMap<>();
+		final Map<Integer, Widget> widgets = new HashMap<>();
+		Set<Integer> failedVarbits = Set.of();
+		boolean unreadTask;
+		long hash = 20;
+		boolean onClientThread = true;
+		GameState phase = GameState.LOGGED_IN;
+		EnumSet<WorldType> worlds = EnumSet.of(WorldType.MEMBERS);
+		int nativeReads;
+		int questScripts;
+		int maxQuestScripts;
+		int stackSize = 1;
+		int result;
+		int tick;
+
+		final Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[] {Client.class}, (proxy, method, args) -> {
+			switch (method.getName()) {
+				case "isClientThread": return onClientThread;
+				case "getGameState": return phase;
+				case "getAccountHash": return hash;
+				case "getWorldType": return worlds;
+				case "getTickCount": return tick;
+				case "getServerVarbitValue":
+				case "getVarbitValue":
+					nativeReads++;
+					int varbit = (int) args[0];
+					if (failedVarbits.contains(varbit)) throw new IllegalStateException("unreadable varbit");
+					return varbits.getOrDefault(varbit, 0);
+				case "getServerVarpValue":
+				case "getVarpValue":
+					nativeReads++;
+					return varps.getOrDefault(args[0], 0);
+				case "runScript":
+					nativeReads++;
+					questScripts++;
+					Object[] script = (Object[]) args[0];
+					if ((int) script[0] != ScriptID.QUEST_STATUS_GET) throw new AssertionError("unexpected script");
+					result = questResults.getOrDefault(script[1], 1);
+					return null;
+				case "getIntStack": return new int[] {result};
+				case "getIntStackSize": return stackSize;
+				case "getDBRowsByValue":
+					nativeReads++;
+					if (unreadTask) return List.of();
+					return List.of(args[0].equals(DBTableID.SlayerTaskSublist.ID) ? 1 : 2);
+				case "getDBTableField":
+					nativeReads++;
+					if (args[0].equals(1)) return new Object[] {2};
+					int column = (int) args[1];
+					if (column == DBTableID.SlayerTask.COL_NAME_UPPERCASE) return new Object[] {"Zulrah"};
+					return new Object[] {"Isafdar"};
+				case "getWidget":
+					nativeReads++;
+					return widgets.get(args[0]);
+				default: throw new AssertionError(method);
+			}
+		});
+		final RuneLiteAccountObserver observer = new RuneLiteAccountObserver(client, scope, hash);
+
+		void tick(int amount) {
+			for (int i = 0; i < amount; i++) {
+				tick++;
+				int scriptsBefore = questScripts;
+				apply(observer.tick(scope, Instant.EPOCH.plusSeconds(tick)));
+				maxQuestScripts = Math.max(maxQuestScripts, questScripts - scriptsBefore);
+			}
+		}
+
+		void apply(List<AccountObservation> updates) {
+			for (AccountObservation observation : updates) {
+				events.add(observation);
+				if (!ledger.apply(observation)) throw new AssertionError("current delta was dropped");
+			}
+		}
+
+		List<AccountObservation> chat(ChatMessageType type, String name, String message) {
+			List<AccountObservation> changes = observer.chat(scope, new ChatMessage(null, type, name, message, "", tick),
+				Instant.EPOCH.plusSeconds(tick));
+			apply(changes);
+			return changes;
+		}
+
+		Evidence<?> row(Source source, String key) { return ledger.rows(source).get(key); }
+		Object value(Source source, String key) { return row(source, key).value(); }
+
+		void collection(String title, String total, String kc, Widget[] items) {
+			widgets.put(InterfaceID.Collection.HEADER_TEXT, widget("", false, textRows(title, total, kc), -1, 0));
+			widgets.put(InterfaceID.Collection.ITEMS_CONTENTS, widget("", false, items, -1, 0));
+		}
+
+		void killLog(String title, String[] labels, String[] counts) {
+			widgets.put(InterfaceID.KillLog.INTERFACE_TITLE, widget(title, false, null, -1, 0));
+			widgets.put(InterfaceID.KillLog.NAME, widget("", true, textRows(labels), -1, 0));
+			widgets.put(InterfaceID.KillLog.KILL, widget("", true, textRows(counts), -1, 0));
+		}
+	}
+}
