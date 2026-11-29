@@ -531,6 +531,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		} else if (source == Source.BANK) {
 			details.add(note(ui, kit == null ? "Preparation requires a selected Best in Bank plan and verified account state."
 				: "Sprites are items observed in your bank, worn or carried. ? is planned but not owned or not verified."));
+			CombatAdvisor.Plan plan = currentBankPlan();
+			if (kit != null && plan != null && plan.prePot != null) prePot(details, plan.prePot);
 		} else if (storesSetups()) {
 			details.add(note(ui, kit == null ? "Preparation is unknown without a custom loadout."
 				: "Saved setup. Check requirements, supplies and route manually."));
@@ -543,6 +545,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		section.setExpanded(notesOpen);
 		section.addExpansionListener(open -> notesOpen = open);
 		return card(null).addAll(section);
+	}
+
+	/** Burrow's pre-pot routine: ordered steps with their stock evidence; advisory only, nothing is withdrawn or drunk. */
+	private void prePot(StackPanel details, CombatAdvisor.PrePot routine) {
+		if (routine.steps.isEmpty()) return;
+		JComponent heading = title(ui, "Pre-pot routine");
+		heading.setName("outfit-prepot");
+		details.add(heading);
+		for (CombatAdvisor.PrePot.Step st : routine.steps) {
+			String line = st.order + ". " + st.label + (st.stock.isEmpty() ? "" : " · " + st.stock);
+			details.add(st.itemId > 0 && "Owned".equals(st.stock) ? itemLine(st.itemId, line) : text(ui, line)); // a sprite only for an owned item
+			if (!st.detail.isEmpty()) details.add(note(ui, st.detail));
+		}
+		for (String w : routine.warnings) details.add(note(ui, "Check: " + w));
+		details.add(note(ui, "Advisory: boosts and account mode are not observed. Nothing is withdrawn or drunk for you."));
 	}
 
 	private JComponent rareDrops() {

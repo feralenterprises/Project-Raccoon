@@ -76,6 +76,13 @@ public class BurrowCombatAdvisorTest {
 		assertTrue(owned >= 5, "owning the kit yields owned slots (" + owned + "): " + p.headline);
 		for (Cell c : p.gear) if (c.kind == Cell.Kind.OWNED) assertTrue(bank.containsKey(c.itemId), "an owned cell is an item in the bank: " + c.itemId + " " + c.name);
 		assertTrue(p.trust != null && !p.trust.isEmpty(), "the plan states its evidence");
+		assertNotNull(p.prePot, "a recommendable plan carries Burrow's pre-pot routine");
+		assertFalse(p.prePot.steps.isEmpty(), "the routine has steps");
+		for (CombatAdvisor.PrePot.Step st : p.prePot.steps) {
+			assertFalse(st.label.isEmpty(), "every step is labelled");
+			if ("Owned".equals(st.stock)) assertTrue(st.itemId <= 0 || bank.containsKey(st.itemId) || names.containsKey(st.itemId),
+				"an owned step is an observed item: " + st.itemId + " " + st.label);
+		}
 	}
 
 	@Test
@@ -96,6 +103,7 @@ public class BurrowCombatAdvisorTest {
 		assertNotNull(p);
 		assertEquals(Plan.Validity.UNKNOWN, p.validity);
 		assertFalse(p.recommendable());
+		assertNull(p.prePot, "no evidence, no routine");
 		for (Cell c : p.gear) assertFalse(c.kind == Cell.Kind.OWNED);
 	}
 
@@ -109,6 +117,7 @@ public class BurrowCombatAdvisorTest {
 			Plan p = plan(a, snapshot("live-aaaaaaaaaaaa", 1, bank, null), "Artio", style);
 			assertNotNull(p);
 			assertEquals(Plan.Validity.OFF, p.validity, "Wilderness: Best in Bank off");
+			assertNull(p.prePot, "Wilderness: no routine (guide only)");
 			for (Cell c : p.gear) assertFalse(c.kind == Cell.Kind.OWNED);
 			m = style;
 		}

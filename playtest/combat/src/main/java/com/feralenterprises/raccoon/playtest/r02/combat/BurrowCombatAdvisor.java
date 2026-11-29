@@ -18,6 +18,8 @@ import gg.feral.burrow.core.BossRegistry;
 import gg.feral.burrow.core.CustomLoadout;
 import gg.feral.burrow.core.CustomLoadoutStore;
 import gg.feral.burrow.core.ItemFacts;
+import gg.feral.burrow.core.PrePotPlanner;
+import gg.feral.burrow.core.PrePotRoutine;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
@@ -57,6 +59,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private String evidenceAccount;
 	private Object evidenceKey;
 	private long evidenceGeneration = -1;
+	private BankEvidence evidence;
+	private AccountContext context;
 	/** Custom setups: Burrow's store over one file per opaque account key, read and written on one IO thread. */
 	private final Path loadoutDir;
 	private final CustomLoadoutStore loadouts;
@@ -210,8 +214,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			ready.accept(convert(BestBankPlanner.unknown(encounter, method, Tier.RECOMMENDED), names));
 			return;
 		}
+		BankEvidence ev = evidence;
+		AccountContext ctx = context;
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
-			Plan plan = prepared.plan() == null ? null : convert(prepared.plan(), names);
+			Plan plan = prepared.plan() == null ? null : convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names));
 			if (plan == null) return;
 			SwingUtilities.invokeLater(() -> {
 				// Fenced: the same account and the same evidence generation the request was made for.
@@ -251,6 +257,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		AccountContext context = new AccountContext(levels, Collections.emptyMap());
 		if (!s.scope().account().equals(evidenceAccount)) preloader.clear();
 		evidenceGeneration = preloader.observe(evidence, context, facts, names(s));
+		this.evidence = evidence;
+		this.context = context;
 		evidenceKey = key;
 		evidenceAccount = s.scope().account();
 		record.accept("combat", "Best in Bank evidence: " + bank.items().size() + " bank types (" + (saved ? "saved" : "this session") + ")"
@@ -286,14 +294,46 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return out;
 	}
 
+	/** Burrow's pre-pot routine for the same evidence (unknown boosts, unknown account mode); null when it cannot be planned. */
+	PrePot prePot(String encounter, String method, BankEvidence ev, AccountContext ctx, Map<Integer, String> names) {
+		if (ev == null || !BossRegistry.bestBankAllowed(encounter)) return null;
+		try {
+			PrePotRoutine.Routine r = PrePotRoutine.plan(encounter, method, Tier.RECOMMENDED, ev, PrePotPlanner.ActiveBoosts.unknown(),
+				PrePotPlanner.Account.UNKNOWN, ctx == null ? AccountContext.UNKNOWN : ctx, gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN);
+			List<PrePot.Step> steps = new ArrayList<>();
+			for (PrePotRoutine.Step st : r.steps()) {
+				String label = st.itemId() > 0 && names.containsKey(st.itemId()) && st.label().isEmpty() ? names.get(st.itemId()) : st.label();
+				steps.add(new PrePot.Step(st.order(), label, stock(st.stock()), st.detail(), st.itemId()));
+			}
+			return new PrePot(steps, r.warnings());
+		} catch (RuntimeException e) {
+			record.accept("combat", "pre-pot routine unavailable (" + e.getClass().getSimpleName() + ")");
+			return null;
+		}
+	}
+
+	static String stock(PrePotRoutine.Stock s) {
+		switch (s) {
+			case AVAILABLE: return "Owned";
+			case MISSING: return "Missing";
+			case STALE: return "Saved bank · may have changed";
+			case HISTORICAL: return "Saved bank";
+			case NOT_USABLE: return "Not usable here";
+			case INSTRUCTION: return "";
+			default: return "Unknown";
+		}
+	}
+
+	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names) { return convert(p, names, null); }
+
 	/** Burrow's plan as R02 cells. Only verified-owned items are OWNED; an unowned planned item is never shown as owned. */
-	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names) {
+	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names, PrePot prePot) {
 		Plan.Validity v = Plan.Validity.valueOf(p.validity().name());
 		boolean show = v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL;
 		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
 		for (BestBankPlanner.GearCell c : p.gear()) gear.add(gearCell(c, show, names));
 		for (BestBankPlanner.SupplyCell c : p.inventory()) inv.add(supplyCell(c, show, names));
-		return new Plan(v, p.headline(), p.trust(), p.method(), gear, inv, p.blockers(), p.checks(), p.shortages());
+		return new Plan(v, p.headline(), p.trust(), p.method(), gear, inv, p.blockers(), p.checks(), p.shortages(), show ? prePot : null);
 	}
 
 	private static Cell gearCell(BestBankPlanner.GearCell c, boolean show, Map<Integer, String> names) {

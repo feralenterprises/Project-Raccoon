@@ -40,6 +40,27 @@ public interface CombatAdvisor {
 	/** Deletes one of the live account's setups; {@code done} runs on the EDT with the store's result. */
 	default void deleteLoadout(FixtureSnapshot snapshot, String id, Consumer<Loadouts> done) { }
 
+	/** An advisory pre-pot routine: ordered steps with their stock evidence. Nothing here withdraws or drinks. */
+	final class PrePot {
+		public final List<Step> steps;
+		public final List<String> warnings;
+
+		public PrePot(List<Step> steps, List<String> warnings) {
+			this.steps = Collections.unmodifiableList(steps); this.warnings = Collections.unmodifiableList(warnings);
+		}
+
+		/** One step; {@code stock} is the evidence for it (Owned, Missing, Saved bank, Unknown, Not usable here) or empty for an instruction. */
+		public static final class Step {
+			public final int order, itemId;
+			public final String label, stock, detail;
+
+			public Step(int order, String label, String stock, String detail, int itemId) {
+				this.order = order; this.itemId = itemId;
+				this.label = label == null ? "" : label; this.stock = stock == null ? "" : stock; this.detail = detail == null ? "" : detail;
+			}
+		}
+	}
+
 	/** A saved custom setup: 11 equipment cells and 28 inventory cells, each OWNED (an item) or EMPTY. */
 	final class Loadout {
 		public final String id, name, encounter, style;
@@ -95,9 +116,17 @@ public interface CombatAdvisor {
 		public final String headline, trust, method;
 		public final List<Cell> gear, inventory;
 		public final List<String> blockers, checks, shortages;
+		/** Burrow's advisory pre-pot routine for the same evidence; null when not planned (never a guess). */
+		public final PrePot prePot;
 
 		public Plan(Validity validity, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
 				List<String> blockers, List<String> checks, List<String> shortages) {
+			this(validity, headline, trust, method, gear, inventory, blockers, checks, shortages, null);
+		}
+
+		public Plan(Validity validity, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
+				List<String> blockers, List<String> checks, List<String> shortages, PrePot prePot) {
+			this.prePot = prePot;
 			if (gear.size() != 11 || inventory.size() != 28) throw new IllegalArgumentException("plan geometry");
 			this.validity = Objects.requireNonNull(validity);
 			this.headline = headline; this.trust = trust; this.method = method;
