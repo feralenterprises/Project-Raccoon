@@ -258,6 +258,7 @@ public final class HostTests {
 				"java/net/DatagramSocket", "java/net/InetAddress", "javax/net/", "okhttp3/", "java/rmi/"));
 		}
 		Set<String> allowed = new HashSet<>(Arrays.asList("net/runelite/api/Client", "net/runelite/api/GameState", "net/runelite/api/ItemComposition",
+			"net/runelite/api/Constants", "net/runelite/api/SpritePixels", "net/runelite/api/widgets/ItemQuantityMode",
 			"net/runelite/api/events/GameStateChanged", "net/runelite/client/RuneLite", "net/runelite/client/callback/ClientThread",
 			"net/runelite/client/eventbus/Subscribe", "net/runelite/client/game/ItemManager", "net/runelite/client/game/SpriteManager",
 			"net/runelite/client/plugins/Plugin", "net/runelite/client/plugins/PluginDescriptor", "net/runelite/client/ui/ClientToolbar",
@@ -274,7 +275,9 @@ public final class HostTests {
 		// Read-only calls only; which of them run in which launch is proven functionally by LiveTests (REVIEW: getGameState only).
 		T.that("scan: Client calls are the read-only set " + clientCalls, new HashSet<>(Arrays.asList("net/runelite/api/Client.getGameState",
 			"net/runelite/api/Client.getAccountHash", "net/runelite/api/Client.getLocalPlayer", "net/runelite/api/Client.getRealSkillLevel",
-			"net/runelite/api/Client.getSkillExperience", "net/runelite/api/Client.getItemContainer")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getSkillExperience", "net/runelite/api/Client.getItemContainer",
+			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names and images", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
