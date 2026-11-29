@@ -66,6 +66,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private final StackPanel hero = new StackPanel(0);
 	private final StackPanel body = new StackPanel(5);
 	private final StackPanel detail = new StackPanel(0);
+	private final Card bossPickerCard;
 	private final RDropdown<Encounter> picker;
 	private final SearchField search;
 	private final JComponent noMatches;
@@ -100,7 +101,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		selected = catalog.encounter("vorkath");
 		setName("outfitter");
 		add(hero);
-		Card encounter = card("Encounter");
+		bossPickerCard = card("Encounter");
 		search = new SearchField(ui, "Find a boss…", this::filter);
 		search.setName("outfit-search");
 		search.getAccessibleContext().setAccessibleName("Find a boss");
@@ -114,9 +115,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		});
 		noMatches = note(ui, "No matching bosses.");
 		noMatches.setVisible(false);
-		encounter.addAll(search, picker, noMatches,
+		bossPickerCard.addAll(search, picker, noMatches,
 			button(ui, "Wilderness Slayer guide", "outfit-wilderness-slayer", this::showWildernessSlayer));
-		add(encounter);
+		add(bossPickerCard);
 		add(detail);
 		detail.setVisible(false);
 		add(body);
@@ -204,6 +205,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void renderHero() {
+		bossPickerCard.setVisible(!wildernessSlayer);
 		hero.removeAll();
 		if (wildernessSlayer) hero.add(new Card(ui, "Wilderness Slayer"));
 		else {

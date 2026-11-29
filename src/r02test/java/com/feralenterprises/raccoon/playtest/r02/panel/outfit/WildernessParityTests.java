@@ -132,6 +132,7 @@ public final class WildernessParityTests {
 			((AbstractButton) find(page, "outfit-wilderness-slayer")).doClick();
 			check("Wilderness Slayer reference offers no bank source", find(page, "outfit-source") == null
 				&& contains(page, "Best in Bank is off for Wilderness activities") && requests[0] == beforeActivity);
+			check("activity guide hides the boss selector while showing a different encounter", !visible(find(page, "outfit-encounter")));
 			check("Wilderness Slayer renders donor escape and ether notes", contains(page, "Wilderness depth")
 				&& contains(page, "ether"));
 			((AbstractButton) find(page, "outfit-return-boss")).doClick();
@@ -151,6 +152,12 @@ public final class WildernessParityTests {
 			if (result != null) return result;
 		}
 		return null;
+	}
+
+	private static boolean visible(Component c) {
+		if (c == null) return false;
+		for (Component ancestor = c; ancestor != null; ancestor = ancestor.getParent()) if (!ancestor.isVisible()) return false;
+		return true;
 	}
 
 	private static boolean contains(Component c, String text) {
