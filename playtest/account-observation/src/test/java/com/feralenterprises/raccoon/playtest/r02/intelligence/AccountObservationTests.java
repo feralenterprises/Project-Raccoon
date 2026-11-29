@@ -45,6 +45,7 @@ public final class AccountObservationTests {
 		historyRoundTrip();
 		historyWorker();
 		finalHistoryLifecycle();
+		persistenceIntegrityRegression();
 		nativeEventBinding();
 		nativeDetachRegression();
 		cacheRoundTrip();
@@ -688,6 +689,181 @@ public final class AccountObservationTests {
 			} catch (java.io.IOException e) { throw new AssertionError(e); }
 			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 		}
+	}
+
+	/**
+	 * PAR-02.06–08 persistence integrity (self-audit): (1) equal-time contradictory rows must not silently become facts,
+	 * in either merge order or after a later re-assertion of one side; (2) two store instances sharing the account
+	 * directory must not lose each other's rows (stale read, then replace); (3) a failing routine write is retried a
+	 * bounded number of times, never on every checkpoint; (4) final-write saturation is explicit. Existing API only.
+	 */
+	private static void persistenceIntegrityRegression() {
+		List<String> failures = new ArrayList<>();
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-persistence-integrity"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		try {
+			String account = LiveObservation.accountKey(20);
+			String qp = RuneLiteAccountObserver.QUEST_POINTS;
+			Object group = RuneLiteAccountObserver.AccountType.GROUP;
+			// (1) Same account, same observation instant, different quest points (the mode row agrees).
+			AccountHistory h1 = encodedHistory(account, new Object[] {Source.QUESTS, qp, 100L, 173}, new Object[] {Source.ACCOUNT_TYPE, "type", 100L, group});
+			AccountHistory h2 = encodedHistory(account, new Object[] {Source.QUESTS, qp, 100L, 150}, new Object[] {Source.ACCOUNT_TYPE, "type", 100L, group});
+			for (AccountHistory merged : List.of(h1.mergeNewer(h2), h2.mergeNewer(h1), h1.mergeNewer(h2).mergeNewer(h2), h1.mergeNewer(h2).mergeNewer(h1))) {
+				Evidence<?> row = restoredRow(merged, Source.QUESTS, qp);
+				if (row != null) failures.add("equal-time contradictory quest points became a fact (" + row.value() + ")");
+			}
+			Evidence<?> agreed = restoredRow(h1.mergeNewer(h2), Source.ACCOUNT_TYPE, "type");
+			if (agreed == null || agreed.value() != group) failures.add("agreeing equal-time row was discarded with the conflict");
+			AccountHistory later = encodedHistory(account, new Object[] {Source.QUESTS, qp, 101L, 175});
+			Evidence<?> resolved = restoredRow(h1.mergeNewer(h2).mergeNewer(later), Source.QUESTS, qp);
+			if (resolved == null || !Integer.valueOf(175).equals(resolved.value())) failures.add("later observation did not supersede the conflict");
+			// The conflict survives the disk round trip, so a second writer cannot re-assert one side silently.
+			h1.mergeNewer(h2).write(dir);
+			AccountHistory reloaded = AccountHistory.read(dir, account).orElseThrow();
+			Evidence<?> disk = restoredRow(reloaded.mergeNewer(h2), Source.QUESTS, qp);
+			if (disk != null) failures.add("conflict lost on disk: re-asserted side became a fact (" + disk.value() + ")");
+			java.nio.file.Files.deleteIfExists(AccountHistory.file(dir, account));
+
+			// (2) Store instance X reads (empty), Y writes its rows, X merges onto its stale read and replaces the file.
+			AccountHistory hx = encodedHistory(account, new Object[] {Source.QUESTS, qp, 100L, 173});
+			AccountHistory hy = encodedHistory(account, new Object[] {Source.ACCOUNT_TYPE, "type", 200L, RuneLiteAccountObserver.AccountType.IRONMAN});
+			java.util.Optional<AccountHistory> staleBase = AccountHistory.read(dir, account);
+			hy.write(dir);
+			staleBase.map(saved -> saved.mergeNewer(hx)).orElse(hx).write(dir);
+			AccountHistory both = AccountHistory.read(dir, account).orElseThrow();
+			if (restoredRow(both, Source.ACCOUNT_TYPE, "type") == null) failures.add("second store's rows lost by a stale-read replace");
+			if (restoredRow(both, Source.QUESTS, qp) == null) failures.add("first store's rows lost");
+			java.nio.file.Files.deleteIfExists(AccountHistory.file(dir, account));
+			Fixture x = new Fixture();
+			x.tick(3);
+			// Two store instances writing concurrently for the same account keep the union.
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore sx =
+				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore sy =
+				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
+			java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+			java.util.concurrent.atomic.AtomicInteger errors = new java.util.concurrent.atomic.AtomicInteger();
+			for (int round = 0; round < 8; round++) {
+				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
+					AccountHistory h = (AccountHistory) job[1];
+					((com.feralenterprises.raccoon.playtest.r02.host.AccountStore) job[0]).submitIntelligenceWork(path -> {
+						try {
+							go.await(10, java.util.concurrent.TimeUnit.SECONDS);
+							AccountHistory.read(path, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(path);
+						} catch (Exception failure) { errors.incrementAndGet(); }
+					});
+				}
+			}
+			go.countDown();
+			sx.flush();
+			sy.flush();
+			sx.close();
+			sy.close();
+			AccountHistory union = AccountHistory.read(dir, account).orElseThrow();
+			if (errors.get() != 0) failures.add("concurrent store writes failed " + errors.get() + " times");
+			if (restoredRow(union, Source.ACCOUNT_TYPE, "type") == null || restoredRow(union, Source.QUESTS, qp) == null)
+				failures.add("concurrent store instances lost an update");
+			java.nio.file.Files.deleteIfExists(AccountHistory.file(dir, x.scope.account()));
+
+			// (3) A damaged sidecar makes routine writes fail: bounded retry, explicit disposition, file preserved.
+			byte[] damaged = {1, 2, 3};
+			java.nio.file.Files.write(AccountHistory.file(dir, x.scope.account()), damaged);
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
+			List<String> receipts = new ArrayList<>();
+			AccountHistoryWorker[] worker = new AccountHistoryWorker[1];
+			AccountPublication[] bridge = new AccountPublication[1];
+			onEdt(() -> {
+				bridge[0] = new AccountPublication(x.scope, 20, 7, Map.of(), Map.of());
+				bridge[0].offer(x.events);
+				bridge[0].project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(x.scope), 7);
+				worker[0] = new AccountHistoryWorker(store, bridge[0], x.scope, 7, receipts::add);
+			});
+			int queued = 0;
+			for (int attempt = 0; attempt < 12; attempt++) {
+				Instant at = Instant.EPOCH.plusSeconds(attempt);
+				AccountHistoryWorker.Result[] r = new AccountHistoryWorker.Result[1];
+				onEdt(() -> r[0] = worker[0].checkpoint(at, false));
+				if (r[0] == AccountHistoryWorker.Result.QUEUED) queued++;
+				store.flush();
+				onEdt(() -> { });
+			}
+			if (queued > 1) failures.add("failed routine write retried " + queued + " times within one write interval");
+			for (int window = 1; window <= 6; window++) {
+				Instant at = Instant.EPOCH.plus(AccountHistoryWorker.WRITE_INTERVAL.multipliedBy(window)).plusSeconds(1);
+				AccountHistoryWorker.Result[] r = new AccountHistoryWorker.Result[1];
+				onEdt(() -> r[0] = worker[0].checkpoint(at, false));
+				if (r[0] == AccountHistoryWorker.Result.QUEUED) queued++;
+				store.flush();
+				onEdt(() -> { });
+			}
+			if (queued > 3) failures.add("failing routine writes not bounded: " + queued + " attempts");
+			if (receipts.stream().noneMatch(s -> s.startsWith("history disabled"))) failures.add("no explicit disposition after repeated write failure " + receipts);
+			if (!java.util.Arrays.equals(damaged, java.nio.file.Files.readAllBytes(AccountHistory.file(dir, x.scope.account()))))
+				failures.add("damaged sidecar was modified");
+			store.close();
+			java.nio.file.Files.deleteIfExists(AccountHistory.file(dir, x.scope.account()));
+
+			// (4) Final-write saturation: four reserved slots, the fifth is refused explicitly (no wait, no retry loop).
+			List<String> finals = java.util.Collections.synchronizedList(new ArrayList<>());
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore busy =
+				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> finals.add(detail));
+			java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+			try {
+				busy.submitIntelligenceWork(path -> {
+					try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+				});
+				int accepted = 0;
+				for (int i = 0; i < 4; i++) if (busy.submitFinalIntelligenceWork(path -> { })) accepted++;
+				if (accepted != 4) failures.add("reserved final slots accepted " + accepted + " of 4");
+				AccountHistoryWorker.Result[] r = new AccountHistoryWorker.Result[1];
+				onEdt(() -> {
+					AccountPublication b = new AccountPublication(x.scope, 20, 7, Map.of(), Map.of());
+					b.offer(x.events);
+					r[0] = new AccountHistoryWorker(busy, b, x.scope, 7, s -> { }).finish();
+				});
+				if (r[0] != AccountHistoryWorker.Result.BUSY) failures.add("saturated final write returned " + r[0]);
+				if (!finals.contains("final history not saved")) failures.add("saturated final write had no explicit receipt");
+			} finally { release.countDown(); busy.close(); }
+		} catch (java.io.IOException e) { throw new AssertionError(e); }
+		finally {
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
+		check(failures.isEmpty(), "persistence integrity regression: " + String.join("; ", failures));
+	}
+
+	/** A history with exact rows {source, key, epochSeconds, value}, through the file format's own decoder. */
+	private static AccountHistory encodedHistory(String account, Object[]... rows) throws java.io.IOException {
+		java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+		try (java.io.DataOutputStream out = new java.io.DataOutputStream(bytes)) {
+			out.writeInt(0x52414931);
+			out.writeUTF(account);
+			out.writeInt(rows.length);
+			for (Object[] row : rows) {
+				out.writeUTF(((Source) row[0]).name());
+				out.writeUTF((String) row[1]);
+				out.writeLong((Long) row[2]);
+				out.writeInt(0);
+				out.writeUTF("test provenance");
+				Object v = row[3];
+				if (v instanceof Integer) { out.writeByte(2); out.writeInt((Integer) v); }
+				else if (v instanceof RuneLiteAccountObserver.AccountType) { out.writeByte(6); out.writeUTF(((RuneLiteAccountObserver.AccountType) v).name()); }
+				else throw new AssertionError("test value " + v);
+			}
+		}
+		return AccountHistory.decode(bytes.toByteArray(), account);
+	}
+
+	/** The row a new login would restore from this history (null: nothing restored). */
+	private static Evidence<?> restoredRow(AccountHistory history, Source source, String key) {
+		AccountScope next = AccountScope.of(history.account(), 9);
+		AccountObservationLedger ledger = new AccountObservationLedger(next, 20);
+		if (!history.restore(ledger, 20)) throw new AssertionError("history restore refused");
+		return ledger.rows(source).get(key);
 	}
 
 	private static void nativeEventBinding() {
