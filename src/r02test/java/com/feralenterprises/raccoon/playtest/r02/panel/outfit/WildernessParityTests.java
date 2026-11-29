@@ -14,6 +14,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.Exposur
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.OwnedPlanning;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.component.Expandable;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
@@ -24,7 +25,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 
@@ -115,8 +115,15 @@ public final class WildernessParityTests {
 				boolean travel = encounter.key.equals("king-black-dragon");
 				composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, encounter.key));
 				Component page = composition.shell();
-				String warning = travel ? "outside the Wilderness" : "PvP risk";
-				check(encounter.key + " Outfitter warning", contains(page, warning) == wild);
+				String warning = travel ? "PvP risk on approach" : "Wilderness · PvP risk";
+				check(encounter.key + " Outfitter warning", checkWarning(page, warning, wild));
+				if (travel) {
+					Expandable detail = (Expandable) find(page, "wilderness-details");
+					check("KBD cautions start collapsed", !contains(page, "lair is outside"));
+					detail.setExpanded(true);
+					check("KBD disclosure distinguishes lair and approach", contains(page, "lair is outside the Wilderness"));
+					detail.setExpanded(false);
+				}
 				JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
 				int before = requests[0];
 				source.setSelectedIndex(1);
@@ -124,25 +131,47 @@ public final class WildernessParityTests {
 				check(encounter.key + " restricted source never calls advisor", requests[0] - before == (wild ? 0 : 1));
 				source.setSelectedIndex(0);
 				composition.navigator().navigate(RouteRequest.of("chronicle", RouteRequest.Param.ENCOUNTER, encounter.key));
-				check(encounter.key + " Chronicle matches Outfitter warning", contains(page, warning) == wild);
+				check(encounter.key + " Chronicle matches Outfitter warning", checkWarning(page, warning, wild));
 			}
 			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
 			Component page = composition.shell();
 			int beforeActivity = requests[0];
-			((AbstractButton) find(page, "outfit-wilderness-slayer")).doClick();
-			check("Wilderness Slayer reference offers no bank source", find(page, "outfit-source") == null
-				&& contains(page, "Best in Bank is off for Wilderness activities") && requests[0] == beforeActivity);
-			check("activity guide hides the boss selector while showing a different encounter", !visible(find(page, "outfit-encounter")));
-			check("Wilderness Slayer renders donor escape and ether notes", contains(page, "Wilderness depth")
+			selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
+			JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
+			check("Wilderness Slayer has only the reference source", source.getItemCount() == 1
+				&& requests[0] == beforeActivity);
+			check("activity shares the encounter selector", visible(find(page, "outfit-encounter"))
+				&& find(page, "outfit-wilderness-slayer") == null && find(page, "outfit-return-boss") == null);
+			check("activity keeps the existing 11 equipment and 28 inventory slots",
+				((Container) find(page, "outfit-paperdoll")).getComponentCount() == 11
+				&& ((Container) find(page, "outfit-inventory")).getComponentCount() == 28);
+			check("Wilderness Slayer renders short preparation notes", contains(page, "teleport depth")
 				&& contains(page, "ether"));
-			((AbstractButton) find(page, "outfit-return-boss")).doClick();
-			check("exit restores boss preparation", find(page, "outfit-source") != null && !contains(page, "PvP risk"));
+			selectEncounter(page, "vorkath");
+			check("selector returns to the regular boss", find(page, "outfit-source") != null
+				&& find(page, "wilderness-warning") == null);
 			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, WildernessSafety.WILDERNESS_SLAYER));
-			check("typed activity route uses the same guard", contains(page, "Best in Bank is off for Wilderness activities")
-				&& find(page, "outfit-source") == null);
+			check("typed activity route uses the same guard", checkWarning(page, "Wilderness · PvP risk", true)
+				&& ((JComboBox<?>) find(page, "outfit-source")).getItemCount() == 1);
+
 		} finally {
 			composition.dispose();
 		}
+	}
+
+	private static void selectEncounter(Component page, String key) {
+		JComboBox<?> picker = (JComboBox<?>) find(page, "outfit-encounter");
+		for (int i = 0; i < picker.getItemCount(); i++) {
+			if (((CombatCatalog.Encounter) picker.getItemAt(i)).key.equals(key)) { picker.setSelectedIndex(i); return; }
+		}
+		throw new AssertionError("Missing encounter " + key);
+	}
+
+	private static boolean checkWarning(Component page, String label, boolean expected) {
+		Expandable disclosure = (Expandable) find(page, "wilderness-details");
+		if (!expected) return disclosure == null;
+		return disclosure != null && !disclosure.expanded() && disclosure.heightForWidth(200) <= 26
+			&& label.equals(disclosure.summary().getAccessibleContext().getAccessibleName());
 	}
 
 	private static Component find(Component c, String name) {

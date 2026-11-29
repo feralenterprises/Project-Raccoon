@@ -271,7 +271,7 @@ public final class CombatLaneTests {
 		check("Vorkath defaults to its archived Ranged kit", hasText("Ranged crossbow") && hasText("23 / 28"));
 		screenshot("01-outfitter-vorkath.png");
 		get("outfit-search", JTextField.class).setText("brother not present");
-		check("Outfitter search empty state", hasText("No matching bosses."));
+		check("Outfitter search empty state", hasText("No matching bosses or activities."));
 		get("outfit-search", JTextField.class).setText("Dharok");
 		check("Outfitter supports encounter aliases", get("outfit-encounter", JComboBox.class).getItemCount() == 1);
 		get("outfit-search", JTextField.class).postActionEvent();
