@@ -269,7 +269,9 @@ public final class HostTests {
 			"net/runelite/client/ui/FontManager", "net/runelite/client/util/AsyncBufferedImage", "net/runelite/client/externalplugins/ExternalPluginManager",
 			// PLAY mode live readings (owner repair): read-only account state of the signed-in player.
 			"net/runelite/api/Player", "net/runelite/api/Skill", "net/runelite/api/Item", "net/runelite/api/ItemContainer",
-			"net/runelite/api/events/StatChanged", "net/runelite/api/events/ItemContainerChanged", "net/runelite/api/gameval/InventoryID"));
+			"net/runelite/api/events/StatChanged", "net/runelite/api/events/ItemContainerChanged", "net/runelite/api/gameval/InventoryID",
+			// P0 round 2: the tick re-poll of worn items and inventory (an event only; nothing is written or sent).
+			"net/runelite/api/events/GameTick"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
@@ -279,7 +281,8 @@ public final class HostTests {
 		T.that("scan: Client calls are the read-only set " + clientCalls, new HashSet<>(Arrays.asList("net/runelite/api/Client.getGameState",
 			"net/runelite/api/Client.getAccountHash", "net/runelite/api/Client.getLocalPlayer", "net/runelite/api/Client.getRealSkillLevel",
 			"net/runelite/api/Client.getSkillExperience", "net/runelite/api/Client.getItemContainer")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
-		T.that("scan: item manager used only for names and images", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage"));
+		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
+		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 
