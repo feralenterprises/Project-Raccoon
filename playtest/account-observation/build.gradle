@@ -38,7 +38,8 @@ sourceSets.main.java {
 		'**/fixture/FixtureSnapshot.java', '**/fixture/ActivityObservation.java', '**/fixture/ArchiveRecord.java',
 		'**/fixture/Container.java', '**/fixture/ContainerObservation.java', '**/fixture/ContainerState.java',
 		'**/fixture/CaptureState.java', '**/fixture/Coverage.java', '**/fixture/ObservedItem.java',
-		'**/fixture/Ownership.java', '**/fixture/SkillObservation.java'
+		'**/fixture/Ownership.java', '**/fixture/SkillObservation.java',
+		'**/fixture/AccountSkills.java', '**/host/AccountStore.java'
 }
 
 tasks.withType(JavaCompile).configureEach {

@@ -78,6 +78,10 @@ public final class AccountStore {
 	/** Accounts whose record is being read, with every callback that asked meanwhile (each fences itself). */
 	private final Map<String, java.util.List<Runnable>> pending = new HashMap<>();
 	private volatile boolean closed;
+	// Independent permanent fence: close's legacy held-reading flush temporarily toggles closed.
+	private boolean intelligenceClosed;
+	private int intelligencePending;
+	private static final int MAX_INTELLIGENCE_PENDING = 16;
 	private volatile Thread writerThread;
 	private final Map<String, Integer> inconsistent = new HashMap<>();
 	private volatile int writes;
@@ -272,6 +276,26 @@ public final class AccountStore {
 		}
 	}
 
+	/** Optional intelligence tasks share the existing single disk worker, with a separate bounded admission budget.
+	 * Caller must supply only bounded file work; never a client callback or an EDT wait. */
+	public synchronized boolean submitIntelligenceWork(java.util.function.Consumer<Path> work) {
+		Objects.requireNonNull(work);
+		if (intelligenceClosed || closed || intelligencePending >= MAX_INTELLIGENCE_PENDING) return false;
+		intelligencePending++;
+		try {
+			writer.execute(() -> {
+				try { work.accept(dir); }
+				finally { synchronized (AccountStore.this) { intelligencePending--; } }
+			});
+			return true;
+		} catch (java.util.concurrent.RejectedExecutionException e) {
+			intelligencePending--;
+			return false;
+		}
+	}
+
+	public synchronized boolean intelligenceOpen() { return !intelligenceClosed && !closed; }
+
 	/** Waits for queued writes (tests and shutdown). */
 	public void flush() {
 		try { writer.submit(() -> { }).get(10, TimeUnit.SECONDS); } catch (Exception e) { throw new IllegalStateException(e); }
@@ -283,7 +307,8 @@ public final class AccountStore {
 	public void close() {
 		Map<String, LiveObservation> unmerged;
 		synchronized (this) {
-			if (closed) return;
+			if (intelligenceClosed || closed) return;
+			intelligenceClosed = true;
 			for (String key : dirty) { Properties p = format(loaded.get(key)); Path f = file(key); writer.execute(() -> write(f, p)); }
 			dirty.clear();
 			// Readings held for a record still loading: merged (observed values win) and written by the store thread

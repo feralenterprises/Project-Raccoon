@@ -42,6 +42,7 @@ public final class AccountObservationTests {
 		logProjection();
 		publicationBridge();
 		historyRoundTrip();
+		historyWorker();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -510,6 +511,83 @@ public final class AccountObservationTests {
 				} catch (java.io.IOException e) { throw new AssertionError(e); }
 				try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 			}
+		}
+	}
+
+	private static void onEdt(Runnable action) {
+		try { javax.swing.SwingUtilities.invokeAndWait(action); }
+		catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+		catch (java.lang.reflect.InvocationTargetException e) { throw new AssertionError(e.getCause()); }
+	}
+
+	private static void historyWorker() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.varps.put(VarPlayerID.QP, 173);
+		f.tick(180);
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-intelligence-worker"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
+		try {
+			AccountHistory.capture(f.ledger).write(dir);
+			List<String> receipts = new ArrayList<>();
+			AccountScope next = AccountScope.of(f.scope.account(), 2);
+			AccountPublication[] bridge = new AccountPublication[1];
+			AccountHistoryWorker[] worker = new AccountHistoryWorker[1];
+			// A new login sees only a fresh mode observation before history load.
+			onEdt(() -> {
+				bridge[0] = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+				AccountObservation delta = new AccountObservation(next, 20, Source.ACCOUNT_TYPE, State.VERIFIED, 1,
+					Instant.EPOCH.plusSeconds(500), Map.of("type", Evidence.verified(RuneLiteAccountObserver.AccountType.IRONMAN,
+						Instant.EPOCH.plusSeconds(500), "Game account-type varbit")), Set.of());
+				bridge[0].offer(List.of(delta));
+				bridge[0].project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next), 8);
+				worker[0] = new AccountHistoryWorker(store, bridge[0], next, 8, receipts::add);
+				check(worker[0].checkpoint(Instant.EPOCH, false) == AccountHistoryWorker.Result.QUEUED,
+					"history checkpoint accepted on existing worker");
+				check(worker[0].checkpoint(Instant.EPOCH, true) == AccountHistoryWorker.Result.BUSY,
+					"one pending write per login");
+			});
+			store.flush();
+			onEdt(() -> {
+				check(receipts.contains("history saved"), "worker write receipt delivered on EDT");
+				check(worker[0].checkpoint(Instant.EPOCH.plusSeconds(1), false) == AccountHistoryWorker.Result.THROTTLED,
+					"routine history writes throttled");
+				check(worker[0].request(() -> receipts.add("restored")), "async history load accepted");
+				check(!worker[0].request(() -> { }), "duplicate load refused");
+			});
+			store.flush();
+			onEdt(() -> {
+				check(receipts.contains("restored"), "history load callback delivered");
+				com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+					com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+				bridge[0].project(b, 8);
+				com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s = b.build();
+				check(s.questPoints().status() == EvidenceStatus.STALE && s.questPoints().value() == 173,
+					"write before load retains prior unseen rows");
+				check(s.accountType().status() == EvidenceStatus.VERIFIED && s.accountType().value().name().equals("IRONMAN"),
+					"live mode wins after late restore");
+				check(worker[0].checkpoint(Instant.EPOCH.plusSeconds(2), true) == AccountHistoryWorker.Result.QUEUED,
+					"explicit final checkpoint bypasses throttle");
+				worker[0].retire();
+				check(worker[0].checkpoint(Instant.EPOCH.plusSeconds(3), true) == AccountHistoryWorker.Result.RETIRED,
+					"retired adapter refuses new writes");
+			});
+			store.flush();
+			onEdt(() -> check(receipts.stream().filter("history unchanged"::equals).count() == 0,
+				"retired adapter suppresses late receipt"));
+			store.close();
+			check(!store.submitIntelligenceWork(path -> { }), "closed store cannot accept intelligence work");
+		} catch (java.io.IOException e) { throw new AssertionError(e); }
+		finally {
+			store.close();
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator)
+					java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 		}
 	}
 

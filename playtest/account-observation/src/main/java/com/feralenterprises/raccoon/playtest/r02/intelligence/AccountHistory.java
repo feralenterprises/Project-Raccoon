@@ -56,6 +56,22 @@ public final class AccountHistory {
 		return true;
 	}
 
+	/** Preserve unseen historical rows and prefer later evidence; equal-time conflicts retain the existing record.
+	 * Called on the single store worker after loading, before replacing the sidecar. */
+	AccountHistory mergeNewer(AccountHistory incoming) {
+		if (!account.equals(incoming.account)) throw new IllegalArgumentException("foreign history merge");
+		Map<Source, Map<String, Evidence<?>>> merged = new EnumMap<>(Source.class);
+		for (Source source : Source.values()) {
+			Map<String, Evidence<?>> values = new TreeMap<>(rows.getOrDefault(source, Map.of()));
+			incoming.rows.getOrDefault(source, Map.of()).forEach((key, row) ->
+				values.merge(key, row, (old, next) -> next.observedAt().isAfter(old.observedAt()) ? next : old));
+			merged.put(source, values);
+		}
+		return new AccountHistory(account, merged);
+	}
+
+	String account() { return account; }
+
 	private static void validateAccount(String key) {
 		if (key == null || !key.matches("live-[0-9a-f]{12}")) throw new IllegalArgumentException("invalid account key");
 	}
