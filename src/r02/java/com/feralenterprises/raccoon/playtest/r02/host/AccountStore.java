@@ -27,8 +27,10 @@ import java.util.function.BiConsumer;
  * persist, observe, compare, update incrementally"). One file per opaque account key (never a name, never credentials)
  * in Raccoon's own folder of the owner's home: real levels and experience, worn items, inventory, the bank, and the
  * cache names of those items, each with the time it was verified. A returning login shows them as saved (stale) until
- * observed again; an unchanged reading writes nothing; another account never sees this file. Writes run on one
- * background thread, atomically. REVIEW mode never creates a store.
+ * observed again; an unchanged reading writes nothing; another account never sees this file. Reads and writes run on
+ * one background thread, in order, atomically; the EDT never touches the disk or waits for it (Solis review of #14):
+ * {@link #request} loads asynchronously, and updates for an account not loaded yet are held, then merged (observed
+ * values win) once it is. REVIEW mode never creates a store.
  */
 public final class AccountStore {
 	/** Provenance of values carried from an earlier observation. */
@@ -72,12 +74,24 @@ public final class AccountStore {
 	private final ExecutorService writer;
 	private final BiConsumer<String, String> record;
 	private final Map<String, Saved> loaded = new HashMap<>();
+	private final Map<String, LiveObservation> held = new HashMap<>();
+	private final java.util.Set<String> requested = new java.util.HashSet<>();
+	private final Map<String, Integer> inconsistent = new HashMap<>();
 	private volatile int writes;
+	/** Test seam: a slow disk (milliseconds added to every read). */
+	static volatile long readDelayMs;
+	/** Consecutive complete readings below the saved XP before the record is recalibrated (a transient read never is). */
+	static final int RECALIBRATE_AFTER = 3;
+	/** XP-only progress (no level, container or bank change) is written at most this often; the rest at once. */
+	static final Duration XP_WRITE_INTERVAL = Duration.ofMinutes(1);
+	private final Map<String, Instant> lastWrite = new HashMap<>();
+	private final java.util.Set<String> dirty = new java.util.HashSet<>();
 
 	public AccountStore(Path dir, BiConsumer<String, String> record) {
 		this.dir = Objects.requireNonNull(dir);
 		this.record = Objects.requireNonNull(record);
-		this.writer = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "raccoon-r02-account-store"); t.setDaemon(true); return t; });
+		// Not a daemon: a queued write still completes when the client exits (each is one small file).
+		this.writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "raccoon-r02-account-store"));
 	}
 
 	/** The opaque key is the whole file name: "live-" and 12 hex digits, never anything else. */
@@ -86,11 +100,32 @@ public final class AccountStore {
 		return dir.resolve(key + ".properties");
 	}
 
-	/** What this account last verified (empty for a first login). Read once per account per run. EDT. */
-	public synchronized Saved load(String key) {
-		Saved s = loaded.get(key);
-		if (s != null) return s;
+	/** What this account last verified, or null while it has not been loaded yet. Never touches the disk. */
+	public synchronized Saved cached(String key) { return loaded.get(key); }
+
+	/**
+	 * Loads this account's record on the background thread (once per account per run), then runs {@code onLoaded} on
+	 * the EDT. A held update is merged first, so values observed meanwhile are never overwritten by the older record.
+	 */
+	public void request(String key, Runnable onLoaded) {
+		file(key);
+		synchronized (this) { if (loaded.containsKey(key) || !requested.add(key)) return; }
+		writer.execute(() -> {
+			Saved s = read(key);
+			javax.swing.SwingUtilities.invokeLater(() -> {
+				LiveObservation pending;
+				synchronized (this) { loaded.putIfAbsent(key, s); pending = held.remove(key); }
+				if (pending != null) update(key, pending);
+				if (onLoaded != null) onLoaded.run();
+			});
+		});
+	}
+
+	/** Background thread: the record from disk (empty for a first login; a damaged file is not trusted, never deleted). */
+	private Saved read(String key) {
+		if (readDelayMs > 0) try { Thread.sleep(readDelayMs); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
 		Path f = file(key);
+		Saved s;
 		s = Saved.EMPTY;
 		if (Files.isRegularFile(f)) {
 			Properties p = new Properties();
@@ -103,8 +138,14 @@ public final class AccountStore {
 				record.accept("account-cache", "unreadable; calibrating from live observations (" + e.getClass().getSimpleName() + ")");
 				s = Saved.EMPTY;
 			}
-		} else record.accept("account-cache", "first login; calibrating");
-		loaded.put(key, s);
+		} else { record.accept("account-cache", "first login; calibrating"); }
+		return s;
+	}
+
+	/** Tests: loads synchronously on the calling (non-EDT) thread. */
+	synchronized Saved loadNowForTest(String key) {
+		Saved s = loaded.get(key);
+		if (s == null) { s = read(key); loaded.put(key, s); }
 		return s;
 	}
 
@@ -121,11 +162,26 @@ public final class AccountStore {
 		return true;
 	}
 
-	/** Records what this reading verified; writes (in the background) only when something changed. EDT. */
+	/**
+	 * Records what this reading verified; writes (in the background) only when something changed. Not loaded yet: the
+	 * newest reading is held and merged once the record arrives. A reading with lower XP than saved is not progression:
+	 * it is held (nothing persisted) unless it persists over {@value #RECALIBRATE_AFTER} complete readings. EDT.
+	 */
 	public synchronized void update(String key, LiveObservation o) {
-		Saved s = load(key);
+		Saved s = loaded.get(key);
+		if (s == null) { held.put(key, o); return; }
 		boolean consistent = skillsConsistent(s, o);
-		if (!consistent) record.accept("account-cache", "skills inconsistent with the saved record (lower XP); recalibrating skills");
+		if (!consistent) {
+			boolean complete = true;
+			for (String k : AccountSkills.ALL) if (o.levels().getOrDefault(k, 0) < 1) complete = false;
+			int n = complete ? inconsistent.merge(key, 1, Integer::sum) : inconsistent.getOrDefault(key, 0);
+			if (n < RECALIBRATE_AFTER) {
+				if (n <= 1) record.accept("account-cache", "reading inconsistent with the saved record (lower XP); held, nothing saved");
+				return;
+			}
+			record.accept("account-cache", "lower XP confirmed by " + n + " complete readings; recalibrating skills");
+		}
+		inconsistent.remove(key);
 		Map<String, Integer> levels = new LinkedHashMap<>(consistent ? s.levels : Collections.<String, Integer>emptyMap());
 		Map<String, Long> xp = new LinkedHashMap<>(consistent ? s.xp : Collections.<String, Long>emptyMap());
 		boolean all = true;
@@ -148,10 +204,17 @@ public final class AccountStore {
 			|| (o.bank() != null && !Objects.equals(o.bankObservedAt(), s.bankAt))
 			|| older(s.skillsAt, skillsAt) || older(s.wornAt, wornAt) || older(s.inventoryAt, invAt);
 		if (!changed) return;
+		boolean xpOnly = consistent && levels.equals(s.levels) && Objects.equals(worn, s.worn) && Objects.equals(inv, s.inventory)
+			&& Objects.equals(bank, s.bank) && items.equals(s.items) && !(o.bank() != null && !Objects.equals(o.bankObservedAt(), s.bankAt))
+			&& !older(s.wornAt, wornAt) && !older(s.inventoryAt, invAt) && !older(s.skillsAt, skillsAt);
 		Saved next = new Saved(levels, xp, changedTime(s.skillsAt, skillsAt, !levels.equals(s.levels) || !xp.equals(s.xp)),
 			worn, changedTime(s.wornAt, wornAt, !Objects.equals(worn, s.worn)), inv, changedTime(s.inventoryAt, invAt, !Objects.equals(inv, s.inventory)),
 			bank, bankAt, items);
 		loaded.put(key, next);
+		Instant lw = lastWrite.get(key);
+		if (xpOnly && lw != null && o.observedAt().isBefore(lw.plus(XP_WRITE_INTERVAL))) { dirty.add(key); return; }
+		lastWrite.put(key, o.observedAt());
+		dirty.remove(key);
 		Properties p = format(next);
 		Path f = file(key);
 		writer.execute(() -> write(f, p));
@@ -185,8 +248,12 @@ public final class AccountStore {
 
 	public int writes() { return writes; }
 
+	/** Never waits: deferred XP progress is queued, and queued writes finish on their own (non-daemon) thread. EDT-safe. */
 	public void close() {
-		flush();
+		synchronized (this) {
+			for (String key : dirty) { Properties p = format(loaded.get(key)); Path f = file(key); writer.execute(() -> write(f, p)); }
+			dirty.clear();
+		}
 		writer.shutdown();
 	}
 

@@ -37,7 +37,8 @@ public final class LiveFrame {
 	public void publish(LiveObservation o) {
 		requireEdt();
 		Objects.requireNonNull(o);
-		AccountStore.Saved saved = store == null ? null : store.load(o.accountKey());
+		// Never the disk on the EDT: the saved record is used once loaded (asynchronously, fenced below).
+		AccountStore.Saved saved = store == null ? null : store.cached(o.accountKey());
 		if (scope == null || !scope.account().equals(o.accountKey())) {
 			int g = fixtures.bind();
 			revision = 1;
@@ -51,6 +52,28 @@ public final class LiveFrame {
 		if (store != null) store.update(o.accountKey(), o);
 		name = o.displayName();
 		readings++;
+		last = o;
+		if (store != null && saved == null) {
+			AccountScope fenceScope = scope;
+			int fenceGeneration = fixtures.generation();
+			store.request(o.accountKey(), () -> restored(fenceScope, fenceGeneration));
+		}
+	}
+
+	private LiveObservation last;
+
+	/**
+	 * EDT: the saved record arrived. Shown only if the same account's scope and binding generation are still current
+	 * (a logout, hop or account switch meanwhile discards it); as a new revision of the newest observation, so values
+	 * observed meanwhile win over the older record.
+	 */
+	private void restored(AccountScope fenceScope, int fenceGeneration) {
+		if (scope == null || !scope.equals(fenceScope) || fixtures.generation() != fenceGeneration || last == null
+			|| !last.accountKey().equals(scope.account())) { record.accept("account-cache", "restore discarded (scope changed)"); return; }
+		AccountStore.Saved saved = store.cached(last.accountKey());
+		if (saved == null) return;
+		revision++;
+		if (!fixtures.publish(LiveSnapshots.build(last, saved, scope, fixtures.generation(), revision))) record.accept("account-cache", "restore refused");
 	}
 
 	/** Loading, hopping, logout or a return to the login screen: the next reading opens a fresh scope. */

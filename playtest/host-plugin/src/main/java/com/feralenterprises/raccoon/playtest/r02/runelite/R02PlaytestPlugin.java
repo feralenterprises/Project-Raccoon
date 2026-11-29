@@ -73,6 +73,17 @@ public class R02PlaytestPlugin extends Plugin {
 	private String carriedAccount;
 	/** Container presence of the last reading ("worn=client inv=event" ...), recorded only when it changes. */
 	private String lastPresence;
+	/** Client thread: the bank capture gate (Burrow's semantics); its accepted bank is the only bank a reading carries. */
+	private final com.feralenterprises.raccoon.playtest.r02.host.BankCapture bankCapture = new com.feralenterprises.raccoon.playtest.r02.host.BankCapture();
+	/** Client thread: descriptions of the accepted bank's items, rebuilt only when it changes or prices refresh. */
+	private Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems = java.util.Collections.emptyMap();
+	private int ticksSincePrices;
+	/** RuneLite 1.13.8 gameval ids (pinned by StubSignatureCheck): bank root, bank items, bank PIN keypad, tab counts. */
+	static final int BANK_ROOT = 0x000c_0001, BANK_ITEMS = 0x000c_000c, BANK_PIN = 0x00d5_0000, BANK_TAB_1 = 4171, BANK_TABS = 9;
+	/** Prices refresh at most this often for the accepted bank (about ten minutes of game ticks). */
+	static final int PRICE_REFRESH_TICKS = 1000;
+	private com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Outcome lastBankOutcome;
+
 	/** The last reading forwarded to the host (client thread; for the stub glue test). */
 	private volatile LiveObservation lastReading;
 
@@ -116,7 +127,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN) {
-			bank = null; bankAt = null; bankAccount = null;
+			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap();
 			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
 		}
 	}
@@ -134,9 +145,9 @@ public class R02PlaytestPlugin extends Plugin {
 		if (h == null || !h.play()) return;
 		long hash = client.getAccountHash();
 		if (id == InventoryID.BANK) {
-			bank = items(e.getItemContainer());
-			bankAt = Instant.now();
-			bankAccount = LiveObservation.accountKey(hash);
+			// Never the event's container as such: only a gated, stable read may stand as the bank (Solis review of #14).
+			offerBank(h);
+			return;
 		} else if (hash != -1 && e.getItemContainer() != null && e.getItemContainer().getItems() != null) {
 			// Kept even while LOADING (no reading is taken then), for this account only.
 			String key = LiveObservation.accountKey(hash);
@@ -155,6 +166,9 @@ public class R02PlaytestPlugin extends Plugin {
 	public void onGameTick(GameTick e) {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
+		// A bank read awaiting its stability witness is read again on the next tick while the bank stays open.
+		if (bankCapture.stabilizing()) offerBank(h);
+		if (bank != null && ++ticksSincePrices >= PRICE_REFRESH_TICKS) { ticksSincePrices = 0; bankItems = describeAll(bank.keySet()); readLive(); return; }
 		LiveObservation last = lastReading;
 		// Only when something new became readable: an idle player is never re-published every tick.
 		boolean wornNow = last != null && last.equipment() == null && read(client.getItemContainer(InventoryID.WORN)) != null;
@@ -162,11 +176,64 @@ public class R02PlaytestPlugin extends Plugin {
 		if (last == null || wornNow || invNow) readLive();
 	}
 
+	/** Client thread: offer one raw bank read to the gate; publish only a newly accepted bank. */
+	private void offerBank(HostLifecycle h) {
+		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Accepted before = bankCapture.accepted();
+		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Outcome o = bankCapture.offer(rawBank(client, itemManager), Instant.now());
+		if (o != lastBankOutcome) {
+			lastBankOutcome = o;
+			String detail = o.name();
+			SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-capture", detail); });
+		}
+		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Accepted a = bankCapture.accepted();
+		if (a == null || a == before) return;
+		bank = a.items;
+		bankAt = a.at;
+		bankAccount = LiveObservation.accountKey(a.account);
+		bankItems = describeAll(a.items.keySet());
+		ticksSincePrices = 0;
+		readLive();
+	}
+
+	/** Raw client facts for the bank gate (client thread). A missing or unfilled container is null, never empty. */
+	static com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Raw rawBank(Client client, ItemManager items) {
+		try {
+			boolean in = client.getGameState() == GameState.LOGGED_IN;
+			long before = client.getAccountHash();
+			net.runelite.api.widgets.Widget root = client.getWidget(BANK_ROOT), list = client.getWidget(BANK_ITEMS), pin = client.getWidget(BANK_PIN);
+			ItemContainer c = client.getItemContainer(InventoryID.BANK);
+			java.util.List<com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot> slots = null;
+			if (c != null && c.getItems() != null) {
+				slots = new java.util.ArrayList<>(c.getItems().length);
+				for (Item i : c.getItems()) {
+					if (i == null) { slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(-1, 0, true)); continue; }
+					boolean def = i.getId() <= 0 || i.getQuantity() <= 0 || items.getItemComposition(i.getId()) != null;
+					slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(i.getId(), i.getQuantity(), def));
+				}
+			}
+			int tabs = 0;
+			for (int k = 0; k < BANK_TABS; k++) { int v = client.getVarbitValue(BANK_TAB_1 + k); if (v < 0) { tabs = -1; break; } tabs += v; }
+			boolean still = client.getGameState() == GameState.LOGGED_IN;
+			long after = client.getAccountHash();
+			return new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Raw(in && still, root != null && !root.isHidden(), list != null && !list.isHidden(),
+				pin != null && !pin.isHidden(), before, after, slots, tabs);
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	/** Client thread: descriptions for a set of IDs (names and categories cached; prices read now). */
+	private Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describeAll(java.util.Set<Integer> ids) {
+		Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> m = new LinkedHashMap<>();
+		for (int id : ids) { com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe(id); if (d != null) m.put(id, d); }
+		return java.util.Collections.unmodifiableMap(m);
+	}
+
 	/** Client thread: one live reading, forwarded to the EDT. Only in the PLAY launch and only while LOGGED_IN. */
 	private void readLive() {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
-		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, Instant.now());
+		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, Instant.now());
 		if (o == null) return;
 		lastReading = o;
 		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + presence(client, InventoryID.INV, o.inventory());
@@ -186,7 +253,7 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/** As below, without event copies (stub tests). */
 	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount, Instant now) {
-		return observe(client, bank, bankAt, bankAccount, null, null, null, null, now);
+		return observe(client, bank, bankAt, bankAccount, null, null, null, null, null, now);
 	}
 
 	/** Client thread: names and categories, once per item ID per session (game cache data, never account state). */
@@ -218,7 +285,8 @@ public class R02PlaytestPlugin extends Plugin {
 	 */
 	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount,
 			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
-			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe, Instant now) {
+			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
+			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, Instant now) {
 		long hash = client.getAccountHash();
 		if (hash == -1) return null;
 		String key = LiveObservation.accountKey(hash);
@@ -234,11 +302,13 @@ public class R02PlaytestPlugin extends Plugin {
 		if (inv != null) b.inventory(inv);
 		boolean bankMine = bank != null && key.equals(bankAccount);
 		if (bankMine) b.bank(bank, bankAt);
+		// The bank's descriptions were made once when it was accepted (not on every XP drop); carried items are few.
+		if (bankMine && bankItems != null) bankItems.forEach(b::item);
+		else if (bankMine && describe != null) for (int id : bank.keySet()) { com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe.apply(id); if (d != null) b.item(id, d); }
 		if (describe != null) {
 			java.util.Set<Integer> ids = new java.util.LinkedHashSet<>();
 			if (worn != null) ids.addAll(worn.keySet());
 			if (inv != null) ids.addAll(inv.keySet());
-			if (bankMine) ids.addAll(bank.keySet());
 			for (int id : ids) { com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe.apply(id); if (d != null) b.item(id, d); }
 		}
 		return b.build();

@@ -84,6 +84,12 @@ public final class StubSignatureCheck {
 			"public static final int WORN = 94;", "public static final int BANK = 95;"},
 		{A + "events/StatChanged.java", "b5fd373731eba0ec77bc06a8f192a898c726261e", "private final Skill skill;"},
 		// P0-01 round 2: re-poll worn items and inventory each tick until the client has them (Burrow's pattern).
+		// Bank capture gate (Solis review of PR #14): bank root, item widget and PIN visibility, bank-tab counts.
+		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "Widget getWidget(@Component int componentId);", "int getVarbitValue(@Varbit int varbit);"},
+		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "boolean isHidden();"},
+		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int UNIVERSE = 0x000c_0001;",
+			"public static final int ITEMS = 0x000c_000c;", "public static final int UNIVERSE = 0x00d5_0000;"},
+		{A + "gameval/VarbitID.java", "1eb59156bd138d1348141fcaade77906d43f6e29", "public static final int BANK_TAB_1 = 4171;", "public static final int BANK_TAB_9 = 4179;"},
 		{A + "events/GameTick.java", "aefa7fc3e4bcb2c0da75c17ddc9a10df81707c86", "public class GameTick"},
 		{A + "events/ItemContainerChanged.java", "f2ff89a6794c21097a80261eddd7c22a19752d09", "private final int containerId;",
 			"private final ItemContainer itemContainer;"},

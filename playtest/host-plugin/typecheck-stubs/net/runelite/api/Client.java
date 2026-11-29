@@ -7,4 +7,7 @@ public interface Client {
 	ItemContainer getItemContainer(int id);
 	/** Declared on com.jagex.oldscape.pub.OAuthApi, which the real Client extends. */
 	long getAccountHash();
+	/** Bank capture gate (P0 round 2): widget visibility and the bank-tab count varbits; read-only. */
+	default net.runelite.api.widgets.Widget getWidget(int componentId) { return null; }
+	default int getVarbitValue(int varbit) { return 0; }
 }

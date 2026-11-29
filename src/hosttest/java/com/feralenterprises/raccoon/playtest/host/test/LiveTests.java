@@ -62,6 +62,11 @@ public final class LiveTests {
 		@Override public int getSkillExperience(Skill s) { calls.add("getSkillExperience"); return s == Skill.FIREMAKING ? 273_742 : 0; }
 		@Override public ItemContainer getItemContainer(int id) { calls.add("getItemContainer"); return containers.get(id); }
 		@Override public long getAccountHash() { calls.add("getAccountHash"); return hash; }
+		/** Bank gate doubles: visible components by id, and the nine bank-tab count varbits (4171..4179). */
+		public final java.util.Set<Integer> visible = new java.util.HashSet<>();
+		public final Map<Integer, Integer> varbits = new HashMap<>();
+		@Override public net.runelite.api.widgets.Widget getWidget(int id) { calls.add("getWidget"); return visible.contains(id) ? () -> false : null; }
+		@Override public int getVarbitValue(int v) { calls.add("getVarbitValue"); return varbits.getOrDefault(v, 0); }
 	}
 
 	static ItemContainer container(int id, Item... items) {
@@ -80,6 +85,7 @@ public final class LiveTests {
 		login();
 		itemImages();
 		describe();
+		bankGate();
 		guard(work);
 		watchdog();
 		modes();
@@ -302,12 +308,106 @@ public final class LiveTests {
 		c.containers.put(94, container(94, new Item(4151, 1)));
 		c.containers.put(93, container(93, new Item(385, 4)));
 		Method observe = pc.getDeclaredMethod("observe", net.runelite.api.Client.class, Map.class, Instant.class, String.class, Map.class, Map.class, String.class,
-			java.util.function.IntFunction.class, Instant.class);
+			java.util.function.IntFunction.class, Map.class, Instant.class);
 		observe.setAccessible(true);
 		java.util.function.IntFunction<Object> f = id -> { try { return d.invoke(plugin, id); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } };
-		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, NOW);
+		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, null, NOW);
 		T.that("observe: worn, inventory and bank IDs are described in the reading " + o.items().keySet(),
 			o.items().keySet().containsAll(Arrays.asList(4151, 385, 6570)) && o.items().size() == 3);
+	}
+
+	/**
+	 * Solis review of PR #14 (blocker), through the plugin's own event handlers: a BANK event whose container is missing,
+	 * unfilled or still populating must never become the reading's bank; a stable full read does; a verified empty bank
+	 * is a bank (empty), not absent; relog forgets it; another account never receives it.
+	 */
+	private static void bankGate() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		java.util.function.Function<Object, LiveObservation> last = pl -> {
+			try { Method m = pc.getDeclaredMethod("lastReading"); m.setAccessible(true); return (LiveObservation) m.invoke(pl); }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		AtomicReference<GameState> st = new AtomicReference<>(GameState.LOGGED_IN);
+		FakeClient c = new FakeClient(st::get);
+		c.hash = 5L;
+		Object plugin = pc.getDeclaredConstructor().newInstance();
+		net.runelite.client.game.ItemManager im = new net.runelite.client.game.ItemManager();
+		for (int id : new int[] {995, 1511, 4151, 385}) im.names.put(id, "Item " + id);
+		inject(plugin, "client", c);
+		inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+		inject(plugin, "itemManager", im);
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+		Method changed = pc.getMethod("onItemContainerChanged", net.runelite.api.events.ItemContainerChanged.class);
+		Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+		Method state = pc.getMethod("onGameStateChanged", net.runelite.api.events.GameStateChanged.class);
+		c.containers.put(93, container(93, new Item(385, 2)));
+		c.containers.put(94, container(94));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick()); // first reading, no bank yet
+		c.visible.addAll(Arrays.asList(0x000c_0001, 0x000c_000c));
+
+		// Null container (the event delivered none and the client has none).
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, null));
+		T.that("bank gate: a null bank container never becomes a bank (not even an empty one)", last.apply(plugin).bank() == null);
+		// Unfilled container.
+		c.containers.put(95, container(95, (Item[]) null));
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95)));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		T.that("bank gate: an unfilled bank container (items not received) is not a bank", last.apply(plugin).bank() == null);
+		// Still populating: 2 slots while the tab counts say 920.
+		c.containers.put(95, container(95, new Item(995, 1_000_000), new Item(1511, 85)));
+		c.varbits.put(4171, 900); c.varbits.put(4172, 20);
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95)));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		T.that("bank gate: a partially populated bank (2 of 920 slots) is not a bank", last.apply(plugin).bank() == null);
+		// Fully populated and stable.
+		c.varbits.clear(); c.varbits.put(4171, 2);
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95)));
+		T.that("bank gate: one full read is not yet accepted (stability witness)", last.apply(plugin).bank() == null);
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		LiveObservation ok = last.apply(plugin);
+		Map<Integer, Long> expect = new LinkedHashMap<>();
+		expect.put(995, 1_000_000L); expect.put(1511, 85L);
+		T.that("bank gate: the stable full read on the next tick is the bank, with exact quantities and its descriptions",
+			ok.bank() != null && ok.bank().equals(expect) && ok.items().containsKey(1511));
+		int before995 = im.lookups.getOrDefault(995, 0), before1511 = im.lookups.getOrDefault(1511, 0);
+		Method stat = pc.getMethod("onStatChanged", net.runelite.api.events.StatChanged.class);
+		for (int i = 0; i < 10; i++) stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.ATTACK));
+		T.that("bank: ten XP drops look up no bank item again (definitions and prices were made once, on acceptance)",
+			im.lookups.getOrDefault(995, 0) == before995 && im.lookups.getOrDefault(1511, 0) == before1511 && expect.equals(last.apply(plugin).bank())
+			&& last.apply(plugin).items().containsKey(1511));
+		// A later partial event (Bank Tags rebuild, populating again) keeps the accepted bank.
+		c.containers.put(95, container(95, new Item(995, 1)));
+		c.varbits.put(4171, 2);
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95)));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		T.that("bank gate: a populating read after acceptance keeps the previous bank", expect.equals(last.apply(plugin).bank()));
+		// PIN open: rejected.
+		c.visible.add(0x00d5_0000);
+		c.containers.put(95, container(95));
+		c.varbits.clear();
+		for (int i = 0; i < 4; i++) { changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95))); tick.invoke(plugin, new net.runelite.api.events.GameTick()); }
+		T.that("bank gate: nothing is read while the bank PIN is open", expect.equals(last.apply(plugin).bank()));
+		c.visible.remove(0x00d5_0000);
+		// Legitimately empty bank: three identical reads.
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95)));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		T.that("bank gate: an empty bank needs the longer witness", expect.equals(last.apply(plugin).bank()));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		LiveObservation empty = last.apply(plugin);
+		T.that("bank gate: a verified empty bank is a bank with no items (distinct from absent)", empty.bank() != null && empty.bank().isEmpty());
+		// Relog, then another account: nothing carries over.
+		net.runelite.api.events.GameStateChanged out = new net.runelite.api.events.GameStateChanged();
+		out.setGameState(GameState.LOGIN_SCREEN);
+		st.set(GameState.LOGIN_SCREEN);
+		state.invoke(plugin, out);
+		c.hash = 6L;
+		st.set(GameState.LOGGED_IN);
+		c.visible.clear();
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		LiveObservation other = last.apply(plugin);
+		T.that("bank gate: after relog the other account's reading carries no bank", other != null && other.accountKey().equals(LiveObservation.accountKey(6L)) && other.bank() == null);
 	}
 
 	private static void itemImages() throws Exception {

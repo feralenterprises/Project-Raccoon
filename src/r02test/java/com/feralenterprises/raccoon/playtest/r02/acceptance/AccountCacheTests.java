@@ -40,7 +40,7 @@ public final class AccountCacheTests {
 
 	static final class World {
 		final FixtureDispatcher fx = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
-		final List<String> events = new ArrayList<>();
+		final List<String> events = Collections.synchronizedList(new ArrayList<>());
 		final AtomicInteger epoch = new AtomicInteger(10);
 		final AccountStore store;
 		final LiveFrame frame;
@@ -48,9 +48,23 @@ public final class AccountCacheTests {
 			store = new AccountStore(dir, (e, d) -> events.add(e + " " + d));
 			frame = new LiveFrame(fx, epoch::incrementAndGet, (e, d) -> events.add(e + " " + d), store);
 		}
+		/** Publishes on the EDT, then lets the asynchronous restore (background read, EDT callback) finish. */
 		FixtureSnapshot publish(LiveObservation o) throws Exception {
 			SwingUtilities.invokeAndWait(() -> frame.publish(o));
+			settle();
 			return fx.current();
+		}
+		/** Publishes on the EDT only (the restore may still be pending); returns the EDT time in ms. */
+		long publishNow(LiveObservation o) throws Exception {
+			long[] ms = {0};
+			SwingUtilities.invokeAndWait(() -> { long t = System.nanoTime(); frame.publish(o); ms[0] = (System.nanoTime() - t) / 1_000_000L; });
+			return ms[0];
+		}
+		void settle() throws Exception {
+			store.flush();
+			SwingUtilities.invokeAndWait(() -> { });
+			store.flush();
+			SwingUtilities.invokeAndWait(() -> { });
 		}
 	}
 
@@ -121,12 +135,88 @@ public final class AccountCacheTests {
 		check("B is saved in its own file; A's file never holds B's values", Files.exists(dir.resolve(b + ".properties"))
 			&& !new String(Files.readAllBytes(file), StandardCharsets.UTF_8).contains("40000"));
 
-		// An inconsistent reading: lower XP than saved (not progression). Saved skills are not mixed in; recalibrated.
+		// An inconsistent reading: lower XP than saved (not progression). A transient one is held, never persisted.
+		int w0 = r.store.writes();
 		FixtureSnapshot si = r.publish(LiveObservation.builder(a, T0.plusSeconds(3900)).skill("ATTACK", 20, 5_000L).build());
-		check("lower XP than the saved record: saved skills are not shown as this account's; recalibration is recorded",
-			si.skill("defence").level().status() == EvidenceStatus.UNKNOWN && r.events.stream().anyMatch(e -> e.contains("skills inconsistent")));
+		check("lower XP than the saved record: saved skills are not shown as this account's and nothing is saved",
+			si.skill("defence").level().status() == EvidenceStatus.UNKNOWN && r.events.stream().anyMatch(e -> e.contains("inconsistent with the saved record"))
+			&& r.store.writes() == w0 && new String(Files.readAllBytes(file), StandardCharsets.UTF_8).contains("skill.attack=80,2000000"));
 		check("the inconsistent reading never destroys saved containers", si.container(Container.BANK).state() == ContainerState.HISTORICAL);
+		FixtureSnapshot back = r.publish(skills(a, T0.plusSeconds(3910), 80, 2_000_000L).build());
+		check("a consistent reading afterwards still has the saved record", back.container(Container.BANK).state() == ContainerState.HISTORICAL && r.store.writes() == w0);
+		for (int i = 0; i < 2; i++) r.publish(skills(a, T0.plusSeconds(3920 + i), 30, 20_000L).build());
+		check("two complete lower readings are still held (" + (r.store.writes() - w0) + " writes)", r.store.writes() == w0);
+		r.publish(skills(a, T0.plusSeconds(3930), 30, 20_000L).build());
+		check("a third consecutive complete lower reading recalibrates the saved skills", new String(Files.readAllBytes(file), StandardCharsets.UTF_8).contains("skill.attack=30,20000")
+			&& r.events.stream().anyMatch(e -> e.contains("recalibrating skills")));
 		r.store.close();
+
+		// Slow disk: the EDT never waits for it; observed values show at once; the record merges later, observed wins.
+		Path dir2 = Files.createTempDirectory("r02-accounts-slow");
+		World seed = new World(dir2);
+		seed.publish(skills(a, T0, 80, 2_000_000L).equipment(P0LiveTests.items(4151, 1)).inventory(P0LiveTests.items(385, 12)).bank(P0LiveTests.items(995, 7), T0).build());
+		seed.store.flush();
+		seed.store.close();
+		java.lang.reflect.Field delay = AccountStore.class.getDeclaredField("readDelayMs");
+		delay.setAccessible(true);
+		delay.setLong(null, 800L);
+		try {
+			World slow = new World(dir2);
+			long ms = slow.publishNow(skills(a, T0.plusSeconds(60), 80, 2_000_000L).inventory(P0LiveTests.items(385, 3)).build());
+			FixtureSnapshot early = slow.fx.current();
+			check("slow disk: publishing does not wait for the record (" + ms + " ms on the EDT)", ms < 200);
+			check("slow disk: the first snapshot shows what was observed (inventory 3) and nothing saved yet",
+				early.container(Container.INVENTORY).items().get(385) == 3L && early.container(Container.BANK).state() == ContainerState.UNAVAILABLE);
+			slow.settle();
+			FixtureSnapshot late = slow.fx.current();
+			check("slow disk: the record arrives as a later revision: saved bank and worn items, observed inventory kept (3, not the older 12)",
+				late.revision() > early.revision() && late.container(Container.BANK).state() == ContainerState.HISTORICAL
+				&& late.container(Container.EQUIPMENT).items().containsKey(4151) && late.container(Container.INVENTORY).items().get(385) == 3L);
+			slow.store.flush();
+			check("slow disk: the merged record keeps the newly observed inventory", new String(Files.readAllBytes(dir2.resolve(a + ".properties")), StandardCharsets.UTF_8).contains("inventory=385\\:3"));
+			// Account switch while A's record is still loading: the late restore is discarded.
+			World sw = new World(dir2);
+			sw.publishNow(skills(a, T0.plusSeconds(120), 80, 2_000_000L).build());
+			sw.publishNow(skills(b, T0.plusSeconds(121), 40, 40_000L).build());
+			sw.settle();
+			FixtureSnapshot cur = sw.fx.current();
+			check("account switch during a slow load: B is shown, A's late record never appears in B's scope",
+				cur.scope().account().equals(b) && cur.container(Container.BANK).state() == ContainerState.UNAVAILABLE
+				&& sw.events.stream().anyMatch(e -> e.contains("restore discarded")));
+			// Closing never waits on the EDT, even with a slow read queued.
+			World cl = new World(dir2);
+			cl.publishNow(skills(LiveObservation.accountKey(4444L), T0, 50, 100_000L).build());
+			long[] closeMs = {0};
+			SwingUtilities.invokeAndWait(() -> { long t = System.nanoTime(); cl.store.close(); closeMs[0] = (System.nanoTime() - t) / 1_000_000L; });
+			check("closing the store on the EDT returns at once (" + closeMs[0] + " ms) with a slow read queued", closeMs[0] < 50);
+		} finally {
+			delay.setLong(null, 0L);
+		}
+
+		// A populated bank on every XP drop: the per-reading EDT cost stays small (no disk, no full rebuild of history).
+		Path dir3 = Files.createTempDirectory("r02-accounts-920");
+		World big = new World(dir3);
+		Map<Integer, Long> bank920 = new java.util.LinkedHashMap<>();
+		for (int i = 0; i < 920; i++) bank920.put(2000 + i * 3, (long) (i + 1));
+		LiveObservation.Builder bb = skills(a, T0, 80, 2_000_000L).equipment(P0LiveTests.items(4151, 1)).inventory(P0LiveTests.items(385, 12)).bank(bank920, T0);
+		for (int id : bank920.keySet()) bb.item(id, new ObservedItem("Item name " + id, null, 100L));
+		big.publish(bb.build());
+		long worst = 0, total = 0;
+		int w920 = big.store.writes();
+		for (int i = 1; i <= 50; i++) {
+			LiveObservation.Builder x = skills(a, T0.plusSeconds(i), 80, 2_000_000L + i).equipment(P0LiveTests.items(4151, 1)).inventory(P0LiveTests.items(385, 12)).bank(bank920, T0);
+			for (int id : bank920.keySet()) x.item(id, new ObservedItem("Item name " + id, null, 100L));
+			long ms = big.publishNow(x.build());
+			worst = Math.max(worst, ms); total += ms;
+		}
+		big.settle();
+		check("50 XP-drop readings with a 920-item bank: EDT per reading avg " + (total / 50) + " ms, worst " + worst + " ms (bound 100)", worst < 100);
+		check("50 XP drops over 50 seconds are written at most once (XP-only progress coalesced; " + (big.store.writes() - w920) + " writes)",
+			big.store.writes() - w920 <= 1);
+		big.store.close();
+		boolean latest = false;
+		for (int i = 0; i < 100 && !latest; i++) { latest = new String(Files.readAllBytes(dir3.resolve(a + ".properties")), StandardCharsets.UTF_8).contains(",2000050"); if (!latest) Thread.sleep(50); }
+		check("the latest XP is written when the store closes", latest);
 
 		// A damaged record is neither trusted nor deleted.
 		Path bad = dir.resolve(LiveObservation.accountKey(3333L) + ".properties");

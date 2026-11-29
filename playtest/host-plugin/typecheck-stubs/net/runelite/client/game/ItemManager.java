@@ -7,8 +7,11 @@ public class ItemManager {
 	public int imageCalls;
 	public final java.util.Map<Integer, Long> prices = new java.util.HashMap<>();
 	public final java.util.Map<Integer, String[]> actions = new java.util.HashMap<>();
-	public long getItemPrice(int itemID) { return prices.getOrDefault(itemID, 0L); }
+	/** Test double: lookups per item ID (definitions and prices). */
+	public final java.util.Map<Integer, Integer> lookups = new java.util.HashMap<>();
+	public long getItemPrice(int itemID) { lookups.merge(itemID, 1, Integer::sum); return prices.getOrDefault(itemID, 0L); }
 	public net.runelite.api.ItemComposition getItemComposition(int itemId) {
+		lookups.merge(itemId, 1, Integer::sum);
 		String n = names.get(itemId);
 		if (n == null) return null;
 		String[] a = actions.get(itemId);
