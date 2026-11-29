@@ -392,6 +392,14 @@ public final class AccountObservationTests {
 			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
 		LogProjection.project(f.ledger, stale, reviewed, pets);
 		check(stale.build().officialKc("zulrah").status() == EvidenceStatus.STALE, "historical counts remain stale");
+		Evidence<Long> olderA = Evidence.quantity(10, Instant.EPOCH, "source A");
+		Evidence<Long> olderB = Evidence.quantity(11, Instant.EPOCH, "source B");
+		Evidence<Long> newest = Evidence.quantity(12, Instant.EPOCH.plusSeconds(1), "source C");
+		check(LogProjection.newestCount(List.of(olderA, olderB, newest)).value() == 12L
+			&& LogProjection.newestCount(List.of(newest, olderB, olderA)).value() == 12L,
+			"older contradictions cannot override newer evidence in either order");
+		check(!LogProjection.newestCount(List.of(olderA, olderB)).hasValue(),
+			"same-time conflicting latest counts remain unknown");
 	}
 
 	private static void cacheRoundTrip() {
