@@ -41,6 +41,7 @@ public final class AccountObservationTests {
 		logPagesAndChat();
 		logProjection();
 		publicationBridge();
+		publicationOverflowRegression();
 		historyRoundTrip();
 		historyWorker();
 		finalHistoryLifecycle();
@@ -448,6 +449,43 @@ public final class AccountObservationTests {
 		foreign.start();
 		try { foreign.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
 		check(refused.get(), "foreign consumer thread cannot project");
+	}
+
+	private static void publicationOverflowRegression() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.tick(3);
+		AccountObservation accepted = f.events.stream().filter(e -> e.source() == Source.ACCOUNT_TYPE).findFirst().orElseThrow();
+		AccountScope next = AccountScope.of(f.scope.account(), 2);
+		AccountObservation foreign = new AccountObservation(next, 20, Source.ACCOUNT_TYPE, State.VERIFIED, 1,
+			Instant.EPOCH, Map.of("type", Evidence.verified(RuneLiteAccountObserver.AccountType.IRONMAN,
+			Instant.EPOCH, "foreign test")), Set.of());
+		List<String> failures = new ArrayList<>();
+		AccountPublication first = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+		check(first.offer(List.of(accepted)), "seed valid observation");
+		boolean refusedOversize = !first.offer(java.util.Collections.nCopies(AccountPublication.MAX_PENDING + 1, foreign));
+		if (!refusedOversize || first.retired()) failures.add("oversized foreign batch retired valid bridge");
+		var b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		if (!first.project(b, 7) || !b.build().accountType().hasValue()) failures.add("foreign oversized batch erased accepted observation");
+
+		AccountPublication full = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+		check(full.offer(java.util.Collections.nCopies(AccountPublication.MAX_PENDING, accepted)), "fill bounded queue");
+		if (full.offer(List.of(foreign)) || full.retired()) failures.add("foreign batch at capacity retired valid bridge");
+		if (full.offer(List.of(accepted)) || !full.retired()) failures.add("authenticated overflow failed to close producer");
+		if (full.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope), 7))
+			failures.add("overflow published partial live truth");
+		java.util.Optional<AccountHistory> saved = full.sealForHistory();
+		if (saved.isEmpty()) failures.add("overflow discarded accepted terminal history");
+		else {
+			AccountPublication replacement = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+			b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+			if (!replacement.restore(saved.get(), next, 8) || !replacement.project(b, 8)
+					|| b.build().accountType().status() != EvidenceStatus.STALE
+					|| !b.build().accountType().value().name().equals("GROUP"))
+				failures.add("terminal history did not restore accepted evidence as stale");
+		}
+		if (full.sealForHistory().isPresent()) failures.add("terminal history captured twice");
+		check(failures.isEmpty(), "publication overflow regression: " + String.join("; ", failures));
 	}
 
 	private static void historyRoundTrip() {
