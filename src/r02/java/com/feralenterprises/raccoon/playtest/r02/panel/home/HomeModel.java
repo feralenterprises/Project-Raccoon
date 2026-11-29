@@ -158,7 +158,7 @@ final class HomeModel {
 	}
 
 	private static boolean observedQuestCoverage(Evidence<CaptureState> e) {
-		return e.hasValue() && (e.value() == CaptureState.VERIFIED || e.value() == CaptureState.PARTIAL);
+		return e.status() == EvidenceStatus.VERIFIED && (e.value() == CaptureState.VERIFIED || e.value() == CaptureState.PARTIAL);
 	}
 
 	private static List<Recent> recent(FixtureSnapshot s, Registry r) {

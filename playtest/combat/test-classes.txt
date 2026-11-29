@@ -93,3 +93,4 @@ gg.feral.burrow.core.activity.WoodcuttingActivityJUnitTest
 com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeedTest
 com.feralenterprises.raccoon.playtest.r02.combat.CombatLifecycleTest
 com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.SharedAccountConsistencyTest
+com.feralenterprises.raccoon.playtest.r02.panel.home.HomeAccountConsistencyTest
