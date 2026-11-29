@@ -1,0 +1,57 @@
+plugins { id 'java' }
+
+def pins = new Properties()
+file('../../ui-pins.properties').withInputStream { pins.load(it) }
+if (System.getProperty('java.version') != pins['jdk.version']) {
+	throw new GradleException("Use the pinned Temurin ${pins['jdk.version']} JDK")
+}
+
+repositories {
+	maven { url = 'https://repo.runelite.net'; content { includeGroupByRegex('net\\.runelite.*') } }
+	mavenCentral()
+}
+
+def localApis = providers.gradleProperty('lockedArtifacts')
+dependencies {
+	if (localApis.isPresent()) {
+		def directory = file(localApis.get())
+		def lock = file('../runelite-1.13.8.lock').readLines()
+		for (String artifact : ['runelite-api', 'client']) {
+			def name = "${artifact}-${pins['runelite.client.version']}.jar"
+			def entry = lock.find { it.endsWith(" ${name}") }
+			def input = new File(directory, name)
+			if (!input.isFile() || entry == null) throw new GradleException("Missing locked artifact ${name}")
+			def digest = java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString()
+			if (!entry.startsWith(digest + ' ')) throw new GradleException("Lock mismatch for ${name}")
+			implementation files(input)
+		}
+	} else {
+		implementation "net.runelite:runelite-api:${pins['runelite.client.version']}"
+		implementation "net.runelite:client:${pins['runelite.client.version']}"
+	}
+}
+
+sourceSets.main.java {
+	srcDirs = ['src/main/java', '../../src/r02/java']
+	include '**/intelligence/*.java', '**/fixture/AccountScope.java', '**/fixture/Evidence.java',
+		'**/fixture/EvidenceStatus.java', '**/fixture/QuestState.java', '**/host/LiveObservation.java'
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release.set(11)
+	options.encoding = 'UTF-8'
+	options.compilerArgs += ['-Xlint:all,-classfile', '-Werror']
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
+
+tasks.register('observationTests', JavaExec) {
+	group = 'verification'
+	description = 'Runs isolated authenticated account observation regressions against the pinned RuneLite API'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservationTests'
+}
+tasks.named('check') { dependsOn 'observationTests' }
