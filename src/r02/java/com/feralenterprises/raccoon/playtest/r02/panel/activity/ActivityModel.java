@@ -141,7 +141,7 @@ final class ActivityModel {
 			title = unrecognized ? live ? "Activity unknown" : "Unrecognized activity" : "Logged out";
 			subtitle = unrecognized ? "No supported signal" : "Account data unavailable";
 			status = "Unavailable";
-			heading = "Account unavailable";
+			heading = unrecognized && live ? "Waiting for activity" : "Account unavailable";
 			notes.add(unrecognized ? "No supported activity signal is available. No progress is inferred."
 				: "No account-bound activity is available. A login or supported activity observation is required.");
 			lines.add(new Line("Active time", null));
@@ -149,7 +149,7 @@ final class ActivityModel {
 			return this;
 		}
 
-		/** Burrow's engine view: its own words and evidence tags; its dash (unknown) is shown as Unavailable, never zero. */
+		/** Burrow's engine view: its own words and evidence tags; unknown values stay unavailable; explicit rate warm-up remains pending, never zero. */
 		Builder tracked(ActivityFeed.View v) {
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";
@@ -160,7 +160,11 @@ final class ActivityModel {
 			if (v.iconItemId > 0) portraitItem = v.iconItemId;
 			for (ActivityFeed.Row r : v.rows) {
 				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
-				lines.add(new Line((r.indent ? "  " : "") + r.label, unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag));
+				String value = unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag;
+				if (unknown && "warming up".equals(r.tag)) {
+					value = "Next level in".equals(r.label) ? "Calculating…" : "Warming up…";
+				}
+				lines.add(new Line((r.indent ? "  " : "") + r.label, value));
 			}
 			notes.addAll(v.notes);
 			if (notes.isEmpty()) notes.add(v.active ? "Observed from your game this session." : "No new actions detected. Active time is paused.");
