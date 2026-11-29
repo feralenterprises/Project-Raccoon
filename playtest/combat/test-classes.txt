@@ -81,3 +81,12 @@ gg.feral.burrow.pathfinder.SuggestionEngineLegacyJUnitTest
 com.feralenterprises.raccoon.playtest.r02.combat.BurrowCombatAdvisorTest
 com.feralenterprises.raccoon.playtest.r02.combat.CustomSetupStoreTest
 com.feralenterprises.raccoon.playtest.r02.host.CombatAdvisorLoadTest
+gg.feral.burrow.core.activity.ActivityEngineJUnitTest
+gg.feral.burrow.core.activity.ActivityGoalJUnitTest
+gg.feral.burrow.core.activity.AuditFishingTargetsJUnitTest
+gg.feral.burrow.core.activity.CurrentActivityTextJUnitTest
+gg.feral.burrow.core.activity.DesignDataJUnitTest
+gg.feral.burrow.core.activity.FishingMiningActivityJUnitTest
+gg.feral.burrow.core.activity.MoreActivitiesJUnitTest
+gg.feral.burrow.core.activity.ProductionAdapterJUnitTest
+gg.feral.burrow.core.activity.WoodcuttingActivityJUnitTest

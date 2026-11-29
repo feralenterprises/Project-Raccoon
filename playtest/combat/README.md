@@ -9,9 +9,9 @@
 
 | Path | Contents |
 |---|---|
-| `src/main/java` | 188 Burrow classes plus `gg.feral.burrow.Java11Compat`, translated from Java 17 to Java 11 (see below). |
+| `src/main/java` | 221 Burrow classes plus `gg.feral.burrow.Java11Compat`, translated from Java 17 to Java 11 (see below). |
 | `src/main/resources` | The data those classes load: Feral Gear Lab wiki game data and monsters, status immunities, Outfitter master loadouts and item requirements, intelligence catalogs, strategy loadouts, encounter protection and Ironman replacements. |
-| `src/test/java` | 94 of Burrow's own regression test sources (80 test classes, 502 `@Test` methods), translated the same way. Their assertions are unchanged. |
+| `src/test/java` | 104 of Burrow's own regression test sources (89 test classes), translated the same way, plus Raccoon's adapter tests. Their assertions are unchanged. |
 | `src/test/shim` | An offline JUnit 5 subset (annotations, `Assertions`, `@TempDir`, `@Timeout`) and `BurrowTestRunner`. Using it means Raccoon's locked classpath gains no new dependency. |
 | `test-classes.txt` | The test classes the runner executes. |
 | `tools/` | The translation and selection scripts and the closure list, kept as the record of how the port was made. |
@@ -23,7 +23,9 @@ The class set is the dependency closure of these Burrow entry points:
 - `PrePotPlanner` and `PrePotRoutine`;
 - `CustomLoadoutStore`;
 - `WildernessBestInBankPolicy`;
-- `WikiStrategyLoadouts`.
+- `WikiStrategyLoadouts`;
+- Current Activity: `core.activity.ActivityEngine`, `Activities` (its adapters) and `CurrentActivityText` (R02 Current
+  Activity recovery; Burrow's activity detection, active time, idle detection and session progression).
 
 These are Feral Gear Lab and Best in Bank, the wiki and Best in Bank loadouts, custom loadouts, pre-pot routines and Wilderness safety. Burrow's UI and RuneLite plugin layers are not part of it.
 
@@ -51,7 +53,10 @@ The result compiles with `--release 11`, so every API call is checked against th
 
 ## Evidence
 
-All 80 ported test classes run against the translated core: **487 passed, 0 failed, 15 skipped**. The skipped tests are the ones marked `@Disabled` in Burrow itself.
+All 92 test classes in `test-classes.txt` pass against the translated core: **626 passed, 0 failed, 15 skipped**
+(Burrow combat 487, Burrow Current Activity 128, Raccoon adapter and store 11). The skipped tests are the ones marked
+`@Disabled` in Burrow itself. Two Burrow activity tests are not ported: one drives Burrow's own UI, one its boss-trip
+recorder, neither of which is in the closure.
 
 ```
 ./gradlew -p playtest/host-plugin combatTests
@@ -62,7 +67,8 @@ CI runs this in the classpath-lock job (Ubuntu and Windows), on the real locked 
 ## Regenerating
 
 1. Copy the classes listed in `tools/closure-classes.json` from Burrow `eb962df` into a fresh tree.
-2. Run `tools/down11.py`, then `tools/manual11.py <tree>`.
+2. Run `tools/down11.py`, then `tools/manual11.py <tree>`; for the Current Activity classes, `tools/manual11_activity.py
+   <tree>` and then `tools/instanceof11.py` (statement-scoped pattern-matching `instanceof`).
 3. Diff the result against `src/main/java`.
 
 `tools/select_tests.py` recomputes the portable test set. A test qualifies when every Burrow class it uses is either in the closure or is itself a portable test, and it uses no Mockito and no RuneLite types outside the list above.
