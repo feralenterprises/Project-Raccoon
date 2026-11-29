@@ -27,7 +27,7 @@ final class RaccoonPanel extends PluginPanel {
 
 	/** Use a registered route ID from the accepted navigation UI on the EDT. */
 	boolean showRoute(String id) {
-		Supplier<JComponent> route = routes.get(id);
+		Supplier<JComponent> route = id == null ? null : routes.get(id);
 		if (route == null) return false;
 		if (!mounted.contains(id)) {
 			cards.add(route.get(), id);

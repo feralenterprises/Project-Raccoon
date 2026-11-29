@@ -12,7 +12,7 @@ import net.runelite.client.ui.NavigationButton;
 
 @PluginDescriptor(
 	name = "Project Raccoon",
-	internalName = "project_raccoon",
+	internalName = "project-raccoon",
 	description = "An Old School RuneScape account and progression companion",
 	tags = {"account", "progression", "bank"}
 )
