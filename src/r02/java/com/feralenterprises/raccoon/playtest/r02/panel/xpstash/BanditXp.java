@@ -2,8 +2,10 @@ package com.feralenterprises.raccoon.playtest.r02.panel.xpstash;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -15,19 +17,25 @@ public final class BanditXp {
 
 	public BanditXp(XpData data) { this.data = data; }
 
+	public boolean supports(String skill) {
+		return data.skills.stream().anyMatch(label -> label.equalsIgnoreCase(skill));
+	}
+
 	public String explain(FixtureSnapshot snapshot, String skill, Integer target) {
 		String label = data.skills.stream().filter(s -> s.equalsIgnoreCase(skill)).findFirst().orElse(null);
 		if (label == null) return "XP Stash has no supplied training methods for " + skill + ".";
-		if (snapshot.container(Container.BANK).state() != ContainerState.CURRENT)
-			return "XP Stash needs a complete current bank to estimate " + label + " with secondary ingredients.";
 		var level = snapshot.skill(skill).level();
 		var xp = snapshot.skill(skill).exactXp();
+		if (target != null && current(level.status()) && level.value() >= target)
+			return "Your current " + label + " level already meets level " + target + ".";
+		if (snapshot.container(Container.BANK).state() != ContainerState.CURRENT)
+			return "XP Stash needs a complete current bank to estimate " + label + " with secondary ingredients.";
 		if (level.status() != EvidenceStatus.VERIFIED && !current(xp.status()))
 			return "I need a current " + label + " level or exact XP to check method eligibility.";
 		var input = FixtureSnapshot.builder(snapshot.scope())
 			.container(snapshot.container(Container.BANK))
-			.skill(skill, new com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation(level,
-				current(xp.status()) ? xp : com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.unknown())).build();
+			.skill(skill, new SkillObservation(level,
+				current(xp.status()) ? xp : Evidence.unknown())).build();
 		var options = new XpEngine.Options();
 		options.skill = label;
 		options.sources.put("vault", false);

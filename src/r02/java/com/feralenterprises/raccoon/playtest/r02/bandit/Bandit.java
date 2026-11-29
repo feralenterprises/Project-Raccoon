@@ -8,6 +8,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
+import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.BanditPathfinder;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderData;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,7 +37,7 @@ public final class Bandit {
 	private final Map<String, CombatCatalog.Encounter> encounters = new LinkedHashMap<>();
 	private final Map<String, String> petNames = new LinkedHashMap<>();
 	private long revision = Long.MIN_VALUE;
-	private PathfinderData.Quest goal;
+	private String goal;
 	private boolean bankFirst;
 	private PathfinderData.Quest lastQuest;
 	private String lastSkill;
@@ -58,6 +59,10 @@ public final class Bandit {
 	}
 
 	public String answer(FixtureSnapshot snapshot, String question) {
+		return answer(snapshot, question, null);
+	}
+
+	public String answer(FixtureSnapshot snapshot, String question, GearAssessment assessment) {
 		if (!scope.signedIn() || !scope.equals(snapshot.scope()) || generation != snapshot.generation() || snapshot.revision() < revision)
 			return "I need the current signed-in account snapshot to answer.";
 		revision = snapshot.revision();
@@ -78,11 +83,13 @@ public final class Bandit {
 			lastQuest = null;
 			return "I've cleared your quest goal.";
 		}
+		boolean bowfa = has(text, "bowfa", "bow of faerdhinen");
 		if (text.startsWith("my goal is ") || text.startsWith("remember my goal ") || text.startsWith("set goal ")) {
-			if (quest == null) return "Name one quest from Pathfinder to remember as your goal.";
-			goal = quest;
-			return "I'll remember " + goal.name + " for this account session.";
+			if (quest == null && !bowfa) return "Name a Pathfinder quest or the Bow of Faerdhinen as your goal.";
+			goal = bowfa ? "bowfa" : quest.slug;
+			return "I'll remember " + (bowfa ? "the Bow of Faerdhinen" : quest.name) + " for this account.";
 		}
+		if (bowfa) return BanditPathfinder.route(snapshot, knowledge.pathfinder);
 		if (has(text, "kill count", "kc", "how many kills")) {
 			if (encounter == null) encounter = lastEncounter;
 			if (encounter == null) return "Which boss's official count should I check?";
@@ -91,7 +98,7 @@ public final class Bandit {
 		}
 		if (has(text, "activity", "doing right now")) return activity(snapshot);
 		if (has(text, "session", "sessions", "archive", "feral files")) return archive(snapshot);
-		if (has(text, "pet", "obtained", "collection")) {
+		if (has(text, "pet", "obtained", "collection") || (has(text, "have", "own") && find(petNames, text) != null)) {
 			String pet = find(petNames, text);
 			if (pet == null) return "Which pet should I check in Feral Friends?";
 			return fact(snapshot.ownership(pet), knowledge.pets.get(pet) + " ownership");
@@ -101,7 +108,7 @@ public final class Bandit {
 			if (encounter == null) encounter = lastEncounter;
 			if (encounter == null) return "Which Outfitter encounter should I check?";
 			lastEncounter = encounter;
-			return gear(snapshot, encounter, text);
+			return gear(snapshot, encounter, text, assessment);
 		}
 		if (has(text, "bank", "stock", "have", "supplies") && skills.isEmpty()) {
 			Integer item = find(items, text);
@@ -120,7 +127,8 @@ public final class Bandit {
 			return fact(snapshot.skill(skill).level(), "Your " + skill + " level");
 		}
 		if (quest != null || has(text, "goal", "goals", "next", "progress", "progression", "quest", "why")) {
-			if (quest == null) quest = goal != null ? goal : lastQuest;
+			if (quest == null && "bowfa".equals(goal)) return BanditPathfinder.route(snapshot, knowledge.pathfinder);
+			if (quest == null) quest = goal != null ? knowledge.pathfinder.questBySlug(goal) : lastQuest;
 			if (quest == null) return "Which Pathfinder quest do you want to work toward?";
 			lastQuest = quest;
 			return quests.explain(snapshot, quest, bankFirst, knowledge.xp);
@@ -128,7 +136,48 @@ public final class Bandit {
 		return HELP;
 	}
 
-	private String gear(FixtureSnapshot snapshot, CombatCatalog.Encounter encounter, String text) {
+	/** Goals and preferences can be kept in the host's existing per-account settings. Follow-ups are session-only. */
+	public Memory memory() {
+		return new Memory(scope.account(), goal, bankFirst);
+	}
+
+	/** Restore only from an authenticated same-account settings record on the session worker. */
+	public boolean restore(Memory saved) {
+		return saved != null && restore(saved.account, saved.goal, saved.bankFirst);
+	}
+
+	/** Account identity must come from the trusted settings partition, never from an entered question. */
+	public boolean restore(String savedAccount, String savedGoal, boolean preferBanked) {
+		if (!scope.signedIn() || !scope.account().equals(savedAccount)) return false;
+		if (savedGoal != null && !"bowfa".equals(savedGoal) && knowledge.pathfinder.questBySlug(savedGoal) == null) return false;
+		goal = savedGoal;
+		bankFirst = preferBanked;
+		return true;
+	}
+
+	public static final class Memory {
+		private final String account;
+		private final String goal;
+		private final boolean bankFirst;
+
+		private Memory(String account, String goal, boolean bankFirst) {
+			this.account = account;
+			this.goal = goal;
+			this.bankFirst = bankFirst;
+		}
+
+		public String goal() { return goal; }
+		public boolean bankFirst() { return bankFirst; }
+	}
+
+	private String gear(FixtureSnapshot snapshot, CombatCatalog.Encounter encounter, String text, GearAssessment assessment) {
+		if (assessment != null && assessment.matches(snapshot, encounter.key) && current(assessment.readiness())) {
+			String state = assessment.readiness().value() == GearAssessment.Readiness.READY
+				? "verified ready under the selected plan" : "blocked under the selected plan";
+			String answer = "Best in Bank reports " + encounter.name + " as " + state + ".";
+			if (!assessment.reasons().isEmpty()) answer += " " + first(assessment.reasons()) + ".";
+			return answer;
+		}
 		if (has(text, "best in bank"))
 			return "I don't have an account-verified Best in Bank plan for " + encounter.name + " in this prototype. Ask to check its Outfitter kit.";
 		var kit = encounter.kits.get(encounter.defaultStyle);

@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderData;
+import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.BanditXp;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -21,7 +22,7 @@ final class QuestReasoning {
 	QuestReasoning(PathfinderData catalog) { this.catalog = catalog; }
 
 	String explain(FixtureSnapshot snapshot, PathfinderData.Quest quest, boolean useSupplies,
-		com.feralenterprises.raccoon.playtest.r02.panel.xpstash.BanditXp xp) {
+		BanditXp xp) {
 		Evidence<QuestState> observed = snapshot.quest(quest.name);
 		if (Bandit.current(observed) && observed.value() == QuestState.COMPLETE)
 			return quest.name + " is already complete according to " + observed.source() + ".";
@@ -45,10 +46,10 @@ final class QuestReasoning {
 		}
 		skills.sort(Comparator.comparingInt(gap -> gap.target - gap.current));
 		String result = "For " + quest.name + ", ";
-		if (useSupplies && !skills.isEmpty()) {
-			Gap gap = skills.get(0);
-			result += "start by checking banked training for " + gap.label + " (" + gap.current + "/" + gap.target + "). "
-				+ xp.explain(snapshot, gap.skill, gap.target);
+		Gap banked = useSupplies ? skills.stream().filter(gap -> xp.supports(gap.skill)).findFirst().orElse(null) : null;
+		if (banked != null) {
+			result += "start by checking banked training for " + banked.label + " (" + banked.current + "/" + banked.target + "). "
+				+ xp.explain(snapshot, banked.skill, banked.target);
 		} else if (!actions.isEmpty()) {
 			result += "one next quest to review is " + actions.get(0) + ". Its listed quest prerequisites are verified complete. Check its other requirements before starting.";
 		} else if (!skills.isEmpty()) {
