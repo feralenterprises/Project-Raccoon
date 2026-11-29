@@ -111,6 +111,13 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	private Object scope;
 	private String account;
 	private CurrentActivityText.View lastText;
+	/**
+	 * Publication epoch: advanced at every login, logout and close (client thread or EDT). A view queued for the EDT is
+	 * applied only if no epoch began since, so nothing from an earlier login (even of the same account) or after close
+	 * is ever shown.
+	 */
+	private final java.util.concurrent.atomic.AtomicLong epoch = new java.util.concurrent.atomic.AtomicLong();
+	private volatile boolean closed;
 	/** EDT. */
 	private View view;
 	private final List<Runnable> listeners = new CopyOnWriteArrayList<>();
@@ -129,12 +136,14 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	// ---------------------------------------------------------------- client thread
 
 	@Override public synchronized void login(String accountKey, long tick) {
+		if (closed) return;
 		if (accountKey == null) { logout(); return; }
 		if (accountKey.equals(account) && scope != null) return;
 		if (scope != null) engine.clear(scope);
 		scope = new Object();
 		account = accountKey;
 		lastText = null;
+		epoch.incrementAndGet();
 		engine.bind(scope, tick);
 		// The glue forwards XP only from the game's own skill totals: the feed is available while signed in.
 		engine.observe(scope, new Observation.XpFeed(tick, true, ""));
@@ -147,7 +156,18 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		scope = null;
 		account = null;
 		lastText = null;
+		epoch.incrementAndGet();
 		publish(null);
+	}
+
+	@Override public synchronized void close() {
+		if (closed) return;
+		logout();
+		closed = true;
+		epoch.incrementAndGet();
+		listeners.clear();
+		SwingUtilities.invokeLater(() -> view = null);
+		record.accept("activity", "Current Activity engine closed");
 	}
 
 	@Override public synchronized void xp(long tick, String eventId, String skill, long delta, long total) {
@@ -201,13 +221,16 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	}
 
 	@Override public Runnable onChange(Runnable listener) {
+		if (closed) return () -> { };
 		listeners.add(listener);
 		return () -> listeners.remove(listener);
 	}
 
 	private void publish(View next) {
+		if (closed) return;
+		long at = epoch.get();
 		SwingUtilities.invokeLater(() -> {
-			if (Objects.equals(view, next)) return;
+			if (closed || at != epoch.get() || Objects.equals(view, next)) return;
 			view = next;
 			for (Runnable r : listeners) {
 				try { r.run(); } catch (RuntimeException e) { record.accept("activity", "listener failed (" + e.getClass().getSimpleName() + ")"); }

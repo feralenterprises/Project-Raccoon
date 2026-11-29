@@ -21,6 +21,8 @@ public interface ActivityFeed {
 	default void login(String accountKey, long tick) { }
 	/** Signed out or the account changed: the view is withdrawn. */
 	default void logout() { }
+	/** Host stop: withdraws the view, retires queued publications and listeners; afterwards nothing is published. */
+	default void close() { }
 	/** An XP gain (delta > 0) with the skill's new total; skill is RuneLite's display name ("Woodcutting"). */
 	default void xp(long tick, String eventId, String skill, long delta, long total) { }
 	/** A game message (game, spam or message-box channel only). */

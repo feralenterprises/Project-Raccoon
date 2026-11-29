@@ -65,6 +65,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private final Path loadoutDir;
 	private final CustomLoadoutStore loadouts;
 	private final ExecutorService io;
+	/** Host stop: set once; every delivery checks it on the EDT, and requests after it are ignored. */
+	private volatile boolean closed;
 
 	public BurrowCombatAdvisor(BiConsumer<String, String> record) { this(record, null); }
 
@@ -82,15 +84,29 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	// ------------------------------------------------------------------ custom setups
 
-	@Override public boolean storesLoadouts() { return io != null; }
+	@Override public void close() {
+		if (closed) return;
+		closed = true;
+		preloader.close(); // Burrow's own close: retracts its plans and shuts its worker down (no wait)
+		if (io != null) io.shutdownNow();
+		evidenceKey = null;
+		evidenceAccount = null;
+		record.accept("combat", "planner closed");
+	}
+
+	/** Test access: both workers have been told to stop. */
+	boolean workersStopped() { return closed && (io == null || io.isShutdown()); }
+
+	@Override public boolean storesLoadouts() { return io != null && !closed; }
 
 	@Override public void loadouts(FixtureSnapshot s, Consumer<Loadouts> ready) {
 		run(s, ready, account -> view(s.scope().account(), loadouts.read(account), false, ""));
 	}
 
 	@Override public void saveLoadout(FixtureSnapshot s, Loadout l, Consumer<Loadouts> done) {
+		if (closed) return;
 		if (l.isEmpty()) {
-			SwingUtilities.invokeLater(() -> done.accept(new Loadouts(s.scope().account(), true, false, "Nothing to save: the setup has no items.", java.util.Collections.emptyList())));
+			SwingUtilities.invokeLater(() -> { if (!closed) done.accept(new Loadouts(s.scope().account(), true, false, "Nothing to save: the setup has no items.", java.util.Collections.emptyList())); });
 			return;
 		}
 		run(s, done, account -> {
@@ -114,10 +130,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	private void run(FixtureSnapshot s, Consumer<Loadouts> ready, java.util.function.LongFunction<Loadouts> work) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
-		if (io == null || s == null || !s.scope().live()) return;
+		if (closed || io == null || s == null || !s.scope().live()) return;
 		String key = s.scope().account();
 		long account = accountNumber(key);
-		io.execute(() -> {
+		try { io.execute(() -> {
 			Loadouts result;
 			try { result = work.apply(account); }
 			catch (RuntimeException e) {
@@ -125,8 +141,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 				result = new Loadouts(key, false, false, "Saved setups could not be read or written.", java.util.Collections.emptyList());
 			}
 			Loadouts r = result;
-			SwingUtilities.invokeLater(() -> ready.accept(r));
-		});
+			SwingUtilities.invokeLater(() -> { if (!closed) ready.accept(r); });
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
 	}
 
 	/** The opaque account key ("live-" + hex) as Burrow's account number; never -1 (Burrow's "no account"). */
@@ -202,7 +218,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
 		String method = method(encounter, style);
-		if (method == null || s == null || !s.scope().live()) return;
+		if (closed || method == null || s == null || !s.scope().live()) return;
 		if (!BossRegistry.bestBankAllowed(encounter)) {
 			ready.accept(convert(BestBankPlanner.wildernessBlocked(encounter, method, Tier.RECOMMENDED), Collections.emptyMap()));
 			return;
@@ -221,7 +237,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			if (plan == null) return;
 			SwingUtilities.invokeLater(() -> {
 				// Fenced: the same account and the same evidence generation the request was made for.
-				if (account.equals(evidenceAccount) && preloader.generation() == prepared.generation()) ready.accept(plan);
+				if (!closed && account.equals(evidenceAccount) && preloader.generation() == prepared.generation()) ready.accept(plan);
 			});
 		});
 	}
@@ -246,8 +262,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		ContainerObservation inv = s.container(Container.INVENTORY), worn = s.container(Container.EQUIPMENT);
 		boolean carried = inv.state() == ContainerState.CURRENT && worn.state() == ContainerState.CURRENT;
 		Map<String, Integer> levels = levels(s);
-		List<Object> key = java.util.Arrays.asList(s.scope().account(), bank.items(), bank.observedAt(), bank.source(),
-			carried ? inv.items() : null, carried ? worn.items() : null, levels);
+		// The same relevant-evidence key the Outfitter fences its plan with (an XP drop alone changes nothing).
+		List<Object> key = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(s);
 		if (key.equals(evidenceKey)) return evidenceGeneration;
 		boolean saved = AccountStore.SAVED_SOURCE.equals(bank.source());
 		BankEvidence evidence = new BankEvidence(ints(bank.items()), carried ? ints(inv.items()) : Collections.emptyMap(),

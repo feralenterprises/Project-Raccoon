@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Combat recovery checkpoint 3, CI-runnable (no Lane Inputs archive): the Outfitter's Best in Bank slot rules. Only a
@@ -45,7 +46,76 @@ public final class BestInBankSlotsTests {
 		try { new Plan(Plan.Validity.VERIFIED, "", "", "", List.of(), List.of(), List.of(), List.of(), List.of()); } catch (IllegalArgumentException e) { threw = true; }
 		check("a plan has 11 gear and 28 inventory cells", threw);
 		check("the default advisor supports nothing", !CombatAdvisor.NONE.supports("Vorkath", "ranged"));
+		fence();
 		System.out.println("BestInBankSlotsTests: " + checks + " passed, 0 failed");
+	}
+
+	// ------------------------------------------------------------------ Solis review of #17: evidence fencing
+
+	static final java.time.Instant T = java.time.Instant.parse("2026-11-29T18:00:00Z");
+
+	/** A live snapshot: bank, inventory, worn items and levels (all 70) with Woodcutting experience {@code wcXp}. */
+	static com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot live(String key, Map<Integer, Long> bank,
+			Map<Integer, Long> inv, int attack, long wcXp) {
+		com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(key, T).displayName("Feralologist");
+		for (String k : com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL)
+			b.skill(k.toUpperCase(java.util.Locale.ROOT), k.equals("attack") ? attack : 70, k.equals("woodcutting") ? wcXp : 737_627L);
+		b.equipment(new java.util.LinkedHashMap<>()).inventory(inv).bank(bank, T);
+		return com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(b.build(),
+			com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of(key, 1), 1, 1);
+	}
+
+	static Plan plan(String trust, String prePotDetail) {
+		List<Cell> g = new ArrayList<>(), inv = new ArrayList<>();
+		for (int i = 0; i < 11; i++) g.add(i == 4 ? new Cell(Cell.Kind.OWNED, 9185, 1, 9185, "Rune crossbow", "") : new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
+		CombatAdvisor.PrePot pp = new CombatAdvisor.PrePot(List.of(new CombatAdvisor.PrePot.Step(1, "Ranging potion", "Owned", prePotDetail, 2444)), List.of());
+		return new Plan(Plan.Validity.PROVISIONAL, "PROVISIONAL", trust, "Ranged", g, inv, List.of(), List.of("check"), List.of(), pp);
+	}
+
+	private static void fence() {
+		Map<Integer, Long> bank = new java.util.LinkedHashMap<>(), inv = new java.util.LinkedHashMap<>();
+		bank.put(9185, 1L); bank.put(995, 1_000_000L); inv.put(385, 10L);
+		String A = "live-aaaaaaaaaaaa";
+		Object e1 = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(live(A, bank, inv, 70, 1000));
+		Object xpOnly = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(live(A, bank, inv, 70, 1250));
+		Map<Integer, Long> bank2 = new java.util.LinkedHashMap<>(bank); bank2.remove(9185); // same account: the crossbow left the bank
+		Object bankChanged = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(live(A, bank2, inv, 70, 1000));
+		Map<Integer, Long> inv2 = new java.util.LinkedHashMap<>(inv); inv2.put(385, 9L); // a shark eaten
+		Object carriedChanged = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(live(A, bank, inv2, 70, 1000));
+		Object levelChanged = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(live(A, bank, inv, 71, 1000));
+		Object otherAccount = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(live("live-bbbbbbbbbbbb", bank, inv, 70, 1000));
+		check("evidence: an XP drop alone is not a relevant change", e1.equals(xpOnly));
+		check("evidence: a same-account bank mutation is relevant", !e1.equals(bankChanged));
+		check("evidence: a carried-item change is relevant", !e1.equals(carriedChanged));
+		check("evidence: a level change is relevant", !e1.equals(levelChanged));
+		check("evidence: another account is relevant", !e1.equals(otherAccount));
+
+		String key = "vorkath|ranged";
+		BankPlanFence f = new BankPlanFence();
+		// A queued callback for older evidence: requested at e1, delivered after the bank changed.
+		BankPlanFence.Request queued = f.request(key, e1);
+		check("queued callback for outdated evidence is refused", f.deliver(queued, plan("t", "d"), key, bankChanged) == null);
+		check("and nothing is shown for the new evidence", f.current(key, bankChanged) == null);
+		// Accepted for current evidence, kept across an XP drop, dropped on a same-account bank mutation.
+		BankPlanFence.Request r = f.request(key, e1);
+		check("a delivery for current evidence is accepted", Boolean.TRUE.equals(f.deliver(r, plan("t", "d"), key, e1)));
+		check("an XP drop keeps the plan", !f.invalidate(xpOnly) && f.current(key, xpOnly) != null);
+		check("a same-account bank mutation retires the plan", f.invalidate(bankChanged) && f.current(key, bankChanged) == null);
+		// BANK -> CUSTOM -> mutation -> save: the save reads current(), which is empty once the evidence changed.
+		BankPlanFence.Request r2 = f.request(key, e1);
+		f.deliver(r2, plan("t", "d"), key, e1);
+		String sameBossStyleInCustom = key;
+		check("Custom sees the plan while the evidence holds", f.current(sameBossStyleInCustom, e1) != null);
+		check("BANK->CUSTOM->mutation->save: nothing outdated to save", f.current(sameBossStyleInCustom, carriedChanged) == null);
+		check("another boss or style never sees it", f.current("zulrah|magic", e1) == null);
+		// Refresh decision compares everything shown, not only the headline and cells.
+		BankPlanFence g = new BankPlanFence();
+		g.deliver(g.request(key, e1), plan("trust one", "d"), key, e1);
+		check("same plan again: no refresh", Boolean.FALSE.equals(g.deliver(g.request(key, e1), plan("trust one", "d"), key, e1)));
+		check("trust wording changed: refresh", Boolean.TRUE.equals(g.deliver(g.request(key, e1), plan("trust two", "d"), key, e1)));
+		check("pre-pot detail changed: refresh", Boolean.TRUE.equals(g.deliver(g.request(key, e1), plan("trust two", "other"), key, e1)));
 	}
 
 	private static void check(String name, boolean ok) {

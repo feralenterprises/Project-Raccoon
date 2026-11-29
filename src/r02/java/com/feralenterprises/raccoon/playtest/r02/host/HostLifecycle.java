@@ -94,6 +94,11 @@ public final class HostLifecycle {
 			+ " java=" + System.getProperty("java.version") + " dpiaware=" + System.getProperty("sun.java2d.dpiaware", "unset")
 			+ " uiScale=" + System.getProperty("sun.java2d.uiScale", "unset"));
 		running = true;
+		// A restart after stop(): the closed feed was retired, so this run gets a new one.
+		if (play() && activityFeed == ActivityFeed.NONE) {
+			ActivityFeed f = activityFeed(laneLoader, (e, d) -> { RunRecord r = record; if (r != null) r.event(e, d); });
+			if (f != null) activityFeed = f;
+		}
 		shellTarget.addComponentListener(sizeRecorder);
 		show(shellTarget, "Loading the frozen R02 package...");
 		show(controlsTarget, "Loading...");
@@ -182,6 +187,8 @@ public final class HostLifecycle {
 		}
 	}
 
+	/** PLAY: the mounted run's combat planner, closed at stop. */
+	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor;
 	/** PLAY: Current Activity's engine; the plugin glue feeds it on the client thread (read by any thread). */
 	private volatile ActivityFeed activityFeed = ActivityFeed.NONE;
 
@@ -215,6 +222,12 @@ public final class HostLifecycle {
 		token++;
 		if (watchdog != null) { watchdog.stop(); watchdog = null; }
 		if (accountStore != null) { accountStore.close(); accountStore = null; }
+		// Solis review of #17: the planner's two workers and Current Activity's publications end with the run; queued
+		// deliveries are retired, nothing waits on the EDT.
+		if (combatAdvisor != null) { combatAdvisor.close(); combatAdvisor = null; }
+		ActivityFeed feed = activityFeed;
+		activityFeed = ActivityFeed.NONE;
+		feed.close();
 		shellTarget.removeComponentListener(sizeRecorder);
 		if (session != null) {
 			session.dispose();
@@ -260,6 +273,7 @@ public final class HostLifecycle {
 			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, record::event, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
 			if (advisor != null) s.setCombatAdvisor(advisor);
+			combatAdvisor = advisor;
 			s.setActivityFeed(activityFeed);
 		}
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).

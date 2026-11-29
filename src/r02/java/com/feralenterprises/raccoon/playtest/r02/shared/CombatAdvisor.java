@@ -28,7 +28,13 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
-	/** True when named custom setups persist per account (PLAY); false keeps the approved session-only demo copy. */
+	/**
+	 * Host stop (EDT): retires every queued delivery and stops the workers without waiting on the EDT. Afterwards no
+	 * callback runs and requests are ignored. Idempotent.
+	 */
+	default void close() { }
+
+		/** True when named custom setups persist per account (PLAY); false keeps the approved session-only demo copy. */
 	default boolean storesLoadouts() { return false; }
 
 	/** The live account's saved setups; {@code ready} runs on the EDT, at most once. Never another account's. */

@@ -77,9 +77,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private JComponent slotOpener;
 	private Point slotScroll;
 	private Runnable onBackChanged = () -> { };
-	private CombatAdvisor.Plan bankPlan;
-	private String bankPlanKey;
-	private FixtureSnapshot bankPlanSnapshot;
+	/** Solis review of #17: the plan is held only with its boss/style and evidence; used only while both are current. */
+	private final BankPlanFence bankPlan = new BankPlanFence();
+	/** The outstanding request (boss/style and evidence), so an unchanged body never asks again. */
+	private BankPlanFence.Request pendingPlan;
+	/** The current snapshot's evidence key, computed once per snapshot. */
+	private FixtureSnapshot evidenceOf;
+	private Object evidence;
 	/** PLAY: the live account's saved setups (null until read), the chosen setup per encounter and style, the last store message. */
 	private CombatAdvisor.Loadouts saved;
 	private boolean savedRequested;
@@ -122,9 +126,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				saved = null; savedRequested = false; setupMessage = ""; chosenSetup.clear();
 				if (source == Source.CUSTOM) refreshBody();
 			}
-			if (source != Source.BANK) return;
-			if (bankPlanSnapshot != null && !s.scope().equals(bankPlanSnapshot.scope())) { bankPlan = null; bankPlanKey = null; bankPlanSnapshot = null; refreshBody(); }
-			else if (bankTitle != null) { bankTitle.setText(bankStatus()); requestBankPlan(s); }
+			// A relevant change (another account, a bank, carried-item or level change; not an XP drop) retires the plan
+			// and any outstanding request; Best in Bank and Custom (which saves from it) replan from the new evidence.
+			boolean dropped = bankPlan.invalidate(evidence(s));
+			if (pendingPlan != null && !java.util.Objects.equals(pendingPlan.evidence, evidence(s))) pendingPlan = null;
+			if (source != Source.BANK && source != Source.CUSTOM) return;
+			if (dropped) { refreshBody(); restore(this, bodyControl("outfit-source"), null); }
+			else if (source == Source.BANK && bankTitle != null) { bankTitle.setText(bankStatus()); requestBankPlan(s); }
+			else if (source == Source.CUSTOM) requestBankPlan(s);
 		});
 		renderHero();
 		refreshBody();
@@ -318,8 +327,19 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			prep.add(pick);
 		}
 		CombatAdvisor.Plan plan = currentBankPlan();
-		boolean bankReady = plan != null && plan.recommendable() && plan.gear.stream().anyMatch(c -> c.kind == CombatAdvisor.Cell.Kind.OWNED);
-		RButton fromBank = button(ui, "Save Best in Bank as setup", "outfit-save-bank", () -> saveSetup(fromPlan(plan)));
+		if (plan == null) requestBankPlan(context.snapshot()); // Best in Bank for the current evidence, to save from
+		boolean bankReady = bankReady(plan);
+		RButton fromBank = button(ui, "Save Best in Bank as setup", "outfit-save-bank", () -> {
+			// Checked at use: only the plan for the current evidence is ever saved.
+			CombatAdvisor.Plan now = currentBankPlan();
+			if (!bankReady(now)) {
+				setupMessage = "Best in Bank changed with your bank or items. Save again once it is ready.";
+				refreshBody();
+				restore(this, bodyControl("outfit-source"), null);
+				return;
+			}
+			saveSetup(fromPlan(now));
+		});
 		fromBank.setEnabled(saved.readable && bankReady);
 		if (!bankReady) fromBank.setToolTipText("Open Best in Bank for this boss and style first");
 		prep.add(fromBank);
@@ -337,6 +357,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			prep.add(delete);
 		}
 		if (!setupMessage.isEmpty()) prep.add(note(ui, setupMessage));
+	}
+
+	private static boolean bankReady(CombatAdvisor.Plan p) {
+		return p != null && p.recommendable() && p.gear.stream().anyMatch(c -> c.kind == CombatAdvisor.Cell.Kind.OWNED);
 	}
 
 	private void saveSetup(CombatAdvisor.Loadout l) {
@@ -394,34 +418,36 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		return out;
 	}
 
-	/** The delivered plan, only while it is for this encounter and style. */
-	private CombatAdvisor.Plan currentBankPlan() { return bankKey().equals(bankPlanKey) ? bankPlan : null; }
+	/** The evidence key of a snapshot (cached for the current one). */
+	private Object evidence(FixtureSnapshot s) {
+		if (s != evidenceOf) { evidenceOf = s; evidence = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(s); }
+		return evidence;
+	}
+
+	/** The delivered plan, only while it is for this encounter and style and the current evidence. */
+	private CombatAdvisor.Plan currentBankPlan() { return bankPlan.current(bankKey(), evidence(context.snapshot())); }
 
 	/** Asks Burrow's planner for this encounter and style; the advisor fences delivery to the same account and evidence. */
 	private void requestBankPlan(FixtureSnapshot s) {
 		CombatAdvisor advisor = context.combatAdvisor();
 		String boss = name(selected), style = style(), key = bankKey();
 		if (!advisor.supports(boss, style)) return;
-		// Delivered on a later EDT turn: never re-entering refreshBody while it is building.
+		Object ev = evidence(s);
+		if (bankPlan.current(key, ev) != null) return; // already planned from this evidence
+		if (pendingPlan != null && pendingPlan.planKey.equals(key) && java.util.Objects.equals(pendingPlan.evidence, ev)) return;
+		BankPlanFence.Request r = bankPlan.request(key, ev);
+		pendingPlan = r;
+		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
+		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
 		advisor.bestInBank(s, boss, style, plan -> SwingUtilities.invokeLater(() -> {
-			if (source != Source.BANK || !key.equals(bankKey()) || !s.scope().equals(context.snapshot().scope())) return;
-			boolean changed = !key.equals(bankPlanKey) || bankPlan == null || bankPlan.validity != plan.validity
-				|| !String.valueOf(bankPlan.headline).equals(plan.headline) || !cells(bankPlan).equals(cells(plan));
-			bankPlan = plan;
-			bankPlanKey = key;
-			bankPlanSnapshot = s;
-			if (changed) {
+			if (pendingPlan == r) pendingPlan = null;
+			if (source != Source.BANK && source != Source.CUSTOM) return;
+			Boolean changed = bankPlan.deliver(r, plan, bankKey(), evidence(context.snapshot()));
+			if (Boolean.TRUE.equals(changed)) {
 				refreshBody();
 				restore(this, bodyControl("outfit-source"), null);
 			}
 		}));
-	}
-
-	private static List<String> cells(CombatAdvisor.Plan p) {
-		List<String> out = new ArrayList<>();
-		for (CombatAdvisor.Cell c : p.gear) out.add(c.kind + ":" + c.itemId + "x" + c.quantity);
-		for (CombatAdvisor.Cell c : p.inventory) out.add(c.kind + ":" + c.itemId + "x" + c.quantity);
-		return out;
 	}
 
 	/** A recommendable plan as slots: owned items are sprites; empty stays blank; anything else (not owned, unknown) is "?". */
