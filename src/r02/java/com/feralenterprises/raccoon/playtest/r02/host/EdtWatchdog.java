@@ -26,12 +26,15 @@ public final class EdtWatchdog {
 	private final BiConsumer<String, String> record;
 	private volatile boolean running = true;
 	private final AtomicLong stalls = new AtomicLong(), worst = new AtomicLong();
+	/** The EDT, known from the start when started on it (mount), so a freeze at the very first probe is still sampled. */
+	private final AtomicReference<Thread> edt = new AtomicReference<>();
 	private Thread thread;
 
 	public EdtWatchdog(BiConsumer<String, String> record) { this.record = Objects.requireNonNull(record); }
 
 	public synchronized void start() {
 		if (thread != null) return;
+		if (EventQueue.isDispatchThread()) edt.set(Thread.currentThread());
 		thread = new Thread(this::loop, "raccoon-r02-edt-watchdog");
 		thread.setDaemon(true);
 		thread.start();
@@ -42,7 +45,12 @@ public final class EdtWatchdog {
 		Thread t;
 		synchronized (this) { t = thread; }
 		if (t != null) t.interrupt();
-		if (stalls.get() > 0) record.accept("edt-stall-summary", "stalls=" + stalls.get() + " worst=" + worst.get() + "ms");
+		if (stalls.get() > 0) report("edt-stall-summary", "stalls=" + stalls.get() + " worst=" + worst.get() + "ms");
+	}
+
+	/** A failing record sink (disk full, closed log) never ends the watchdog; the report is dropped. */
+	private void report(String event, String detail) {
+		try { record.accept(event, detail); } catch (RuntimeException dropped) { /* keep measuring */ }
 	}
 
 	public long stalls() { return stalls.get(); }
@@ -54,7 +62,6 @@ public final class EdtWatchdog {
 	}
 
 	private void loop() {
-		AtomicReference<Thread> edt = new AtomicReference<>();
 		int reports = 0, inFlightReports = 0;
 		while (running) {
 			final long posted = System.nanoTime();
@@ -81,7 +88,7 @@ public final class EdtWatchdog {
 					if (!inFlight && late >= IN_FLIGHT_MS && running && ran.getCount() != 0) {
 						inFlight = true;
 						if (inFlightReports++ < MAX_REPORTS) {
-							record.accept("edt-stall-in-progress", "ms-at-least=" + late + " samples=" + samples + " top=" + topFrames(frames));
+							report("edt-stall-in-progress", "ms-at-least=" + late + " samples=" + samples + " top=" + topFrames(frames));
 						}
 					}
 				}
@@ -91,7 +98,7 @@ public final class EdtWatchdog {
 			if (ms >= STALL_MS) {
 				stalls.incrementAndGet();
 				worst.accumulateAndGet(ms, Math::max);
-				if (reports++ < MAX_REPORTS) record.accept("edt-stall", "ms=" + ms + " samples=" + samples + " top=" + topFrames(frames));
+				if (reports++ < MAX_REPORTS) report("edt-stall", "ms=" + ms + " samples=" + samples + " top=" + topFrames(frames));
 			}
 			try { Thread.sleep(PERIOD_MS); } catch (InterruptedException e) { return; }
 		}
