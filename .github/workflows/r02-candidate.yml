@@ -6,7 +6,7 @@ name: r02-candidate
 
 on:
   push:
-    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch']
+    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch', 'recovery/solis/**']
   workflow_dispatch:
 
 permissions:
@@ -122,6 +122,8 @@ jobs:
           cp playtest/host-plugin/build/playtest/classpath.txt .ci/lock/classpath-A.txt
       - name: Burrow combat regression (Java 11 port, real RuneLite 1.13.8 client classpath)
         run: ./gradlew --no-daemon -p playtest/host-plugin combatTests
+      - name: Isolated account observation regression (PAR-02, real pinned RuneLite APIs)
+        run: ./gradlew --no-daemon -p playtest/account-observation clean check jar
       - name: Resolution B (fresh Gradle home, independent download)
         run: |
           export GRADLE_USER_HOME="$RUNNER_TEMP/gradle-home-b"

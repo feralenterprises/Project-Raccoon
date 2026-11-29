@@ -34,6 +34,7 @@ public final class AccountObservationTests {
 	public static void main(String[] args) {
 		loginModesAndIsolation();
 		questAndDiarySurvey();
+		questPoints();
 		slayerAssignment();
 		logPagesAndChat();
 		cacheRoundTrip();
@@ -140,6 +141,32 @@ public final class AccountObservationTests {
 		f.observer.scriptFinished(f.scope, ScriptID.QUESTLIST_INIT);
 		f.tick(180);
 		check(f.ledger.state(Source.QUESTS) == State.STALE, "empty script stack leaves only dated quest history");
+	}
+
+	private static void questPoints() {
+		Fixture f = new Fixture();
+		String key = RuneLiteAccountObserver.QUEST_POINTS;
+		f.varps.put(VarPlayerID.QP, 173);
+		f.tick(3);
+		check(f.row(Source.QUESTS, key) == null, "no quest points before a finished survey");
+		f.tick(180);
+		check(Integer.valueOf(173).equals(f.value(Source.QUESTS, key)), "actual quest points captured, not a completed-quest count");
+		check("Game quest-point varp".equals(f.row(Source.QUESTS, key).source()), "quest-point counter has its own provenance");
+		f.varps.put(VarPlayerID.QP, 501);
+		f.observer.varChanged(f.scope, VarPlayerID.QP, -1);
+		f.tick(1);
+		check(f.row(Source.QUESTS, key).status() == EvidenceStatus.STALE, "new survey marks old counter stale");
+		f.tick(180);
+		check(f.row(Source.QUESTS, key).status() == EvidenceStatus.STALE &&
+			Integer.valueOf(173).equals(f.value(Source.QUESTS, key)), "invalid counter preserves stale prior evidence");
+		f.varps.put(VarPlayerID.QP, 0);
+		f.observer.varChanged(f.scope, VarPlayerID.QP, -1);
+		f.tick(180);
+		check(f.row(Source.QUESTS, key).status() == EvidenceStatus.VERIFIED_ZERO, "witnessed zero is distinct from unavailable");
+		Fixture unknown = new Fixture();
+		unknown.stackSize = 0;
+		unknown.tick(180);
+		check(unknown.row(Source.QUESTS, key) == null, "unreadable survey cannot manufacture a zero count");
 	}
 
 	private static void slayerAssignment() {

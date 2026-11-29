@@ -32,6 +32,8 @@ public final class RuneLiteAccountObserver {
 	public enum AccountType { REGULAR, IRONMAN, ULTIMATE, HARDCORE, GROUP, HARDCORE_GROUP, UNRANKED_GROUP }
 
 	static final int QUESTS_PER_TICK = 12;
+	/** Reserved non-quest key: the exact game counter, not a sum of completed quests. */
+	public static final String QUEST_POINTS = "quest-points";
 	private static final int DIARIES_PER_TICK = 8;
 	private static final long QUEST_BUDGET_NANOS = 2_000_000;
 	private static final int PAGE_ATTEMPTS = 8;
@@ -224,6 +226,7 @@ public final class RuneLiteAccountObserver {
 	private AccountObservation readQuests(Instant now) {
 		Map<String, Object> rows = new LinkedHashMap<>();
 		Set<String> unread = new LinkedHashSet<>();
+		boolean first = quests.cursor == 0;
 		long start = System.nanoTime();
 		for (int i = 0; i < QUESTS_PER_TICK && quests.cursor < QUESTS.length; i++) {
 			Quest quest = QUESTS[quests.cursor++];
@@ -232,7 +235,27 @@ public final class RuneLiteAccountObserver {
 			else rows.put(quest.getName(), state);
 			if (System.nanoTime() - start >= QUEST_BUDGET_NANOS) break;
 		}
-		return delta(Source.QUESTS, quests.progress(rows, unread, QUESTS.length), now, "Quest status script", rows, unread);
+		State state = quests.progress(rows, unread, QUESTS.length);
+		// Match Burrow's post-survey live varp read; an unfinished or wholly unread survey must not imply zero points.
+		// A new survey invalidates the old counter until a fresh read at its end.
+		if (first) unread.add(QUEST_POINTS);
+		Map<String, Evidence<?>> result = new LinkedHashMap<>();
+		rows.forEach((key, value) -> result.put(key, evidence(value, now, "Quest status script")));
+		if (quests.cursor == QUESTS.length && state != State.UNAVAILABLE) {
+			Integer points = null;
+			try {
+				int raw = client.getVarpValue(VarPlayerID.QP);
+				if (raw >= 0 && raw <= 500) points = raw;
+			} catch (RuntimeException unavailable) { /* keep any previous observation stale */ }
+			if (points == null) {
+				unread.add(QUEST_POINTS);
+				if (state == State.VERIFIED) state = State.INCOMPLETE;
+			} else {
+				unread.remove(QUEST_POINTS);
+				result.put(QUEST_POINTS, Evidence.count(points, now, "Game quest-point varp"));
+			}
+		}
+		return new AccountObservation(scope, accountHash, Source.QUESTS, state, ++sequence, now, result, unread);
 	}
 
 	private QuestState questState(Quest quest) {
