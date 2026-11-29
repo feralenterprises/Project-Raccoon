@@ -44,6 +44,7 @@ public final class AccountObservationTests {
 		historyRoundTrip();
 		historyWorker();
 		finalHistoryLifecycle();
+		nativeEventBinding();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -648,6 +649,49 @@ public final class AccountObservationTests {
 			} catch (java.io.IOException e) { throw new AssertionError(e); }
 			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 		}
+	}
+
+	private static void nativeEventBinding() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		AccountPublication bridge = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+		List<AccountScope> signals = new ArrayList<>(), retired = new ArrayList<>();
+		NativeAccountEvents disabled = new NativeAccountEvents(f.client, false, signals::add, retired::add);
+		check(!disabled.attach(f.scope, 20, bridge), "default disabled event binding refuses attachment");
+		disabled.tick(Instant.EPOCH);
+		check(f.nativeReads == 0 && signals.isEmpty(), "disabled binding does no native reads");
+		NativeAccountEvents events = new NativeAccountEvents(f.client, true, signals::add, retired::add);
+		f.onClientThread = false;
+		check(!events.attach(f.scope, 20, bridge), "off-client-thread attach refused");
+		f.onClientThread = true;
+		check(!events.attach(AccountScope.of(f.scope.account(), 2), 20, bridge), "wrong epoch bridge refused");
+		check(events.attach(f.scope, 20, bridge) && !events.attach(f.scope, 20, bridge), "one active producer binding");
+		for (int i = 0; i < 3; i++) { f.tick++; events.tick(Instant.EPOCH.plusSeconds(f.tick)); }
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(!signals.isEmpty() && bridge.project(b, 7) && b.build().accountType().value().name().equals("GROUP"),
+			"native tick publishes into matching bridge");
+		f.varbits.put(VarbitID.IRONMAN, 1);
+		events.varChanged(-1, VarbitID.IRONMAN);
+		f.tick++; events.tick(Instant.EPOCH.plusSeconds(f.tick));
+		b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		bridge.project(b, 7);
+		check(b.build().accountType().value().name().equals("IRONMAN"), "varbit event refreshes account mode");
+		events.phase(GameState.HOPPING);
+		check(retired.equals(List.of(f.scope)), "hop retires exactly the old native producer");
+		int before = f.nativeReads;
+		f.tick++; events.tick(Instant.EPOCH.plusSeconds(f.tick));
+		check(f.nativeReads == before, "detached producer does not read");
+		bridge.sealForHistory();
+		AccountScope next = AccountScope.of(f.scope.account(), 2);
+		AccountPublication nextBridge = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+		check(events.attach(next, 20, nextBridge), "fresh login can attach new bridge");
+		events.detach(f.scope);
+		check(retired.size() == 1, "late old-scope detach cannot remove new login");
+		f.hash = 21;
+		f.tick++; events.tick(Instant.EPOCH.plusSeconds(f.tick));
+		check(retired.equals(List.of(f.scope, next)) && f.nativeReads == before,
+			"account hash mismatch detaches without reading new account");
 	}
 
 	private static void cacheRoundTrip() {

@@ -88,6 +88,11 @@ public final class AccountPublication {
 		return java.util.Optional.of(AccountHistory.capture(ledger));
 	}
 
+	/** Thread-safe immutable identity check for native producer attachment. */
+	public synchronized boolean matches(AccountScope requestedScope, long authenticatedHash) {
+		return !retired && scope.equals(requestedScope) && hash == authenticatedHash;
+	}
+
 	public synchronized boolean retired() { return retired; }
 
 	public synchronized void retire() {

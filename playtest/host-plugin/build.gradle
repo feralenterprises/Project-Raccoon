@@ -27,7 +27,7 @@ sourceSets {
 		// The unchanged framework, the R02 module (shared contract, fixtures, lanes, host core), the RuneLite glue and
 		// the Java 11 port of Burrow's combat core (playtest/combat: Feral Gear Lab, Best in Bank, Outfitter, pre-pot,
 		// custom loadouts, Wilderness policy) with the data it loads and its licence notices.
-		java.srcDirs = ['src/main/java', '../../src/main/java', '../../src/r02/java', '../combat/src/main/java']
+		java.srcDirs = ['src/main/java', '../../src/main/java', '../../src/r02/java', '../combat/src/main/java', '../account-observation/src/main/java']
 		resources.srcDirs = ['src/main/resources', '../combat/src/main/resources']
 	}
 	// Burrow's own regression tests for that core, unchanged JUnit 5 sources compiled against an offline JUnit shim
