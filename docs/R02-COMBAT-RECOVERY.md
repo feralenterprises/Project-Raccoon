@@ -16,7 +16,7 @@ Source: Burrow (`feralenterprises/Burrow`, `Project-Burrow/`, commit `eb962df`).
 | 5 | `9b91428` | Burrow's pre-pot routine in Best in Bank's preparation notes. | covered by the next run |
 | A | `7b8d1dc` | Current Activity: a live account is never labelled "Simulated". | covered by the next run |
 | B1 | `2bba441` | Burrow's activity engine ported (33 classes), with 128 of Burrow's own activity tests passing. | ✅ 46292332175 (includes 5 and A) |
-| B2 | `f0f83f2` | Burrow's activity engine wired to the client glue and the Current Activity page. | 46293302525 |
+| B2 | `f0f83f2` | Burrow's activity engine wired to the client glue and the Current Activity page. | ✅ 46293302525 |
 
 ## Owner requirements
 
