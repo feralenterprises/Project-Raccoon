@@ -1,0 +1,31 @@
+plugins { id 'java' }
+
+def pins = new Properties()
+file('../ui-pins.properties').withInputStream { pins.load(it) }
+def clientVersion = pins['runelite.client.version']
+
+repositories {
+	maven {
+		url = 'https://repo.runelite.net'
+		content { includeGroup 'net.runelite' }
+	}
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "net.runelite:client:${clientVersion}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release.set(11)
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
+
+tasks.named('jar') {
+	from('../LICENSE') { into 'META-INF' }
+}
