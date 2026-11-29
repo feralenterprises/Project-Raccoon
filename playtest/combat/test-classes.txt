@@ -78,3 +78,4 @@ gg.feral.burrow.pathfinder.ConsolidationPathfinderOracleTest
 gg.feral.burrow.pathfinder.Cp2PathfinderJUnitTest
 gg.feral.burrow.pathfinder.PathfinderLogicJUnitTest
 gg.feral.burrow.pathfinder.SuggestionEngineLegacyJUnitTest
+com.feralenterprises.raccoon.playtest.r02.combat.BurrowCombatAdvisorTest

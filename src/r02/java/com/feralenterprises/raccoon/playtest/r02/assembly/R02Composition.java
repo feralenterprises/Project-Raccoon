@@ -42,6 +42,10 @@ import javax.swing.SwingUtilities;
 public final class R02Composition implements Disposable {
 	private final UiContext ui;
 	private final FixtureDispatcher fixtures;
+	/** PLAY: the host's combat planner (Burrow core); NONE otherwise. Set once, before pages are built. */
+	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor = com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE;
+
+	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { combatAdvisor = java.util.Objects.requireNonNull(a); }
 	private final R02Assets assets;
 	private final Navigator nav;
 	private final RaccoonShell shell;
@@ -158,6 +162,7 @@ public final class R02Composition implements Disposable {
 		@Override public FixtureSnapshot snapshot() { return fixtures.current(); }
 		@Override public Registry registry() { return fixtures.registry(); }
 		@Override public R02Assets assets() { return assets; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor() { return combatAdvisor; }
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 

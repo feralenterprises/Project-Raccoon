@@ -156,6 +156,9 @@ public final class CombatCatalog {
 			return supplied(integer(entry), 1);
 		}
 
+		/** An account-owned item from a Best in Bank plan; only verified-owned cells become sprites. */
+		static Slot owned(int id, int quantity) { return supplied(id, Math.max(1, quantity)); }
+
 		private static Slot supplied(int id, int quantity) {
 			if (id <= 0 || quantity <= 0) throw new IllegalArgumentException("invalid item stack");
 			return new Slot(State.SUPPLIED, id, quantity);
@@ -178,6 +181,17 @@ public final class CombatCatalog {
 			inventory = slots(row.get("inv"), 28);
 			issues = strings(row.get("issues"));
 		}
+
+		private Kit(List<Slot> gear, List<Slot> inventory) {
+			label = check = checkIcon = note = evidence = source = "";
+			if (gear.size() != 11 || inventory.size() != 28) throw new IllegalArgumentException("invalid slot count");
+			this.gear = List.copyOf(gear);
+			this.inventory = List.copyOf(inventory);
+			issues = List.of();
+		}
+
+		/** A planner-built kit (Best in Bank): slots only, no archived example text. */
+		static Kit ofSlots(List<Slot> gear, List<Slot> inventory) { return new Kit(gear, inventory); }
 
 		private static List<Slot> slots(Object value, int size) {
 			List<Object> entries = array(value);

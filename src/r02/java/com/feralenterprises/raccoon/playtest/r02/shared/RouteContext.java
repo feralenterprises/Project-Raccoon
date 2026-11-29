@@ -40,4 +40,7 @@ public interface RouteContext {
 	 * whose Settings page previously needed the whole dispatcher. Implementations that cannot change it refuse.
 	 */
 	default void setAppearance(Appearance appearance) { throw new UnsupportedOperationException("appearance is read-only here"); }
+
+	/** PLAY: account-aware combat planning (Best in Bank); {@link CombatAdvisor#NONE} in REVIEW, demo and tests. */
+	default CombatAdvisor combatAdvisor() { return CombatAdvisor.NONE; }
 }

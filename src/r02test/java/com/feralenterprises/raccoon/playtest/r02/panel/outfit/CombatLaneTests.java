@@ -118,11 +118,81 @@ public final class CombatLaneTests {
 				fallback.comp.dispose();
 			}
 		});
+		bestInBank(catalog, registry, realAssets);
 		System.out.println("CombatLaneTests: " + checks + " passed, 0 failed");
 		if (!GraphicsEnvironment.isHeadless()) {
 			int priorChecks = checks;
 			focus(catalog, registry, realAssets);
 			System.out.println("CombatLaneFocusTests: " + (checks - priorChecks) + " passed, 0 failed");
+		}
+	}
+
+	/** A fixed Best in Bank plan from a fake advisor (the real one is Burrow's, tested in playtest/combat). */
+	private static final class FixedAdvisor implements com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor {
+		Plan plan;
+		int requests;
+		@Override public boolean supports(String encounter, String style) { return true; }
+		@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, java.util.function.Consumer<Plan> ready) {
+			requests++;
+			if (plan != null) ready.accept(plan); // synchronous, as Burrow delivers Wilderness OFF and UNKNOWN
+		}
+	}
+
+	private static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan plan(
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity v) {
+		List<com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell> gear = new ArrayList<>(), inv = new ArrayList<>();
+		for (int i = 0; i < 11; i++) gear.add(new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell(
+			i == 4 ? com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell.Kind.OWNED
+				: i == 6 ? com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell.Kind.EMPTY
+				: com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell.Kind.NOT_OWNED,
+			i == 4 ? 9185 : 0, i == 4 ? 1 : 0, i == 6 ? 0 : 11832, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell(
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
+		return new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan(v, "Best in Bank · test plan", "Bank: test evidence",
+			"Ranged", gear, inv, List.of("test blocker"), List.of("test check"), List.of());
+	}
+
+	/** Checkpoint 3: Best in Bank renders the planner's owned items only; unowned planned items stay "?"; no plan is no kit. */
+	private static void bestInBank(CombatCatalog catalog, Registry registry, R02Assets assets) throws Exception {
+		CombatLaneTests[] t = new CombatLaneTests[1];
+		FixedAdvisor advisor = new FixedAdvisor();
+		advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.VERIFIED);
+		SwingUtilities.invokeAndWait(() -> {
+			t[0] = new CombatLaneTests(catalog, registry, assets, null);
+			t[0].comp.setCombatAdvisor(advisor);
+			t[0].navigate(RouteId.OUTFIT, "vorkath");
+			t[0].get("outfit-source", JComboBox.class).setSelectedIndex(1);
+			check("Best in Bank asks the advisor", advisor.requests > 0);
+			check("a synchronous plan is never rendered mid-build", count(t[0].page(), "gear-") == 11 && count(t[0].page(), "inventory-") == 28);
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				CombatLaneTests l = t[0];
+				check("Best in Bank renders the planner's headline, evidence, blockers and checks", l.hasText("Best in Bank · test plan")
+					&& l.hasText("Bank: test evidence") && l.hasText("Blocked: test blocker") && l.hasText("Check: test check"));
+				check("an owned planned item is a sprite slot", !l.unknown("gear-4")
+					&& l.get("gear-4", JComponent.class).getAccessibleContext().getAccessibleName().contains(registry.itemName(9185)));
+				check("an unowned planned item is never shown as owned", l.unknown("gear-0") && l.unknown("gear-5"));
+				check("a planner-empty slot is known empty", l.get("gear-6", JComponent.class).getAccessibleContext().getAccessibleName().contains("Confirmed empty"));
+				check("unverified inventory stays unknown", l.unknown("inventory-0"));
+				check("the plan stabilises: one re-request, no refresh loop", advisor.requests <= 3);
+				advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.UNKNOWN);
+				l.get("outfit-source", JComboBox.class).setSelectedIndex(0);
+				l.get("outfit-source", JComboBox.class).setSelectedIndex(1);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				CombatLaneTests l = t[0];
+				check("an Unknown plan shows no kit, even with an owned cell", l.unknown("gear-4") && l.unknown("gear-0"));
+				advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.OFF);
+				l.get("outfit-source", JComboBox.class).setSelectedIndex(0);
+				l.get("outfit-source", JComboBox.class).setSelectedIndex(1);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> check("an Off plan (Wilderness) shows no kit", t[0].unknown("gear-4")));
+		} finally {
+			SwingUtilities.invokeAndWait(() -> t[0].comp.dispose());
 		}
 	}
 

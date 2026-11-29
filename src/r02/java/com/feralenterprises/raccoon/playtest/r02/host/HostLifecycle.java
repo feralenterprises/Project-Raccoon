@@ -159,6 +159,21 @@ public final class HostLifecycle {
 	private final java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
 
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
+	/** The host JAR's combat planner, or null when it is not on this class path (stub builds, tests). */
+	static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor(ClassLoader loader, java.util.function.BiConsumer<String, String> record) {
+		try {
+			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.combat.BurrowCombatAdvisor", true, loader);
+			Object a = c.getConstructor(java.util.function.BiConsumer.class).newInstance(record);
+			record.accept("combat", "Best in Bank planner ready (Burrow core, Java 11 port)");
+			return (com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor) a;
+		} catch (ClassNotFoundException absent) {
+			return null;
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			record.accept("combat", "Best in Bank planner unavailable (" + e.getClass().getSimpleName() + ")");
+			return null;
+		}
+	}
+
 	/** Records EDT stalls (input freezes) with their sampled code frames while the shell is mounted. */
 	private EdtWatchdog watchdog;
 	/** PLAY: the persistent per-account record, and the owner's home it lives in. */
@@ -214,6 +229,9 @@ public final class HostLifecycle {
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			accountStore = new AccountStore(playHome.resolve(".raccoon-r02-playtest").resolve("accounts"), record::event);
 			s.setAccountStore(accountStore);
+			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, record::event);
+			if (advisor != null) s.setCombatAdvisor(advisor);
 		}
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);
