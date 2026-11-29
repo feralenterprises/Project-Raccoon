@@ -160,10 +160,11 @@ public final class HostLifecycle {
 
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
 	/** The host JAR's combat planner, or null when it is not on this class path (stub builds, tests). */
-	static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor(ClassLoader loader, java.util.function.BiConsumer<String, String> record) {
+	static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor(ClassLoader loader, java.util.function.BiConsumer<String, String> record,
+			Path loadouts) {
 		try {
 			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.combat.BurrowCombatAdvisor", true, loader);
-			Object a = c.getConstructor(java.util.function.BiConsumer.class).newInstance(record);
+			Object a = c.getConstructor(java.util.function.BiConsumer.class, Path.class).newInstance(record, loadouts);
 			record.accept("combat", "Best in Bank planner ready (Burrow core, Java 11 port)");
 			return (com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor) a;
 		} catch (ClassNotFoundException absent) {
@@ -230,7 +231,7 @@ public final class HostLifecycle {
 			accountStore = new AccountStore(playHome.resolve(".raccoon-r02-playtest").resolve("accounts"), record::event);
 			s.setAccountStore(accountStore);
 			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
-			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, record::event);
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, record::event, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
 			if (advisor != null) s.setCombatAdvisor(advisor);
 		}
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).

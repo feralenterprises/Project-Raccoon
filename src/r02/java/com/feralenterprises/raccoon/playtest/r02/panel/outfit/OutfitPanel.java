@@ -80,6 +80,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private CombatAdvisor.Plan bankPlan;
 	private String bankPlanKey;
 	private FixtureSnapshot bankPlanSnapshot;
+	/** PLAY: the live account's saved setups (null until read), the chosen setup per encounter and style, the last store message. */
+	private CombatAdvisor.Loadouts saved;
+	private boolean savedRequested;
+	private final Map<String, String> chosenSetup = new HashMap<>();
+	private String setupMessage = "";
 
 	OutfitPanel(RouteContext context, CombatCatalog catalog) {
 		super(5);
@@ -113,6 +118,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			@Override public void actionPerformed(java.awt.event.ActionEvent e) { if (hasLocalBack()) localBack(); }
 		});
 		context.onSnapshot(s -> {
+			if (saved != null && !saved.account.equals(s.scope().account()) || savedRequested && !s.scope().live()) {
+				saved = null; savedRequested = false; setupMessage = ""; chosenSetup.clear();
+				if (source == Source.CUSTOM) refreshBody();
+			}
 			if (source != Source.BANK) return;
 			if (bankPlanSnapshot != null && !s.scope().equals(bankPlanSnapshot.scope())) { bankPlan = null; bankPlanKey = null; bankPlanSnapshot = null; refreshBody(); }
 			else if (bankTitle != null) { bankTitle.setText(bankStatus()); requestBankPlan(s); }
@@ -180,6 +189,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 
 	private Kit shownKit() {
 		if (source == Source.BANK) return bankKit();
+		if (source == Source.CUSTOM && storesSetups()) {
+			CombatAdvisor.Loadout l = chosenSetup();
+			return l == null ? null : Kit.ofSlots(slots(l.gear, 11), slots(l.inventory, 28));
+		}
 		if (source == Source.WIKI || source == Source.CUSTOM && copiedKits.contains(kitKey())) return selected.kits.get(style());
 		return null;
 	}
@@ -219,6 +232,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				requestBankPlan(context.snapshot());
 				break;
 			case CUSTOM:
+				if (storesSetups()) { customSetups(prep, example); break; }
 				prep.add(title(ui, kit == null ? "No saved custom setup" : "Custom · session demo"));
 				prep.add(note(ui, kit == null ? "No setup captured here." : "Explicit copy of archived example; no account evidence."));
 				if (example != null) prep.add(button(ui, kit == null ? "Copy example as demo setup" : "Clear demo setup", "outfit-custom", () -> {
@@ -260,6 +274,125 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private String bankKey() { return selected.key + "|" + style(); }
+
+	/** PLAY: named setups persist per account through the advisor; REVIEW keeps the approved session-only demo copy. */
+	private boolean storesSetups() { return context.combatAdvisor().storesLoadouts() && context.snapshot().scope().live(); }
+
+	private List<CombatAdvisor.Loadout> mySetups() {
+		List<CombatAdvisor.Loadout> out = new ArrayList<>();
+		if (saved == null || !saved.account.equals(context.snapshot().scope().account())) return out;
+		for (CombatAdvisor.Loadout l : saved.all) if (l.encounter.equals(name(selected)) && l.style.equals(style())) out.add(l);
+		return out;
+	}
+
+	private CombatAdvisor.Loadout chosenSetup() {
+		List<CombatAdvisor.Loadout> mine = mySetups();
+		String id = chosenSetup.get(kitKey());
+		for (CombatAdvisor.Loadout l : mine) if (l.id.equals(id)) return l;
+		return mine.isEmpty() ? null : mine.get(mine.size() - 1);
+	}
+
+	private void customSetups(Card prep, Kit example) {
+		if (saved == null || !saved.account.equals(context.snapshot().scope().account())) {
+			prep.add(title(ui, "Reading saved setups…"));
+			if (!savedRequested) {
+				savedRequested = true;
+				context.combatAdvisor().loadouts(context.snapshot(), this::setupsArrived);
+			}
+			return;
+		}
+		List<CombatAdvisor.Loadout> mine = mySetups();
+		CombatAdvisor.Loadout chosen = chosenSetup();
+		prep.add(title(ui, chosen == null ? "No saved custom setup" : chosen.name));
+		prep.add(note(ui, !saved.readable ? "Saved setups exist but could not be read. Nothing is changed."
+			: chosen == null ? "Save a setup from Best in Bank or the Wiki example. Setups are kept for this account only."
+			: "Saved for this account. Ownership and stock are checked in Best in Bank."));
+		if (mine.size() > 1) {
+			RDropdown<CombatAdvisor.Loadout> pick = new RDropdown<>(ui, "Saved setup", mine, l -> l.name, l -> {
+				chosenSetup.put(kitKey(), l.id);
+				refreshBody();
+				restore(this, bodyControl("outfit-setup"), null);
+			});
+			pick.setName("outfit-setup");
+			pick.restore(chosen);
+			prep.add(pick);
+		}
+		CombatAdvisor.Plan plan = currentBankPlan();
+		boolean bankReady = plan != null && plan.recommendable() && plan.gear.stream().anyMatch(c -> c.kind == CombatAdvisor.Cell.Kind.OWNED);
+		RButton fromBank = button(ui, "Save Best in Bank as setup", "outfit-save-bank", () -> saveSetup(fromPlan(plan)));
+		fromBank.setEnabled(saved.readable && bankReady);
+		if (!bankReady) fromBank.setToolTipText("Open Best in Bank for this boss and style first");
+		prep.add(fromBank);
+		if (example != null) {
+			RButton fromWiki = button(ui, "Save Wiki example as setup", "outfit-save-wiki", () -> saveSetup(fromKit(example)));
+			fromWiki.setEnabled(saved.readable);
+			prep.add(fromWiki);
+		}
+		if (chosen != null) {
+			RButton delete = button(ui, "Delete this setup", "outfit-delete-setup", () -> {
+				String key = kitKey();
+				context.combatAdvisor().deleteLoadout(context.snapshot(), chosen.id, r -> setupsChanged(r, key, null));
+			});
+			delete.setEnabled(saved.readable);
+			prep.add(delete);
+		}
+		if (!setupMessage.isEmpty()) prep.add(note(ui, setupMessage));
+	}
+
+	private void saveSetup(CombatAdvisor.Loadout l) {
+		String key = kitKey();
+		java.util.Set<String> before = new HashSet<>();
+		for (CombatAdvisor.Loadout o : saved.all) before.add(o.id);
+		context.combatAdvisor().saveLoadout(context.snapshot(), l, r -> {
+			String added = null;
+			for (CombatAdvisor.Loadout o : r.all) if (!before.contains(o.id)) added = o.id;
+			setupsChanged(r, key, added);
+		});
+	}
+
+	private void setupsArrived(CombatAdvisor.Loadouts r) {
+		if (!r.account.equals(context.snapshot().scope().account())) return; // another account's answer: never shown
+		saved = r;
+		if (source == Source.CUSTOM) {
+			refreshBody();
+			restore(this, bodyControl("outfit-source"), null);
+		}
+	}
+
+	private void setupsChanged(CombatAdvisor.Loadouts r, String key, String chosenId) {
+		if (!r.account.equals(context.snapshot().scope().account())) return;
+		saved = r; // the store's own view after the change (an unreadable store says so and refuses writes)
+		if (chosenId != null) chosenSetup.put(key, chosenId);
+		setupMessage = r.message;
+		if (source == Source.CUSTOM) {
+			refreshBody();
+			restore(this, bodyControl("outfit-source"), null);
+		}
+	}
+
+	/** Best in Bank's owned items as a setup: anything not owned is left empty, never saved as an item. */
+	private CombatAdvisor.Loadout fromPlan(CombatAdvisor.Plan p) {
+		return new CombatAdvisor.Loadout("", "", name(selected), style(), ownedOnly(p.gear), ownedOnly(p.inventory));
+	}
+
+	private static List<CombatAdvisor.Cell> ownedOnly(List<CombatAdvisor.Cell> cells) {
+		List<CombatAdvisor.Cell> out = new ArrayList<>();
+		for (CombatAdvisor.Cell c : cells) out.add(c.kind == CombatAdvisor.Cell.Kind.OWNED ? c : new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		return out;
+	}
+
+	/** The Wiki example as a setup: its supplied items; unverified example slots are left empty. */
+	private CombatAdvisor.Loadout fromKit(Kit k) {
+		return new CombatAdvisor.Loadout("", "", name(selected), style(), kitCells(k.gear), kitCells(k.inventory));
+	}
+
+	private List<CombatAdvisor.Cell> kitCells(List<Slot> slots) {
+		List<CombatAdvisor.Cell> out = new ArrayList<>();
+		for (Slot s : slots) out.add(s.state == Slot.State.SUPPLIED
+			? new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, s.id, s.quantity, s.id, context.registry().itemName(s.id), "")
+			: new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		return out;
+	}
 
 	/** The delivered plan, only while it is for this encounter and style. */
 	private CombatAdvisor.Plan currentBankPlan() { return bankKey().equals(bankPlanKey) ? bankPlan : null; }
@@ -398,6 +531,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		} else if (source == Source.BANK) {
 			details.add(note(ui, kit == null ? "Preparation requires a selected Best in Bank plan and verified account state."
 				: "Sprites are items observed in your bank, worn or carried. ? is planned but not owned or not verified."));
+		} else if (storesSetups()) {
+			details.add(note(ui, kit == null ? "Preparation is unknown without a custom loadout."
+				: "Saved setup. Check requirements, supplies and route manually."));
 		} else {
 			details.add(note(ui, kit == null ? "Preparation is unknown without a custom loadout."
 				: "This demo setup is session-only. Check requirements, supplies and route manually."));
@@ -495,6 +631,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (slot.state == Slot.State.SUPPLIED) {
 			card.add(itemLine(slot.id, "Item ID " + slot.id + " · Quantity " + quantity(slot.quantity)));
 			card.add(note(ui, source == Source.BANK ? "Owned: observed in your bank, worn or carried."
+				: source == Source.CUSTOM && storesSetups() ? "Saved in your custom setup. Ownership is checked in Best in Bank."
 				: "Supplied by the selected setup. Account ownership is a separate observation."));
 		}
 		RButton close = button(ui, "Close", "outfit-slot-close", this::localBack);

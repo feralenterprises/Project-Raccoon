@@ -28,6 +28,51 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
+	/** True when named custom setups persist per account (PLAY); false keeps the approved session-only demo copy. */
+	default boolean storesLoadouts() { return false; }
+
+	/** The live account's saved setups; {@code ready} runs on the EDT, at most once. Never another account's. */
+	default void loadouts(FixtureSnapshot snapshot, Consumer<Loadouts> ready) { }
+
+	/** Saves a setup for the live account (named automatically); {@code done} runs on the EDT with the store's result. */
+	default void saveLoadout(FixtureSnapshot snapshot, Loadout loadout, Consumer<Loadouts> done) { }
+
+	/** Deletes one of the live account's setups; {@code done} runs on the EDT with the store's result. */
+	default void deleteLoadout(FixtureSnapshot snapshot, String id, Consumer<Loadouts> done) { }
+
+	/** A saved custom setup: 11 equipment cells and 28 inventory cells, each OWNED (an item) or EMPTY. */
+	final class Loadout {
+		public final String id, name, encounter, style;
+		public final List<Cell> gear, inventory;
+
+		public Loadout(String id, String name, String encounter, String style, List<Cell> gear, List<Cell> inventory) {
+			if (gear.size() != 11 || inventory.size() != 28) throw new IllegalArgumentException("loadout geometry");
+			for (Cell c : gear) if (c.kind != Cell.Kind.OWNED && c.kind != Cell.Kind.EMPTY) throw new IllegalArgumentException("a setup holds items or empty slots");
+			for (Cell c : inventory) if (c.kind != Cell.Kind.OWNED && c.kind != Cell.Kind.EMPTY) throw new IllegalArgumentException("a setup holds items or empty slots");
+			this.id = id == null ? "" : id; this.name = name == null ? "" : name;
+			this.encounter = Objects.requireNonNull(encounter); this.style = Objects.requireNonNull(style);
+			this.gear = Collections.unmodifiableList(gear); this.inventory = Collections.unmodifiableList(inventory);
+		}
+
+		public boolean isEmpty() {
+			for (Cell c : gear) if (c.kind == Cell.Kind.OWNED) return false;
+			for (Cell c : inventory) if (c.kind == Cell.Kind.OWNED) return false;
+			return true;
+		}
+	}
+
+	/** The store's view for one account: {@code readable} false means saved data exists but is not understood (writes refused). */
+	final class Loadouts {
+		public final String account, message;
+		public final boolean readable, changed;
+		public final List<Loadout> all;
+
+		public Loadouts(String account, boolean readable, boolean changed, String message, List<Loadout> all) {
+			this.account = Objects.requireNonNull(account); this.readable = readable; this.changed = changed;
+			this.message = message == null ? "" : message; this.all = Collections.unmodifiableList(all);
+		}
+	}
+
 	/** One planned slot. {@code owned}: the shown item is in the player's verified stock (never true for a guess). */
 	final class Cell {
 		public enum Kind { OWNED, EMPTY, NOT_OWNED, UNKNOWN }

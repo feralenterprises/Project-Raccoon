@@ -15,10 +15,18 @@ import gg.feral.burrow.core.BankEvidence;
 import gg.feral.burrow.core.BestBankPlanner;
 import gg.feral.burrow.core.BestBankPreloader;
 import gg.feral.burrow.core.BossRegistry;
+import gg.feral.burrow.core.CustomLoadout;
+import gg.feral.burrow.core.CustomLoadoutStore;
 import gg.feral.burrow.core.ItemFacts;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,6 +34,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
@@ -46,11 +57,139 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private String evidenceAccount;
 	private Object evidenceKey;
 	private long evidenceGeneration = -1;
+	/** Custom setups: Burrow's store over one file per opaque account key, read and written on one IO thread. */
+	private final Path loadoutDir;
+	private final CustomLoadoutStore loadouts;
+	private final ExecutorService io;
 
-	public BurrowCombatAdvisor(BiConsumer<String, String> record) {
+	public BurrowCombatAdvisor(BiConsumer<String, String> record) { this(record, null); }
+
+	public BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir) {
 		this.record = Objects.requireNonNull(record);
+		this.loadoutDir = loadoutDir;
 		preloader.pauseForOutfitter(true); // compute on demand only: no background sweep over every boss
+		loadouts = new CustomLoadoutStore(this::readFile, this::writeFile);
+		io = loadoutDir == null ? null : Executors.newSingleThreadExecutor(r -> {
+			Thread t = new Thread(r, "Raccoon-R02-Loadouts");
+			t.setDaemon(true);
+			return t;
+		});
 	}
+
+	// ------------------------------------------------------------------ custom setups
+
+	@Override public boolean storesLoadouts() { return io != null; }
+
+	@Override public void loadouts(FixtureSnapshot s, Consumer<Loadouts> ready) {
+		run(s, ready, account -> view(s.scope().account(), loadouts.read(account), false, ""));
+	}
+
+	@Override public void saveLoadout(FixtureSnapshot s, Loadout l, Consumer<Loadouts> done) {
+		if (l.isEmpty()) {
+			SwingUtilities.invokeLater(() -> done.accept(new Loadouts(s.scope().account(), true, false, "Nothing to save: the setup has no items.", java.util.Collections.emptyList())));
+			return;
+		}
+		run(s, done, account -> {
+			CustomLoadoutStore.Snapshot current = loadouts.read(account);
+			String name = null;
+			for (int n = 1; name == null || taken(current, name); n++) name = clip(l.encounter + " · " + capital(l.style) + " " + n);
+			String id = Long.toString(System.currentTimeMillis(), 36) + Integer.toString(ThreadLocalRandom.current().nextInt(36 * 36 * 36), 36);
+			CustomLoadout c = new CustomLoadout(id, name, l.encounter, l.style, System.currentTimeMillis(), slots(l.gear), slots(l.inventory));
+			CustomLoadoutStore.Outcome o = loadouts.save(account, c);
+			record.accept("combat", "custom setup " + (o.saved() ? "saved" : "refused") + " (" + o.snapshot().loadouts().size() + " stored)");
+			return view(s.scope().account(), o.snapshot(), o.saved(), o.message());
+		});
+	}
+
+	@Override public void deleteLoadout(FixtureSnapshot s, String id, Consumer<Loadouts> done) {
+		run(s, done, account -> {
+			CustomLoadoutStore.Outcome o = loadouts.delete(account, id);
+			return view(s.scope().account(), o.snapshot(), o.saved(), o.message());
+		});
+	}
+
+	private void run(FixtureSnapshot s, Consumer<Loadouts> ready, java.util.function.LongFunction<Loadouts> work) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (io == null || s == null || !s.scope().live()) return;
+		String key = s.scope().account();
+		long account = accountNumber(key);
+		io.execute(() -> {
+			Loadouts result;
+			try { result = work.apply(account); }
+			catch (RuntimeException e) {
+				record.accept("combat", "custom setups unavailable (" + e.getClass().getSimpleName() + ")");
+				result = new Loadouts(key, false, false, "Saved setups could not be read or written.", java.util.Collections.emptyList());
+			}
+			Loadouts r = result;
+			SwingUtilities.invokeLater(() -> ready.accept(r));
+		});
+	}
+
+	/** The opaque account key ("live-" + hex) as Burrow's account number; never -1 (Burrow's "no account"). */
+	static long accountNumber(String key) {
+		String hex = key.startsWith("live-") ? key.substring(5) : "";
+		long n;
+		if (!hex.isEmpty() && hex.length() <= 16 && hex.matches("[0-9a-f]+")) n = Long.parseUnsignedLong(hex, 16);
+		else {
+			n = 0xcbf29ce484222325L; // FNV-1a
+			for (byte b : key.getBytes(StandardCharsets.UTF_8)) { n ^= b & 0xff; n *= 0x100000001b3L; }
+		}
+		return n == -1L ? -2L : n;
+	}
+
+	private Path file(String storeKey) {
+		if (!storeKey.matches("custom_loadouts_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
+		return loadoutDir.resolve(storeKey + ".txt");
+	}
+
+	private String readFile(String storeKey) {
+		Path f = file(storeKey);
+		try { return Files.exists(f) ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : null; }
+		catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+	}
+
+	private void writeFile(String storeKey, String value) {
+		Path f = file(storeKey);
+		try {
+			Files.createDirectories(loadoutDir);
+			Path tmp = Files.createTempFile(loadoutDir, storeKey, ".tmp");
+			Files.write(tmp, value.getBytes(StandardCharsets.UTF_8));
+			try { Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+			catch (AtomicMoveNotSupportedException e) { Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING); }
+		} catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+	}
+
+	private static List<CustomLoadout.Slot> slots(List<Cell> cells) {
+		List<CustomLoadout.Slot> out = new ArrayList<>(cells.size());
+		for (Cell c : cells) out.add(c.kind == Cell.Kind.OWNED ? new CustomLoadout.Slot(c.itemId, c.quantity, c.name) : null);
+		return out;
+	}
+
+	private static Loadouts view(String account, CustomLoadoutStore.Snapshot snap, boolean changed, String message) {
+		List<Loadout> out = new ArrayList<>();
+		for (CustomLoadout c : snap.loadouts()) {
+			if (c.activityPreset() || c.boss() == null || c.method() == null) continue;
+			out.add(new Loadout(c.id(), c.name(), c.boss(), c.method(), cells(c.equipment()), cells(c.inventory())));
+		}
+		return new Loadouts(account, snap.readable(), changed, message, out);
+	}
+
+	private static List<Cell> cells(List<CustomLoadout.Slot> slots) {
+		List<Cell> out = new ArrayList<>(slots.size());
+		for (CustomLoadout.Slot s : slots)
+			out.add(s == null ? new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", "") : new Cell(Cell.Kind.OWNED, s.itemId(), s.quantity(), s.itemId(), s.name(), ""));
+		return out;
+	}
+
+	private static boolean taken(CustomLoadoutStore.Snapshot current, String name) {
+		for (CustomLoadout o : current.loadouts()) if (o.name().equalsIgnoreCase(name)) return true;
+		return false;
+	}
+
+	private static String capital(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+	private static String clip(String s) { return s.length() <= CustomLoadout.MAX_NAME_LENGTH ? s : s.substring(0, CustomLoadout.MAX_NAME_LENGTH).trim(); }
+
+	// ------------------------------------------------------------------ Best in Bank
 
 	@Override
 	public boolean supports(String encounter, String style) { return method(encounter, style) != null; }
