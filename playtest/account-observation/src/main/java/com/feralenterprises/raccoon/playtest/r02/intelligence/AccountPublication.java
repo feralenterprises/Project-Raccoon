@@ -1,0 +1,78 @@
+package com.feralenterprises.raccoon.playtest.r02.intelligence;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import java.util.ArrayDeque;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/** PAR-02.05: one authenticated login and binding generation, bounded producer queue and one consumer.
+ * Construct, project and retire on the same consumer thread. No client calls, IO or scheduled tasks. */
+public final class AccountPublication {
+	static final int MAX_PENDING = 128;
+	private final AccountScope scope;
+	private final long hash;
+	private final int generation;
+	private final Thread consumer = Thread.currentThread();
+	private final AccountObservationLedger ledger;
+	private final Map<String, String> reviewedKills;
+	private final Map<Integer, String> reviewedPets;
+	private final ArrayDeque<AccountObservation> pending = new ArrayDeque<>();
+	private boolean retired;
+
+	public AccountPublication(AccountScope scope, long authenticatedHash, int generation,
+			Map<String, String> reviewedKills, Map<Integer, String> reviewedPets) {
+		this.scope = Objects.requireNonNull(scope);
+		this.hash = authenticatedHash;
+		this.generation = generation;
+		this.ledger = new AccountObservationLedger(scope, authenticatedHash);
+		this.reviewedKills = Map.copyOf(reviewedKills);
+		this.reviewedPets = Map.copyOf(reviewedPets);
+	}
+
+	/** All-or-nothing immutable batch handoff; a queue overflow invalidates the entire login bridge.
+	 * The caller must treat false as refusal, not retry indefinitely or invent a missing observation. */
+	public synchronized boolean offer(List<AccountObservation> batch) {
+		if (retired) return false;
+		if (batch.size() > MAX_PENDING - pending.size()) {
+			retired = true;
+			pending.clear();
+			return false;
+		}
+		List<AccountObservation> copy = List.copyOf(batch);
+		for (AccountObservation row : copy) if (!row.belongsTo(scope, hash)) return false;
+		pending.addAll(copy);
+		return true;
+	}
+
+	/** Drains at most the bounded queue once and projects into a fresh same-scope builder.
+	 * False means the caller must discard the entire builder's intelligence projection. */
+	public boolean project(FixtureSnapshot.Builder builder, int bindingGeneration) {
+		requireConsumer();
+		if (!scope.equals(builder.scope()) || generation != bindingGeneration) return false;
+		List<AccountObservation> batch;
+		synchronized (this) {
+			if (retired) return false;
+			batch = List.copyOf(pending);
+			pending.clear();
+		}
+		for (AccountObservation row : batch) ledger.apply(row);
+		boolean accepted = QuestDiaryProjection.project(ledger, builder)
+			&& ModeSlayerProjection.project(ledger, builder)
+			&& LogProjection.project(ledger, builder, reviewedKills, reviewedPets);
+		synchronized (this) { return accepted && !retired; }
+	}
+
+	public synchronized boolean retired() { return retired; }
+
+	public synchronized void retire() {
+		requireConsumer();
+		retired = true;
+		pending.clear();
+	}
+
+	private void requireConsumer() {
+		if (Thread.currentThread() != consumer) throw new IllegalStateException("account publication consumer thread only");
+	}
+}

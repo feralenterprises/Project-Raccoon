@@ -41,6 +41,13 @@ public final class LiveSnapshots {
 	 * saved skills are used only while consistent with this reading (XP never decreases).
 	 */
 	public static FixtureSnapshot build(LiveObservation o, AccountStore.Saved saved, AccountScope scope, int generation, long revision) {
+		return build(o, saved, scope, generation, revision, null);
+	}
+
+	/** Optional preparation seam. A refused projection is discarded in its entirety, never partially published.
+	 * Existing callers use the unchanged base-only overload; activation is a separate gated change. */
+	public static FixtureSnapshot build(LiveObservation o, AccountStore.Saved saved, AccountScope scope, int generation,
+			long revision, java.util.function.BiPredicate<FixtureSnapshot.Builder, Integer> projection) {
 		if (!scope.signedIn() || !scope.account().equals(o.accountKey()))
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
@@ -85,6 +92,7 @@ public final class LiveSnapshots {
 		else if (saved != null && saved.bank != null) b.container(container(Container.BANK, ContainerState.HISTORICAL, saved.bankAt, AccountStore.SAVED_SOURCE, saved.bank));
 		if (saved != null) saved.items.forEach((id, d) -> { if (!o.items().containsKey(id)) b.observedItem(id, d); });
 		o.items().forEach(b::observedItem);
+		if (projection != null && !projection.test(b, generation)) return build(o, saved, scope, generation, revision);
 		return b.build();
 	}
 

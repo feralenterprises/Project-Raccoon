@@ -40,6 +40,7 @@ public final class AccountObservationTests {
 		slayerAssignment();
 		logPagesAndChat();
 		logProjection();
+		publicationBridge();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -400,6 +401,49 @@ public final class AccountObservationTests {
 			"older contradictions cannot override newer evidence in either order");
 		check(!LogProjection.newestCount(List.of(olderA, olderB)).hasValue(),
 			"same-time conflicting latest counts remain unknown");
+	}
+
+	private static void publicationBridge() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.tick(3);
+		AccountPublication bridge = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+		check(bridge.offer(f.events), "authenticated batch offered");
+		check(!bridge.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope), 8),
+			"wrong binding generation rejected");
+		AccountScope next = AccountScope.of(f.scope.account(), 2);
+		check(!bridge.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next), 7),
+			"same account relog rejected");
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(bridge.project(b, 7) && b.build().accountType().value().name().equals("GROUP"),
+			"same scope and generation project the queued mode");
+		check(bridge.offer(f.events), "duplicate delivery accepted into transport");
+		b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(bridge.project(b, 7) && b.build().accountType().value().name().equals("GROUP"),
+			"ledger refuses replay without erasing accepted evidence");
+		AccountPublication replacement = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+		check(!replacement.offer(f.events), "old login batch rejected by new bridge");
+		b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+		check(replacement.project(b, 8) && !b.build().accountType().hasValue(), "new login begins unknown");
+		bridge.retire();
+		check(!bridge.offer(f.events) && !bridge.project(
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope), 7),
+			"retired bridge cannot publish or accept data");
+		AccountPublication bounded = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+		check(bounded.offer(java.util.Collections.nCopies(AccountPublication.MAX_PENDING, f.events.get(0))),
+			"queue accepts its exact bounded capacity");
+		check(!bounded.offer(List.of(f.events.get(0))) && bounded.retired(), "overflow retires bridge rather than dropping silently");
+		check(!bounded.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope), 7),
+			"overflow cannot project partial evidence");
+		java.util.concurrent.atomic.AtomicBoolean refused = new java.util.concurrent.atomic.AtomicBoolean();
+		Thread foreign = new Thread(() -> {
+			try { replacement.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next), 8); }
+			catch (IllegalStateException expected) { refused.set(true); }
+		});
+		foreign.start();
+		try { foreign.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
+		check(refused.get(), "foreign consumer thread cannot project");
 	}
 
 	private static void cacheRoundTrip() {
