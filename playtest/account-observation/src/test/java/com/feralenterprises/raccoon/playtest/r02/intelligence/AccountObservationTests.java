@@ -46,6 +46,7 @@ public final class AccountObservationTests {
 		historyWorker();
 		finalHistoryLifecycle();
 		nativeEventBinding();
+		nativeDetachRegression();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -730,6 +731,44 @@ public final class AccountObservationTests {
 		f.tick++; events.tick(Instant.EPOCH.plusSeconds(f.tick));
 		check(retired.equals(List.of(f.scope, next)) && f.nativeReads == before,
 			"account hash mismatch detaches without reading new account");
+	}
+
+	private static void nativeDetachRegression() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		AccountPublication old = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+		List<String> failures = new ArrayList<>();
+		List<AccountScope> detached = new ArrayList<>();
+		NativeAccountEvents events = new NativeAccountEvents(f.client, true, scope -> { }, scope -> {
+			detached.add(scope);
+			if (scope.equals(f.scope) && !old.retired()) failures.add("detach callback preceded producer fence");
+		});
+		check(events.attach(f.scope, 20, old), "attach old login");
+		for (int i = 0; i < 3; i++) { f.tick++; events.tick(Instant.EPOCH.plusSeconds(f.tick)); }
+		AccountObservation late = new AccountObservation(f.scope, 20, Source.ACCOUNT_TYPE, State.VERIFIED, 10000,
+			Instant.EPOCH.plusSeconds(100), Map.of("type", Evidence.verified(RuneLiteAccountObserver.AccountType.IRONMAN,
+			Instant.EPOCH.plusSeconds(100), "late test")), Set.of());
+		events.phase(GameState.HOPPING);
+		if (old.offer(List.of(late))) failures.add("late old producer accepted after hop");
+		var b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		if (old.project(b, 7)) failures.add("old live snapshot published after hop");
+		var saved = old.sealForHistory();
+		if (saved.isEmpty()) failures.add("accepted history lost on detach");
+		AccountScope next = AccountScope.of(f.scope.account(), 2);
+		AccountPublication replacement = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+		if (saved.isPresent()) {
+			b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+			if (!replacement.restore(saved.get(), next, 8) || !replacement.project(b, 8)
+					|| b.build().accountType().status() != EvidenceStatus.STALE
+					|| !b.build().accountType().value().name().equals("GROUP"))
+				failures.add("accepted mode was lost or replaced by late observation");
+		}
+		check(events.attach(next, 20, replacement), "attach next login");
+		events.detach(f.scope);
+		if (replacement.retired() || !detached.equals(List.of(f.scope))) failures.add("old detach affected replacement");
+		events.detach(next);
+		if (!replacement.retired() || !detached.equals(List.of(f.scope, next))) failures.add("explicit detach did not fence replacement");
+		check(failures.isEmpty(), "native detach regression: " + String.join("; ", failures));
 	}
 
 	private static void cacheRoundTrip() {
