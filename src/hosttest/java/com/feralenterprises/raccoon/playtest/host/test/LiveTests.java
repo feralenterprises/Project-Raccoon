@@ -579,13 +579,14 @@ public final class LiveTests {
 		Thread.sleep(400);
 		w.stop();
 		String stall = events.stream().filter(e -> e[0].equals("edt-stall")).map(e -> e[1]).findFirst().orElse("");
-		T.that("watchdog: a 700 ms EDT block is recorded with its length and the blocking frame (" + stall + ")",
+		T.that("watchdog: a 1,000 ms EDT block is recorded with its length and the blocking frame (" + stall + ")",
 			w.stalls() >= 1 && w.worstMs() >= 600 && stall.contains("blockTheEdtForTheWatchdog"));
 		T.that("watchdog: a summary is recorded at stop", events.stream().anyMatch(e -> e[0].equals("edt-stall-summary")));
 	}
 
 	private static void blockTheEdtForTheWatchdog() {
-		long end = System.nanoTime() + 700_000_000L;
+		// 1,000 ms: the watchdog measures from its probe (every 100 ms), so a loaded runner may see up to a period less.
+		long end = System.nanoTime() + 1_000_000_000L;
 		while (System.nanoTime() < end) Thread.onSpinWait();
 	}
 
