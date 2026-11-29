@@ -6,7 +6,9 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Ownership;
 import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -19,7 +21,7 @@ public final class LogProjection {
 	public static boolean project(AccountObservationLedger ledger, FixtureSnapshot.Builder builder,
 			Map<String, String> reviewedKills, Map<Integer, String> reviewedPets) {
 		if (!ledger.scope().equals(builder.scope()) || !builder.scope().live()) return false;
-		Map<String, Evidence<Long>> kills = new HashMap<>();
+		Map<String, List<Evidence<Long>>> kills = new HashMap<>();
 		Map<String, Evidence<Boolean>> pets = new HashMap<>();
 		Map<String, Evidence<?>> collection = new HashMap<>(), counts = new HashMap<>();
 		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.OFFICIAL_KC).entrySet()) {
@@ -36,10 +38,11 @@ public final class LogProjection {
 			if (mapped != null && !mapped.isBlank() && ("boss".equals(metric) || "kill".equals(metric))
 					&& row.value() <= Integer.MAX_VALUE) {
 				// A conflict at the newest observation time cannot be decided by iteration order.
-				kills.merge(mapped, row, LogProjection::newer);
+				kills.computeIfAbsent(mapped, ignored -> new ArrayList<>()).add(row);
 			}
 		}
-		kills.forEach((key, row) -> {
+		kills.forEach((key, candidates) -> {
+			Evidence<Long> row = newestCount(candidates);
 			if (!row.hasValue()) return;
 			int value = row.value().intValue();
 			builder.officialKc(key, row.status() == EvidenceStatus.STALE
@@ -88,6 +91,13 @@ public final class LogProjection {
 		if (row.status() == EvidenceStatus.VERIFIED || row.status() == EvidenceStatus.VERIFIED_ZERO)
 			return Evidence.quantity(value, row.observedAt(), row.source());
 		return Evidence.unknown();
+	}
+
+	/** First select the newest timestamp, then resolve conflicts only at that timestamp. */
+	static Evidence<Long> newestCount(List<Evidence<Long>> candidates) {
+		java.time.Instant latest = candidates.stream().map(Evidence::observedAt).max(java.time.Instant::compareTo).orElseThrow();
+		return candidates.stream().filter(row -> latest.equals(row.observedAt()))
+			.reduce(LogProjection::newer).orElseThrow();
 	}
 
 	private static <T> Evidence<T> newer(Evidence<T> a, Evidence<T> b) {
