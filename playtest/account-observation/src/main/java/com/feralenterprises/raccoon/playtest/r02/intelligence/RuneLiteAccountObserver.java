@@ -238,7 +238,11 @@ public final class RuneLiteAccountObserver {
 		State state = quests.progress(rows, unread, QUESTS.length);
 		// Match Burrow's post-survey live varp read; an unfinished or wholly unread survey must not imply zero points.
 		// A new survey invalidates the old counter until a fresh read at its end.
-		if (first) unread.add(QUEST_POINTS);
+		if (first) {
+			unread.add(QUEST_POINTS);
+			// Old rows not yet revisited are not current evidence during a fresh survey.
+			for (Quest quest : QUESTS) if (!rows.containsKey(quest.getName())) unread.add(quest.getName());
+		}
 		Map<String, Evidence<?>> result = new LinkedHashMap<>();
 		rows.forEach((key, value) -> result.put(key, evidence(value, now, "Quest status script")));
 		if (quests.cursor == QUESTS.length && state != State.UNAVAILABLE) {
@@ -277,6 +281,7 @@ public final class RuneLiteAccountObserver {
 	private AccountObservation readDiaries(Instant now) {
 		Map<String, Object> rows = new LinkedHashMap<>();
 		Set<String> unread = new LinkedHashSet<>();
+		boolean first = diaries.cursor == 0;
 		Integer desertHardCount = null;
 		boolean readDesertHard = false;
 		for (int i = 0; i < DIARIES_PER_TICK && diaries.cursor < DiaryTiers.ALL.size(); i++) {
@@ -297,6 +302,18 @@ public final class RuneLiteAccountObserver {
 		}
 		State tierState = diaries.progress(rows, unread, DiaryTiers.ALL.size());
 		if (readDesertHard) DiaryTiers.desertHardTasks(client, desertHardCount, rows, unread);
+		if (first) {
+			for (DiaryTiers.Tier tier : DiaryTiers.ALL) {
+				for (String field : List.of(":tasks", ":complete")) {
+					String key = tier.key + field;
+					if (!rows.containsKey(key)) unread.add(key);
+				}
+			}
+			for (int task = 1; task <= 10; task++) {
+				String key = "Desert Hard:task:" + task;
+				if (!rows.containsKey(key)) unread.add(key);
+			}
+		}
 		return delta(Source.DIARIES, tierState, now, "Server diary variables", rows, unread);
 	}
 

@@ -52,6 +52,9 @@ public final class AccountObservationLedger {
 		return true;
 	}
 
+	/** Scope fence for a same-consumer projection into the canonical snapshot builder. */
+	public AccountScope scope() { return scope; }
+
 	public State state(Source source) {
 		SourceRows current = sources.get(source);
 		if (current == null || (current.state == State.STALE && current.rows.isEmpty())) return State.UNAVAILABLE;

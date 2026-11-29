@@ -31,6 +31,7 @@ public final class FixtureSnapshot {
 	private final Evidence<Boolean> archiveAvailable;
 	private final Map<String, Evidence<Integer>> goalProgress;
 	private final Map<Integer, ObservedItem> observedItems;
+	private final Evidence<Integer> questPoints;
 	private final Evidence<Coverage> questCoverage;
 	private final Evidence<Coverage> diaryCoverage;
 
@@ -52,6 +53,7 @@ public final class FixtureSnapshot {
 		archiveAvailable = b.archiveAvailable;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
+		questPoints = b.questPoints;
 		questCoverage = b.questCoverage;
 		diaryCoverage = b.diaryCoverage;
 		if (!scope.signedIn() && (activity.mode() != ActivityObservation.Mode.SIGNED_OUT && activity.mode() != ActivityObservation.Mode.NONE))
@@ -95,6 +97,7 @@ public final class FixtureSnapshot {
 	}
 
 	/** Whether the quest observations cover the whole quest list (Lane D, C-06); UNKNOWN when not observed. */
+	public Evidence<Integer> questPoints() { return questPoints; }
 	public Evidence<Coverage> questCoverage() { return questCoverage; }
 	/** Whether the diary observations cover every region and tier; UNKNOWN when not observed. */
 	public Evidence<Coverage> diaryCoverage() { return diaryCoverage; }
@@ -124,11 +127,14 @@ public final class FixtureSnapshot {
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
+		private Evidence<Integer> questPoints = Evidence.unknown();
 		private Evidence<Coverage> questCoverage = Evidence.unknown();
 		private Evidence<Coverage> diaryCoverage = Evidence.unknown();
 
 		private Builder(AccountScope scope) { this.scope = scope; }
 
+		public AccountScope scope() { return scope; }
+		public Builder questPoints(Evidence<Integer> e) { questPoints = Objects.requireNonNull(e); return this; }
 		public Builder generation(int g) { generation = g; return this; }
 		public Builder revision(long r) { revision = r; return this; }
 		public Builder container(ContainerObservation o) { containers.put(o.container(), o); return this; }

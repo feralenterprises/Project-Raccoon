@@ -35,6 +35,7 @@ public final class AccountObservationTests {
 		loginModesAndIsolation();
 		questAndDiarySurvey();
 		questPoints();
+		questDiaryProjection();
 		slayerAssignment();
 		logPagesAndChat();
 		cacheRoundTrip();
@@ -167,6 +168,46 @@ public final class AccountObservationTests {
 		unknown.stackSize = 0;
 		unknown.tick(180);
 		check(unknown.row(Source.QUESTS, key) == null, "unreadable survey cannot manufacture a zero count");
+	}
+
+	private static void questDiaryProjection() {
+		Fixture f = new Fixture();
+		f.questResults.put(Quest.DADDYS_HOME.getId(), 2);
+		f.varps.put(VarPlayerID.QP, 173);
+		f.varbits.put(VarbitID.ARDOUGNE_EASY_COUNT, 1);
+		f.tick(180);
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder builder =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(QuestDiaryProjection.project(f.ledger, builder), "same scope projection accepted");
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s = builder.build();
+		check(s.quest("Daddy's Home").value() == QuestState.COMPLETE, "verified named quest reaches shared snapshot");
+		check(s.questPoints().value() == 173, "exact quest points reach separate typed field");
+		check(!s.quest("quest-points").hasValue(), "counter is not a quest");
+		check(s.diary("Ardougne Easy").value() == QuestState.IN_PROGRESS, "observed tasks plus incomplete flag establish progress");
+		check(!s.diary("unmapped tier").hasValue(), "unknown tier never fabricated");
+		check(!QuestDiaryProjection.project(f.ledger,
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(AccountScope.of(f.scope.account(), 2))),
+			"same account with wrong epoch rejected");
+		check(!QuestDiaryProjection.project(f.ledger,
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(AccountScope.of("live-other", 1))),
+			"foreign account rejected");
+		f.observer.varChanged(f.scope, VarPlayerID.QP, -1);
+		f.observer.widgetLoaded(f.scope, InterfaceID.AREA_TASK);
+		f.tick(1);
+		check(f.ledger.rows(Source.QUESTS).values().stream().anyMatch(e -> e.status() == EvidenceStatus.STALE),
+			"unvisited quest rows stale during resurvey");
+		check(f.ledger.rows(Source.DIARIES).values().stream().anyMatch(e -> e.status() == EvidenceStatus.STALE),
+			"unvisited diary rows stale during resurvey");
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder partial =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		QuestDiaryProjection.project(f.ledger, partial);
+		check(partial.build().questCoverage().value() == com.feralenterprises.raccoon.playtest.r02.fixture.Coverage.PARTIAL,
+			"resurvey cannot claim complete coverage");
+		f.apply(f.observer.suspend(f.scope, Instant.EPOCH.plusSeconds(200)));
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder stale =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		QuestDiaryProjection.project(f.ledger, stale);
+		check(stale.build().questPoints().status() == EvidenceStatus.STALE, "suspended count remains stale");
 	}
 
 	private static void slayerAssignment() {
