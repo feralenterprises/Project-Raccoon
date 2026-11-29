@@ -6,7 +6,7 @@ name: r02-candidate
 
 on:
   push:
-    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch']
+    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch', 'recovery/solis/**']
   workflow_dispatch:
 
 permissions:
