@@ -25,7 +25,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
+import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
 
 /** Synthetic catalog rows drive the real routes without relying on private review assets. */
@@ -37,6 +39,7 @@ public final class WildernessParityTests {
 		policy();
 		CombatCatalog catalog = catalog();
 		SwingUtilities.invokeAndWait(() -> panels(catalog));
+		delayedPlans(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -90,14 +93,7 @@ public final class WildernessParityTests {
 	private static void panels(CombatCatalog catalog) {
 		Registry registry = new Registry(List.of(), List.of());
 		FixtureDispatcher dispatcher = new FixtureDispatcher(registry, TestFixtures.clock());
-		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
-			@Override public java.awt.image.BufferedImage art(com.feralenterprises.raccoon.ui.asset.ArtKey key) { return null; }
-			@Override public java.awt.image.BufferedImage nativeSprite(com.feralenterprises.raccoon.ui.asset.NativeSprite key, Runnable ready) { return null; }
-			@Override public java.awt.image.BufferedImage item(int id, int quantity, Runnable ready) { return null; }
-			@Override public String provenance() { return "Synthetic Wilderness test"; }
-		});
-		R02Composition composition = new R02Composition(ui, dispatcher, R02Assets.none(),
-			List.of(OutfitPanels.registration(catalog), ChroniclePanels.registration(catalog)));
+		R02Composition composition = composition(catalog, dispatcher);
 		int[] requests = {0};
 		composition.setCombatAdvisor(new CombatAdvisor() {
 			@Override public boolean supports(String name, String style) { return true; }
@@ -157,6 +153,89 @@ public final class WildernessParityTests {
 		} finally {
 			composition.dispose();
 		}
+	}
+
+	private static R02Composition composition(CombatCatalog catalog, FixtureDispatcher dispatcher) {
+		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+			@Override public java.awt.image.BufferedImage art(com.feralenterprises.raccoon.ui.asset.ArtKey key) { return null; }
+			@Override public java.awt.image.BufferedImage nativeSprite(com.feralenterprises.raccoon.ui.asset.NativeSprite key, Runnable ready) { return null; }
+			@Override public java.awt.image.BufferedImage item(int id, int quantity, Runnable ready) { return null; }
+			@Override public String provenance() { return "Synthetic Wilderness test"; }
+		});
+		return new R02Composition(ui, dispatcher, R02Assets.none(),
+			List.of(OutfitPanels.registration(catalog), ChroniclePanels.registration(catalog)));
+	}
+
+	private static void delayedPlans(CombatCatalog catalog) throws Exception {
+		String account = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		List<String> requests = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) {
+					requests.add(name);
+					callbacks.add(ready);
+				}
+				@Override public boolean storesLoadouts() { return true; }
+				@Override public void loadouts(FixtureSnapshot snapshot, Consumer<Loadouts> ready) {
+					SwingUtilities.invokeLater(() -> ready.accept(new Loadouts(snapshot.scope().account(), true, false, "", List.of())));
+				}
+			});
+			dispatcher.bind();
+			c.start(BestInBankSlotsTests.live(account, Map.of(9185, 1L), Map.of(), 70, 1000));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			chooseSource(c.shell(), 1);
+			selectEncounter(c.shell(), "artio");
+			chooseSource(c.shell(), 2);
+			callbacks.get(0).accept(BestInBankSlotsTests.plan("Delayed prior boss", "Delayed pre-pot"));
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				R02Composition c = holder[0];
+				Component page = c.shell();
+				Component save = find(page, "outfit-save-bank");
+				check("Wilderness Custom blocks pending owned plan and saving", requests.equals(List.of("Vorkath"))
+					&& save instanceof AbstractButton && !save.isEnabled()
+					&& !contains(page, "Delayed prior boss") && find(page, "outfit-prepot") == null);
+				selectEncounter(page, "vorkath");
+				chooseSource(page, 1);
+				int last = callbacks.size() - 1;
+				selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
+				check("activity cannot request or save owned gear", requests.stream().allMatch("Vorkath"::equals)
+					&& find(page, "outfit-save-bank") == null && find(page, "outfit-prepot") == null);
+				selectEncounter(page, "vorkath");
+				chooseSource(page, 1);
+				check("returning across an activity takes a fresh request", callbacks.size() == last + 2);
+				callbacks.get(last).accept(BestInBankSlotsTests.plan("Delayed before activity", "Delayed pre-pot"));
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				R02Composition c = holder[0];
+				check("pre-activity plan cannot replace the new boss request", !contains(c.shell(), "Delayed before activity"));
+				check("new epoch is published", dispatcher.publish(FixtureSnapshot.builder(AccountScope.of(account, 2))
+					.generation(1).revision(1).build()));
+				c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "artio"));
+				chooseSource(c.shell(), 2);
+				callbacks.get(callbacks.size() - 1).accept(BestInBankSlotsTests.plan("Delayed previous login", "Delayed pre-pot"));
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				Component save = find(page, "outfit-save-bank");
+				check("same account new epoch stays isolated", save instanceof AbstractButton && !save.isEnabled()
+					&& !contains(page, "Delayed previous login") && find(page, "outfit-prepot") == null
+					&& requests.stream().allMatch("Vorkath"::equals));
+			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static void chooseSource(Component page, int index) {
+		((JComboBox<?>) find(page, "outfit-source")).setSelectedIndex(index);
 	}
 
 	private static void selectEncounter(Component page, String key) {

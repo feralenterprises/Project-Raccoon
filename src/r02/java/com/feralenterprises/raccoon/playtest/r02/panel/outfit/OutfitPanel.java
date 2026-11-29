@@ -178,7 +178,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void select(Encounter encounter) {
-		if (selected != encounter) riskOpen = false;
+		if (selected != encounter) {
+			riskOpen = false;
+			pendingPlan = null;
+		}
 		selected = encounter;
 		if (activity()) source = Source.WIKI;
 		search.setText("");
@@ -470,8 +473,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
 		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
 		advisor.bestInBank(s, boss, style, plan -> SwingUtilities.invokeLater(() -> {
-			if (pendingPlan == r) pendingPlan = null;
-			if (!bankPermitted() || source != Source.BANK && source != Source.CUSTOM) return;
+			if (pendingPlan != r) return;
+			pendingPlan = null;
+			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()
+					|| !bankPermitted() || source != Source.BANK && source != Source.CUSTOM) return;
 			Boolean changed = bankPlan.deliver(r, plan, bankKey(), evidence(context.snapshot()));
 			if (Boolean.TRUE.equals(changed)) {
 				refreshBody();

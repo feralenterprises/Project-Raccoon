@@ -17,6 +17,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountModePreference.Mode;
+import gg.feral.burrow.core.BossRegistry;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
@@ -88,7 +89,10 @@ public class BurrowCombatAdvisorTest {
 		var bothDepths = Evidence.verified(List.of(protectedCapture(hash, 20), protectedCapture(hash, 21)), T, verified.source());
 		assertEquals(WildernessProtection.Fate.PROTECTED_CAPTURED, assess(original, encounter, hash, bothDepths, Mode.MAIN)
 			.orElseThrow().protection.fate(9185));
-		assertEquals(Mode.IRONMAN, assess(original, encounter, hash, verified, Mode.IRONMAN).orElseThrow().mode);
+		assertTrue(assess(original, encounter, hash, verified, Mode.IRONMAN).isEmpty());
+		var ironman = Evidence.verified(List.of(deathCapture(hash, DeathKeepCapture.State.COMPLETE, 1)), T, verified.source());
+		assertEquals(Mode.IRONMAN, assess(original, encounter, hash, ironman, Mode.IRONMAN).orElseThrow().mode);
+		assertTrue(assess(original, encounter, hash, ironman, Mode.MAIN).isEmpty());
 		assertTrue(assess(original, encounter, hash, verified, null).isEmpty());
 		assertTrue(assess(original, encounter, hash, Evidence.unavailable(), Mode.MAIN).isEmpty());
 		assertTrue(assess(original, encounter, hash, Evidence.stale(verified.value(), T, verified.source()), Mode.MAIN).isEmpty());
@@ -131,6 +135,24 @@ public class BurrowCombatAdvisorTest {
 		return new DeathKeepCapture(DeathKeepCapture.SCHEMA_VERSION, base.state(), List.of(), 1, base.context(), toggles,
 			true, true, List.of(), List.of(), Map.of(), base.feeHeader(), null, "", 0L, List.of(),
 			List.of(new DeathKeepCapture.Slot(3, 9185, 1)), 0);
+	}
+
+	@Test
+	public void sharedWildernessRulesMatchEveryDonorBossAndAlias() {
+		FixtureSnapshot snapshot = snapshot("live-aaaaaaaaaaaa", 1, null, null);
+		for (BossRegistry.Entry entry : BossRegistry.all()) {
+			List<String> keys = new ArrayList<>(entry.aliases());
+			keys.add(entry.id());
+			keys.add(entry.manifestName());
+			for (String key : keys) {
+				WildernessSafety.Exposure expected = entry.risk() == BossRegistry.Risk.WILDERNESS
+					? WildernessSafety.Exposure.WILDERNESS_FIGHT
+					: entry.risk() == BossRegistry.Risk.WILDERNESS_ACCESS
+						? WildernessSafety.Exposure.WILDERNESS_APPROACH : WildernessSafety.Exposure.STANDARD;
+				assertEquals(expected, WildernessSafety.boss(snapshot, key, "Regular").exposure, key);
+				if (entry.wilderness()) assertEquals(expected, WildernessSafety.boss(snapshot, key, null).exposure, key);
+			}
+		}
 	}
 
 	@Test

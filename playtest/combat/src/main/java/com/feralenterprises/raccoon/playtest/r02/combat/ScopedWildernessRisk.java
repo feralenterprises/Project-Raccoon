@@ -26,7 +26,11 @@ import java.util.Optional;
 public final class ScopedWildernessRisk {
 	private ScopedWildernessRisk() { }
 
-	/** Feature-side projection supplied by the account publisher for one accepted snapshot. */
+	/**
+	 * Testable projection envelope for the dormant adapter. A matching snapshot only fences delivery.
+	 * Production use requires PAR-02 to attest the capture's authenticated login and freshness,
+	 * and to publish mode, policy settings, carried stock and price provenance with that evidence.
+	 */
 	public static final class CapturePublication {
 		private final AccountScope scope;
 		private final int generation;
@@ -100,7 +104,7 @@ public final class ScopedWildernessRisk {
 			if (observation != null) observations.add(observation);
 		}
 		WildernessDeathRisk risk = WildernessDeathRisk.fromObservations(observations);
-		if (risk == null || risk.ironman() == null) return Optional.empty();
+		if (risk == null || risk.ironman() == null || (risk.ironman() == 0) != (mode == Mode.MAIN)) return Optional.empty();
 		risk = risk.withAccountMode(mode).withPrices(Map.copyOf(prices)).withKit(budgetPerItem, assumedKeepSlots);
 		return Optional.of(new Assessment(encounter, captures, risk, Map.copyOf(carried), Map.copyOf(names)));
 	}
