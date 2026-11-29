@@ -130,7 +130,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		p.setBorder(new EmptyBorder(0, 3, 0, 3));
 		TextAction summary = new TextAction(ui, "Data details ›", env.light);
 		summary.setName("activity-details");
-		Label a = new Label(ui, ActivityModel.DATA_DETAILS_1, Style.SMALL, env.text), b = new Label(ui, ActivityModel.DATA_DETAILS_2, Style.SMALL, env.text);
+		Label a = new Label(ui, ActivityModel.dataDetails(context.snapshot().scope()), Style.SMALL, env.text), b = new Label(ui, ActivityModel.DATA_DETAILS_2, Style.SMALL, env.text);
 		a.setName("activity-details-text");
 		a.setVisible(detailsOpen);
 		b.setVisible(detailsOpen);

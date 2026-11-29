@@ -103,15 +103,45 @@ public final class BoxShadow {
 	/** Tests turn slicing off to compare against the full-height render. */
 	static volatile boolean SLICING = true;
 
-	/** Top band, stretched middle row (nearest neighbour), bottom band; logical destination, device-pixel source. */
-	private static void drawSliced(Graphics2D g, BufferedImage img, int x, int y, int w, int h, int srcH, int band, int S) {
-		Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-		int sw = img.getWidth();
-		g.drawImage(img, x, y, x + w, y + band, 0, 0, sw, band * S, null);
-		g.drawImage(img, x, y + band, x + w, y + h - (srcH - band - 1), 0, band * S, sw, band * S + S, null);
-		g.drawImage(img, x, y + h - (srcH - band - 1), x + w, y + h, 0, (band + 1) * S, sw, srcH * S, null);
-		if (interp != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interp);
+	/**
+	 * Top band, stretched middle rows, bottom band; logical destination, device-pixel source. The two seams are moved
+	 * (a few rows, still inside the mask's uniform middle) onto whole device pixels, so a fractional display scale
+	 * (Windows 125%, 150%) never blends a seam twice. All three draws use the caller's interpolation; no rendering
+	 * hint is changed.
+	 */
+	private static void drawSliced(Graphics2D g0, BufferedImage img, int x, int y, int w, int h, int srcH, int band, int S) {
+		java.awt.geom.AffineTransform at = g0.getTransform();
+		double sy = at.getScaleY(), ty = at.getTranslateY();
+		int top = aligned(ty, sy, y, band, +1), rest = srcH - band;
+		int bottomStart = aligned(ty, sy, y + h, -rest, -1);
+		int bottomRows = y + h - bottomStart;
+		if (top < 1 || bottomRows < 1 || top > band + SEAM_SHIFT || bottomRows > rest + SEAM_SHIFT || y + top >= bottomStart) {
+			top = band;
+			bottomRows = rest;
+			bottomStart = y + h - rest;
+		}
+		int sw = img.getWidth(), mid = band * S;
+		g0.drawImage(img, x, y, x + w, y + top, 0, 0, sw, top * S, null);
+		g0.drawImage(img, x, bottomStart, x + w, y + h, 0, (srcH - bottomRows) * S, sw, srcH * S, null);
+		// The mask's middle rows are identical, so stretching one of them is exact with the caller's own interpolation
+		// (vertical samples clamp to identical rows; horizontal filtering is the same as the full-height draw).
+		g0.drawImage(img, x, y + top, x + w, bottomStart, 0, mid, sw, mid + S, null);
+	}
+
+	/** Rows a seam may move from the mask's centre: coreHeight keeps 8 uniform rows on each side of it. */
+	private static final int SEAM_SHIFT = 6;
+
+	/**
+	 * The offset from {@code base} (logical, at least {@code from} in direction {@code dir}) whose device row is whole:
+	 * ty + (base + offset) * sy integral. Returns from unchanged when none is found within SEAM_SHIFT rows.
+	 */
+	private static int aligned(double ty, double sy, int base, int from, int dir) {
+		for (int k = 0; k <= SEAM_SHIFT; k++) {
+			int off = from + dir * k;
+			double d = ty + (base + off) * sy;
+			if (Math.abs(d - Math.rint(d)) < 1e-6) return dir > 0 ? off : base + off;
+		}
+		return dir > 0 ? from : base + from;
 	}
 
 	static int deviceScale(Graphics2D g) { return (int) Math.max(1, Math.ceil(g.getTransform().getScaleX() - 1e-6)); }

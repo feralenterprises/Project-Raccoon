@@ -62,9 +62,10 @@ public final class BankPerformanceRegression {
 	}
 
 	public static void main(String[] args) throws Exception {
-		List<String> diff = ShadowSliceCheck.differences(225, new int[] {120, 900, 15000}, new int[] {1, 2});
-		check("sliced box shadows are pixel-identical to the full-height render (" + ShadowSliceCheck.shadowedStyles() + " approved styles, 1x/2x, up to 15,000 px) " + diff,
-			diff.isEmpty() && ShadowSliceCheck.shadowedStyles() > 0);
+		List<String> diff = ShadowSliceCheck.differences(225, new int[] {120, 900, 6000}, new double[] {1, 1.25, 1.5, 2, 2.5});
+		check("sliced box shadows are pixel-identical to the full-height render (" + ShadowSliceCheck.shadowedStyles()
+			+ " approved styles; 1x, 1.25x, 1.5x, 2x, 2.5x; fractional origins; default and bilinear interpolation) " + diff, diff.isEmpty() && ShadowSliceCheck.shadowedStyles() > 0);
+		check("a sliced shadow leaves the caller's interpolation hint unchanged", ShadowSliceCheck.hintsKept());
 		SwingUtilities.invokeAndWait(BankPerformanceRegression::run);
 		System.out.println("BankPerformanceRegression: " + passed + " passed, " + failed + " failed");
 		System.exit(failed == 0 ? 0 : 1);

@@ -30,6 +30,13 @@ final class ActivityModel {
 		+ "boss-trip support is conditional on verified encounter observations. Visual-only entries do not establish detection. "
 		+ "Rates and loot valuation are estimates where marked. Unknown values are unavailable, not zero. No live account records "
 		+ "or tracking services are connected.";
+	/** A live account (PLAY): this candidate has no activity adapter, so nothing is observed and no sample is shown as yours. */
+	static final String DATA_DETAILS_LIVE = "This build has no activity adapter for your account yet: nothing here is observed from the game. "
+		+ "Unknown values are unavailable, not zero. No tracking services are connected.";
+	/** The data-details wording for this scope: a live account never sees the offline-sample text. */
+	static String dataDetails(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scope) {
+		return scope != null && scope.live() ? DATA_DETAILS_LIVE : DATA_DETAILS_1;
+	}
 	static final String DATA_DETAILS_2 = "Current-login scope only. Historical sessions belong in Feral Files.";
 	private static final Set<Mode> PAUSED = EnumSet.of(Mode.IDLE, Mode.BANKING, Mode.TRAVEL, Mode.PAUSED);
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK).withZone(ZoneOffset.UTC);

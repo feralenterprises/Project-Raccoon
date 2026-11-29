@@ -91,10 +91,14 @@ public final class P0LiveTests {
 
 		// Labels elsewhere and no fixture leakage.
 		check("bank: live account line", BankAccess.accountNote(withBank).startsWith("Live account · ") && !BankAccess.accountNote(withBank).contains("Demo"));
+		String live = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.dataDetails(withBank.scope());
+		check("activity: no offline-sample wording for a live account", !live.contains("Offline") && !live.contains("sample"));
 		FixtureSnapshot demo = TestFixtures.demoA(1, 1);
 		Map<String, String> d = CaptureAccess.states(demo);
 		check("demo A unchanged: identity 'Demo A', skills still Pending, offline preview wording", "Demo A".equals(CaptureAccess.texts(demo)[1])
 			&& "Pending".equals(d.get("skills")) && "Offline preview".equals(CaptureAccess.texts(demo)[5]) && BankAccess.accountNote(demo).startsWith("Demo account A"));
+		check("demo A unchanged: activity keeps its offline-sample wording",
+			com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.dataDetails(demo.scope()).startsWith("Offline sample observations"));
 		check("demo A unchanged: Home computes no levels from demo fixtures", HomeAccess.totalLevel(demo) == null || !demo.scope().live());
 
 		System.out.println("P0LiveTests: " + passed + " passed, " + failed + " failed");
