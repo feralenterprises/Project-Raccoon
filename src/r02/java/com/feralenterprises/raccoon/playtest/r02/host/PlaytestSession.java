@@ -152,6 +152,15 @@ public final class PlaytestSession implements Disposable {
 		accountStore = s;
 	}
 
+	private java.util.function.Consumer<AccountScope> liveScopeEnded;
+
+	/** PLAY, before the first live reading: the terminal handoff for each ending live scope ({@link LiveFrame#setScopeEnded}). */
+	public void setLiveScopeEnded(java.util.function.Consumer<AccountScope> listener) {
+		requireEdt();
+		if (liveFrame != null) throw new IllegalStateException("set the scope-end handoff before the first live reading");
+		liveScopeEnded = listener;
+	}
+
 	/** The live scope now shown (null when none). */
 	public AccountScope liveScope() { return liveFrame == null ? null : liveFrame.scope(); }
 	/** The signed-in character's name for the sidebar only (never recorded), or null. */
@@ -272,6 +281,8 @@ public final class PlaytestSession implements Disposable {
 		requireEdt();
 		if (disposed) return;
 		disposed = true;
+		// Terminal handoff first: the live scope ends while it is still published and the host's store is still open.
+		if (liveFrame != null) liveFrame.end();
 		composition.dispose();
 		fixtures.setActionHandler(a -> { });
 		// A lane entry may still hold the dispatcher and queue work: retire its publication authority for good.
@@ -297,7 +308,10 @@ public final class PlaytestSession implements Disposable {
 	}
 
 	private LiveFrame frame() {
-		if (liveFrame == null) liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
+		if (liveFrame == null) {
+			liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
+			if (liveScopeEnded != null) liveFrame.setScopeEnded(liveScopeEnded);
+		}
 		return liveFrame;
 	}
 

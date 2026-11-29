@@ -34,12 +34,38 @@ public final class LiveFrame {
 		this.record = Objects.requireNonNull(record);
 	}
 
+	/** Terminal handoff for the scope that is ending (null: none). */
+	private java.util.function.Consumer<AccountScope> scopeEnded;
+	private boolean ended;
+
+	/**
+	 * EDT, before the first reading: called synchronously, exactly once per live scope, when that scope ends (a reset
+	 * for loading/hop/relog, another account's reading, or {@link #end}), while it is still the published scope and
+	 * before the host closes the account store. Terminal capture belongs here; it must not wait on the disk.
+	 */
+	public void setScopeEnded(java.util.function.Consumer<AccountScope> listener) {
+		requireEdt();
+		if (scope != null || readings > 0) throw new IllegalStateException("set the scope-end handoff before the first live reading");
+		scopeEnded = listener;
+	}
+
+	/** EDT: the session is ending. Ends the current scope (terminal handoff) and refuses every later reading. Idempotent. */
+	public void end() {
+		requireEdt();
+		if (ended) return;
+		ended = true;
+		reset();
+	}
+
 	public void publish(LiveObservation o) {
 		requireEdt();
 		Objects.requireNonNull(o);
+		if (ended) { record.accept("refused", "live reading after the session ended"); return; }
 		// Never the disk on the EDT: the saved record is used once loaded (asynchronously, fenced below).
 		AccountStore.Saved saved = store == null ? null : store.cached(o.accountKey());
 		if (scope == null || !scope.account().equals(o.accountKey())) {
+			// Another account's reading: the old scope's terminal handoff runs before anything replaces it.
+			endScope();
 			int g = fixtures.bind();
 			revision = 1;
 			scope = AccountScope.of(o.accountKey(), nextEpoch.getAsInt());
@@ -78,8 +104,18 @@ public final class LiveFrame {
 
 	/** Loading, hopping, logout or a return to the login screen: the next reading opens a fresh scope. */
 	public void reset() {
-		scope = null;
+		requireEdt();
+		endScope();
 		name = null;
+	}
+
+	/** Hands the current scope to the terminal listener once, then clears it. A listener failure never blocks the reset. */
+	private void endScope() {
+		AccountScope s = scope;
+		if (s == null) return;
+		try { if (scopeEnded != null) scopeEnded.accept(s); }
+		catch (RuntimeException e) { record.accept("listener-failure", "scope end " + e.getClass().getSimpleName()); }
+		finally { scope = null; }
 	}
 
 	public AccountScope scope() { return scope; }

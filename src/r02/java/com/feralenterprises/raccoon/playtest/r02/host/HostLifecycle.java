@@ -221,7 +221,6 @@ public final class HostLifecycle {
 		running = false;
 		token++;
 		if (watchdog != null) { watchdog.stop(); watchdog = null; }
-		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		// Solis review of #17: the planner's two workers and Current Activity's publications end with the run; queued
 		// deliveries are retired, nothing waits on the EDT.
 		if (combatAdvisor != null) { combatAdvisor.close(); combatAdvisor = null; }
@@ -229,6 +228,8 @@ public final class HostLifecycle {
 		activityFeed = ActivityFeed.NONE;
 		feed.close();
 		shellTarget.removeComponentListener(sizeRecorder);
+		// Lifecycle checkpoint: the session ends first, so its live scope's terminal handoff (LiveFrame scope end) is
+		// submitted while the account store still accepts it; the store closes after, letting accepted writes finish.
 		if (session != null) {
 			session.dispose();
 			lastTeardown = session.teardownReport();
@@ -237,6 +238,7 @@ public final class HostLifecycle {
 		} else {
 			record.event("stopped", "before mount");
 		}
+		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		empty(shellTarget);
 		empty(controlsTarget);
 		if (artDecoder != null) { artDecoder.shutdownNow(); artDecoder = null; }
