@@ -118,7 +118,7 @@ public class R02PlaytestPlugin extends Plugin {
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
-		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(icon(0xb39a62)).priority(98).panel(shellPanel).build();
+		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();
 		clientToolbar.addNavigation(shellButton);
 		// The simulated-data controls exist only in the isolated REVIEW launch; PLAY shows the owner's account alone.
@@ -509,6 +509,17 @@ public class R02PlaytestPlugin extends Plugin {
 			int w = getComponentCount() == 0 ? PANEL_WIDTH : Math.max(PANEL_WIDTH, getComponent(0).getPreferredSize().width);
 			return new Dimension(w, d.height);
 		}
+	}
+
+	/** Owner-selected treasure-chest raccoon, prepared at native RuneLite toolbar size. */
+	static BufferedImage tptIcon() {
+		try (java.io.InputStream in = R02PlaytestPlugin.class.getResourceAsStream("tpt-toolbar.png")) {
+			if (in != null) {
+				BufferedImage image = javax.imageio.ImageIO.read(in);
+				if (image != null && image.getWidth() == 16 && image.getHeight() == 16) return image;
+			}
+		} catch (java.io.IOException ignored) { /* preserve the toolbar if the packaged asset is unreadable */ }
+		return icon(0xb39a62);
 	}
 
 	private static BufferedImage icon(int rgb) {

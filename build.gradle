@@ -46,7 +46,7 @@ sourceSets {
 	// net.runelite:client:1.13.8 (playtest/host-plugin/build.gradle). The launcher is a dependency-free JAR.
 	hostPluginStubs { java.srcDirs = ['playtest/host-plugin/typecheck-stubs']; resources.srcDirs = [] }
 	hostPlugin {
-		java.srcDirs = ['playtest/host-plugin/src/main/java']; resources.srcDirs = []
+		java.srcDirs = ['playtest/host-plugin/src/main/java']; resources.srcDirs = ['playtest/host-plugin/src/main/resources']
 		compileClasspath += main.output + r02.output + hostPluginStubs.output
 		runtimeClasspath += main.output + r02.output + hostPluginStubs.output
 	}
