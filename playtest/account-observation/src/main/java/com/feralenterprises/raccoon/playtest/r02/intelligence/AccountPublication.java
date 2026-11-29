@@ -19,7 +19,7 @@ public final class AccountPublication {
 	private final Map<String, String> reviewedKills;
 	private final Map<Integer, String> reviewedPets;
 	private final ArrayDeque<AccountObservation> pending = new ArrayDeque<>();
-	private boolean retired;
+	private boolean retired, terminalCaptured;
 
 	public AccountPublication(AccountScope scope, long authenticatedHash, int generation,
 			Map<String, String> reviewedKills, Map<Integer, String> reviewedPets) {
@@ -31,19 +31,22 @@ public final class AccountPublication {
 		this.reviewedPets = Map.copyOf(reviewedPets);
 	}
 
-	/** All-or-nothing immutable batch handoff; a queue overflow invalidates the entire login bridge.
-	 * The caller must treat false as refusal, not retry indefinitely or invent a missing observation. */
-	public synchronized boolean offer(List<AccountObservation> batch) {
-		if (retired) return false;
-		if (batch.size() > MAX_PENDING - pending.size()) {
-			retired = true;
-			pending.clear();
-			return false;
-		}
+	/** Reject oversized or foreign batches without touching the current login. An authenticated queue overflow
+	 * closes live delivery but preserves already accepted deltas for one terminal historical capture. */
+	public boolean offer(List<AccountObservation> batch) {
+		if (batch.size() > MAX_PENDING) return false;
 		List<AccountObservation> copy = List.copyOf(batch);
+		if (copy.size() > MAX_PENDING) return false;
 		for (AccountObservation row : copy) if (!row.belongsTo(scope, hash)) return false;
-		pending.addAll(copy);
-		return true;
+		synchronized (this) {
+			if (retired) return false;
+			if (copy.size() > MAX_PENDING - pending.size()) {
+				retired = true;
+				return false;
+			}
+			pending.addAll(copy);
+			return true;
+		}
 	}
 
 	/** Drains at most the bounded queue once and projects into a fresh same-scope builder.
@@ -80,11 +83,17 @@ public final class AccountPublication {
 
 	/** Terminal handoff: fence producers, consume all already accepted deltas, then capture immutable history.
 	 * No projection or UI refresh is necessary to save the last accepted observations. */
-	public synchronized java.util.Optional<AccountHistory> sealForHistory() {
+	public java.util.Optional<AccountHistory> sealForHistory() {
 		requireConsumer();
-		if (retired) return java.util.Optional.empty();
-		retired = true;
-		while (!pending.isEmpty()) ledger.apply(pending.removeFirst());
+		List<AccountObservation> batch;
+		synchronized (this) {
+			if (terminalCaptured) return java.util.Optional.empty();
+			terminalCaptured = true;
+			retired = true;
+			batch = List.copyOf(pending);
+			pending.clear();
+		}
+		for (AccountObservation row : batch) ledger.apply(row);
 		return java.util.Optional.of(AccountHistory.capture(ledger));
 	}
 
@@ -98,6 +107,7 @@ public final class AccountPublication {
 	public synchronized void retire() {
 		requireConsumer();
 		retired = true;
+		terminalCaptured = true;
 		pending.clear();
 	}
 
