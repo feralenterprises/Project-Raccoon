@@ -57,7 +57,17 @@ public final class LiveTests {
 		public final Map<Integer, ItemContainer> containers = new HashMap<>();
 		public FakeClient(Supplier<GameState> state) { this.state = state; }
 		@Override public GameState getGameState() { calls.add("getGameState"); return state.get(); }
-		@Override public Player getLocalPlayer() { calls.add("getLocalPlayer"); return name == null ? null : () -> name; }
+		/** Appearance equipment ids (PlayerComposition): null = unreadable. */
+		public int[] appearance;
+		@Override public Player getLocalPlayer() {
+			calls.add("getLocalPlayer");
+			if (name == null && appearance == null) return null;
+			int[] look = appearance;
+			return new Player() {
+				public String getName() { return name; }
+				public net.runelite.api.PlayerComposition getPlayerComposition() { return look == null ? null : () -> look; }
+			};
+		}
 		@Override public int getRealSkillLevel(Skill s) { calls.add("getRealSkillLevel"); return s == Skill.FIREMAKING ? 60 : 1; }
 		@Override public int getSkillExperience(Skill s) { calls.add("getSkillExperience"); return s == Skill.FIREMAKING ? 273_742 : 0; }
 		@Override public ItemContainer getItemContainer(int id) { calls.add("getItemContainer"); return containers.get(id); }
@@ -87,6 +97,7 @@ public final class LiveTests {
 		describe();
 		bankGate();
 		bankPolling();
+		wornEmpty();
 		guard(work);
 		watchdog();
 		modes();
@@ -309,10 +320,10 @@ public final class LiveTests {
 		c.containers.put(94, container(94, new Item(4151, 1)));
 		c.containers.put(93, container(93, new Item(385, 4)));
 		Method observe = pc.getDeclaredMethod("observe", net.runelite.api.Client.class, Map.class, Instant.class, String.class, Map.class, Map.class, String.class,
-			java.util.function.IntFunction.class, Map.class, Instant.class);
+			java.util.function.IntFunction.class, Map.class, boolean.class, Instant.class);
 		observe.setAccessible(true);
 		java.util.function.IntFunction<Object> f = id -> { try { return d.invoke(plugin, id); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } };
-		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, null, NOW);
+		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, null, false, NOW);
 		T.that("observe: worn, inventory and bank IDs are described in the reading " + o.items().keySet(),
 			o.items().keySet().containsAll(Arrays.asList(4151, 385, 6570)) && o.items().size() == 3);
 	}
@@ -471,6 +482,62 @@ public final class LiveTests {
 		inject(p2, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
 		for (int i = 0; i < 3; i++) tick.invoke(p2, new net.runelite.api.events.GameTick());
 		T.that("bank polling: an opening without any BANK event is witnessed by per-tick reads", last.apply(p2) != null && last.apply(p2).bank() != null);
+	}
+
+	/**
+	 * Owner native at 06c7155: with nothing worn, Equipment stayed Pending (the server sends no worn container). After
+	 * the login sync and a few stable ticks, a missing worn container with an appearance showing no equipped item is a
+	 * verified empty; earlier, or with an equipped item in the appearance, it stays unknown.
+	 */
+	private static void wornEmpty() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		java.util.function.Function<Object, LiveObservation> last = pl -> {
+			try { Method m = pc.getDeclaredMethod("lastReading"); m.setAccessible(true); return (LiveObservation) m.invoke(pl); }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		java.util.function.Supplier<Object> make = () -> {
+			try { return pc.getDeclaredConstructor().newInstance(); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+		int[] kitsOnly = {0, 0, 0, 0, 256 + 18, 0, 256 + 26, 256 + 36, 256 + 0, 256 + 33, 256 + 42, 256 + 10};
+		int[] wearingWhip = kitsOnly.clone();
+		wearingWhip[3] = 2048 + 4151;
+		for (int variant = 0; variant < 3; variant++) {
+			FakeClient c = new FakeClient(() -> GameState.LOGGED_IN);
+			c.hash = 5L;
+			c.containers.put(93, container(93, new Item(385, 3)));
+			c.appearance = variant == 1 ? wearingWhip : variant == 2 ? null : kitsOnly;
+			Object plugin = make.get();
+			inject(plugin, "client", c);
+			inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+			inject(plugin, "itemManager", new net.runelite.client.game.ItemManager());
+			inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+			for (int i = 0; i < 3; i++) tick.invoke(plugin, new net.runelite.api.events.GameTick());
+			if (variant == 0) T.that("nothing worn: unknown until the login sync has settled", last.apply(plugin).equipment() == null);
+			for (int i = 0; i < 10; i++) tick.invoke(plugin, new net.runelite.api.events.GameTick());
+			LiveObservation o = last.apply(plugin);
+			if (variant == 0) T.that("nothing worn: after the settle ticks, verified empty (appearance shows no equipped item)", o.equipment() != null && o.equipment().isEmpty());
+			if (variant == 1) T.that("worn container missing but the appearance shows an equipped item: still unknown, never empty", o.equipment() == null);
+			if (variant == 2) T.that("appearance unreadable: still unknown, never empty", o.equipment() == null);
+			if (variant == 0) {
+				c.containers.put(94, container(94, new Item(4151, 1)));
+				pc.getMethod("onItemContainerChanged", net.runelite.api.events.ItemContainerChanged.class)
+					.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(94, c.containers.get(94)));
+				T.that("then equipping an item is read from the real container", Collections.singletonMap(4151, 1L).equals(last.apply(plugin).equipment()));
+			}
+		}
+		FakeClient c = new FakeClient(() -> GameState.LOGGED_IN);
+		c.hash = 5L;
+		c.appearance = kitsOnly;
+		Object plugin = make.get();
+		inject(plugin, "client", c);
+		inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+		inject(plugin, "itemManager", new net.runelite.client.game.ItemManager());
+		inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+		for (int i = 0; i < 12; i++) tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		T.that("nothing worn but the inventory has not arrived either (login sync not done): still unknown", last.apply(plugin).equipment() == null);
 	}
 
 	private static void itemImages() throws Exception {

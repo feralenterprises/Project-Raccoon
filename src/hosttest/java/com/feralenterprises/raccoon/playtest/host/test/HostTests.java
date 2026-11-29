@@ -273,7 +273,9 @@ public final class HostTests {
 			// P0 round 2: the tick re-poll of worn items and inventory (an event only; nothing is written or sent).
 			"net/runelite/api/events/GameTick",
 			// Solis review of #14: the bank capture gate reads bank widget visibility (root, items, PIN); read-only.
-			"net/runelite/api/widgets/Widget"));
+			"net/runelite/api/widgets/Widget",
+			// Owner native at 06c7155: the appearance confirms nothing is worn when the server sends no worn container.
+			"net/runelite/api/PlayerComposition"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());

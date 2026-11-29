@@ -81,6 +81,16 @@ public class R02PlaytestPlugin extends Plugin {
 	/** Client thread: game ticks seen (each stability read must come from a different tick) and the bank's open state. */
 	private long tick;
 	private boolean bankWasOpen;
+	/**
+	 * Client thread: game ticks logged in as this account. The server sends no worn-items container while nothing is
+	 * worn (owner native: empty equipment stayed Pending), and the game itself then shows an empty equipment tab. After
+	 * the login sync (the inventory has arrived) and {@value #WORN_SETTLE_TICKS} stable ticks, a missing worn container
+	 * whose wearer's appearance shows no equipped item is read as verified empty; any equipped item in the appearance
+	 * means it is still loading (unknown).
+	 */
+	private int ticksLoggedIn;
+	private String ticksAccount;
+	static final int WORN_SETTLE_TICKS = 8;
 	/** RuneLite 1.13.8 gameval ids (pinned by StubSignatureCheck): bank root, bank items, bank PIN keypad, tab counts. */
 	static final int BANK_ROOT = 0x000c_0001, BANK_ITEMS = 0x000c_000c, BANK_PIN = 0x00d5_0000, BANK_TAB_1 = 4171, BANK_TABS = 9;
 	/** Prices refresh at most this often for the accepted bank (about ten minutes of game ticks). */
@@ -132,6 +142,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGIN_SCREEN) {
 			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;
 			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
+			ticksLoggedIn = 0; ticksAccount = null;
 		}
 	}
 
@@ -170,6 +181,12 @@ public class R02PlaytestPlugin extends Plugin {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
 		tick++;
+		String acct = client.getAccountHash() == -1 ? null : LiveObservation.accountKey(client.getAccountHash());
+		if (acct == null || !acct.equals(ticksAccount)) { ticksAccount = acct; ticksLoggedIn = 0; }
+		else if (ticksLoggedIn < Integer.MAX_VALUE) ticksLoggedIn++;
+		LiveObservation prior = lastReading;
+		boolean settleNow = prior != null && prior.equipment() == null && wornSettledEmpty();
+		if (settleNow) readLive();
 		// While the bank is open, read it on each later tick until the newest read is accepted: an opening whose first
 		// read was rejected (not ready, populating, container not received) or that delivered no event at all is still
 		// witnessed. Accepted and unchanged: no more reads, nothing republished. Closing discards an unfinished witness.
@@ -202,6 +219,25 @@ public class R02PlaytestPlugin extends Plugin {
 		bankItems = describeAll(a.items.keySet());
 		ticksSincePrices = 0;
 		readLive();
+	}
+
+	/** Client thread: see {@link #ticksLoggedIn}. */
+	private boolean wornSettledEmpty() {
+		if (ticksLoggedIn < WORN_SETTLE_TICKS || client.getGameState() != GameState.LOGGED_IN) return false;
+		try {
+			if (read(client.getItemContainer(InventoryID.WORN)) != null || read(client.getItemContainer(InventoryID.INV)) == null) return false;
+			return appearanceShowsNothingWorn(client);
+		} catch (RuntimeException e) { return false; }
+	}
+
+	/** The local player's appearance has no item (only kits or nothing) in any equipment slot; unreadable: false. */
+	static boolean appearanceShowsNothingWorn(Client client) {
+		net.runelite.api.Player me = client.getLocalPlayer();
+		net.runelite.api.PlayerComposition pc = me == null ? null : me.getPlayerComposition();
+		int[] ids = pc == null ? null : pc.getEquipmentIds();
+		if (ids == null) return false;
+		for (int v : ids) if (v >= net.runelite.api.PlayerComposition.ITEM_OFFSET) return false;
+		return true;
 	}
 
 	/** Client thread: the bank interface is open (its root widget is shown). */
@@ -250,7 +286,7 @@ public class R02PlaytestPlugin extends Plugin {
 	private void readLive() {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
-		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, Instant.now());
+		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), Instant.now());
 		if (o == null) return;
 		lastReading = o;
 		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + presence(client, InventoryID.INV, o.inventory());
@@ -270,7 +306,7 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/** As below, without event copies (stub tests). */
 	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount, Instant now) {
-		return observe(client, bank, bankAt, bankAccount, null, null, null, null, null, now);
+		return observe(client, bank, bankAt, bankAccount, null, null, null, null, null, false, now);
 	}
 
 	/** Client thread: names and categories, once per item ID per session (game cache data, never account state). */
@@ -303,7 +339,7 @@ public class R02PlaytestPlugin extends Plugin {
 	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount,
 			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
 			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
-			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, Instant now) {
+			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, boolean wornEmpty, Instant now) {
 		long hash = client.getAccountHash();
 		if (hash == -1) return null;
 		String key = LiveObservation.accountKey(hash);
@@ -314,6 +350,7 @@ public class R02PlaytestPlugin extends Plugin {
 		boolean mine = key.equals(carriedAccount);
 		Map<Integer, Long> worn = read(client.getItemContainer(InventoryID.WORN)), inv = read(client.getItemContainer(InventoryID.INV));
 		if (worn == null && mine) worn = wornEvent;
+		if (worn == null && wornEmpty) worn = java.util.Collections.emptyMap();
 		if (inv == null && mine) inv = invEvent;
 		if (worn != null) b.equipment(worn);
 		if (inv != null) b.inventory(inv);

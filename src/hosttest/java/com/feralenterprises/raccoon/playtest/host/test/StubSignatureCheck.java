@@ -86,6 +86,9 @@ public final class StubSignatureCheck {
 		// P0-01 round 2: re-poll worn items and inventory each tick until the client has them (Burrow's pattern).
 		// Bank capture gate (Solis review of PR #14): bank root, item widget and PIN visibility, bank-tab counts.
 		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "Widget getWidget(@Component int componentId);", "int getVarbitValue(@Varbit int varbit);"},
+		// Owner native: nothing worn stayed Pending (the server sends no worn container); appearance confirms it.
+		{A + "Player.java", "06e2c93432e507cb8c47b54eb650e418f16e9dd3", "PlayerComposition getPlayerComposition();"},
+		{A + "PlayerComposition.java", "db11206d57e19a16ef893645deaffb0a7bc47dee", "int ITEM_OFFSET = 2048;", "int[] getEquipmentIds();"},
 		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "boolean isHidden();"},
 		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int UNIVERSE = 0x000c_0001;",
 			"public static final int ITEMS = 0x000c_000c;", "public static final int UNIVERSE = 0x00d5_0000;"},
