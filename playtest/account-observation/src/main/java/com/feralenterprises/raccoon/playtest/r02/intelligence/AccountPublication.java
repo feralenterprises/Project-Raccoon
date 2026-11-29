@@ -102,6 +102,10 @@ public final class AccountPublication {
 		return !retired && scope.equals(requestedScope) && hash == authenticatedHash;
 	}
 
+	/** Any thread: close live delivery immediately, retaining accepted observations for terminal capture.
+	 * Never touches the consumer-owned ledger or invokes callbacks while holding the monitor. */
+	public synchronized void closeProducer() { retired = true; }
+
 	public synchronized boolean retired() { return retired; }
 
 	public synchronized void retire() {

@@ -49,6 +49,9 @@ public final class NativeAccountEvents {
 	}
 
 	private void remove(Binding binding) {
+		// Fence the exact old bridge before freeing the attachment slot or notifying the host.
+		// A delivery already past the active check is still refused by the closed producer.
+		binding.bridge.closeProducer();
 		if (active.compareAndSet(binding, null)) detached.accept(binding.scope);
 	}
 
