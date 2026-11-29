@@ -1,0 +1,116 @@
+package com.feralenterprises.raccoon.playtest.r02.intelligence;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Ownership;
+import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+
+/** PAR-02.04: preserve native identities, map only explicitly reviewed kill and pet identities. */
+public final class LogProjection {
+	private LogProjection() { }
+
+	/** The caller supplies reviewed exact identities from the frozen catalogue; absent mappings stay unprojected.
+	 * Only kill/boss namespaces may populate legacy KC, whose consumers label the metric as kills. */
+	public static boolean project(AccountObservationLedger ledger, FixtureSnapshot.Builder builder,
+			Map<String, String> reviewedKills, Map<Integer, String> reviewedPets) {
+		if (!ledger.scope().equals(builder.scope()) || !builder.scope().live()) return false;
+		Map<String, Evidence<Long>> kills = new HashMap<>();
+		Map<String, Evidence<Boolean>> pets = new HashMap<>();
+		Map<String, Evidence<?>> collection = new HashMap<>(), counts = new HashMap<>();
+		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.OFFICIAL_KC).entrySet()) {
+			String key = entry.getKey();
+			int split = key.indexOf(':');
+			if (split <= 0 || split == key.length() - 1) continue;
+			String metric = key.substring(0, split);
+			if (!Set.of("boss", "slayer", "kill", "completion", "chest").contains(metric)) continue;
+			Evidence<Long> row = longCount(entry.getValue());
+			if (!row.hasValue() || row.value() < 0) continue;
+			builder.nativeCount(key, row);
+			counts.put(key, row);
+			String mapped = reviewedKills.get(key);
+			if (mapped != null && !mapped.isBlank() && ("boss".equals(metric) || "kill".equals(metric))
+					&& row.value() <= Integer.MAX_VALUE) {
+				// A conflict at the newest observation time cannot be decided by iteration order.
+				kills.merge(mapped, row, LogProjection::newer);
+			}
+		}
+		kills.forEach((key, row) -> {
+			if (!row.hasValue()) return;
+			int value = row.value().intValue();
+			builder.officialKc(key, row.status() == EvidenceStatus.STALE
+				? Evidence.stale(value, row.observedAt(), row.source())
+				: Evidence.count(value, row.observedAt(), row.source()));
+		});
+
+		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.COLLECTION_LOG).entrySet()) {
+			String key = entry.getKey();
+			if (key.startsWith("item:")) {
+				int id;
+				try { id = Integer.parseInt(key.substring(5)); } catch (NumberFormatException invalid) { continue; }
+				Evidence<Boolean> row = QuestDiaryProjection.typed(entry.getValue(), Boolean.class);
+				if (id <= 0 || !key.equals("item:" + id) || !row.hasValue() || !row.value()) continue;
+				builder.obtainedCollectionItem(id, row);
+				collection.put(key, row);
+				String pet = reviewedPets.get(id);
+				if (pet != null && !pet.isBlank()) pets.merge(pet, row, LogProjection::newer);
+			} else if (key.startsWith("name:") && key.length() > 5) {
+				Evidence<String> row = QuestDiaryProjection.typed(entry.getValue(), String.class);
+				if (!row.hasValue() || row.value().isBlank()) continue;
+				builder.collectionUnlockName(key, row);
+				collection.put(key, row);
+			} else if (key.startsWith("page:") && (key.endsWith(":obtained") || key.endsWith(":listed"))) {
+				Evidence<Integer> row = QuestDiaryProjection.typed(entry.getValue(), Integer.class);
+				if (!row.hasValue() || row.value() < 0) continue;
+				builder.collectionPageCount(key, row);
+				collection.put(key, row);
+			}
+		}
+		pets.forEach((key, row) -> {
+			if (row.hasValue()) builder.ownership(key, row.status() == EvidenceStatus.STALE
+				? Evidence.stale(Ownership.OBTAINED, row.observedAt(), row.source())
+				: Evidence.verified(Ownership.OBTAINED, row.observedAt(), row.source()));
+		});
+		builder.capture("kills", capture(counts));
+		builder.capture("collection", capture(collection));
+		return true;
+	}
+
+	private static Evidence<Long> longCount(Evidence<?> row) {
+		if (row == null || !row.hasValue() || !(row.value() instanceof Long) || row.observedAt() == null
+				|| row.source() == null || (Long) row.value() < 0) return Evidence.unknown();
+		long value = (Long) row.value();
+		if (row.status() == EvidenceStatus.STALE) return Evidence.stale(value, row.observedAt(), row.source());
+		if (row.status() == EvidenceStatus.VERIFIED || row.status() == EvidenceStatus.VERIFIED_ZERO)
+			return Evidence.quantity(value, row.observedAt(), row.source());
+		return Evidence.unknown();
+	}
+
+	private static <T> Evidence<T> newer(Evidence<T> a, Evidence<T> b) {
+		if (!a.hasValue()) return a; // fail closed on ambiguous mappings
+		if (!b.hasValue()) return b;
+		int compare = a.observedAt().compareTo(b.observedAt());
+		if (compare != 0) return compare > 0 ? a : b;
+		if (!a.value().equals(b.value())) return Evidence.unknown();
+		// Equal matching values: stale wins if either source cannot establish freshness.
+		if (a.status() == EvidenceStatus.STALE) return a;
+		if (b.status() == EvidenceStatus.STALE) return b;
+		return a.source().compareTo(b.source()) <= 0 ? a : b;
+	}
+
+	private static Evidence<CaptureState> capture(Map<String, Evidence<?>> rows) {
+		Evidence<?> current = null, historical = null;
+		for (Evidence<?> row : rows.values()) {
+			if (row.status() == EvidenceStatus.STALE) {
+				if (historical == null || row.observedAt().isAfter(historical.observedAt())) historical = row;
+			} else if (current == null || row.observedAt().isAfter(current.observedAt())) current = row;
+		}
+		if (current != null) return Evidence.verified(CaptureState.PARTIAL, current.observedAt(), "Game observation coverage");
+		if (historical != null) return Evidence.stale(CaptureState.PARTIAL, historical.observedAt(), "Saved observation coverage");
+		return Evidence.unavailable();
+	}
+}

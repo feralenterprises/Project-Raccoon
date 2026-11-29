@@ -53,6 +53,10 @@ public final class FixtureSnapshot {
 	private final Map<String, Evidence<QuestState>> quests;
 	private final Map<String, Evidence<QuestState>> diaries;
 	private final Map<String, Evidence<Integer>> officialKc;
+	private final Map<String, Evidence<Long>> nativeCounts;
+	private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems;
+	private final Map<String, Evidence<String>> collectionUnlockNames;
+	private final Map<String, Evidence<Integer>> collectionPageCounts;
 	private final Map<String, SkillObservation> skills;
 	private final Map<String, Evidence<CaptureState>> captures;
 	private final Map<String, Evidence<Ownership>> collection;
@@ -75,6 +79,10 @@ public final class FixtureSnapshot {
 		quests = Collections.unmodifiableMap(new LinkedHashMap<>(b.quests));
 		diaries = Collections.unmodifiableMap(new LinkedHashMap<>(b.diaries));
 		officialKc = Collections.unmodifiableMap(new LinkedHashMap<>(b.officialKc));
+		nativeCounts = Map.copyOf(b.nativeCounts);
+		obtainedCollectionItems = Map.copyOf(b.obtainedCollectionItems);
+		collectionUnlockNames = Map.copyOf(b.collectionUnlockNames);
+		collectionPageCounts = Map.copyOf(b.collectionPageCounts);
 		skills = Collections.unmodifiableMap(new LinkedHashMap<>(b.skills));
 		captures = Collections.unmodifiableMap(new LinkedHashMap<>(b.captures));
 		collection = Collections.unmodifiableMap(new LinkedHashMap<>(b.collection));
@@ -102,6 +110,11 @@ public final class FixtureSnapshot {
 	/** Diary tier progress keyed "Region Tier" ("Ardougne Easy"). */
 	public Evidence<QuestState> diary(String regionTier) { return diaries.getOrDefault(regionTier, Evidence.unknown()); }
 	/** Official KC by registry kcKey; UNKNOWN when not observed, VERIFIED_ZERO when observed as 0. */
+	/** Absolute counts with original native metric namespace, not session deltas. */
+	public Map<String, Evidence<Long>> nativeCounts() { return nativeCounts; }
+	public Evidence<Boolean> obtainedCollectionItem(int itemId) { return obtainedCollectionItems.getOrDefault(itemId, Evidence.unknown()); }
+	public Map<String, Evidence<String>> collectionUnlockNames() { return collectionUnlockNames; }
+	public Map<String, Evidence<Integer>> collectionPageCounts() { return collectionPageCounts; }
 	public Evidence<Integer> officialKc(String kcKey) { return officialKc.getOrDefault(kcKey, Evidence.unknown()); }
 	public SkillObservation skill(String skill) { return skills.getOrDefault(skill, SkillObservation.unobserved()); }
 	/**
@@ -153,6 +166,10 @@ public final class FixtureSnapshot {
 		private final Map<String, Evidence<QuestState>> quests = new LinkedHashMap<>();
 		private final Map<String, Evidence<QuestState>> diaries = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> officialKc = new LinkedHashMap<>();
+		private final Map<String, Evidence<Long>> nativeCounts = new LinkedHashMap<>();
+		private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems = new LinkedHashMap<>();
+		private final Map<String, Evidence<String>> collectionUnlockNames = new LinkedHashMap<>();
+		private final Map<String, Evidence<Integer>> collectionPageCounts = new LinkedHashMap<>();
 		private final Map<String, SkillObservation> skills = new LinkedHashMap<>();
 		private final Map<String, Evidence<CaptureState>> captures = new LinkedHashMap<>();
 		private final Map<String, Evidence<Ownership>> collection = new LinkedHashMap<>();
@@ -178,6 +195,10 @@ public final class FixtureSnapshot {
 		public Builder container(ContainerObservation o) { containers.put(o.container(), o); return this; }
 		public Builder quest(String name, Evidence<QuestState> e) { quests.put(name, e); return this; }
 		public Builder diary(String regionTier, Evidence<QuestState> e) { diaries.put(regionTier, e); return this; }
+		public Builder nativeCount(String key, Evidence<Long> e) { nativeCounts.put(key, e); return this; }
+		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) { obtainedCollectionItems.put(id, e); return this; }
+		public Builder collectionUnlockName(String key, Evidence<String> e) { collectionUnlockNames.put(key, e); return this; }
+		public Builder collectionPageCount(String key, Evidence<Integer> e) { collectionPageCounts.put(key, e); return this; }
 		public Builder officialKc(String kcKey, Evidence<Integer> e) { officialKc.put(kcKey, e); return this; }
 		public Builder skill(String skill, SkillObservation o) { skills.put(skill, o); return this; }
 		public Builder capture(String sourceId, Evidence<CaptureState> e) { captures.put(sourceId, e); return this; }

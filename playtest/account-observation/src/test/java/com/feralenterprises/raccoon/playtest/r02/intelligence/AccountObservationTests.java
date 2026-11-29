@@ -39,6 +39,7 @@ public final class AccountObservationTests {
 		modeSlayerProjection();
 		slayerAssignment();
 		logPagesAndChat();
+		logProjection();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -345,6 +346,52 @@ public final class AccountObservationTests {
 		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
 		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 1 &&
 			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
+	}
+
+	private static void logProjection() {
+		Fixture f = new Fixture();
+		f.tick(5);
+		f.collection("Zulrah", "Obtained: 1/2", "Kill count: 1,513", new Widget[] {item(123, 0), item(456, 128)});
+		f.observer.widgetLoaded(f.scope, InterfaceID.COLLECTION);
+		f.tick(6);
+		f.widgets.clear();
+		f.killLog("Boss Kill Log", new String[] {"Zulrah", "Vorkath"}, new String[] {"1,514", "0"});
+		f.observer.widgetLoaded(f.scope, InterfaceID.KILL_LOG);
+		f.tick(6);
+		f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Barrows chest count is: 6.");
+		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
+		f.chat(ChatMessageType.GAMEMESSAGE, "", "New item added to your collection log: Tanzanite fang");
+		Map<String, String> reviewed = Map.of("boss:zulrah", "zulrah", "kill:zulrah", "zulrah",
+			"boss:vorkath", "vorkath", "chest:barrows", "barrows");
+		Map<Integer, String> pets = Map.of(123, "test-pet", 456, "unseen-pet");
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(LogProjection.project(f.ledger, b, reviewed, pets), "same scope log projection");
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s = b.build();
+		check(s.officialKc("zulrah").value() == 1514, "latest absolute mapped count, never summed");
+		check(s.officialKc("vorkath").status() == EvidenceStatus.VERIFIED_ZERO, "verified zero preserved");
+		check(s.nativeCounts().get("chest:barrows").value() == 6L && !s.officialKc("barrows").hasValue(),
+			"chests retained without relabeling as kills");
+		check(s.obtainedCollectionItem(123).value() && !s.obtainedCollectionItem(456).hasValue(), "positive item only");
+		check(s.ownership("test-pet").value().name().equals("OBTAINED") && !s.ownership("unseen-pet").hasValue(),
+			"explicit pet identity only; unseen is unknown");
+		check(s.collectionUnlockNames().get("name:tanzanite fang").value().equals("Tanzanite fang"),
+			"name evidence stays separate from item IDs");
+		check(s.collectionPageCounts().get("page:zulrah:obtained").value() == 1, "page total retained");
+		check(s.capture("collection").value().name().equals("PARTIAL") && s.capture("kills").value().name().equals("PARTIAL"),
+			"page evidence does not claim whole-log coverage");
+		check(!LogProjection.project(f.ledger,
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(AccountScope.of(f.scope.account(), 2)),
+			reviewed, pets), "foreign epoch rejected");
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder unknown =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, unknown, Map.of(), Map.of());
+		check(!unknown.build().officialKc("zulrah").hasValue(), "unmapped identity not inferred");
+		f.apply(f.observer.suspend(f.scope, Instant.EPOCH.plusSeconds(100)));
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder stale =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, stale, reviewed, pets);
+		check(stale.build().officialKc("zulrah").status() == EvidenceStatus.STALE, "historical counts remain stale");
 	}
 
 	private static void cacheRoundTrip() {
