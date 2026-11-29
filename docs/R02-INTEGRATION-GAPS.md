@@ -2,6 +2,12 @@
 
 Owner live playtest, 29 Nov 2026, on canonical `cdd1348`. These gaps are recorded separately, as the owner asked. They did not delay the P0-01 (#9) or P0-02 (#10) repairs, and none of them is implemented here. Each row names what Burrow (`feralenterprises/Burrow`, `Project-Burrow/`, playtest `eb962df`) already does, and what reusing it would take.
 
+> **Update (combat recovery, `dev/r02-combat-recovery`; see `R02-COMBAT-RECOVERY.md`):**
+> - Best in Bank is now planned by Burrow's engine.
+> - Pre-pot routines and per-account custom setups are in the sidebar.
+> - Current Activity runs on Burrow's activity engine in PLAY.
+> - Still open: the in-game bank buttons (widget-adapter decision) and Bandit's Bounties verification (needs PR #13's adapters).
+
 | Gap (owner) | Raccoon today | Burrow implementation to reuse | What reuse needs | Risk notes |
 |---|---|---|---|---|
 | **Best in Bank unavailable** | The Outfitter "Best in Bank" source and the Settings "Best in Bank settings" are placeholders ("Native controls unavailable here"). There is no planner. | `core/BestBankPlanner` (plans, trust, verdicts, supply and gear cells), `intelligence/BestBankIntelligenceBridge`, `core/BestBankLayoutGate`, the `bib/*` rules (`AmmoRules`, `MagicWeaponRules`, `HeadAdvisor`, `RangedCapeAdvisor`, `BossTaskMatrix`, `SlayerTask*`) and `runelite/OutfitterBank`. | Feed the planner from the new per-account record (`AccountStore`: bank, worn items, inventory, item names). Map its plan onto Outfitter's existing BANK source. Port the planner's tests with it. | The planner is large. It must consume Saved (stale) evidence honestly, labelled as last verified. It must never read the bank widget as ownership. |
