@@ -49,26 +49,43 @@ public final class AccountHistory {
 		return new AccountHistory(ledger.scope().account(), rows);
 	}
 
+	/** Persisted marker for contradictory equal-time observations: never restored as a fact; a later row supersedes it. */
+	enum Marker { CONFLICT }
+	static final String CONFLICT_SOURCE = "Contradictory observations at the same time";
+
 	boolean restore(AccountObservationLedger ledger, long authenticatedHash) {
 		if (!account.equals(ledger.scope().account())) return false;
-		for (Source source : Source.values())
-			if (!ledger.restore(authenticatedHash, source, rows.getOrDefault(source, Map.of()))) return false;
+		for (Source source : Source.values()) {
+			Map<String, Evidence<?>> facts = new TreeMap<>(rows.getOrDefault(source, Map.of()));
+			facts.values().removeIf(AccountHistory::conflict);
+			if (!ledger.restore(authenticatedHash, source, facts)) return false;
+		}
 		return true;
 	}
 
-	/** Preserve unseen historical rows and prefer later evidence; equal-time conflicts retain the existing record.
-	 * Called on the single store worker after loading, before replacing the sidecar. */
+	/** Preserve unseen historical rows and prefer later evidence. Equal-time rows that disagree (or meet an earlier
+	 * conflict) become a persisted conflict, so neither side silently becomes a fact in either merge order.
+	 * Called on the single store worker, inside {@link #write}'s locked read-merge-replace. */
 	AccountHistory mergeNewer(AccountHistory incoming) {
 		if (!account.equals(incoming.account)) throw new IllegalArgumentException("foreign history merge");
 		Map<Source, Map<String, Evidence<?>>> merged = new EnumMap<>(Source.class);
 		for (Source source : Source.values()) {
 			Map<String, Evidence<?>> values = new TreeMap<>(rows.getOrDefault(source, Map.of()));
-			incoming.rows.getOrDefault(source, Map.of()).forEach((key, row) ->
-				values.merge(key, row, (old, next) -> next.observedAt().isAfter(old.observedAt()) ? next : old));
+			incoming.rows.getOrDefault(source, Map.of()).forEach((key, row) -> values.merge(key, row, AccountHistory::newer));
 			merged.put(source, values);
 		}
 		return new AccountHistory(account, merged);
 	}
+
+	private static Evidence<?> newer(Evidence<?> old, Evidence<?> next) {
+		if (next.observedAt().isAfter(old.observedAt())) return next;
+		if (old.observedAt().isAfter(next.observedAt())) return old;
+		if (conflict(old)) return old;
+		if (conflict(next) || !java.util.Objects.equals(old.value(), next.value())) return Evidence.stale(Marker.CONFLICT, old.observedAt(), CONFLICT_SOURCE);
+		return old;
+	}
+
+	private static boolean conflict(Evidence<?> row) { return row.value() == Marker.CONFLICT; }
 
 	String account() { return account; }
 
@@ -88,9 +105,25 @@ public final class AccountHistory {
 	/** Read only the expected account's file. Empty means no saved history; corruption is an explicit IO failure. */
 	public static Optional<AccountHistory> read(Path accountDir, String expectedAccount) throws IOException {
 		requireWorker();
-		Path path = file(accountDir, expectedAccount);
+		Path path = file(accountDir, expectedAccount).toAbsolutePath().normalize();
 		if (Files.notExists(path)) return Optional.empty();
-		return Optional.of(decode(readBounded(path), expectedAccount));
+		// Under the same lock as write(): a read never overlaps another store's replace (Windows refuses that move).
+		return locked(path, () -> Files.notExists(path) ? Optional.<AccountHistory>empty() : Optional.of(decode(readBounded(path), expectedAccount)));
+	}
+
+	private interface Locked<T> { T run() throws IOException; }
+
+	/** Serializes this account file's IO within this JVM and, through an OS lock file, across clients; bounded wait. */
+	private static <T> T locked(Path target, Locked<T> work) throws IOException {
+		synchronized (LOCKS.computeIfAbsent(target, ignored -> new Object())) {
+			Path lockPath = target.resolveSibling(target.getFileName() + ".lock");
+			try (java.nio.channels.FileChannel channel = java.nio.channels.FileChannel.open(lockPath,
+					java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE);
+					java.nio.channels.FileLock lock = acquire(channel)) {
+				if (!lock.isValid()) throw new IOException("account history lock lost");
+				return work.run();
+			}
+		}
 	}
 
 	private static byte[] readBounded(Path path) throws IOException {
@@ -101,25 +134,42 @@ public final class AccountHistory {
 		}
 	}
 
-	/** Atomic replacement on a single store worker, with no write for identical serialized history.
-	 * Failure preserves the prior file. Callers must schedule/coalesce writes, not invoke this from gameplay callbacks. */
+	/** Bounded wait for another store (this JVM or another client) to finish its read-merge-replace. */
+	static final long LOCK_WAIT_MS = 2_000;
+	private static final java.util.concurrent.ConcurrentHashMap<Path, Object> LOCKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** One locked read-merge-replace on a store worker: this history merged into whatever the file holds now (rows
+	 * another store instance wrote are kept), atomic replacement, no write for identical bytes. Serialized per account
+	 * file within this JVM and, through an OS lock file, across clients sharing the directory; a lock not obtained within
+	 * {@value #LOCK_WAIT_MS} ms is an explicit failure. An unreadable or foreign file is never replaced.
+	 * Callers must schedule/coalesce writes, not invoke this from gameplay callbacks. */
 	public boolean write(Path accountDir) throws IOException {
 		requireWorker();
-		byte[] bytes = encode();
-		Path target = file(accountDir, account);
-		if (Files.exists(target)) {
-			// Do not silently replace an unreadable or foreign file.
-			byte[] previous = readBounded(target);
-			decode(previous, account);
-			if (Arrays.equals(bytes, previous)) return false;
-		}
+		Path target = file(accountDir, account).toAbsolutePath().normalize();
 		Files.createDirectories(accountDir);
-		Path tmp = Files.createTempFile(accountDir, "raccoon-intelligence-", ".tmp");
-		try {
-			Files.write(tmp, bytes);
-			Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-			return true;
-		} finally { Files.deleteIfExists(tmp); }
+		return locked(target, () -> {
+			byte[] previous = Files.exists(target) ? readBounded(target) : null;
+			AccountHistory next = previous == null ? this : decode(previous, account).mergeNewer(this);
+			byte[] bytes = next.encode();
+			if (previous != null && Arrays.equals(bytes, previous)) return false;
+			Path tmp = Files.createTempFile(target.getParent(), "raccoon-intelligence-", ".tmp");
+			try {
+				Files.write(tmp, bytes);
+				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+				return true;
+			} finally { Files.deleteIfExists(tmp); }
+		});
+	}
+
+	private static java.nio.channels.FileLock acquire(java.nio.channels.FileChannel channel) throws IOException {
+		long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(LOCK_WAIT_MS);
+		while (true) {
+			java.nio.channels.FileLock lock = channel.tryLock();
+			if (lock != null) return lock;
+			if (System.nanoTime() >= deadline) throw new IOException("account history busy in another client");
+			try { Thread.sleep(10); }
+			catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IOException("account history lock interrupted", e); }
+		}
 	}
 
 	byte[] encode() throws IOException {
@@ -192,7 +242,8 @@ public final class AccountHistory {
 		else if (value instanceof QuestState) { out.writeByte(5); out.writeUTF(((QuestState) value).name()); }
 		else if (value instanceof RuneLiteAccountObserver.AccountType) {
 			out.writeByte(6); out.writeUTF(((RuneLiteAccountObserver.AccountType) value).name());
-		} else throw new IOException("unsupported history value");
+		} else if (value == Marker.CONFLICT) out.writeByte(7);
+		else throw new IOException("unsupported history value");
 	}
 
 	private static Object readValue(DataInputStream in) throws IOException {
@@ -203,6 +254,7 @@ public final class AccountHistory {
 			case 4: return readText(in);
 			case 5: return QuestState.valueOf(in.readUTF());
 			case 6: return RuneLiteAccountObserver.AccountType.valueOf(in.readUTF());
+			case 7: return Marker.CONFLICT;
 			default: throw new IOException("unknown history value");
 		}
 	}

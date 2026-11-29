@@ -14,12 +14,15 @@ import javax.swing.SwingUtilities;
 public final class AccountHistoryWorker {
 	public enum Result { QUEUED, THROTTLED, BUSY, RETIRED, EMPTY }
 	static final Duration WRITE_INTERVAL = Duration.ofMinutes(1);
+	/** Consecutive failed routine writes after which this login stops routine history writes (file left as it is). */
+	static final int MAX_ROUTINE_FAILURES = 3;
 	private final AccountStore store;
 	private final AccountPublication bridge;
 	private final AccountScope scope;
 	private final int generation;
 	private final Consumer<String> receipt;
-	private boolean requested, writing, retired;
+	private boolean requested, writing, retired, disabled;
+	private int failures;
 	private Instant lastQueued;
 
 	public AccountHistoryWorker(AccountStore store, AccountPublication bridge, AccountScope scope, int generation,
@@ -57,11 +60,13 @@ public final class AccountHistoryWorker {
 	}
 
 	/** Caller-driven checkpoints, at most one write in flight per adapter. Final checkpoint bypasses the interval,
-	 * not the worker capacity. BUSY is explicit: caller retains responsibility for a later attempt or disposition. */
+	 * not the worker capacity. BUSY is explicit: caller retains responsibility for a later attempt or disposition.
+	 * A failed write keeps the interval (no retry on every checkpoint); after {@value #MAX_ROUTINE_FAILURES} consecutive
+	 * failures routine writes stop for this login with an explicit receipt, and the saved file is left untouched. */
 	public Result checkpoint(Instant now, boolean finalCheckpoint) {
 		requireEdt();
 		Objects.requireNonNull(now);
-		if (retired || bridge.retired() || !store.intelligenceOpen()) return Result.RETIRED;
+		if (retired || disabled || bridge.retired() || !store.intelligenceOpen()) return Result.RETIRED;
 		if (writing) return Result.BUSY;
 		if (!finalCheckpoint && lastQueued != null && now.isBefore(lastQueued.plus(WRITE_INTERVAL)))
 			return Result.THROTTLED;
@@ -72,16 +77,20 @@ public final class AccountHistoryWorker {
 		boolean accepted = store.submitIntelligenceWork(dir -> {
 			String outcome;
 			try {
-				// Read-before-write preserves prior rows even when a load callback has not yet reached EDT.
-				AccountHistory merged = AccountHistory.read(dir, scope.account())
-					.map(saved -> saved.mergeNewer(history)).orElse(history);
-				outcome = merged.write(dir) ? "history saved" : "history unchanged";
+				// write() is a locked read-merge-replace: prior rows survive even before a load callback reaches the EDT.
+				outcome = history.write(dir) ? "history saved" : "history unchanged";
 			} catch (IOException | RuntimeException failure) { outcome = "history write failed"; }
 			String result = outcome;
 			SwingUtilities.invokeLater(() -> {
 				writing = false;
-				if ("history write failed".equals(result)) lastQueued = null;
-				if (!retired && store.intelligenceOpen() && !bridge.retired()) receipt.accept(result);
+				boolean failed = "history write failed".equals(result);
+				failures = failed ? failures + 1 : 0;
+				boolean disposition = failed && failures >= MAX_ROUTINE_FAILURES && !disabled;
+				if (disposition) disabled = true;
+				if (!retired && store.intelligenceOpen() && !bridge.retired()) {
+					receipt.accept(result);
+					if (disposition) receipt.accept("history disabled for this login after " + failures + " failed writes; saved file left unchanged");
+				}
 			});
 		});
 		if (!accepted) return store.intelligenceOpen() ? Result.BUSY : Result.RETIRED;
@@ -109,9 +118,7 @@ public final class AccountHistoryWorker {
 		boolean accepted = store.submitFinalIntelligenceWork(dir -> {
 			boolean success = false;
 			try {
-				AccountHistory merged = AccountHistory.read(dir, scope.account())
-					.map(saved -> saved.mergeNewer(history)).orElse(history);
-				merged.write(dir);
+				history.write(dir);
 				success = true;
 			} catch (IOException | RuntimeException failure) {
 				// Explicit terminal receipt; do not overwrite a damaged record or retry indefinitely.
