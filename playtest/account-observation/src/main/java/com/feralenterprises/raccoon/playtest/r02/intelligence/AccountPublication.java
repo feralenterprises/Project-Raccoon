@@ -64,6 +64,20 @@ public final class AccountPublication {
 		synchronized (this) { return accepted && !retired; }
 	}
 
+	/** Immutable in-memory transfer for the existing background account-store worker. */
+	public synchronized java.util.Optional<AccountHistory> history() {
+		requireConsumer();
+		return retired ? java.util.Optional.empty() : java.util.Optional.of(AccountHistory.capture(ledger));
+	}
+
+	/** Late asynchronous restore is fenced by the original request's login and binding generation.
+	 * The ledger never replaces a live row with an older saved row. */
+	public synchronized boolean restore(AccountHistory history, AccountScope requestedScope, int requestedGeneration) {
+		requireConsumer();
+		if (retired || !scope.equals(requestedScope) || generation != requestedGeneration) return false;
+		return history.restore(ledger, hash);
+	}
+
 	public synchronized boolean retired() { return retired; }
 
 	public synchronized void retire() {

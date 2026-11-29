@@ -41,6 +41,7 @@ public final class AccountObservationTests {
 		logPagesAndChat();
 		logProjection();
 		publicationBridge();
+		historyRoundTrip();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -444,6 +445,72 @@ public final class AccountObservationTests {
 		foreign.start();
 		try { foreign.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new AssertionError(e); }
 		check(refused.get(), "foreign consumer thread cannot project");
+	}
+
+	private static void historyRoundTrip() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.varps.put(VarPlayerID.QP, 173);
+		f.questResults.put(Quest.DADDYS_HOME.getId(), 2);
+		f.tick(180);
+		AccountHistory history = AccountHistory.capture(f.ledger);
+		java.nio.file.Path dir = null;
+		try {
+			dir = java.nio.file.Files.createTempDirectory("raccoon-intelligence-test");
+			check(AccountHistory.read(dir, f.scope.account()).isEmpty(), "first login has no history");
+			check(history.write(dir) && !history.write(dir), "atomic history write skips identical bytes");
+			byte[] bytes = java.nio.file.Files.readAllBytes(AccountHistory.file(dir, f.scope.account()));
+			check(java.util.Arrays.equals(bytes, history.encode()), "deterministic history bytes");
+			AccountHistory loaded = AccountHistory.read(dir, f.scope.account()).orElseThrow();
+			AccountScope next = AccountScope.of(f.scope.account(), 2);
+			AccountPublication bridge = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+			check(!bridge.restore(loaded, f.scope, 7), "late restore from old login refused");
+			check(bridge.restore(loaded, next, 8), "same account history restored");
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+				com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+			bridge.project(b, 8);
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s = b.build();
+			check(s.accountType().status() == EvidenceStatus.STALE && s.accountType().value().name().equals("GROUP"),
+				"account mode history stays stale");
+			check(s.questPoints().status() == EvidenceStatus.STALE && s.questPoints().value() == 173,
+				"quest counter restored as dated history");
+			check(s.quest("Daddy's Home").status() == EvidenceStatus.STALE && s.quest("Daddy's Home").value() == QuestState.COMPLETE,
+				"quest enum survives persistence");
+			AccountPublication live = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+			check(live.offer(f.events.subList(0, 1)), "live mode queued before late history");
+			b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+			live.project(b, 7);
+			check(live.restore(loaded, f.scope, 7), "late same-login restore accepted");
+			b = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+			live.project(b, 7);
+			check(b.build().accountType().status() == EvidenceStatus.VERIFIED, "late history cannot overwrite live mode");
+			String foreignKey = LiveObservation.accountKey(21);
+			AccountScope foreign = AccountScope.of(foreignKey, 1);
+			AccountPublication other = new AccountPublication(foreign, 21, 1, Map.of(), Map.of());
+			check(!other.restore(loaded, foreign, 1), "different account history refused");
+			java.nio.file.Files.write(AccountHistory.file(dir, foreignKey), bytes);
+			boolean refused = false;
+			try { AccountHistory.read(dir, foreignKey); } catch (java.io.IOException expected) { refused = true; }
+			check(refused, "copied foreign file header rejected");
+			refused = false;
+			try { AccountHistory.decode(java.util.Arrays.copyOf(bytes, bytes.length - 1), f.scope.account()); }
+			catch (java.io.IOException expected) { refused = true; }
+			check(refused, "truncated history rejected");
+			byte[] corrupt = java.util.Arrays.copyOf(bytes, bytes.length + 1);
+			java.nio.file.Files.write(AccountHistory.file(dir, f.scope.account()), corrupt);
+			refused = false;
+			try { history.write(dir); } catch (java.io.IOException expected) { refused = true; }
+			check(refused && java.util.Arrays.equals(corrupt, java.nio.file.Files.readAllBytes(AccountHistory.file(dir, f.scope.account()))),
+				"damaged history not silently overwritten");
+		} catch (java.io.IOException e) { throw new AssertionError(e); }
+		finally {
+			if (dir != null) {
+				try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+					for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+				} catch (java.io.IOException e) { throw new AssertionError(e); }
+				try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+			}
+		}
 	}
 
 	private static void cacheRoundTrip() {

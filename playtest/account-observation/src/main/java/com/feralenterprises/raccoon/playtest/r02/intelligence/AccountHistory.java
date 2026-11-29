@@ -1,0 +1,193 @@
+package com.feralenterprises.raccoon.playtest.r02.intelligence;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
+import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataInputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.Instant;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import javax.swing.SwingUtilities;
+
+/** PAR-02.06: immutable, versioned per-account history. Disk operations belong on the existing store worker.
+ * No new worker, credentials, raw account hash or character name is persisted. Malformed files are not trusted. */
+public final class AccountHistory {
+	static final int MAX_BYTES = 2 * 1024 * 1024, MAX_ROWS = 16_384;
+	private static final int MAGIC = 0x52414931; // RAI1
+	private final String account;
+	private final Map<Source, Map<String, Evidence<?>>> rows;
+
+	private AccountHistory(String account, Map<Source, Map<String, Evidence<?>>> rows) {
+		validateAccount(account);
+		this.account = account;
+		Map<Source, Map<String, Evidence<?>>> copy = new EnumMap<>(Source.class);
+		rows.forEach((source, values) -> copy.put(source, Map.copyOf(values)));
+		this.rows = Map.copyOf(copy);
+	}
+
+	static AccountHistory capture(AccountObservationLedger ledger) {
+		Map<Source, Map<String, Evidence<?>>> rows = new EnumMap<>(Source.class);
+		for (Source source : Source.values()) {
+			Map<String, Evidence<?>> values = new TreeMap<>();
+			ledger.rows(source).forEach((key, row) -> {
+				if (row.hasValue() && row.observedAt() != null && row.source() != null)
+					values.put(key, Evidence.stale(row.value(), row.observedAt(), row.source()));
+			});
+			rows.put(source, values);
+		}
+		return new AccountHistory(ledger.scope().account(), rows);
+	}
+
+	boolean restore(AccountObservationLedger ledger, long authenticatedHash) {
+		if (!account.equals(ledger.scope().account())) return false;
+		for (Source source : Source.values())
+			if (!ledger.restore(authenticatedHash, source, rows.getOrDefault(source, Map.of()))) return false;
+		return true;
+	}
+
+	private static void validateAccount(String key) {
+		if (key == null || !key.matches("live-[0-9a-f]{12}")) throw new IllegalArgumentException("invalid account key");
+	}
+
+	static Path file(Path accountDir, String key) {
+		validateAccount(key);
+		return accountDir.resolve(key + ".intelligence-v1");
+	}
+
+	private static void requireWorker() {
+		if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("account history IO off EDT only");
+	}
+
+	/** Read only the expected account's file. Empty means no saved history; corruption is an explicit IO failure. */
+	public static Optional<AccountHistory> read(Path accountDir, String expectedAccount) throws IOException {
+		requireWorker();
+		Path path = file(accountDir, expectedAccount);
+		if (Files.notExists(path)) return Optional.empty();
+		return Optional.of(decode(readBounded(path), expectedAccount));
+	}
+
+	private static byte[] readBounded(Path path) throws IOException {
+		try (InputStream input = Files.newInputStream(path)) {
+			byte[] bytes = input.readNBytes(MAX_BYTES + 1);
+			if (bytes.length > MAX_BYTES) throw new IOException("account history too large");
+			return bytes;
+		}
+	}
+
+	/** Atomic replacement on a single store worker, with no write for identical serialized history.
+	 * Failure preserves the prior file. Callers must schedule/coalesce writes, not invoke this from gameplay callbacks. */
+	public boolean write(Path accountDir) throws IOException {
+		requireWorker();
+		byte[] bytes = encode();
+		Path target = file(accountDir, account);
+		if (Files.exists(target)) {
+			// Do not silently replace an unreadable or foreign file.
+			byte[] previous = readBounded(target);
+			decode(previous, account);
+			if (Arrays.equals(bytes, previous)) return false;
+		}
+		Files.createDirectories(accountDir);
+		Path tmp = Files.createTempFile(accountDir, "raccoon-intelligence-", ".tmp");
+		try {
+			Files.write(tmp, bytes);
+			Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			return true;
+		} finally { Files.deleteIfExists(tmp); }
+	}
+
+	byte[] encode() throws IOException {
+		int count = rows.values().stream().mapToInt(Map::size).sum();
+		if (count > MAX_ROWS) throw new IOException("too many account history rows");
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try (DataOutputStream out = new DataOutputStream(bytes)) {
+			out.writeInt(MAGIC);
+			out.writeUTF(account);
+			out.writeInt(count);
+			for (Source source : Source.values()) {
+				for (Map.Entry<String, Evidence<?>> entry : new TreeMap<>(rows.getOrDefault(source, Map.of())).entrySet()) {
+					Evidence<?> row = entry.getValue();
+					out.writeUTF(source.name());
+					writeText(out, entry.getKey());
+					out.writeLong(row.observedAt().getEpochSecond());
+					out.writeInt(row.observedAt().getNano());
+					writeText(out, row.source());
+					writeValue(out, row.value());
+					if (bytes.size() > MAX_BYTES) throw new IOException("account history too large");
+				}
+			}
+		}
+		return bytes.toByteArray();
+	}
+
+	static AccountHistory decode(byte[] bytes, String expectedAccount) throws IOException {
+		validateAccount(expectedAccount);
+		if (bytes.length > MAX_BYTES) throw new IOException("account history too large");
+		try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(bytes))) {
+			if (in.readInt() != MAGIC || !expectedAccount.equals(in.readUTF()))
+				throw new IOException("account history identity or version mismatch");
+			int count = in.readInt();
+			if (count < 0 || count > MAX_ROWS) throw new IOException("invalid account history count");
+			Map<Source, Map<String, Evidence<?>>> rows = new EnumMap<>(Source.class);
+			for (int i = 0; i < count; i++) {
+				Source source = Source.valueOf(in.readUTF());
+				String key = readText(in);
+				long seconds = in.readLong();
+				int nanos = in.readInt();
+				if (nanos < 0 || nanos >= 1_000_000_000) throw new IOException("invalid observation time");
+				Instant time = Instant.ofEpochSecond(seconds, nanos);
+				String provenance = readText(in);
+				Object value = readValue(in);
+				if (rows.computeIfAbsent(source, ignored -> new TreeMap<>())
+						.putIfAbsent(key, Evidence.stale(value, time, provenance)) != null)
+					throw new IOException("duplicate account history identity");
+			}
+			if (in.read() != -1) throw new IOException("trailing account history bytes");
+			return new AccountHistory(expectedAccount, rows);
+		} catch (RuntimeException invalid) { throw new IOException("invalid account history", invalid); }
+	}
+
+	private static void writeText(DataOutputStream out, String text) throws IOException {
+		if (text.length() > 512 || text.indexOf('\0') >= 0) throw new IOException("invalid history text");
+		out.writeUTF(text);
+	}
+
+	private static String readText(DataInputStream in) throws IOException {
+		String text = in.readUTF();
+		if (text.length() > 512 || text.indexOf('\0') >= 0) throw new IOException("invalid history text");
+		return text;
+	}
+
+	private static void writeValue(DataOutputStream out, Object value) throws IOException {
+		if (value instanceof Boolean) { out.writeByte(1); out.writeBoolean((Boolean) value); }
+		else if (value instanceof Integer) { out.writeByte(2); out.writeInt((Integer) value); }
+		else if (value instanceof Long) { out.writeByte(3); out.writeLong((Long) value); }
+		else if (value instanceof String) { out.writeByte(4); writeText(out, (String) value); }
+		else if (value instanceof QuestState) { out.writeByte(5); out.writeUTF(((QuestState) value).name()); }
+		else if (value instanceof RuneLiteAccountObserver.AccountType) {
+			out.writeByte(6); out.writeUTF(((RuneLiteAccountObserver.AccountType) value).name());
+		} else throw new IOException("unsupported history value");
+	}
+
+	private static Object readValue(DataInputStream in) throws IOException {
+		switch (in.readUnsignedByte()) {
+			case 1: int bool = in.readUnsignedByte(); if (bool > 1) throw new IOException("invalid boolean"); return bool == 1;
+			case 2: return in.readInt();
+			case 3: return in.readLong();
+			case 4: return readText(in);
+			case 5: return QuestState.valueOf(in.readUTF());
+			case 6: return RuneLiteAccountObserver.AccountType.valueOf(in.readUTF());
+			default: throw new IOException("unknown history value");
+		}
+	}
+}
