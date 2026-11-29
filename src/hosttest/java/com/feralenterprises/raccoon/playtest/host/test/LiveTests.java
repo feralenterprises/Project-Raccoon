@@ -101,6 +101,7 @@ public final class LiveTests {
 		Path work = Files.createTempDirectory("r02-livetests");
 		snapshots();
 		SwingUtilities.invokeAndWait(() -> { try { frame(); } catch (Exception e) { throw new RuntimeException(e); } });
+		terminalHandoff(work);
 		observe();
 		glue();
 		login();
@@ -183,6 +184,77 @@ public final class LiveTests {
 		T.that("frame: run record never carries a character name " + events, events.size() == 3
 			&& events.stream().noneMatch(e -> e.contains("Alpha") || e.contains("Beta")));
 		T.that("frame: no publication refused", d.rejected() == 0);
+	}
+
+	/**
+	 * Lifecycle/terminal storage (self-audit: "HostLifecycle.stop closes store before session disposal; future finish
+	 * must precede close/reset"). Every live scope must end exactly once, synchronously on the EDT, before it is cleared
+	 * (hop/relog reset), replaced (account switch) or the session ends, while the account store still accepts terminal
+	 * work; accepted terminal writes must survive the store closing behind a slow (latch-held) worker. Rapid
+	 * A, B, A, hop, A, stop. The seam is looked up by name so this regression predates the correction.
+	 */
+	private static void terminalHandoff(Path work) throws Exception {
+		Path dir = Files.createDirectories(work.resolve("terminal-handoff"));
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> { });
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		T.that("terminal: disk worker held (slow disk)", store.submitIntelligenceWork(p -> {
+			try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+		}));
+		List<String> failures = new ArrayList<>();
+		List<com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope> ended = new ArrayList<>();
+		List<String> written = Collections.synchronizedList(new ArrayList<>());
+		String a = LiveObservation.accountKey(11L), b = LiveObservation.accountKey(12L);
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				FixtureDispatcher d = new FixtureDispatcher(TestFixtures.registry(), new FixtureClock(NOW));
+				int[] epoch = {40};
+				LiveFrame f = new LiveFrame(d, () -> ++epoch[0], (e, x) -> { }, store);
+				Method hook, end;
+				try {
+					hook = LiveFrame.class.getMethod("setScopeEnded", java.util.function.Consumer.class);
+					end = LiveFrame.class.getMethod("end");
+				} catch (NoSuchMethodException missing) {
+					failures.add("LiveFrame has no terminal scope-end handoff: reset(), account switch and session end discard a live scope"
+						+ " without a terminal capture (" + missing.getMessage() + ")");
+					return;
+				}
+				java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope> onEnd = s -> {
+					ended.add(s);
+					FixtureSnapshot cur = d.current();
+					if (cur == null || !s.equals(cur.scope())) failures.add("scope " + s + " ended after it was replaced (current " + (cur == null ? null : cur.scope()) + ")");
+					String tag = s.account() + "@" + s.epoch();
+					if (!store.submitFinalIntelligenceWork(p -> written.add(tag))) failures.add("terminal work for " + tag + " refused");
+				};
+				try {
+					hook.invoke(f, onEnd);
+					f.publish(obs(a, "Alpha", new LinkedHashMap<>()));
+					f.publish(obs(a, "Alpha", Collections.singletonMap(385, 1L)));
+					if (!ended.isEmpty()) failures.add("same-scope revision ended the scope");
+					f.publish(obs(b, "Beta", new LinkedHashMap<>()));
+					f.publish(obs(a, "Alpha", new LinkedHashMap<>()));
+					f.reset();
+					f.reset();
+					f.publish(obs(a, "Alpha", new LinkedHashMap<>()));
+					end.invoke(f);
+					end.invoke(f);
+					com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope last = d.current().scope();
+					f.publish(obs(b, "Beta", new LinkedHashMap<>()));
+					if (!d.current().scope().equals(last) || f.scope() != null) failures.add("reading after end opened a scope");
+				} catch (ReflectiveOperationException e) { failures.add("hook invocation failed: " + e); }
+				List<String> order = new ArrayList<>();
+				for (com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s : ended) order.add(s.account().equals(a) ? "A" : "B");
+				if (!order.equals(Arrays.asList("A", "B", "A", "A"))) failures.add("scopes ended " + order + ", want [A, B, A, A] exactly once each");
+				if (ended.stream().distinct().count() != ended.size()) failures.add("a scope ended twice");
+			});
+			// Host stop order: terminal work is accepted before the store closes, and completes after close.
+			store.close();
+			T.that("terminal: closed store refuses later terminal work", !store.submitFinalIntelligenceWork(p -> { }));
+		} finally { release.countDown(); }
+		long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+		while (written.size() < ended.size() && System.nanoTime() < deadline) Thread.sleep(10);
+		if (failures.isEmpty() && written.size() != 4) failures.add("accepted terminal writes after close: " + written.size() + " of 4");
+		T.that("terminal handoff regression: " + String.join("; ", failures), failures.isEmpty());
 	}
 
 	private static void observe() throws Exception {
