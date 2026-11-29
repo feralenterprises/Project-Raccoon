@@ -75,7 +75,10 @@ public final class AccountStore {
 	private final BiConsumer<String, String> record;
 	private final Map<String, Saved> loaded = new HashMap<>();
 	private final Map<String, LiveObservation> held = new HashMap<>();
-	private final java.util.Set<String> requested = new java.util.HashSet<>();
+	/** Accounts whose record is being read, with every callback that asked meanwhile (each fences itself). */
+	private final Map<String, java.util.List<Runnable>> pending = new HashMap<>();
+	private volatile boolean closed;
+	private volatile Thread writerThread;
 	private final Map<String, Integer> inconsistent = new HashMap<>();
 	private volatile int writes;
 	/** Test seam: a slow disk (milliseconds added to every read). */
@@ -91,7 +94,7 @@ public final class AccountStore {
 		this.dir = Objects.requireNonNull(dir);
 		this.record = Objects.requireNonNull(record);
 		// Not a daemon: a queued write still completes when the client exits (each is one small file).
-		this.writer = Executors.newSingleThreadExecutor(r -> new Thread(r, "raccoon-r02-account-store"));
+		this.writer = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "raccoon-r02-account-store"); writerThread = t; return t; });
 	}
 
 	/** The opaque key is the whole file name: "live-" and 12 hex digits, never anything else. */
@@ -109,16 +112,37 @@ public final class AccountStore {
 	 */
 	public void request(String key, Runnable onLoaded) {
 		file(key);
-		synchronized (this) { if (loaded.containsKey(key) || !requested.add(key)) return; }
-		writer.execute(() -> {
-			Saved s = read(key);
-			javax.swing.SwingUtilities.invokeLater(() -> {
-				LiveObservation pending;
-				synchronized (this) { loaded.putIfAbsent(key, s); pending = held.remove(key); }
-				if (pending != null) update(key, pending);
-				if (onLoaded != null) onLoaded.run();
+		synchronized (this) {
+			if (closed || loaded.containsKey(key)) return;
+			java.util.List<Runnable> waiting = pending.get(key);
+			// Already being read (e.g. A, B, then A again before the first read finished): this scope waits for it too.
+			if (waiting != null) { if (onLoaded != null) waiting.add(onLoaded); return; }
+			waiting = new java.util.ArrayList<>();
+			if (onLoaded != null) waiting.add(onLoaded);
+			pending.put(key, waiting);
+		}
+		try {
+			writer.execute(() -> {
+				Saved s = read(key);
+				javax.swing.SwingUtilities.invokeLater(() -> completed(key, s));
 			});
-		});
+		} catch (java.util.concurrent.RejectedExecutionException e) {
+			synchronized (this) { pending.remove(key); }
+		}
+	}
+
+	/** EDT: a record finished loading. After close it is fenced: close already handed held data to the store thread. */
+	private void completed(String key, Saved s) {
+		java.util.List<Runnable> run;
+		LiveObservation h;
+		synchronized (this) {
+			run = pending.remove(key);
+			if (closed) return;
+			loaded.putIfAbsent(key, s);
+			h = held.remove(key);
+		}
+		if (h != null) update(key, h);
+		if (run != null) for (Runnable r : run) r.run();
 	}
 
 	/** Background thread: the record from disk (empty for a first login; a damaged file is not trusted, never deleted). */
@@ -168,6 +192,7 @@ public final class AccountStore {
 	 * it is held (nothing persisted) unless it persists over {@value #RECALIBRATE_AFTER} complete readings. EDT.
 	 */
 	public synchronized void update(String key, LiveObservation o) {
+		if (closed) return;
 		Saved s = loaded.get(key);
 		if (s == null) { held.put(key, o); return; }
 		boolean consistent = skillsConsistent(s, o);
@@ -217,7 +242,13 @@ public final class AccountStore {
 		dirty.remove(key);
 		Properties p = format(next);
 		Path f = file(key);
-		writer.execute(() -> write(f, p));
+		submit(() -> write(f, p));
+	}
+
+	/** On the store thread itself (close's merge) the write runs inline; otherwise it is queued. Never throws. */
+	private void submit(Runnable w) {
+		if (Thread.currentThread() == writerThread) { w.run(); return; }
+		try { writer.execute(w); } catch (java.util.concurrent.RejectedExecutionException e) { record.accept("account-cache", "write after close skipped"); }
 	}
 
 	/** True when an unchanged value's saved time is older than {@link #REFRESH} (refresh it without a write per reading). */
@@ -250,10 +281,26 @@ public final class AccountStore {
 
 	/** Never waits: deferred XP progress is queued, and queued writes finish on their own (non-daemon) thread. EDT-safe. */
 	public void close() {
+		Map<String, LiveObservation> unmerged;
 		synchronized (this) {
+			if (closed) return;
 			for (String key : dirty) { Properties p = format(loaded.get(key)); Path f = file(key); writer.execute(() -> write(f, p)); }
 			dirty.clear();
+			// Readings held for a record still loading: merged (observed values win) and written by the store thread
+			// after that read; the late EDT completion is fenced by {@code closed}. Nothing here waits.
+			unmerged = new HashMap<>(held);
+			held.clear();
+			closed = true;
 		}
+		unmerged.forEach((key, o) -> writer.execute(() -> {
+			Saved s = read(key);
+			synchronized (this) {
+				loaded.putIfAbsent(key, s);
+				boolean was = closed;
+				closed = false;
+				try { update(key, o); } finally { closed = was; }
+			}
+		}));
 		writer.shutdown();
 	}
 

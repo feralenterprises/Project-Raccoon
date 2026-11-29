@@ -16,8 +16,12 @@ import java.util.Map;
  *   <li>the BANK container exists with readable items (a missing or unfilled container is not an empty bank);</li>
  *   <li>the container is at least as long as the sum of the nine bank-tab count varbits (still populating otherwise);</li>
  *   <li>every bank entry's item definition is readable;</li>
- *   <li>the same content is read {@value #STABLE_READS} times in a row ({@value #STABLE_EMPTY_READS} for an empty bank).</li>
+ *   <li>the same content is read {@value #STABLE_READS} times in a row ({@value #STABLE_EMPTY_READS} for an empty bank),
+ *   each on a different game tick (two reads in one tick are one witness).</li>
  * </ul>
+ * Closing the bank discards an unfinished witness; a reopen that is witnessed again refreshes the accepted bank's time
+ * even when its contents are unchanged, while repeated reads within one opening keep the same accepted bank (nothing
+ * to republish).
  * A rejected or not-yet-stable read keeps the previously accepted bank. A verified empty bank is accepted (after the
  * longer witness) and is distinct from "not observed".
  */
@@ -63,23 +67,36 @@ public final class BankCapture {
 	private long candidateAccount = -1;
 	private Map<Integer, Long> candidate;
 	private int candidateSlots = -1, candidateTabs = -1, repeats;
+	private long candidateTick = Long.MIN_VALUE;
+	private boolean reopened;
 	private Outcome last;
 
-	/** Gate one read; returns its outcome. {@link #accepted()} changes only on ACCEPTED. */
-	public Outcome offer(Raw r, Instant now) {
+	/** As {@link #offer(Raw, long, Instant)}, each read counted as its own tick (tests of the pure rules). */
+	public Outcome offer(Raw r, Instant now) { return offer(r, ++syntheticTick, now); }
+	private long syntheticTick;
+
+	/** Gate one read taken on game tick {@code tick}; returns its outcome. {@link #accepted()} changes only on ACCEPTED. */
+	public Outcome offer(Raw r, long tick, Instant now) {
 		Outcome o = evaluate(r);
 		last = o;
-		if (o != null) { if (o != Outcome.STABILIZING) resetCandidate(); return o; }
+		if (o != null) { resetCandidate(); return o; }
 		Map<Integer, Long> bank = usable(r.slots);
 		boolean same = candidate != null && candidateAccount == r.accountBefore && candidateSlots == r.slots.size()
 			&& candidateTabs == r.tabCountSum && candidate.equals(bank);
-		if (same) repeats++;
-		else { candidate = bank; candidateAccount = r.accountBefore; candidateSlots = r.slots.size(); candidateTabs = r.tabCountSum; repeats = 1; }
+		if (same) { if (tick != candidateTick) { repeats++; candidateTick = tick; } }
+		else { candidate = bank; candidateAccount = r.accountBefore; candidateSlots = r.slots.size(); candidateTabs = r.tabCountSum; repeats = 1; candidateTick = tick; }
 		int need = bank.isEmpty() ? STABLE_EMPTY_READS : STABLE_READS;
 		if (repeats < need) return last = Outcome.STABILIZING;
-		if (accepted == null || accepted.account != r.accountBefore || !accepted.items.equals(bank)) accepted = new Accepted(r.accountBefore, bank, now);
+		if (accepted == null || reopened || accepted.account != r.accountBefore || !accepted.items.equals(bank)) accepted = new Accepted(r.accountBefore, bank, now);
+		reopened = false;
 		return last = Outcome.ACCEPTED;
 	}
+
+	/** The bank interface closed: an unfinished witness is discarded; the next witnessed opening refreshes the time. */
+	public void closed() { resetCandidate(); reopened = true; last = null; }
+
+	/** While the bank is open: keep reading (on later ticks) until the newest read is accepted. */
+	public boolean awaitingWitness() { return last != Outcome.ACCEPTED; }
 
 	/** The last accepted bank (any account; callers check {@link Accepted#account}), or null. */
 	public Accepted accepted() { return accepted; }
@@ -88,9 +105,9 @@ public final class BankCapture {
 	public boolean stabilizing() { return last == Outcome.STABILIZING; }
 
 	/** Signed out or back at the login screen: forget everything read this session. */
-	public void reset() { accepted = null; resetCandidate(); last = null; }
+	public void reset() { accepted = null; resetCandidate(); last = null; reopened = false; }
 
-	private void resetCandidate() { candidate = null; candidateAccount = -1; candidateSlots = -1; candidateTabs = -1; repeats = 0; }
+	private void resetCandidate() { candidate = null; candidateAccount = -1; candidateSlots = -1; candidateTabs = -1; repeats = 0; candidateTick = Long.MIN_VALUE; }
 
 	/** Null when the read is source-qualified; otherwise why not. */
 	static Outcome evaluate(Raw r) {

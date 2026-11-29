@@ -183,6 +183,34 @@ public final class AccountCacheTests {
 			check("account switch during a slow load: B is shown, A's late record never appears in B's scope",
 				cur.scope().account().equals(b) && cur.container(Container.BANK).state() == ContainerState.UNAVAILABLE
 				&& sw.events.stream().anyMatch(e -> e.contains("restore discarded")));
+			// Same account A, B, then A again while A's first read is still pending: restored to the current A scope.
+			World aba = new World(dir2);
+			aba.publishNow(skills(a, T0.plusSeconds(200), 80, 2_000_000L).build());
+			aba.publishNow(skills(b, T0.plusSeconds(201), 40, 40_000L).build());
+			aba.publishNow(skills(a, T0.plusSeconds(202), 80, 2_000_000L).build());
+			FixtureSnapshot aNow = aba.fx.current();
+			aba.settle();
+			FixtureSnapshot aLater = aba.fx.current();
+			check("A, B, A while A's first read is pending: the current A scope is restored (saved bank shown)",
+				aLater.scope().equals(aNow.scope()) && aLater.revision() > aNow.revision() && aLater.container(Container.BANK).state() == ContainerState.HISTORICAL);
+			aba.store.close();
+			// Slow read, then close on the EDT before it finishes: no exception, and the held reading is not lost.
+			List<Throwable> edtErrors = Collections.synchronizedList(new ArrayList<>());
+			SwingUtilities.invokeAndWait(() -> Thread.currentThread().setUncaughtExceptionHandler((th, e) -> edtErrors.add(e)));
+			World sc = new World(dir2);
+			sc.publishNow(skills(a, T0.plusSeconds(300), 80, 2_000_000L).inventory(P0LiveTests.items(385, 1, 2434, 4)).build());
+			long[] scMs = {0};
+			SwingUtilities.invokeAndWait(() -> { long t0 = System.nanoTime(); sc.store.close(); scMs[0] = (System.nanoTime() - t0) / 1_000_000L; });
+			String after = "";
+			for (int i = 0; i < 100 && !after.contains("inventory=2434"); i++) {
+				Thread.sleep(50);
+				after = new String(Files.readAllBytes(dir2.resolve(a + ".properties")), StandardCharsets.UTF_8);
+			}
+			for (int i = 0; i < 4; i++) SwingUtilities.invokeAndWait(() -> { });
+			check("slow read then close: close returns at once (" + scMs[0] + " ms), the late completion is fenced (no EDT error " + edtErrors + ")",
+				scMs[0] < 50 && edtErrors.isEmpty());
+			check("slow read then close: the held reading is merged with the saved record and written (observed inventory, saved bank kept)",
+				after.contains("inventory=2434\\:4,385\\:1") || after.contains("inventory=385\\:1,2434\\:4") ? after.contains("bank=") : false);
 			// Closing never waits on the EDT, even with a slow read queued.
 			World cl = new World(dir2);
 			cl.publishNow(skills(LiveObservation.accountKey(4444L), T0, 50, 100_000L).build());

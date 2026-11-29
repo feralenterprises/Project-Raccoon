@@ -86,6 +86,7 @@ public final class LiveTests {
 		itemImages();
 		describe();
 		bankGate();
+		bankPolling();
 		guard(work);
 		watchdog();
 		modes();
@@ -408,6 +409,68 @@ public final class LiveTests {
 		tick.invoke(plugin, new net.runelite.api.events.GameTick());
 		LiveObservation other = last.apply(plugin);
 		T.that("bank gate: after relog the other account's reading carries no bank", other != null && other.accountKey().equals(LiveObservation.accountKey(6L)) && other.bank() == null);
+	}
+
+	/**
+	 * Solis follow-up at 8852d6f: a bank opening whose first read was rejected (not ready) or that delivered no BANK
+	 * event must still be witnessed by bounded per-tick reads while it stays open; once accepted, idle ticks republish
+	 * nothing; closing and reopening with unchanged contents refreshes the bank's time.
+	 */
+	private static void bankPolling() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		java.util.function.Function<Object, LiveObservation> last = pl -> {
+			try { Method m = pc.getDeclaredMethod("lastReading"); m.setAccessible(true); return (LiveObservation) m.invoke(pl); }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		FakeClient c = new FakeClient(() -> GameState.LOGGED_IN);
+		c.hash = 5L;
+		Object plugin = pc.getDeclaredConstructor().newInstance();
+		net.runelite.client.game.ItemManager im = new net.runelite.client.game.ItemManager();
+		im.names.put(995, "Coins"); im.names.put(1511, "Logs");
+		inject(plugin, "client", c);
+		inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+		inject(plugin, "itemManager", im);
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+		Method changed = pc.getMethod("onItemContainerChanged", net.runelite.api.events.ItemContainerChanged.class);
+		Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+		Runnable t = () -> { try { tick.invoke(plugin, new net.runelite.api.events.GameTick()); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } };
+		c.containers.put(93, container(93));
+		c.containers.put(94, container(94));
+		t.run();
+		// (a) The first BANK event arrives while the item widget is not ready yet; no further BANK event follows.
+		c.visible.add(0x000c_0001);
+		c.containers.put(95, container(95, new Item(995, 7), new Item(1511, 3)));
+		c.varbits.put(4171, 2);
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, c.containers.get(95)));
+		T.that("bank polling: the first event, rejected (widget not ready), is no bank", last.apply(plugin).bank() == null);
+		c.visible.add(0x000c_000c);
+		t.run();
+		T.that("bank polling: one later tick is not yet a witness", last.apply(plugin).bank() == null);
+		t.run();
+		LiveObservation a = last.apply(plugin);
+		T.that("bank polling: per-tick reads while open witness it without another BANK event", a.bank() != null && a.bank().get(995) == 7L);
+		for (int i = 0; i < 5; i++) t.run();
+		T.that("bank polling: idle ticks after acceptance republish nothing", last.apply(plugin) == a);
+		// (b) Closed, then reopened with the same contents (no event): a new witness, a newer bank time.
+		c.visible.clear();
+		t.run();
+		Thread.sleep(5);
+		c.visible.addAll(Arrays.asList(0x000c_0001, 0x000c_000c));
+		t.run();
+		T.that("bank polling: a reopen is not accepted on its first tick", last.apply(plugin).bankObservedAt().equals(a.bankObservedAt()));
+		t.run();
+		LiveObservation r = last.apply(plugin);
+		T.that("bank polling: a witnessed reopen refreshes the bank's time even with unchanged contents", r.bank().equals(a.bank()) && r.bankObservedAt().isAfter(a.bankObservedAt()));
+		// (c) Opened with no event at all (the container is already there).
+		Object p2 = pc.getDeclaredConstructor().newInstance();
+		inject(p2, "client", c);
+		inject(p2, "clientThread", new net.runelite.client.callback.ClientThread());
+		inject(p2, "itemManager", im);
+		inject(p2, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+		for (int i = 0; i < 3; i++) tick.invoke(p2, new net.runelite.api.events.GameTick());
+		T.that("bank polling: an opening without any BANK event is witnessed by per-tick reads", last.apply(p2) != null && last.apply(p2).bank() != null);
 	}
 
 	private static void itemImages() throws Exception {

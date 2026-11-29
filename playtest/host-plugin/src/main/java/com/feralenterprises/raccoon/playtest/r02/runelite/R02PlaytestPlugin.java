@@ -78,6 +78,9 @@ public class R02PlaytestPlugin extends Plugin {
 	/** Client thread: descriptions of the accepted bank's items, rebuilt only when it changes or prices refresh. */
 	private Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems = java.util.Collections.emptyMap();
 	private int ticksSincePrices;
+	/** Client thread: game ticks seen (each stability read must come from a different tick) and the bank's open state. */
+	private long tick;
+	private boolean bankWasOpen;
 	/** RuneLite 1.13.8 gameval ids (pinned by StubSignatureCheck): bank root, bank items, bank PIN keypad, tab counts. */
 	static final int BANK_ROOT = 0x000c_0001, BANK_ITEMS = 0x000c_000c, BANK_PIN = 0x00d5_0000, BANK_TAB_1 = 4171, BANK_TABS = 9;
 	/** Prices refresh at most this often for the accepted bank (about ten minutes of game ticks). */
@@ -127,7 +130,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN) {
-			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap();
+			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;
 			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
 		}
 	}
@@ -166,8 +169,14 @@ public class R02PlaytestPlugin extends Plugin {
 	public void onGameTick(GameTick e) {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
-		// A bank read awaiting its stability witness is read again on the next tick while the bank stays open.
-		if (bankCapture.stabilizing()) offerBank(h);
+		tick++;
+		// While the bank is open, read it on each later tick until the newest read is accepted: an opening whose first
+		// read was rejected (not ready, populating, container not received) or that delivered no event at all is still
+		// witnessed. Accepted and unchanged: no more reads, nothing republished. Closing discards an unfinished witness.
+		boolean open = bankOpen(client);
+		if (bankWasOpen && !open) bankCapture.closed();
+		bankWasOpen = open;
+		if (open && bankCapture.awaitingWitness()) offerBank(h);
 		if (bank != null && ++ticksSincePrices >= PRICE_REFRESH_TICKS) { ticksSincePrices = 0; bankItems = describeAll(bank.keySet()); readLive(); return; }
 		LiveObservation last = lastReading;
 		// Only when something new became readable: an idle player is never re-published every tick.
@@ -179,7 +188,7 @@ public class R02PlaytestPlugin extends Plugin {
 	/** Client thread: offer one raw bank read to the gate; publish only a newly accepted bank. */
 	private void offerBank(HostLifecycle h) {
 		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Accepted before = bankCapture.accepted();
-		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Outcome o = bankCapture.offer(rawBank(client, itemManager), Instant.now());
+		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Outcome o = bankCapture.offer(rawBank(client, itemManager), tick, Instant.now());
 		if (o != lastBankOutcome) {
 			lastBankOutcome = o;
 			String detail = o.name();
@@ -193,6 +202,14 @@ public class R02PlaytestPlugin extends Plugin {
 		bankItems = describeAll(a.items.keySet());
 		ticksSincePrices = 0;
 		readLive();
+	}
+
+	/** Client thread: the bank interface is open (its root widget is shown). */
+	static boolean bankOpen(Client client) {
+		try {
+			net.runelite.api.widgets.Widget root = client.getWidget(BANK_ROOT);
+			return client.getGameState() == GameState.LOGGED_IN && root != null && !root.isHidden();
+		} catch (RuntimeException e) { return false; }
 	}
 
 	/** Raw client facts for the bank gate (client thread). A missing or unfilled container is null, never empty. */

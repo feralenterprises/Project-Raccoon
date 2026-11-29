@@ -88,6 +88,22 @@ public final class BankCaptureTests {
 		w.reset();
 		check("relog forgets the session's accepted bank", w.accepted() == null && !w.stabilizing());
 
+		// Solis follow-up at 8852d6f: distinct ticks, close resets the witness, a witnessed reopen refreshes the time.
+		BankCapture t = new BankCapture();
+		check("two reads in the same game tick are one witness", t.offer(open(A, full, 3), 7, T) == Outcome.STABILIZING && t.offer(open(A, full, 3), 7, T) == Outcome.STABILIZING && t.accepted() == null);
+		check("a read on the next tick completes it", t.offer(open(A, full, 3), 8, T) == Outcome.ACCEPTED);
+		BankCapture.Accepted opened = t.accepted();
+		check("repeated reads in the same opening keep the same accepted bank (nothing to republish)", t.offer(open(A, full, 3), 9, T.plusSeconds(1)) == Outcome.ACCEPTED && t.accepted() == opened
+			&& !t.awaitingWitness());
+		t.offer(open(A, deposited, 4), 10, T.plusSeconds(2));
+		t.closed();
+		check("closing the bank discards an unfinished witness", t.offer(open(A, deposited, 4), 11, T.plusSeconds(3)) == Outcome.STABILIZING && t.accepted() == opened && t.awaitingWitness());
+		t.closed();
+		t.offer(open(A, full, 3), 20, T.plusSeconds(60));
+		check("a witnessed reopen with unchanged contents refreshes the accepted time", t.offer(open(A, full, 3), 21, T.plusSeconds(61)) == Outcome.ACCEPTED
+			&& t.accepted() != opened && t.accepted().items.equals(opened.items) && t.accepted().at.equals(T.plusSeconds(61)));
+		check("an opening is awaited until its newest read is accepted", new BankCapture().awaitingWitness());
+
 		System.out.println("BankCaptureTests: " + passed + " passed, " + failed + " failed");
 		System.exit(failed == 0 ? 0 : 1);
 	}
