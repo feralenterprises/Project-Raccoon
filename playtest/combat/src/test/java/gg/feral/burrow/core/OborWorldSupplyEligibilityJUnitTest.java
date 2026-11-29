@@ -1,0 +1,73 @@
+package gg.feral.burrow.core;
+
+import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
+import gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess;
+import java.util.HashMap;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * TPT-BIB-O1: Obor is accessible on free worlds, but a witnessed MEMBERS world
+ * must not discard the player's observed members-only food and potions.
+ * These tests use the production optimizer and planner with synthetic stock.
+ */
+final class OborWorldSupplyEligibilityJUnitTest {
+    private static final int MONKFISH = 7946, SWORDFISH = 373;
+
+    private static BankEvidence stock() {
+        Map<Integer,Integer> owned = new HashMap<>();
+        owned.put(4151, 1);   // Abyssal whip (members)
+        owned.put(1333, 1);   // Rune scimitar (F2P alternative)
+        owned.put(20754, 1);  // Giant key
+        owned.put(MONKFISH, 20);
+        owned.put(SWORDFISH, 60);
+        owned.put(2434, 4);   // Prayer potion(4)
+        owned.put(2436, 2);   // Super attack(4)
+        owned.put(2440, 2);   // Super strength(4)
+        return new BankEvidence(owned, Map.of(), Map.of(),
+            BankEvidence.Population.STABLE_READ, 1L, true, false);
+    }
+
+    private static BestBankPlanner.Plan plan(WorldAccess world) {
+        var ctx = new AccountContext(
+            Map.of("Attack", 99, "Strength", 99, "Defence", 99, "Ranged", 99,
+                "Magic", 99, "Prayer", 99, "Hitpoints", 99, "Slayer", 99),
+            Map.of()).withWorldAccess(world);
+        var selected = StyleMethodPicker.choose("Obor", CombatStyle.MELEE, "", Tier.RECOMMENDED);
+        assertNotNull(selected, "Obor must have an available Melee method");
+        return BestBankPlanner.plan("Obor", selected.method(), selected.gearTier(),
+            stock(), ctx, ItemFacts.catalogDerived());
+    }
+
+    private static long packed(BestBankPlanner.Plan p, int id) {
+        return p.inventory().stream()
+            .filter(c -> LoadoutInventory.packed(c) && c.shown().id() == id)
+            .mapToLong(c -> c.shown().amount()).sum();
+    }
+
+    @Test
+    void membersWorldCanFillWithOwnedMonkfish() {
+        var p = plan(WorldAccess.MEMBERS);
+        assertTrue(packed(p, MONKFISH) > 0,
+            "an Obor plan on a witnessed members world should use available 16-HP monkfish ahead of 14-HP swordfish: "
+                + p.options() + " / " + p.blockers());
+    }
+
+    @Test
+    void freeWorldStillExcludesMembersConsumables() {
+        var p = plan(WorldAccess.FREE);
+        assertEquals(0, packed(p, MONKFISH),
+            "a witnessed free world must not pack members-only food");
+        assertTrue(packed(p, SWORDFISH) > 0,
+            "the available F2P food should remain usable");
+        assertEquals(0, packed(p, 2434), "prayer potions cannot be packed on F2P");
+    }
+
+    @Test
+    void unobservedWorldRemainsConservativeForAnF2pBoss() {
+        var p = plan(WorldAccess.UNKNOWN);
+        assertEquals(0, packed(p, MONKFISH),
+            "unknown world should not silently assume members access for an F2P-capable boss");
+    }
+}

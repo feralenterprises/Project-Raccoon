@@ -1,0 +1,659 @@
+# Combat Achievement tier catalogue fixture: game cache enums 3981-3986 (Easy..Grandmaster) and their task structs.
+# Source: public cache dump github.com/Joshua-F/osrs-dumps @ ea06305a06cc7985124a177d032638a4988a66b0 (config/dump.enum, config/dump.struct).
+# Game reference data only: no account, completion or player information. Totals follow the dump revision, not any one account's interface.
+# Columns: enumId<TAB>structId<TAB>taskId(param 1306)<TAB>tier(param 1310)<TAB>name(param 1308)
+3981	327	0	1	Noxious Foe
+3981	3164	24	1	Barrows Novice
+3981	3168	28	1	Defence? What Defence?
+3981	3172	32	1	Big, Black and Fiery
+3981	3173	33	1	The Demonic Punching Bag
+3981	3175	35	1	Bryophyta Novice
+3981	3177	37	1	Protection from Moss
+3981	3179	39	1	Preparation Is Key
+3981	3180	40	1	A Slow Death
+3981	3181	41	1	Fighting as Intended II
+3981	3216	76	1	Deranged Archaeologist Novice
+3981	3220	80	1	The Walking Volcano
+3981	3538	398	1	Into the Den of Giants
+3981	3260	120	1	A Greater Foe
+3981	3261	121	1	Not So Great After All
+3981	3262	122	1	A Demon's Best Friend
+3981	3269	129	1	Obor Novice
+3981	3271	131	1	Sleeping Giant
+3981	3274	134	1	Fighting as Intended
+3981	3302	162	1	King Black Dragon Novice
+3981	3314	174	1	A Scaley Encounter
+3981	3600	175	1	Shayzien Protector
+3981	3317	177	1	Giant Mole Novice
+3981	3346	206	1	Sarachnis Novice
+3981	3419	279	1	Wintertodt Novice
+3981	3421	281	1	Mummy!
+3981	3422	282	1	Handyman
+3981	3425	285	1	Cosy
+3981	3427	287	1	A Slithery Encounter
+3981	3493	353	1	Tempoross Novice
+3981	3496	356	1	Master of Buckets
+3981	3497	357	1	Calm Before the Storm
+3981	3500	360	1	Fire in the Hole!
+3981	834	521	1	Scurrius Novice
+3981	836	523	1	Sit Rat
+3981	2625	591	1	One by one
+3981	2628	594	1	Elemental Company
+3981	3060	597	1	Let them fight
+3981	6382	625	1	Shellbane Adept
+3981	6387	630	1	Dry Cleaning
+3981	6408	632	1	Brutus Novice
+3982	3539	399	2	Sit Back and Relax
+3982	3165	25	2	Barrows Champion
+3982	3166	26	2	Can't Touch Me
+3982	3167	27	2	Pray for Success
+3982	3174	34	2	Brutal, Big, Black and Firey
+3982	3176	36	2	Bryophyta Champion
+3982	3178	38	2	Quick Cutter
+3982	3186	46	2	Demonic Weakening
+3982	3188	48	2	Demonbane Weaponry
+3982	3201	61	2	Chaos Fanatic Champion
+3982	3203	63	2	Sorry, What Was That?
+3982	3210	70	2	Crazy Archaeologist Champion
+3982	3212	72	2	Mage of the Ruins
+3982	3213	73	2	I'd Rather Not Learn
+3982	3217	77	2	Deranged Archaeologist Champion
+3982	3218	78	2	Mage of the Swamp
+3982	3219	79	2	I'd Rather Be Illiterate
+3982	3237	97	2	A Smashing Time
+3982	3270	130	2	Obor Champion
+3982	3272	132	2	Back to the Wall
+3982	3273	133	2	Squashing the Giant
+3982	3303	163	2	King Black Dragon Champion
+3982	3304	164	2	Claw Clipper
+3982	3305	165	2	Hide Penetration
+3982	3306	166	2	Antifire Protection
+3982	3313	173	2	Master of Broad Weaponry
+3982	3318	178	2	Giant Mole Champion
+3982	3322	182	2	Avoiding Those Little Arms
+3982	3337	197	2	Dagannoth Prime Champion
+3982	3341	201	2	Dagannoth Rex Champion
+3982	3344	204	2	A Frozen King
+3982	3347	207	2	Sarachnis Champion
+3982	3350	210	2	Newspaper Enthusiast
+3982	3363	223	2	A Frozen Foe from the Past
+3982	3373	233	2	Dagannoth Supreme Champion
+3982	3420	280	2	Wintertodt Champion
+3982	3423	283	2	Can We Fix It?
+3982	3424	284	2	Leaving No One Behind
+3982	3184	44	2	Skotizo Champion
+3982	3494	354	2	Tempoross Champion
+3982	3499	359	2	The Lone Angler
+3982	835	522	2	Scurrius Champion
+3982	837	524	2	Perfect Scurrius
+3982	838	525	2	Efficient Pest Control
+3982	917	528	2	Lunar Triplet
+3982	918	529	2	Perilous Novice
+3982	925	534	2	Back to Our Roots
+3982	926	535	2	Moons of Peril Speed-Trialist
+3982	1024	568	2	Hueycoatl Champion
+3982	1030	574	2	You're a wizard
+3982	1035	579	2	Amoxliatl Champion
+3982	1040	584	2	Temotli Triumph
+3982	2577	589	2	Royal Titan Champion
+3982	2623	590	2	Royal Titan Adept
+3982	3814	598	2	It takes too long
+3982	6383	626	2	Shellbane Veteran
+3982	6384	627	2	Perfect Shellbane
+3982	6385	628	2	Shellbane Speedrunner
+3982	6409	633	2	Brutus Champion
+3982	6411	635	2	Beef vs Beef
+3982	962	646	2	Mad Angel Adept
+3982	1209	651	2	Dancing Queen
+3982	1210	652	2	Smite Fight
+3982	1211	653	2	Juggling Act
+3983	328	1	3	Abyssal Adept
+3983	380	3	3	They Grow Up Too Fast
+3983	399	5	3	Don't Whip Me
+3983	404	7	3	Don't Stop Moving
+3983	410	9	3	Kree'arra Adept
+3983	550	12	3	Airborne Showdown
+3983	3156	16	3	General Graardor Adept
+3983	3158	18	3	Ourg Freezer
+3983	3160	20	3	General Showdown
+3983	3169	29	3	Just Like That
+3983	3170	30	3	Faithless Crypt Run
+3983	3182	42	3	Callisto Adept
+3983	3185	45	3	Skotizo Adept
+3983	3197	57	3	Chaos Elemental Adept
+3983	3199	59	3	Hoarder
+3983	3200	60	3	The Flincher
+3983	3202	62	3	Chaos Fanatic Adept
+3983	3204	64	3	Praying to the Gods
+3983	3211	71	3	Crazy Archaeologist Adept
+3983	3222	82	3	Grotesque Guardians Adept
+3983	3224	84	3	Don't Look at the Eclipse
+3983	3225	85	3	Prison Break
+3983	3226	86	3	Granite Footwork
+3983	3227	87	3	Heal No More
+3983	3228	88	3	Static Awareness
+3983	3263	123	3	Hespori Adept
+3983	3264	124	3	Hesporisn't
+3983	3265	125	3	Weed Whacker
+3983	3297	157	3	Kalphite Queen Adept
+3983	3299	159	3	Chitin Penetrator
+3983	3307	167	3	Who Is the King Now?
+3983	3308	168	3	Kraken Adept
+3983	3309	169	3	Unnecessary Optimisation
+3983	3310	170	3	Krakan't Hurt Me
+3983	3319	179	3	Why Are You Running?
+3983	3321	181	3	Whack-a-Mole
+3983	3323	183	3	Nightmare Adept
+3983	3338	198	3	Dagannoth Prime Adept
+3983	3342	202	3	Dagannoth Rex Adept
+3983	3348	208	3	Ready to Pounce
+3983	3349	209	3	Inspect Repellent
+3983	3351	211	3	Commander Zilyana Adept
+3983	3353	213	3	Commander Showdown
+3983	3358	218	3	Scorpia Adept
+3983	3360	220	3	I Can't Reach That
+3983	3361	221	3	Guardians No More
+3983	3364	224	3	Zulrah Adept
+3983	3374	234	3	Dagannoth Supreme Adept
+3983	3537	397	3	Theatre of Blood: SM Adept
+3983	3404	264	3	Venenatis Adept
+3983	3406	266	3	Vet'ion Adept
+3983	3426	286	3	Why Fletch?
+3983	3472	332	3	K'ril Tsutsaroth Adept
+3983	3474	334	3	Yarr No More
+3983	3475	335	3	Demonic Showdown
+3983	3479	339	3	Demonbane Weaponry II
+3983	3495	355	3	Dress Like You Mean It
+3983	3498	358	3	Why Cook?
+3983	4433	461	3	Novice Tomb Explorer
+3983	4434	462	3	Novice Tomb Looter
+3983	4436	464	3	Movin' on up
+3983	4437	465	3	Confident Raider
+3983	4483	478	3	Phantom Muspah Adept
+3983	920	531	3	Perilous Dancer
+3983	921	532	3	Fortified
+3983	924	533	3	Betrayal
+3983	927	536	3	Moons of Peril Speed-Chaser
+3983	928	537	3	Fat of the Land
+3983	890	526	3	The Clone Zone
+3983	919	530	3	Perilous Champion
+3983	1025	569	3	Hueycoatl Adept
+3983	1028	572	3	Pillar Lover
+3983	1031	575	3	I'm your son
+3983	1036	580	3	Amoxliatl Adept
+3983	1037	581	3	Amoxliatl Speed-Trialist
+3983	1039	583	3	Nagua Negation
+3983	1042	586	3	Kemo Makti
+3983	1043	587	3	Totally Shattered
+3983	2535	588	3	Perfect Royal Titans
+3983	2626	592	3	Royal Titan Speed-Runner
+3983	2627	593	3	Titan Killer
+3983	2630	595	3	I need room
+3983	6386	629	3	Shellbane Survivor
+3983	6388	631	3	Featherweight Fighter
+3983	6412	636	3	Smarter than a Cow
+3983	1190	637	3	Maggot Squasher
+3983	963	647	3	Mad Angel Veteran
+3983	1206	648	3	Perfect Mad Angel
+3983	1208	650	3	Mad Angel Speed-Runner
+3984	366	2	4	Abyssal Veteran
+3984	388	4	4	Respiratory Runner
+3984	400	6	4	Demonic Rebound
+3984	405	8	4	Perfect Sire
+3984	443	10	4	Kree'arra Veteran
+3984	3157	17	4	General Graardor Veteran
+3984	3159	19	4	Ourg Freezer II
+3984	3171	31	4	Reflecting on This Encounter
+3984	3183	43	4	Callisto Veteran
+3984	3187	47	4	Demon Evasion
+3984	3189	49	4	Up for the Challenge
+3984	3191	51	4	Cerberus Veteran
+3984	3194	54	4	Ghost Buster
+3984	3195	55	4	Unrequired Antifire
+3984	3196	56	4	Anti-Bite Mechanics
+3984	3198	58	4	Chaos Elemental Veteran
+3984	3205	65	4	Corporeal Beast Veteran
+3984	3207	67	4	Hot on Your Feet
+3984	3208	68	4	Finding the Weak Spot
+3984	3209	69	4	Chicken Killer
+3984	3214	74	4	If Gorillas Could Fly
+3984	3215	75	4	Hitting Them Where It Hurts
+3984	3221	81	4	Galvek Speed-Trialist
+3984	3223	83	4	Grotesque Guardians Veteran
+3984	3229	89	4	Done before Dusk
+3984	3230	90	4	Perfect Grotesque Guardians
+3984	3232	92	4	Grotesque Guardians Speed-Trialist
+3984	3235	95	4	From Dusk...
+3984	3238	98	4	Corrupted Gauntlet Veteran
+3984	3241	101	4	3, 2, 1 - Mage
+3984	3249	109	4	Gauntlet Veteran
+3984	3251	111	4	3, 2, 1 - Range
+3984	3254	114	4	Egniol Diet
+3984	3255	115	4	Crystalline Warrior
+3984	3256	116	4	Wolf Puncher
+3984	3259	119	4	Glough Speed-Trialist
+3984	3266	126	4	Plant-Based Diet
+3984	3267	127	4	Hespori Speed-Trialist
+3984	3275	135	4	Alchemical Veteran
+3984	3287	147	4	Fight Caves Veteran
+3984	3293	153	4	Facing Jad Head-on
+3984	3298	158	4	Kalphite Queen Veteran
+3984	3300	160	4	Insect Deflection
+3984	3301	161	4	Prayer Smasher
+3984	3311	171	4	Ten-tacles
+3984	3316	176	4	Mimic Veteran
+3984	3320	180	4	Hard Hitter
+3984	3324	184	4	Nightmare Veteran
+3984	3327	187	4	Explosion!
+3984	3329	189	4	Sleep Tight
+3984	3331	191	4	Nightmare (Solo) Speed-Trialist
+3984	3334	194	4	Nightmare (5-Scale) Speed-Trialist
+3984	3339	199	4	Death to the Seer King
+3984	3340	200	4	From One King to Another
+3984	3343	203	4	Death to the Warrior King
+3984	3345	205	4	Toppling the Diarchy
+3984	3352	212	4	Commander Zilyana Veteran
+3984	3356	216	4	Reminisce
+3984	3359	219	4	Scorpia Veteran
+3984	3362	222	4	Fragment of Seren Speed-Trialist
+3984	3365	225	4	Zulrah Veteran
+3984	3367	227	4	Snake Rebound
+3984	3368	228	4	Snake. Snake!? Snaaaaaake!
+3984	3370	230	4	Zulrah Speed-Trialist
+3984	3375	235	4	Death to the Archer King
+3984	3376	236	4	Rapid Succession
+3984	3526	386	4	Anticoagulants
+3984	3527	387	4	Appropriate Tools
+3984	3528	388	4	They Won't Expect This
+3984	3529	389	4	Chally Time
+3984	3530	390	4	Nylocas, On the Rocks
+3984	3531	391	4	Just To Be Safe
+3984	3532	392	4	Don't Look at Me!
+3984	3533	393	4	No-Pillar
+3984	3534	394	4	Attack, Step, Wait
+3984	3535	395	4	Pass It On
+3984	3377	237	4	Theatre of Blood Veteran
+3984	3401	261	4	Thermonuclear Veteran
+3984	3402	262	4	Hazard Prevention
+3984	3403	263	4	Spec'd Out
+3984	3405	265	4	Venenatis Veteran
+3984	3407	267	4	Vet'eran
+3984	3408	268	4	Vorkath Veteran
+3984	3413	273	4	Stick 'em With the Pointy End
+3984	3411	271	4	Zombie Destroyer
+3984	3432	292	4	Dust Seeker
+3984	3439	299	4	Chambers of Xeric Veteran
+3984	3442	302	4	Perfectly Balanced
+3984	3443	303	4	Together We'll Fall
+3984	3448	308	4	Redemption Enthusiast
+3984	3447	307	4	Mutta-diet
+3984	3451	311	4	Dancing with Statues
+3984	3452	312	4	Undying Raid Team
+3984	3454	314	4	Shayzien Specialist
+3984	3456	316	4	Cryo No More
+3984	3460	320	4	Blizzard Dodger
+3984	3461	321	4	Kill It with Fire
+3984	3468	328	4	Zalcano Veteran
+3984	3469	329	4	Perfect Zalcano
+3984	3470	330	4	Team Player
+3984	3471	331	4	The Spurned Hero
+3984	3473	333	4	K'ril Tsutsaroth Veteran
+3984	3477	337	4	Demonic Defence
+3984	3476	336	4	The Bane of Demons
+3984	3481	341	4	Half-Way There
+3984	3289	149	4	A Near Miss!
+3984	3501	361	4	The II Jad Challenge
+3984	3504	364	4	TzHaar-Ket-Rak's Speed-Trialist
+3984	3507	367	4	Facing Jad Head-on III
+3984	304	400	4	Phosani's Veteran
+3984	4137	410	4	Nex Veteran
+3984	4139	412	4	Nex Survivors
+3984	4435	463	4	Novice Tomb Raider
+3984	4440	468	4	Tomb Explorer
+3984	4441	469	4	Expert Tomb Explorer
+3984	4402	430	4	Hardcore Raiders
+3984	4403	431	4	Hardcore Tombs
+3984	4397	425	4	Helpful spirit who?
+3984	4421	449	4	Dropped the ball
+3984	4423	451	4	No skipping allowed
+3984	4430	458	4	Down Do Specs
+3984	4404	432	4	Perfect Het
+3984	4407	435	4	Perfect Apmeken
+3984	4410	438	4	Perfect Crondis
+3984	4424	452	4	I'm in a rush
+3984	4480	475	4	Phantom Muspah Speed-Trialist
+3984	4484	479	4	Phantom Muspah Veteran
+3984	4478	473	4	Can't Escape
+3984	4487	482	4	Versatile Drainer
+3984	826	515	4	Duke Sucellus Adept
+3984	791	488	4	Vardorvis Adept
+3984	802	497	4	Whisperer Adept
+3984	813	506	4	Leviathan Adept
+3984	821	512	4	Duke Sucellus Speed-Trialist
+3984	786	485	4	Vardorvis Speed-Trialist
+3984	799	494	4	Whisperer Speed-Trialist
+3984	810	503	4	Leviathan Speed-Trialist
+3984	808	501	4	Tentacular
+3984	916	527	4	High Hitter
+3984	935	542	4	Furball
+3984	938	545	4	Denied
+3984	943	548	4	I was here first!
+3984	970	551	4	Unending Torment
+3984	971	552	4	Through Fire and Flames
+3984	972	553	4	Two Times the Torment
+3984	974	555	4	Rapid Reload
+3984	1000	556	4	Araxxor Veteran
+3984	1008	564	4	Relaxxor
+3984	1002	558	4	Araxxor Speed-Trialist
+3984	1032	576	4	Hueycoatl Speed-Trialist
+3984	1026	570	4	Hueycoatl Veteran
+3984	1027	571	4	Perfect Hueycoatl
+3984	1038	582	4	Amoxliatl Speed-Chaser
+3984	1041	585	4	Without Ralos' Light
+3984	3019	596	4	No time to pray
+3984	4739	599	4	Yama Adept
+3984	4809	601	4	Yama Speed-Trialist
+3984	4861	607	4	Back so soon?
+3984	999	610	4	Doom Adept
+3984	4558	613	4	Exposed Doom
+3984	4566	621	4	Doom Crawler
+3984	6410	634	4	Brutus Speed-Trialist
+3984	1194	638	4	Maggot Exterminator
+3984	1197	641	4	Trying to fit in
+3984	1207	649	4	This Is Madness
+3984	1212	654	4	The Pen Is Mightier
+3985	446	11	5	Collateral Damage
+3985	602	13	5	Swoop No More
+3985	3190	50	5	Precise Positioning
+3985	3192	52	5	Cerberus Master
+3985	3193	53	5	Arooo No More
+3985	3206	66	5	Corporeal Beast Master
+3985	3231	91	5	Perfect Grotesque Guardians II
+3985	3233	93	5	Grotesque Guardians Speed-Chaser
+3985	3236	96	5	... 'til Dawn
+3985	3239	99	5	Corrupted Gauntlet Master
+3985	3242	102	5	Perfect Corrupted Hunllef
+3985	3243	103	5	Defence Doesn't Matter II
+3985	3245	105	5	Corrupted Warrior
+3985	3247	107	5	Corrupted Gauntlet Speed-Chaser
+3985	3250	110	5	Gauntlet Master
+3985	3252	112	5	Perfect Crystalline Hunllef
+3985	3253	113	5	Defence Doesn't Matter
+3985	3257	117	5	Gauntlet Speed-Chaser
+3985	3268	128	5	Hespori Speed-Chaser
+3985	3276	136	5	Alchemical Master
+3985	3277	137	5	Unrequired Antipoisons
+3985	3278	138	5	Lightning Lure
+3985	3279	139	5	Don't Flame Me
+3985	3280	140	5	Mixing Correctly
+3985	3281	141	5	The Flame Skipper
+3985	3282	142	5	Alcleanical Hydra
+3985	3284	144	5	Alchemical Speed-Chaser
+3985	3286	146	5	Working Overtime
+3985	3288	148	5	Fight Caves Master
+3985	3290	150	5	Denying the Healers
+3985	3292	152	5	You Didn't Say Anything About a Bat
+3985	3295	155	5	Fight Caves Speed-Chaser
+3985	3312	172	5	One Hundred Tentacles
+3985	3325	185	5	Nightmare Master
+3985	3328	188	5	Perfect Nightmare
+3985	3332	192	5	Nightmare (Solo) Speed-Chaser
+3985	3335	195	5	Nightmare (5-Scale) Speed-Chaser
+3985	3355	215	5	Moving Collateral
+3985	3366	226	5	Zulrah Master
+3985	3369	229	5	Perfect Zulrah
+3985	3371	231	5	Zulrah Speed-Chaser
+3985	3390	250	5	Can't Drain This
+3985	3384	244	5	Perfect Maiden
+3985	3380	240	5	Two-Down
+3985	3385	245	5	Perfect Bloat
+3985	3386	246	5	Perfect Nylocas
+3985	3382	242	5	A Timely Snack
+3985	3387	247	5	Perfect Sotetseg
+3985	3391	251	5	Can You Dance?
+3985	3388	248	5	Perfect Xarpus
+3985	3381	241	5	Pop It
+3985	3389	249	5	Perfect Verzik
+3985	3393	253	5	Back in My Day...
+3985	3395	255	5	Theatre (Trio) Speed-Chaser
+3985	3397	257	5	Theatre (4-Scale) Speed-Chaser
+3985	3399	259	5	Theatre (5-Scale) Speed-Chaser
+3985	3378	238	5	Theatre of Blood Master
+3985	3409	269	5	Vorkath Master
+3985	3410	270	5	The Walk
+3985	3412	272	5	Dodging the Dragon
+3985	3416	276	5	Vorkath Speed-Chaser
+3985	3418	278	5	Extended Encounter
+3985	3428	288	5	Chambers of Xeric: CM Master
+3985	3430	290	5	Immortal Raid Team
+3985	3431	291	5	Immortal Raider
+3985	3433	293	5	Chambers of Xeric: CM (Solo) Speed-Chaser
+3985	3435	295	5	Chambers of Xeric: CM (5-Scale) Speed-Chaser
+3985	3437	297	5	Chambers of Xeric: CM (Trio) Speed-Chaser
+3985	3440	300	5	Chambers of Xeric Master
+3985	3444	304	5	No Time for Death
+3985	3445	305	5	Putting It Olm on the Line
+3985	3446	306	5	A Not So Special Lizard
+3985	3449	309	5	Stop Drop and Roll
+3985	3450	310	5	Anvil No More
+3985	3453	313	5	Undying Raider
+3985	3455	315	5	Playing with Lasers
+3985	3457	317	5	Perfect Olm (Solo)
+3985	3458	318	5	Perfect Olm (Trio)
+3985	3459	319	5	Blind Spot
+3985	3462	322	5	Chambers of Xeric (Solo) Speed-Chaser
+3985	3466	326	5	Chambers of Xeric (Trio) Speed-Chaser
+3985	3464	324	5	Chambers of Xeric (5-Scale) Speed-Chaser
+3985	3486	346	5	Nibblers, Begone!
+3985	3502	362	5	The IV Jad Challenge
+3985	3505	365	5	TzHaar-Ket-Rak's Speed-Chaser
+3985	3508	368	5	Facing Jad Head-on IV
+3985	3509	369	5	Supplies? Who Needs 'em?
+3985	3511	371	5	Multi-Style Specialist
+3985	3521	381	5	Hard Mode? Completed It
+3985	3536	396	5	Theatre of Blood: SM Speed-Chaser
+3985	922	401	5	Phosani's Master
+3985	940	404	5	Phosani's Speedchaser
+3985	958	406	5	Crush Hour
+3985	959	407	5	I Would Simply React
+3985	967	408	5	Dreamland Express
+3985	4138	411	5	Nex Master
+3985	4140	413	5	A siphon will solve this
+3985	4141	414	5	Contain this!
+3985	4142	415	5	There is no escape!
+3985	4143	416	5	Nex Trio
+3985	4147	420	5	Shadows Move...
+3985	4396	424	5	You are not prepared
+3985	4438	466	5	Tomb Looter
+3985	4439	467	5	Tomb Raider
+3985	4393	421	5	Tombs Speed Runner
+3985	4419	447	5	Something of an expert myself
+3985	4442	470	5	Expert Tomb Looter
+3985	4425	453	5	Ba-Bananza
+3985	4427	455	5	Rockin' around the croc
+3985	4428	456	5	Doesn't bug me
+3985	4429	457	5	All out of medics
+3985	4431	459	5	Better get movin'
+3985	4432	460	5	Warden't you believe it
+3985	4398	426	5	Resourceful Raider
+3985	4399	427	5	But... Damage
+3985	4400	428	5	Chompington
+3985	4401	429	5	Fancy feet
+3985	4405	433	5	Perfect Akkha
+3985	4408	436	5	Perfect Ba-Ba
+3985	4411	439	5	Perfect Zebak
+3985	4413	441	5	Perfect Scabaras
+3985	4414	442	5	Perfect Kephri
+3985	4416	444	5	Perfect Wardens
+3985	4477	472	5	More than just a ranged weapon
+3985	4479	474	5	Essence Farmer
+3985	4481	476	5	Phantom Muspah Speed-Chaser
+3985	4485	480	5	Phantom Muspah Master
+3985	4488	483	5	Walk Straight Pray True
+3985	4486	481	5	Space is Tight
+3985	807	500	5	Perfect Whisperer
+3985	827	516	5	Duke Sucellus Master
+3985	792	489	5	Vardorvis Master
+3985	803	498	5	Whisperer Master
+3985	816	507	5	Leviathan Master
+3985	822	513	5	Duke Sucellus Speed-Chaser
+3985	789	486	5	Vardorvis Speed-Chaser
+3985	800	495	5	Whisperer Speed-Chaser
+3985	811	504	5	Leviathan Speed-Chaser
+3985	830	519	5	Cold Feet
+3985	829	518	5	Perfect Duke Sucellus
+3985	819	510	5	Serpentine Solo
+3985	818	509	5	Perfect Leviathan
+3985	798	493	5	Budget Cutter
+3985	794	491	5	Perfect Vardorvis
+3985	929	538	5	Sportsmanship
+3985	933	540	5	I Brought Mine Too
+3985	937	544	5	Showboating
+3985	939	546	5	One-off
+3985	944	549	5	Colosseum Speed-Chaser
+3985	973	554	5	Three Times the Thrashing
+3985	1001	557	5	Araxxor Master
+3985	1003	559	5	Araxxor Speed-Chaser
+3985	1005	561	5	Perfect Araxxor
+3985	1007	563	5	Let it seep in
+3985	1010	566	5	Araxyte Betrayal
+3985	1011	567	5	Arachnid Lover
+3985	1029	573	5	Is it a bird?
+3985	1033	577	5	Hueycoatl Speed-Chaser
+3985	4740	600	5	Yama Veteran
+3985	4810	602	5	Yama Speed-Chaser
+3985	4857	604	5	No toppings, no drinks, thanks
+3985	4859	605	5	Shadow dancer
+3985	4860	606	5	Fire fighter
+3985	4556	611	5	Doom Veteran
+3985	4559	614	5	Mokhaiotl Drift
+3985	4560	615	5	Grub Patrol
+3985	4565	620	5	Mine's Better
+3985	4567	622	5	Doom Chaser
+3985	1195	639	5	Camping the King
+3985	1198	642	5	King-sized clobbering
+3985	1199	643	5	Digging in
+3985	1200	644	5	Cordoned Off
+3985	1201	645	5	Perfect Maggot King
+3986	718	14	6	The Worst Ranged Weapon
+3986	1690	15	6	Feather Hunter
+3986	3161	21	6	Defence Matters
+3986	3162	22	6	Keep Away
+3986	3163	23	6	Ourg Killer
+3986	3234	94	6	Grotesque Guardians Speed-Runner
+3986	3240	100	6	Corrupted Gauntlet Grandmaster
+3986	3244	104	6	Egniol Diet II
+3986	3246	106	6	Wolf Puncher II
+3986	3248	108	6	Corrupted Gauntlet Speed-Runner
+3986	3258	118	6	Gauntlet Speed-Runner
+3986	3283	143	6	No Pressure
+3986	3285	145	6	Alchemical Speed-Runner
+3986	3291	151	6	Denying the Healers II
+3986	3294	154	6	No Time for a Drink
+3986	3296	156	6	Fight Caves Speed-Runner
+3986	3326	186	6	Terrible Parent
+3986	3330	190	6	A Long Trip
+3986	3333	193	6	Nightmare (Solo) Speed-Runner
+3986	3336	196	6	Nightmare (5-Scale) Speed-Runner
+3986	3354	214	6	Animal Whisperer
+3986	3357	217	6	Peach Conjurer
+3986	3372	232	6	Zulrah Speed-Runner
+3986	3379	239	6	Theatre of Blood Grandmaster
+3986	3383	243	6	Perfect Theatre
+3986	3392	252	6	Morytania Only
+3986	3394	254	6	Theatre (Duo) Speed-Runner
+3986	3396	256	6	Theatre (Trio) Speed-Runner
+3986	3398	258	6	Theatre (4-Scale) Speed-Runner
+3986	3400	260	6	Theatre (5-Scale) Speed-Runner
+3986	3414	274	6	Faithless Encounter
+3986	3415	275	6	The Fremennik Way
+3986	3417	277	6	Vorkath Speed-Runner
+3986	3429	289	6	Chambers of Xeric: CM Grandmaster
+3986	3434	294	6	Chambers of Xeric: CM (Solo) Speed-Runner
+3986	3436	296	6	Chambers of Xeric: CM (5-Scale) Speed-Runner
+3986	3438	298	6	Chambers of Xeric: CM (Trio) Speed-Runner
+3986	3441	301	6	Chambers of Xeric Grandmaster
+3986	3463	323	6	Chambers of Xeric (Solo) Speed-Runner
+3986	3467	327	6	Chambers of Xeric (Trio) Speed-Runner
+3986	3465	325	6	Chambers of Xeric (5-Scale) Speed-Runner
+3986	3478	338	6	Demon Whisperer
+3986	3480	340	6	Ash Collector
+3986	3482	342	6	Inferno Grandmaster
+3986	3483	343	6	The Floor Is Lava
+3986	3484	344	6	Playing with Jads
+3986	3485	345	6	No Luck Required
+3986	3487	347	6	Wasn't Even Close
+3986	3488	348	6	Budget Setup
+3986	3489	349	6	Nibbler Chaser
+3986	3490	350	6	Facing Jad Head-on II
+3986	3491	351	6	Jad? What Are You Doing Here?
+3986	3492	352	6	Inferno Speed-Runner
+3986	3503	363	6	The VI Jad Challenge
+3986	3506	366	6	TzHaar-Ket-Rak's Speed-Runner
+3986	3510	370	6	It Wasn't a Fluke
+3986	3512	372	6	Stop Right There!
+3986	3513	373	6	Personal Space
+3986	3514	374	6	Royal Affairs
+3986	3515	375	6	Harder Mode I
+3986	3516	376	6	Harder Mode II
+3986	3517	377	6	Nylo Sniper
+3986	3518	378	6	Team Work Makes the Dream Work
+3986	3519	379	6	Harder Mode III
+3986	3520	380	6	Pack Like a Yak
+3986	3522	382	6	Theatre: HM (Trio) Speed-Runner
+3986	3523	383	6	Theatre: HM (4-Scale) Speed-Runner
+3986	3524	384	6	Theatre: HM (5-Scale) Speed-Runner
+3986	3525	385	6	Theatre of Blood: HM Grandmaster
+3986	931	402	6	Phosani's Grandmaster
+3986	932	403	6	Perfect Phosani's Nightmare
+3986	950	405	6	Phosani's Speedrunner
+3986	2860	409	6	Can't Wake Up
+3986	4144	417	6	Nex Duo
+3986	4145	418	6	I should see a doctor
+3986	4146	419	6	Perfect Nex
+3986	4394	422	6	Tombs Speed Runner II
+3986	4395	423	6	Tombs Speed Runner III
+3986	4418	446	6	Amascut's Remnant
+3986	4420	448	6	Maybe I'm the boss.
+3986	4443	471	6	Expert Tomb Raider
+3986	4422	450	6	Akkhan't Do it
+3986	4426	454	6	All Praise Zebak
+3986	4406	434	6	Perfection of Het
+3986	4409	437	6	Perfection of Apmeken
+3986	4412	440	6	Perfection of Crondis
+3986	4415	443	6	Perfection of Scabaras
+3986	4417	445	6	Insanity
+3986	4489	484	6	Phantom Muspah Manipulator
+3986	4482	477	6	Phantom Muspah Speed-Runner
+3986	828	517	6	Duke Sucellus Sleeper
+3986	793	490	6	Vardorvis Sleeper
+3986	804	499	6	Whispered
+3986	817	508	6	Leviathan Sleeper
+3986	825	514	6	Duke Sucellus Speed-Runner
+3986	790	487	6	Vardorvis Speed-Runner
+3986	801	496	6	Whisperer Speed-Runner
+3986	812	505	6	Leviathan Speed-Runner
+3986	795	492	6	Axe Enthusiast
+3986	820	511	6	Unconventional
+3986	809	502	6	Dark Memories
+3986	831	520	6	Mirror Image
+3986	930	539	6	Colosseum Grand Champion
+3986	934	541	6	Slow Dancing in the Sand
+3986	936	543	6	Perfect Footwork
+3986	942	547	6	Reinforcements
+3986	945	550	6	Colosseum Speed-Runner
+3986	1004	560	6	Araxxor Speed-Runner
+3986	1006	562	6	Perfect Araxxor 2
+3986	1009	565	6	Swimming in Venom
+3986	1034	578	6	Hueycoatl Speed-Runner
+3986	4863	609	6	Contractually Unbound
+3986	4856	603	6	Yama Speed-Runner
+3986	4862	608	6	Contract Choreographer
+3986	4557	612	6	It's Dark Down Here
+3986	4561	616	6	Perfect Doom
+3986	4562	617	6	The Praying Mantis
+3986	4563	618	6	Duel of Mokhaiotl
+3986	4564	619	6	Darkness Is Your Ally?
+3986	4568	623	6	Doom Racer
+3986	4569	624	6	Mopping up
+3986	1196	640	6	Maggot King Speed Chaser

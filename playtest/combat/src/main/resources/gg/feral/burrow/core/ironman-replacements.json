@@ -1,0 +1,7 @@
+[
+  {"id":7462,"reason":"buy replacement Barrows gloves from the Culinaromancer's Chest; 130,000 coins reserved","quests":["Recipe for Disaster"],"levels":{},"materials":{"995":130000},"source":"https://oldschool.runescape.wiki/w/Barrows_gloves","reviewed":"2026-11-08"},
+  {"id":22114,"reason":"buy replacement mythical cape from Jack; 10,000 coins reserved","quests":["Dragon Slayer II"],"levels":{},"materials":{"995":10000},"source":"https://oldschool.runescape.wiki/w/Mythical_cape","reviewed":"2026-11-08"},
+  {"id":10499,"reason":"replace Ava's accumulator using 999 coins and 75 steel arrows","quests":["Animal Magnetism"],"levels":{"Ranged":50},"materials":{"995":999,"886":75},"source":"https://oldschool.runescape.wiki/w/Unlockable_content","reviewed":"2026-11-08"},
+  {"id":22109,"reason":"replace Ava's assembler using an observed spare Vorkath's head, 4,999 coins and 75 mithril arrows","quests":["Animal Magnetism","Dragon Slayer II"],"levels":{"Ranged":70},"materials":{"995":4999,"888":75,"21907":1},"source":"https://oldschool.runescape.wiki/w/Vorkath%27s_head","reviewed":"2026-11-08"},
+  {"id":1540,"reason":"get a free replacement anti-dragon shield from Duke Horacio (Lumbridge Castle) or buy one from Oziach for 26 coins","quests":["Dragon Slayer I"],"levels":{},"materials":{},"source":"https://oldschool.runescape.wiki/w/Anti-dragon_shield","reviewed":"2026-11-17"}
+]

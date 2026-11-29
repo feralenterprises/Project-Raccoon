@@ -1,0 +1,6504 @@
+[
+  {
+    "boss": "Zulrah",
+    "method": "Hybrid · magic + ranged",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Zulrah/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Green and crimson forms; start in Magic.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            2550,
+            "Ring of recoil",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Tanzanite (blue) form; return to Magic after the phase.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            2550,
+            "Ring of recoil",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        12938,
+        "Zul-andra teleport",
+        1
+      ],
+      [
+        12913,
+        "Anti-venom+(4)",
+        1
+      ],
+      [
+        2550,
+        "Ring of recoil",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Trident must be charged. Ring of recoil is worn; one spare is carried. Anti-venom+(4) provides venom protection. Crossbow uses the equipped diamond bolts."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "Phantom Muspah",
+    "method": "Hybrid · ranged + magic",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Phantom_Muspah/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Ranged form and final phase; start in Ranged.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Melee form; kite its attacks while using the charged trident.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Shield",
+        "style": "RANGED",
+        "when": "Prayer shield: equip sapphire enchanted bolts in the same crossbow; use Smite when safe.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9240,
+            "Sapphire bolts (e)",
+            100
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Shield bolts are a separate ammo switch. Rune crossbow can fire sapphire bolts (e); Zaryte crossbow is an optional upgrade, not essential. Powered trident uses internal charges."
+    ],
+    "levels": {},
+    "quests": [
+      "Secrets of the North"
+    ]
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "method": "Hybrid · ranged + melee",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Grotesque_Guardians/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Dawn in phases 1 and 3; open the fight with Ranged.",
+        "gear": [
+          [
+            11865,
+            "Slayer helmet (i)",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Dusk in phases 2 and 4. Granite hammer also supplies the finishing tool.",
+        "gear": [
+          [
+            11865,
+            "Slayer helmet (i)",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            21742,
+            "Granite hammer",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {
+      "Slayer": 75
+    },
+    "quests": [
+      "Priest in Peril"
+    ]
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "method": "Tribrid · Rex Prime Supreme",
+    "eligibility": "REQUIRED_FOR_METHOD",
+    "source": "https://oldschool.runescape.wiki/w/Dagannoth_Kings/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Prime; Protect from Magic while Prime is attacking.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Supreme; avoid drawing aggression from the other kings.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            4151,
+            "Abyssal whip",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Safespot Rex; return to Prime and Supreme as the rotation permits.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        5952,
+        "Antidote++(4)",
+        1
+      ],
+      [
+        3695,
+        "Pet rock",
+        1
+      ],
+      [
+        805,
+        "Rune thrownaxe",
+        10
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Pet rock and rune thrownaxes cover the standard Waterbirth route; high Agility shortcut can waive them. Trident requires charges."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "Barrows",
+    "method": "Tribrid · magic + ranged + melee",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Barrows/Strategies",
+    "aliases": [
+      "Standard lower-level hybrid, Magic primary"
+    ],
+    "stages": [
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Melee brothers and Karil with the charged trident.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Ahrim; keep Protect from Magic active.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Tunnel monsters for reward potential; optionally Karil.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            4151,
+            "Abyssal whip",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        952,
+        "Spade",
+        1
+      ],
+      [
+        19629,
+        "Barrows teleport (tablet)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Air-spell and Shadow methods can skip the Ahrim ranged swap; this explicit tribrid method does not replace single-style choices."
+    ],
+    "levels": {},
+    "quests": [
+      "Priest in Peril"
+    ]
+  },
+  {
+    "boss": "Kalphite Queen",
+    "method": "Hybrid · melee + ranged",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Kalphite_Queen/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Crawling first form; use hasta on crush.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            11889,
+            "Zamorakian hasta",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Airborne second form; use crossbow and bolts.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        954,
+        "Rope",
+        1
+      ],
+      [
+        954,
+        "Rope",
+        1
+      ],
+      [
+        3144,
+        "Cooked karambwan",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Two ropes cover first-time access; remove after both are installed. Single-style alternatives remain valid, especially with specialist weapons."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "The Nightmare",
+    "method": "Hybrid · crush melee + totem magic",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/The_Nightmare/Strategies",
+    "aliases": [
+      "Wiki · Melee (crush, group)"
+    ],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Boss shield and husks; hasta on crush.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            11889,
+            "Zamorakian hasta",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "After the shield breaks, charge totems with the powered trident.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Magic doubles totem charging damage. Check trident charges. This is a general kit, not a speed-run or one-hit husk guarantee."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "Phosani's Nightmare",
+    "method": "Hybrid · crush melee + totem magic",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Phosani%27s_Nightmare/Strategies",
+    "aliases": [
+      "Wiki · Melee (crush)"
+    ],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Boss shield and husks; hasta on crush.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            11889,
+            "Zamorakian hasta",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "After the shield breaks, charge totems with the powered trident.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Magic doubles totem charging damage. Check trident charges. This is a general kit, not a speed-run or one-hit husk guarantee."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "Royal Titans",
+    "method": "Tribrid · melee + ranged + elemental magic",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Royal_Titans/Strategies",
+    "aliases": [
+      "Wiki · Melee + ranged switch (low level / sustain)",
+      "Wiki · Melee + ranged switch (high level)"
+    ],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Titans while reachable in melee.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            4151,
+            "Abyssal whip",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Titans when out of melee reach.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Standard spellbook: Water Wave on fire elementals/barriers; Fire Wave on ice. Full magic switch exceeds +70 attack.",
+        "gear": [
+          [
+            4099,
+            "Mystic hat (dark)",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            1387,
+            "Staff of fire",
+            1
+          ],
+          [
+            4091,
+            "Mystic robe top",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4093,
+            "Mystic robe bottom",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            6920,
+            "Infinity boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        556,
+        "Air rune",
+        500
+      ],
+      [
+        555,
+        "Water rune",
+        500
+      ],
+      [
+        565,
+        "Blood rune",
+        200
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Standard spellbook required. Fire staff supplies Fire Wave fire runes; water, air and blood stacks cover Water Wave. Budget is adjustable."
+    ],
+    "levels": {
+      "Magic": 75
+    },
+    "quests": []
+  },
+  {
+    "boss": "Tormented Demons",
+    "method": "Melee + Ranged (Emberlight / Scorching bow)",
+    "eligibility": "REQUIRED",
+    "source": "https://oldschool.runescape.wiki/w/Tormented_Demon/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Attack off the demon's protection prayer; switch when it protects Melee.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Use when Melee is protected; return to Melee when Ranged is protected.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {},
+    "quests": [
+      "While Guthix Sleeps"
+    ]
+  },
+  {
+    "boss": "Tormented Demons",
+    "method": "Ranged + Melee (Scorching bow / Emberlight)",
+    "eligibility": "REQUIRED",
+    "source": "https://oldschool.runescape.wiki/w/Tormented_Demon/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Open off-prayer with Scorching bow.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "When Ranged is protected, equip Emberlight and defender.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {},
+    "quests": [
+      "While Guthix Sleeps"
+    ]
+  },
+  {
+    "boss": "Demonic Gorillas",
+    "method": "Melee + Ranged (Emberlight / Scorching bow)",
+    "eligibility": "REQUIRED",
+    "source": "https://oldschool.runescape.wiki/w/Demonic_gorilla/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Attack off the demon's protection prayer; switch when it protects Melee.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Use when Melee is protected; return to Melee when Ranged is protected.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {},
+    "quests": [
+      "Monkey Madness II"
+    ]
+  },
+  {
+    "boss": "Demonic Gorillas",
+    "method": "Ranged + Melee (Scorching bow / Emberlight)",
+    "eligibility": "REQUIRED",
+    "source": "https://oldschool.runescape.wiki/w/Demonic_gorilla/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Open off-prayer with Scorching bow.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "When Ranged is protected, equip Emberlight and defender.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {},
+    "quests": [
+      "Monkey Madness II"
+    ]
+  },
+  {
+    "boss": "Tormented Demons",
+    "method": "Magic + Melee (Purging staff / Emberlight)",
+    "eligibility": "REQUIRED",
+    "source": "https://oldschool.runescape.wiki/w/Tormented_Demon/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Arceuus: Dark Demonbane with Mark of Darkness; attack off-prayer.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            29594,
+            "Purging staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "When Magic is protected, use Emberlight and defender.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        554,
+        "Fire rune",
+        700
+      ],
+      [
+        566,
+        "Soul rune",
+        220
+      ],
+      [
+        564,
+        "Cosmic rune",
+        50
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {
+      "Magic": 82
+    },
+    "quests": [
+      "While Guthix Sleeps",
+      "A Kingdom Divided"
+    ]
+  },
+  {
+    "boss": "Tormented Demons",
+    "method": "Melee + Ranged + Magic (three-way switch)",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Tormented_Demon/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Use Emberlight when Melee is not protected.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Scorching bow when Ranged is not protected.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Arceuus Dark Demonbane plus Mark of Darkness when Magic is not protected.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            29594,
+            "Purging staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        554,
+        "Fire rune",
+        700
+      ],
+      [
+        566,
+        "Soul rune",
+        220
+      ],
+      [
+        564,
+        "Cosmic rune",
+        50
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {
+      "Magic": 82
+    },
+    "quests": [
+      "While Guthix Sleeps",
+      "A Kingdom Divided"
+    ]
+  },
+  {
+    "boss": "Abyssal Sire",
+    "method": "Hybrid · ranged vents + melee",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Abyssal_Sire/Strategies",
+    "aliases": [
+      "Wiki · Melee (phase 1, demonbane bow for vents)"
+    ],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Open with Ranged to wake and disorient Sire (75 damage); Scorching bow one-shots exposed vents on a successful hit.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            882,
+            "Bronze arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "After vents die, use Emberlight and defender for phases 2 and 3.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        5952,
+        "Antidote++(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "This method uses Ranged damage to disorient, avoiding an incompatible Shadow Barrage/Arceuus spellbook combination."
+    ],
+    "levels": {
+      "Slayer": 85
+    },
+    "quests": [
+      "While Guthix Sleeps"
+    ]
+  },
+  {
+    "boss": "Doom of Mokhaiotl",
+    "method": "Tribrid · ranged + demonbane switches",
+    "eligibility": "REQUIRED_FOR_DEEP_DELVES",
+    "source": "https://oldschool.runescape.wiki/w/Doom_of_Mokhaiotl/Strategies",
+    "aliases": [
+      "Wiki · Ranged"
+    ],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Main damage; Scorching bow also handles ranged larvae and demonbane shield interrupts.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Interrupt melee charge; demonbane melee for red larvae in shield phase.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Arceuus Dark Demonbane for blue larvae and demonbane shield interrupts.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            29594,
+            "Purging staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        554,
+        "Fire rune",
+        700
+      ],
+      [
+        566,
+        "Soul rune",
+        220
+      ],
+      [
+        564,
+        "Cosmic rune",
+        50
+      ],
+      [
+        12913,
+        "Anti-venom+(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Deeper delves need both melee and magic demonbane swaps. No extra punish weapon is assumed. Check spellbook and active Mark of Darkness."
+    ],
+    "levels": {
+      "Magic": 82
+    },
+    "quests": [
+      "The Final Dawn",
+      "A Kingdom Divided",
+      "While Guthix Sleeps"
+    ]
+  },
+  {
+    "boss": "Maggot King",
+    "method": "Hybrid · ranged + crush punish",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Maggot_King/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Main damage while boss is beyond melee reach. Switch to bow for airborne larvae.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Crush punish when head extends during melee slams below about 65% health.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            11889,
+            "Zamorakian hasta",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Larvae",
+        "style": "RANGED",
+        "when": "Shoot airborne ur-maggot larvae with standard arrows before they land.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            892,
+            "Rune arrow",
+            500
+          ],
+          [
+            861,
+            "Magic shortbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        5952,
+        "Antidote++(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Crossbow cannot perform the standard-ranged airborne-larva instant kill; shortbow and rune arrows are a separate switch."
+    ],
+    "levels": {},
+    "quests": [
+      "The Blood Moon Rises"
+    ]
+  },
+  {
+    "boss": "The Whisperer",
+    "method": "Hybrid · magic + lost-soul ranged",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/The_Whisperer/Strategies",
+    "aliases": [
+      "Wiki · Magic"
+    ],
+    "stages": [
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Main boss: use charged trident and stay out of melee range.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Enter Shadow Realm with blackstone fragment for Soul Siphon; throw knives at priority souls.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            863,
+            "Iron knife",
+            100
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          null,
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        28356,
+        "Blackstone fragment",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Iron knives are a fast ranged switch with no extra ammo slot. Trident requires charges."
+    ],
+    "levels": {},
+    "quests": [
+      "Desert Treasure II - The Fallen Empire"
+    ]
+  },
+  {
+    "boss": "Hespori",
+    "method": "Hybrid · melee + flower knives",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Hespori/Strategies",
+    "aliases": [
+      "Wiki · Melee (entry level)"
+    ],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Slash melee on Hespori between flower waves.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            4151,
+            "Abyssal whip",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Throw knives at flowers at 100%, 66% and 33%; each flower dies in one hit.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            863,
+            "Iron knife",
+            100
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          null,
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        952,
+        "Spade",
+        1
+      ],
+      [
+        5343,
+        "Seed dibber",
+        1
+      ],
+      [
+        22869,
+        "Hespori seed",
+        1
+      ],
+      [
+        2446,
+        "Antipoison(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Melee-only can kill the flowers too. Seed, spade and dibber are for harvest/replant; waive dibber after the relevant Barbarian training."
+    ],
+    "levels": {
+      "Farming": 65
+    },
+    "quests": []
+  },
+  {
+    "boss": "Nex",
+    "method": "Hybrid · ranged + melee group",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Nex/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Empowering mages, reavers and ranged damage; group encounter.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Fang on Nex where safe and to help break a teammate's ice prison.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            26219,
+            "Osmumten's fang",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        6685,
+        "Saradomin brew(4)",
+        1
+      ],
+      [
+        6685,
+        "Saradomin brew(4)",
+        1
+      ],
+      [
+        6685,
+        "Saradomin brew(4)",
+        1
+      ],
+      [
+        10925,
+        "Sanfew serum(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Not a solo-readiness claim; coordinate ice-prison rescue and phase positioning with the group."
+    ],
+    "levels": {},
+    "quests": [
+      "The Frozen Door"
+    ]
+  },
+  {
+    "boss": "Yama",
+    "method": "Hybrid · melee + void-flare magic",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Yama/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Emberlight on Yama; move safely through waves and fire.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            29589,
+            "Emberlight",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Purging staff with Dark Demonbane and Mark of Darkness on void flares; reserve spec to finish flares.",
+        "gear": [
+          [
+            4708,
+            "Ahrim's hood",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            29594,
+            "Purging staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        554,
+        "Fire rune",
+        700
+      ],
+      [
+        566,
+        "Soul rune",
+        220
+      ],
+      [
+        564,
+        "Cosmic rune",
+        50
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Glyph handling permits melee-only alternatives. This is the explicit mage-swap method; reaching useful magic damage and timing must be checked before entering."
+    ],
+    "levels": {
+      "Magic": 82
+    },
+    "quests": [
+      "A Kingdom Divided",
+      "While Guthix Sleeps"
+    ]
+  },
+  {
+    "boss": "General Graardor",
+    "method": "Hybrid · ranged + blood healing",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/General_Graardor/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Kite the boss using the appropriate room method; Protect from Missiles as appropriate.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Ancient Magicks: Blood Barrage stacked bodyguards after the boss dies.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            4675,
+            "Ancient staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        560,
+        "Death rune",
+        400
+      ],
+      [
+        565,
+        "Blood rune",
+        400
+      ],
+      [
+        566,
+        "Soul rune",
+        100
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        2347,
+        "Hammer",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Ancient staff autocasts Blood Barrage. Use 40 faction KC or an ecumenical key; bring route ropes where needed. This optional sustain method does not replace existing solo/team methods."
+    ],
+    "levels": {
+      "Magic": 92
+    },
+    "quests": [
+      "Desert Treasure I"
+    ]
+  },
+  {
+    "boss": "Kree'arra",
+    "method": "Hybrid · ranged + blood healing",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Kree%27arra/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Kite the boss using the appropriate room method; Protect from Missiles as appropriate.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Ancient Magicks: Blood Barrage stacked bodyguards after the boss dies.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            4675,
+            "Ancient staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        560,
+        "Death rune",
+        400
+      ],
+      [
+        565,
+        "Blood rune",
+        400
+      ],
+      [
+        566,
+        "Soul rune",
+        100
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        9419,
+        "Mith grapple",
+        1
+      ],
+      [
+        9142,
+        "Mithril bolts",
+        20
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Ancient staff autocasts Blood Barrage. Use 40 faction KC or an ecumenical key; bring route ropes where needed. This optional sustain method does not replace existing solo/team methods."
+    ],
+    "levels": {
+      "Magic": 92
+    },
+    "quests": [
+      "Desert Treasure I"
+    ]
+  },
+  {
+    "boss": "Commander Zilyana",
+    "method": "Hybrid · ranged + blood healing",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Commander_Zilyana/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Kite the boss using the appropriate room method; Protect from Missiles as appropriate.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            9243,
+            "Diamond bolts (e)",
+            500
+          ],
+          [
+            9185,
+            "Rune crossbow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Ancient Magicks: Blood Barrage stacked bodyguards after the boss dies.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            4675,
+            "Ancient staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        560,
+        "Death rune",
+        400
+      ],
+      [
+        565,
+        "Blood rune",
+        400
+      ],
+      [
+        566,
+        "Soul rune",
+        100
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        9419,
+        "Mith grapple",
+        1
+      ],
+      [
+        9142,
+        "Mithril bolts",
+        20
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Ancient staff autocasts Blood Barrage. Use 40 faction KC or an ecumenical key; bring route ropes where needed. This optional sustain method does not replace existing solo/team methods."
+    ],
+    "levels": {
+      "Magic": 92
+    },
+    "quests": [
+      "Desert Treasure I"
+    ]
+  },
+  {
+    "boss": "K'ril Tsutsaroth",
+    "method": "Hybrid · ranged + blood healing",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/K%27ril_Tsutsaroth/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Kite the boss using the appropriate room method; Protect from Missiles as appropriate.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            21326,
+            "Amethyst arrow",
+            500
+          ],
+          [
+            29591,
+            "Scorching bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Ancient Magicks: Blood Barrage stacked bodyguards after the boss dies.",
+        "gear": [
+          [
+            10390,
+            "Saradomin coif",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            4675,
+            "Ancient staff",
+            1
+          ],
+          [
+            4712,
+            "Ahrim's robetop",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4714,
+            "Ahrim's robeskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        2446,
+        "Antipoison(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        560,
+        "Death rune",
+        400
+      ],
+      [
+        565,
+        "Blood rune",
+        400
+      ],
+      [
+        566,
+        "Soul rune",
+        100
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Poison protection is included for K'ril; ordinary poison protection is sufficient, with stronger owned alternatives allowed. Ancient staff autocasts Blood Barrage. Use 40 faction KC or an ecumenical key; bring route ropes where needed. This optional sustain method does not replace existing solo/team methods."
+    ],
+    "levels": {
+      "Magic": 92
+    },
+    "quests": [
+      "Desert Treasure I",
+      "While Guthix Sleeps"
+    ]
+  },
+  {
+    "boss": "Grotesque Guardians",
+    "method": "Mid-game melee with Eclipse atlatl ranged switch",
+    "eligibility": "STRONGLY_RECOMMENDED",
+    "source": "https://oldschool.runescape.wiki/w/Grotesque_Guardians/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Dusk in phases 2 and 4; granite hammer is the finishing tool.",
+        "gear": [
+          [
+            11865,
+            "Slayer helmet (i)",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            28991,
+            "Atlatl dart",
+            500
+          ],
+          [
+            21742,
+            "Granite hammer",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Dawn in phases 1 and 3; atlatl is two-handed. Switch before attacking Dawn.",
+        "gear": [
+          [
+            11865,
+            "Slayer helmet (i)",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            28991,
+            "Atlatl dart",
+            500
+          ],
+          [
+            29000,
+            "Eclipse atlatl",
+            1
+          ],
+          [
+            29004,
+            "Eclipse moon chestplate",
+            1
+          ],
+          null,
+          [
+            29007,
+            "Eclipse moon tassets",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [],
+    "levels": {
+      "Slayer": 75
+    },
+    "quests": [
+      "Priest in Peril"
+    ]
+  },
+  {
+    "boss": "Dagannoth Kings",
+    "method": "Rex safespot with Guthan healing switch",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Dagannoth_Kings/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Magic",
+        "style": "MAGIC",
+        "when": "Safespot Rex using the selected Magic weapon; powered staves need charges, air staves need Air spells.",
+        "gear": [
+          [
+            4724,
+            "Guthan's helm",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            12899,
+            "Trident of the Swamp",
+            1
+          ],
+          [
+            4728,
+            "Guthan's platebody",
+            1
+          ],
+          [
+            3842,
+            "Unholy book",
+            1
+          ],
+          [
+            4730,
+            "Guthan's chainskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Full Guthan set on Spinolyps during safe downtime; do not draw another king.",
+        "gear": [
+          [
+            4724,
+            "Guthan's helm",
+            1
+          ],
+          [
+            21791,
+            "Imbued saradomin cape",
+            1
+          ],
+          [
+            12002,
+            "Occult necklace",
+            1
+          ],
+          null,
+          [
+            4726,
+            "Guthan's warspear",
+            1
+          ],
+          [
+            4728,
+            "Guthan's platebody",
+            1
+          ],
+          null,
+          [
+            4730,
+            "Guthan's chainskirt",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        5952,
+        "Antidote++(4)",
+        1
+      ],
+      [
+        5952,
+        "Antidote++(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        12625,
+        "Stamina potion(4)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        3695,
+        "Pet rock",
+        1
+      ],
+      [
+        805,
+        "Rune thrownaxe",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ]
+    ],
+    "notes": [
+      "All four Guthan pieces must remain equipped for the healing effect. Spare cell permits stowing trident and shield for the two-handed warspear."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "Scurrius",
+    "method": "Hybrid · melee + Venator rats",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Scurrius/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Main boss; dodge rubble and react to the attack style.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            4151,
+            "Abyssal whip",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Venator bow ricochets through summoned giant rats when no rat-bone weapon is available.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            892,
+            "Rune arrow",
+            500
+          ],
+          [
+            27610,
+            "Venator bow",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "Optional high-level rat-clearing alternative. A rat-bone weapon remains the preferred no-delay rat method once unlocked. Venator bow requires ancient essence charges."
+    ],
+    "levels": {},
+    "quests": []
+  },
+  {
+    "boss": "Araxxor",
+    "method": "Hybrid · crush melee + mirrorback ballista",
+    "eligibility": "OPTIONAL",
+    "source": "https://oldschool.runescape.wiki/w/Araxxor/Strategies",
+    "aliases": [],
+    "stages": [
+      {
+        "label": "Melee",
+        "style": "MELEE",
+        "when": "Hasta on crush for the main boss; avoid acid and track araxyte hatches.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            6570,
+            "Fire cape",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          null,
+          [
+            11889,
+            "Zamorakian hasta",
+            1
+          ],
+          [
+            10551,
+            "Fighter torso",
+            1
+          ],
+          [
+            12954,
+            "Dragon defender",
+            1
+          ],
+          [
+            21304,
+            "Obsidian platelegs",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      },
+      {
+        "label": "Ranged",
+        "style": "RANGED",
+        "when": "Heavy ballista with dragon javelins for mirrorback araxytes; change back before attacking Araxxor.",
+        "gear": [
+          [
+            10828,
+            "Helm of neitiznot",
+            1
+          ],
+          [
+            10499,
+            "Ava's accumulator",
+            1
+          ],
+          [
+            6585,
+            "Amulet of fury",
+            1
+          ],
+          [
+            19484,
+            "Dragon javelin",
+            100
+          ],
+          [
+            19481,
+            "Heavy ballista",
+            1
+          ],
+          [
+            2503,
+            "Black d'hide body",
+            1
+          ],
+          null,
+          [
+            2497,
+            "Black d'hide chaps",
+            1
+          ],
+          [
+            7462,
+            "Barrows gloves",
+            1
+          ],
+          [
+            3105,
+            "Climbing boots",
+            1
+          ],
+          [
+            11773,
+            "Berserker ring (i)",
+            1
+          ]
+        ]
+      }
+    ],
+    "supplies": [
+      [
+        12695,
+        "Super combat potion(4)",
+        1
+      ],
+      [
+        2444,
+        "Ranging potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        2434,
+        "Prayer potion(4)",
+        1
+      ],
+      [
+        12913,
+        "Anti-venom+(4)",
+        1
+      ],
+      [
+        8013,
+        "Teleport to house (tablet)",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ],
+      [
+        385,
+        "Shark",
+        1
+      ]
+    ],
+    "notes": [
+      "This optional heavy-ranged araxyte method does not replace melee-only or ranged boss methods. Check the mirrorback one-shot max hit; no guaranteed one-shot is claimed by this budget gear."
+    ],
+    "levels": {
+      "Slayer": 92
+    },
+    "quests": [
+      "Monkey Madness II"
+    ]
+  }
+]

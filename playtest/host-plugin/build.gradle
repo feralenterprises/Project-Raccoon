@@ -24,10 +24,30 @@ dependencies {
 
 sourceSets {
 	main {
-		// The unchanged framework, the R02 module (shared contract, fixtures, lanes, host core) and the RuneLite glue.
-		java.srcDirs = ['src/main/java', '../../src/main/java', '../../src/r02/java']
-		resources.srcDirs = []
+		// The unchanged framework, the R02 module (shared contract, fixtures, lanes, host core), the RuneLite glue and
+		// the Java 11 port of Burrow's combat core (playtest/combat: Feral Gear Lab, Best in Bank, Outfitter, pre-pot,
+		// custom loadouts, Wilderness policy) with the data it loads and its licence notices.
+		java.srcDirs = ['src/main/java', '../../src/main/java', '../../src/r02/java', '../combat/src/main/java']
+		resources.srcDirs = ['../combat/src/main/resources']
 	}
+	// Burrow's own regression tests for that core, unchanged JUnit 5 sources compiled against an offline JUnit shim
+	// (no new dependency in the lock), run on the locked RuneLite client classpath.
+	combatTest {
+		java.srcDirs = ['../combat/src/test/java', '../combat/src/test/shim']
+		resources.srcDirs = ['../combat/src/test/resources']
+		compileClasspath += main.output + configurations.compileClasspath
+		runtimeClasspath += main.output + configurations.clientRuntime
+	}
+}
+
+tasks.register('combatTests', JavaExec) {
+	group = 'verification'
+	description = 'Burrow eb962df combat regression tests against the Java 11 port (playtest/combat), real RuneLite 1.13.8 classpath.'
+	classpath = sourceSets.combatTest.runtimeClasspath
+	mainClass = 'gg.feral.raccoon.combattest.BurrowTestRunner'
+	args '@' + file('../combat/test-classes.txt').absolutePath
+	maxHeapSize = '1g'
+	systemProperty 'java.awt.headless', 'true'
 }
 
 tasks.withType(JavaCompile).configureEach {
