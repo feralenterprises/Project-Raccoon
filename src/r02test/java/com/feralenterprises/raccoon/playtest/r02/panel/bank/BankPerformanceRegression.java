@@ -200,7 +200,7 @@ public final class BankPerformanceRegression {
 		other.put("list mode", act(comp, () -> bp.selectModeForTest(false)));
 		other.put("grid mode", act(comp, () -> bp.selectModeForTest(true)));
 		for (BankModel.Sort s : BankModel.Sort.values()) other.put("sort " + s, act(comp, () -> bp.selectSortForTest(s)));
-		other.put("select an item", act(comp, () -> ((java.awt.event.MouseListener) BankPanel.find(comp.shell(), "bank-item-20002").getMouseListeners()[0])
+		other.put("select an item", act(comp, () -> BankPanel.find(comp.shell(), "bank-item-20002").getMouseListeners()[0]
 			.mouseClicked(new java.awt.event.MouseEvent(BankPanel.find(comp.shell(), "bank-item-20002"), java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false))));
 		javax.swing.JViewport vp = (javax.swing.JViewport) javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JViewport.class, p);
 		for (int y : new int[] {2000, 8000, 16000, 0}) other.put("scroll to " + y, act(comp, () -> { if (vp != null) vp.setViewPosition(new java.awt.Point(0, y)); }));
