@@ -45,7 +45,7 @@ final class BountiesModel {
 	final List<Result> results = new ArrayList<>();
 
 	private BountiesModel(FixtureSnapshot s, BountiesData data) {
-		accountLine = s.scope().signedIn() ? "Account " + s.scope().account() + " · Offline" : "Account unavailable";
+		accountLine = !s.scope().signedIn() ? "Account unavailable" : s.scope().live() ? "Live account" : "Account " + s.scope().account() + " · Offline";
 		for (BountiesData.Entry e : data.entries) results.add(status(s, data, e));
 	}
 

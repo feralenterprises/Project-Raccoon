@@ -143,7 +143,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		Rec detail = model.record(detailId);
 		if (detail != null) renderDetail(detail);
 		else renderJournal();
-		Label footer = new Label(uiContext, "Saved records · Offline preview", Style.TINY, new Color(0xb9aa90));
+		Label footer = new Label(uiContext, context.snapshot().scope().live() ? "Saved records" : "Saved records · Offline preview", Style.TINY, new Color(0xb9aa90));
 		footer.setName("files-footer");
 		add(centered(footer, 8));
 		revalidate();
@@ -299,7 +299,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private JComponent status() {
 		boolean ok = model.archive == FilesModel.Archive.POPULATED || model.archive == FilesModel.Archive.EMPTY;
-		String text = model.status + (model.account != null ? " · Demo " + model.account : "");
+		String text = model.status + (model.account != null ? " · " + context.snapshot().scope().label() : "");
 		return new Status(text, ok ? OK : OFF);
 	}
 

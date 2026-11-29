@@ -322,7 +322,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		}
 		detailBody.add(button(ui, "Open in Outfitter", "chronicle-outfit",
 			() -> context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, e.key)));
-		detailBody.add(note(ui, "Reference catalog · offline review"));
+		detailBody.add(note(ui, context.snapshot().scope().live() ? "Reference catalog" : "Reference catalog · offline review"));
 		revalidate();
 		repaint();
 	}

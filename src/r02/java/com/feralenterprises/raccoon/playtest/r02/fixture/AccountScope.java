@@ -19,9 +19,16 @@ public final class AccountScope {
 	public static AccountScope of(String account, int epoch) { return new AccountScope(Objects.requireNonNull(account), epoch); }
 	public static AccountScope signedOut(int epoch) { return new AccountScope(null, epoch); }
 
-	/** Demo account id ("A", "B"), or null when signed out. */
+	/** Prefix of a live game account's opaque key (host LiveObservation.accountKey); demo accounts are "A", "B". */
+	public static final String LIVE_PREFIX = "live-";
+
+	/** Demo account id ("A", "B"), a live account's opaque key ("live-..."), or null when signed out. */
 	public String account() { return account; }
 	public boolean signedIn() { return account != null; }
+	/** A real game account observed by the PLAY launch (never a demo). */
+	public boolean live() { return account != null && account.startsWith(LIVE_PREFIX); }
+	/** What the panels call this account: "Live account", "Demo A", or null when signed out. The live key is never shown. */
+	public String label() { return account == null ? null : live() ? "Live account" : "Demo " + account; }
 	public int epoch() { return epoch; }
 
 	@Override

@@ -102,7 +102,7 @@ final class CapturePanel extends StackPanel implements Disposable {
 		for (CaptureModel.Row r : model.rows) rows.addAll(row(r));
 		add(rows);
 		add(new Expandable(uiContext, "How capture works", text("capture-how", FontRole.SMALL, Tone.TEXT, HOW)));
-		add(text("capture-footer", FontRole.SMALL, Tone.MUTED, "Read-only observations · Offline preview"));
+		add(text("capture-footer", FontRole.SMALL, Tone.MUTED, model.live ? "Read-only observations · Live" : "Read-only observations · Offline preview"));
 		revalidate();
 		repaint();
 	}

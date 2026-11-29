@@ -196,7 +196,8 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		profile.setOpaque(false);
 		profile.setBorder(new EmptyBorder(0, 0, 2, 0));
 		Label title = new Label(ui, "Account profile", Style.HEAD, AdventureUi.HEAD);
-		Label demo = new Label(ui, "Demonstration profile · not connected to RuneLite.", Style.TINY, AdventureUi.MUTED);
+		Label demo = new Label(ui, context.snapshot().scope().live() ? "Live account · observed by RuneLite in this session."
+			: "Demonstration profile · not connected to RuneLite.", Style.TINY, AdventureUi.MUTED);
 		Section snap = new Section(ui, art, "Account Snapshot", in.snapshotIcon, false, false);
 		snap.body.add(snapshotGrid(profileSnapshotValues));
 		Label note = new Label(ui, "Full profile will use the shared account intelligence service. No additional account information is collected here.",

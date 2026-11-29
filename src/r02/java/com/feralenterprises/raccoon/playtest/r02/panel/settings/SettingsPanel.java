@@ -99,8 +99,11 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		account = new Card(ui, "Account & data").addAll(
 			button("settings-capture", "Account Capture", () -> navigate(RouteId.CAPTURE)),
 			button("settings-bank", "Bank Memory", () -> navigate(RouteId.BANK)),
-			note("All observations are simulated. Changes stay in this review."));
-		privacy = new Card(ui, "Privacy").addAll(note("This offline review reads no credentials and has no account connection."));
+			note(context.snapshot().scope().live() ? "Skills, worn items, inventory and the bank (when opened) are read from the game; other sources are not observed in this build."
+				: "All observations are simulated. Changes stay in this review."));
+		privacy = new Card(ui, "Privacy").addAll(note(context.snapshot().scope().live()
+			? "Raccoon reads no credentials; RuneLite handles your sign-in. Only this account's own observations are shown."
+			: "This offline review reads no credentials and has no account connection."));
 		experimental = new Card(ui, "Experimental features").addAll(
 			note("Bandit’s Bounties is an offline preview. Public availability and GIM are deferred."));
 

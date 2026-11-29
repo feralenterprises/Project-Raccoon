@@ -107,7 +107,7 @@ final class BankModel {
 			valueNote = (unpriced > 0 ? priced + "/" + items.size() + " types priced · " : "") + "Illustrative prices, not live GE values.";
 		}
 		accountNote = account == null ? "No active account · Offline demo"
-			: "Demo account " + account + " · " + (current ? "Current observation" : items != null ? "Last verified only" : "No verified snapshot");
+			: (s.scope().live() ? "Live account" : "Demo account " + account) + " · " + (current ? "Current observation" : items != null ? "Last verified only" : "No verified snapshot");
 		quantityLabel = current ? "Quantity" : "Last seen";
 	}
 
@@ -128,6 +128,25 @@ final class BankModel {
 		if (category.equals("Materials") || category.equals("Resources")) return "Materials";
 		if (category.equals("Supplies")) return "Supplies";
 		return "Other";
+	}
+
+	/**
+	 * Whether {@code o} shows exactly what this model shows. A live reading arrives on every XP drop and inventory
+	 * change; when the bank part is unchanged the page keeps its components (no rebuild, focus and scroll kept).
+	 */
+	boolean sameView(BankModel o) {
+		if (o == null || o.state != state || o.current != current || !java.util.Objects.equals(o.account, account)) return false;
+		String[] a = {statusLabel, statusNote, observed, countText, countLabel, valueText, valueLabel, valueNote, accountNote, quantityLabel};
+		String[] b = {o.statusLabel, o.statusNote, o.observed, o.countText, o.countLabel, o.valueText, o.valueLabel, o.valueNote, o.accountNote, o.quantityLabel};
+		if (!java.util.Arrays.equals(a, b)) return false;
+		if (items == null || o.items == null) return items == o.items;
+		if (items.size() != o.items.size()) return false;
+		for (int i = 0; i < items.size(); i++) {
+			Row x = items.get(i), y = o.items.get(i);
+			if (x.id != y.id || x.quantity != y.quantity || !x.name.equals(y.name) || !x.category.equals(y.category)
+				|| !java.util.Objects.equals(x.unitPrice, y.unitPrice)) return false;
+		}
+		return true;
 	}
 
 	boolean controlsEnabled() { return items != null && !items.isEmpty(); }

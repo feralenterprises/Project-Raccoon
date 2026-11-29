@@ -137,9 +137,16 @@ final class BankPanel extends StackPanel implements Disposable {
 	BankModel model() { return model; }
 
 	private void onSnapshot(FixtureSnapshot s) {
-		model = BankModel.of(s, context.registry(), in);
+		BankModel next = BankModel.of(s, context.registry(), in);
+		if (next.sameView(model)) { model = next; rebuildsSkipped++; return; }
+		model = next;
 		render();
 	}
+
+	/** Test seam: snapshots whose bank view was unchanged (no component rebuild). */
+	int rebuildsSkipped;
+	/** Test seam: item-component rebuilds. */
+	int rowRebuilds;
 
 	private void render() {
 		status.setText(model.statusLabel);
@@ -157,6 +164,7 @@ final class BankPanel extends StackPanel implements Disposable {
 	}
 
 	private void renderRows() {
+		rowRebuilds++;
 		results.removeAll();
 		List<BankModel.Row> rows = model.rows(category, query, order);
 		if (selected != null && rows.stream().noneMatch(r -> r.id == selected)) selected = null;

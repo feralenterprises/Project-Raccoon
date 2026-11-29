@@ -73,13 +73,45 @@ public final class BoxShadow {
 			int pad = (int) Math.ceil(s.blur + Math.abs(s.spread) + Math.max(Math.abs(s.x), Math.abs(s.y))) + 2;
 			if (inset) pad = (int) Math.ceil(s.blur) + 2;
 			final int p = pad;
-			BufferedImage img = PaintCache.SHARED.get(Collections.unmodifiableList(java.util.Arrays.<Object>asList("shadow", key, i, W, H, radius, scale)),
-				() -> render(s, W, H, radius, p, scale));
+			int core = coreHeight(s, radius, p);
+			// Tall boxes (a Bank Memory page with hundreds of items is ~15,000 px): the mask rows between the corner
+			// bands are identical, so a mask of height core is rendered once and its middle row stretched. Rendering the
+			// full height blurred megapixels on every paint and could not stay in the cache (owner P0-02).
+			final int mh = sliced(H, core) ? core : H;
+			BufferedImage img = PaintCache.SHARED.get(Collections.unmodifiableList(java.util.Arrays.<Object>asList("shadow", key, i, W, mh, radius, scale)),
+				() -> render(s, W, mh, radius, p, scale));
 			Shape old = g.getClip();
 			if (inset) g.clip(box0);
-			g.drawImage(img, (int) Math.floor(box.getX()) - p, (int) Math.floor(box.getY()) - p, W + 2 * p, H + 2 * p, null);
+			int x0 = (int) Math.floor(box.getX()) - p, y0 = (int) Math.floor(box.getY()) - p;
+			if (mh == H) g.drawImage(img, x0, y0, W + 2 * p, H + 2 * p, null);
+			else drawSliced(g, img, x0, y0, W + 2 * p, H + 2 * p, mh + 2 * p, core / 2 + p, scale);
 			g.setClip(old);
 		}
+	}
+
+	/**
+	 * Height of a mask whose middle row is the cross-section of any taller box: both halves hold the full corner, the
+	 * offset/spread, the pad and the blur reach (3 box passes of radius about blur/2 each), with a safety margin.
+	 */
+	static int coreHeight(One s, double radius, int pad) {
+		int half = pad + (int) Math.ceil(radius + Math.abs(s.spread) + Math.abs(s.y) + 1.5 * s.blur) + 8;
+		return 2 * half;
+	}
+
+	static boolean sliced(int H, int core) { return SLICING && H > core + 16; }
+
+	/** Tests turn slicing off to compare against the full-height render. */
+	static volatile boolean SLICING = true;
+
+	/** Top band, stretched middle row (nearest neighbour), bottom band; logical destination, device-pixel source. */
+	private static void drawSliced(Graphics2D g, BufferedImage img, int x, int y, int w, int h, int srcH, int band, int S) {
+		Object interp = g.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+		g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+		int sw = img.getWidth();
+		g.drawImage(img, x, y, x + w, y + band, 0, 0, sw, band * S, null);
+		g.drawImage(img, x, y + band, x + w, y + h - (srcH - band - 1), 0, band * S, sw, band * S + S, null);
+		g.drawImage(img, x, y + h - (srcH - band - 1), x + w, y + h, 0, (band + 1) * S, sw, srcH * S, null);
+		if (interp != null) g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, interp);
 	}
 
 	static int deviceScale(Graphics2D g) { return (int) Math.max(1, Math.ceil(g.getTransform().getScaleX() - 1e-6)); }

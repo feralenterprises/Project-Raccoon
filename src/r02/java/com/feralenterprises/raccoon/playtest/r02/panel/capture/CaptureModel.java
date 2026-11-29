@@ -51,6 +51,8 @@ final class CaptureModel {
 
 	final String account, title, intro, count, summary, identity, nextTitle, nextCopy, nextButton, nextId, meterText;
 	final int verified, saved, covered;
+	/** A live game account (PLAY): no demo or offline-preview wording. */
+	final boolean live;
 	final List<Row> rows;
 
 	private CaptureModel(FixtureSnapshot s, CaptureInputs in) {
@@ -63,12 +65,13 @@ final class CaptureModel {
 		covered = verified + saved;
 		int total = rows.size();
 		title = account == null ? "Account unavailable" : verified == total ? "Capture complete" : covered == total ? "Saved observations" : "Capture your account";
-		intro = account == null ? "Log in to begin capture." : verified == total ? "All ten sample sources observed."
+		live = s.scope().live();
+		intro = account == null ? "Log in to begin capture." : verified == total ? (live ? "All ten sources observed." : "All ten sample sources observed.")
 			: covered == total ? "Saved evidence may be out of date." : "Play normally; supported observations are automatic.";
 		count = account == null ? "—" : covered + " / " + total;
 		meterText = account == null ? "Unavailable while logged out" : covered + " of " + total + " sources have complete evidence";
 		summary = account == null ? "No account observations are exposed." : verified + " verified now · " + saved + " saved · " + (total - covered) + " pending";
-		identity = account == null ? "Offline" : "Demo " + account;
+		identity = account == null ? "Offline" : s.scope().label();
 
 		Row bank = rows.stream().filter(x -> x.source.id.equals("bank")).findFirst().orElse(null);
 		Row next = null;
@@ -128,9 +131,10 @@ final class CaptureModel {
 	/** Frozen guidance copy for the next step. */
 	String guidance() {
 		if (nextId == null) return null;
-		if (nextId.equals("bank")) return "Open the in-game world map and look for a bank icon, or ask an NPC for directions. "
-			+ "This offline prototype cannot locate your player or open the RuneLite map.";
+		if (nextId.equals("bank")) return "Open the in-game world map and look for a bank icon, or ask an NPC for directions."
+			+ (live ? "" : " This offline prototype cannot locate your player or open the RuneLite map.");
 		Row r = rows.stream().filter(x -> x.source.id.equals(nextId)).findFirst().orElse(null);
+		if (live) return r.source.help;
 		return r.source.help + " Adapter availability must be confirmed in native testing. This preview does not simulate a player "
 			+ "interaction from this button.";
 	}

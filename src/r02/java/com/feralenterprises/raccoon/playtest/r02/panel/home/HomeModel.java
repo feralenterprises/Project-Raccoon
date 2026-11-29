@@ -76,12 +76,48 @@ final class HomeModel {
 		primaryLabel = primaryRoute == RouteId.OUTFIT ? "Prepare loadout ›" : "View boss record ›";
 		tuna = signedIn ? tuna(s.container(Container.BANK), in) : "Raw tuna availability unknown";
 		recent = signedIn ? Collections.unmodifiableList(recent(s, r)) : Collections.emptyList();
-		totalLevel = "Unavailable";
-		combatLevel = "Unavailable";
+		// Only from a complete verified skill observation of this scope (the live reading); demo fixtures carry none.
+		boolean live = s.scope().live();
+		Integer total = live ? totalLevel(s) : null, combat = live ? combatLevel(s) : null;
+		totalLevel = total == null ? "Unavailable" : fmt(total);
+		combatLevel = combat == null ? "Unavailable" : String.valueOf(combat);
 		questProgress = signedIn && observedQuestCoverage(s.capture("quests")) ? "Partial" : "Unknown";
 	}
 
 	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in) { return new HomeModel(s, r, in); }
+
+	/** Every skill of the account, by OSRS skill name. */
+	static final String[] SKILLS = {"attack", "strength", "defence", "ranged", "prayer", "magic", "runecraft", "construction", "hitpoints",
+		"agility", "herblore", "thieving", "crafting", "fletching", "slayer", "hunter", "mining", "smithing", "fishing", "cooking",
+		"firemaking", "woodcutting", "farming", "sailing"};
+
+	private static Integer level(FixtureSnapshot s, String skill) {
+		Evidence<Integer> e = s.skill(skill).level();
+		return e.status() == EvidenceStatus.VERIFIED && e.value() != null && e.value() >= 1 ? e.value() : null;
+	}
+
+	/** Sum of the verified real levels; null unless the skills capture is complete (no partial totals). */
+	static Integer totalLevel(FixtureSnapshot s) {
+		Evidence<CaptureState> cap = s.capture("skills");
+		if (cap.status() != EvidenceStatus.VERIFIED || cap.value() != CaptureState.VERIFIED) return null;
+		int sum = 0, n = 0;
+		for (String k : SKILLS) {
+			Integer l = level(s, k);
+			if (l != null) { sum += l; n++; }
+		}
+		// Older clients without Sailing report 23 skills; anything fewer is not a complete account.
+		return n >= SKILLS.length - 1 ? sum : null;
+	}
+
+	/** The OSRS combat level from verified real levels; null when any of the seven is not verified. */
+	static Integer combatLevel(FixtureSnapshot s) {
+		Integer at = level(s, "attack"), st = level(s, "strength"), de = level(s, "defence"), hp = level(s, "hitpoints"),
+			ra = level(s, "ranged"), ma = level(s, "magic"), pr = level(s, "prayer");
+		if (at == null || st == null || de == null || hp == null || ra == null || ma == null || pr == null) return null;
+		double base = 0.25 * (de + hp + Math.floor(pr / 2.0));
+		double melee = 0.325 * (at + st), range = 0.325 * Math.floor(ra * 1.5), mage = 0.325 * Math.floor(ma * 1.5);
+		return (int) Math.floor(base + Math.max(melee, Math.max(range, mage)));
+	}
 
 	double fraction() { return kc == null ? 0 : Math.min(1.0, kc / (double) target); }
 
