@@ -13,4 +13,12 @@ public final class ActivityAccess {
 		ActivityModel m = ActivityModel.of(s, null, null, java.time.Instant.EPOCH);
 		return new String[] {m.sourceTag, String.valueOf(m.footer), m.title, String.valueOf(m.state)};
 	}
+
+	/** R02 Current Activity B2: the page's model for an engine view (title, state, first line, footer). */
+	public static String[] tracked(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s,
+			com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View v) {
+		ActivityModel m = ActivityModel.of(s, null, null, java.time.Instant.EPOCH, v);
+		String line = m.lines.isEmpty() ? "" : m.lines.get(0).label + "=" + m.lines.get(0).value;
+		return new String[] {m.title, String.valueOf(m.state), line, String.valueOf(m.footer), m.sourceTag};
+	}
 }

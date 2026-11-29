@@ -126,6 +126,7 @@ public final class PlaytestSession implements Disposable {
 	public RaccoonShell shell() { return composition.shell(); }
 
 	/** PLAY: the host's combat planner for pages (Best in Bank). EDT. */
+	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { requireEdt(); composition.setActivityFeed(f); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { requireEdt(); composition.setCombatAdvisor(a); }
 	public R02Composition composition() { return composition; }
 	public FixtureDispatcher fixtures() { return fixtures; }

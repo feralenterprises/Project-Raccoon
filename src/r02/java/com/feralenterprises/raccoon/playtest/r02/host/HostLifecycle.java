@@ -9,6 +9,7 @@ import java.awt.BorderLayout;
 import java.awt.Container;
 import java.io.IOException;
 import java.nio.file.Path;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
@@ -41,7 +42,7 @@ public final class HostLifecycle {
 	private final ClassLoader laneLoader;
 	private final Container shellTarget;
 	private final Container controlsTarget;
-	private RunRecord record;
+	private volatile RunRecord record;
 	private java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> nativeByName = (n, r) -> null;
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
 	private java.util.concurrent.ExecutorService artDecoder;
@@ -67,6 +68,12 @@ public final class HostLifecycle {
 		this.laneLoader = Objects.requireNonNull(laneLoader);
 		this.shellTarget = Objects.requireNonNull(shellTarget);
 		this.controlsTarget = Objects.requireNonNull(controlsTarget);
+		// PLAY: Current Activity's engine (Burrow, Java 11 port) exists before the first game event reaches the glue;
+		// its notes go to the run record once start() has opened it.
+		if (play()) {
+			ActivityFeed f = activityFeed(laneLoader, (e, d) -> { RunRecord r = record; if (r != null) r.event(e, d); });
+			activityFeed = f == null ? ActivityFeed.NONE : f;
+		}
 	}
 
 	/**
@@ -175,6 +182,26 @@ public final class HostLifecycle {
 		}
 	}
 
+	/** PLAY: Current Activity's engine; the plugin glue feeds it on the client thread (read by any thread). */
+	private volatile ActivityFeed activityFeed = ActivityFeed.NONE;
+
+	/** The feed the plugin glue passes game signals to; {@link ActivityFeed#NONE} in REVIEW or when absent. */
+	public ActivityFeed activityFeed() { return activityFeed; }
+
+	static ActivityFeed activityFeed(ClassLoader loader, java.util.function.BiConsumer<String, String> record) {
+		try {
+			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeed", true, loader);
+			Object a = c.getConstructor(java.util.function.BiConsumer.class).newInstance(record);
+			record.accept("activity", "Current Activity engine ready (Burrow core, Java 11 port)");
+			return (ActivityFeed) a;
+		} catch (ClassNotFoundException absent) {
+			return null;
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			record.accept("activity", "Current Activity engine unavailable (" + e.getClass().getSimpleName() + ")");
+			return null;
+		}
+	}
+
 	/** Records EDT stalls (input freezes) with their sampled code frames while the shell is mounted. */
 	private EdtWatchdog watchdog;
 	/** PLAY: the persistent per-account record, and the owner's home it lives in. */
@@ -233,6 +260,7 @@ public final class HostLifecycle {
 			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, record::event, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
 			if (advisor != null) s.setCombatAdvisor(advisor);
+			s.setActivityFeed(activityFeed);
 		}
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);

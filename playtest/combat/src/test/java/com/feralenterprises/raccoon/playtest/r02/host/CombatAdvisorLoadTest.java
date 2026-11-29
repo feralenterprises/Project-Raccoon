@@ -23,4 +23,14 @@ public class CombatAdvisorLoadTest {
 		assertTrue(a.supports("Vorkath", "ranged"));
 		assertTrue(events.stream().anyMatch(e -> e.contains("planner ready")), events.toString());
 	}
+
+	@Test
+	public void thePlayHostLoadsBurrowsActivityEngine() {
+		List<String> events = new ArrayList<>();
+		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f = HostLifecycle.activityFeed(getClass().getClassLoader(), (e, d) -> events.add(e + ": " + d));
+		assertNotNull(f, "loaded: " + events);
+		assertEquals("com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeed", f.getClass().getName());
+		assertTrue(f.polledVars().length > 0, "Burrow's rule adapters name the vars to poll");
+		assertTrue(events.stream().anyMatch(e -> e.contains("engine ready")), events.toString());
+	}
 }

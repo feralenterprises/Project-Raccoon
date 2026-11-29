@@ -90,3 +90,4 @@ gg.feral.burrow.core.activity.FishingMiningActivityJUnitTest
 gg.feral.burrow.core.activity.MoreActivitiesJUnitTest
 gg.feral.burrow.core.activity.ProductionAdapterJUnitTest
 gg.feral.burrow.core.activity.WoodcuttingActivityJUnitTest
+com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeedTest

@@ -206,6 +206,20 @@ public final class P0LiveTests {
 		String[] tags = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.liveTags(withBank);
 		check("activity: a live account is never labelled Simulated (owner native finding): " + String.join(" | ", tags),
 			"Live".equals(tags[0]) && "null".equals(tags[1]) && "Activity unknown".equals(tags[2]) && "UNAVAILABLE".equals(tags[3]));
+		java.util.List<com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Row> rows = java.util.Arrays.asList(
+			new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Row("Active time", "4m 12s", "", 0, false),
+			new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Row("Logs / hr", "\u2014", "est.", 0, false));
+		String[] mine = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.tracked(withBank,
+			new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View(withBank.scope().account(), "Woodcutting · Oak", "Active", true, rows, java.util.Collections.emptyList(), 0));
+		check("activity: the engine's view for this account, in its own words: " + String.join(" | ", mine),
+			"Woodcutting · Oak".equals(mine[0]) && "ACTIVE".equals(mine[1]) && "Active time=4m 12s".equals(mine[2]) && "null".equals(mine[3]) && "Live".equals(mine[4]));
+		String[] idle = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.tracked(withBank,
+			new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View(withBank.scope().account(), "Woodcutting · Oak", "Idle · clock paused", false, rows, java.util.Collections.emptyList(), 0));
+		check("activity: an idle engine view is not active: " + idle[1], "IDLE".equals(idle[1]));
+		String[] other = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.tracked(withBank,
+			new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View("live-ffffffffffff", "Woodcutting · Oak", "Active", true, rows, java.util.Collections.emptyList(), 0));
+		check("activity: another account's view is never shown (unknown instead): " + String.join(" | ", other),
+			"Activity unknown".equals(other[0]) && "UNAVAILABLE".equals(other[1]));
 		FixtureSnapshot demo = TestFixtures.demoA(1, 1);
 		Map<String, String> d = CaptureAccess.states(demo);
 		check("demo A unchanged: identity 'Demo A', skills still Pending, offline preview wording", "Demo A".equals(CaptureAccess.texts(demo)[1])

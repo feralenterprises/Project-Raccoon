@@ -89,6 +89,17 @@ public final class StubSignatureCheck {
 		// Owner native: nothing worn stayed Pending (the server sends no worn container); appearance confirms it.
 		{A + "Player.java", "06e2c93432e507cb8c47b54eb650e418f16e9dd3", "PlayerComposition getPlayerComposition();"},
 		{A + "PlayerComposition.java", "db11206d57e19a16ef893645deaffb0a7bc47dee", "int ITEM_OFFSET = 2048;", "int[] getEquipmentIds();"},
+		// R02 Current Activity (Burrow's engine): game messages, XP from the game's own skill totals (display names), the
+		// tile, animation and map regions, and the varbits/varps Burrow's rule adapters read; read-only.
+		{A + "events/ChatMessage.java", "91ddf32ed267f3355ae2aa3137b0f79a8ea85995", "@Data", "private MessageNode messageNode;",
+			"private ChatMessageType type;", "private String message;"},
+		{A + "ChatMessageType.java", "3a190c7e32b95fdd621b90beb8fccd103a7fbf0e", "GAMEMESSAGE(0),", "PUBLICCHAT(2),", "SPAM(105),", "MESBOX(115),"},
+		{A + "MessageNode.java", "e1f96bf4aa80ec10eacf43652683545654f33217", "int getId();"},
+		{A + "Actor.java", "5a9b379d76fd7e404252752704a83f782dbbc8c0", "WorldPoint getWorldLocation();", "int getAnimation();"},
+		{A + "coords/WorldPoint.java", "36c3e7ea98ebd87a5b90ef91717a24da51db90f8", "@Value", "private final int x;", "private final int y;",
+			"private final int plane;"},
+		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "int[] getMapRegions();", "int getVarpValue(@Varp int varpId);"},
+		{A + "Skill.java", "3537692066be8c3cc25648139b7c44ffcbd854e8", "@Getter", "private final String name;", "WOODCUTTING(\"Woodcutting\", false),"},
 		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "boolean isHidden();"},
 		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int UNIVERSE = 0x000c_0001;",
 			"public static final int ITEMS = 0x000c_000c;", "public static final int UNIVERSE = 0x00d5_0000;"},

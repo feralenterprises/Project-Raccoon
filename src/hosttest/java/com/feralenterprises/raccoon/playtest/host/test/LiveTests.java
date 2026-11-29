@@ -63,13 +63,24 @@ public final class LiveTests {
 			calls.add("getLocalPlayer");
 			if (name == null && appearance == null) return null;
 			int[] look = appearance;
+			net.runelite.api.coords.WorldPoint tile = at;
+			int anim = animation;
 			return new Player() {
 				public String getName() { return name; }
 				public net.runelite.api.PlayerComposition getPlayerComposition() { return look == null ? null : () -> look; }
+				public int getAnimation() { return anim; }
+				public net.runelite.api.coords.WorldPoint getWorldLocation() { return tile; }
 			};
 		}
 		@Override public int getRealSkillLevel(Skill s) { calls.add("getRealSkillLevel"); return s == Skill.FIREMAKING ? 60 : 1; }
-		@Override public int getSkillExperience(Skill s) { calls.add("getSkillExperience"); return s == Skill.FIREMAKING ? 273_742 : 0; }
+		public final Map<Skill, Integer> xp = new HashMap<>();
+		@Override public int getSkillExperience(Skill s) { calls.add("getSkillExperience"); return xp.getOrDefault(s, s == Skill.FIREMAKING ? 273_742 : 0); }
+		/** Current Activity doubles: tile, animation, map regions and varps. */
+		public net.runelite.api.coords.WorldPoint at;
+		public int animation = -1;
+		public final Map<Integer, Integer> varps = new HashMap<>();
+		@Override public int[] getMapRegions() { calls.add("getMapRegions"); return new int[] {12850}; }
+		@Override public int getVarpValue(int v) { calls.add("getVarpValue"); return varps.getOrDefault(v, 0); }
 		@Override public ItemContainer getItemContainer(int id) { calls.add("getItemContainer"); return containers.get(id); }
 		@Override public long getAccountHash() { calls.add("getAccountHash"); return hash; }
 		/** Bank gate doubles: visible components by id, and the nine bank-tab count varbits (4171..4179). */
@@ -98,6 +109,7 @@ public final class LiveTests {
 		bankGate();
 		bankPolling();
 		wornEmpty();
+		activityGlue();
 		guard(work);
 		watchdog();
 		modes();
@@ -489,6 +501,70 @@ public final class LiveTests {
 	 * the login sync and a few stable ticks, a missing worn container with an appearance showing no equipped item is a
 	 * verified empty; earlier, or with an equipped item in the appearance, it stays unknown.
 	 */
+	/**
+	 * R02 Current Activity: in PLAY the glue passes Burrow's engine (here the recording double of that name) game
+	 * messages only, XP gains from the game's own totals (first total a baseline), the inventory, and per tick the bank,
+	 * tile, animation and exactly the vars the engine names; another account rebinds; the login screen unbinds. REVIEW
+	 * passes nothing.
+	 */
+	private static void activityGlue() throws Exception {
+		List<String> calls = com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeed.CALLS;
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		for (String mode : new String[] {null, HostLifecycle.MODE_PLAY}) {
+			calls.clear();
+			AtomicReference<GameState> st = new AtomicReference<>(GameState.LOGGED_IN);
+			FakeClient c = new FakeClient(st::get);
+			c.hash = 5L;
+			c.name = "Feralologist";
+			c.at = new net.runelite.api.coords.WorldPoint(3200, 3201, 0);
+			c.animation = 879;
+			c.varbits.put(4171, 7);
+			c.varps.put(300, 9);
+			c.xp.put(Skill.WOODCUTTING, 1000);
+			c.containers.put(93, container(93, new Item(1521, 2)));
+			Object plugin = pc.getDeclaredConstructor().newInstance();
+			inject(plugin, "client", c);
+			inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+			inject(plugin, "itemManager", new net.runelite.client.game.ItemManager());
+			Properties p = new Properties();
+			if (mode != null) p.setProperty(HostLifecycle.MODE, mode);
+			HostLifecycle h = new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel());
+			inject(plugin, "host", h);
+			Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+			Method chat = pc.getMethod("onChatMessage", net.runelite.api.events.ChatMessage.class);
+			Method stat = pc.getMethod("onStatChanged", net.runelite.api.events.StatChanged.class);
+			tick.invoke(plugin, new net.runelite.api.events.GameTick());
+			chat.invoke(plugin, new net.runelite.api.events.ChatMessage(() -> 41, net.runelite.api.ChatMessageType.SPAM, "You get some oak logs."));
+			chat.invoke(plugin, new net.runelite.api.events.ChatMessage(() -> 42, net.runelite.api.ChatMessageType.PUBLICCHAT, "someone typed this"));
+			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.WOODCUTTING));
+			c.xp.put(Skill.WOODCUTTING, 1037);
+			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.WOODCUTTING));
+			if (mode == null) {
+				T.that("activity glue REVIEW: nothing is passed to Current Activity " + calls, calls.isEmpty());
+				continue;
+			}
+			List<String> got = new ArrayList<>(calls);
+			T.that("activity glue PLAY: bound to the signed-in account by its opaque key " + got, got.size() > 0 && got.get(0).equals("login " + LiveObservation.accountKey(5L)));
+			T.that("activity glue PLAY: the carried inventory at binding " + got, got.contains("inventory {1521=2}"));
+			T.that("activity glue PLAY: tick with bank, tile, animation and exactly the engine's vars " + got,
+				got.stream().anyMatch(x -> x.startsWith("tick bank=false at=3200,3201,0 anim=879 vars=") && x.contains("=7") && x.contains("=9")));
+			T.that("activity glue PLAY: game messages only (public chat ignored) " + got, got.contains("chat You get some oak logs.") && got.stream().noneMatch(x -> x.contains("someone typed")));
+			T.that("activity glue PLAY: XP is a gain from the game's own total; an unchanged total is not a gain " + got,
+				got.contains("xp Woodcutting +37 =1037") && got.stream().filter(x -> x.startsWith("xp ")).count() == 1);
+			calls.clear();
+			c.hash = 6L;
+			tick.invoke(plugin, new net.runelite.api.events.GameTick());
+			T.that("activity glue PLAY: another account rebinds before anything else is passed " + calls, calls.size() > 0 && calls.get(0).equals("login " + LiveObservation.accountKey(6L)));
+			calls.clear();
+			st.set(GameState.LOGIN_SCREEN);
+			net.runelite.api.events.GameStateChanged ev = new net.runelite.api.events.GameStateChanged();
+			ev.setGameState(GameState.LOGIN_SCREEN);
+			pc.getMethod("onGameStateChanged", net.runelite.api.events.GameStateChanged.class).invoke(plugin, ev);
+			chat.invoke(plugin, new net.runelite.api.events.ChatMessage(() -> 43, net.runelite.api.ChatMessageType.GAMEMESSAGE, "late"));
+			T.that("activity glue PLAY: the login screen unbinds; nothing is passed afterwards " + calls, calls.equals(Collections.singletonList("logout")));
+		}
+	}
+
 	private static void wornEmpty() throws Exception {
 		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
 		java.util.function.Function<Object, LiveObservation> last = pl -> {

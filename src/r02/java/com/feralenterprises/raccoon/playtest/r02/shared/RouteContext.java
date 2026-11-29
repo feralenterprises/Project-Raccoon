@@ -43,4 +43,7 @@ public interface RouteContext {
 
 	/** PLAY: account-aware combat planning (Best in Bank); {@link CombatAdvisor#NONE} in REVIEW, demo and tests. */
 	default CombatAdvisor combatAdvisor() { return CombatAdvisor.NONE; }
+
+	/** PLAY: Current Activity from the account's own game signals; {@link ActivityFeed#NONE} in REVIEW, demo and tests. */
+	default ActivityFeed activityFeed() { return ActivityFeed.NONE; }
 }

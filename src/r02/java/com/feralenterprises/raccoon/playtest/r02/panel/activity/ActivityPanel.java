@@ -54,16 +54,20 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		this.in = inputs;
 		setName("activity");
 		setOpaque(true);
-		model = ActivityModel.of(context.snapshot(), context.registry(), in, context.clock().now());
+		model = ActivityModel.of(context.snapshot(), context.registry(), in, context.clock().now(), context.activityFeed().view());
 		rebuild();
 		context.onSnapshot(this::onSnapshot);
 		ui.addChangeListener(textScaleChanged);
+		// PLAY: Burrow's engine publishes a new view only when its words change (EDT).
+		stopFeed = context.activityFeed().onChange(() -> onSnapshot(context.snapshot()));
 	}
 
-	@Override public void dispose() { ui.removeChangeListener(textScaleChanged); }
+	private final Runnable stopFeed;
+
+	@Override public void dispose() { ui.removeChangeListener(textScaleChanged); stopFeed.run(); }
 
 	private void onSnapshot(FixtureSnapshot s) {
-		model = ActivityModel.of(s, context.registry(), in, context.clock().now());
+		model = ActivityModel.of(s, context.registry(), in, context.clock().now(), context.activityFeed().view());
 		rebuild();
 	}
 

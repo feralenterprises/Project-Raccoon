@@ -20,6 +20,7 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
@@ -97,6 +98,14 @@ public class R02PlaytestPlugin extends Plugin {
 	static final int PRICE_REFRESH_TICKS = 1000;
 	private com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Outcome lastBankOutcome;
 
+	/**
+	 * PLAY, client thread: Current Activity's feed (Burrow's engine). The glue reads the client read-only and passes
+	 * plain values; the account it is bound to, and each skill's last experience total for XP deltas (that account only).
+	 */
+	private String activityAccount;
+	private final Map<String, Integer> activityXp = new java.util.HashMap<>();
+	private int activityEventId;
+
 	/** The last reading forwarded to the host (client thread; for the stub glue test). */
 	private volatile LiveObservation lastReading;
 
@@ -140,6 +149,8 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN) {
+			if (h != null && activityAccount != null) h.activityFeed().logout();
+			activityAccount = null; activityXp.clear();
 			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;
 			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
 			ticksLoggedIn = 0; ticksAccount = null;
@@ -148,7 +159,91 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/** PLAY mode: a skill changed (client thread). */
 	@Subscribe
-	public void onStatChanged(StatChanged e) { readLive(); }
+	public void onStatChanged(StatChanged e) {
+		readLive();
+		activityXp(e.getSkill());
+	}
+
+	/** PLAY, client thread: an XP gain from the game's own skill total, for the bound account only. */
+	private void activityXp(Skill skill) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || skill == null || !activityBound()) return;
+		int total;
+		try { total = client.getSkillExperience(skill); } catch (RuntimeException e) { return; }
+		Integer before = activityXp.put(skill.getName(), total);
+		// The first total seen after login is a baseline, never a gain; a lower total is a reset, not negative XP.
+		if (before == null || total <= before) return;
+		h.activityFeed().xp(tick, "xp" + (++activityEventId), skill.getName(), total - before, total);
+	}
+
+	/** PLAY, client thread: game messages only (game, spam and message-box channels), for the bound account. */
+	@Subscribe
+	public void onChatMessage(ChatMessage e) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || e == null || e.getMessage() == null || !activityBound()) return;
+		net.runelite.api.ChatMessageType t = e.getType();
+		if (t != net.runelite.api.ChatMessageType.SPAM && t != net.runelite.api.ChatMessageType.GAMEMESSAGE && t != net.runelite.api.ChatMessageType.MESBOX) return;
+		String id;
+		try { id = e.getMessageNode() == null ? null : "m" + e.getMessageNode().getId(); } catch (RuntimeException x) { id = null; }
+		h.activityFeed().chat(tick, id, e.getMessage());
+	}
+
+	/** Client thread: Current Activity is bound to the signed-in account (bind on first sight; another account rebinds). */
+	private boolean activityBound() {
+		HostLifecycle h = host;
+		if (h == null || client.getGameState() != GameState.LOGGED_IN) return false;
+		long hash = client.getAccountHash();
+		if (hash == -1) return false;
+		String key = LiveObservation.accountKey(hash);
+		if (!key.equals(activityAccount)) {
+			activityAccount = key;
+			activityXp.clear();
+			h.activityFeed().login(key, tick);
+			for (Skill s : Skill.values()) {
+				try { activityXp.put(s.getName(), client.getSkillExperience(s)); } catch (RuntimeException e) { /* baseline later */ }
+			}
+			activityInventory(h);
+		}
+		return true;
+	}
+
+	/** Client thread: the carried inventory, with game-cache names where known, to Current Activity. */
+	private void activityInventory(HostLifecycle h) {
+		Map<Integer, Long> inv = read(client.getItemContainer(InventoryID.INV));
+		if (inv == null) inv = invEvent != null && activityAccount != null && activityAccount.equals(carriedAccount) ? invEvent : null;
+		if (inv == null) return;
+		Map<Integer, Integer> carried = new LinkedHashMap<>();
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (Map.Entry<Integer, Long> i : inv.entrySet()) {
+			if (i.getKey() <= 0 || i.getValue() <= 0) continue;
+			carried.put(i.getKey(), (int) Math.min(Integer.MAX_VALUE, i.getValue()));
+			com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe(i.getKey());
+			if (d != null && d.name() != null) names.put(i.getKey(), d.name());
+		}
+		h.activityFeed().inventory(tick, carried, names);
+	}
+
+	/** Client thread, once per tick: bank open, map regions, tile, animation and the vars the engine reads. */
+	private void activityTick(HostLifecycle h) {
+		if (!activityBound()) return;
+		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f = h.activityFeed();
+		int[] regions = null;
+		int x = -1, y = -1, plane = 0, animation = -1;
+		try {
+			regions = client.getMapRegions();
+			Player me = client.getLocalPlayer();
+			net.runelite.api.coords.WorldPoint at = me == null ? null : me.getWorldLocation();
+			if (at != null) { x = at.getX(); y = at.getY(); plane = at.getPlane(); }
+			if (me != null) animation = me.getAnimation();
+		} catch (RuntimeException e) { /* nothing this tick; nothing is guessed */ }
+		Map<Long, Integer> vars = new java.util.HashMap<>();
+		for (int[] v : f.polledVars()) {
+			try { vars.put(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.varKey(v[0], v[1]), v[0] == 1 ? client.getVarpValue(v[1]) : client.getVarbitValue(v[1])); }
+			catch (RuntimeException e) { /* unreadable this tick */ }
+		}
+		f.tick(tick, bankOpen(client), regions, x, y, plane, animation, vars);
+		if (f.needsInventory()) activityInventory(h);
+	}
 
 	/** PLAY mode: inventory, worn items or the open bank changed (client thread). */
 	@Subscribe
@@ -170,6 +265,7 @@ public class R02PlaytestPlugin extends Plugin {
 			else invEvent = items(e.getItemContainer());
 		}
 		readLive();
+		if (id == InventoryID.INV && activityBound()) activityInventory(h);
 	}
 
 	/**
@@ -184,6 +280,7 @@ public class R02PlaytestPlugin extends Plugin {
 		String acct = client.getAccountHash() == -1 ? null : LiveObservation.accountKey(client.getAccountHash());
 		if (acct == null || !acct.equals(ticksAccount)) { ticksAccount = acct; ticksLoggedIn = 0; }
 		else if (ticksLoggedIn < Integer.MAX_VALUE) ticksLoggedIn++;
+		activityTick(h);
 		LiveObservation prior = lastReading;
 		boolean settleNow = prior != null && prior.equipment() == null && wornSettledEmpty();
 		if (settleNow) readLive();

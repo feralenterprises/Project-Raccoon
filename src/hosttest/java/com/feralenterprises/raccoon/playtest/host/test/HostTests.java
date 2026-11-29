@@ -275,7 +275,10 @@ public final class HostTests {
 			// Solis review of #14: the bank capture gate reads bank widget visibility (root, items, PIN); read-only.
 			"net/runelite/api/widgets/Widget",
 			// Owner native at 06c7155: the appearance confirms nothing is worn when the server sends no worn container.
-			"net/runelite/api/PlayerComposition"));
+			"net/runelite/api/PlayerComposition",
+			// R02 Current Activity (Burrow's engine): game messages and the local player's tile; read-only, nothing sent.
+			"net/runelite/api/events/ChatMessage", "net/runelite/api/ChatMessageType", "net/runelite/api/MessageNode",
+			"net/runelite/api/coords/WorldPoint"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
@@ -285,7 +288,9 @@ public final class HostTests {
 		T.that("scan: Client calls are the read-only set " + clientCalls, new HashSet<>(Arrays.asList("net/runelite/api/Client.getGameState",
 			"net/runelite/api/Client.getAccountHash", "net/runelite/api/Client.getLocalPlayer", "net/runelite/api/Client.getRealSkillLevel",
 			"net/runelite/api/Client.getSkillExperience", "net/runelite/api/Client.getItemContainer",
-			"net/runelite/api/Client.getWidget", "net/runelite/api/Client.getVarbitValue")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getWidget", "net/runelite/api/Client.getVarbitValue",
+			// R02 Current Activity: map regions and the varps Burrow's rule adapters read (read-only).
+			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));

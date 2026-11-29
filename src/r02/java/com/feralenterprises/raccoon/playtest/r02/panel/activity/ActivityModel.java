@@ -7,6 +7,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityInputs.Entry;
 import com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityInputs.Labels;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -101,11 +102,18 @@ final class ActivityModel {
 
 	boolean itemPortrait() { return portraitItem != null || portraitSkill != null; }
 
-	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now) {
+	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now) { return of(s, registry, in, now, null); }
+
+	/**
+	 * {@code tracked}: PLAY, Burrow's engine view for the signed-in account (null: nothing tracked). Used only for a live
+	 * scope and only when it describes this snapshot's account; otherwise the activity is explicitly unknown.
+	 */
+	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now, ActivityFeed.View tracked) {
 		ActivityObservation a = s.activity();
 		Builder b = new Builder();
 		b.live = s.scope().live();
 		if (!s.scope().signedIn() || a.mode() == Mode.SIGNED_OUT) return b.unavailable(false).build();
+		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked).build() : b.unavailable(true).build();
 		if (a.mode() == Mode.REPLAY) {
 			Entry e = in.entry(a.activityKey());
 			if (e == null || e.group.equals("Session")) return b.unavailable(true).build();
@@ -138,6 +146,24 @@ final class ActivityModel {
 				: "No account-bound activity is available. A login or supported activity observation is required.");
 			lines.add(new Line("Active time", null));
 			lines.add(new Line("Session progress", null));
+			return this;
+		}
+
+		/** Burrow's engine view: its own words and evidence tags; its dash (unknown) is shown as Unavailable, never zero. */
+		Builder tracked(ActivityFeed.View v) {
+			state = v.active ? State.ACTIVE : State.IDLE;
+			kind = "Live";
+			title = v.title.isEmpty() ? "Current activity" : v.title;
+			subtitle = v.active ? "Observed this session" : "Active time paused";
+			status = v.state.isEmpty() ? (v.active ? "Active" : "Paused") : v.state;
+			heading = "Session progress";
+			if (v.iconItemId > 0) portraitItem = v.iconItemId;
+			for (ActivityFeed.Row r : v.rows) {
+				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
+				lines.add(new Line((r.indent ? "  " : "") + r.label, unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag));
+			}
+			notes.addAll(v.notes);
+			if (notes.isEmpty()) notes.add(v.active ? "Observed from your game this session." : "No new actions detected. Active time is paused.");
 			return this;
 		}
 
