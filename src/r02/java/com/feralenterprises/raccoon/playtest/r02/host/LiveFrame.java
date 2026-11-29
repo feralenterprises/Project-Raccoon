@@ -104,15 +104,18 @@ public final class LiveFrame {
 
 	/** Loading, hopping, logout or a return to the login screen: the next reading opens a fresh scope. */
 	public void reset() {
-		requireEdt();
 		endScope();
 		name = null;
 	}
 
-	/** Hands the current scope to the terminal listener once, then clears it. A listener failure never blocks the reset. */
+	/**
+	 * Hands the current scope to the terminal listener once, then clears it. A listener failure never blocks the reset.
+	 * The handoff itself is EDT-only (the host's case); without a listener a reset keeps its original any-thread contract.
+	 */
 	private void endScope() {
 		AccountScope s = scope;
 		if (s == null) return;
+		if (scopeEnded != null) requireEdt();
 		try { if (scopeEnded != null) scopeEnded.accept(s); }
 		catch (RuntimeException e) { record.accept("listener-failure", "scope end " + e.getClass().getSimpleName()); }
 		finally { scope = null; }
