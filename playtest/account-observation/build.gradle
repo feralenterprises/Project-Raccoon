@@ -34,7 +34,7 @@ dependencies {
 sourceSets.main.java {
 	srcDirs = ['src/main/java', '../../src/r02/java']
 	include '**/intelligence/*.java', '**/fixture/AccountScope.java', '**/fixture/Evidence.java',
-		'**/fixture/EvidenceStatus.java', '**/fixture/QuestState.java', '**/host/LiveObservation.java'
+		'**/fixture/EvidenceStatus.java', '**/fixture/QuestState.java', '**/host/LiveObservation.java', '**/fixture/ObservedItem.java'
 }
 
 tasks.withType(JavaCompile).configureEach {
