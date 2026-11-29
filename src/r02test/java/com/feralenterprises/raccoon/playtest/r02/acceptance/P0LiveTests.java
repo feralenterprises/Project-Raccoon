@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.panel.settings.SettingsAccess;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
@@ -29,7 +30,7 @@ import java.util.Map;
 public final class P0LiveTests {
 	private static int passed, failed;
 	private static final Instant NOW = Instant.parse("2026-11-28T23:30:00Z");
-	private static final String[] SKILLS = {"ATTACK", "DEFENCE", "STRENGTH", "HITPOINTS", "RANGED", "PRAYER", "MAGIC", "COOKING", "WOODCUTTING",
+	static final String[] SKILLS = {"ATTACK", "DEFENCE", "STRENGTH", "HITPOINTS", "RANGED", "PRAYER", "MAGIC", "COOKING", "WOODCUTTING",
 		"FLETCHING", "FISHING", "FIREMAKING", "CRAFTING", "SMITHING", "MINING", "HERBLORE", "AGILITY", "THIEVING", "SLAYER", "FARMING",
 		"RUNECRAFT", "HUNTER", "CONSTRUCTION", "SAILING"};
 
@@ -164,6 +165,39 @@ public final class P0LiveTests {
 		check("settings demo unchanged: demo reset controls and wording remain " + da.dispatched, da.resetObservationsOffered
 			&& "Reset demo preferences".equals(da.resetPreferencesLabel) && "Reset demo?".equals(da.confirmHeading)
 			&& "Demo preferences restored.".equals(da.notice) && da.dispatched.contains(FixtureAction.Kind.RESET_OBSERVATIONS));
+
+		// Bank item identity in live play (owner round 2: numeric IDs, 20 of 920 priced, illustrative prices).
+		LiveObservation.Builder lb = reading(key, 60).bank(items(4151, 1, 385, 10, 1511, 85, 536, 120, 99_999, 3), NOW)
+			.item(4151, new ObservedItem("Abyssal whip", "Gear", 1_400_000L))
+			.item(385, new ObservedItem("Shark", "Supplies", 900L))
+			.item(1511, new ObservedItem("Logs", null, null))
+			.item(536, new ObservedItem("Dragon bones", null, 2_100L));
+		java.util.List<String> br = BankAccess.rows(snap(lb.build()));
+		check("bank live: names come from the game client for every ID it describes; an undescribed ID is labelled, never guessed " + br,
+			br.contains("536|Dragon bones|Other|2100") && br.contains("99999|Item 99999|Other|null") && br.contains("4151|Abyssal whip|Gear|1400000"));
+		check("bank live: prices are only RuneLite's (Shark 900, not the catalog's illustrative 1,000; Logs unpriced, not 50)",
+			br.contains("385|Shark|Supplies|900") && br.contains("1511|Logs|Materials|null"));
+		String vn = br.get(br.size() - 1);
+		check("bank live: the value is marked partial with the price source (" + vn + ")", vn.startsWith("3/5 types priced") && vn.contains("RuneLite Grand Exchange") && !vn.contains("Illustrative"));
+		check("bank live: catalog category still applies to a described item without one (Logs = Materials); client category for the rest", br.contains("1511|Logs|Materials|null"));
+		check("bank demo unchanged: illustrative catalog prices and wording", BankAccess.rows(TestFixtures.demoA(1, 1)).get(BankAccess.rows(TestFixtures.demoA(1, 1)).size() - 1).contains("Illustrative"));
+		check("observed item category comes only from its own actions", "Gear".equals(ObservedItem.groupOf(new String[] {null, "Wield", null, null, "Drop"}))
+			&& "Supplies".equals(ObservedItem.groupOf(new String[] {"Eat", null, null, null, "Drop"})) && ObservedItem.groupOf(new String[] {null, null, null, null, "Drop"}) == null);
+
+		// Home suggestions in live play (owner round 2: Cooking 70 shown at Cooking 84; Construction 50 already exceeded).
+		LiveObservation.Builder owner = reading(key, 90).skill("COOKING", 84, 2_951_373L).skill("CONSTRUCTION", 62, 333_804L);
+		String sOwner = HomeAccess.suggestions(snap(owner.build()));
+		check("home live: completed milestones are never suggested (Cooking 84 >= 70, Construction 62 >= 50): " + sOwner,
+			sOwner.contains("cooking=false") && sOwner.contains("construction=false") && sOwner.contains("other=No outstanding milestones from your verified levels."));
+		String sLow = HomeAccess.suggestions(snap(reading(key, 60).skill("COOKING", 64, 0).skill("CONSTRUCTION", 41, 0).build()));
+		check("home live: outstanding milestones stay, with progress from the verified level: " + sLow,
+			sLow.contains("cooking=true") && sLow.contains("construction=true") && sLow.contains("constructionValue=Level 41 · 9 to go"));
+		String sUnknown = HomeAccess.suggestions(snap(reading(key, 60).skill("COOKING", 0, 0).build()));
+		check("home live: no level, no personalized suggestion: " + sUnknown, sUnknown.contains("cooking=false") && sUnknown.contains("other=Suggestions appear once your levels are observed."));
+		check("home live: no Next Opportunity without a verified kill count (none is observed in this build): " + sOwner,
+			sOwner.contains("next=false") && sOwner.contains("nextNote=No personalized next step yet"));
+		String sDemo = HomeAccess.suggestions(TestFixtures.demoA(1, 1));
+		check("home demo unchanged: the approved fixture suggestions remain: " + sDemo, sDemo.startsWith("next=true cooking=true construction=true other=null"));
 
 		// Labels elsewhere and no fixture leakage.
 		check("bank: live account line", BankAccess.accountNote(withBank).startsWith("Live account · ") && !BankAccess.accountNote(withBank).contains("Demo"));

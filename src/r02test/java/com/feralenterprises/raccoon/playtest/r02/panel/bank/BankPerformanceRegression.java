@@ -123,7 +123,8 @@ public final class BankPerformanceRegression {
 		});
 		ui.setLook(emptyLook());
 		List<RouteRegistration> pages = new ArrayList<>();
-		pages.add(BankPanels.registration(RetainedBankRegression.inputs()));
+		pages.add(BankPanels.registration(interactionInputs()));
+		pages.add(com.feralenterprises.raccoon.playtest.r02.panel.settings.SettingsPanels.registration(fx));
 		pages.add(new RouteRegistration(RouteId.HOME, Lane.ADVENTURE.name(), c -> new JLabel("home")));
 		return new R02Composition(ui, fx, R02Assets.none(), pages);
 	}
@@ -140,6 +141,108 @@ public final class BankPerformanceRegression {
 	}
 
 	static long max(long[] a) { return Arrays.stream(a).max().orElse(0); }
+
+	/** Catalog with every category populated (60 named items), so Materials, Gear and Supplies are real filters. */
+	static BankInputs interactionInputs() {
+		Map<Integer, BankInputs.CatalogItem> c = new java.util.HashMap<>(RetainedBankRegression.inputs().catalog);
+		String[] cats = {"Materials", "Weapons", "Supplies", "Equipment", "Resources", "Other"};
+		for (int i = 0; i < 60; i++) c.put(20_000 + i, BankInputs.item(20_000 + i, "Catalog item " + i, cats[i % cats.length], i % 3 == 0 ? null : 100L + i));
+		return BankInputs.synthetic(c, RetainedBankRegression.inputs().states);
+	}
+
+	/** EDT time of one action: the handler, then layout and a full 2x paint (what Swing does before the next input). */
+	static long act(R02Composition comp, Runnable action) {
+		long t = System.nanoTime();
+		action.run();
+		layoutAll(comp.shell());
+		paint(comp);
+		return (System.nanoTime() - t) / 1_000_000L;
+	}
+
+	static void click(R02Composition comp, String name) { ((javax.swing.AbstractButton) BankPanel.find(comp.shell(), name)).doClick(0); }
+
+	/** Generous for shared CI runners (local: ~20-60 ms); a freeze is seconds. */
+	static final long ACTION_BOUND_MS = 600;
+
+	/**
+	 * Owner P0-02 round 2 (native: Materials, Gear, Gear again and Settings froze input): representative interactions on
+	 * the populated live bank, each timed end to end on the EDT; returning to an already built view reuses it.
+	 */
+	static void interactions(R02Composition comp, FixtureDispatcher fx, int g, Map<Integer, Long> a, Instant at) {
+		comp.navigator().navigate("bank");
+		layoutAll(comp.shell());
+		paint(comp);
+		BankPanel p = page(comp.shell());
+		String[] cats = {"all", "materials", "gear", "supplies"};
+		List<Long> cold = new ArrayList<>(), warm = new ArrayList<>();
+		int builds0 = p.viewBuilds;
+		for (String c : cats) cold.add(act(comp, () -> click(comp, "bank-category-" + c)));
+		int builds1 = p.viewBuilds, reuses1 = p.viewReuses;
+		long m0 = misses();
+		for (int round = 0; round < 5; round++) for (String c : cats) warm.add(act(comp, () -> click(comp, "bank-category-" + c)));
+		long warmMisses = misses() - m0;
+		System.out.println("Category switching, " + ITEMS + " live items, 2x: cold " + cold + " ms; warm " + warm + " ms; views built " + (builds1 - builds0)
+			+ ", reused " + (p.viewReuses - reuses1) + "; paint-cache misses while warm " + warmMisses);
+		check("repeated All/Materials/Gear/Supplies switching on an unchanged bank builds each view once (" + (p.viewBuilds - builds0) + " builds, "
+			+ (p.viewReuses - reuses1) + " reuses)", p.viewBuilds - builds0 <= 4 && p.viewReuses - reuses1 == 20);
+		check("each category view really filters (Gear and Materials hold only their catalog items)", p.model().rows("Gear", "", BankModel.Sort.ID).size() == 20
+			&& p.model().rows("Materials", "", BankModel.Sort.ID).size() == 20 && p.model().rows("All", "", BankModel.Sort.ID).size() == a.size());
+		check("warm category switches render no chrome or shadow again (paint-cache misses " + warmMisses + ")", warmMisses == 0);
+		check("every category switch stays under " + ACTION_BOUND_MS + " ms end to end (cold max " + cold.stream().mapToLong(x -> x).max().getAsLong()
+			+ ", warm max " + warm.stream().mapToLong(x -> x).max().getAsLong() + ")", cold.stream().allMatch(x -> x < ACTION_BOUND_MS) && warm.stream().allMatch(x -> x < ACTION_BOUND_MS));
+
+		Map<String, Long> other = new LinkedHashMap<>();
+		com.feralenterprises.raccoon.ui.component.SearchField search = (com.feralenterprises.raccoon.ui.component.SearchField) BankPanel.find(comp.shell(), "bank-search");
+		other.put("search 'catalog'", act(comp, () -> search.setText("catalog")));
+		other.put("search by id", act(comp, () -> search.setText("20003")));
+		other.put("clear search", act(comp, () -> search.setText("")));
+		BankPanel bp = p;
+		other.put("list mode", act(comp, () -> bp.selectModeForTest(false)));
+		other.put("grid mode", act(comp, () -> bp.selectModeForTest(true)));
+		for (BankModel.Sort s : BankModel.Sort.values()) other.put("sort " + s, act(comp, () -> bp.selectSortForTest(s)));
+		other.put("select an item", act(comp, () -> ((java.awt.event.MouseListener) BankPanel.find(comp.shell(), "bank-item-20002").getMouseListeners()[0])
+			.mouseClicked(new java.awt.event.MouseEvent(BankPanel.find(comp.shell(), "bank-item-20002"), java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false))));
+		javax.swing.JViewport vp = (javax.swing.JViewport) javax.swing.SwingUtilities.getAncestorOfClass(javax.swing.JViewport.class, p);
+		for (int y : new int[] {2000, 8000, 16000, 0}) other.put("scroll to " + y, act(comp, () -> { if (vp != null) vp.setViewPosition(new java.awt.Point(0, y)); }));
+		JComponentHover.hoverAll(p, 40);
+		other.put("hover 40 tiles", act(comp, () -> JComponentHover.hoverAll(bp, 40)));
+		Map<Integer, Long> changed = new LinkedHashMap<>(a);
+		changed.put(20_001, 77L);
+		int b0 = p.viewBuilds;
+		other.put("live bank update", act(comp, () -> fx.publish(live("live-aaaaaaaaaaaa", 1, g, 100, changed, at.plusSeconds(600)))));
+		check("a changed bank invalidates the built views and rebuilds only the one shown (" + (p.viewBuilds - b0) + ")", p.viewBuilds - b0 == 1
+			&& p.model().items.stream().filter(r -> r.id == 20_001).findFirst().get().quantity == 77L);
+		other.put("Settings", act(comp, () -> comp.navigator().navigate("settings")));
+		other.put("back to Bank", act(comp, () -> comp.navigator().navigate("bank")));
+		long nm = misses();
+		other.put("Settings again", act(comp, () -> comp.navigator().navigate("settings")));
+		other.put("Bank again", act(comp, () -> comp.navigator().navigate("bank")));
+		long navMisses = misses() - nm;
+		System.out.println("Interactions, " + ITEMS + " live items, 2x (ms): " + other);
+		check("search, sort, grid/list, selection, scrolling, hovering, a live update and Settings navigation each stay under " + ACTION_BOUND_MS + " ms (max "
+			+ other.values().stream().mapToLong(x -> x).max().getAsLong() + ")", other.values().stream().allMatch(x -> x < ACTION_BOUND_MS));
+		check("returning to Settings and Bank renders no chrome again (paint-cache misses " + navMisses + ")", navMisses == 0);
+	}
+
+	/** Hover: the mouse entering and moving over tiles (tooltip registration, focus ring repaint). */
+	static final class JComponentHover {
+		static void hoverAll(BankPanel p, int n) {
+			int i = 0;
+			for (java.awt.Component c : components(p)) {
+				if (c.getName() == null || !c.getName().startsWith("bank-item-") || i++ >= n) continue;
+				for (java.awt.event.MouseMotionListener l : c.getMouseMotionListeners())
+					l.mouseMoved(new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_MOVED, 0, 0, 4, 4, 0, false));
+				for (java.awt.event.MouseListener l : c.getMouseListeners())
+					l.mouseEntered(new java.awt.event.MouseEvent(c, java.awt.event.MouseEvent.MOUSE_ENTERED, 0, 0, 4, 4, 0, false));
+				c.repaint();
+			}
+		}
+		static List<java.awt.Component> components(java.awt.Container root) {
+			List<java.awt.Component> out = new ArrayList<>();
+			for (java.awt.Component c : root.getComponents()) { out.add(c); if (c instanceof java.awt.Container) out.addAll(components((java.awt.Container) c)); }
+			return out;
+		}
+	}
 
 	static void run() {
 		Instant at = Instant.parse("2026-11-28T23:00:00Z");
@@ -192,6 +295,12 @@ public final class BankPerformanceRegression {
 		fx.publish(live("live-aaaaaaaaaaaa", 1, g, 7, changed, at.plusSeconds(60)));
 		check("a changed bank rebuilds once, with the new exact quantity", p.rowRebuilds == rebuilds + 1
 			&& p.model().items.stream().filter(r -> r.id == 1000).findFirst().get().quantity == 999_999L);
+
+		Map<Integer, Long> withCatalog = new LinkedHashMap<>(a);
+		for (int i = 0; i < 60; i++) withCatalog.put(20_000 + i, (long) (i + 2));
+		for (Integer k : new ArrayList<>(withCatalog.keySet())) if (withCatalog.size() > ITEMS && k >= 1000 && k < 20_000) withCatalog.remove(k);
+		fx.publish(live("live-aaaaaaaaaaaa", 1, g, 50, withCatalog, at.plusSeconds(90)));
+		interactions(comp, fx, g, withCatalog, at);
 
 		Map<Integer, Long> b = bank(3, 50_000);
 		int g2 = fx.bind();

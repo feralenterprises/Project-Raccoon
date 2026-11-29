@@ -41,12 +41,54 @@ final class NativeAssets implements AssetProvider {
 		return img;
 	}
 
+	/**
+	 * Item images by (id, quantity), each requested from ItemManager once. A paint may ask for the same image on every
+	 * frame; RuneLite's {@code onLoaded} runs its callback again (later, on the client thread) for an image that has
+	 * already loaded, so registering a repaint per paint made each paint schedule the next: an endless repaint loop that
+	 * kept the EDT busy and froze player input (owner P0-02 round 2). The callback now runs once, when the image loads.
+	 */
+	private final Map<Long, Item> itemImages = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<Long, Item>(256, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<Long, Item> e) { return size() > MAX_ITEM_IMAGES; }
+	});
+	static final int MAX_ITEM_IMAGES = 4096;
+
+	private static final class Item {
+		final AsyncBufferedImage img;
+		boolean loaded;
+		final java.util.List<Runnable> waiting = new java.util.ArrayList<>(2);
+		Item(AsyncBufferedImage img) { this.img = img; }
+	}
+
 	@Override
 	public BufferedImage item(int itemId, int quantity, Runnable onLoaded) {
-		AsyncBufferedImage img = items.getImage(itemId, quantity, quantity > 1);
-		if (img != null && onLoaded != null) img.onLoaded(onLoaded);
-		return img;
+		long key = ((long) itemId << 32) ^ (quantity & 0xffffffffL);
+		Item it = itemImages.get(key);
+		boolean fresh = false;
+		if (it == null) {
+			AsyncBufferedImage img = items.getImage(itemId, quantity, quantity > 1);
+			if (img == null) return null;
+			it = new Item(img);
+			itemImages.put(key, it);
+			fresh = true;
+		}
+		synchronized (it) {
+			if (it.loaded) return it.img;
+			// Keep a bounded number of callbacks (repaints of the components waiting); never one per frame.
+			if (onLoaded != null && it.waiting.size() < 8 && !it.waiting.contains(onLoaded)) it.waiting.add(onLoaded);
+		}
+		if (fresh) {
+			final Item mine = it;
+			it.img.onLoaded(() -> {
+				java.util.List<Runnable> run;
+				synchronized (mine) { mine.loaded = true; run = new java.util.ArrayList<>(mine.waiting); mine.waiting.clear(); }
+				for (Runnable r : run) r.run();
+			});
+		}
+		return it.img;
 	}
+
+	/** Test seam: item images held. */
+	int itemImageCount() { return itemImages.size(); }
 
 	private final Map<String, BufferedImage> named = new ConcurrentHashMap<>();
 	private final Map<String, Boolean> namedRequested = new ConcurrentHashMap<>();

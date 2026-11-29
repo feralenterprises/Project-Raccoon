@@ -33,6 +33,18 @@ public final class HomeInputs {
 	/** Frozen presentation icon key per account and saved-record id ({@code shared/saved-records.json}); display only. */
 	private final java.util.Map<String, String> recordIcons = new java.util.HashMap<>();
 
+	/** Test seam: milestone and raw-tuna parameters only (no lane inputs, no art). Never used by the host. */
+	private HomeInputs(String encounter, int target, int tunaItem, int tunaRequired, long tunaXpTotal) {
+		lane = null;
+		milestoneEncounter = encounter; milestoneTarget = target;
+		this.tunaItem = tunaItem; this.tunaRequired = tunaRequired; this.tunaXpTotal = tunaXpTotal;
+		stone = wood = plaster = ivyLeft = opportunitiesIcon = snapshotIcon = null;
+	}
+
+	static HomeInputs synthetic(String encounter, int target, int tunaItem, int tunaRequired, long tunaXpTotal) {
+		return new HomeInputs(encounter, target, tunaItem, tunaRequired, tunaXpTotal);
+	}
+
 	private HomeInputs(LaneInputs in) throws IOException {
 		lane = in;
 		Object home = in.json("A/home-and-tools.json");

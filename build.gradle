@@ -196,9 +196,16 @@ tasks.register('p0LiveTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.acceptance.P0LiveTests'
 	headless(it)
 }
+tasks.register('accountCacheTests', JavaExec) {
+	group = 'verification'
+	description = 'Owner round 2: PLAY per-account record (calibrate, restart, stale-on-return, incremental writes, A/B/A isolation, inconsistency)'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.acceptance.AccountCacheTests'
+	headless(it)
+}
 tasks.register('bankPerformanceTests', JavaExec) {
 	group = 'verification'
-	description = 'Owner P0-02 (#10): Bank Memory with a 1,400-item live bank at 2x: no shadow re-render, bounded repaint, no needless rebuilds'
+	description = 'Owner P0-02 (#10): Bank Memory with a 1,400-item live bank at 2x: no shadow re-render, bounded repaint and interactions (categories cold/warm, search, sort, grid/list, scroll, hover, live update, Settings), view reuse'
 	classpath = sourceSets.r02test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.bank.BankPerformanceRegression'
 	jvmArgs '-Xmx1g'
@@ -329,4 +336,4 @@ tasks.register('verificationInputs') {
 		println "Sprite id check: ${project.findProperty('runeliteSource') ? 'RUN against ' + project.findProperty('runeliteSource') : 'SKIPPED - pass -PruneliteSource=PATH (runelite checkout at ' + pins['runelite.commit'].take(8) + ')'}"
 	}
 }
-tasks.named('check') { dependsOn 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'bankPerformanceTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankPerformanceTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

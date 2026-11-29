@@ -32,15 +32,34 @@ public final class LiveSnapshots {
 	private LiveSnapshots() { }
 
 	public static FixtureSnapshot build(LiveObservation o, AccountScope scope, int generation, long revision) {
+		return build(o, null, scope, generation, revision);
+	}
+
+	/**
+	 * As above, with what this account last verified ({@code saved}, may be null): a source this reading did not
+	 * observe is shown from the saved record as stale ("Saved", with its own time), never as current and never empty;
+	 * saved skills are used only while consistent with this reading (XP never decreases).
+	 */
+	public static FixtureSnapshot build(LiveObservation o, AccountStore.Saved saved, AccountScope scope, int generation, long revision) {
 		if (!scope.signedIn() || !scope.account().equals(o.accountKey()))
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
 		int known = 0, missing = 0;
+		boolean useSaved = saved != null && AccountStore.skillsConsistent(saved, o);
 		// Only the pinned client's exact skill set counts. A skill absent from the reading (a sparse map) or not yet sent
 		// (level 0) is missing and stays unknown, never 0; a name outside the set is ignored, never counted.
 		for (String skill : AccountSkills.ALL) {
 			Integer level = o.levels().get(skill);
-			if (level == null || level < 1) { missing++; continue; }
+			if (level == null || level < 1) {
+				missing++;
+				Integer was = useSaved ? saved.levels.get(skill) : null;
+				if (was != null && saved.skillsAt != null) {
+					Long sx = saved.xp.get(skill);
+					b.skill(skill, new SkillObservation(Evidence.stale(was, saved.skillsAt, AccountStore.SAVED_SOURCE),
+						sx == null ? Evidence.unavailable() : Evidence.stale(sx, saved.skillsAt, AccountStore.SAVED_SOURCE)));
+				}
+				continue;
+			}
 			known++;
 			Long xp = o.xp().get(skill);
 			b.skill(skill, new SkillObservation(Evidence.verified(level, o.observedAt(), SOURCE),
@@ -48,14 +67,24 @@ public final class LiveSnapshots {
 		}
 		// Account Capture: what this live reading actually observed (owner P0-01). Sources this candidate has no game
 		// adapter for are unavailable, never pending (pending would promise an automatic observation that cannot come).
-		b.capture(SKILLS, known == 0 ? Evidence.unknown() : Evidence.verified(missing == 0 ? CaptureState.VERIFIED : CaptureState.PARTIAL, o.observedAt(), SOURCE));
-		b.capture(EQUIPMENT, o.equipment() == null ? Evidence.unknown() : Evidence.verified(CaptureState.VERIFIED, o.observedAt(), SOURCE));
-		b.capture(INVENTORY, o.inventory() == null ? Evidence.unknown() : Evidence.verified(CaptureState.VERIFIED, o.observedAt(), SOURCE));
+		b.capture(SKILLS, known == 0 ? (useSaved && saved.skillsComplete() ? Evidence.stale(CaptureState.VERIFIED, saved.skillsAt, AccountStore.SAVED_SOURCE) : Evidence.unknown())
+			: Evidence.verified(missing == 0 ? CaptureState.VERIFIED : CaptureState.PARTIAL, o.observedAt(), SOURCE));
+		Map<Integer, Long> savedWorn = saved == null ? null : saved.worn, savedInv = saved == null ? null : saved.inventory;
+		b.capture(EQUIPMENT, o.equipment() != null ? Evidence.verified(CaptureState.VERIFIED, o.observedAt(), SOURCE)
+			: savedWorn != null ? Evidence.stale(CaptureState.VERIFIED, saved.wornAt, AccountStore.SAVED_SOURCE) : Evidence.unknown());
+		b.capture(INVENTORY, o.inventory() != null ? Evidence.verified(CaptureState.VERIFIED, o.observedAt(), SOURCE)
+			: savedInv != null ? Evidence.stale(CaptureState.VERIFIED, saved.inventoryAt, AccountStore.SAVED_SOURCE) : Evidence.unknown());
 		for (String unsupported : NO_ADAPTER) b.capture(unsupported, Evidence.unavailable());
 		if (o.equipment() != null) b.container(container(Container.EQUIPMENT, ContainerState.CURRENT, o.observedAt(), SOURCE, o.equipment()));
+		else if (savedWorn != null) b.container(container(Container.EQUIPMENT, ContainerState.HISTORICAL, saved.wornAt, AccountStore.SAVED_SOURCE, savedWorn));
 		if (o.inventory() != null) b.container(container(Container.INVENTORY, ContainerState.CURRENT, o.observedAt(), SOURCE, o.inventory()));
+		else if (savedInv != null) b.container(container(Container.INVENTORY, ContainerState.HISTORICAL, saved.inventoryAt, AccountStore.SAVED_SOURCE, savedInv));
 		// The bank is only readable while it is open: a later frame shows it as the last complete look, never as current.
+		// Not opened yet this session: the last saved look, as stale (its own time), until the bank is opened again.
 		if (o.bank() != null) b.container(container(Container.BANK, ContainerState.HISTORICAL, o.bankObservedAt(), BANK_SOURCE, o.bank()));
+		else if (saved != null && saved.bank != null) b.container(container(Container.BANK, ContainerState.HISTORICAL, saved.bankAt, AccountStore.SAVED_SOURCE, saved.bank));
+		if (saved != null) saved.items.forEach((id, d) -> { if (!o.items().containsKey(id)) b.observedItem(id, d); });
+		o.items().forEach(b::observedItem);
 		return b.build();
 	}
 

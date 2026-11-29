@@ -4,6 +4,9 @@ import com.feralenterprises.raccoon.playtest.launcher.PlaytestLauncher;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.ArchiveState;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.BankState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import java.time.Instant;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ItemDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.host.ClientPhase;
@@ -77,6 +80,7 @@ public final class HostTests {
 			session(pkg);
 			startSuspended(pkg);
 			controls(pkg);
+			playSeparation(pkg);
 			lifecycle();
 			plugin();
 		} else {
@@ -469,6 +473,33 @@ public final class HostTests {
 		T.that("controls: signed out leaves only the account control", d.get(0).isEnabled() && d.subList(1, 6).stream().noneMatch(Component::isEnabled));
 		edt(() -> { s.dispose(); return null; });
 		T.that("teardown: clean with controls mounted", PlaytestSession.clean(s.teardownReport()));
+	}
+
+	/**
+	 * Owner report (PLAY): simulated-data controls must not exist in PLAY and must never reach live observations, even
+	 * indirectly (a page dispatching SWITCH_SCENARIO, RESET_OBSERVATIONS or REFRESH_CAPTURE, or a direct session call).
+	 */
+	private static void playSeparation(PlaytestSession.Package pkg) throws Exception {
+		PlaytestSession s = edt(() -> new PlaytestSession(pkg, new DefaultFontSource(), null, Collections.emptyList(), RunRecord.memory()));
+		edt(() -> { s.setMode(PlaytestSession.Mode.PLAY); s.start(ClientPhase.OPEN); return null; });
+		T.that("PLAY at the login screen: simulated account selection and variations are refused",
+			!edt(() -> s.selectAccount("B")) && !edt(() -> s.vary("bank", x -> x)));
+		edt(() -> { s.clientPhase(ClientPhase.SUSPENDED); return null; });
+		LiveObservation o = LiveObservation.builder(LiveObservation.accountKey(77L), Instant.parse("2026-11-29T12:00:00Z"))
+			.skill("ATTACK", 70, 737_627L).equipment(Collections.singletonMap(4151, 1L)).inventory(Collections.singletonMap(385, 4L)).build();
+		edt(() -> s.live(o));
+		FixtureSnapshot live = edt(() -> s.fixtures().current());
+		T.that("PLAY signed in: the live reading is shown", live != null && live.scope().live());
+		for (FixtureAction.Kind k : FixtureAction.Kind.values()) {
+			FixtureAction a = k == FixtureAction.Kind.SWITCH_SCENARIO ? FixtureAction.of(k, "B") : FixtureAction.of(k);
+			edt(() -> { s.fixtures().dispatch(a); return null; });
+		}
+		edt(() -> s.selectAccount("A"));
+		edt(() -> s.vary("bank", x -> x));
+		FixtureSnapshot after = edt(() -> s.fixtures().current());
+		T.that("PLAY signed in: no fixture action or simulated control changes the live observation (scope "
+			+ after.scope() + ", revision " + after.revision() + ")", after == live && after.scope().live());
+		edt(() -> { s.dispose(); return null; });
 	}
 
 	private static Path profile(String name) throws IOException {

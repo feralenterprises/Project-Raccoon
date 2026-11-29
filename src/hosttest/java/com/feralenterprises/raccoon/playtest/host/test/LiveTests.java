@@ -77,7 +77,12 @@ public final class LiveTests {
 		SwingUtilities.invokeAndWait(() -> { try { frame(); } catch (Exception e) { throw new RuntimeException(e); } });
 		observe();
 		glue();
+		login();
+		itemImages();
+		describe();
 		guard(work);
+		watchdog();
+		modes();
 		System.exit(T.finish());
 	}
 
@@ -175,6 +180,227 @@ public final class LiveTests {
 		c.containers.clear();
 		LiveObservation unread = (LiveObservation) observe.invoke(null, c, null, null, null, NOW);
 		T.that("observe: unread containers stay unknown, not empty", unread.equipment() == null && unread.inventory() == null);
+	}
+
+	/**
+	 * Owner P0-01 round 2 (native: equipment and inventory stayed Pending while skills and the bank were observed):
+	 * worn items and inventory must initialize on their own after login, whether their change events arrived while the
+	 * game was still LOADING or the client's table filled in without any event; never another account's copy.
+	 */
+	private static void login() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		java.util.function.Function<Object, LiveObservation> last = pl -> {
+			try { Method m = pc.getDeclaredMethod("lastReading"); m.setAccessible(true); return (LiveObservation) m.invoke(pl); }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		AtomicReference<GameState> st = new AtomicReference<>(GameState.LOADING);
+		FakeClient c = new FakeClient(st::get);
+		c.hash = 5L;
+		Object plugin = pc.getDeclaredConstructor().newInstance();
+		net.runelite.client.callback.ClientThread ct = new net.runelite.client.callback.ClientThread();
+		inject(plugin, "client", c);
+		inject(plugin, "clientThread", ct);
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+		Method changed = pc.getMethod("onItemContainerChanged", net.runelite.api.events.ItemContainerChanged.class);
+		Method state = pc.getMethod("onGameStateChanged", net.runelite.api.events.GameStateChanged.class);
+		Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+
+		// (a) Both events delivered while LOADING; the client's table does not have them on the LOGGED_IN tick.
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(94, container(94, new Item(4151, 1))));
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(93, container(93, new Item(385, 12), new Item(995, 5000))));
+		T.that("login: no reading is taken while LOADING", last.apply(plugin) == null);
+		st.set(GameState.LOGGED_IN);
+		net.runelite.api.events.GameStateChanged in = new net.runelite.api.events.GameStateChanged();
+		in.setGameState(GameState.LOGGED_IN);
+		state.invoke(plugin, in);
+		for (Runnable r : new ArrayList<>(ct.queue)) r.run();
+		ct.queue.clear();
+		LiveObservation a = last.apply(plugin);
+		Map<Integer, Long> inv = new LinkedHashMap<>();
+		inv.put(385, 12L); inv.put(995, 5000L);
+		T.that("login (events while LOADING): worn items and inventory observed without the player changing anything",
+			a != null && Collections.singletonMap(4151, 1L).equals(a.equipment()) && inv.equals(a.inventory()));
+
+		// (b) A fresh login: nothing delivered yet; the table fills in later with no change event at all.
+		net.runelite.api.events.GameStateChanged out = new net.runelite.api.events.GameStateChanged();
+		out.setGameState(GameState.LOGIN_SCREEN);
+		st.set(GameState.LOGIN_SCREEN);
+		state.invoke(plugin, out);
+		st.set(GameState.LOGGED_IN);
+		state.invoke(plugin, in);
+		for (Runnable r : new ArrayList<>(ct.queue)) r.run();
+		ct.queue.clear();
+		LiveObservation b0 = last.apply(plugin);
+		T.that("login (nothing yet): the first reading leaves both unknown, never empty", b0 != null && b0.equipment() == null && b0.inventory() == null);
+		c.containers.put(94, container(94));
+		c.containers.put(93, container(93, new Item(1511, 27)));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		LiveObservation b1 = last.apply(plugin);
+		T.that("login (no change event): the next game tick observes them (worn verified empty, inventory read)",
+			b1 != b0 && b1.equipment() != null && b1.equipment().isEmpty() && Collections.singletonMap(1511, 27L).equals(b1.inventory()));
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		tick.invoke(plugin, new net.runelite.api.events.GameTick());
+		T.that("idle ticks with nothing new take no reading", last.apply(plugin) == b1);
+
+		// (c) A container the client has created but not filled (getItems() null) is unknown, not a crash or empty.
+		c.containers.clear();
+		state.invoke(plugin, out);
+		c.containers.put(93, container(93, (Item[]) null));
+		st.set(GameState.LOGGED_IN);
+		state.invoke(plugin, in);
+		for (Runnable r : new ArrayList<>(ct.queue)) r.run();
+		ct.queue.clear();
+		LiveObservation n = last.apply(plugin);
+		T.that("an unfilled container is unknown (no exception, never empty)", n != null && n.inventory() == null);
+
+		// (d) Another account: account 5's delivered copy is never used for account 6.
+		state.invoke(plugin, out);
+		st.set(GameState.LOADING);
+		c.containers.clear();
+		changed.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(93, container(93, new Item(385, 3))));
+		c.hash = 6L;
+		st.set(GameState.LOGGED_IN);
+		state.invoke(plugin, in);
+		for (Runnable r : new ArrayList<>(ct.queue)) r.run();
+		ct.queue.clear();
+		LiveObservation other = last.apply(plugin);
+		T.that("another account never receives the previous account's delivered inventory", other != null
+			&& other.accountKey().equals(LiveObservation.accountKey(6L)) && other.inventory() == null);
+	}
+
+	/**
+	 * Owner P0-02 round 2 (native: clicking Materials, Gear or Settings froze input while the game kept running):
+	 * RuneLite's AsyncBufferedImage.onLoaded runs its callback again, later on the client thread, for an image that has
+	 * already loaded. A paint that asked for an item image with a repaint callback on every frame therefore scheduled
+	 * the next full repaint itself, forever. Each image must be requested once and its callback run once, on load.
+	 */
+	/** Round 2 item identity: names, categories and prices come from RuneLite's ItemManager on the client thread. */
+	private static void describe() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		Object plugin = pc.getDeclaredConstructor().newInstance();
+		net.runelite.client.game.ItemManager im = new net.runelite.client.game.ItemManager();
+		im.names.put(4151, "Abyssal whip"); im.actions.put(4151, new String[] {null, "Wield", null, null, "Drop"}); im.prices.put(4151, 1_400_000L);
+		im.names.put(385, "Shark"); im.actions.put(385, new String[] {"Eat", null, null, null, "Drop"}); im.prices.put(385, 900L);
+		im.names.put(6570, "Fire cape"); im.actions.put(6570, new String[] {null, "Wear", null, null, "Drop"});
+		inject(plugin, "itemManager", im);
+		Method d = pc.getDeclaredMethod("describe", int.class);
+		d.setAccessible(true);
+		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem whip = (com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem) d.invoke(plugin, 4151);
+		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem shark = (com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem) d.invoke(plugin, 385);
+		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem cape = (com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem) d.invoke(plugin, 6570);
+		T.that("describe: cache name, action category and RuneLite price", "Abyssal whip".equals(whip.name()) && "Gear".equals(whip.group()) && whip.unitPrice() == 1_400_000L
+			&& "Supplies".equals(shark.group()) && shark.unitPrice() == 900L);
+		T.that("describe: an untradeable (price 0) item is unpriced, never 0 gp", "Fire cape".equals(cape.name()) && cape.unitPrice() == null);
+		T.that("describe: an ID the cache does not know is undescribed", d.invoke(plugin, 99_999) == null);
+		im.prices.put(6570, 1L);
+		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem later = (com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem) d.invoke(plugin, 6570);
+		T.that("describe: a price that arrives later is used (prices are read each reading)", later.unitPrice() == 1L);
+		FakeClient c = new FakeClient(() -> GameState.LOGGED_IN);
+		c.hash = 9L;
+		c.containers.put(94, container(94, new Item(4151, 1)));
+		c.containers.put(93, container(93, new Item(385, 4)));
+		Method observe = pc.getDeclaredMethod("observe", net.runelite.api.Client.class, Map.class, Instant.class, String.class, Map.class, Map.class, String.class,
+			java.util.function.IntFunction.class, Instant.class);
+		observe.setAccessible(true);
+		java.util.function.IntFunction<Object> f = id -> { try { return d.invoke(plugin, id); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } };
+		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, NOW);
+		T.that("observe: worn, inventory and bank IDs are described in the reading " + o.items().keySet(),
+			o.items().keySet().containsAll(Arrays.asList(4151, 385, 6570)) && o.items().size() == 3);
+	}
+
+	private static void itemImages() throws Exception {
+		Class<?> na = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.NativeAssets");
+		java.lang.reflect.Constructor<?> k = na.getDeclaredConstructor(net.runelite.client.game.SpriteManager.class, net.runelite.client.game.ItemManager.class);
+		k.setAccessible(true);
+		net.runelite.client.game.ItemManager im = new net.runelite.client.game.ItemManager();
+		List<Runnable> clientThread = new ArrayList<>();
+		im.clientThread = clientThread::add;
+		com.feralenterprises.raccoon.ui.asset.AssetProvider assets = (com.feralenterprises.raccoon.ui.asset.AssetProvider) k.newInstance(new net.runelite.client.game.SpriteManager(), im);
+		Method byName = na.getDeclaredMethod("byName", String.class, Runnable.class);
+		byName.setAccessible(true);
+		int[] repaints = {0};
+		Runnable repaint = () -> repaints[0]++;
+		for (int frame = 0; frame < 50; frame++) { assets.item(4151, 1, repaint); byName.invoke(assets, "item-4151-abyssal-whip", repaint); }
+		net.runelite.client.util.AsyncBufferedImage img = im.images.get("4151:1:false");
+		T.that("item image: requested from ItemManager once for 100 paints, one load listener (" + im.imageCalls + " calls, " + (img == null ? -1 : img.waiting()) + " listeners)",
+			im.imageCalls == 1 && img != null && img.waiting() == 1);
+		img.loaded();
+		for (Runnable r : new ArrayList<>(clientThread)) r.run();
+		clientThread.clear();
+		T.that("item image: its waiting repaint runs once when it loads (" + repaints[0] + ")", repaints[0] == 1);
+		for (int frame = 0; frame < 100; frame++) { assets.item(4151, 1, repaint); byName.invoke(assets, "item-4151-abyssal-whip", repaint); }
+		T.that("item image: paints after it loaded schedule nothing (no repaint loop: " + clientThread.size() + " queued, " + repaints[0] + " repaints)",
+			clientThread.isEmpty() && repaints[0] == 1);
+		for (int i = 0; i < 6000; i++) assets.item(10_000 + i, 1, null);
+		Method count = na.getDeclaredMethod("itemImageCount");
+		count.setAccessible(true);
+		T.that("item image: the per-image table stays bounded (" + count.invoke(assets) + ")", (Integer) count.invoke(assets) <= 4096);
+	}
+
+	/** P0-02 round 2: a blocked EDT is recorded with its own code frames (native evidence for any remaining freeze). */
+	private static void watchdog() throws Exception {
+		List<String[]> events = Collections.synchronizedList(new ArrayList<>());
+		com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog w = new com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog((e, d) -> events.add(new String[] {e, d}));
+		w.start();
+		Thread.sleep(300);
+		SwingUtilities.invokeAndWait(LiveTests::blockTheEdtForTheWatchdog);
+		Thread.sleep(400);
+		w.stop();
+		String stall = events.stream().filter(e -> e[0].equals("edt-stall")).map(e -> e[1]).findFirst().orElse("");
+		T.that("watchdog: a 700 ms EDT block is recorded with its length and the blocking frame (" + stall + ")",
+			w.stalls() >= 1 && w.worstMs() >= 600 && stall.contains("blockTheEdtForTheWatchdog"));
+		T.that("watchdog: a summary is recorded at stop", events.stream().anyMatch(e -> e[0].equals("edt-stall-summary")));
+	}
+
+	private static void blockTheEdtForTheWatchdog() {
+		long end = System.nanoTime() + 700_000_000L;
+		while (System.nanoTime() < end) Thread.onSpinWait();
+	}
+
+	/**
+	 * Owner report (PLAY, signed in): the separate simulated-data controls tab stayed available. PLAY adds only the
+	 * Raccoon panel; the isolated REVIEW launch keeps both tabs. Uses a throwaway home (no package: mounting is not
+	 * needed to see which tabs the plugin adds).
+	 */
+	private static void modes() throws Exception {
+		Path home = Files.createTempDirectory("r02-modes");
+		String oldHome = System.getProperty("user.home");
+		System.setProperty("user.home", home.toString());
+		System.setProperty(ProfileGuard.PROFILE_PROPERTY, home.toString());
+		System.setProperty(HostLifecycle.RUN, "run-modes");
+		System.clearProperty(HostLifecycle.PACKAGE);
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		Method startUp = pc.getDeclaredMethod("startUp"), shutDown = pc.getDeclaredMethod("shutDown");
+		startUp.setAccessible(true); shutDown.setAccessible(true);
+		try {
+			for (String mode : new String[] {HostLifecycle.MODE_PLAY, null}) {
+				if (mode == null) {
+					System.clearProperty(HostLifecycle.MODE);
+					Files.write(home.resolve(ProfileGuard.MARKER), ProfileGuard.MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
+				} else System.setProperty(HostLifecycle.MODE, mode);
+				Object plugin = pc.getDeclaredConstructor().newInstance();
+				net.runelite.client.ui.ClientToolbar tb = new net.runelite.client.ui.ClientToolbar();
+				inject(plugin, "clientToolbar", tb);
+				inject(plugin, "client", new FakeClient(() -> GameState.LOGIN_SCREEN));
+				inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+				inject(plugin, "itemManager", new net.runelite.client.game.ItemManager());
+				inject(plugin, "spriteManager", new net.runelite.client.game.SpriteManager());
+				SwingUtilities.invokeAndWait(() -> { try { startUp.invoke(plugin); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } });
+				List<String> tips = new ArrayList<>();
+				for (net.runelite.client.ui.NavigationButton b : tb.buttons) tips.add(b.getTooltip());
+				if (mode != null) T.that("PLAY: only the Raccoon panel is added; no simulated-data controls tab " + tips,
+					tips.equals(Collections.singletonList("Raccoon R02 playtest")));
+				else T.that("REVIEW: the isolated review keeps both tabs " + tips, tips.equals(Arrays.asList("Raccoon R02 playtest", "R02 playtest controls")));
+				SwingUtilities.invokeAndWait(() -> { try { shutDown.invoke(plugin); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } });
+				T.that((mode != null ? "PLAY" : "REVIEW") + ": shutDown removes every tab it added", tb.buttons.isEmpty());
+			}
+		} finally {
+			System.clearProperty(HostLifecycle.MODE);
+			System.clearProperty(ProfileGuard.PROFILE_PROPERTY);
+			System.setProperty("user.home", oldHome);
+		}
 	}
 
 	/** The glue: REVIEW never reads account state; PLAY reads only while LOGGED_IN. */

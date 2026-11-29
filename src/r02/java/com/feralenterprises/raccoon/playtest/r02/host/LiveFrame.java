@@ -21,9 +21,14 @@ public final class LiveFrame {
 	private String name;
 	private long revision;
 	private long readings;
+	/** PLAY: the persistent per-account record, or null (tests, REVIEW). */
+	private final AccountStore store;
 
 	/** @param record (event, detail) for the run record; details never carry the character name */
-	public LiveFrame(FixtureDispatcher fixtures, IntSupplier nextEpoch, BiConsumer<String, String> record) {
+	public LiveFrame(FixtureDispatcher fixtures, IntSupplier nextEpoch, BiConsumer<String, String> record) { this(fixtures, nextEpoch, record, null); }
+
+	public LiveFrame(FixtureDispatcher fixtures, IntSupplier nextEpoch, BiConsumer<String, String> record, AccountStore store) {
+		this.store = store;
 		this.fixtures = Objects.requireNonNull(fixtures);
 		this.nextEpoch = Objects.requireNonNull(nextEpoch);
 		this.record = Objects.requireNonNull(record);
@@ -32,16 +37,18 @@ public final class LiveFrame {
 	public void publish(LiveObservation o) {
 		requireEdt();
 		Objects.requireNonNull(o);
+		AccountStore.Saved saved = store == null ? null : store.load(o.accountKey());
 		if (scope == null || !scope.account().equals(o.accountKey())) {
 			int g = fixtures.bind();
 			revision = 1;
 			scope = AccountScope.of(o.accountKey(), nextEpoch.getAsInt());
-			if (!fixtures.publish(LiveSnapshots.build(o, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
+			if (!fixtures.publish(LiveSnapshots.build(o, saved, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
 			record.accept("scope", scope + " generation=" + g + " live");
 		} else {
 			revision++;
-			if (!fixtures.publish(LiveSnapshots.build(o, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
+			if (!fixtures.publish(LiveSnapshots.build(o, saved, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
 		}
+		if (store != null) store.update(o.accountKey(), o);
 		name = o.displayName();
 		readings++;
 	}

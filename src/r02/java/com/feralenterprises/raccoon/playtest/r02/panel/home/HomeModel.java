@@ -61,6 +61,15 @@ final class HomeModel {
 	final String tuna;
 	final List<Recent> recent;
 	final String totalLevel, combatLevel, questProgress;
+	/** The approved skill milestones on Home ("Cooking 70", "Construction 50"). */
+	static final int COOKING_TARGET = 70, CONSTRUCTION_TARGET = 50;
+	/**
+	 * Which suggestions this scope may show. A live account sees a skill milestone only while its verified level is
+	 * below the target (never an already completed one, never without evidence) and the Next Opportunity only with a
+	 * verified kill count below the goal; the demo keeps the approved fixture rows. Recomputed on every reading.
+	 */
+	final boolean showNext, showCooking, showConstruction;
+	final String constructionValue, otherNote, nextNote;
 
 	private HomeModel(FixtureSnapshot s, Registry r, HomeInputs in) {
 		boolean signedIn = s.scope().signedIn();
@@ -82,6 +91,16 @@ final class HomeModel {
 		totalLevel = total == null ? "Unavailable" : fmt(total);
 		combatLevel = combat == null ? "Unavailable" : String.valueOf(combat);
 		questProgress = signedIn && observedQuestCoverage(s.capture("quests")) ? "Partial" : "Unknown";
+		Integer cooking = live ? level(s, "cooking") : null, construction = live ? level(s, "construction") : null;
+		showNext = !live || (kc != null && kc < target);
+		showCooking = !live || (cooking != null && cooking < COOKING_TARGET);
+		showConstruction = !live || (construction != null && construction < CONSTRUCTION_TARGET);
+		constructionValue = live && construction != null ? "Level " + construction + " · " + (CONSTRUCTION_TARGET - construction) + " to go" : "XP remaining unavailable";
+		otherNote = !live || showCooking || showConstruction ? null
+			: cooking == null || construction == null ? "Suggestions appear once your levels are observed."
+			: "No outstanding milestones from your verified levels.";
+		nextNote = showNext ? null : kc != null ? "Goal complete: " + goalTitle.replace(" KC goal", "") + " " + fmt(kc) + " / " + target + " kills."
+			: "No personalized next step yet: boss kill counts are not observed in this build.";
 	}
 
 	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in) { return new HomeModel(s, r, in); }

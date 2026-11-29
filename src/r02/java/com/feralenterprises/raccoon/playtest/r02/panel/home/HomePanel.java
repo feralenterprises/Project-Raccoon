@@ -60,6 +60,10 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 	private final Meter meter;
 	private final Primary primary;
 	private final TextAction why;
+	// Live suggestion state (owner round 2)
+	private Row construction;
+	private Label otherNote, nextNote;
+	private JPanel nextWrap;
 	// Other opportunities / recent / snapshot
 	private final Row tunaRow;
 	private final Section recentSection;
@@ -107,7 +111,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		for (JComponent c : new JComponent[] {goal, gap, primary, gapAfter, why, reason, dismiss}) lead.add(c);
 		lead.setOpaque(false);
 		lead.setBorder(new EmptyBorder(6, 7, 5, 7));
-		dismissedArea.add(new Label(ui, "Suggestion dismissed for this preview.", Style.TINY, AdventureUi.MUTED));
+		dismissedArea.add(new Label(ui, context.snapshot().scope().live() ? "Suggestion dismissed." : "Suggestion dismissed for this preview.", Style.TINY, AdventureUi.MUTED));
 		dismissedArea.add(restore);
 		dismissedArea.setOpaque(false);
 		dismissedArea.setBorder(new EmptyBorder(6, 7, 5, 7));
@@ -131,18 +135,28 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 			"Requires " + in.tunaRequired + " raw tuna for " + HomeModel.fmt(in.tunaXpTotal)
 				+ " XP from successful cooks. Check Bank Memory for the current observation.", null);
 		tunaRow.setName("home-cooking");
-		Row construction = new Row(ui, assets.skillIcon("construction"), "Construction", "Construction 50",
-			"XP remaining unavailable", null, "›", "Review available materials and goal unlocks. No verified bank snapshot.", null);
+		construction = new Row(ui, assets.skillIcon("construction"), "Construction", "Construction 50",
+			model.constructionValue, null, "›", "Review available materials and goal unlocks. No verified bank snapshot.", null);
 		construction.setName("home-construction");
 		Section other = new Section(ui, art, "Other Opportunities", in.opportunitiesIcon, false, false);
 		other.body.add(AdventureUi.rows(tunaRow, construction));
+		otherNote = new Label(ui, "", Style.TINY, AdventureUi.DETAIL).detailRule();
+		otherNote.setName("home-other-note");
+		JPanel otherWrap = stack(0, otherNote);
+		otherWrap.setBorder(new EmptyBorder(5, 6, 6, 6));
+		other.body.add(otherWrap);
+		nextNote = new Label(ui, "", Style.TINY, AdventureUi.DETAIL).detailRule();
+		nextNote.setName("home-next-note");
+		nextWrap = stack(0, nextNote);
+		nextWrap.setBorder(new EmptyBorder(6, 7, 5, 7));
+		next.body.add(nextWrap);
 
 		// ---- Recurring Activities (static: nothing tracked in R02)
 		Section recurring = new Section(ui, art, "Recurring Activities", assets.skillIcon("farming"), false, true);
 		recurring.setName("home-recurring");
 		recurring.body.add(AdventureUi.rows(
 			new Row(ui, assets.item(5295), "Herb run", "Herb run", "Timer not tracked", null, "›",
-				"Check patch states in game. No reliable timer in this demo.", null),
+				"Check patch states in game. No reliable timer in this " + (context.snapshot().scope().live() ? "build." : "demo."), null),
 			new Row(ui, assets.item(21512), "Birdhouse run", "Birdhouse run", "Not tracked", null, "›",
 				"No observed placement time. Check birdhouses in game.", null),
 			new Row(ui, assets.item(995), "Kingdom of Miscellania", "Kingdom of Miscellania", "Not checked", null, "›",
@@ -236,6 +250,17 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		primary.setText(model.primaryLabel);
 		primary.getAccessibleContext().setAccessibleName(model.primaryLabel.replace(" ›", ""));
 		tunaRow.set("Cooking 70", model.tuna, null, context.assets().skillIcon("cooking"), "Cooking");
+		// Live: only outstanding milestones backed by verified levels; completed or unevidenced ones are not suggested.
+		tunaRow.setVisible(model.showCooking);
+		construction.set("Construction 50", model.constructionValue, null, context.assets().skillIcon("construction"), "Construction");
+		construction.setVisible(model.showConstruction);
+		otherNote.setText(model.otherNote == null ? "" : model.otherNote);
+		otherNote.getParent().setVisible(model.otherNote != null);
+		boolean dismissed = dismissedArea.isVisible();
+		lead.setVisible(model.showNext && !dismissed);
+		if (!model.showNext) dismissedArea.setVisible(false);
+		nextNote.setText(model.nextNote == null ? "" : model.nextNote);
+		nextWrap.setVisible(model.nextNote != null);
 
 		recentSection.body.removeAll();
 		if (model.recent.isEmpty()) {

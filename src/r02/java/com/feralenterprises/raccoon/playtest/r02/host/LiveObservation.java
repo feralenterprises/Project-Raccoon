@@ -23,6 +23,7 @@ public final class LiveObservation {
 	private final Instant observedAt;
 	private final Map<String, Integer> levels;
 	private final Map<String, Long> xp;
+	private final Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items;
 	private final Map<Integer, Long> equipment, inventory, bank;
 	private final Instant bankObservedAt;
 
@@ -32,6 +33,7 @@ public final class LiveObservation {
 		observedAt = Objects.requireNonNull(b.observedAt, "observedAt");
 		levels = Collections.unmodifiableMap(new LinkedHashMap<>(b.levels));
 		xp = Collections.unmodifiableMap(new LinkedHashMap<>(b.xp));
+		items = Collections.unmodifiableMap(new LinkedHashMap<>(b.items));
 		equipment = copy(b.equipment);
 		inventory = copy(b.inventory);
 		bank = copy(b.bank);
@@ -59,6 +61,8 @@ public final class LiveObservation {
 	/** Real (unboosted) levels by lower-case skill name. */
 	public Map<String, Integer> levels() { return levels; }
 	public Map<String, Long> xp() { return xp; }
+	/** The client's own description (name, category, price) of item IDs in this reading's containers. */
+	public Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items() { return items; }
 	public Map<Integer, Long> equipment() { return equipment; }
 	public Map<Integer, Long> inventory() { return inventory; }
 	/** The bank as last read while it was open this session, or null if it has not been opened yet. */
@@ -71,6 +75,7 @@ public final class LiveObservation {
 	public Builder toBuilder(Instant at) {
 		Builder b = new Builder(accountKey, at).displayName(displayName);
 		b.levels.putAll(levels);
+		b.items.putAll(items);
 		b.xp.putAll(xp);
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
 		return b;
@@ -82,6 +87,7 @@ public final class LiveObservation {
 		private String displayName;
 		private final Map<String, Integer> levels = new LinkedHashMap<>();
 		private final Map<String, Long> xp = new LinkedHashMap<>();
+		private final Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items = new LinkedHashMap<>();
 		private Map<Integer, Long> equipment, inventory, bank;
 		private Instant bankObservedAt;
 
@@ -92,6 +98,7 @@ public final class LiveObservation {
 			String k = skill.toLowerCase(java.util.Locale.ROOT);
 			levels.put(k, level); xp.put(k, experience); return this;
 		}
+		public Builder item(int id, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem info) { items.put(id, Objects.requireNonNull(info)); return this; }
 		public Builder equipment(Map<Integer, Long> items) { equipment = items; return this; }
 		public Builder inventory(Map<Integer, Long> items) { inventory = items; return this; }
 		public Builder bank(Map<Integer, Long> items, Instant at) { bank = items; bankObservedAt = at; return this; }

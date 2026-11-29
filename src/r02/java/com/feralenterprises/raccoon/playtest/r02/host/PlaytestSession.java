@@ -113,6 +113,7 @@ public final class PlaytestSession implements Disposable {
 		if (look != null) ui.setLook(look);
 		uiListenerBaseline = ui.listenerCount();
 		fixtures = Objects.requireNonNull(dispatcher);
+		fixtures.setListenerFailureHandler(e -> record.event("listener-failure", e.getClass().getSimpleName()));
 		scenarios = new FrozenScenarios(pkg.data);
 		composition = new R02Composition(ui, fixtures, pkg.assets, lanes);
 		fixtures.setActionHandler(this::action);
@@ -138,6 +139,15 @@ public final class PlaytestSession implements Disposable {
 		if (started) throw new IllegalStateException("set the mode before start");
 		mode = Objects.requireNonNull(m);
 	}
+	private AccountStore accountStore;
+
+	/** PLAY, before the first live reading: the persistent per-account record. */
+	public void setAccountStore(AccountStore s) {
+		requireEdt();
+		if (liveFrame != null) throw new IllegalStateException("set the account store before the first live reading");
+		accountStore = s;
+	}
+
 	/** The live scope now shown (null when none). */
 	public AccountScope liveScope() { return liveFrame == null ? null : liveFrame.scope(); }
 	/** The signed-in character's name for the sidebar only (never recorded), or null. */
@@ -194,6 +204,8 @@ public final class PlaytestSession implements Disposable {
 	/** Switches the simulated account: "A", "B" or null (signed out). Always a new scope. */
 	public boolean selectAccount(String account) {
 		requireEdt();
+		// PLAY: simulated accounts are never selectable (the controls are not mounted, and indirect actions are refused).
+		if (mode == Mode.PLAY) return refused("select-account in PLAY");
 		if (!active()) return refused("select-account");
 		int e = ++epoch;
 		selection = account == null ? Selection.signedOut(e) : "A".equals(account) ? Selection.demoA(e)
@@ -207,6 +219,7 @@ public final class PlaytestSession implements Disposable {
 	/** A same-scope variation (bank, archive, quest data, route, activity): a newer revision, pages kept. */
 	public boolean vary(String what, UnaryOperator<Selection> change) {
 		requireEdt();
+		if (mode == Mode.PLAY) return refused("vary in PLAY");
 		if (!active()) return refused("vary " + what);
 		Selection next = change.apply(selection);
 		if (!Objects.equals(next.account, selection.account) || next.epoch != selection.epoch)
@@ -280,7 +293,7 @@ public final class PlaytestSession implements Disposable {
 	}
 
 	private LiveFrame frame() {
-		if (liveFrame == null) liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event);
+		if (liveFrame == null) liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
 		return liveFrame;
 	}
 

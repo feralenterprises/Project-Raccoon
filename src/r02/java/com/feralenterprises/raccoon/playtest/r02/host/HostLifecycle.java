@@ -78,6 +78,7 @@ public final class HostLifecycle {
 		if (running) throw new IllegalStateException("already started");
 		Path profile = play() ? ProfileGuard.checkOwn(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY))
 			: ProfileGuard.check(props.getProperty("user.home"), runeliteDir, props.getProperty(ProfileGuard.PROFILE_PROPERTY), false);
+		playHome = profile;
 		String run = props.getProperty(RUN, "run-unnamed");
 		if (!run.matches("[A-Za-z0-9-]{1,64}")) throw new IllegalStateException("bad run id");
 		// PLAY: beside the launcher's run record in Raccoon's own folder, never inside the owner's RuneLite folder.
@@ -158,11 +159,19 @@ public final class HostLifecycle {
 	private final java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
 
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
+	/** Records EDT stalls (input freezes) with their sampled code frames while the shell is mounted. */
+	private EdtWatchdog watchdog;
+	/** PLAY: the persistent per-account record, and the owner's home it lives in. */
+	private AccountStore accountStore;
+	private Path playHome;
+
 	public Map<String, Integer> stop() {
 		requireEdt();
 		if (!running) return lastTeardown;
 		running = false;
 		token++;
+		if (watchdog != null) { watchdog.stop(); watchdog = null; }
+		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		shellTarget.removeComponentListener(sizeRecorder);
 		if (session != null) {
 			session.dispose();
@@ -200,11 +209,18 @@ public final class HostLifecycle {
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
-		PlaytestControls c = new PlaytestControls(s);
-		if (play()) s.setMode(PlaytestSession.Mode.PLAY);
+		if (play()) {
+			s.setMode(PlaytestSession.Mode.PLAY);
+			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
+			accountStore = new AccountStore(playHome.resolve(".raccoon-r02-playtest").resolve("accounts"), record::event);
+			s.setAccountStore(accountStore);
+		}
+		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
+		PlaytestControls c = play() ? null : new PlaytestControls(s);
 		session = s;
+		if (watchdog == null) { watchdog = new EdtWatchdog(record::event); watchdog.start(); }
 		place(shellTarget, s.shell());
-		place(controlsTarget, c);
+		if (c != null) place(controlsTarget, c);
 		phase = initialPhase.get();
 		s.start(phase);
 	}

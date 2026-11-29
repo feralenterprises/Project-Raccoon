@@ -65,6 +65,8 @@ final class BankModel {
 	/** Null when no complete observation may be shown (awaiting, incomplete with nothing retained, signed out). */
 	final List<Row> items;
 	final boolean current;
+	/** A live game account (PLAY). */
+	final boolean live;
 
 	private BankModel(FixtureSnapshot s, Registry registry, BankInputs in) {
 		account = s.scope().signedIn() ? s.scope().account() : null;
@@ -76,6 +78,7 @@ final class BankModel {
 		else if (cs == ContainerState.INCOMPLETE) state = State.INCOMPLETE;
 		else state = State.AWAITING;
 		current = state == State.POPULATED || state == State.EMPTY;
+		live = s.scope().live();
 		String[] info = in.states.get(state.name().toLowerCase(Locale.ROOT));
 		// The complete capture this page may show: the observation itself when complete, or the earlier complete
 		// capture an incomplete observation retains (always HISTORICAL). Partial quantities are never shown or totalled.
@@ -87,7 +90,7 @@ final class BankModel {
 		observed = shown ? "Last verified: " + TIME.format(complete.observedAt()) : "Last verified: unavailable";
 		if (shown) {
 			List<Row> rows = new ArrayList<>();
-			for (Map.Entry<Integer, Long> e : complete.items().entrySet()) rows.add(row(e.getKey(), e.getValue(), registry, in));
+			for (Map.Entry<Integer, Long> e : complete.items().entrySet()) rows.add(row(e.getKey(), e.getValue(), registry, in, s));
 			rows.sort(Comparator.comparingInt(r -> r.id));
 			items = Collections.unmodifiableList(rows);
 		} else items = null;
@@ -104,7 +107,8 @@ final class BankModel {
 			int unpriced = items.size() - priced;
 			valueText = priced > 0 || items.isEmpty() ? gp(value) : "Unknown";
 			valueLabel = unpriced > 0 ? "Partial estimate" : "Value estimate";
-			valueNote = (unpriced > 0 ? priced + "/" + items.size() + " types priced · " : "") + "Illustrative prices, not live GE values.";
+			valueNote = (unpriced > 0 ? priced + "/" + items.size() + " types priced · " : "")
+				+ (s.scope().live() ? "RuneLite Grand Exchange guide prices; unpriced items are not counted." : "Illustrative prices, not live GE values.");
 		}
 		accountNote = account == null ? "No active account · Offline demo"
 			: (s.scope().live() ? "Live account" : "Demo account " + account) + " · " + (current ? "Current observation" : items != null ? "Last verified only" : "No verified snapshot");
@@ -113,13 +117,20 @@ final class BankModel {
 
 	static BankModel of(FixtureSnapshot s, Registry registry, BankInputs in) { return new BankModel(s, registry, in); }
 
-	/** Exact identity: the observed ID names the row; the catalog and registry only describe that same ID. */
-	static Row row(int id, long quantity, Registry registry, BankInputs in) {
+	/**
+	 * Exact identity: the observed ID names the row; the catalog and registry only describe that same ID. A live account
+	 * (PLAY) is named by the game client's own cache name for the ID and priced only by RuneLite's Grand Exchange guide:
+	 * the frozen catalog's illustrative prices are never presented as a real account's value (owner round 2).
+	 */
+	static Row row(int id, long quantity, Registry registry, BankInputs in, FixtureSnapshot s) {
 		BankInputs.CatalogItem c = in.catalog.get(id);
 		ItemDef d = registry.item(id).orElse(null);
-		String name = c != null ? c.name : d != null ? d.name() : "Item " + id;
-		String cat = c != null ? c.category : d != null && d.category() != null ? d.category() : "Other";
-		return new Row(id, name, group(cat), quantity, c == null ? null : c.unitPrice);
+		boolean live = s.scope().live();
+		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem o = live ? s.observedItem(id) : null;
+		String name = o != null && o.name() != null ? o.name() : c != null ? c.name : d != null ? d.name() : "Item " + id;
+		String cat = c != null ? c.category : d != null && d.category() != null ? d.category() : o != null && o.group() != null ? o.group() : "Other";
+		Long price = live ? (o == null ? null : o.unitPrice()) : c == null ? null : c.unitPrice;
+		return new Row(id, name, group(cat), quantity, price);
 	}
 
 	/** Frozen {@code bankCategory}. */

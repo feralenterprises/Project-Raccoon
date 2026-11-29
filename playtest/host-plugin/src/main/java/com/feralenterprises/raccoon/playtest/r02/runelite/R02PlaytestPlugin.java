@@ -20,6 +20,7 @@ import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InventoryID;
@@ -62,6 +63,18 @@ public class R02PlaytestPlugin extends Plugin {
 	private Map<Integer, Long> bank;
 	private Instant bankAt;
 	private String bankAccount;
+	/**
+	 * PLAY mode, client thread only: worn items and inventory as last delivered by their own change events, for the
+	 * account they were delivered to. RuneLite can deliver them while the game is still LOADING after login (when a
+	 * reading is not taken), and the client's container table can be missing them on the first LOGGED_IN tick; this
+	 * copy and the tick re-poll below mean the player never has to change an item to be observed (owner P0-01).
+	 */
+	private Map<Integer, Long> wornEvent, invEvent;
+	private String carriedAccount;
+	/** Container presence of the last reading ("worn=client inv=event" ...), recorded only when it changes. */
+	private String lastPresence;
+	/** The last reading forwarded to the host (client thread; for the stub glue test). */
+	private volatile LiveObservation lastReading;
 
 	@Override
 	protected void startUp() throws Exception {
@@ -75,7 +88,9 @@ public class R02PlaytestPlugin extends Plugin {
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(icon(0xb39a62)).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();
 		clientToolbar.addNavigation(shellButton);
-		clientToolbar.addNavigation(controlsButton);
+		// The simulated-data controls exist only in the isolated REVIEW launch; PLAY shows the owner's account alone.
+		if (host.play()) controlsButton = null;
+		else clientToolbar.addNavigation(controlsButton);
 		maybeAudit(client.getGameState());
 	}
 
@@ -100,7 +115,10 @@ public class R02PlaytestPlugin extends Plugin {
 		maybeAudit(e.getGameState());
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
-		if (e.getGameState() == GameState.LOGIN_SCREEN) { bank = null; bankAt = null; bankAccount = null; }
+		if (e.getGameState() == GameState.LOGIN_SCREEN) {
+			bank = null; bankAt = null; bankAccount = null;
+			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
+		}
 	}
 
 	/** PLAY mode: a skill changed (client thread). */
@@ -114,20 +132,83 @@ public class R02PlaytestPlugin extends Plugin {
 		if (id != InventoryID.INV && id != InventoryID.WORN && id != InventoryID.BANK) return;
 		HostLifecycle h = host;
 		if (h == null || !h.play()) return;
+		long hash = client.getAccountHash();
 		if (id == InventoryID.BANK) {
 			bank = items(e.getItemContainer());
 			bankAt = Instant.now();
-			bankAccount = LiveObservation.accountKey(client.getAccountHash());
+			bankAccount = LiveObservation.accountKey(hash);
+		} else if (hash != -1 && e.getItemContainer() != null && e.getItemContainer().getItems() != null) {
+			// Kept even while LOADING (no reading is taken then), for this account only.
+			String key = LiveObservation.accountKey(hash);
+			if (!key.equals(carriedAccount)) { wornEvent = null; invEvent = null; carriedAccount = key; }
+			if (id == InventoryID.WORN) wornEvent = items(e.getItemContainer());
+			else invEvent = items(e.getItemContainer());
 		}
 		readLive();
+	}
+
+	/**
+	 * PLAY mode, client thread: until a reading has both worn items and inventory, re-read every tick (Burrow's
+	 * re-poll: a container that arrives without a change event would otherwise stay Pending). Stops once both are seen.
+	 */
+	@Subscribe
+	public void onGameTick(GameTick e) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
+		LiveObservation last = lastReading;
+		// Only when something new became readable: an idle player is never re-published every tick.
+		boolean wornNow = last != null && last.equipment() == null && read(client.getItemContainer(InventoryID.WORN)) != null;
+		boolean invNow = last != null && last.inventory() == null && read(client.getItemContainer(InventoryID.INV)) != null;
+		if (last == null || wornNow || invNow) readLive();
 	}
 
 	/** Client thread: one live reading, forwarded to the EDT. Only in the PLAY launch and only while LOGGED_IN. */
 	private void readLive() {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
-		LiveObservation o = observe(client, bank, bankAt, bankAccount, Instant.now());
-		if (o != null) h.live(o);
+		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, Instant.now());
+		if (o == null) return;
+		lastReading = o;
+		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + presence(client, InventoryID.INV, o.inventory());
+		if (!presence.equals(lastPresence)) {
+			lastPresence = presence;
+			// Which source supplied each container: counts and ids are never recorded, only presence.
+			SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("live-containers", presence); });
+		}
+		h.live(o);
+	}
+
+	private static String presence(Client client, int id, Map<Integer, Long> read) {
+		if (read == null) return "absent";
+		ItemContainer c = client.getItemContainer(id);
+		return c != null && c.getItems() != null ? "client" : "event";
+	}
+
+	/** As below, without event copies (stub tests). */
+	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount, Instant now) {
+		return observe(client, bank, bankAt, bankAccount, null, null, null, null, now);
+	}
+
+	/** Client thread: names and categories, once per item ID per session (game cache data, never account state). */
+	private final Map<Integer, String[]> described = new java.util.HashMap<>();
+
+	/**
+	 * Client thread: the game cache's name and inventory-action category for an exact item ID, with RuneLite's Grand
+	 * Exchange guide price read each time (the price feed can arrive after login). Null when the cache has no item.
+	 */
+	com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem describe(int id) {
+		String[] d = described.get(id);
+		if (d == null && !described.containsKey(id)) {
+			try {
+				ItemComposition c = itemManager.getItemComposition(id);
+				d = c == null ? null : new String[] {c.getName(), com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem.groupOf(c.getInventoryActions())};
+			} catch (RuntimeException e) { d = null; }
+			described.put(id, d);
+		}
+		if (d == null) return null;
+		long price;
+		try { price = itemManager.getItemPrice(id); } catch (RuntimeException e) { price = 0; }
+		return new com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem(d[0], d[1], price > 0 ? price : null);
 	}
 
 	/**
@@ -135,23 +216,42 @@ public class R02PlaytestPlugin extends Plugin {
 	 * Levels and experience for every skill, worn items and inventory as observed now; the bank only if it was read
 	 * for this same account.
 	 */
-	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount, Instant now) {
+	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount,
+			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
+			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe, Instant now) {
 		long hash = client.getAccountHash();
 		if (hash == -1) return null;
 		String key = LiveObservation.accountKey(hash);
 		Player p = client.getLocalPlayer();
 		LiveObservation.Builder b = LiveObservation.builder(key, now).displayName(p == null ? null : p.getName());
 		for (Skill s : Skill.values()) b.skill(s.name(), client.getRealSkillLevel(s), client.getSkillExperience(s));
-		ItemContainer worn = client.getItemContainer(InventoryID.WORN), inv = client.getItemContainer(InventoryID.INV);
-		if (worn != null) b.equipment(items(worn));
-		if (inv != null) b.inventory(items(inv));
-		if (bank != null && key.equals(bankAccount)) b.bank(bank, bankAt);
+		// The client's own container first; otherwise the copy its change event delivered to this same account.
+		boolean mine = key.equals(carriedAccount);
+		Map<Integer, Long> worn = read(client.getItemContainer(InventoryID.WORN)), inv = read(client.getItemContainer(InventoryID.INV));
+		if (worn == null && mine) worn = wornEvent;
+		if (inv == null && mine) inv = invEvent;
+		if (worn != null) b.equipment(worn);
+		if (inv != null) b.inventory(inv);
+		boolean bankMine = bank != null && key.equals(bankAccount);
+		if (bankMine) b.bank(bank, bankAt);
+		if (describe != null) {
+			java.util.Set<Integer> ids = new java.util.LinkedHashSet<>();
+			if (worn != null) ids.addAll(worn.keySet());
+			if (inv != null) ids.addAll(inv.keySet());
+			if (bankMine) ids.addAll(bank.keySet());
+			for (int id : ids) { com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe.apply(id); if (d != null) b.item(id, d); }
+		}
 		return b.build();
+	}
+
+	/** A container's items, or null when the client has not loaded it (missing is unknown, never empty). */
+	private static Map<Integer, Long> read(ItemContainer c) {
+		return c == null || c.getItems() == null ? null : items(c);
 	}
 
 	private static Map<Integer, Long> items(ItemContainer c) {
 		Map<Integer, Long> out = new LinkedHashMap<>();
-		if (c == null) return out;
+		if (c == null || c.getItems() == null) return out;
 		for (Item i : c.getItems()) if (i != null && i.getId() > 0 && i.getQuantity() > 0) out.merge(i.getId(), (long) i.getQuantity(), Long::sum);
 		return out;
 	}
@@ -201,4 +301,5 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/** For the stub lifecycle test. */
 	HostLifecycle host() { return host; }
+	LiveObservation lastReading() { return lastReading; }
 }

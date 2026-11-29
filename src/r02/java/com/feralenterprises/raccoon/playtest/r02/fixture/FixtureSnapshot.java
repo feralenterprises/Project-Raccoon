@@ -30,6 +30,7 @@ public final class FixtureSnapshot {
 	private final ActivityObservation activity;
 	private final Evidence<Boolean> archiveAvailable;
 	private final Map<String, Evidence<Integer>> goalProgress;
+	private final Map<Integer, ObservedItem> observedItems;
 	private final Evidence<Coverage> questCoverage;
 	private final Evidence<Coverage> diaryCoverage;
 
@@ -50,6 +51,7 @@ public final class FixtureSnapshot {
 		activity = b.activity;
 		archiveAvailable = b.archiveAvailable;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
+		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
 		questCoverage = b.questCoverage;
 		diaryCoverage = b.diaryCoverage;
 		if (!scope.signedIn() && (activity.mode() != ActivityObservation.Mode.SIGNED_OUT && activity.mode() != ActivityObservation.Mode.NONE))
@@ -73,6 +75,9 @@ public final class FixtureSnapshot {
 	 * CURRENT is VERIFIED, HISTORICAL is a stale VERIFIED, INCOMPLETE is PARTIAL, UNAVAILABLE is unavailable. A
 	 * builder value for "bank" is ignored.
 	 */
+	/** PLAY: what the game client said about this item ID, or null (demo snapshots carry none). */
+	public ObservedItem observedItem(int id) { return observedItems.get(id); }
+
 	public Evidence<CaptureState> capture(String sourceId) {
 		if (BANK_SOURCE.equals(sourceId)) return bankCapture(containers.get(Container.BANK));
 		return captures.getOrDefault(sourceId, Evidence.unknown());
@@ -118,6 +123,7 @@ public final class FixtureSnapshot {
 		private ActivityObservation activity = ActivityObservation.none();
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
+		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
 		private Evidence<Coverage> questCoverage = Evidence.unknown();
 		private Evidence<Coverage> diaryCoverage = Evidence.unknown();
 
@@ -140,6 +146,8 @@ public final class FixtureSnapshot {
 			return this;
 		}
 		public Builder activity(ActivityObservation a) { activity = Objects.requireNonNull(a); return this; }
+		/** PLAY: the game client's own description of an item ID (name, category, RuneLite price). */
+		public Builder observedItem(int id, ObservedItem o) { observedItems.put(id, Objects.requireNonNull(o)); return this; }
 		public Builder goalProgress(String goal, Evidence<Integer> e) { goalProgress.put(goal, Objects.requireNonNull(e)); return this; }
 		public Builder questCoverage(Evidence<Coverage> e) { questCoverage = Objects.requireNonNull(e); return this; }
 		public Builder diaryCoverage(Evidence<Coverage> e) { diaryCoverage = Objects.requireNonNull(e); return this; }

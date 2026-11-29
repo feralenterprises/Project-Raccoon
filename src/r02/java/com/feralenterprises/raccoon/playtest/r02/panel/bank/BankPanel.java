@@ -36,6 +36,8 @@ import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.accessibility.AccessibleState;
@@ -143,12 +145,34 @@ final class BankPanel extends StackPanel implements Disposable {
 		render();
 	}
 
+	/** Test seams: the grid/list selector and the sort dropdown, as the controls apply them. */
+	void selectModeForTest(boolean gridMode) { grid = gridMode; renderRows(); }
+	void selectSortForTest(BankModel.Sort s) { order = s; renderRows(); }
+
 	/** Test seam: snapshots whose bank view was unchanged (no component rebuild). */
 	int rebuildsSkipped;
 	/** Test seam: item-component rebuilds. */
 	int rowRebuilds;
+	/** Test seam: result views built (filter, sort and item components) and views reused unchanged. */
+	int viewBuilds, viewReuses;
+
+	/**
+	 * Result views already built for the current model, by (category, search, sort, mode): returning to a category or
+	 * selecting an item reuses the components instead of filtering, sorting and constructing hundreds of tiles again
+	 * (owner P0-02 round 2). Cleared whenever the model is replaced (bank contents, account) or the text scale changes.
+	 */
+	private final Map<String, View> views = new LinkedHashMap<String, View>(16, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<String, View> e) { return size() > 12; }
+	};
+
+	private static final class View {
+		final List<BankModel.Row> rows;
+		final JComponent component;
+		View(List<BankModel.Row> rows, JComponent component) { this.rows = rows; this.component = component; }
+	}
 
 	private void render() {
+		views.clear();
 		status.setText(model.statusLabel);
 		observed.setText(model.observed);
 		note.setText(model.statusNote);
@@ -166,7 +190,15 @@ final class BankPanel extends StackPanel implements Disposable {
 	private void renderRows() {
 		rowRebuilds++;
 		results.removeAll();
-		List<BankModel.Row> rows = model.rows(category, query, order);
+		String key = category + '\u0000' + query + '\u0000' + order + '\u0000' + grid;
+		View view = views.get(key);
+		if (view == null) {
+			List<BankModel.Row> built = model.rows(category, query, order);
+			view = new View(built, model.message(built.size()) != null ? null : grid ? new Grid(built) : list(built));
+			views.put(key, view);
+			viewBuilds++;
+		} else viewReuses++;
+		List<BankModel.Row> rows = view.rows;
 		if (selected != null && rows.stream().noneMatch(r -> r.id == selected)) selected = null;
 		resultCount.setText(model.resultCount(rows.size()));
 		qtyLabel.setText(model.quantityLabel);
@@ -176,7 +208,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			m.setName("bank-message-box");
 			results.add(m);
 		} else {
-			results.add(grid ? new Grid(rows) : list(rows));
+			results.add(view.component);
 			BankModel.Row sel = selected == null ? null : rows.stream().filter(r -> r.id == selected).findFirst().orElse(null);
 			if (sel != null) results.add(detail(sel));
 		}
@@ -204,7 +236,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			text("bank-selection-price", FontRole.SMALL, Tone.TEXT, "Est. per item: " + (r.unitPrice == null ? "Unpriced" : BankModel.fmt(r.unitPrice) + " gp")),
 			text("bank-selection-stack", FontRole.SMALL, Tone.TEXT, "Est. stack: " + (r.unitPrice == null ? "Unknown" : BankModel.fmt(r.stackValue()) + " gp")),
 			text("bank-selection-note", FontRole.SMALL, Tone.MUTED, (model.current ? "Observed in open bank." : "Historical count; current quantity unknown.")
-				+ " Prices are illustrative fixture values."));
+				+ (model.live ? " Price: RuneLite Grand Exchange guide." : " Prices are illustrative fixture values.")));
 		return c;
 	}
 
@@ -260,8 +292,16 @@ final class BankPanel extends StackPanel implements Disposable {
 		});
 	}
 
-	/** Shared frozen sprite first, then the verified lane sprite for the same exact ID; null shows the ID instead. */
-	private BufferedImage sprite(int id) {
+	/**
+	 * A live account: RuneLite's own item image for the exact ID and quantity (game cache, loaded asynchronously; the
+	 * tile repaints once when it arrives). Otherwise, and as fallback, the shared frozen sprite, then the verified lane
+	 * sprite for the same exact ID; null shows the ID instead.
+	 */
+	private BufferedImage sprite(int id, long quantity, JComponent owner) {
+		if (model.live) {
+			BufferedImage n = uiContext.assets().item(id, (int) Math.min(Integer.MAX_VALUE, Math.max(1, quantity)), owner == null ? null : owner::repaint);
+			if (n != null) return n;
+		}
 		BufferedImage img = context.assets().item(id);
 		return img != null ? img : in.sprite(id);
 	}
@@ -282,7 +322,7 @@ final class BankPanel extends StackPanel implements Disposable {
 
 	private String accessibleQty(BankModel.Row r) {
 		return r.name + ", " + (model.current ? "verified quantity " : "last verified quantity ") + BankModel.fmt(r.quantity)
-			+ (sprite(r.id) == null ? " (sprite unavailable, item " + r.id + ")" : "");
+			+ (sprite(r.id, r.quantity, null) == null ? " (sprite unavailable, item " + r.id + ")" : "");
 	}
 
 	// ------------------------------------------------------------------ components
@@ -448,7 +488,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
 			g2.setColor(sel ? new Color(0xd3a85a) : new Color(0x6f5b3b));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			BufferedImage img = sprite(r.id);
+			BufferedImage img = sprite(r.id, r.quantity, this);
 			if (img != null) contain(g2, img, (w - 36) / 2, 14, 36, 32);
 			else {
 				g2.setFont(uiContext.font(FontRole.QUANTITY));
@@ -506,7 +546,7 @@ final class BankPanel extends StackPanel implements Disposable {
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = Paints.prepare(g);
 			int w = getWidth(), h = getHeight();
-			BufferedImage img = sprite(r.id);
+			BufferedImage img = sprite(r.id, r.quantity, this);
 			if (img != null) contain(g2, img, 2, (h - 32) / 2, 36, 32);
 			g2.setFont(uiContext.font(FontRole.BODY));
 			FontMetrics fm = g2.getFontMetrics();

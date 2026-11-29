@@ -46,7 +46,8 @@ public final class StubSignatureCheck {
 		{C + "game/SpriteManager.java", "5920682dd795a34a445e5d31ed7b5738a16dd2d2",
 			"public void getSpriteAsync(int archive, int file, Consumer<BufferedImage> user)"},
 		{C + "game/ItemManager.java", "6b28e4b038da8ee0bff676a3e0a68939f30b624a",
-			"public ItemComposition getItemComposition(int itemId)", "public AsyncBufferedImage getImage(int itemId, int quantity, boolean stackable)"},
+			"public ItemComposition getItemComposition(int itemId)", "public AsyncBufferedImage getImage(int itemId, int quantity, boolean stackable)",
+			"public long getItemPrice(int itemID)"},
 		{C + "callback/ClientThread.java", "29f88cb0c92fe2a3a00f1c35c77def0a11c7f70a", "public void invokeLater(Runnable r)"},
 		// Fact: saved Jagex accounts live in RUNELITE_DIR (so in the isolated profile), loaded by the developer Jagex Auth plugin.
 		{C + "rs/auth/SessionStore.java", "c65082d265ed74948ff8adc3175394cda8c789cb",
@@ -63,7 +64,7 @@ public final class StubSignatureCheck {
 			"boolean CredWriteW(Credential credential, int flags);",
 			"void CredFree(Pointer credential);"},
 		{C + "plugins/jagexauth/JagexAuthPlugin.java", "7e9ee7c6e375cbef595dc945b4dfd05793591edf", "developerPlugin = true,", "jagexAuthService.loadFromStore()"},
-		{A + "ItemComposition.java", "517c3949b6d4cdd995cef42af407042bf68a251e", "String getName();"},
+		{A + "ItemComposition.java", "517c3949b6d4cdd995cef42af407042bf68a251e", "String getName();", "String[] getInventoryActions();"},
 		{A + "GameState.java", "526c89f06e936d1f5a563486e3724d60fcee5a88",
 			"UNKNOWN(-1),", "STARTING(0),", "LOGIN_SCREEN(10),", "LOGIN_SCREEN_AUTHENTICATOR(11),", "LOGGING_IN(20),", "LOADING(25),", "LOGGED_IN(30),",
 			"CONNECTION_LOST(40),", "HOPPING(45);"},
@@ -82,6 +83,8 @@ public final class StubSignatureCheck {
 		{A + "gameval/InventoryID.java", "596c6f022200ce5bda47f2d09406f0001d694852", "public static final int INV = 93;",
 			"public static final int WORN = 94;", "public static final int BANK = 95;"},
 		{A + "events/StatChanged.java", "b5fd373731eba0ec77bc06a8f192a898c726261e", "private final Skill skill;"},
+		// P0-01 round 2: re-poll worn items and inventory each tick until the client has them (Burrow's pattern).
+		{A + "events/GameTick.java", "aefa7fc3e4bcb2c0da75c17ddc9a10df81707c86", "public class GameTick"},
 		{A + "events/ItemContainerChanged.java", "f2ff89a6794c21097a80261eddd7c22a19752d09", "private final int containerId;",
 			"private final ItemContainer itemContainer;"},
 		// Fact (PLAY mode sign-in): the developer client's own Jagex Accounts panel runs Jagex's sign-in helper

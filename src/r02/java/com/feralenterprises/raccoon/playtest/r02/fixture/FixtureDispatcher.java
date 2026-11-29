@@ -27,7 +27,8 @@ public final class FixtureDispatcher {
 	private FixtureSnapshot current;
 	private Appearance appearance = Appearance.DEFAULTS;
 	private int generation;
-	private int rejected;
+	private int rejected, listenerFailures;
+	private Consumer<RuntimeException> listenerFailure = e -> { };
 	private boolean retired;
 
 	public FixtureDispatcher(Registry registry, FixtureClock clock) {
@@ -47,6 +48,10 @@ public final class FixtureDispatcher {
 	public int generation() { return generation; }
 	/** Count of publications refused as stale or from another generation (tests assert on it). */
 	public int rejected() { return rejected; }
+	/** Page listeners that threw on a same-scope publication (each is isolated: the others still receive it). */
+	public int listenerFailures() { return listenerFailures; }
+	/** Called (EDT) with each listener failure, e.g. to write it to the run record. */
+	public void setListenerFailureHandler(Consumer<RuntimeException> h) { listenerFailure = Objects.requireNonNull(h); }
 
 	/**
 	 * Final disposal of the assembled session: retires publication authority for good. The binding generation moves on
@@ -82,7 +87,10 @@ public final class FixtureDispatcher {
 		if (!newScope && s.revision() <= current.revision()) { rejected++; return false; }
 		current = s;
 		if (newScope) onScopeChange.accept(s);
-		else snapshotListeners.forEach(l -> l.accept(s));
+		else for (Consumer<FixtureSnapshot> l : new java.util.ArrayList<>(snapshotListeners)) {
+			// One failing page must not leave the pages after it showing an older reading (owner P0-01 round 2).
+			try { l.accept(s); } catch (RuntimeException e) { listenerFailures++; listenerFailure.accept(e); }
+		}
 		return true;
 	}
 
