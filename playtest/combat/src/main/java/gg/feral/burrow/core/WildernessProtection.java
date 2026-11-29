@@ -135,8 +135,11 @@ public final class WildernessProtection {
         }
         var low = DeathKeepModel.predict(risk.table(), new DeathKeepObservation.Scenario(scenario.skulled(), scenario.protectItem(), true, 0), ironman, carried);
         var high = DeathKeepModel.predict(risk.table(), new DeathKeepObservation.Scenario(scenario.skulled(), scenario.protectItem(), true, 21), ironman, carried);
-        Set<Integer> captured = exactCapture(risk, scenario, carried);
-        if (captured == null && low.protectedIds() != null && low.protectedIds().equals(high.protectedIds())) captured = low.protectedIds();
+        Set<Integer> captured = exactCapture(risk, scenario, carried, true);
+        // When all items fit, the model can fill every slot by assumption alone. Only an exact
+        // capture or a learned ranking that actually compares competing items supports this label.
+        if (captured == null && carried.size() > scenario.slots() && risk.table().conflicts().isEmpty()
+            && low.protectedIds() != null && low.protectedIds().equals(high.protectedIds())) captured = low.protectedIds();
         Map<Integer, Long> prices = risk.prices();
         for (int id : carried.keySet()) {
             Fate repair = !risk.repairableInPvp(id, n) ? null
@@ -195,11 +198,11 @@ public final class WildernessProtection {
      * of level 20 exist and agree. The learned ranking cannot settle kits that carry several copies of a supply (its
      * stack rule is unknown); a direct capture of the same kit can.
      */
-    static Set<Integer> exactCapture(WildernessDeathRisk risk, DeathScenario scenario, Map<Integer, Integer> carried) {
+    static Set<Integer> exactCapture(WildernessDeathRisk risk, DeathScenario scenario, Map<Integer, Integer> carried, boolean pvp) {
         Set<Integer> low = null, high = null;
         for (DeathKeepObservation o : risk.observations()) {
             var sc = o.scenario();
-            if (!sc.pvp() || sc.skulled() != scenario.skulled() || sc.protectItem() != scenario.protectItem()
+            if (sc.pvp() != pvp || sc.skulled() != scenario.skulled() || sc.protectItem() != scenario.protectItem()
                 || !o.carried().equals(new TreeMap<>(carried))) continue;
             Set<Integer> prot = new TreeSet<>(o.protectedIds());
             if (sc.beyond20()) { if (high != null && !high.equals(prot)) return null; high = prot; }

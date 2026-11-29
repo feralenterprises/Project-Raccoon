@@ -83,6 +83,8 @@ public class BurrowCombatAdvisorTest {
 		assertEquals(WildernessProtection.Fate.UNKNOWN, result.protection.fate(9185));
 		assertFalse(result.protection.verified(List.of(9185)));
 		assertEquals(5, result.scenarios.size());
+		assertFalse(result.scenarios.stream().anyMatch(WildernessDeathRisk.Line::known));
+		assertTrue(result.scenarios.stream().noneMatch(line -> Long.valueOf(0).equals(line.estimatedLoss())));
 		var bothDepths = Evidence.verified(List.of(protectedCapture(hash, 20), protectedCapture(hash, 21)), T, verified.source());
 		assertEquals(WildernessProtection.Fate.PROTECTED_CAPTURED, assess(original, encounter, hash, bothDepths, Mode.MAIN)
 			.orElseThrow().protection.fate(9185));

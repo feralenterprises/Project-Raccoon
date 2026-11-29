@@ -466,6 +466,14 @@ public final class WildernessDeathRisk {
             var low = DeathKeepModel.predict(table, new DeathKeepObservation.Scenario(s.skulled, s.protectItem, s.pvp, 0), ironman, carried);
             var high = DeathKeepModel.predict(table, new DeathKeepObservation.Scenario(s.skulled, s.protectItem, s.pvp, 21), ironman, carried);
             boolean lowOk = low.status() == DeathKeepModel.Status.COMPLETE, highOk = high.status() == DeathKeepModel.Status.COMPLETE;
+            if (lowOk && highOk && !carried.isEmpty() && carried.size() <= s.slots()) {
+                var assumed = new WildernessProtection.DeathScenario(s.skulled, s.protectItem);
+                var captured = WildernessProtection.exactCapture(this, assumed, carried, s.pvp);
+                if (!Objects.equals(captured, low.protectedIds())) {
+                    out.add(new Line(s, null, null, s.label + ": UNKNOWN, this kit's protection was not captured at both Wilderness depths"));
+                    continue;
+                }
+            }
             LossEstimate estimate = s.pvp ? estimateLoss(carried, names, s.slots()) : new LossEstimate(null, null);
             Long est = estimate.amount();
             String estText = est != null ? " · est. ~" + gp(roundK(est)) + " loss (GE prices and applicable repair fees)"
