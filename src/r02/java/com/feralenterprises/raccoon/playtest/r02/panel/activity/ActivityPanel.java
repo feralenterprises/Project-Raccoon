@@ -262,7 +262,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 	// ------------------------------------------------------------------ status line
 
-	/** Frozen {@code .activity-status}: state dot and label, "Simulated" at the right. */
+	/** Frozen {@code .activity-status}: state dot and label, the source tag at the right ("Simulated"; "Live" in PLAY). */
 	private final class StatusRow extends JComponent implements HeightForWidth {
 		StatusRow() { setName("activity-status"); }
 
@@ -275,7 +275,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			}
 		}
 
-		private int rightWidth() { return getFontMetrics(font(Style.TINY)).stringWidth("Simulated"); }
+		private int rightWidth() { return getFontMetrics(font(Style.TINY)).stringWidth(model.sourceTag); }
 
 		@Override public int heightForWidth(int width) {
 			FontMetrics fm = getFontMetrics(font(Style.ROW));
@@ -301,14 +301,14 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			g2.setFont(font(Style.TINY));
 			FontMetrics s = g2.getFontMetrics();
 			g2.setColor(env.text);
-			g2.drawString("Simulated", getWidth() - 2 - rightWidth(), 1 + (fm.getHeight() + s.getAscent()) / 2 - 1);
+			g2.drawString(model.sourceTag, getWidth() - 2 - rightWidth(), 1 + (fm.getHeight() + s.getAscent()) / 2 - 1);
 			g2.dispose();
 		}
 
 		@Override public AccessibleContext getAccessibleContext() {
 			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
 				@Override public AccessibleRole getAccessibleRole() { return AccessibleRole.LABEL; }
-				@Override public String getAccessibleName() { return model.status + ", simulated"; }
+				@Override public String getAccessibleName() { return model.status + ", " + model.sourceTag.toLowerCase(Locale.ROOT); }
 			};
 			return accessibleContext;
 		}

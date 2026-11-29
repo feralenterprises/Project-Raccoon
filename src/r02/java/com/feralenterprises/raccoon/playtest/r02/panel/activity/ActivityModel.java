@@ -73,6 +73,8 @@ final class ActivityModel {
 	final List<Line> lines;
 	final List<String> notes;
 	final String coverage, footer, recordId;
+	/** Right of the status line: "Simulated" for fixture scopes; a live account (PLAY) is never labelled simulated. */
+	final String sourceTag;
 
 	private ActivityModel(Builder b) {
 		state = b.state;
@@ -92,7 +94,8 @@ final class ActivityModel {
 		lines = Collections.unmodifiableList(b.lines);
 		notes = Collections.unmodifiableList(b.notes);
 		coverage = b.coverage;
-		footer = state == State.UNAVAILABLE ? null : "Session simulator";
+		footer = state == State.UNAVAILABLE || b.live ? null : "Session simulator";
+		sourceTag = b.live ? "Live" : "Simulated";
 		recordId = b.recordId;
 	}
 
@@ -101,6 +104,7 @@ final class ActivityModel {
 	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now) {
 		ActivityObservation a = s.activity();
 		Builder b = new Builder();
+		b.live = s.scope().live();
 		if (!s.scope().signedIn() || a.mode() == Mode.SIGNED_OUT) return b.unavailable(false).build();
 		if (a.mode() == Mode.REPLAY) {
 			Entry e = in.entry(a.activityKey());
@@ -113,7 +117,7 @@ final class ActivityModel {
 
 	private static final class Builder {
 		State state;
-		boolean planned, replay;
+		boolean planned, replay, live;
 		String environment = "neutral-activity", kind, title, subtitle, status, heading, portraitBoss, portraitArt, portraitSkill,
 			coverage, recordId;
 		Integer portraitItem;
@@ -126,7 +130,7 @@ final class ActivityModel {
 		Builder unavailable(boolean unrecognized) {
 			state = State.UNAVAILABLE;
 			kind = "Unavailable";
-			title = unrecognized ? "Unrecognized activity" : "Logged out";
+			title = unrecognized ? live ? "Activity unknown" : "Unrecognized activity" : "Logged out";
 			subtitle = unrecognized ? "No supported signal" : "Account data unavailable";
 			status = "Unavailable";
 			heading = "Account unavailable";
@@ -147,7 +151,7 @@ final class ActivityModel {
 			Entry last = in.entry(a.activityKey());
 			if (last == null || last.group.equals("Session")) {
 				heading = "Waiting for activity";
-				notes.add("No previous activity in this simulated session.");
+				notes.add(live ? "No previous activity in this session." : "No previous activity in this simulated session.");
 				lines.add(new Line("Active time", null));
 				lines.add(new Line("Session progress", null));
 				return this;

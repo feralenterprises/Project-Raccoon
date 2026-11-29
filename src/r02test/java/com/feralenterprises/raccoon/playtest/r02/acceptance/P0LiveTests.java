@@ -203,6 +203,9 @@ public final class P0LiveTests {
 		check("bank: live account line", BankAccess.accountNote(withBank).startsWith("Live account · ") && !BankAccess.accountNote(withBank).contains("Demo"));
 		String live = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.dataDetails(withBank.scope());
 		check("activity: no offline-sample wording for a live account", !live.contains("Offline") && !live.contains("sample"));
+		String[] tags = com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityAccess.liveTags(withBank);
+		check("activity: a live account is never labelled Simulated (owner native finding): " + String.join(" | ", tags),
+			"Live".equals(tags[0]) && "null".equals(tags[1]) && "Activity unknown".equals(tags[2]) && "UNAVAILABLE".equals(tags[3]));
 		FixtureSnapshot demo = TestFixtures.demoA(1, 1);
 		Map<String, String> d = CaptureAccess.states(demo);
 		check("demo A unchanged: identity 'Demo A', skills still Pending, offline preview wording", "Demo A".equals(CaptureAccess.texts(demo)[1])
