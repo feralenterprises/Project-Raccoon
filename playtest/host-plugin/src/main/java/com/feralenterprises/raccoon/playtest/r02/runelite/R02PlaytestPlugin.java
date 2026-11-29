@@ -511,7 +511,7 @@ public class R02PlaytestPlugin extends Plugin {
 		}
 	}
 
-	/** Owner-selected treasure-chest raccoon, prepared at native RuneLite toolbar size. */
+	/** Owner-selected masked raccoon (Trash Panda Tracker), hand-placed at native RuneLite toolbar size (16x16). */
 	static BufferedImage tptIcon() {
 		try (java.io.InputStream in = R02PlaytestPlugin.class.getResourceAsStream("tpt-toolbar.png")) {
 			if (in != null) {
