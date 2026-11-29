@@ -90,6 +90,40 @@ public final class AccountHistoryWorker {
 		return Result.QUEUED;
 	}
 
+	/** Terminal handoff before host reset/store close. Seals the bridge exactly once and uses reserved admission
+	 * even if a routine write is in flight. No EDT wait; refusal/failure has an explicit run-record receipt. */
+	public Result finish() {
+		requireEdt();
+		if (retired) return Result.RETIRED;
+		retired = true;
+		java.util.Optional<AccountHistory> captured = bridge.sealForHistory();
+		if (captured.isEmpty()) {
+			store.intelligenceFinalReceipt(false);
+			return Result.EMPTY;
+		}
+		AccountHistory history = captured.get();
+		if (!scope.account().equals(history.account())) {
+			store.intelligenceFinalReceipt(false);
+			return Result.RETIRED;
+		}
+		boolean accepted = store.submitFinalIntelligenceWork(dir -> {
+			boolean success = false;
+			try {
+				AccountHistory merged = AccountHistory.read(dir, scope.account())
+					.map(saved -> saved.mergeNewer(history)).orElse(history);
+				merged.write(dir);
+				success = true;
+			} catch (IOException | RuntimeException failure) {
+				// Explicit terminal receipt; do not overwrite a damaged record or retry indefinitely.
+			} finally { store.intelligenceFinalReceipt(success); }
+		});
+		if (!accepted) {
+			store.intelligenceFinalReceipt(false);
+			return store.intelligenceOpen() ? Result.BUSY : Result.RETIRED;
+		}
+		return Result.QUEUED;
+	}
+
 	/** Cancels future work and load callbacks. Already accepted immutable writes finish on the store worker. */
 	public void retire() {
 		requireEdt();

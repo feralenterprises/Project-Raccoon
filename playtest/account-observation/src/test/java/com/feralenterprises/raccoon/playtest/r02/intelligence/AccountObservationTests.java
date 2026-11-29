@@ -43,6 +43,7 @@ public final class AccountObservationTests {
 		publicationBridge();
 		historyRoundTrip();
 		historyWorker();
+		finalHistoryLifecycle();
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
@@ -586,6 +587,64 @@ public final class AccountObservationTests {
 			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
 				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator)
 					java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
+	}
+
+	private static void finalHistoryLifecycle() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.tick(3);
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-final-history"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		List<String> receipts = java.util.Collections.synchronizedList(new ArrayList<>());
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> receipts.add(detail));
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		try {
+			check(store.submitIntelligenceWork(path -> {
+				try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); }
+				catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			}), "disk worker held for deterministic final-write race");
+			onEdt(() -> {
+				AccountPublication bridge = new AccountPublication(f.scope, 20, 7, Map.of(), Map.of());
+				bridge.offer(f.events);
+				bridge.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope), 7);
+				AccountHistoryWorker worker = new AccountHistoryWorker(store, bridge, f.scope, 7, receipts::add);
+				check(worker.checkpoint(Instant.EPOCH, false) == AccountHistoryWorker.Result.QUEUED,
+					"routine checkpoint queued behind held worker");
+				AccountObservation latest = new AccountObservation(f.scope, 20, Source.ACCOUNT_TYPE, State.VERIFIED, 10000,
+					Instant.EPOCH.plusSeconds(500), Map.of("type", Evidence.verified(RuneLiteAccountObserver.AccountType.IRONMAN,
+						Instant.EPOCH.plusSeconds(500), "Game account-type varbit")), Set.of());
+				check(bridge.offer(List.of(latest)), "latest unprojected observation accepted");
+				check(worker.finish() == AccountHistoryWorker.Result.QUEUED, "final checkpoint queued despite routine in flight");
+				check(bridge.retired() && !bridge.offer(List.of(latest)), "terminal capture seals producer queue");
+				check(worker.finish() == AccountHistoryWorker.Result.RETIRED, "duplicate terminal request refused");
+				check(!worker.request(() -> { }), "retired load refused");
+			});
+			release.countDown();
+			store.flush();
+			onEdt(() -> { });
+			AccountHistory loaded = AccountHistory.read(dir, f.scope.account()).orElseThrow();
+			AccountScope next = AccountScope.of(f.scope.account(), 2);
+			AccountPublication replacement = new AccountPublication(next, 20, 8, Map.of(), Map.of());
+			check(replacement.restore(loaded, next, 8), "final immutable history restored in new login");
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+				com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+			replacement.project(b, 8);
+			check(b.build().accountType().value().name().equals("IRONMAN"),
+				"terminal save includes latest unprojected observation, not routine checkpoint");
+			check(receipts.contains("final history saved or unchanged"), "terminal result recorded independently of retired UI");
+			store.close();
+			check(!store.submitFinalIntelligenceWork(path -> { }), "closed store rejects terminal submission");
+		} catch (java.io.IOException e) { throw new AssertionError(e); }
+		finally {
+			release.countDown();
+			store.close();
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
 			} catch (java.io.IOException e) { throw new AssertionError(e); }
 			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 		}

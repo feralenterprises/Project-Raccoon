@@ -81,7 +81,8 @@ public final class AccountStore {
 	// Independent permanent fence: close's legacy held-reading flush temporarily toggles closed.
 	private boolean intelligenceClosed;
 	private int intelligencePending;
-	private static final int MAX_INTELLIGENCE_PENDING = 16;
+	private static final int MAX_INTELLIGENCE_PENDING = 16, MAX_FINAL_INTELLIGENCE_PENDING = 4;
+	private int finalIntelligencePending;
 	private volatile Thread writerThread;
 	private final Map<String, Integer> inconsistent = new HashMap<>();
 	private volatile int writes;
@@ -292,6 +293,28 @@ public final class AccountStore {
 			intelligencePending--;
 			return false;
 		}
+	}
+
+	/** A small reserved terminal-write budget; accepted work completes even when close follows immediately. */
+	public synchronized boolean submitFinalIntelligenceWork(java.util.function.Consumer<Path> work) {
+		Objects.requireNonNull(work);
+		if (intelligenceClosed || closed || finalIntelligencePending >= MAX_FINAL_INTELLIGENCE_PENDING) return false;
+		finalIntelligencePending++;
+		try {
+			writer.execute(() -> {
+				try { work.accept(dir); }
+				finally { synchronized (AccountStore.this) { finalIntelligencePending--; } }
+			});
+			return true;
+		} catch (java.util.concurrent.RejectedExecutionException e) {
+			finalIntelligencePending--;
+			return false;
+		}
+	}
+
+	/** Privacy-safe terminal receipt, independent of any retired UI callback. */
+	public void intelligenceFinalReceipt(boolean success) {
+		record.accept("account-intelligence", success ? "final history saved or unchanged" : "final history not saved");
 	}
 
 	public synchronized boolean intelligenceOpen() { return !intelligenceClosed && !closed; }

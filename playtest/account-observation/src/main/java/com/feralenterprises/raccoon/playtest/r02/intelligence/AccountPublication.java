@@ -78,6 +78,16 @@ public final class AccountPublication {
 		return history.restore(ledger, hash);
 	}
 
+	/** Terminal handoff: fence producers, consume all already accepted deltas, then capture immutable history.
+	 * No projection or UI refresh is necessary to save the last accepted observations. */
+	public synchronized java.util.Optional<AccountHistory> sealForHistory() {
+		requireConsumer();
+		if (retired) return java.util.Optional.empty();
+		retired = true;
+		while (!pending.isEmpty()) ledger.apply(pending.removeFirst());
+		return java.util.Optional.of(AccountHistory.capture(ledger));
+	}
+
 	public synchronized boolean retired() { return retired; }
 
 	public synchronized void retire() {
