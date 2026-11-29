@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
@@ -14,9 +15,17 @@ import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
+import gg.feral.burrow.core.AccountModePreference.Mode;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
+import gg.feral.burrow.core.WildernessBestInBankPolicy;
+import gg.feral.burrow.core.WildernessDeathRisk;
+import gg.feral.burrow.core.WildernessProtection;
+import gg.feral.burrow.deathkeep.DeathKeepCapture;
+import gg.feral.burrow.deathkeep.DeathKeepCaptureStore;
+import gg.feral.burrow.deathkeep.DeathKeepObservation;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,6 +66,90 @@ public class BurrowCombatAdvisorTest {
 	}
 
 	static String method(String boss, String style) { return BurrowCombatAdvisor.method(boss, style); }
+
+	@Test
+	public void scopedDeathRiskUsesDonorRulesAndRejectsUnverifiedInputs() {
+		long hash = 731L;
+		String key = LiveObservation.accountKey(hash);
+		FixtureSnapshot original = snapshot(key, 1, Map.of(), null);
+		WildernessSafety.Result encounter = WildernessSafety.boss(original, "Artio", null);
+		DeathKeepCapture capture = deathCapture(hash, DeathKeepCapture.State.COMPLETE, 0);
+		Evidence<List<DeathKeepCapture>> verified = Evidence.verified(List.of(capture), T, "Native Items Kept on Death");
+		var result = assess(original, encounter, hash, verified, Mode.MAIN).orElseThrow();
+		assertEquals(75_000L, result.budgetPerItem);
+		assertEquals(3, result.assumedKeepSlots);
+		assertEquals(T, result.observedAt);
+		assertEquals(verified.source(), result.source);
+		assertEquals(WildernessProtection.Fate.UNKNOWN, result.protection.fate(9185));
+		assertFalse(result.protection.verified(List.of(9185)));
+		assertEquals(5, result.scenarios.size());
+		var bothDepths = Evidence.verified(List.of(protectedCapture(hash, 20), protectedCapture(hash, 21)), T, verified.source());
+		assertEquals(WildernessProtection.Fate.PROTECTED_CAPTURED, assess(original, encounter, hash, bothDepths, Mode.MAIN)
+			.orElseThrow().protection.fate(9185));
+		assertEquals(Mode.IRONMAN, assess(original, encounter, hash, verified, Mode.IRONMAN).orElseThrow().mode);
+		assertTrue(assess(original, encounter, hash, verified, null).isEmpty());
+		assertTrue(assess(original, encounter, hash, Evidence.unavailable(), Mode.MAIN).isEmpty());
+		assertTrue(assess(original, encounter, hash, Evidence.stale(verified.value(), T, verified.source()), Mode.MAIN).isEmpty());
+		assertTrue(assess(original, encounter, hash + 1, verified, Mode.MAIN).isEmpty());
+		FixtureSnapshot relog = snapshot(key, 2, Map.of(), null);
+		assertTrue(assess(relog, encounter, hash, verified, Mode.MAIN).isEmpty());
+		assertTrue(ScopedWildernessRisk.assess(relog, WildernessSafety.boss(relog, "Artio", null), hash,
+			new ScopedWildernessRisk.CapturePublication(original, verified), Mode.MAIN, 75_000, 3, Map.of(), Map.of(), Map.of()).isEmpty());
+		assertTrue(assess(original, encounter, hash, Evidence.verified(List.of(capture,
+			deathCapture(hash + 1, DeathKeepCapture.State.COMPLETE, 0)), T, verified.source()), Mode.MAIN).isEmpty());
+		assertTrue(assess(original, encounter, hash, Evidence.verified(List.of(capture,
+			deathCapture(hash, DeathKeepCapture.State.COMPLETE, 1)), T, verified.source()), Mode.MAIN).isEmpty());
+		assertTrue(assess(original, encounter, hash, Evidence.verified(List.of(
+			deathCapture(hash, DeathKeepCapture.State.PARTIAL, 0)), T, verified.source()), Mode.MAIN).isEmpty());
+		assertTrue(assess(original, WildernessSafety.activity(original, WildernessSafety.WILDERNESS_SLAYER),
+			hash, verified, Mode.MAIN).isEmpty());
+	}
+
+	private static java.util.Optional<ScopedWildernessRisk.Assessment> assess(FixtureSnapshot snapshot,
+			WildernessSafety.Result encounter, long hash, Evidence<List<DeathKeepCapture>> captures, Mode mode) {
+		return ScopedWildernessRisk.assess(snapshot, encounter, hash,
+			new ScopedWildernessRisk.CapturePublication(snapshot, captures), mode, 75_000, 3,
+			Map.of(), Map.of(9185, 1), Map.of());
+	}
+
+	private static DeathKeepCapture deathCapture(long hash, DeathKeepCapture.State state, int ironman) {
+		var context = new DeathKeepCapture.Context(DeathKeepCaptureStore.accountKey(hash), ironman,
+			null, List.of(), null, "test", List.of(972), T.toEpochMilli(), 10);
+		var toggles = new DeathKeepCapture.Toggles(DeathKeepCapture.ToggleSource.SCRIPT_972_ARGS,
+			0, false, 0, true, "", 0, List.of());
+		var fee = new DeathKeepCapture.FeeHeader(DeathKeepCapture.FeeHeader.Mode.LOST, null);
+		return new DeathKeepCapture(DeathKeepCapture.SCHEMA_VERSION, state, List.of(), 1, context, toggles, true, true,
+			List.of(), List.of(), Map.of(), fee, null, "", 0L, List.of(), List.of(), 0);
+	}
+
+	private static DeathKeepCapture protectedCapture(long hash, int depth) {
+		DeathKeepCapture base = deathCapture(hash, DeathKeepCapture.State.COMPLETE, 0);
+		var toggles = new DeathKeepCapture.Toggles(DeathKeepCapture.ToggleSource.SCRIPT_972_ARGS,
+			0, false, depth, true, "", 1, List.of(9185));
+		return new DeathKeepCapture(DeathKeepCapture.SCHEMA_VERSION, base.state(), List.of(), 1, base.context(), toggles,
+			true, true, List.of(), List.of(), Map.of(), base.feeHeader(), null, "", 0L, List.of(),
+			List.of(new DeathKeepCapture.Slot(3, 9185, 1)), 0);
+	}
+
+	@Test
+	public void legacyGlobalSwitchCannotLiftRaccoonGate() throws Exception {
+		DeathKeepCapture capture = deathCapture(731L, DeathKeepCapture.State.COMPLETE, 0);
+		WildernessBestInBankPolicy.enable(WildernessDeathRisk.fromObservations(List.of(DeathKeepObservation.of("test", capture))));
+		CombatAdvisor advisor = new BurrowCombatAdvisor((event, detail) -> { });
+		try {
+			FixtureSnapshot otherAccount = snapshot("live-bbbbbbbbbbbb", 2, null, null);
+			String style = List.of("melee", "ranged", "magic").stream().filter(s -> method("Artio", s) != null)
+				.findFirst().orElseThrow();
+			Plan plan = plan(advisor, otherAccount, "Artio", style);
+			assertNotNull(plan);
+			assertEquals(Plan.Validity.OFF, plan.validity);
+			assertFalse(plan.recommendable());
+			assertNull(plan.prePot);
+		} finally {
+			WildernessBestInBankPolicy.disable();
+			SwingUtilities.invokeAndWait(advisor::close);
+		}
+	}
 
 	@Test
 	public void ownedKitIsPlannedAsOwnedItemsByBurrowsEngine() throws Exception {

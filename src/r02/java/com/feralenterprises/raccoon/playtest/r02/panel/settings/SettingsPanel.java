@@ -99,10 +99,11 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		combat.add(button("settings-outfit", "Open Outfitter", () -> navigate(RouteId.OUTFIT)));
 		StackPanel bestInBank = new StackPanel(3);
 		bestInBank.add(note("Native controls unavailable here."));
-		for (String option : List.of("Assume thrall", "Special attacks during kill", "Wilderness bosses")) bestInBank.add(note(option));
+		for (String option : List.of("Assume thrall", "Special attacks during kill")) bestInBank.add(note(option));
 		Expandable unavailable = new Expandable(ui, "Best in Bank settings", bestInBank);
 		unavailable.setName("settings-best-in-bank");
 		combat.add(unavailable);
+		combat.add(note("Wilderness Best in Bank is off. It requires an opt-in and verified Items Kept on Death evidence for the account."));
 
 		account = new Card(ui, "Account & data").addAll(
 			button("settings-capture", "Account Capture", () -> navigate(RouteId.CAPTURE)),

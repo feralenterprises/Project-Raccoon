@@ -1,12 +1,17 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.panel.chronicle.ChroniclePanels;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.Exposure;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.OwnedPlanning;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
@@ -19,6 +24,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.SwingUtilities;
 
@@ -28,6 +34,7 @@ public final class WildernessParityTests {
 	private static int checks;
 
 	public static void main(String[] args) throws Exception {
+		policy();
 		CombatCatalog catalog = catalog();
 		SwingUtilities.invokeAndWait(() -> panels(catalog));
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
@@ -44,7 +51,9 @@ public final class WildernessParityTests {
 			{"king-black-dragon", "King Black Dragon", "Wilderness access"},
 			{"artio", "Artio", "Wilderness"}, {"callisto", "Callisto", "Wilderness"},
 			{"spindel", "Spindel", "Wilderness"}, {"venenatis", "Venenatis", "Wilderness"},
-			{"calvarion", "Calvar’ion", "Wilderness"}, {"vetion", "Vet'ion", "Wilderness"}
+			{"calvarion", "Calvar’ion", "Wilderness"}, {"vetion", "Vet'ion", "Wilderness"},
+			{"chaos-elemental", "Chaos Elemental", "Wilderness"}, {"chaos-fanatic", "Chaos Fanatic", "Wilderness"},
+			{"scorpia", "Scorpia", "Wilderness"}, {"crazy-archaeologist", "Crazy archaeologist", "Wilderness"}
 		}) {
 			entries.put(e[0], row.newInstance(Map.of("key", e[0], "name", e[1], "group", e[2], "kitStyle", "ranged", "kits", Map.of()),
 				Map.of("strategyReference", Map.of()), List.of("Unrated")));
@@ -52,6 +61,30 @@ public final class WildernessParityTests {
 		Constructor<CombatCatalog> constructor = CombatCatalog.class.getDeclaredConstructor(Map.class, Map.class, FrozenCombatArt.class);
 		constructor.setAccessible(true);
 		return constructor.newInstance(entries, Map.of(), FrozenCombatArt.NONE);
+	}
+
+	private static void policy() {
+		AccountScope account = AccountScope.of("live-aaaaaaaaaaaa", 1);
+		FixtureSnapshot snapshot = FixtureSnapshot.builder(account).generation(3).revision(2).build();
+		WildernessSafety.Result kbd = WildernessSafety.boss(snapshot, "KBD", "Regular");
+		check("known approach takes precedence over a conflicting category", kbd.exposure == Exposure.WILDERNESS_APPROACH);
+		check("all alternate apostrophe spellings agree", WildernessSafety.boss(snapshot, "Vet’ion", null).exposure
+			== WildernessSafety.boss(snapshot, "Vet'ion", null).exposure);
+		check("unknown boss remains blocked", WildernessSafety.boss(snapshot, "New boss", null).ownedPlanning
+			== OwnedPlanning.UNKNOWN_ENCOUNTER);
+		check("future Wilderness activity stays reference-only", WildernessSafety.activity(snapshot, "wilderness-slayer-magic").ownedPlanning
+			== OwnedPlanning.ACTIVITY_REFERENCE_ONLY);
+		check("unknown activity is denied", WildernessSafety.activity(snapshot, "new-activity").ownedPlanning
+			== OwnedPlanning.UNKNOWN_ENCOUNTER);
+		check("bank permission requires scoped death evidence", kbd.ownedPlanning == OwnedPlanning.NEEDS_SCOPED_DEATH_EVIDENCE);
+		check("projection identifies its own snapshot", kbd.matches(snapshot));
+		for (FixtureSnapshot other : List.of(
+			FixtureSnapshot.builder(AccountScope.of("live-bbbbbbbbbbbb", 1)).generation(3).revision(2).build(),
+			FixtureSnapshot.builder(AccountScope.of("live-aaaaaaaaaaaa", 2)).generation(3).revision(2).build(),
+			FixtureSnapshot.builder(account).generation(3).revision(3).build(),
+			FixtureSnapshot.builder(account).generation(4).revision(2).build())) {
+			check("foreign or stale result cannot match scope/generation/revision", !kbd.matches(other));
+		}
 	}
 
 	private static void panels(CombatCatalog catalog) {
@@ -85,13 +118,27 @@ public final class WildernessParityTests {
 				String warning = travel ? "outside the Wilderness" : "PvP risk";
 				check(encounter.key + " Outfitter warning", contains(page, warning) == wild);
 				JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
+				int before = requests[0];
 				source.setSelectedIndex(1);
 				check(encounter.key + " restricted source has a visible reason", contains(page, "Best in Bank is off") == wild);
-				check(encounter.key + " restricted source never calls advisor", requests[0] == 1);
+				check(encounter.key + " restricted source never calls advisor", requests[0] - before == (wild ? 0 : 1));
 				source.setSelectedIndex(0);
 				composition.navigator().navigate(RouteRequest.of("chronicle", RouteRequest.Param.ENCOUNTER, encounter.key));
 				check(encounter.key + " Chronicle matches Outfitter warning", contains(page, warning) == wild);
 			}
+			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			Component page = composition.shell();
+			int beforeActivity = requests[0];
+			((AbstractButton) find(page, "outfit-wilderness-slayer")).doClick();
+			check("Wilderness Slayer reference offers no bank source", find(page, "outfit-source") == null
+				&& contains(page, "Best in Bank is off for Wilderness activities") && requests[0] == beforeActivity);
+			check("Wilderness Slayer renders donor escape and ether notes", contains(page, "Wilderness depth")
+				&& contains(page, "ether"));
+			((AbstractButton) find(page, "outfit-return-boss")).doClick();
+			check("exit restores boss preparation", find(page, "outfit-source") != null && !contains(page, "PvP risk"));
+			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, WildernessSafety.WILDERNESS_SLAYER));
+			check("typed activity route uses the same guard", contains(page, "Best in Bank is off for Wilderness activities")
+				&& find(page, "outfit-source") == null);
 		} finally {
 			composition.dispose();
 		}

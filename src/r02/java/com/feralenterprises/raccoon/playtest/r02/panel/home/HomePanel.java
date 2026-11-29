@@ -13,6 +13,7 @@ import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.TextActi
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
@@ -271,12 +272,16 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 			recentSection.body.add(wrap);
 		} else {
 			List<JComponent> rows = new ArrayList<>();
+			FixtureSnapshot snapshot = context.snapshot();
 			for (HomeModel.Recent r : model.recent) {
 				BufferedImage icon = HomeInputs.icon(context.assets(), in.recordIcon(context.snapshot().scope().account(), r.recordId));
 				if (icon == null && r.encounterKey != null) icon = context.assets().portrait(r.encounterKey);
 				if (icon == null && r.activityKey != null) icon = context.assets().portrait(r.activityKey);
 				if (icon == null && r.activityKey != null && r.activityKey.matches("[a-z]+")) icon = context.assets().skillIcon(r.activityKey);
-				Row row = new Row(ui, icon, r.title, r.title, r.subtitle, r.end, null, null, () -> {
+				String subtitle = r.subtitle;
+				if (WildernessSafety.boss(snapshot, r.encounterKey, null).wilderness()
+						|| WildernessSafety.activity(snapshot, r.activityKey).wilderness()) subtitle += " · Wilderness";
+				Row row = new Row(ui, icon, r.title, r.title, subtitle, r.end, null, null, () -> {
 					if (r.param == null) context.navigate(r.route);
 					else context.navigate(r.route, r.param, r.payload);
 				});

@@ -10,6 +10,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
 import gg.feral.burrow.core.BestBankPlanner;
@@ -219,7 +220,16 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
 		String method = method(encounter, style);
 		if (closed || method == null || s == null || !s.scope().live()) return;
-		if (!BossRegistry.bestBankAllowed(encounter)) {
+		// The donor switch is process-wide. Raccoon requires account-scoped evidence before lifting this gate.
+		String category = BossRegistry.find(encounter).map(entry -> {
+			switch (entry.risk()) {
+				case NORMAL: return "Regular";
+				case WILDERNESS: return "Wilderness";
+				case WILDERNESS_ACCESS: return "Wilderness access";
+				default: throw new AssertionError(entry.risk());
+			}
+		}).orElse(null);
+		if (WildernessSafety.boss(s, encounter, category).ownedPlanning != WildernessSafety.OwnedPlanning.STANDARD_RULES) {
 			ready.accept(convert(BestBankPlanner.wildernessBlocked(encounter, method, Tier.RECOMMENDED), Collections.emptyMap()));
 			return;
 		}
