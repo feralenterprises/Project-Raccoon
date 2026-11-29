@@ -36,6 +36,7 @@ public final class AccountObservationTests {
 		questAndDiarySurvey();
 		questPoints();
 		questDiaryProjection();
+		modeSlayerProjection();
 		slayerAssignment();
 		logPagesAndChat();
 		cacheRoundTrip();
@@ -208,6 +209,55 @@ public final class AccountObservationTests {
 			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
 		QuestDiaryProjection.project(f.ledger, stale);
 		check(stale.build().questPoints().status() == EvidenceStatus.STALE, "suspended count remains stale");
+	}
+
+	private static com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot projectedModeSlayer(Fixture f) {
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		ModeSlayerProjection.project(f.ledger, b);
+		return b.build();
+	}
+
+	private static void modeSlayerProjection() {
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 4);
+		f.varps.put(VarPlayerID.SLAYER_COUNT, 17);
+		f.varps.put(VarPlayerID.SLAYER_COUNT_ORIGINAL, 20);
+		f.varps.put(VarPlayerID.SLAYER_TARGET, 98);
+		f.varps.put(VarPlayerID.SLAYER_AREA, 12);
+		f.varbits.put(VarbitID.SLAYER_MASTER, 7);
+		f.varbits.put(VarbitID.SLAYER_TARGET_BOSSID, 13);
+		check(!projectedModeSlayer(f).accountType().hasValue(), "unobserved mode is not regular");
+		f.tick(3);
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s = projectedModeSlayer(f);
+		check(s.accountType().value().name().equals("GROUP"), "account mode reaches typed model");
+		check(s.slayer().active().value() && s.slayer().remaining().value() == 17, "active assignment and remaining count");
+		check("Zulrah".equals(s.slayer().target().value()), "witnessed target projected");
+		check("Isafdar".equals(s.slayer().area().value()) && s.slayer().master().value() == 7
+			&& s.slayer().original().value() == 20, "other witnessed assignment fields");
+		check(!ModeSlayerProjection.project(f.ledger,
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(AccountScope.of(f.scope.account(), 2))),
+			"foreign epoch cannot project mode or slayer");
+		f.unreadTask = true;
+		f.varps.put(VarPlayerID.SLAYER_TARGET, 3);
+		f.observer.varChanged(f.scope, VarPlayerID.SLAYER_TARGET, -1);
+		f.tick(1);
+		s = projectedModeSlayer(f);
+		check(s.slayer().active().value() && !s.slayer().target().hasValue(), "unresolved new target cannot reuse old name");
+		check(s.capture("slayer").value().name().equals("PARTIAL"), "incomplete assignment capture remains partial");
+		f.varps.put(VarPlayerID.SLAYER_COUNT, 0);
+		f.observer.varChanged(f.scope, VarPlayerID.SLAYER_COUNT, -1);
+		f.tick(1);
+		s = projectedModeSlayer(f);
+		check(!s.slayer().active().value() && s.slayer().remaining().status() == EvidenceStatus.VERIFIED_ZERO,
+			"ended task is explicit zero");
+		check(!s.slayer().target().hasValue() && !s.slayer().original().hasValue(), "ended task retires previous assignment fields");
+		f.varbits.put(VarbitID.IRONMAN, 99);
+		f.observer.varChanged(f.scope, -1, VarbitID.IRONMAN);
+		f.tick(1);
+		check(projectedModeSlayer(f).accountType().status() == EvidenceStatus.STALE, "unread mode retains stale history, not regular");
+		f.apply(f.observer.suspend(f.scope, Instant.EPOCH.plusSeconds(100)));
+		check(projectedModeSlayer(f).slayer().remaining().status() == EvidenceStatus.STALE, "suspended assignment is not live");
 	}
 
 	private static void slayerAssignment() {

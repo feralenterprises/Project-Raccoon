@@ -49,7 +49,7 @@ public final class QuestDiaryProjection {
 		return true;
 	}
 
-	private static <T> Evidence<T> typed(Evidence<?> row, Class<T> type) {
+	static <T> Evidence<T> typed(Evidence<?> row, Class<T> type) {
 		if (row == null || !row.hasValue() || !type.isInstance(row.value()) || row.observedAt() == null
 				|| row.source() == null) return Evidence.unknown();
 		T value = type.cast(row.value());

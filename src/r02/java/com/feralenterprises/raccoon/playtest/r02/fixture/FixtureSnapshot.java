@@ -16,6 +16,36 @@ import java.util.Optional;
  * never as zero or empty.
  */
 public final class FixtureSnapshot {
+	public enum AccountType { REGULAR, IRONMAN, ULTIMATE, HARDCORE, GROUP, HARDCORE_GROUP, UNRANKED_GROUP }
+
+	/** Each field has its own evidence; ended or unresolved assignments never inherit old target names. */
+	public static final class SlayerAssignment {
+		private final Evidence<Boolean> active;
+		private final Evidence<Integer> remaining, original, master;
+		private final Evidence<String> target, area;
+
+		public SlayerAssignment(Evidence<Boolean> active, Evidence<Integer> remaining, Evidence<Integer> original,
+				Evidence<Integer> master, Evidence<String> target, Evidence<String> area) {
+			this.active = Objects.requireNonNull(active);
+			this.remaining = Objects.requireNonNull(remaining);
+			this.original = Objects.requireNonNull(original);
+			this.master = Objects.requireNonNull(master);
+			this.target = Objects.requireNonNull(target);
+			this.area = Objects.requireNonNull(area);
+		}
+		public static SlayerAssignment unknown() {
+			return new SlayerAssignment(Evidence.unknown(), Evidence.unknown(), Evidence.unknown(),
+				Evidence.unknown(), Evidence.unknown(), Evidence.unknown());
+		}
+		public Evidence<Boolean> active() { return active; }
+		public Evidence<Integer> remaining() { return remaining; }
+		public Evidence<Integer> original() { return original; }
+		public Evidence<Integer> master() { return master; }
+		public Evidence<String> target() { return target; }
+		public Evidence<String> area() { return area; }
+	}
+	private final Evidence<AccountType> accountType;
+	private final SlayerAssignment slayer;
 	private final AccountScope scope;
 	private final int generation;
 	private final long revision;
@@ -53,6 +83,8 @@ public final class FixtureSnapshot {
 		archiveAvailable = b.archiveAvailable;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
+		accountType = b.accountType;
+		slayer = b.slayer;
 		questPoints = b.questPoints;
 		questCoverage = b.questCoverage;
 		diaryCoverage = b.diaryCoverage;
@@ -97,6 +129,8 @@ public final class FixtureSnapshot {
 	}
 
 	/** Whether the quest observations cover the whole quest list (Lane D, C-06); UNKNOWN when not observed. */
+	public Evidence<AccountType> accountType() { return accountType; }
+	public SlayerAssignment slayer() { return slayer; }
 	public Evidence<Integer> questPoints() { return questPoints; }
 	public Evidence<Coverage> questCoverage() { return questCoverage; }
 	/** Whether the diary observations cover every region and tier; UNKNOWN when not observed. */
@@ -127,6 +161,8 @@ public final class FixtureSnapshot {
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
+		private Evidence<AccountType> accountType = Evidence.unknown();
+		private SlayerAssignment slayer = SlayerAssignment.unknown();
 		private Evidence<Integer> questPoints = Evidence.unknown();
 		private Evidence<Coverage> questCoverage = Evidence.unknown();
 		private Evidence<Coverage> diaryCoverage = Evidence.unknown();
@@ -134,6 +170,8 @@ public final class FixtureSnapshot {
 		private Builder(AccountScope scope) { this.scope = scope; }
 
 		public AccountScope scope() { return scope; }
+		public Builder accountType(Evidence<AccountType> e) { accountType = Objects.requireNonNull(e); return this; }
+		public Builder slayer(SlayerAssignment e) { slayer = Objects.requireNonNull(e); return this; }
 		public Builder questPoints(Evidence<Integer> e) { questPoints = Objects.requireNonNull(e); return this; }
 		public Builder generation(int g) { generation = g; return this; }
 		public Builder revision(long r) { revision = r; return this; }
