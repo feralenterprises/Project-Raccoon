@@ -57,10 +57,9 @@ final class PathfinderModel {
 	static PathfinderModel of(FixtureSnapshot s, PathfinderData data) { return new PathfinderModel(s, data); }
 
 	static QuestLabel quest(FixtureSnapshot s, String name) {
-		if (!s.scope().signedIn()) return QuestLabel.UNKNOWN;
-		Evidence<QuestState> e = s.quest(name);
-		if (e.status() != EvidenceStatus.VERIFIED || e.value() == null) return QuestLabel.UNKNOWN;
-		switch (e.value()) {
+		QuestState state = s.verifiedQuest(name);
+		if (state == null) return QuestLabel.UNKNOWN;
+		switch (state) {
 			case COMPLETE: return QuestLabel.COMPLETE;
 			case IN_PROGRESS: return QuestLabel.IN_PROGRESS;
 			default: return QuestLabel.NOT_STARTED;

@@ -1,13 +1,10 @@
 package com.feralenterprises.raccoon.playtest.r02.combat;
 
-import com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
-import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
-import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import gg.feral.burrow.core.AccountContext;
@@ -48,15 +45,14 @@ import javax.swing.SwingUtilities;
  * {@link BestBankPlanner}, prepared on {@link BestBankPreloader}'s single low-priority worker; never the EDT, never a
  * RuneLite API). The evidence is the snapshot's own: the gated bank (a live stable read, or the account record's saved
  * bank as Burrow's read-only HISTORICAL_ARCHIVE), worn items and inventory (unknown when not observed), verified real
- * levels and RuneLite item names. Quests are not observed in this build, so quest requirements stay unknown (VERIFY),
- * never met. Wilderness bosses follow Burrow's policy: Best in Bank off, guide only. A result is delivered only while it
+ * levels and RuneLite item names. Verified quest states are derived from the same snapshot; stale or missing requirements remain unknown (VERIFY), never met. Wilderness bosses follow Burrow's policy: Best in Bank off, guide only. A result is delivered only while it
  * still describes the same account and evidence.
  */
 public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private final BiConsumer<String, String> record;
 	private final BestBankPreloader preloader = new BestBankPreloader(BestBankPreloader.knownProfiles());
 	private final ItemFacts facts = ItemFacts.catalogDerived();
-	private String evidenceAccount;
+	private com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope evidenceScope;
 	private Object evidenceKey;
 	private long evidenceGeneration = -1;
 	private BankEvidence evidence;
@@ -90,7 +86,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		preloader.close(); // Burrow's own close: retracts its plans and shuts its worker down (no wait)
 		if (io != null) io.shutdownNow();
 		evidenceKey = null;
-		evidenceAccount = null;
+		evidenceScope = null;
 		record.accept("combat", "planner closed");
 	}
 
@@ -224,7 +220,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			return;
 		}
 		long generation = observe(s);
-		String account = s.scope().account();
+		com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope account = s.scope();
 		Map<Integer, String> names = names(s);
 		if (generation < 0) {
 			ready.accept(convert(BestBankPlanner.unknown(encounter, method, Tier.RECOMMENDED), names));
@@ -237,7 +233,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			if (plan == null) return;
 			SwingUtilities.invokeLater(() -> {
 				// Fenced: the same account and the same evidence generation the request was made for.
-				if (!closed && account.equals(evidenceAccount) && preloader.generation() == prepared.generation()) ready.accept(plan);
+				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()) ready.accept(plan);
 			});
 		});
 	}
@@ -256,7 +252,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private long observe(FixtureSnapshot s) {
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank.state() != ContainerState.HISTORICAL && bank.state() != ContainerState.CURRENT) {
-			if (evidenceKey != null) { preloader.clear(); evidenceKey = null; evidenceAccount = null; }
+			if (evidenceKey != null) { preloader.clear(); evidenceKey = null; evidenceScope = null; }
 			return -1;
 		}
 		ContainerObservation inv = s.container(Container.INVENTORY), worn = s.container(Container.EQUIPMENT);
@@ -270,27 +266,32 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			carried ? ints(worn.items()) : Collections.emptyMap(),
 			saved ? BankEvidence.Population.HISTORICAL_ARCHIVE : BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT,
 			bank.observedAt().toEpochMilli(), false, false, carried ? System.currentTimeMillis() : 0L, carried);
-		AccountContext context = new AccountContext(levels, Collections.emptyMap());
-		if (!s.scope().account().equals(evidenceAccount)) preloader.clear();
+		AccountContext context = accountContext(s);
+		if (!s.scope().equals(evidenceScope)) preloader.clear();
 		evidenceGeneration = preloader.observe(evidence, context, facts, names(s));
 		this.evidence = evidence;
 		this.context = context;
 		evidenceKey = key;
-		evidenceAccount = s.scope().account();
+		evidenceScope = s.scope();
 		record.accept("combat", "Best in Bank evidence: " + bank.items().size() + " bank types (" + (saved ? "saved" : "this session") + ")"
 			+ (carried ? ", carried observed" : ", carried unknown") + ", " + levels.size() + " verified levels");
 		return evidenceGeneration;
 	}
 
+	/** Domain boundary: translate the authoritative snapshot view to Burrow's existing requirement engine. */
+	public static AccountContext accountContext(FixtureSnapshot s) {
+		Map<String, String> quests = new LinkedHashMap<>();
+		s.verifiedQuests().forEach((name, state) -> quests.put(name,
+			state == com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE ? "FINISHED" : state.name()));
+		return new AccountContext(levels(s), quests);
+	}
+
 	/** Verified real levels only, by Burrow's skill names ("Attack", ...). */
 	static Map<String, Integer> levels(FixtureSnapshot s) {
 		Map<String, Integer> out = new LinkedHashMap<>();
-		for (String k : AccountSkills.ALL) {
-			SkillObservation o = s.skill(k);
-			if (o == null || o.level().status() != EvidenceStatus.VERIFIED) continue;
-			Integer v = o.level().value();
-			if (v != null && v >= 1 && v <= 99) out.put(k.substring(0, 1).toUpperCase(Locale.ROOT) + k.substring(1), v);
-		}
+		com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.levels(s).forEach((k, v) -> {
+			if (v >= 1 && v <= 99) out.put(k.substring(0, 1).toUpperCase(Locale.ROOT) + k.substring(1), v);
+		});
 		return out;
 	}
 

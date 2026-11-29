@@ -107,6 +107,21 @@ public final class FixtureSnapshot {
 	public long revision() { return revision; }
 	public ContainerObservation container(Container c) { return containers.get(c); }
 	public Evidence<QuestState> quest(String name) { return quests.getOrDefault(name, Evidence.unknown()); }
+	/** Authoritative current quest truth for eligibility consumers; historical evidence remains available via quest(). */
+	public QuestState verifiedQuest(String name) {
+		if (!scope.signedIn()) return null;
+		Evidence<QuestState> row = quest(name);
+		return row.status() == EvidenceStatus.VERIFIED ? row.value() : null;
+	}
+	/** Derived immutable view, not an independent source of account truth. */
+	public Map<String, QuestState> verifiedQuests() {
+		Map<String, QuestState> result = new LinkedHashMap<>();
+		if (scope.signedIn()) quests.forEach((name, row) -> {
+			QuestState state = verifiedQuest(name);
+			if (state != null) result.put(name, state);
+		});
+		return Map.copyOf(result);
+	}
 	/** Diary tier progress keyed "Region Tier" ("Ardougne Easy"). */
 	public Evidence<QuestState> diary(String regionTier) { return diaries.getOrDefault(regionTier, Evidence.unknown()); }
 	/** Official KC by registry kcKey; UNKNOWN when not observed, VERIFIED_ZERO when observed as 0. */
