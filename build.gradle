@@ -210,6 +210,13 @@ tasks.register('accountCacheTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.acceptance.AccountCacheTests'
 	headless(it)
 }
+tasks.register('itemIconCacheTests', JavaExec) {
+	group = 'verification'
+	description = 'P0.5 isolated item icon cache, disk round trips, native thread gate and responsiveness'
+	classpath = sourceSets.hosttest.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.itemicon.ItemIconCacheTests'
+	headless(it)
+}
 tasks.register('bankPerformanceTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-02 (#10): Bank Memory with a 1,400-item live bank at 2x: no shadow re-render, bounded repaint and interactions (categories cold/warm, search, sort, grid/list, scroll, hover, live update, Settings), view reuse'
@@ -350,4 +357,4 @@ tasks.register('verificationInputs') {
 		println "Sprite id check: ${project.findProperty('runeliteSource') ? 'RUN against ' + project.findProperty('runeliteSource') : 'SKIPPED - pass -PruneliteSource=PATH (runelite checkout at ' + pins['runelite.commit'].take(8) + ')'}"
 	}
 }
-tasks.named('check') { dependsOn 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

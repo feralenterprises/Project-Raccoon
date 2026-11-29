@@ -262,6 +262,7 @@ public final class HostTests {
 				"java/net/DatagramSocket", "java/net/InetAddress", "javax/net/", "okhttp3/", "java/rmi/"));
 		}
 		Set<String> allowed = new HashSet<>(Arrays.asList("net/runelite/api/Client", "net/runelite/api/GameState", "net/runelite/api/ItemComposition",
+			"net/runelite/api/Constants", "net/runelite/api/SpritePixels", "net/runelite/api/widgets/ItemQuantityMode",
 			"net/runelite/api/events/GameStateChanged", "net/runelite/client/RuneLite", "net/runelite/client/callback/ClientThread",
 			"net/runelite/client/eventbus/Subscribe", "net/runelite/client/game/ItemManager", "net/runelite/client/game/SpriteManager",
 			"net/runelite/client/plugins/Plugin", "net/runelite/client/plugins/PluginDescriptor", "net/runelite/client/ui/ClientToolbar",
@@ -290,8 +291,10 @@ public final class HostTests {
 			"net/runelite/api/Client.getSkillExperience", "net/runelite/api/Client.getItemContainer",
 			"net/runelite/api/Client.getWidget", "net/runelite/api/Client.getVarbitValue",
 			// R02 Current Activity: map regions and the varps Burrow's rule adapters read (read-only).
-			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue",
+			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
+		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}

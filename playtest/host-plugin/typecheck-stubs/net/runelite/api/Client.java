@@ -1,6 +1,8 @@
 package net.runelite.api;
 public interface Client {
 	GameState getGameState();
+	default SpritePixels createItemSprite(int id, int quantity, int border, int shadowColor, int stackable, boolean noted, int scale) { return null; }
+	default boolean isClientThread() { return false; }
 	Player getLocalPlayer();
 	int getRealSkillLevel(Skill skill);
 	int getSkillExperience(Skill skill);
