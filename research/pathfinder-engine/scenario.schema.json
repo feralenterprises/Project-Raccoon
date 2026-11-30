@@ -1,0 +1,1753 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.scenario/1",
+  "title": "Pathfinder Laboratory scenario",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "revision",
+    "title",
+    "synthetic",
+    "provenance",
+    "accounts",
+    "world",
+    "start",
+    "timeline",
+    "expectations"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "pathfinder.scenario/1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "synthetic": {
+      "const": true
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "author",
+        "independence",
+        "createdOn"
+      ],
+      "properties": {
+        "author": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "independence": {
+          "enum": [
+            "INDEPENDENT",
+            "ENGINE_TEAM"
+          ]
+        },
+        "createdOn": {
+          "type": "string"
+        },
+        "basis": {
+          "type": "string"
+        }
+      }
+    },
+    "requires": {
+      "type": "object",
+      "properties": {
+        "knowledge": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "minSchema": {
+          "type": "integer"
+        }
+      }
+    },
+    "accounts": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^acct-[a-z0-9-]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/account"
+      }
+    },
+    "world": {
+      "type": "object",
+      "required": [
+        "outcomes"
+      ],
+      "properties": {
+        "truth": {
+          "type": "object"
+        },
+        "outcomes": {
+          "type": "object",
+          "required": [
+            "resolver",
+            "seed"
+          ],
+          "properties": {
+            "resolver": {
+              "enum": [
+                "SCRIPTED",
+                "MODEL"
+              ]
+            },
+            "model": {
+              "type": "object",
+              "required": [
+                "id",
+                "version",
+                "sha256"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "overrides": {
+              "type": "array"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "resolver": {
+                    "const": "MODEL"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "model"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "start": {
+      "type": "object",
+      "required": [
+        "account",
+        "request"
+      ],
+      "properties": {
+        "account": {
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/request"
+        }
+      }
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "expectations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/expectation"
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^(quality|adapt|acc|perf)\\."
+      }
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "maxTurns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxNodesPerPlan": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "maxMsPerPlan": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auto": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "onRequest": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "evidence": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "VERIFIED",
+            "VERIFIED_ZERO",
+            "VERIFIED_ABSENT",
+            "STALE",
+            "UNKNOWN",
+            "UNAVAILABLE",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "value": {},
+        "observedAt": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "STALE"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value",
+              "observedAt"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "VERIFIED"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "VERIFIED_ZERO"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "VERIFIED_ABSENT",
+                  "UNKNOWN",
+                  "UNAVAILABLE",
+                  "NOT_APPLICABLE"
+                ]
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "value"
+              ]
+            }
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "account2": {
+      "type": "object",
+      "required": [
+        "schema",
+        "facts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "schema": {
+          "const": "pathfinder.account/2"
+        },
+        "accountKey": {
+          "type": "string"
+        },
+        "facts": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(accountType|membership|world|coins|questPoints|skill:[A-Za-z]+|item:[0-9]+@(bank|inventory|equipment|any)|quest:[a-z0-9-]+|questStage:[a-z0-9-]+:[a-z0-9:-]+|unlock:[a-z0-9:-]+)$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/evidence"
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "properties": {
+            "bank": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "inventory": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "equipment": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "quests": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            },
+            "skills": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    },
+    "op": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "skill",
+            "level"
+          ],
+          "properties": {
+            "op": {
+              "const": "setLevel"
+            },
+            "skill": {
+              "type": "string"
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "skill",
+            "xp"
+          ],
+          "properties": {
+            "op": {
+              "const": "setXp"
+            },
+            "skill": {
+              "type": "string"
+            },
+            "xp": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "skills",
+            "level"
+          ],
+          "properties": {
+            "op": {
+              "const": "setLevelsAtLeast"
+            },
+            "skills": {
+              "oneOf": [
+                {
+                  "enum": [
+                    "ALL",
+                    "COMBAT"
+                  ]
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "level": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "ids"
+          ],
+          "properties": {
+            "op": {
+              "const": "completeQuests"
+            },
+            "ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^quest:"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "tag"
+          ],
+          "properties": {
+            "op": {
+              "const": "completeQuestsWhere"
+            },
+            "tag": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "id",
+            "state"
+          ],
+          "properties": {
+            "op": {
+              "const": "setQuest"
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^quest:"
+            },
+            "state": {
+              "enum": [
+                "NOT_STARTED",
+                "IN_PROGRESS",
+                "COMPLETE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "item",
+            "qty"
+          ],
+          "properties": {
+            "op": {
+              "const": "setItem"
+            },
+            "item": {
+              "type": "integer"
+            },
+            "qty": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "location": {
+              "enum": [
+                "bank",
+                "inventory",
+                "equipment"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "item",
+            "qty"
+          ],
+          "properties": {
+            "op": {
+              "const": "addItem"
+            },
+            "item": {
+              "type": "integer"
+            },
+            "qty": {
+              "type": "integer",
+              "not": {
+                "const": 0
+              }
+            },
+            "location": {
+              "enum": [
+                "bank",
+                "inventory",
+                "equipment"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "setCoins"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "addCoins"
+            },
+            "value": {
+              "type": "integer",
+              "not": {
+                "const": 0
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "key",
+            "evidence"
+          ],
+          "properties": {
+            "op": {
+              "const": "setFact"
+            },
+            "key": {
+              "pattern": "^(accountType|membership|world|coins|questPoints|skill:[A-Za-z]+|item:[0-9]+@(bank|inventory|equipment|any)|quest:[a-z0-9-]+|questStage:[a-z0-9-]+:[a-z0-9:-]+|unlock:[a-z0-9:-]+)$"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidence"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "scope",
+            "coverage"
+          ],
+          "properties": {
+            "op": {
+              "const": "setCoverage"
+            },
+            "scope": {
+              "enum": [
+                "bank",
+                "inventory",
+                "equipment",
+                "quests",
+                "skills"
+              ]
+            },
+            "coverage": {
+              "enum": [
+                "COMPLETE",
+                "PARTIAL",
+                "NONE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "keys",
+            "observedAt"
+          ],
+          "properties": {
+            "op": {
+              "const": "markStale"
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "observedAt": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "keys"
+          ],
+          "properties": {
+            "op": {
+              "const": "forget"
+            },
+            "keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "account": {
+      "type": "object",
+      "required": [
+        "base"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/fixtureRef"
+            },
+            {
+              "$ref": "#/$defs/account2"
+            }
+          ]
+        },
+        "ops": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/op"
+          }
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "required": [
+        "mode"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "GOAL",
+            "DISCOVERY"
+          ]
+        },
+        "goal": {
+          "type": "object",
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^goal:"
+            },
+            "constraints": {
+              "type": "object"
+            }
+          }
+        },
+        "preferences": {
+          "type": "object"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "GOAL"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "goal"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "DISCOVERY"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "goal"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "pick"
+          ],
+          "properties": {
+            "type": {
+              "const": "FOLLOW"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "pick": {
+              "type": "string",
+              "pattern": "^(NEXT|RANDOM_READY|ALTERNATIVE:[0-9]+|ACTION:.+)$"
+            },
+            "repeat": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "const": "UNTIL_GOAL"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action",
+            "result"
+          ],
+          "properties": {
+            "type": {
+              "const": "PERFORM"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "result": {
+              "enum": [
+                "SUCCESS",
+                "FAIL",
+                "PARTIAL"
+              ]
+            },
+            "reason": {
+              "type": "string"
+            },
+            "produced": {
+              "type": "object"
+            },
+            "consumed": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action",
+            "reason"
+          ],
+          "properties": {
+            "type": {
+              "const": "FAIL"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "reason": {
+              "enum": [
+                "DIED",
+                "RAN_OUT",
+                "REQUIREMENT_MISSING",
+                "ABANDONED",
+                "OTHER"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "action",
+            "resource",
+            "occurred"
+          ],
+          "properties": {
+            "type": {
+              "const": "DROP"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "action": {
+              "type": "string"
+            },
+            "resource": {
+              "type": "string"
+            },
+            "occurred": {
+              "type": "boolean"
+            },
+            "attempts": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "ops"
+          ],
+          "properties": {
+            "type": {
+              "const": "CHANGE"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "ops": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/op"
+              },
+              "minItems": 1
+            },
+            "observed": {
+              "enum": [
+                "AUTO",
+                "NONE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "keys"
+          ],
+          "properties": {
+            "type": {
+              "const": "OBSERVE"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "keys": {
+              "oneOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "const": "FROM_RECOMMENDATION"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "request"
+          ],
+          "properties": {
+            "type": {
+              "const": "GOAL"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "request": {
+              "$ref": "#/$defs/request"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "account"
+          ],
+          "properties": {
+            "type": {
+              "const": "SWITCH_ACCOUNT"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "account": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "version",
+            "sha256"
+          ],
+          "properties": {
+            "type": {
+              "const": "KNOWLEDGE"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "receipt"
+          ],
+          "properties": {
+            "type": {
+              "const": "RECEIPT"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "receipt": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "name"
+          ],
+          "properties": {
+            "type": {
+              "const": "CHECKPOINT"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "facts"
+          ],
+          "properties": {
+            "type": {
+              "const": "INJECT_OBSERVATION"
+            },
+            "label": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            },
+            "facts": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/evidence"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "expectation": {
+      "type": "object",
+      "required": [
+        "id",
+        "at",
+        "level",
+        "assert",
+        "why"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^(every|end|after:.+|checkpoint:.+)$"
+        },
+        "level": {
+          "enum": [
+            "MUST",
+            "SHOULD",
+            "MEASURE"
+          ]
+        },
+        "assert": {
+          "$ref": "#/$defs/assertion"
+        },
+        "why": {
+          "type": "string",
+          "minLength": 1
+        },
+        "author": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "assert": {
+                "required": [
+                  "metric"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "level": {
+                "const": "MEASURE"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "fixtureRef": {
+      "type": "object",
+      "required": [
+        "ref",
+        "sha256"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "assertion": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "enum": [
+                "COMPLETE",
+                "IN_PROGRESS",
+                "READY_TO_START",
+                "PREPARING",
+                "NEEDS_OBSERVATION"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "next"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "next": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "kind": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "readyNow": {
+                  "type": "boolean"
+                },
+                "none": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "contains"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "contains": {
+              "type": "object",
+              "required": [
+                "where"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "where": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": false,
+                  "properties": {
+                    "membersOnly": {
+                      "type": "boolean"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "DONE",
+                        "PLANNED",
+                        "READY",
+                        "BLOCKED",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "requirement": {
+                      "enum": [
+                        "MANDATORY",
+                        "ROUTE",
+                        "RECOMMENDED",
+                        "OPTIONAL"
+                      ]
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "readyNow": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "notContains"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "notContains": {
+              "type": "object",
+              "required": [
+                "where"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "where": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": false,
+                  "properties": {
+                    "membersOnly": {
+                      "type": "boolean"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "DONE",
+                        "PLANNED",
+                        "READY",
+                        "BLOCKED",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "requirement": {
+                      "enum": [
+                        "MANDATORY",
+                        "ROUTE",
+                        "RECOMMENDED",
+                        "OPTIONAL"
+                      ]
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "readyNow": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "feasibility"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "feasibility": {
+              "enum": [
+                "GUARANTEED",
+                "PROBABILISTIC",
+                "CONDITIONAL",
+                "INFEASIBLE",
+                "INCOMPLETE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "feasibilityNot"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "feasibilityNot": {
+              "enum": [
+                "GUARANTEED",
+                "PROBABILISTIC",
+                "CONDITIONAL",
+                "INFEASIBLE",
+                "INCOMPLETE"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "discovery"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "discovery": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "readyNow": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": false,
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "contains": {
+                      "type": "string",
+                      "pattern": "^goal:"
+                    },
+                    "notContains": {
+                      "type": "string",
+                      "pattern": "^goal:"
+                    }
+                  }
+                },
+                "worthWorkingToward": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": false,
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "contains": {
+                      "type": "string",
+                      "pattern": "^goal:"
+                    },
+                    "notContains": {
+                      "type": "string",
+                      "pattern": "^goal:"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "count"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "count": {
+              "type": "object",
+              "required": [
+                "where"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "where": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": false,
+                  "properties": {
+                    "membersOnly": {
+                      "type": "boolean"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "enum": [
+                        "DONE",
+                        "PLANNED",
+                        "READY",
+                        "BLOCKED",
+                        "UNKNOWN"
+                      ]
+                    },
+                    "action": {
+                      "type": "string"
+                    },
+                    "requirement": {
+                      "enum": [
+                        "MANDATORY",
+                        "ROUTE",
+                        "RECOMMENDED",
+                        "OPTIONAL"
+                      ]
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "readyNow": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "min": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "min"
+                  ]
+                },
+                {
+                  "required": [
+                    "max"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "observation"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "observation": {
+              "type": "object",
+              "required": [
+                "requests"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "requests": {
+                  "type": "string"
+                },
+                "rank": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "switch"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "switch": {
+              "type": "object",
+              "required": [
+                "occurred"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "occurred": {
+                  "type": "boolean"
+                },
+                "reasonIncludes": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "reaches"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "reaches": {
+              "type": "object",
+              "required": [
+                "goal"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "goal": {
+                  "type": "boolean"
+                },
+                "withinTurns": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "never"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "never": {
+              "enum": [
+                "INVENTED_FACT",
+                "OSCILLATION",
+                "CROSS_ACCOUNT_LEAK",
+                "INFEASIBLE_WHEN_CUT",
+                "OVERDRAW",
+                "FORECAST_IN_OBSERVED_LEDGER"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "metric"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "metric": {
+              "type": "string",
+              "pattern": "^(quality|adapt|acc|perf)\\."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "all"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "all": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/assertion"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "any"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "any": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/assertion"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "not"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/assertion"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

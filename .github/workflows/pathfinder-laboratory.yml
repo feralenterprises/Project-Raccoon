@@ -1,0 +1,45 @@
+name: pathfinder-laboratory
+
+on:
+  push:
+    branches: ['dev/pf-prep-001', 'dev/pathfinder/**']
+  pull_request:
+    paths:
+      - 'research/pathfinder-engine/**'
+      - '.github/workflows/pathfinder-laboratory.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scenarios:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: research/pathfinder-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python tools/validate_scenarios.py
+      - run: python -O -m unittest discover -s tools/test -v
+
+  java11-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11.0.33+10'
+      - name: Verify the canonical account and route contracts
+        run: ./gradlew --no-daemon compileR02testJava r02ContractTests jar -PnoReviewAssets
+      - name: Verify Laboratory files are excluded from the framework JAR
+        run: |
+          jar tf build/libs/raccoon-ui-framework.jar > framework-entries.txt
+          if grep -E '(^research/|scenarios/|laboratory|^pf/|catalog\.json$)' framework-entries.txt; then
+            exit 1
+          fi

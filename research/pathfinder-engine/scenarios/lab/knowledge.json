@@ -1,0 +1,6 @@
+{
+  "version": "synthetic-lab-1",
+  "schemaVersion": 1,
+  "ids": ["goal:lab:journey", "goal:lab:other", "quest:lab-journey"],
+  "questTags": {"lab": ["quest:lab-journey"]}
+}

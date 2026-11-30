@@ -1,0 +1,252 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.scenario-run/1",
+  "title": "Pathfinder Laboratory run record",
+  "type": "object",
+  "required": [
+    "schema",
+    "scenario",
+    "dependencies",
+    "engine",
+    "knowledge",
+    "seed",
+    "environment",
+    "result",
+    "events",
+    "expectations",
+    "metrics"
+  ],
+  "properties": {
+    "schema": {
+      "const": "pathfinder.scenario-run/1"
+    },
+    "scenario": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision",
+        "sha256"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "engine": {
+      "type": "object",
+      "required": [
+        "commit"
+      ]
+    },
+    "knowledge": {
+      "type": "object",
+      "required": [
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "worldModel": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "environment": {
+      "type": "object",
+      "required": [
+        "jdk",
+        "os",
+        "cpuClass"
+      ]
+    },
+    "result": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "SKIPPED_INCOMPATIBLE",
+        "ERROR"
+      ]
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "index",
+          "event",
+          "planSha256",
+          "worldLedgerSha256",
+          "observedLedgerSha256"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer"
+          },
+          "event": {
+            "type": "string"
+          },
+          "planSha256": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "next": {},
+          "feasibility": {
+            "type": "string"
+          },
+          "nodes": {
+            "type": "integer"
+          },
+          "ms": {
+            "type": "number"
+          },
+          "switchReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "worldLedgerSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "observedLedgerSha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "expectations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "level",
+          "result"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "MUST",
+              "SHOULD",
+              "MEASURE"
+            ]
+          },
+          "result": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "MEASURED",
+              "NOT_REACHED"
+            ]
+          },
+          "detail": {},
+          "triage": {
+            "enum": [
+              null,
+              "ENGINE_BUG",
+              "KNOWLEDGE_BUG",
+              "EXPECTATION_BUG",
+              "AMBIGUOUS"
+            ]
+          }
+        }
+      }
+    },
+    "metrics": {
+      "type": "object"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "ref",
+          "sha256"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "fixture",
+              "knowledge",
+              "worldModel"
+            ]
+          },
+          "ref": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "draws": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "consumer"
+        ]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "result": {
+            "const": "PASS"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "expectations": {
+            "minItems": 1,
+            "not": {
+              "contains": {
+                "properties": {
+                  "level": {
+                    "const": "MUST"
+                  },
+                  "result": {
+                    "enum": [
+                      "FAIL",
+                      "NOT_REACHED"
+                    ]
+                  }
+                },
+                "required": [
+                  "level",
+                  "result"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "id": "pf-prep/synthetic",
+  "version": "1",
+  "goals": {
+    "goal:lab:journey": {"equals": {"quest:lab-journey": "COMPLETE"}}
+  },
+  "actions": {
+    "action:lab:try": {
+      "equals": {"membership": true},
+      "atLeast": {"item:10@inventory": 1},
+      "consumed": {"item:10@inventory": 1},
+      "failureConsumed": {"item:10@inventory": 1},
+      "produced": {"skill:Firemaking": 25},
+      "drops": [{"key": "item:11@inventory", "quantity": 1, "numerator": 1, "denominator": 2}]
+    },
+    "action:lab:finish": {
+      "equals": {"quest:lab-journey": "NOT_STARTED"},
+      "atLeast": {"skill:Firemaking": 25},
+      "consumed": {"coins": 10},
+      "assigned": {"quest:lab-journey": "COMPLETE"}
+    }
+  }
+}

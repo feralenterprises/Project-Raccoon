@@ -1,0 +1,323 @@
+{
+  "schema": "pathfinder.scenario/1",
+  "id": "lab.world-replay",
+  "revision": 1,
+  "title": "Independent synthetic play and replan",
+  "synthetic": true,
+  "provenance": {
+    "author": "Solis",
+    "role": "REVIEWER",
+    "independence": "INDEPENDENT",
+    "createdOn": "2026-11-30",
+    "basis": "Synthetic test of world and observation semantics."
+  },
+  "requires": {
+    "knowledge": [
+      "goal:lab:journey"
+    ],
+    "minSchema": 1
+  },
+  "observation": {
+    "auto": [
+      "accountType",
+      "membership",
+      "skill:*",
+      "item:*@inventory",
+      "coins",
+      "quest:*"
+    ],
+    "onRequest": [
+      "item:*@bank",
+      "quest:*"
+    ]
+  },
+  "accounts": {
+    "acct-a": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "facts": {
+          "accountType": {
+            "status": "VERIFIED",
+            "value": "IRONMAN"
+          },
+          "membership": {
+            "status": "VERIFIED",
+            "value": true
+          },
+          "skill:Firemaking": {
+            "status": "VERIFIED_ZERO",
+            "value": 0
+          },
+          "item:10@inventory": {
+            "status": "VERIFIED",
+            "value": 2
+          },
+          "coins": {
+            "status": "VERIFIED",
+            "value": 20
+          },
+          "quest:lab-journey": {
+            "status": "VERIFIED",
+            "value": "NOT_STARTED"
+          }
+        },
+        "coverage": {
+          "inventory": "COMPLETE"
+        }
+      }
+    },
+    "acct-b": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "facts": {
+          "accountType": {
+            "status": "VERIFIED",
+            "value": "MAIN"
+          },
+          "membership": {
+            "status": "VERIFIED",
+            "value": false
+          },
+          "coins": {
+            "status": "VERIFIED",
+            "value": 1
+          }
+        },
+        "coverage": {
+          "inventory": "COMPLETE"
+        }
+      }
+    }
+  },
+  "world": {
+    "outcomes": {
+      "resolver": "MODEL",
+      "model": {
+        "id": "pf-prep/synthetic",
+        "version": "1",
+        "sha256": "4301eec2402ec92e07748c88e769358489e64a239fef4ebdd247994bae32e4f6"
+      },
+      "seed": 137,
+      "overrides": [
+        {
+          "action": "action:lab:try",
+          "attempt": 1,
+          "result": "FAIL",
+          "reason": "DIED"
+        }
+      ]
+    }
+  },
+  "start": {
+    "account": "acct-a",
+    "request": {
+      "mode": "GOAL",
+      "goal": {
+        "id": "goal:lab:journey"
+      }
+    }
+  },
+  "timeline": [
+    {
+      "type": "CHECKPOINT",
+      "name": "ready"
+    },
+    {
+      "type": "FOLLOW",
+      "pick": "NEXT",
+      "label": "dead"
+    },
+    {
+      "type": "CHANGE",
+      "label": "hidden-lapse",
+      "observed": "NONE",
+      "ops": [
+        {
+          "op": "setFact",
+          "key": "membership",
+          "evidence": {
+            "status": "VERIFIED",
+            "value": false
+          }
+        }
+      ]
+    },
+    {
+      "type": "OBSERVE",
+      "keys": [
+        "membership"
+      ],
+      "label": "observed-lapse"
+    },
+    {
+      "type": "SWITCH_ACCOUNT",
+      "account": "acct-b",
+      "label": "switch"
+    },
+    {
+      "type": "GOAL",
+      "request": {
+        "mode": "DISCOVERY"
+      },
+      "label": "discover"
+    },
+    {
+      "type": "SWITCH_ACCOUNT",
+      "account": "acct-a"
+    },
+    {
+      "type": "GOAL",
+      "request": {
+        "mode": "GOAL",
+        "goal": {
+          "id": "goal:lab:journey"
+        }
+      }
+    },
+    {
+      "type": "CHANGE",
+      "ops": [
+        {
+          "op": "setFact",
+          "key": "membership",
+          "evidence": {
+            "status": "VERIFIED",
+            "value": true
+          }
+        }
+      ]
+    },
+    {
+      "type": "FOLLOW",
+      "pick": "NEXT",
+      "label": "trained"
+    },
+    {
+      "type": "RECEIPT",
+      "receipt": {
+        "id": "foreign",
+        "account": "acct-b",
+        "epoch": 1
+      }
+    },
+    {
+      "type": "FOLLOW",
+      "pick": "NEXT",
+      "label": "finished"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "ready",
+      "at": "checkpoint:ready",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "action": "action:lab:try",
+          "readyNow": true
+        }
+      },
+      "why": "Observed supplies support an attempt."
+    },
+    {
+      "id": "hidden",
+      "at": "after:hidden-lapse",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "action": "action:lab:try"
+        }
+      },
+      "why": "A hidden change must not leak into observed facts."
+    },
+    {
+      "id": "lapse",
+      "at": "after:observed-lapse",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "none": true
+        }
+      },
+      "why": "Observed F2P blocks the synthetic member action."
+    },
+    {
+      "id": "isolation",
+      "at": "after:switch",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "none": true
+        }
+      },
+      "why": "Account B cannot inherit account A eligibility."
+    },
+    {
+      "id": "discovery-no-padding",
+      "at": "after:discover",
+      "level": "MUST",
+      "assert": {
+        "discovery": {
+          "readyNow": {
+            "max": 0
+          }
+        }
+      },
+      "why": "No verified option means no filler."
+    },
+    {
+      "id": "replan",
+      "at": "after:trained",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "action": "action:lab:finish"
+        }
+      },
+      "why": "Training receipt changes the next action."
+    },
+    {
+      "id": "outcome",
+      "at": "end",
+      "level": "MUST",
+      "assert": {
+        "reaches": {
+          "goal": true,
+          "withinTurns": 3
+        }
+      },
+      "why": "The independent world reaches the goal only after the finish action."
+    },
+    {
+      "id": "complete",
+      "at": "end",
+      "level": "MUST",
+      "assert": {
+        "status": "COMPLETE"
+      },
+      "why": "The planner must respond to observed quest completion."
+    },
+    {
+      "id": "scope",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "never": "CROSS_ACCOUNT_LEAK"
+      },
+      "why": "Planner output must echo the active fence."
+    },
+    {
+      "id": "projection",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "never": "FORECAST_IN_OBSERVED_LEDGER"
+      },
+      "why": "Reading advice must never update observations."
+    }
+  ],
+  "limits": {
+    "maxTurns": 5,
+    "maxNodesPerPlan": 10
+  }
+}
