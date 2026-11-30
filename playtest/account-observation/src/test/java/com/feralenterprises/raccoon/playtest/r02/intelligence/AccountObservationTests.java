@@ -46,6 +46,7 @@ public final class AccountObservationTests {
 		historyWorker();
 		finalHistoryLifecycle();
 		persistenceIntegrityRegression();
+		freshnessRegression();
 		nativeEventBinding();
 		nativeDetachRegression();
 		cacheRoundTrip();
@@ -834,6 +835,33 @@ public final class AccountObservationTests {
 			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 		}
 		check(failures.isEmpty(), "persistence integrity regression: " + String.join("; ", failures));
+	}
+
+	/**
+	 * Checkpoint 6 freshness (self-audit): a game signal that the quest or diary state changed must invalidate the
+	 * published rows on the next tick, before a consumer can act on the old VERIFIED eligibility, not only after the
+	 * staged resurvey (12 quests per tick) reaches each row. Rows re-read later are VERIFIED again with the new value.
+	 */
+	private static void freshnessRegression() {
+		List<String> failures = new ArrayList<>();
+		Fixture f = new Fixture();
+		f.varps.put(VarPlayerID.QP, 173);
+		f.tick(400);
+		long verified = f.ledger.rows(Source.QUESTS).values().stream().filter(r -> r.status() == EvidenceStatus.VERIFIED).count();
+		if (verified < 20) failures.add("initial survey did not verify quest rows (" + verified + ")");
+		f.varps.put(VarPlayerID.QP, 175);
+		f.questResults.put(Quest.DADDYS_HOME.getId(), 2);
+		f.observer.varChanged(f.scope, VarPlayerID.QP, -1);
+		f.tick(1);
+		long stillVerified = f.ledger.rows(Source.QUESTS).values().stream().filter(r -> r.status() == EvidenceStatus.VERIFIED).count();
+		long stale = f.ledger.rows(Source.QUESTS).values().stream().filter(r -> r.status() == EvidenceStatus.STALE).count();
+		if (stale == 0) failures.add("quest change left " + stillVerified + " unre-read rows VERIFIED after the next tick");
+		f.tick(400);
+		long staleAfter = f.ledger.rows(Source.QUESTS).values().stream().filter(r -> r.status() == EvidenceStatus.STALE).count();
+		if (staleAfter != 0) failures.add(staleAfter + " quest rows still stale after the resurvey");
+		Evidence<?> qp = f.row(Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS);
+		if (qp == null || qp.status() != EvidenceStatus.VERIFIED || !Integer.valueOf(175).equals(qp.value())) failures.add("quest points not re-verified (" + qp + ")");
+		check(failures.isEmpty(), "freshness regression: " + String.join("; ", failures));
 	}
 
 	/** A history with exact rows {source, key, epochSeconds, value}, through the file format's own decoder. */
