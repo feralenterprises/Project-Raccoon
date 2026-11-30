@@ -65,8 +65,6 @@ public final class RuneLiteAccountObserver {
 	private boolean slayerDirty = true;
 	private boolean published;
 	private long sequence;
-	/** Sources whose game state changed: their published rows go stale on the next tick, before the staged resurvey. */
-	private final java.util.EnumSet<Source> invalidated = java.util.EnumSet.noneOf(Source.class);
 
 	/** The host supplies its active scope and the authenticated live hash from the ready client. */
 	public RuneLiteAccountObserver(Client client, AccountScope scope, long accountHash) {
@@ -90,12 +88,6 @@ public final class RuneLiteAccountObserver {
 			return List.of();
 		}
 		List<AccountObservation> changes = new ArrayList<>(5);
-		// Checkpoint 6: a changed source is never left VERIFIED while it is re-read over several ticks.
-		if (!invalidated.isEmpty()) {
-			if (published) for (Source source : invalidated)
-				changes.add(delta(source, State.STALE, now, "Game client (changed; re-reading)", Map.of(), Set.of()));
-			invalidated.clear();
-		}
 		if (typeDirty) {
 			typeDirty = false;
 			changes.add(readType(now));
@@ -124,7 +116,6 @@ public final class RuneLiteAccountObserver {
 		slayerDirty = true;
 		quests.reset();
 		diaries.reset();
-		invalidated.clear();
 		collection.clear();
 		kills.clear();
 		if (!published) return List.of();
@@ -142,8 +133,8 @@ public final class RuneLiteAccountObserver {
 		boolean taskChanged = SLAYER_VARPS.contains(varp) || SLAYER_VARBITS.contains(varbit);
 		if (!(accountTypeChanged || questChanged || diaryChanged || taskChanged) || !eligible(active)) return;
 		if (accountTypeChanged) typeDirty = true;
-		if (questChanged) { quests.reset(); invalidated.add(Source.QUESTS); }
-		if (diaryChanged) { diaries.reset(); invalidated.add(Source.DIARIES); }
+		if (questChanged) quests.reset();
+		if (diaryChanged) diaries.reset();
 		if (taskChanged) slayerDirty = true;
 	}
 

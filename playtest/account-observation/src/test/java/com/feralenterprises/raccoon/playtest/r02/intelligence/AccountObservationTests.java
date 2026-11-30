@@ -897,13 +897,14 @@ public final class AccountObservationTests {
 		});
 		String a = LiveObservation.accountKey(20), b = LiveObservation.accountKey(21);
 		Runnable clientTick = () -> { f.tick++; ai[0].onGameTick(new net.runelite.api.events.GameTick()); };
+		// As in the game (600 ms ticks), the EDT runs between client ticks: binding and refresh happen there.
+		java.util.function.IntConsumer ticks = n -> { for (int i = 0; i < n; i++) { clientTick.run(); onEdt(() -> { }); } };
 		try {
 			clientTick.run();
 			onEdt(() -> frame[0].publish(LiveObservation.builder(a, Instant.EPOCH.plusSeconds(1)).build()));
 			com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scopeA = d.current().scope();
 			if (!a.equals(scopeA.account())) failures.add("first reading did not open A's live scope");
-			for (int i = 0; i < 400; i++) clientTick.run();
-			onEdt(() -> { });
+			ticks.accept(400);
 			onEdt(() -> { });
 			var s = d.current();
 			if (!s.scope().equals(scopeA)) failures.add("intelligence opened another scope");
@@ -920,8 +921,7 @@ public final class AccountObservationTests {
 			net.runelite.api.events.VarbitChanged qpChanged = new net.runelite.api.events.VarbitChanged();
 			qpChanged.setVarpId(VarPlayerID.QP);
 			ai[0].onVarbitChanged(qpChanged);
-			for (int i = 0; i < 400; i++) clientTick.run();
-			onEdt(() -> { });
+			ticks.accept(400);
 			onEdt(() -> { });
 			if (d.current().questPoints().value() == null || d.current().questPoints().value() != 175)
 				failures.add("quest-point change did not reach the snapshot (" + d.current().questPoints() + ")");
@@ -933,8 +933,7 @@ public final class AccountObservationTests {
 			ai[0].onGameStateChanged(hop);
 			onEdt(() -> { });
 			f.phase = GameState.LOGGED_IN;
-			for (int i = 0; i < 400; i++) clientTick.run();
-			onEdt(() -> { });
+			ticks.accept(400);
 			onEdt(() -> { });
 			s = d.current();
 			if (!s.scope().equals(scopeA)) failures.add("hop replaced the host scope");
@@ -943,7 +942,7 @@ public final class AccountObservationTests {
 
 			// Another account on the same client: A ends (final history), B never shows A's values.
 			f.hash = 21;
-			for (int i = 0; i < 2; i++) clientTick.run();
+			ticks.accept(2);
 			onEdt(() -> frame[0].publish(LiveObservation.builder(b, Instant.EPOCH.plusSeconds(9)).build()));
 			s = d.current();
 			if (!b.equals(s.scope().account())) failures.add("B did not get its own scope");
