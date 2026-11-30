@@ -174,6 +174,12 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN) {
+			R02BankNative nat = bankNative;
+			com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
+			if (nat != null) nat.loggedOut();
+			if (controls != null) clientThread.invokeLater(() -> {
+				try { controls.loggedOut(); } catch (RuntimeException ignored) { /* retried on the next login's refresh */ }
+			});
 			if (h != null && activityAccount != null) h.activityFeed().logout();
 			activityAccount = null; activityXp.clear();
 			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;

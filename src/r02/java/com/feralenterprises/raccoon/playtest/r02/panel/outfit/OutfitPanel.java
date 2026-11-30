@@ -324,8 +324,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			if (source == Source.BANK && bankPermitted()) {
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Mode mode = context.combatAdvisor().mode(account);
-				if (plan != null && plan.showsEquipment())
-					p = BankPreparation.of(account, s.scope().epoch(), null, where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
+				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
+					p = BankPreparation.of(account, s.scope().epoch(), world(s), where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
 						plan.gear, plan.inventory, plan.prePot);
 			} else if (source == Source.CUSTOM && storesSetups()) {
 				CombatAdvisor.Loadout l = chosenSetup();
@@ -334,6 +334,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		}
 		if (p == null) board.retract();
 		else board.offer(p);
+	}
+
+	/** The verified world kind of this reading (true = members), or null when not observed. */
+	private static Boolean world(FixtureSnapshot s) {
+		return s.membersWorld().status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED ? s.membersWorld().value() : null;
 	}
 
 	private String bankStatus() {

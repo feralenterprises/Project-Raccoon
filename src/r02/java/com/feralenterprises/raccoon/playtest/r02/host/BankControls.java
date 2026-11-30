@@ -7,8 +7,14 @@ import java.util.function.Consumer;
 /**
  * BIB-001.4 (PAR-05): the player's own bank preparation controls, as a RuneLite-free state machine run on the client
  * thread. Two buttons in the open bank show what the Outfitter offers for the signed-in account: its outfit, or its
- * pre-pot shelf, as one temporary bank view. The player withdraws by hand; nothing here withdraws, equips, drinks,
- * clicks or saves anything, and a view is never left open for a plan, account or bank opening it was not made for.
+ * pre-pot shelf, as one temporary bank view. The player withdraws by hand; nothing here withdraws, equips, drinks or
+ * clicks anything.
+ * <p>
+ * Solis review of #34, synchronization: an offer is read once with its version ({@link BankPreparation.Offered}); it is
+ * bound to the client login it was first seen in and refused after a logout until the Outfitter offers again; a plan
+ * made for a members world is refused on a free world (a hop) and the reverse; the offer is checked again after the view
+ * opens, and the view closes if it changed meanwhile. Ownership: a view stays ours until its close fully succeeded; a
+ * failed close is retried on the next refresh and never forgotten.
  * <p>
  * {@link Native} is the only native surface (implemented by the RuneLite glue); everything else is decided here.
  */
@@ -21,10 +27,11 @@ public final class BankControls {
 		boolean bankOpen();
 		/** The signed-in account's opaque key, or null. */
 		String account();
-		/** Red baseline: declared, not yet used. */
+		/** The client's current world kind (true = members), or null when unknown. */
 		Boolean membersWorld();
+		/** Logouts seen by the client so far (a new login always follows a logout). */
 		long logouts();
-		/** RuneLite's Bank Tags plugin is enabled (the temporary view uses its public layout API). */
+		/** RuneLite's Bank Tags plugin is enabled (the temporary view uses its layout API). */
 		boolean bankTagsAvailable();
 		/** Shows or updates the two buttons (idempotent); {@code press} runs on the client thread. */
 		void showButtons(Label outfit, Label prePot, Consumer<Button> press);
@@ -32,7 +39,7 @@ public final class BankControls {
 		boolean openView(String name, int[] itemIds);
 		/** True while our view {@code name} is the bank's active view. */
 		boolean viewShown(String name);
-		/** Closes our view if it is still the active one, and always drops its temporary membership. */
+		/** Releases our view {@code name} completely (closes it if still active, drops its membership); throws if it could not. */
 		void closeView(String name);
 	}
 
@@ -60,9 +67,13 @@ public final class BankControls {
 	private final BankPreparation.Board board;
 	private final Native host;
 	private final Consumer<String> record;
+	/** The view we own (open, or failed to close): its button, and the offer version and login it was opened for. */
 	private Button shown;
+	private long shownVersion, shownLogouts;
 	private String shownAccount;
-	private long shownSerial;
+	private boolean releasing;
+	/** The offer version last seen and the client login it was first seen in. */
+	private long boundVersion = -1, boundLogouts;
 	private String status = "";
 
 	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) {
@@ -73,64 +84,79 @@ public final class BankControls {
 
 	/** Each tick and after each bank build (client thread): keep the buttons and any open view truthful. */
 	public void refresh() {
-		if (!host.bankOpen()) { close("bank closed"); status = ""; return; }
 		String account = host.account();
-		BankPreparation.Offered offered = board.current(account);
-		BankPreparation p = offered == null ? null : offered.preparation;
+		BankPreparation.Offered o = usable(account);
 		if (shown != null) {
-			String why = !Objects.equals(account, shownAccount) ? "another account"
-				: offered == null || offered.version != shownSerial ? "the Outfitter changed"
+			String why = releasing ? "retrying a failed close"
+				: !host.bankOpen() ? "bank closed"
+				: !Objects.equals(account, shownAccount) ? "another account"
+				: host.logouts() != shownLogouts ? "a new login"
+				: o == null || o.version != shownVersion ? "the Outfitter changed"
 				: !host.viewShown(view(shown)) ? "another bank view was opened" : null;
 			if (why != null) close(why);
 		}
-		host.showButtons(label(Button.OUTFIT, p), label(Button.PRE_POT, p), this::press);
+		if (!host.bankOpen()) { status = ""; return; }
+		host.showButtons(label(Button.OUTFIT, o), label(Button.PRE_POT, o), this::press);
+	}
+
+	/** The offer usable now: this account, bound to this login, on the kind of world it was made for; else null. */
+	private BankPreparation.Offered usable(String account) {
+		BankPreparation.Offered o = board.current(account);
+		if (o == null) return null;
+		if (o.version != boundVersion) { boundVersion = o.version; boundLogouts = host.logouts(); }
+		if (boundLogouts != host.logouts()) return null; // offered before a logout: wait for the Outfitter's next offer
+		Boolean world = o.preparation.membersWorld;
+		return world == null || world.equals(host.membersWorld()) ? o : null;
 	}
 
 	/** A button press (client thread): open this view, or close it when it is already open. */
 	void press(Button b) {
 		if (!host.bankOpen()) return;
-		if (shown == b) { close("closed by the player"); refresh(); return; }
-		if (shown != null) close("switched view");
+		if (shown == b && !releasing) { close("closed by the player"); refresh(); return; }
+		if (shown != null) { close("switched view"); if (shown != null) { refresh(); return; } }
 		String account = host.account();
-		BankPreparation.Offered offered = board.current(account);
-		BankPreparation p = offered == null ? null : offered.preparation;
-		int[] ids = p == null ? null : b == Button.OUTFIT ? p.outfit() : p.prePot();
+		BankPreparation.Offered o = usable(account);
+		int[] ids = o == null ? null : b == Button.OUTFIT ? o.preparation.outfit() : o.preparation.prePot();
 		if (ids == null) { status = "Nothing to prepare"; refresh(); return; }
 		if (!host.bankTagsAvailable()) { status = "Enable RuneLite's Bank Tags plugin to show this view"; refresh(); return; }
-		long serial = offered.version;
 		boolean opened;
 		try { opened = host.openView(view(b), ids); }
 		catch (RuntimeException e) { opened = false; record.accept("bank view refused (" + e.getClass().getSimpleName() + ")"); }
-		if (opened) {
-			shown = b; shownAccount = account; shownSerial = serial; status = "";
-			record.accept("bank view shown: " + b);
-		} else {
-			if (opened) host.closeView(view(b));
-			status = "Close the bank tag or setup that is open, then try again";
-		}
+		if (!opened) { status = "Close the bank tag or setup that is open, then try again"; refresh(); return; }
+		shown = b; shownAccount = account; shownVersion = o.version; shownLogouts = host.logouts(); releasing = false;
+		// The offer is read again after opening: a plan that changed meanwhile is never left on screen.
+		BankPreparation.Offered after = usable(account);
+		if (after == null || after.version != o.version) { close("the Outfitter changed while opening"); status = "The plan changed; try again"; }
+		else { status = ""; record.accept("bank view shown: " + b); }
 		refresh();
 	}
 
+	/** Releases our view; on failure it stays ours and is retried on the next refresh. */
 	private void close(String why) {
 		if (shown == null) return;
 		Button was = shown;
-		shown = null; shownAccount = null;
 		try { host.closeView(view(was)); }
-		catch (RuntimeException e) { record.accept("bank view close failed (" + e.getClass().getSimpleName() + ")"); }
+		catch (RuntimeException e) {
+			if (!releasing) record.accept("bank view close failed (" + e.getClass().getSimpleName() + "); kept and retried");
+			releasing = true;
+			return;
+		}
+		shown = null; shownAccount = null; releasing = false;
 		record.accept("bank view closed: " + was + " (" + why + ")");
 	}
 
-	/** Red baseline: no logout handling yet. */
-	public void loggedOut() { }
+	/** Logged out (client thread): releases any view we own (retried at the next refresh if it fails). */
+	public void loggedOut() { close("logged out"); status = ""; }
 
-	/** Host stop or bank controls switched off (client thread): closes any view we opened. */
+	/** Host stop or bank controls switched off (client thread): releases any view we own. */
 	public void stop() { close("stopped"); status = ""; }
 
-	/** The open view, or null (tests). */
+	/** The view we own, or null (tests). */
 	Button shown() { return shown; }
 
-	private Label label(Button b, BankPreparation p) {
-		boolean open = shown == b;
+	private Label label(Button b, BankPreparation.Offered o) {
+		boolean open = shown == b && !releasing;
+		BankPreparation p = o == null ? null : o.preparation;
 		int[] ids = p == null ? null : b == Button.OUTFIT ? p.outfit() : p.prePot();
 		String text = b == Button.OUTFIT ? "Outfit" : "Pre-pot";
 		String tooltip;
@@ -139,6 +165,7 @@ public final class BankControls {
 			: b == Button.OUTFIT ? "No owned equipment in the Outfitter's plan" : "No pre-pot routine with owned items in the Outfitter's plan";
 		else tooltip = (b == Button.OUTFIT ? "Show " : "Show the pre-pot shelf for ") + p.label
 			+ (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";
+		if (!open && ids == null && !status.isEmpty()) tooltip = tooltip + " · " + status;
 		return new Label(text, tooltip, ids != null || open, open);
 	}
 

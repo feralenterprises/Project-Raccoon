@@ -24,12 +24,21 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
 
 /**
  * BIB-001.4 (PAR-05): the native half of {@link BankControls}, client thread only. Two text buttons beside the bank's
- * own header buttons, and one temporary Bank Tags view through RuneLite's public Bank Tags API (the donor Burrow
- * approach): a non-persisted membership filter plus an explicit layout, closed and unregistered by us.
+ * own header buttons, and one temporary Bank Tags view through Bank Tags' layout API (the donor Burrow approach): a
+ * membership filter registered under a unique per-open name plus an explicit layout, both released by us.
  * <p>
- * Boundaries: the buttons are client-only (click mask 0; no action is ever sent to the game); no menu entry is
- * added or changed; nothing is withdrawn, deposited, equipped or saved; the player's own tags, tabs and layouts are
- * never modified (a persisted copy of OUR layout, which native dragging can create, is removed; theirs never is).
+ * Boundaries, stated exactly (Solis review of #34):
+ * <ul>
+ * <li>Our two widgets carry one client-side option each ({@code setAction}) with click mask 0: the option exists only on
+ * our own widgets and nothing is sent to the game. No existing menu entry is added to, changed or consumed.</li>
+ * <li>Writes outside our widgets: the temporary filter (registered, then unregistered); an exact persisted copy of OUR
+ * temporary layout, if native dragging saved one, is removed; the player's remembered Bank Tags tab is written back
+ * (same profile only) after closing ours. The player's own tags, tabs, layouts and items are never written.</li>
+ * <li>Nothing is withdrawn, deposited, equipped or saved.</li>
+ * </ul>
+ * Ownership: everything needed to release a view (the plugin, its managers, the profile and the player's tab) is captured
+ * when it opens, so a release works even if Bank Tags is disabled meanwhile. Each release step is idempotent; the view
+ * stays ours until all of them succeeded.
  */
 final class R02BankNative implements BankControls.Native {
 	private static final int BUTTON_WIDTH = 46, GAP = 3, ENABLED = 0xff981f, DISABLED = 0x8f8265, OPEN = 0x57c98f;
@@ -46,10 +55,6 @@ final class R02BankNative implements BankControls.Native {
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
 	private String placement = "";
-	/** The temporary view we opened: its layout, our registered filter, and the player's tab to restore. */
-	private Layout owned;
-	private String filter, previousTab;
-	private Object profile;
 
 	R02BankNative(Client client, PluginManager plugins, Consumer<String> record) {
 		this.client = client;
@@ -72,11 +77,6 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	@Override public boolean bankTagsAvailable() { return bankTags() != null; }
-
-	/** Red baseline: declared, not yet used by the controls. */
-	@Override public Boolean membersWorld() { return null; }
-	@Override public long logouts() { return 0; }
-	void loggedOut() { }
 
 	private BankTagsPlugin bankTags() {
 		for (Plugin p : plugins.getPlugins())
@@ -204,62 +204,106 @@ final class R02BankNative implements BankControls.Native {
 
 	// ------------------------------------------------------------------ the temporary view
 
-	@Override public boolean openView(String name, int[] itemIds) {
-		BankTagsPlugin tags = bankTags();
-		if (tags == null || owned != null) return false;
-		if (tags.getActiveTag() != null) return false; // the player has a tag or setup open: never replace theirs
-		LayoutManager layouts = tags.getInjector().getInstance(LayoutManager.class);
-		TagManager tagManager = tags.getInjector().getInstance(TagManager.class);
-		if (layouts.loadLayout(name) != null || !tagManager.getItemsForTag(name).isEmpty()) return false; // name in use: change nothing
+	/** A view we own, with what is needed to release it. */
+	private static final class Owned {
+		final String base, name;
+		final BankTagsPlugin plugin;
+		final TagManager tags;
+		final LayoutManager layouts;
+		final BankTagsConfig config;
+		final net.runelite.client.config.ConfigManager configManager;
+		final Object profile;
+		final String previousTab;
+		final Layout layout;
+		boolean bankTagClosed, copyRemoved, filterReleased;
+
+		Owned(String base, String name, BankTagsPlugin plugin, TagManager tags, LayoutManager layouts, BankTagsConfig config,
+				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout) {
+			this.base = base; this.name = name; this.plugin = plugin; this.tags = tags; this.layouts = layouts; this.config = config;
+			this.configManager = configManager; this.profile = profile; this.previousTab = previousTab; this.layout = layout;
+		}
+	}
+
+	private Owned owned;
+	private final java.security.SecureRandom names = new java.security.SecureRandom();
+	private volatile long logouts;
+
+	/** Plugin, on reaching the login screen (any thread). */
+	void loggedOut() { logouts++; }
+
+	@Override public long logouts() { return logouts; }
+
+	@Override public Boolean membersWorld() {
+		java.util.EnumSet<net.runelite.api.WorldType> types = client.getWorldType();
+		return types == null ? null : types.contains(net.runelite.api.WorldType.MEMBERS);
+	}
+
+	@Override public boolean openView(String base, int[] itemIds) {
+		BankTagsPlugin plugin = bankTags();
+		if (plugin == null || owned != null) return false;
+		if (plugin.getActiveTag() != null) return false; // the player has a tag or setup open: never replace theirs
+		com.google.inject.Injector in = plugin.getInjector();
+		LayoutManager layouts = in.getInstance(LayoutManager.class);
+		TagManager tags = in.getInstance(TagManager.class);
+		BankTagsConfig config = in.getInstance(BankTagsConfig.class);
+		net.runelite.client.config.ConfigManager configManager = in.getInstance(net.runelite.client.config.ConfigManager.class);
+		// A unique name per open: TagManager's registered-filter lookup is not public at the pinned RuneLite, so no other
+		// party can hold this name. A saved layout or tag of that name (never expected) still refuses with nothing changed.
+		String name = base + "-" + Long.toHexString(names.nextLong() & Long.MAX_VALUE);
+		if (layouts.loadLayout(name) != null || !tags.getItemsForTag(name).isEmpty()) return false;
 		Set<Integer> members = new HashSet<>();
 		for (int id : itemIds) if (id > 0) members.add(id);
 		Set<Integer> exact = java.util.Collections.unmodifiableSet(members);
 		Layout layout = new Layout(name, itemIds.clone());
-		BankTagsConfig config = tags.getInjector().getInstance(BankTagsConfig.class);
-		profile = tags.getInjector().getInstance(net.runelite.client.config.ConfigManager.class).getProfile();
-		previousTab = config.tab();
-		// Exact, non-persisted membership: Bank Tags filters real bank items before the layout places them, so the
-		// player sees their own items (with native quantities) where the plan puts them.
-		tagManager.registerTag(name, exact::contains);
-		filter = name;
-		owned = layout;
-		try { tags.openTag(name, layout, OPTION_HIDE_TAG_NAME); }
-		catch (RuntimeException | Error e) { forget(tagManager); throw e; }
-		if (!name.equals(tags.getActiveTag()) || tags.getActiveLayout() != layout) { closeView(name); return false; }
+		Owned o = new Owned(base, name, plugin, tags, layouts, config, configManager, configManager.getProfile(), config.tab(), layout);
+		tags.registerTag(name, exact::contains);
+		owned = o; // ours from the moment anything is registered
+		try {
+			plugin.openTag(name, layout, OPTION_HIDE_TAG_NAME);
+		} catch (RuntimeException | Error failure) {
+			try { release(o); } catch (RuntimeException ignored) { /* still owned; the controls retry the release */ }
+			throw failure;
+		}
+		if (!name.equals(plugin.getActiveTag()) || plugin.getActiveLayout() != layout) { release(o); return false; }
 		return true;
 	}
 
-	@Override public boolean viewShown(String name) {
-		BankTagsPlugin tags = bankTags();
-		return tags != null && owned != null && name.equals(tags.getActiveTag()) && tags.getActiveLayout() == owned;
+	@Override public boolean viewShown(String base) {
+		Owned o = owned;
+		BankTagsPlugin plugin = bankTags();
+		return o != null && o.base.equals(base) && plugin == o.plugin && o.name.equals(plugin.getActiveTag()) && plugin.getActiveLayout() == o.layout;
 	}
 
-	@Override public void closeView(String name) {
-		BankTagsPlugin tags = bankTags();
-		if (tags == null) { owned = null; filter = null; previousTab = null; profile = null; return; }
-		TagManager tagManager = tags.getInjector().getInstance(TagManager.class);
-		try {
-			if (owned != null) {
-				LayoutManager layouts = tags.getInjector().getInstance(LayoutManager.class);
-				Layout saved = layouts.loadLayout(owned.getTag());
-				// Native dragging can persist even our read-only layout: remove only an exact copy of ours.
-				if (saved != null && java.util.Arrays.equals(saved.getLayout(), owned.getLayout())) layouts.removeLayout(owned.getTag());
-				if (name.equals(tags.getActiveTag()) && tags.getActiveLayout() == owned) {
-					BankTagsConfig config = tags.getInjector().getInstance(BankTagsConfig.class);
-					Object nowProfile = tags.getInjector().getInstance(net.runelite.client.config.ConfigManager.class).getProfile();
-					tags.closeBankTag();
-					// closeBankTag clears the remembered tab; give the player's own tab back (same profile only).
-					if (nowProfile == profile && previousTab != null && !previousTab.isEmpty() && config.tab().isEmpty()) config.tab(previousTab);
-				}
+	@Override public void closeView(String base) {
+		Owned o = owned;
+		if (o == null || !o.base.equals(base)) return;
+		release(o);
+	}
+
+	/** Every step at most once; throws (leaving the view ours) if any step fails. */
+	private void release(Owned o) {
+		if (!o.bankTagClosed) {
+			// Only our own tag, only if it is still the active one and the plugin is still running.
+			if (plugins.isPluginEnabled(o.plugin) && o.name.equals(o.plugin.getActiveTag()) && o.plugin.getActiveLayout() == o.layout) {
+				o.plugin.closeBankTag();
+				// closeBankTag forgets the remembered tab; give the player's own tab back (same profile only).
+				if (o.configManager.getProfile() == o.profile && o.previousTab != null && !o.previousTab.isEmpty() && o.config.tab().isEmpty())
+					o.config.tab(o.previousTab);
 			}
-		} finally {
-			forget(tagManager);
+			o.bankTagClosed = true;
 		}
-	}
-
-	private void forget(TagManager tagManager) {
-		String f = filter;
-		owned = null; filter = null; previousTab = null; profile = null;
-		if (f != null) tagManager.unregisterTag(f);
+		if (!o.copyRemoved) {
+			// Native dragging can persist even our temporary layout: remove only an exact copy of ours (same profile).
+			if (o.configManager.getProfile() == o.profile) {
+				Layout saved = o.layouts.loadLayout(o.name);
+				if (saved != null && java.util.Arrays.equals(saved.getLayout(), o.layout.getLayout())) o.layouts.removeLayout(o.name);
+			}
+			o.copyRemoved = true;
+		}
+		if (!o.filterReleased) {
+			o.tags.unregisterTag(o.name); // the captured manager: works even if Bank Tags was disabled meanwhile
+			o.filterReleased = true;
+		}
+		if (owned == o) owned = null;
 	}
 }
