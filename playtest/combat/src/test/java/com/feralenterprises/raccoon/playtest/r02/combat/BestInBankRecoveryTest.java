@@ -217,6 +217,63 @@ public class BestInBankRecoveryTest {
 		}
 	}
 
+	/**
+	 * Native "prolonged Preparing" (2026-11-30): with a real-size bank a plan takes seconds, and each bank or inventory
+	 * change during it retired the result silently, so nothing ever arrived. While evidence churns the work must be
+	 * redone against the latest evidence, and a result must arrive once the churn settles.
+	 */
+	@Test
+	public void evidenceChurnStillDeliversAPlan() throws Exception {
+		var key = new gg.feral.burrow.core.BestBankPreloader.Key("Vorkath", BurrowCombatAdvisor.method("Vorkath", "ranged"),
+			gg.feral.burrow.core.TieredOutfitterCatalog.Tier.RECOMMENDED);
+		Map<String, Integer> lv = new LinkedHashMap<>();
+		for (String sk : new String[] {"Attack", "Strength", "Defence", "Ranged", "Magic", "Prayer", "Hitpoints"}) lv.put(sk, 90);
+		gg.feral.burrow.core.AccountContext ctx = new gg.feral.burrow.core.AccountContext(lv, Map.of(), gg.feral.burrow.core.RunePouchEvidence.UNKNOWN,
+			gg.feral.burrow.core.AccountContext.Spellbook.UNKNOWN, gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.MEMBERS);
+		try (var pre = new gg.feral.burrow.core.BestBankPreloader(gg.feral.burrow.core.BestBankPreloader.knownProfiles())) {
+			pre.pauseForOutfitter(true);
+			pre.observe(evidence(0), ctx, gg.feral.burrow.core.ItemFacts.catalogDerived(), Map.of());
+			java.util.concurrent.CountDownLatch got = new java.util.concurrent.CountDownLatch(1);
+			java.util.concurrent.atomic.AtomicBoolean churn = new java.util.concurrent.atomic.AtomicBoolean(true);
+			Thread hammer = new Thread(() -> {
+				int n = 1;
+				long until = System.nanoTime() + java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(400);
+				while (System.nanoTime() < until) { pre.observe(evidence(n++), ctx, gg.feral.burrow.core.ItemFacts.catalogDerived(), Map.of()); Thread.onSpinWait(); }
+				churn.set(false);
+			});
+			hammer.start();
+			pre.request(key, r -> got.countDown());
+			hammer.join();
+			assertTrue(got.await(30, java.util.concurrent.TimeUnit.SECONDS), "a plan arrives once the evidence settles (churn ended: " + !churn.get() + ")");
+		}
+	}
+
+	/** Each call: the members bank with a different coin count (a bank change, as at the bank booth). */
+	static gg.feral.burrow.core.BankEvidence evidence(int n) {
+		Map<Integer, Integer> held = new LinkedHashMap<>();
+		bank().forEach((id, q) -> held.put(id, (int) Math.min(Integer.MAX_VALUE, q)));
+		held.put(995, 1_000_000 + n);
+		return new gg.feral.burrow.core.BankEvidence(held, Map.of(), Map.of(),
+			gg.feral.burrow.core.BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT, 1L + n, true, false);
+	}
+
+	/** A style the engine refuses at the target is offered and reported as Mechanically not viable, with the reason. */
+	@Test
+	public void aStyleTheEngineRefusesIsMechanicallyNotViable() throws Exception {
+		CombatAdvisor a = new BurrowCombatAdvisor((e, d) -> { });
+		try {
+			for (String[] c : new String[][] {{"Kraken", "melee"}, {"The Leviathan", "melee"}, {"Grotesque Guardians", "magic"}}) {
+				assertTrue(a.supports(c[0], c[1]), c[0] + " " + c[1] + ": offered so the reason is visible, not a disabled button");
+				Plan p = BurrowCombatAdvisorTest.plan(a, snapshot(true), c[0], c[1]);
+				assertNotNull(p, c[0] + " " + c[1]);
+				assertEquals(Plan.Status.NOT_VIABLE, p.status, c[0] + " " + c[1] + ": " + p.headline);
+				assertTrue(p.headline.contains("immune to"), "the engine's own reason: " + p.headline);
+				assertTrue(!p.showsEquipment());
+				for (Cell cell : p.gear) assertTrue(cell.kind != Cell.Kind.OWNED);
+			}
+		} finally { a.close(); }
+	}
+
 	static int weaponOf(Plan p) {
 		assertNotNull(p);
 		Cell w = p.gear.get(WEAPON);

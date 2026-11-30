@@ -41,6 +41,7 @@ public final class WildernessParityTests {
 		SwingUtilities.invokeAndWait(() -> panels(catalog));
 		delayedPlans(catalog);
 		bestInBankRender(catalog);
+		updatingWhilePlanning(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -289,6 +290,68 @@ public final class WildernessParityTests {
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
+	}
+
+	/**
+	 * Native "prolonged Preparing" (2026-11-30): after a bank change the page showed only "Preparing" and Unknown slots
+	 * until a multi-second plan finished. It keeps showing the previous result for the same account, login, boss and
+	 * style, labelled as updating, with saving disabled; another account never sees it.
+	 */
+	private static void updatingWhilePlanning(CombatCatalog catalog) throws Exception {
+		String account = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) { callbacks.add(ready); }
+			});
+			dispatcher.bind();
+			c.start(BestInBankSlotsTests.live(account, Map.of(11907, 1L, 4151, 1L), Map.of(), 70, 1000));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			chooseSource(c.shell(), 1);
+			((AbstractButton) find(c.shell(), "outfit-style-magic")).doClick();
+			callbacks.get(callbacks.size() - 1).accept(renderPlan("magic"));
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("updating: the first plan is shown", contains(holder[0].shell(), "Viable alternative"));
+				// A bank change (one more whip): a new plan is requested and has not arrived yet.
+				check("updating: the bank change is published", dispatcher.publish(revised(account, Map.of(11907, 1L, 4151, 2L), 2)));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				Component save = find(page, "outfit-save-bank");
+				check("updating: the previous result stays visible, labelled, while the new plan is prepared",
+					contains(page, "Updating") && contains(page, "Magic") && !contains(page, "Preparing Best in Bank"));
+				check("updating: an outdated result can never be saved", !(save instanceof AbstractButton) || !save.isEnabled());
+				check("updating: a new request was made for the new evidence", callbacks.size() >= 2);
+				// Another account appears: nothing of the first account is shown.
+				dispatcher.publish(BestInBankSlotsTests.live("live-bbbbbbbbbbbb", Map.of(11907, 1L), Map.of(), 70, 1000));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("updating: another account never sees the previous account's result",
+					!contains(page, "Updating") && !contains(page, "Viable alternative"));
+			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	/** The same account and login with a later revision (a bank change). */
+	private static FixtureSnapshot revised(String key, Map<Integer, Long> bank, long revision) {
+		com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(key, BestInBankSlotsTests.T).displayName("Feralologist");
+		for (String k : com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL) b.skill(k.toUpperCase(java.util.Locale.ROOT), 70, k.equals("woodcutting") ? 1000 : 737_627L);
+		b.equipment(new LinkedHashMap<>()).inventory(Map.of()).bank(bank, BestInBankSlotsTests.T);
+		return com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(b.build(), AccountScope.of(key, 1), 1, revision);
 	}
 
 	private static CombatAdvisor.Plan renderPlan(String style) {
