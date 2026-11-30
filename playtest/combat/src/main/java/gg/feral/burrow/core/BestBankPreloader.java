@@ -148,9 +148,9 @@ public final class BestBankPreloader implements AutoCloseable {
         return generation.get();
     }
     /** CP-7: changing what "best" means re-plans the same evidence.
-     *  TPT-BGS-W04: DPS only; every saved or requested mode is normalised to DPS, so this is a no-op after the first call. */
+     *  BIB-001: DPS or Balanced; anything else is normalised to DPS. */
     public synchronized long setFocus(OwnedGearStats.Focus next) {
-        if(next!=null)next=OwnedGearStats.Focus.DPS;
+        if(next!=null)next=OwnedGearStats.Focus.mode(next.name());
         if(closed || next==null || next==focus)return generation.get();
         focus=next;
         if(!active)return generation.get();

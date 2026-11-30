@@ -30,7 +30,7 @@ public final class OwnedGearStats {
         /** BIB-001 (supersedes the TPT-BGS-W04 DPS-only rule): exactly two modes, DPS and Balanced. Every other saved
          *  value, including the retired C05 Defence and Prayer modes, maps to DPS. */
         public static Focus mode(String s) {
-            return DPS; // red baseline: W04 DPS only
+            return "BALANCED".equals(s) ? BALANCED : DPS;
         }
     }
 
