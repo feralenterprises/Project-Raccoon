@@ -14,7 +14,6 @@ No master packages compiled yet. Update only from actual immutable receipts and 
 | Pet hunting | AFK-093 | 067–081 | COLLECTING | None |
 | Progression strategies | AFK-094 | 082–085 | COLLECTING | None |
 | Archive and release | AFK-095 | 025–030, 061–066 | COLLECTING | None |
-
 | Combat and Wilderness evidence | AFK-106 | 096–105 | COLLECTING | None; research only, coordinate BIB ownership |
 
 States: COLLECTING, PACKAGE_CANDIDATE_UNVERIFIED, READY_FOR_IMPLEMENTATION, ASSIGNED, IMPLEMENTED_UNVERIFIED, DELIVERED, ESCALATED. Preserve version and review links. Never infer another engineer has begun work.
