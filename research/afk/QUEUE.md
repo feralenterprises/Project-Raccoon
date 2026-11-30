@@ -93,6 +93,51 @@ These are real research/preparation tasks, not authorization to activate deferre
 | AFK-065 | FUT-ARCHIVE | Project decision register | Index actual owner-approved UI, asset, navigation and architecture decisions from source artifacts; mark inaccessible references rather than recreating them | QUEUED |
 | AFK-066 | FUT-ARCHIVE | Deferred ideas register | Recover documented experimental ideas and decisions, record why deferred, dependencies and criteria for reconsideration; no invention of features to inflate queue | QUEUED |
 
+## Gameplay knowledge tier — shared intelligence research
+Use pinned existing donor research first, then current official game updates, OSRS Wiki mechanics and reputable player strategies. Research online when the assigned task is dispatched. Capture source URL/revision, retrieval date, actual requirements, unlocks, account/world eligibility, gear and supplies, costs, throughput ranges and assumptions, uncertainty, risk, alternatives, and recommendation rationale. Community throughput is an estimate, not universal truth. Do not copy entire guides or distribute uncleared content; preserve provenance and license status. Candidate facts should be machine-readable where appropriate, not merely prose. Reuse shared calculators and knowledge contracts; no parallel pet/gear/progression engine. Distinguish level recommendations from hard eligibility. For pets, distinguish per-roll rate, rolls/hour, expected time and probability by time; no guaranteed drop or invented throughput. Wilderness risk must be explicit. These are research-only and non-release-blocking; skip overlap with active engineering.
+
+| ID | PAR | Task | Concrete deliverable / finish line | Status |
+|---|---|---|---|---|
+| AFK-067 | KNOW-PETS | Pet method evidence contract | Map existing donor and Feral Friends knowledge; define reusable method facts and one sourced example | QUEUED |
+| AFK-068 | KNOW-PETS | Rocky | Compare stalls, pickpocketing and other eligible methods by unlock, level, intensity, throughput and training value | QUEUED |
+| AFK-069 | KNOW-PETS | Beaver | Compare Woodcutting methods by level, axe, access, banking and pet efficiency | QUEUED |
+| AFK-070 | KNOW-PETS | Heron | Compare Fishing methods by level, equipment, intensity and pet rolls, including Ironman utility | QUEUED |
+| AFK-071 | KNOW-PETS | Rock golem | Compare Mining methods by level, access, gear, intensity and pet rolls | QUEUED |
+| AFK-072 | KNOW-PETS | Giant squirrel | Compare Agility methods by access, lap time and pet chance; separate XP and marks tradeoffs | QUEUED |
+| AFK-073 | KNOW-PETS | Rift guardian | Compare Runecraft methods, level/altar access, essence logistics and rolls | QUEUED |
+| AFK-074 | KNOW-PETS | Tangleroot | Compare eligible Farming methods, seed cost and growth cycles; active vs calendar time | QUEUED |
+| AFK-075 | KNOW-PETS | Baby chinchompa | Compare Hunter methods by unlocks, equipment, risk, variants and pet rolls | QUEUED |
+| AFK-076 | KNOW-PETS | Other skilling and minigame pets | Inventory verified remaining methods; split further tasks only for material gaps | QUEUED |
+| AFK-077 | KNOW-PETS | Early-account boss pets | Compare accessible hunts and actual requirements, cost and realistic encounter throughput | QUEUED |
+| AFK-078 | KNOW-PETS | Mid-progression boss pets | Compare unlocked hunts, learning overhead, gear and quest bottlenecks | QUEUED |
+| AFK-079 | KNOW-PETS | Advanced boss pets | Compare higher-requirement solo/group hunts, phase mechanics, supply and risk tradeoffs | QUEUED |
+| AFK-080 | KNOW-PETS | Pet recommendations | From sourced records, design account-aware ranking examples for fastest chance, passive training, low cost and low intensity | QUEUED |
+| AFK-081 | KNOW-PETS | Probability verification | Independently check donor chance formulas and time estimates; verify independent-roll assumptions and variable rates | QUEUED |
+| AFK-082 | KNOW-PROG | Early Ironman strategies | Research practical resource/unlock routes and alternatives outside active Pathfinder catalog scope | QUEUED |
+| AFK-083 | KNOW-PROG | Main-account strategies | Compare buying, gathering and unlock routes with realistic requirements and cost assumptions | QUEUED |
+| AFK-084 | KNOW-PROG | Training method research | Inventory useful gaps in existing skill knowledge; prioritize distinct sourced methods by account stage, costs and intensity | QUEUED |
+| AFK-085 | KNOW-PROG | Recurring activities | Source eligible recurring activities, reset mechanics, account benefit and opportunity costs; avoid duplicate Home implementation | QUEUED |
+
+## Master compilation and engineering handoff
+Individual receipts are inputs, not a deliverable by themselves. When a coherent domain has enough relevant evidence to implement an independently useful vertical slice, dispatch a MASTER compilation task before accumulating more unrelated research in that domain. Read all associated receipts across the inboxes; reconcile contradictions, duplicates, stale facts, source/rights gaps and failures. A master package may include unresolved items only if explicitly separated and not required for the proposed implementation.
+
+Publish each versioned master package on afk/unverified under research/afk/masters/<domain>/<version>/ with START-HERE.md (scope and readiness), SOURCES.md (pinned provenance and rights), KNOWLEDGE.json or appropriate existing schema-compatible data (if applicable), IMPLEMENTATION.md (actual current code paths, integration steps, existing shared services to reuse, dependency/conflict check, non-goals), ACCEPTANCE.md (independent expected outcomes and reproducible tests), and MANIFEST.md (receipt IDs, exact source pins, known gaps, recommended engineer). Use existing schemas and formats rather than inventing infrastructure. Do not duplicate raw reports: link immutable receipts and extract the useful facts. If a domain is archival rather than implementation-oriented, publish an indexed decision/result register and a concrete continuation point instead. Keep private archives private.
+
+Readiness gate: coherent scope, sufficient verified or independently reviewable facts, source/rights status, current target baseline, no unresolved critical dependency, actionable acceptance cases. Label PACKAGE_CANDIDATE_UNVERIFIED until independent review. Then label READY_FOR_IMPLEMENTATION only with a reviewer receipt. A reviewed package is not shipped code. Route implementation to normal ChatGPT for bounded static patches, Work Mode for native/executable work, Claude for complex Java/integration, preserving active ownership. If insufficient evidence, enumerate precise missing inputs, add only useful follow-up tasks or escalate. No arbitrary receipt count; completeness and usefulness decide. Queue master tasks are conditional and become eligible as their required inputs accumulate; a dispatch can choose a ready master before more individual research, with an explicit reason. Retain historical versions and supersession links. Keep a master index on afk/queue (research/afk/MASTER-INDEX.md), recording domain, receipt coverage, readiness, latest package link and reviewer/implementation assignment. Update index only with actual evidence.
+
+| ID | PAR | Task | Concrete deliverable / finish line | Status |
+|---|---|---|---|---|
+| AFK-086 | MASTER | Activity recognition package | Compile AFK-001–009 or a coherent verified subset into exact event mappings, regression vectors and integration handoff | QUEUED |
+| AFK-087 | MASTER | History and loot package | Compile AFK-010–015 into import, dedup, session/trip and search implementation slices | QUEUED |
+| AFK-088 | MASTER | Banked XP package | Compile AFK-016–024 into sourced calculation parity cases and concrete integration handoff | QUEUED |
+| AFK-089 | MASTER | Bandit companion package | Compile AFK-037–047 into archived evidence, typed query contract and recommended deferred vertical slice | QUEUED |
+| AFK-090 | MASTER | Studio package | Compile AFK-048–052 into verified editor contracts and next implementation scope | QUEUED |
+| AFK-091 | MASTER | Pathfinder future research package | Compile AFK-053–057 and relevant progression research without changing active PF-01 | QUEUED |
+| AFK-092 | MASTER | GIM package | Compile AFK-058–060 into scoped evidence/requirements and acceptance examples, pending approval | QUEUED |
+| AFK-093 | MASTER | Pet hunting knowledge package | Compile AFK-067–081 into source-backed methods and account-aware recommendation cases usable by Feral Friends, Pathfinder and Bandit | QUEUED |
+| AFK-094 | MASTER | Gameplay progression knowledge package | Compile AFK-082–085 and existing relevant research into reusable knowledge records and implementation-ready slices | QUEUED |
+| AFK-095 | MASTER | Project archive and release preparation | Compile relevant AFK-025–030 and 061–066 into decisions, provenance and pending gates, not release certification | QUEUED |
+
 ## Receipt status vocabulary
 QUEUED; CANDIDATE_UNVERIFIED; ESCALATED; VERIFIED (independent evidence); DELIVERED (canonical receipt); SKIPPED_DUPLICATE (link existing evidence).
-No task is complete for release merely because a candidate exists.
+Package-specific states: PACKAGE_CANDIDATE_UNVERIFIED; READY_FOR_IMPLEMENTATION (independent review receipt required). No task is complete for release merely because a candidate exists.
