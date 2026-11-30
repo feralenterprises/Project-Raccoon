@@ -226,7 +226,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	static String modeDetail(CombatAdvisor.Mode mode) {
 		if (mode == null) return "Reading this account's choice…";
 		return mode == CombatAdvisor.Mode.BALANCED
-			? "Balanced: the same damage as DPS, plus the most defence against the boss's attacks wherever an item adds no damage. Defence is an equipment bonus estimate, not a survival prediction."
+			? "Balanced: an estimate weighing kill time, hitpoints and prayer per kill equally. It trades damage for defence or prayer only where the boss's attacks and whole-fight protection prayer are known, and keeps DPS otherwise. Healing, ammunition, runes and other supplies are not counted; it is an estimate, not a survival prediction."
 			: "DPS: the highest damage your bank allows. Empty armour slots take defence.";
 	}
 

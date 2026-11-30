@@ -612,7 +612,7 @@ public final class TptOptimizerBridge
 		String fill = r.fillMode == FillMode.DEFENCE_EMPTY_ARMOUR ? "empty armour (0% DPS loss)" :
 			r.fillMode == FillMode.BALANCED ? (r.balancedProtection == null
 				? "Balanced: target defence (0% DPS loss; the encounter's protection prayers are not known)"
-				: "Balanced: target defence where the estimated cost per kill falls (protection " + (r.balancedProtection.isEmpty() ? "none" : String.join("/", new java.util.TreeSet<>(r.balancedProtection))) + ")") :
+				: "Balanced: target defence where better in every attack and accuracy case (whole-fight protection " + String.join("/", new java.util.TreeSet<>(r.balancedProtection)) + ")") :
 			r.reference != null ? r.reference.raw("fillMode", "NONE") : (r.fillMode == null ? FillMode.NONE : r.fillMode).name();
 		return "owned only; fill " + fill
 			+ "; thrall " + ((r.reference == null ? r.thrall : r.reference.thrall()) ? "on" : "off")

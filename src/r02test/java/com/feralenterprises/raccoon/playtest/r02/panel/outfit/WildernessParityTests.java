@@ -8,6 +8,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.panel.chronicle.ChroniclePanels;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.Exposure;
@@ -42,6 +43,8 @@ public final class WildernessParityTests {
 		delayedPlans(catalog);
 		bestInBankRender(catalog);
 		updatingWhilePlanning(catalog);
+		updatingFenceTransitions();
+		updatingNeverCrossesEligibility(catalog);
 		bankModes(catalog);
 		bankPreparation(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
@@ -454,6 +457,117 @@ public final class WildernessParityTests {
 				check("modes: no stored settings states DPS", contains(c.shell(), "Optimization: DPS"));
 			} finally { c.dispose(); }
 		});
+	}
+
+	/** A live reading with chosen world, Attack level and bank state, same account and login (scope epoch 1). */
+	private static FixtureSnapshot observed(String key, Map<Integer, Long> bank, Boolean members, int attack, long revision) {
+		com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(key, BestInBankSlotsTests.T).displayName("Feralologist");
+		for (String k : com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL)
+			b.skill(k.toUpperCase(java.util.Locale.ROOT), k.equals("attack") ? attack : 70, k.equals("woodcutting") ? 1000 : 737_627L);
+		b.equipment(new LinkedHashMap<>()).inventory(Map.of()).bank(bank, BestInBankSlotsTests.T).membersWorld(members);
+		return com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(b.build(), AccountScope.of(key, 1), 1, revision);
+	}
+
+	/**
+	 * Solis review of #32: a retired plan may be shown as Updating only while everything that decides eligibility and
+	 * authority is unchanged (account, login, world, levels, quests, container states and sources); only item contents
+	 * may differ. Style, mode or source changes, an explicit clear and an accepted delivery retire it for good.
+	 */
+	private static void updatingFenceTransitions() {
+		String a = "live-aaaaaaaaaaaa", key = "vorkath|magic|DPS", other = "vorkath|ranged|DPS";
+		Map<Integer, Long> bank1 = Map.of(11907, 1L), bank2 = Map.of(11907, 1L, 4151, 1L);
+		Object base = CombatEvidence.key(observed(a, bank1, true, 70, 1));
+		CombatAdvisor.Plan p1 = renderPlan("magic");
+		// [transition, current evidence, expected: previous shown?]
+		Object[][] cases = {
+			{"bank items only", CombatEvidence.key(observed(a, bank2, true, 70, 2)), true},
+			{"members -> free world", CombatEvidence.key(observed(a, bank2, false, 70, 2)), false},
+			{"members -> world unknown", CombatEvidence.key(observed(a, bank2, null, 70, 2)), false},
+			{"a level changed", CombatEvidence.key(observed(a, bank2, true, 71, 2)), false},
+			{"another account", CombatEvidence.key(observed("live-bbbbbbbbbbbb", bank2, true, 70, 2)), false},
+			{"bank authority changed (state/source)", withBankAuthority(CombatEvidence.key(observed(a, bank2, true, 70, 2))), false},
+		};
+		for (Object[] c : cases) {
+			BankPlanFence f = new BankPlanFence();
+			BankPlanFence.Request r = f.request(key, base);
+			f.deliver(r, p1, key, base);
+			f.invalidate(c[1]);
+			check("fence: " + c[0] + (((Boolean) c[2]) ? " keeps the previous result as Updating" : " never shows the previous result"),
+				(f.updating(key, c[1]) != null) == (Boolean) c[2]);
+		}
+		Object changed = CombatEvidence.key(observed(a, bank2, true, 70, 2));
+		Object free = CombatEvidence.key(observed(a, bank2, false, 70, 3));
+		BankPlanFence f = new BankPlanFence();
+		f.deliver(f.request(key, base), p1, key, base);
+		f.invalidate(changed);
+		f.invalidate(free);
+		check("fence: a later incompatible change retires a previous result kept by an earlier one", f.updating(key, free) == null);
+
+		f = new BankPlanFence();
+		f.deliver(f.request(key, base), p1, key, base);
+		f.invalidate(changed);
+		f.request(other, changed); // another style requested
+		f.request(key, changed);   // and back to the first
+		check("fence: returning to the prior style never resurrects a retired result", f.updating(key, changed) == null);
+
+		f = new BankPlanFence();
+		f.deliver(f.request(key, base), p1, key, base);
+		f.invalidate(changed);
+		f.clear();
+		check("fence: an explicit clear retires the previous result", f.updating(key, changed) == null);
+
+		f = new BankPlanFence();
+		f.deliver(f.request(key, base), p1, key, base);
+		f.invalidate(changed);
+		CombatAdvisor.Plan p2 = renderPlan("ranged");
+		f.deliver(f.request(key, changed), p2, key, changed);
+		check("fence: an accepted delivery retires the previous result", f.current(key, changed) == p2 && f.updating(key, changed) == null);
+		Object third = CombatEvidence.key(observed(a, Map.of(11907, 2L), true, 70, 3));
+		f.invalidate(third);
+		check("fence: after a delivery only the newest result can show as Updating", f.updating(key, third) == p2);
+	}
+
+	/** The same evidence with the bank's state and source replaced (a saved bank instead of this session's). */
+	private static Object withBankAuthority(Object key) {
+		List<Object> k = new ArrayList<>((List<?>) key);
+		k.set(1, com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState.HISTORICAL);
+		k.set(4, "Saved from an earlier observation");
+		return java.util.Collections.unmodifiableList(k);
+	}
+
+	/** Rendered: a members-world plan never shows as Updating once the same login is on a free world. */
+	private static void updatingNeverCrossesEligibility(CombatCatalog catalog) throws Exception {
+		String account = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) { callbacks.add(ready); }
+			});
+			dispatcher.bind();
+			c.start(observed(account, Map.of(11907, 1L, 4151, 1L), true, 70, 1));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			chooseSource(c.shell(), 1);
+			((AbstractButton) find(c.shell(), "outfit-style-magic")).doClick();
+			callbacks.get(callbacks.size() - 1).accept(renderPlan("magic"));
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("eligibility: the members plan is shown", contains(holder[0].shell(), "Viable alternative"));
+				dispatcher.publish(observed(account, Map.of(11907, 1L, 4151, 2L), false, 70, 2));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> check("eligibility: a free world never shows the members result, not even as Updating",
+				!contains(holder[0].shell(), "Updating") && !contains(holder[0].shell(), "Viable alternative")));
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
 	}
 
 	/**

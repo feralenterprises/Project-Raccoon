@@ -1033,8 +1033,10 @@ public final class FeralGearLabBestBank {
     }
 
     /** How Balanced is labelled wherever it is shown: a gear-bonus proxy, never a survival or supply prediction. */
-    public static final String BALANCED_NOTE = "Balanced: defence against this target's own attacks, taken only where the estimated "
-        + "hitpoints and prayer per kill fall (equipment estimate, not a survival prediction)";
+    public static final String BALANCED_NOTE = "Balanced (estimate): kill time, hitpoints and prayer per kill weighed equally; DPS is "
+        + "traded only where the whole-fight protection prayer and the target's attacks are known, and only when better for every "
+        + "attack and accuracy case. Not counted: healing, ammunition, runes, food, potions, phase-specific protection. "
+        + "Not a survival or supply prediction";
 
     public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);
