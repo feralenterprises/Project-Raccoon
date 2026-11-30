@@ -592,7 +592,7 @@ public final class WildernessParityTests {
 				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) { callbacks.add(ready); }
 			});
 			dispatcher.bind();
-			c.start(BestInBankSlotsTests.live(a, Map.of(11907, 1L, 4151, 1L, 2434, 4L), Map.of(), 70, 1000));
+			c.start(observed(a, Map.of(11907, 1L, 4151, 1L, 2434, 4L), true, 70, 1));
 			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
 			check("prep: nothing offered before a plan", board.current(a) == null);
 			chooseSource(c.shell(), 1);
@@ -602,7 +602,8 @@ public final class WildernessParityTests {
 		try {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
-				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation p = board.current(a);
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Offered o = board.current(a);
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation p = o == null ? null : o.preparation;
 				check("prep: the shown plan is offered", p != null && p.outfit() != null);
 				check("prep: the weapon is in its bank position", p != null && p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 11907);
 				check("prep: unknown or empty slots are never filled", p != null && java.util.Arrays.stream(p.outfit()).filter(id -> id > 0).count() == 1);
@@ -610,8 +611,9 @@ public final class WildernessParityTests {
 					&& p.prePot().length == 8 && p.prePot()[0] == 2434 && p.prePot()[1] == -1);
 				check("prep: labelled with boss, style and source", p != null && p.label.contains("Vorkath") && p.label.contains("Best in Bank"));
 				check("prep: never another account's", board.current(b) == null);
+				check("prep: the offer carries its login and the world it was planned for", p != null && p.epoch == 1 && Boolean.TRUE.equals(p.membersWorld));
 				// A bank change: the plan is retired; the offer goes at once, even while the old result shows as updating.
-				dispatcher.publish(revised(a, Map.of(11907, 1L, 4151, 2L, 2434, 4L), 2));
+				dispatcher.publish(observed(a, Map.of(11907, 1L, 4151, 2L, 2434, 4L), true, 70, 2));
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
@@ -621,7 +623,7 @@ public final class WildernessParityTests {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				check("prep: Not ready with owned equipment is offered (readiness is not equipment)", board.current(a) != null);
-				dispatcher.publish(revised(a, Map.of(11907, 1L, 4151, 3L, 2434, 4L), 3));
+				dispatcher.publish(observed(a, Map.of(11907, 1L, 4151, 3L, 2434, 4L), true, 70, 3));
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> callbacks.get(callbacks.size() - 1).accept(renderPlan("melee")));
@@ -644,9 +646,9 @@ public final class WildernessParityTests {
 			SwingUtilities.invokeAndWait(() -> {
 				check("prep: the plan is shown again", contains(holder[0].shell(), "Viable alternative"));
 				check("prep: offered again when shown again", board.current(a) != null);
-				long before = board.serial();
-				dispatcher.publish(BestInBankSlotsTests.live(b, Map.of(11907, 1L), Map.of(), 70, 1000));
-				check("prep: another account withdraws the offer", board.current(a) == null && board.current(b) == null && board.serial() > before);
+				long before = board.version();
+				dispatcher.publish(observed(b, Map.of(11907, 1L), true, 70, 1));
+				check("prep: another account withdraws the offer", board.current(a) == null && board.current(b) == null && board.version() > before);
 				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
 				check("prep: Wiki reference gear is never offered", board.current(b) == null && board.current(a) == null);
 			});

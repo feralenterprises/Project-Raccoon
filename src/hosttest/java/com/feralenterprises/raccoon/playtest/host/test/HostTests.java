@@ -93,20 +93,25 @@ public final class HostTests {
 	// ------------------------------------------------------------------ package independent
 
 	/**
-	 * BIB-001.4 (PAR-05): the bank controls show only the signed-in account's current offer, open one temporary view at a
-	 * time on the player's press, and close it whenever it stops being true (bank closed, account or plan changed,
-	 * another bank view chosen). Nothing is opened without a press, and nothing when Bank Tags is off.
+	 * BIB-001.4 (PAR-05) and Solis review of #34: the bank controls show only the signed-in account's current offer, bound
+	 * to the login it was first seen in and to the kind of world it was made for; open one temporary view per press; check
+	 * the offer again after opening; close whenever it stops being true; and keep a view theirs until its close succeeds.
 	 */
 	private static void bankControls() {
 		final class Fake implements com.feralenterprises.raccoon.playtest.r02.host.BankControls.Native {
-			boolean bank = true, tags = true, refuse;
+			boolean bank = true, tags = true, refuse, failClose;
+			Boolean members = true;
+			long logouts;
 			String account = "live-aaaaaaaaaaaa", active;
 			int[] activeIds;
+			Runnable duringOpen;
 			final List<String> log = new ArrayList<>();
 			com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label outfit, prePot;
 			java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> press;
 			@Override public boolean bankOpen() { return bank; }
 			@Override public String account() { return account; }
+			@Override public Boolean membersWorld() { return members; }
+			@Override public long logouts() { return logouts; }
 			@Override public boolean bankTagsAvailable() { return tags; }
 			@Override public void showButtons(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label o,
 					com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label p,
@@ -114,11 +119,19 @@ public final class HostTests {
 			@Override public boolean openView(String name, int[] ids) {
 				log.add("open " + name);
 				if (refuse) return false;
-				active = name; activeIds = ids; return true;
+				active = name; activeIds = ids;
+				if (duringOpen != null) { Runnable r = duringOpen; duringOpen = null; r.run(); }
+				return true;
 			}
 			@Override public boolean viewShown(String name) { return name.equals(active); }
-			@Override public void closeView(String name) { log.add("close " + name); if (name.equals(active)) { active = null; activeIds = null; } }
+			@Override public void closeView(String name) {
+				log.add("close " + name);
+				if (failClose) throw new IllegalStateException("simulated release failure");
+				if (name.equals(active)) { active = null; activeIds = null; }
+			}
 		}
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button OUTFIT = com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT,
+			PRE_POT = com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT;
 		com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live board = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
 		Fake n = new Fake();
 		List<String> records = new ArrayList<>();
@@ -127,7 +140,7 @@ public final class HostTests {
 		T.that("bank controls: buttons are shown disabled with nothing offered", n.outfit != null && !n.outfit.enabled && !n.prePot.enabled);
 		if (n.press == null) return; // no controls at all: nothing further can be checked
 		T.that("bank controls: nothing opens without a press", n.log.isEmpty());
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		T.that("bank controls: a press with nothing offered opens nothing", n.log.isEmpty());
 
 		List<com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell> gear = new ArrayList<>(), inv = new ArrayList<>();
@@ -135,40 +148,99 @@ public final class HostTests {
 		for (int i = 0; i < 28; i++) inv.add(cell(i == 0 ? 385 : 0));
 		com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.PrePot routine = new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.PrePot(
 			List.of(new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.PrePot.Step(1, "Super combat", "Owned", "", 12695)), List.of());
-		board.offer(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.of("live-aaaaaaaaaaaa", "Vorkath · Melee · Best in Bank (DPS)", gear, inv, routine));
+		java.util.function.BiFunction<String, Boolean, com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation> offer = (label, world) ->
+			com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.of("live-aaaaaaaaaaaa", 1, world, label, gear, inv, routine);
+		board.offer(offer.apply("Vorkath · Melee · Best in Bank (DPS)", true));
 		c.refresh();
 		T.that("bank controls: the offer enables both buttons", n.outfit.enabled && n.prePot.enabled && n.outfit.tooltip.contains("Vorkath"));
 		T.that("bank controls: the player withdraws by hand", n.outfit.tooltip.contains("withdraw the items yourself"));
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		T.that("bank controls: a press opens the outfit view", "raccoon-outfitter".equals(n.active) && n.activeIds.length == 56
 			&& n.activeIds[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 4151 && n.activeIds[4] == 385);
 		T.that("bank controls: the open button says it closes", n.outfit.open && n.outfit.tooltip.startsWith("Close"));
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT);
+		n.press.accept(PRE_POT);
 		T.that("bank controls: one view at a time", "raccoon-pre-pot".equals(n.active) && n.log.contains("close raccoon-outfitter") && n.activeIds[0] == 12695);
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT);
+		n.press.accept(PRE_POT);
 		T.that("bank controls: a second press closes the view", n.active == null);
 
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		board.retract(); // the plan updated, the mode changed or the Outfitter closed
 		c.refresh();
 		T.that("bank controls: a withdrawn offer closes the view at once", n.active == null && !n.outfit.enabled);
 
-		board.offer(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.of("live-aaaaaaaaaaaa", "Vorkath", gear, inv, null));
+		board.offer(offer.apply("Vorkath", true));
 		c.refresh();
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		n.account = "live-bbbbbbbbbbbb";
 		c.refresh();
 		T.that("bank controls: another account closes the view and sees nothing", n.active == null && !n.outfit.enabled && !n.prePot.enabled);
 		n.account = "live-aaaaaaaaaaaa";
 		c.refresh();
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		n.bank = false;
 		c.refresh();
 		T.that("bank controls: closing the bank closes the view", n.active == null);
 		n.bank = true;
 		c.refresh();
 		T.that("bank controls: reopening the bank does not reopen a view by itself", n.active == null);
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+
+		// Logout and a new login of the same account: the earlier offer is never shown until the Outfitter offers again.
+		n.press.accept(OUTFIT);
+		n.logouts++;
+		c.loggedOut();
+		T.that("bank controls: logging out releases the view", n.active == null);
+		c.refresh();
+		T.that("bank controls: an offer from before a logout is refused after the new login", !n.outfit.enabled && !n.prePot.enabled);
+		n.press.accept(OUTFIT);
+		T.that("bank controls: and cannot be opened", n.active == null);
+		board.offer(offer.apply("Vorkath (new login)", true));
+		c.refresh();
+		T.that("bank controls: the Outfitter's next offer is usable", n.outfit.enabled);
+
+		// A hop to the other kind of world: a members plan is refused on a free world (and a view open on it closes).
+		n.press.accept(OUTFIT);
+		n.members = false;
+		c.refresh();
+		T.that("bank controls: a members plan closes and is refused after a hop to a free world", n.active == null && !n.outfit.enabled);
+		n.members = true;
+		c.refresh();
+		T.that("bank controls: usable again on a members world", n.outfit.enabled);
+		board.offer(offer.apply("Saved setup", null));
+		n.members = false;
+		c.refresh();
+		T.that("bank controls: a saved setup has no world requirement", n.outfit.enabled);
+		n.members = true;
+		board.offer(offer.apply("Vorkath", true));
+		c.refresh();
+
+		// The offer changes while the view opens: the view is closed, never left showing the old plan.
+		n.duringOpen = () -> board.offer(offer.apply("Vorkath · Updated", true));
+		n.press.accept(OUTFIT);
+		T.that("bank controls: an offer changed during opening closes the view", n.active == null && c != null && n.log.get(n.log.size() - 1).startsWith("close"));
+		c.refresh();
+		n.press.accept(OUTFIT);
+		T.that("bank controls: the new offer opens normally", "raccoon-outfitter".equals(n.active));
+
+		// A failed release keeps the view ours, is retried on every refresh, and is released once it can be.
+		n.failClose = true;
+		board.retract();
+		c.refresh();
+		T.that("bank controls: a failed close keeps ownership", "raccoon-outfitter".equals(n.active) && records.stream().anyMatch(r -> r.contains("kept and retried")));
+		int tries = (int) n.log.stream().filter(l -> l.startsWith("close")).count();
+		c.refresh();
+		T.that("bank controls: the release is retried", n.log.stream().filter(l -> l.startsWith("close")).count() == tries + 1);
+		board.offer(offer.apply("Vorkath", true));
+		c.refresh();
+		long opensBefore = n.log.stream().filter(l -> l.startsWith("open")).count();
+		n.press.accept(PRE_POT);
+		T.that("bank controls: nothing new opens while a release is pending", n.log.stream().filter(l -> l.startsWith("open")).count() == opensBefore
+			&& "raccoon-outfitter".equals(n.active));
+		n.failClose = false;
+		c.refresh();
+		T.that("bank controls: released once it can be", n.active == null && records.stream().anyMatch(r -> r.contains("retrying a failed close")));
+
+		c.refresh();
+		n.press.accept(OUTFIT);
 		n.active = "player-tag"; // the player opened their own tag or setup
 		int closes = (int) n.log.stream().filter(l -> l.startsWith("close")).count();
 		c.refresh();
@@ -177,13 +249,14 @@ public final class HostTests {
 		n.active = null;
 		n.tags = false;
 		int opens = (int) n.log.stream().filter(l -> l.startsWith("open")).count();
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		T.that("bank controls: Bank Tags off opens nothing and says why", n.log.stream().filter(l -> l.startsWith("open")).count() == opens
 			&& n.outfit.tooltip.contains("Bank Tags"));
 		n.tags = true;
 		n.refuse = true;
-		n.press.accept(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT);
+		n.press.accept(OUTFIT);
 		T.that("bank controls: a refused view is reported, not assumed", n.active == null && !n.outfit.open && n.outfit.tooltip.contains("try again"));
+		com.feralenterprises.raccoon.playtest.r02.runelite.BankNativeLifecycleTests.run(T::that);
 	}
 
 	private static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell cell(int id) {

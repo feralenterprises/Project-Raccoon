@@ -22,13 +22,22 @@ public final class BankPreparation {
 
 	/** The opaque live account key this was offered for; the host shows it only to that signed-in account. */
 	public final String account;
+	/** The R02 login (scope epoch) it was offered in. */
+	public final int epoch;
+	/**
+	 * The world the plan was made for (true = members): the host shows it only while the client is on the same kind of
+	 * world, so a hop never shows a members plan on a free world. Null = no world requirement (a saved setup).
+	 */
+	public final Boolean membersWorld;
 	/** What the player sees on the button and tab, for example "Vorkath · Ranged · Best in Bank (DPS)". */
 	public final String label;
 	private final int[] outfit;
 	private final int[] prePot;
 
-	private BankPreparation(String account, String label, int[] outfit, int[] prePot) {
+	private BankPreparation(String account, int epoch, Boolean membersWorld, String label, int[] outfit, int[] prePot) {
 		this.account = Objects.requireNonNull(account);
+		this.epoch = epoch;
+		this.membersWorld = membersWorld;
 		this.label = label == null ? "" : label;
 		this.outfit = outfit;
 		this.prePot = prePot;
@@ -44,8 +53,8 @@ public final class BankPreparation {
 	 * From the cells the Outfitter shows (11 equipment in Outfitter order, 28 inventory) and its pre-pot routine. Only
 	 * OWNED cells are placed. Null when neither an outfit nor a routine has anything owned to prepare.
 	 */
-	public static BankPreparation of(String account, String label, List<CombatAdvisor.Cell> gear, List<CombatAdvisor.Cell> inventory,
-			CombatAdvisor.PrePot routine) {
+	public static BankPreparation of(String account, int epoch, Boolean membersWorld, String label, List<CombatAdvisor.Cell> gear,
+			List<CombatAdvisor.Cell> inventory, CombatAdvisor.PrePot routine) {
 		if (account == null || gear == null || inventory == null || gear.size() != 11 || inventory.size() != 28) return null;
 		int[] ids = new int[SLOTS];
 		Arrays.fill(ids, -1);
@@ -54,7 +63,7 @@ public final class BankPreparation {
 		for (int i = 0; i < 28; i++) any |= place(ids, inventoryPosition(i), inventory.get(i));
 		int[] shelf = shelf(routine);
 		if (!any && shelf == null) return null;
-		return new BankPreparation(account, label, any ? ids : null, shelf);
+		return new BankPreparation(account, epoch, membersWorld, label, any ? ids : null, shelf);
 	}
 
 	private static boolean place(int[] ids, int position, CombatAdvisor.Cell c) {
@@ -80,10 +89,19 @@ public final class BankPreparation {
 	@Override public boolean equals(Object o) {
 		if (!(o instanceof BankPreparation)) return false;
 		BankPreparation p = (BankPreparation) o;
-		return account.equals(p.account) && label.equals(p.label) && Arrays.equals(outfit, p.outfit) && Arrays.equals(prePot, p.prePot);
+		return account.equals(p.account) && epoch == p.epoch && Objects.equals(membersWorld, p.membersWorld) && label.equals(p.label)
+			&& Arrays.equals(outfit, p.outfit) && Arrays.equals(prePot, p.prePot);
 	}
 
-	@Override public int hashCode() { return Objects.hash(account, label, Arrays.hashCode(outfit), Arrays.hashCode(prePot)); }
+	@Override public int hashCode() { return Objects.hash(account, epoch, membersWorld, label, Arrays.hashCode(outfit), Arrays.hashCode(prePot)); }
+
+	/** One immutable read of the board: the offer and its version together (Solis review of #34: never torn). */
+	public static final class Offered {
+		public final BankPreparation preparation;
+		public final long version;
+
+		Offered(BankPreparation preparation, long version) { this.preparation = preparation; this.version = version; }
+	}
 
 	/**
 	 * The one shared offer: written on the EDT by the page that shows a kit, read on the RuneLite client thread by the
@@ -94,41 +112,34 @@ public final class BankPreparation {
 		void offer(BankPreparation preparation);
 		/** Withdraws the offer, whatever it was (EDT): a plan updating, another mode, another account, the page closing. */
 		void retract();
-		/** The current offer for {@code account}, or null (any thread). Never another account's. */
-		BankPreparation current(String account);
-		/** Increments on every change (any thread), so a shown bank view can tell it is outdated. */
-		long serial();
+		/** The current offer for {@code account} with its version, in one read (any thread), or null. Never another account's. */
+		Offered current(String account);
 
 		Board NONE = new Board() {
 			@Override public void offer(BankPreparation preparation) { }
 			@Override public void retract() { }
-			@Override public BankPreparation current(String account) { return null; }
-			@Override public long serial() { return 0; }
+			@Override public Offered current(String account) { return null; }
 		};
 	}
 
-	/** The PLAY board. */
+	/** The PLAY board: one immutable (offer, version) pair behind an atomic reference; every change gets a new version. */
 	public static final class Live implements Board {
-		private volatile BankPreparation shown;
-		private final java.util.concurrent.atomic.AtomicLong serial = new java.util.concurrent.atomic.AtomicLong();
+		private final java.util.concurrent.atomic.AtomicReference<Offered> shown = new java.util.concurrent.atomic.AtomicReference<>(new Offered(null, 0));
 
 		@Override public void offer(BankPreparation preparation) {
-			if (Objects.equals(shown, preparation)) return;
-			shown = preparation;
-			serial.incrementAndGet();
+			shown.updateAndGet(o -> Objects.equals(o.preparation, preparation) ? o : new Offered(preparation, o.version + 1));
 		}
 
 		@Override public void retract() {
-			if (shown == null) return;
-			shown = null;
-			serial.incrementAndGet();
+			shown.updateAndGet(o -> o.preparation == null ? o : new Offered(null, o.version + 1));
 		}
 
-		@Override public BankPreparation current(String account) {
-			BankPreparation p = shown;
-			return p != null && account != null && p.account.equals(account) ? p : null;
+		@Override public Offered current(String account) {
+			Offered o = shown.get();
+			return o.preparation != null && account != null && o.preparation.account.equals(account) ? o : null;
 		}
 
-		@Override public long serial() { return serial.get(); }
+		/** Every change's version (tests). */
+		public long version() { return shown.get().version; }
 	}
 }

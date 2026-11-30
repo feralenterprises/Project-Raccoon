@@ -325,11 +325,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Mode mode = context.combatAdvisor().mode(account);
 				if (plan != null && plan.showsEquipment())
-					p = BankPreparation.of(account, where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
+					p = BankPreparation.of(account, s.scope().epoch(), null, where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
 						plan.gear, plan.inventory, plan.prePot);
 			} else if (source == Source.CUSTOM && storesSetups()) {
 				CombatAdvisor.Loadout l = chosenSetup();
-				if (l != null) p = BankPreparation.of(account, l.name, l.gear, l.inventory, null);
+				if (l != null) p = BankPreparation.of(account, s.scope().epoch(), null, l.name, l.gear, l.inventory, null);
 			}
 		}
 		if (p == null) board.retract();

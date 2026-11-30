@@ -73,6 +73,11 @@ final class R02BankNative implements BankControls.Native {
 
 	@Override public boolean bankTagsAvailable() { return bankTags() != null; }
 
+	/** Red baseline: declared, not yet used by the controls. */
+	@Override public Boolean membersWorld() { return null; }
+	@Override public long logouts() { return 0; }
+	void loggedOut() { }
+
 	private BankTagsPlugin bankTags() {
 		for (Plugin p : plugins.getPlugins())
 			if (p instanceof BankTagsPlugin && plugins.isPluginEnabled(p)) return (BankTagsPlugin) p;

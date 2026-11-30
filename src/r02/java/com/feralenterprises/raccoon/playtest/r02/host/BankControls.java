@@ -21,6 +21,9 @@ public final class BankControls {
 		boolean bankOpen();
 		/** The signed-in account's opaque key, or null. */
 		String account();
+		/** Red baseline: declared, not yet used. */
+		Boolean membersWorld();
+		long logouts();
 		/** RuneLite's Bank Tags plugin is enabled (the temporary view uses its public layout API). */
 		boolean bankTagsAvailable();
 		/** Shows or updates the two buttons (idempotent); {@code press} runs on the client thread. */
@@ -72,10 +75,11 @@ public final class BankControls {
 	public void refresh() {
 		if (!host.bankOpen()) { close("bank closed"); status = ""; return; }
 		String account = host.account();
-		BankPreparation p = board.current(account);
+		BankPreparation.Offered offered = board.current(account);
+		BankPreparation p = offered == null ? null : offered.preparation;
 		if (shown != null) {
 			String why = !Objects.equals(account, shownAccount) ? "another account"
-				: board.serial() != shownSerial ? "the Outfitter changed"
+				: offered == null || offered.version != shownSerial ? "the Outfitter changed"
 				: !host.viewShown(view(shown)) ? "another bank view was opened" : null;
 			if (why != null) close(why);
 		}
@@ -88,15 +92,16 @@ public final class BankControls {
 		if (shown == b) { close("closed by the player"); refresh(); return; }
 		if (shown != null) close("switched view");
 		String account = host.account();
-		BankPreparation p = board.current(account);
+		BankPreparation.Offered offered = board.current(account);
+		BankPreparation p = offered == null ? null : offered.preparation;
 		int[] ids = p == null ? null : b == Button.OUTFIT ? p.outfit() : p.prePot();
 		if (ids == null) { status = "Nothing to prepare"; refresh(); return; }
 		if (!host.bankTagsAvailable()) { status = "Enable RuneLite's Bank Tags plugin to show this view"; refresh(); return; }
-		long serial = board.serial();
+		long serial = offered.version;
 		boolean opened;
 		try { opened = host.openView(view(b), ids); }
 		catch (RuntimeException e) { opened = false; record.accept("bank view refused (" + e.getClass().getSimpleName() + ")"); }
-		if (opened && board.serial() == serial) {
+		if (opened) {
 			shown = b; shownAccount = account; shownSerial = serial; status = "";
 			record.accept("bank view shown: " + b);
 		} else {
@@ -114,6 +119,9 @@ public final class BankControls {
 		catch (RuntimeException e) { record.accept("bank view close failed (" + e.getClass().getSimpleName() + ")"); }
 		record.accept("bank view closed: " + was + " (" + why + ")");
 	}
+
+	/** Red baseline: no logout handling yet. */
+	public void loggedOut() { }
 
 	/** Host stop or bank controls switched off (client thread): closes any view we opened. */
 	public void stop() { close("stopped"); status = ""; }
