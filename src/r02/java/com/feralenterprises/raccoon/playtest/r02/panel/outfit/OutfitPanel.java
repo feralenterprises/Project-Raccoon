@@ -239,6 +239,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		Card prep = card("Prepare your kit");
 		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
+			if (source != s) bankPlan.forgetPrevious(); // another gear source retires any Updating display
 			source = s;
 			showDifferences = false;
 			refreshBody();
