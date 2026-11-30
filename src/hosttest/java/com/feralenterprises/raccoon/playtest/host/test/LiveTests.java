@@ -105,6 +105,7 @@ public final class LiveTests {
 		dispatchFence();
 		failingDiagnostics(work);
 		diagnosticLog();
+		unwritableRunRecordStop(work);
 		observe();
 		glue();
 		login();
@@ -412,6 +413,45 @@ public final class LiveTests {
 		log.close();
 		log.accept("after-close", "x");
 		T.that("diagnostic log: " + String.join("; ", failures), failures.isEmpty());
+	}
+
+	/**
+	 * Residual shutdown blocker (Solis review 6106322382): a real RunRecord whose events.log cannot be written (here a
+	 * directory of that name) throws UncheckedIOException from every receipt. stop() must still unregister the
+	 * intelligence subscriber, close the intelligence and close the account store, in that order, and not throw.
+	 * Package-independent no-session path; mounted session disposal needs the private package (native-only).
+	 */
+	private static void unwritableRunRecordStop(Path work) throws Exception {
+		List<String> failures = new ArrayList<>();
+		Path logDir = Files.createDirectories(work.resolve("unwritable-record"));
+		com.feralenterprises.raccoon.playtest.r02.host.RunRecord broken = com.feralenterprises.raccoon.playtest.r02.host.RunRecord.in(logDir);
+		Files.createDirectories(logDir.resolve("events.log"));
+		try { broken.event("probe", "x"); failures.add("test setup: events.log was writable"); } catch (java.io.UncheckedIOException expected) { }
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		HostLifecycle h = new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel());
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(Files.createDirectories(work.resolve("unwritable-store")), (e, x) -> { });
+		List<String> order = Collections.synchronizedList(new ArrayList<>());
+		Object subscriber = new Object();
+		inject(h, "running", true);
+		inject(h, "record", broken);
+		inject(h, "accountStore", store);
+		inject(h, "intelligenceEvents", subscriber);
+		inject(h, "unregisterEvents", (java.util.function.Consumer<Object>) o -> order.add("unregister"));
+		inject(h, "intelligence", new com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence() {
+			@Override public void begin(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s, int g) { }
+			@Override public boolean project(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s, int g, FixtureSnapshot.Builder bl) { return false; }
+			@Override public void end(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s) { }
+			@Override public void close() { order.add(store.intelligenceOpen() ? "close(store open)" : "close(store closed)"); }
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			try { h.stop(); } catch (RuntimeException e) { failures.add("stop threw " + e.getClass().getSimpleName() + " from an unwritable run record"); }
+		});
+		if (!order.equals(Arrays.asList("unregister", "close(store open)"))) failures.add("cleanup order " + order);
+		if (store.intelligenceOpen()) failures.add("account store left open");
+		store.close();
+		T.that("unwritable run record stop regression: " + String.join("; ", failures), failures.isEmpty());
 	}
 
 	private static void observe() throws Exception {
