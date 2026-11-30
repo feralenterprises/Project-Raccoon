@@ -4,7 +4,10 @@ import java.awt.EventQueue;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -12,22 +15,26 @@ import java.util.stream.Collectors;
  * Native responsiveness evidence (owner P0-02 round 2): a daemon thread posts an empty event to the EDT every
  * {@value #PERIOD_MS} ms. While one is late by more than {@value #STALL_MS} ms the EDT is blocked (player input waits),
  * so its stack is sampled every {@value #SAMPLE_MS} ms; when it recovers, the stall length and its most frequent frames
- * (class.method:line only, never values or account data) go to the run record. At most {@value #MAX_REPORTS} reports
- * per run; a final summary counts them all.
+ * (class.method:line only, never values or account data) go to the run record. A prolonged stall also emits one
+ * bounded in-flight report before recovery, so terminating a permanently frozen client leaves evidence. At most
+ * {@value #MAX_REPORTS} reports of each type per run; the final summary counts completed stalls.
  */
 public final class EdtWatchdog {
-	static final long PERIOD_MS = 100, STALL_MS = 250, SAMPLE_MS = 50;
+	static final long PERIOD_MS = 100, STALL_MS = 250, SAMPLE_MS = 50, IN_FLIGHT_MS = 1000;
 	static final int MAX_REPORTS = 20, FRAMES = 6;
 
 	private final BiConsumer<String, String> record;
 	private volatile boolean running = true;
 	private final AtomicLong stalls = new AtomicLong(), worst = new AtomicLong();
+	/** The EDT, known from the start when started on it (mount), so a freeze at the very first probe is still sampled. */
+	private final AtomicReference<Thread> edt = new AtomicReference<>();
 	private Thread thread;
 
 	public EdtWatchdog(BiConsumer<String, String> record) { this.record = Objects.requireNonNull(record); }
 
 	public synchronized void start() {
 		if (thread != null) return;
+		if (EventQueue.isDispatchThread()) edt.set(Thread.currentThread());
 		thread = new Thread(this::loop, "raccoon-r02-edt-watchdog");
 		thread.setDaemon(true);
 		thread.start();
@@ -38,50 +45,60 @@ public final class EdtWatchdog {
 		Thread t;
 		synchronized (this) { t = thread; }
 		if (t != null) t.interrupt();
-		if (stalls.get() > 0) record.accept("edt-stall-summary", "stalls=" + stalls.get() + " worst=" + worst.get() + "ms");
+		if (stalls.get() > 0) report("edt-stall-summary", "stalls=" + stalls.get() + " worst=" + worst.get() + "ms");
+	}
+
+	/** A failing record sink (disk full, closed log) never ends the watchdog; the report is dropped. */
+	private void report(String event, String detail) {
+		try { record.accept(event, detail); } catch (RuntimeException dropped) { /* keep measuring */ }
 	}
 
 	public long stalls() { return stalls.get(); }
 	public long worstMs() { return worst.get(); }
 
+	private static String topFrames(Map<String, Integer> frames) {
+		return frames.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12)
+			.map(e -> e.getKey() + "x" + e.getValue()).collect(Collectors.joining(";"));
+	}
+
 	private void loop() {
-		Thread edt = null;
-		int reports = 0;
+		int reports = 0, inFlightReports = 0;
 		while (running) {
 			final long posted = System.nanoTime();
-			final boolean[] ran = {false};
-			final Thread[] seen = {null};
-			EventQueue.invokeLater(() -> { synchronized (ran) { ran[0] = true; seen[0] = Thread.currentThread(); ran.notifyAll(); } });
+			CountDownLatch ran = new CountDownLatch(1);
+			EventQueue.invokeLater(() -> { edt.set(Thread.currentThread()); ran.countDown(); });
 			Map<String, Integer> frames = new HashMap<>();
 			int samples = 0;
-			synchronized (ran) {
-				try {
-					while (!ran[0] && running) {
-						ran.wait(SAMPLE_MS);
-						long late = (System.nanoTime() - posted) / 1_000_000L;
-						if (!ran[0] && late >= STALL_MS && edt != null) {
-							samples++;
-							StackTraceElement[] st = edt.getStackTrace();
-							int n = 0;
-							for (StackTraceElement e : st) {
-								if (n >= FRAMES) break;
-								frames.merge(e.getClassName().replaceAll(".*\\.", "") + "." + e.getMethodName() + ":" + e.getLineNumber(), 1, Integer::sum);
-								n++;
-							}
+			boolean inFlight = false;
+			try {
+				while (running && !ran.await(SAMPLE_MS, TimeUnit.MILLISECONDS)) {
+					long late = (System.nanoTime() - posted) / 1_000_000L;
+					Thread observed = edt.get();
+					if (late >= STALL_MS && observed != null) {
+						samples++;
+						StackTraceElement[] stack = observed.getStackTrace();
+						for (int n = 0; n < Math.min(FRAMES, stack.length); n++) {
+							StackTraceElement e = stack[n];
+							String name = e.getClassName();
+							String frame = (name.substring(name.lastIndexOf('.') + 1) + "." + e.getMethodName()
+								+ ":" + e.getLineNumber()).replaceAll("[^A-Za-z0-9_.:-]", "_");
+							frames.merge(frame, 1, Integer::sum);
 						}
 					}
-				} catch (InterruptedException e) { return; }
-				if (seen[0] != null) edt = seen[0];
-			}
+					if (!inFlight && late >= IN_FLIGHT_MS && running && ran.getCount() != 0) {
+						inFlight = true;
+						if (inFlightReports++ < MAX_REPORTS) {
+							report("edt-stall-in-progress", "ms-at-least=" + late + " samples=" + samples + " top=" + topFrames(frames));
+						}
+					}
+				}
+			} catch (InterruptedException e) { return; }
+			if (!running || ran.getCount() != 0) return;
 			long ms = (System.nanoTime() - posted) / 1_000_000L;
 			if (ms >= STALL_MS) {
 				stalls.incrementAndGet();
 				worst.accumulateAndGet(ms, Math::max);
-				if (reports++ < MAX_REPORTS) {
-					String top = frames.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).limit(12)
-						.map(e -> e.getKey() + "x" + e.getValue()).collect(Collectors.joining(";"));
-					record.accept("edt-stall", "ms=" + ms + " samples=" + samples + " top=" + top);
-				}
+				if (reports++ < MAX_REPORTS) report("edt-stall", "ms=" + ms + " samples=" + samples + " top=" + topFrames(frames));
 			}
 			try { Thread.sleep(PERIOD_MS); } catch (InterruptedException e) { return; }
 		}

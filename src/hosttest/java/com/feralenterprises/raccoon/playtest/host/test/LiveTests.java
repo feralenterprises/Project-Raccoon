@@ -112,6 +112,7 @@ public final class LiveTests {
 		activityGlue();
 		guard(work);
 		watchdog();
+		watchdogHardening();
 		modes();
 		System.exit(T.finish());
 	}
@@ -648,16 +649,82 @@ public final class LiveTests {
 	/** P0-02 round 2: a blocked EDT is recorded with its own code frames (native evidence for any remaining freeze). */
 	private static void watchdog() throws Exception {
 		List<String[]> events = Collections.synchronizedList(new ArrayList<>());
-		com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog w = new com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog((e, d) -> events.add(new String[] {e, d}));
+		com.feralenterprises.raccoon.playtest.r02.host.RunRecord log = com.feralenterprises.raccoon.playtest.r02.host.RunRecord.memory();
+		java.util.concurrent.CountDownLatch inFlight = new java.util.concurrent.CountDownLatch(1);
+		com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog w = new com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog((e, d) -> {
+			events.add(new String[] {e, d});
+			log.event(e, d);
+			if (e.equals("edt-stall-in-progress") && d.contains("blockEdtUntilReleased")) inFlight.countDown();
+		});
 		w.start();
 		Thread.sleep(300);
 		SwingUtilities.invokeAndWait(LiveTests::blockTheEdtForTheWatchdog);
+		Thread.sleep(400);
+		// A persistent freeze must leave useful evidence before the EDT is released.
+		java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		SwingUtilities.invokeLater(() -> blockEdtUntilReleased(entered, release));
+		try {
+			T.that("watchdog: persistent block entered", entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
+			T.that("watchdog: records a stall before EDT recovery", inFlight.await(5, java.util.concurrent.TimeUnit.SECONDS)
+				&& release.getCount() == 1 && log.has("edt-stall-in-progress"));
+		} finally { release.countDown(); }
+		SwingUtilities.invokeAndWait(() -> { });
 		Thread.sleep(400);
 		w.stop();
 		String stall = events.stream().filter(e -> e[0].equals("edt-stall")).map(e -> e[1]).findFirst().orElse("");
 		T.that("watchdog: a 1,000 ms EDT block is recorded with its length and the blocking frame (" + stall + ")",
 			w.stalls() >= 1 && w.worstMs() >= 600 && stall.contains("blockTheEdtForTheWatchdog"));
 		T.that("watchdog: a summary is recorded at stop", events.stream().anyMatch(e -> e[0].equals("edt-stall-summary")));
+	}
+
+	/**
+	 * PAR-01.01 hardening (self-audit): (1) a freeze that begins as the watchdog starts (mount runs on the EDT) must
+	 * still be sampled: the very first probe cannot be acknowledged, so the EDT must be known without it; (2) a failing
+	 * run-record sink must not end the watchdog: later stalls are still measured and reported.
+	 */
+	private static void watchdogHardening() throws Exception {
+		List<String> failures = new ArrayList<>();
+		// (1) First-probe freeze: started on the EDT, which then blocks before any probe runs.
+		List<String[]> first = Collections.synchronizedList(new ArrayList<>());
+		java.util.concurrent.CountDownLatch reported = new java.util.concurrent.CountDownLatch(1);
+		com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog w1 = new com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog((e, d) -> {
+			first.add(new String[] {e, d});
+			if (e.equals("edt-stall-in-progress")) reported.countDown();
+		});
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		SwingUtilities.invokeLater(() -> { w1.start(); blockEdtUntilReleased(new java.util.concurrent.CountDownLatch(1), release); });
+		try {
+			if (!reported.await(5, java.util.concurrent.TimeUnit.SECONDS)) failures.add("no in-flight report for a freeze at start");
+			String detail = first.stream().filter(e -> e[0].equals("edt-stall-in-progress")).map(e -> e[1]).findFirst().orElse("");
+			if (detail.contains("samples=0") || !detail.contains("blockEdtUntilReleased")) failures.add("first-probe freeze not sampled (" + detail + ")");
+		} finally { release.countDown(); }
+		SwingUtilities.invokeAndWait(() -> { });
+		w1.stop();
+
+		// (2) The sink throws on its first report; the watchdog keeps measuring.
+		java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+		List<String> later = Collections.synchronizedList(new ArrayList<>());
+		com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog w2 = new com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog((e, d) -> {
+			if (calls.getAndIncrement() == 0) throw new java.io.UncheckedIOException(new java.io.IOException("disk full"));
+			later.add(e);
+		});
+		w2.start();
+		Thread.sleep(300);
+		SwingUtilities.invokeAndWait(LiveTests::blockTheEdtForTheWatchdog);
+		Thread.sleep(400);
+		SwingUtilities.invokeAndWait(LiveTests::blockTheEdtForTheWatchdog);
+		Thread.sleep(400);
+		w2.stop();
+		if (w2.stalls() < 2) failures.add("watchdog stopped after a failing report: stalls=" + w2.stalls());
+		if (!later.contains("edt-stall")) failures.add("no stall reported after the sink recovered " + later);
+		T.that("watchdog hardening regression: " + String.join("; ", failures), failures.isEmpty());
+	}
+
+	private static void blockEdtUntilReleased(java.util.concurrent.CountDownLatch entered, java.util.concurrent.CountDownLatch release) {
+		entered.countDown();
+		try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); }
+		catch (InterruptedException e) { Thread.currentThread().interrupt(); }
 	}
 
 	private static void blockTheEdtForTheWatchdog() {
