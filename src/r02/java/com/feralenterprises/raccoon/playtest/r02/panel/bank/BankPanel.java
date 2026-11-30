@@ -16,6 +16,7 @@ import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.layout.TextWrap;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Subscription;
 import com.feralenterprises.raccoon.ui.paint.Paints;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
@@ -23,29 +24,36 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
+import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
+import java.lang.ref.WeakReference;
 import java.util.Arrays;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.TreeMap;
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.accessibility.AccessibleState;
 import javax.accessibility.AccessibleStateSet;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.event.ChangeListener;
 
 /**
  * R02 Bank Memory (frozen {@code #bank}): observation status and estimate, category, search, sort and grid/list
@@ -61,7 +69,9 @@ final class BankPanel extends StackPanel implements Disposable {
 	private final RouteContext context;
 	private final UiContext uiContext;
 	private final BankInputs in;
-	private final Runnable textScaleChanged = this::render;
+	private final Runnable textScaleChanged = this::textScaleChanged;
+	private final Runnable spriteLoaded = spriteRepaint(this);
+	private final Subscription snapshots;
 	private final TextBlock status, observed, note, count, countLabel, value, valueLabel, valueNote, resultCount, qtyLabel, accountNote;
 	private final CategoryBar categoryBar;
 	private final SearchField search;
@@ -69,7 +79,9 @@ final class BankPanel extends StackPanel implements Disposable {
 	private final RDropdown<BankModel.Sort> sort;
 	private final SegmentedSelector mode;
 	private final StackPanel results = new StackPanel(0);
+	private final ItemView itemView = new ItemView();
 	private BankModel model;
+	private FixtureSnapshot lastSnapshot;
 	private String category = "All", query = "";
 	private BankModel.Sort order = BankModel.Sort.ID;
 	private boolean grid = true;
@@ -128,17 +140,33 @@ final class BankPanel extends StackPanel implements Disposable {
 		add(new Expandable(uiContext, "About bank data", text("bank-about", FontRole.SMALL, Tone.TEXT, ABOUT)));
 		add(accountNote);
 
-		model = BankModel.of(context.snapshot(), context.registry(), in);
+		lastSnapshot = context.snapshot();
+		model = BankModel.of(lastSnapshot, context.registry(), in);
 		render();
-		context.onSnapshot(this::onSnapshot);
+		snapshots = context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
-	@Override public void dispose() { uiContext.removeChangeListener(textScaleChanged); }
+	@Override public void dispose() {
+		snapshots.close();
+		uiContext.removeChangeListener(textScaleChanged);
+		itemView.dispose();
+		views.clear();
+		lastSnapshot = null;
+		model = null;
+	}
+
+	private void textScaleChanged() {
+		itemView.invalidateMetrics();
+		render();
+	}
 
 	BankModel model() { return model; }
 
 	private void onSnapshot(FixtureSnapshot s) {
+		FixtureSnapshot previous = lastSnapshot;
+		lastSnapshot = s;
+		if (BankModel.sameInputs(previous, s)) { rebuildsSkipped++; return; }
 		BankModel next = BankModel.of(s, context.registry(), in);
 		if (next.sameView(model)) { model = next; rebuildsSkipped++; return; }
 		model = next;
@@ -156,20 +184,10 @@ final class BankPanel extends StackPanel implements Disposable {
 	/** Test seam: result views built (filter, sort and item components) and views reused unchanged. */
 	int viewBuilds, viewReuses;
 
-	/**
-	 * Result views already built for the current model, by (category, search, sort, mode): returning to a category or
-	 * selecting an item reuses the components instead of filtering, sorting and constructing hundreds of tiles again
-	 * (owner P0-02 round 2). Cleared whenever the model is replaced (bank contents, account) or the text scale changes.
-	 */
-	private final Map<String, View> views = new LinkedHashMap<String, View>(16, 0.75f, true) {
-		@Override protected boolean removeEldestEntry(Map.Entry<String, View> e) { return size() > 12; }
+	/** Cache filtered data only. The display has one bounded set of live item components. */
+	private final Map<String, List<BankModel.Row>> views = new LinkedHashMap<String, List<BankModel.Row>>(16, 0.75f, true) {
+		@Override protected boolean removeEldestEntry(Map.Entry<String, List<BankModel.Row>> e) { return size() > 12; }
 	};
-
-	private static final class View {
-		final List<BankModel.Row> rows;
-		final JComponent component;
-		View(List<BankModel.Row> rows, JComponent component) { this.rows = rows; this.component = component; }
-	}
 
 	private void render() {
 		views.clear();
@@ -189,48 +207,43 @@ final class BankPanel extends StackPanel implements Disposable {
 
 	private void renderRows() {
 		rowRebuilds++;
-		results.removeAll();
-		String key = category + '\u0000' + query + '\u0000' + order + '\u0000' + grid;
-		View view = views.get(key);
-		if (view == null) {
-			List<BankModel.Row> built = model.rows(category, query, order);
-			view = new View(built, model.message(built.size()) != null ? null : grid ? new Grid(built) : list(built));
-			views.put(key, view);
+		String key = category + '\u0000' + query + '\u0000' + order;
+		List<BankModel.Row> rows = views.get(key);
+		if (rows == null) {
+			rows = model.rows(category, query, order);
+			views.put(key, rows);
 			viewBuilds++;
 		} else viewReuses++;
-		List<BankModel.Row> rows = view.rows;
-		if (selected != null && rows.stream().noneMatch(r -> r.id == selected)) selected = null;
+
+		BankModel.Row selection = null;
+		if (selected != null) {
+			for (BankModel.Row row : rows) if (row.id == selected) { selection = row; break; }
+			if (selection == null) selected = null;
+		}
 		resultCount.setText(model.resultCount(rows.size()));
 		qtyLabel.setText(model.quantityLabel);
+
+		JComponent body = itemView;
 		String[] msg = model.message(rows.size());
 		if (msg != null) {
-			StackPanel m = stack(text("bank-message-title", FontRole.BODY, Tone.ACCENT, msg[0]), text("bank-message", FontRole.SMALL, Tone.TEXT, msg[1]));
-			m.setName("bank-message-box");
-			results.add(m);
-		} else {
-			results.add(view.component);
-			BankModel.Row sel = selected == null ? null : rows.stream().filter(r -> r.id == selected).findFirst().orElse(null);
-			if (sel != null) results.add(detail(sel));
-		}
+			itemView.setRows(List.of(), grid);
+			body = stack(text("bank-message-title", FontRole.BODY, Tone.ACCENT, msg[0]), text("bank-message", FontRole.SMALL, Tone.TEXT, msg[1]));
+			body.setName("bank-message-box");
+		} else itemView.setRows(rows, grid);
+		if (results.getComponentCount() == 0 || results.getComponent(0) != body) {
+			results.removeAll();
+			results.add(body);
+		} else if (results.getComponentCount() > 1) results.remove(1);
+		if (selection != null) results.add(detail(selection));
 		results.revalidate();
 		results.repaint();
-		revalidate();
-		repaint();
-	}
-
-	private JComponent list(List<BankModel.Row> rows) {
-		StackPanel p = new StackPanel(0);
-		p.setOpaque(false);
-		p.setName("bank-list");
-		for (BankModel.Row r : rows) p.add(new ListRow(r));
-		return p;
 	}
 
 	private JComponent detail(BankModel.Row r) {
 		Card c = new Card(uiContext, r.name);
 		c.setName("bank-selection");
 		String verified = model.current ? "verified" : "last verified";
-		c.addAll(text("bank-selection-qty", FontRole.BODY, Tone.ACCENT, "× " + BankModel.fmt(r.quantity) + " · " + verified),
+		c.addAll(text("bank-selection-qty", FontRole.BODY, Tone.ACCENT, "× " + r.exactQuantity() + " · " + verified),
 			text("bank-selection-id", FontRole.SMALL, Tone.TEXT, "Item ID: " + r.id),
 			text("bank-selection-category", FontRole.SMALL, Tone.TEXT, "Category: " + r.category),
 			text("bank-selection-price", FontRole.SMALL, Tone.TEXT, "Est. per item: " + (r.unitPrice == null ? "Unpriced" : BankModel.fmt(r.unitPrice) + " gp")),
@@ -241,12 +254,9 @@ final class BankPanel extends StackPanel implements Disposable {
 	}
 
 	private void toggle(int id) {
+		if (model == null) return;
 		selected = selected != null && selected == id ? null : id;
 		renderRows();
-		SwingUtilities.invokeLater(() -> {
-			JComponent again = find(results, "bank-item-" + id);
-			if (again != null) again.requestFocusInWindow();
-		});
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -275,7 +285,7 @@ final class BankPanel extends StackPanel implements Disposable {
 		return null;
 	}
 
-	private static void activator(JComponent c, Runnable action) {
+	private void activator(JComponent c, Runnable action) {
 		c.setFocusable(true);
 		c.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		c.addMouseListener(new MouseAdapter() {
@@ -287,23 +297,48 @@ final class BankPanel extends StackPanel implements Disposable {
 			}
 		});
 		c.addFocusListener(new FocusAdapter() {
-			@Override public void focusGained(FocusEvent e) { c.repaint(); }
-			@Override public void focusLost(FocusEvent e) { c.repaint(); }
+			@Override public void focusGained(FocusEvent e) {
+				c.scrollRectToVisible(new Rectangle(c.getSize()));
+				c.repaint();
+			}
+			@Override public void focusLost(FocusEvent e) { c.repaint(); itemView.scheduleMount(); }
 		});
 	}
 
 	/**
-	 * A live account: RuneLite's own item image for the exact ID and quantity (game cache, loaded asynchronously; the
-	 * tile repaints once when it arrives). Otherwise, and as fallback, the shared frozen sprite, then the verified lane
+	 * A live account: RuneLite's own quantity-specific item art, without embedded quantity text. Otherwise, and as fallback, the shared frozen sprite, then the verified lane
 	 * sprite for the same exact ID; null shows the ID instead.
 	 */
-	private BufferedImage sprite(int id, long quantity, JComponent owner) {
+	private BufferedImage sprite(int id, long quantity, boolean repaintOnLoad) {
+		if (model == null) return null;
 		if (model.live) {
-			BufferedImage n = uiContext.assets().item(id, (int) Math.min(Integer.MAX_VALUE, Math.max(1, quantity)), owner == null ? null : owner::repaint);
+			BufferedImage n = uiContext.assets().itemIcon(id, (int) Math.min(Integer.MAX_VALUE, Math.max(1, quantity)), repaintOnLoad ? spriteLoaded : null);
 			if (n != null) return n;
 		}
 		BufferedImage img = context.assets().item(id);
 		return img != null ? img : in.sprite(id);
+	}
+
+	/** Pending game-cache loads must not keep an old account page or its rows alive. */
+	private static Runnable spriteRepaint(BankPanel page) {
+		WeakReference<BankPanel> ref = new WeakReference<>(page);
+		return () -> {
+			BankPanel bank = ref.get();
+			if (bank != null && bank.isShowing()) bank.repaint();
+		};
+	}
+
+	static Font fittedFont(Graphics2D graphics, Font font, String text, int width) {
+		int textWidth = graphics.getFontMetrics(font).stringWidth(text);
+		if (textWidth <= width || textWidth == 0) return font;
+		float size = Math.max(1f, font.getSize2D() * Math.max(1, width - 1) / textWidth);
+		Font fitted = font.deriveFont(size);
+		// Platform glyph hinting does not scale linearly, especially at fractional display scales.
+		while (size > 1f && graphics.getFontMetrics(fitted).stringWidth(text) > width) {
+			size = Math.max(1f, size - 0.5f);
+			fitted = font.deriveFont(size);
+		}
+		return fitted;
 	}
 
 	private static void focusRing(Graphics2D g, JComponent c, Color color) {
@@ -321,8 +356,9 @@ final class BankPanel extends StackPanel implements Disposable {
 	}
 
 	private String accessibleQty(BankModel.Row r) {
-		return r.name + ", " + (model.current ? "verified quantity " : "last verified quantity ") + BankModel.fmt(r.quantity)
-			+ (sprite(r.id, r.quantity, null) == null ? " (sprite unavailable, item " + r.id + ")" : "");
+		if (model == null) return "Bank item unavailable";
+		return r.name + ", " + (model.current ? "verified quantity " : "last verified quantity ") + r.exactQuantity()
+			+ (sprite(r.id, r.quantity, false) == null ? " (sprite unavailable, item " + r.id + ")" : "");
 	}
 
 	// ------------------------------------------------------------------ components
@@ -443,29 +479,150 @@ final class BankPanel extends StackPanel implements Disposable {
 		}
 	}
 
-	/** Grid mode: three columns of tiles (sprite, compact OSRS quantity); a tile toggles its item detail. */
-	private final class Grid extends JPanel implements HeightForWidth {
-		Grid(List<BankModel.Row> rows) {
+	/** The outer page scrolls normally. Only the visible rows and a little keyboard overscan have peers. */
+	private final class ItemView extends JPanel implements HeightForWidth {
+		private static final int TILE_HEIGHT = 52, GRID_GAP = 4, SMALL_VIEW = 48, OVERSCAN_ROWS = 2;
+		private final TreeMap<Integer, JComponent> mounted = new TreeMap<>();
+		private final ChangeListener viewportChanged = event -> scheduleMount();
+		private JViewport viewport;
+		private List<BankModel.Row> rows = List.of();
+		private boolean gridMode = true, mountQueued, disposed;
+		private int measuredAt = -1;
+		private int[] listOffsets;
+
+		ItemView() {
 			super(null);
 			setOpaque(false);
 			setName("bank-grid");
-			for (BankModel.Row r : rows) add(new Tile(r));
+			addHierarchyListener(event -> {
+				if ((event.getChangeFlags() & HierarchyEvent.PARENT_CHANGED) != 0) bindViewport();
+			});
 		}
 
-		private int cols(int width) { return Math.max(1, Math.min(3, (width + 4) / 52)); }
+		void setRows(List<BankModel.Row> next, boolean asGrid) {
+			if (rows == next && gridMode == asGrid) return;
+			rows = next;
+			gridMode = asGrid;
+			setName(asGrid ? "bank-grid" : "bank-list");
+			invalidateMetrics();
+			clearMounts();
+			// Review fixtures and small filtered views keep the ordinary focus order for every row.
+			if (rows.size() <= SMALL_VIEW) mount(0, rows.size());
+			else scheduleMount();
+			revalidate();
+		}
+
+		void invalidateMetrics() { measuredAt = -1; }
+
+		private void bindViewport() {
+			JViewport next = disposed ? null : (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, this);
+			if (viewport == next) return;
+			if (viewport != null) viewport.removeChangeListener(viewportChanged);
+			viewport = next;
+			if (viewport != null) {
+				viewport.addChangeListener(viewportChanged);
+				scheduleMount();
+			}
+		}
+
+		void scheduleMount() {
+			if (mountQueued || disposed || viewport == null) return;
+			mountQueued = true;
+			SwingUtilities.invokeLater(() -> {
+				mountQueued = false;
+				if (!disposed && viewport != null) {
+					doLayout();
+					repaint();
+				}
+			});
+		}
+
+		void dispose() {
+			disposed = true;
+			bindViewport();
+			clearMounts();
+			rows = List.of();
+			listOffsets = null;
+		}
+
+		private void clearMounts() {
+			mounted.values().forEach(item -> item.setToolTipText(null));
+			removeAll();
+			mounted.clear();
+		}
+
+		private int columns(int width) { return Math.max(1, Math.min(3, (width + GRID_GAP) / (TILE_HEIGHT))); }
+
+		private int[] offsets(int width) {
+			if (measuredAt != width || listOffsets == null) {
+				listOffsets = new int[rows.size() + 1];
+				FontMetrics body = getFontMetrics(uiContext.font(FontRole.BODY));
+				FontMetrics quantity = getFontMetrics(uiContext.font(FontRole.VALUE));
+				for (int i = 0; i < rows.size(); i++) {
+					BankModel.Row row = rows.get(i);
+					int nameWidth = listNameWidth(width, quantity.stringWidth(row.exactQuantity()));
+					listOffsets[i + 1] = listOffsets[i] + listRowHeight(row, body, nameWidth);
+				}
+				measuredAt = width;
+			}
+			return listOffsets;
+		}
 
 		@Override public int heightForWidth(int width) {
-			int c = cols(width), n = getComponentCount(), rows = (n + c - 1) / c;
-			return rows * 52 + Math.max(0, rows - 1) * 4;
+			if (!gridMode) return offsets(width)[rows.size()];
+			int columns = columns(width), lines = (rows.size() + columns - 1) / columns;
+			return Math.max(0, lines * (TILE_HEIGHT + GRID_GAP) - GRID_GAP);
 		}
 
 		@Override public int minimumContentWidth() { return 48; }
-
 		@Override public Dimension getPreferredSize() { return new Dimension(200, heightForWidth(200)); }
 
 		@Override public void doLayout() {
-			int c = cols(getWidth()), w = (getWidth() - (c - 1) * 4) / c;
-			for (int i = 0; i < getComponentCount(); i++) getComponent(i).setBounds((i % c) * (w + 4), (i / c) * 56, w, 52);
+			bindViewport();
+			int w = getWidth(), columns = gridMode ? columns(w) : 1;
+			int[] heights = gridMode ? null : offsets(w);
+			if (rows.size() <= SMALL_VIEW) mount(0, rows.size());
+			else if (viewport != null && w > 0 && viewport.getHeight() > 0) {
+				Rectangle visible = SwingUtilities.convertRectangle(viewport,
+					new Rectangle(0, 0, viewport.getWidth(), viewport.getHeight()), this);
+				if (visible.y + visible.height <= 0 || visible.y >= getHeight()) mount(0, 0);
+				else {
+					int y0 = Math.max(0, visible.y), y1 = Math.min(getHeight() - 1, visible.y + visible.height - 1);
+					int first = gridMode ? y0 / (TILE_HEIGHT + GRID_GAP) : rowAt(heights, y0);
+					int last = gridMode ? y1 / (TILE_HEIGHT + GRID_GAP) : rowAt(heights, y1);
+					mount(Math.max(0, first - OVERSCAN_ROWS) * columns,
+						Math.min(rows.size(), (last + OVERSCAN_ROWS + 1) * columns));
+				}
+			}
+			int tileWidth = (w - (columns - 1) * GRID_GAP) / columns;
+			mounted.forEach((index, component) -> {
+				if (gridMode) component.setBounds((index % columns) * (tileWidth + GRID_GAP),
+					(index / columns) * (TILE_HEIGHT + GRID_GAP), tileWidth, TILE_HEIGHT);
+				else component.setBounds(0, heights[index], w, heights[index + 1] - heights[index]);
+			});
+		}
+
+		private int rowAt(int[] offsets, int y) {
+			int index = Arrays.binarySearch(offsets, y);
+			return index >= 0 ? index : -index - 2;
+		}
+
+		private void mount(int first, int end) {
+			for (var it = mounted.entrySet().iterator(); it.hasNext();) {
+				var entry = it.next();
+				if ((entry.getKey() < first || entry.getKey() >= end) && !entry.getValue().isFocusOwner()) {
+					JComponent item = entry.getValue();
+					item.setToolTipText(null);
+					remove(item);
+					it.remove();
+				}
+			}
+			for (int i = first; i < end; i++) {
+				if (mounted.containsKey(i)) continue;
+				JComponent item = gridMode ? new Tile(rows.get(i)) : new ListRow(rows.get(i));
+				add(item, mounted.headMap(i).size());
+				mounted.put(i, item);
+			}
 		}
 	}
 
@@ -475,7 +632,7 @@ final class BankPanel extends StackPanel implements Disposable {
 		Tile(BankModel.Row r) {
 			this.r = r;
 			setName("bank-item-" + r.id);
-			setToolTipText(r.name + " × " + BankModel.fmt(r.quantity));
+			setToolTipText(r.name + " × " + r.exactQuantity());
 			activator(this, () -> toggle(r.id));
 		}
 
@@ -488,7 +645,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
 			g2.setColor(sel ? new Color(0xd3a85a) : new Color(0x6f5b3b));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			BufferedImage img = sprite(r.id, r.quantity, this);
+			BufferedImage img = sprite(r.id, r.quantity, true);
 			if (img != null) contain(g2, img, (w - 36) / 2, 14, 36, 32);
 			else {
 				g2.setFont(uiContext.font(FontRole.QUANTITY));
@@ -497,11 +654,13 @@ final class BankPanel extends StackPanel implements Disposable {
 				g2.drawString(t, (w - g2.getFontMetrics().stringWidth(t)) / 2, 36);
 			}
 			int q = (int) Math.min(Integer.MAX_VALUE, r.quantity);
-			g2.setFont(uiContext.font(FontRole.QUANTITY));
+			String label = ItemSlots.quantityText(q);
+			Font font = uiContext.font(FontRole.QUANTITY);
+			g2.setFont(fittedFont(g2, font, label, w - 10));
 			g2.setColor(Color.BLACK);
-			g2.drawString(ItemSlots.quantityText(q), 5, 4 + g2.getFontMetrics().getAscent());
+			g2.drawString(label, 5, 4 + g2.getFontMetrics().getAscent());
 			g2.setColor(ItemSlots.quantityColor(q));
-			g2.drawString(ItemSlots.quantityText(q), 4, 3 + g2.getFontMetrics().getAscent());
+			g2.drawString(label, 4, 3 + g2.getFontMetrics().getAscent());
 			focusRing(g2, this, new Color(0xd8bc73));
 			g2.dispose();
 		}
@@ -520,8 +679,16 @@ final class BankPanel extends StackPanel implements Disposable {
 		}
 	}
 
+	private static int listNameWidth(int width, int quantityWidth) {
+		return Math.max(1, width - 60 - Math.min(quantityWidth, Math.max(0, (width - 60) / 2)));
+	}
+
+	private static int listRowHeight(BankModel.Row row, FontMetrics nameMetrics, int nameWidth) {
+		return Math.max(34, 8 + TextWrap.wrap(row.name, nameMetrics, nameWidth).size() * nameMetrics.getHeight());
+	}
+
 	/** List mode: sprite, name and full quantity. */
-	private final class ListRow extends JComponent implements HeightForWidth {
+	private final class ListRow extends JComponent {
 		private final BankModel.Row r;
 
 		ListRow(BankModel.Row r) {
@@ -530,33 +697,25 @@ final class BankPanel extends StackPanel implements Disposable {
 			activator(this, () -> toggle(r.id));
 		}
 
-		private String qty() { return BankModel.fmt(r.quantity); }
-
-		private int qtyW() { return getFontMetrics(uiContext.font(FontRole.VALUE)).stringWidth(qty()); }
-
-		@Override public int heightForWidth(int width) {
-			FontMetrics fm = getFontMetrics(uiContext.font(FontRole.BODY));
-			return Math.max(34, 8 + TextWrap.wrap(r.name, fm, Math.max(1, width - 40 - qtyW() - 18)).size() * fm.getHeight());
-		}
-
-		@Override public int minimumContentWidth() { return 40 + qtyW() + 30; }
-
-		@Override public Dimension getPreferredSize() { return new Dimension(200, heightForWidth(200)); }
-
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = Paints.prepare(g);
 			int w = getWidth(), h = getHeight();
-			BufferedImage img = sprite(r.id, r.quantity, this);
+			BufferedImage img = sprite(r.id, r.quantity, true);
 			if (img != null) contain(g2, img, 2, (h - 32) / 2, 36, 32);
 			g2.setFont(uiContext.font(FontRole.BODY));
 			FontMetrics fm = g2.getFontMetrics();
 			g2.setColor(new Color(0xf0dfbd));
-			List<String> lines = TextWrap.wrap(r.name, fm, Math.max(1, w - 40 - qtyW() - 18));
+			Font quantity = uiContext.font(FontRole.VALUE);
+			int qtyWidth = g2.getFontMetrics(quantity).stringWidth(r.exactQuantity());
+			int nameWidth = listNameWidth(w, qtyWidth);
+			List<String> lines = TextWrap.wrap(r.name, fm, nameWidth);
 			int y = (h - lines.size() * fm.getHeight()) / 2;
 			for (String l : lines) { g2.drawString(l, 42, y + fm.getAscent()); y += fm.getHeight(); }
-			g2.setFont(uiContext.font(FontRole.VALUE));
+			g2.setFont(fittedFont(g2, quantity, r.exactQuantity(), w - nameWidth - 60));
 			g2.setColor(new Color(0xf2ce79));
-			g2.drawString(qty(), w - 14 - qtyW(), (h + g2.getFontMetrics().getAscent()) / 2 - 2);
+			g2.drawString(r.exactQuantity(), w - 14 - g2.getFontMetrics().stringWidth(r.exactQuantity()),
+				(h + g2.getFontMetrics().getAscent()) / 2 - 2);
+			g2.setFont(quantity);
 			g2.setColor(new Color(0xd3b681));
 			g2.drawString(selected != null && selected == r.id ? "⌄" : "›", w - 9, (h + g2.getFontMetrics().getAscent()) / 2 - 2);
 			g2.setColor(new Color(0x7c, 0x69, 0x43, 0x40));

@@ -911,6 +911,13 @@ public final class LiveTests {
 		for (int frame = 0; frame < 100; frame++) { assets.item(4151, 1, repaint); byName.invoke(assets, "item-4151-abyssal-whip", repaint); }
 		T.that("item image: paints after it loaded schedule nothing (no repaint loop: " + clientThread.size() + " queued, " + repaints[0] + " repaints)",
 			clientThread.isEmpty() && repaints[0] == 1);
+		java.awt.image.BufferedImage annotated = assets.item(995, 250_000, repaint);
+		java.awt.image.BufferedImage plain = new com.feralenterprises.raccoon.playtest.r02.host.HostAssets(
+			com.feralenterprises.raccoon.playtest.r02.shared.R02Assets.none(), assets).itemIcon(995, 250_000, repaint);
+		T.that("bank item image keeps the stack variant and omits the embedded quantity",
+			plain != annotated && plain == im.images.get("995:250000:false") && annotated == im.images.get("995:250000:true"));
+		T.that("plain stack image uses a distinct cached entry across repeated paints",
+			plain == assets.itemIcon(995, 250_000, repaint) && im.images.get("995:250000:false").waiting() == 1);
 		for (int i = 0; i < 6000; i++) assets.item(10_000 + i, 1, null);
 		Method count = na.getDeclaredMethod("itemImageCount");
 		count.setAccessible(true);

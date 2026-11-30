@@ -6,6 +6,8 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ItemDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -14,6 +16,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -40,6 +43,7 @@ final class BankModel {
 	static final String RETAINED_NOTE = "Incomplete capture discarded. Showing the earlier complete snapshot only; present ownership is unknown.";
 
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter LIVE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm:ss 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
 
 	/** One observed item type. */
 	static final class Row {
@@ -47,6 +51,7 @@ final class BankModel {
 		final String name, category;
 		final long quantity;
 		final Long unitPrice;
+		private String exactQuantity;
 
 		Row(int id, String name, String category, long quantity, Long unitPrice) {
 			this.id = id;
@@ -54,6 +59,11 @@ final class BankModel {
 			this.category = category;
 			this.quantity = quantity;
 			this.unitPrice = unitPrice;
+		}
+
+		String exactQuantity() {
+			if (exactQuantity == null) exactQuantity = fmt(quantity);
+			return exactQuantity;
 		}
 
 		Long stackValue() { return unitPrice == null ? null : unitPrice * quantity; }
@@ -84,10 +94,14 @@ final class BankModel {
 		// capture an incomplete observation retains (always HISTORICAL). Partial quantities are never shown or totalled.
 		ContainerObservation complete = current || state == State.HISTORICAL ? bank
 			: state == State.INCOMPLETE ? bank.retained() : null;
-		statusLabel = info[0];
-		statusNote = state == State.INCOMPLETE && complete != null ? RETAINED_NOTE : info[1];
+		boolean capturedHere = live && LiveSnapshots.bankCapturedThisSession(bank);
+		boolean restored = live && state == State.HISTORICAL && AccountStore.SAVED_SOURCE.equals(bank.source());
+		statusLabel = capturedHere ? "Captured" : restored ? "Saved" : info[0];
+		statusNote = capturedHere ? "Complete capture from this session. Current contents may differ."
+			: restored ? "Restored from an earlier complete capture. Current contents are unknown."
+			: state == State.INCOMPLETE && complete != null ? RETAINED_NOTE : info[1];
 		boolean shown = complete != null;
-		observed = shown ? "Last verified: " + TIME.format(complete.observedAt()) : "Last verified: unavailable";
+		observed = shown ? "Last verified: " + (live ? LIVE_TIME : TIME).format(complete.observedAt()) : "Last verified: unavailable";
 		if (shown) {
 			List<Row> rows = new ArrayList<>();
 			for (Map.Entry<Integer, Long> e : complete.items().entrySet()) rows.add(row(e.getKey(), e.getValue(), registry, in, s));
@@ -139,6 +153,23 @@ final class BankModel {
 		if (category.equals("Materials") || category.equals("Resources")) return "Materials";
 		if (category.equals("Supplies")) return "Supplies";
 		return "Other";
+	}
+
+	/** Quest, skill and inventory revisions usually leave the bank view inputs unchanged. */
+	static boolean sameInputs(FixtureSnapshot before, FixtureSnapshot after) {
+		if (!before.scope().equals(after.scope())) return false;
+		ContainerObservation next = after.container(Container.BANK);
+		if (!sameObservation(before.container(Container.BANK), next)) return false;
+		if (!after.scope().live()) return true;
+		for (int id : (next.retained() != null ? next.retained() : next).items().keySet())
+			if (!Objects.equals(before.observedItem(id), after.observedItem(id))) return false;
+		return true;
+	}
+
+	private static boolean sameObservation(ContainerObservation a, ContainerObservation b) {
+		return a == b || a != null && b != null && a.state() == b.state()
+			&& Objects.equals(a.observedAt(), b.observedAt()) && Objects.equals(a.source(), b.source())
+			&& a.items().equals(b.items()) && sameObservation(a.retained(), b.retained());
 	}
 
 	/**

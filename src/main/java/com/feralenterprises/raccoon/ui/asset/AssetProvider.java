@@ -20,6 +20,9 @@ public interface AssetProvider {
 	 */
 	BufferedImage item(int itemId, int quantity, Runnable onLoaded);
 
+	/** Quantity-specific game art without a baked-in number. Callers can draw their own quantity label. */
+	default BufferedImage itemIcon(int itemId, int quantity, Runnable onLoaded) { return item(itemId, 1, onLoaded); }
+
 	/** Short provenance label, e.g. "FIXTURE: review assets (not approved)". Shown in the workbench. */
 	String provenance();
 }

@@ -7,6 +7,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -23,13 +24,14 @@ import java.util.Locale;
  */
 final class CaptureModel {
 	enum State {
-		VERIFIED("Verified"), HISTORICAL("Saved"), WAITING("Pending"), INCOMPLETE("Incomplete"), UNAVAILABLE("Unavailable");
+		VERIFIED("Verified"), CAPTURED("Captured"), HISTORICAL("Saved"), WAITING("Pending"), INCOMPLETE("Incomplete"), UNAVAILABLE("Unavailable");
 
 		final String label;
 
 		State(String label) { this.label = label; }
 	}
 
+	private static final DateTimeFormatter LIVE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm:ss 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
 	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
 
 	/** One source row. */
@@ -46,7 +48,7 @@ final class CaptureModel {
 			this.emptyBank = emptyBank;
 		}
 
-		String lastComplete() { return at == null ? "Last complete: unavailable" : "Last complete: " + TIME.format(at); }
+		String lastComplete() { return at == null ? "Last complete: unavailable" : "Last complete: " + (state == State.CAPTURED ? LIVE_TIME : TIME).format(at); }
 	}
 
 	final String account, title, intro, count, summary, legend, identity, nextTitle, nextCopy, nextButton, nextId, meterText;
@@ -62,7 +64,8 @@ final class CaptureModel {
 		rows = Collections.unmodifiableList(r);
 		verified = (int) rows.stream().filter(x -> x.state == State.VERIFIED).count();
 		saved = (int) rows.stream().filter(x -> x.state == State.HISTORICAL || (x.state == State.INCOMPLETE && x.at != null)).count();
-		covered = verified + saved;
+		int captured = (int) rows.stream().filter(x -> x.state == State.CAPTURED).count();
+		covered = verified + captured + saved;
 		int total = rows.size();
 		title = account == null ? "Account unavailable" : verified == total ? "Capture complete" : covered == total ? "Saved observations" : "Capture your account";
 		live = s.scope().live();
@@ -78,16 +81,17 @@ final class CaptureModel {
 		// never Pending (pending promises an observation that will arrive automatically). Zero extras are omitted, so the
 		// approved demo summary ("V verified now · S saved · P pending") is unchanged.
 		summary = account == null ? "No account observations are exposed." : verified + " verified now · " + savedOnly + " saved"
+			+ (captured > 0 ? " · " + captured + " captured" : "")
 			+ (incomplete > 0 ? " · " + incomplete + " incomplete" : "") + " · " + pending + " pending"
 			+ (unavailable > 0 ? " · " + unavailable + " unavailable" : "");
 		// The legend names every state a row shows (approved base "Verified · Saved · Pending"; extras only when present).
-		legend = "Verified · Saved" + (incomplete > 0 ? " · Incomplete" : "") + " · Pending" + (unavailable > 0 && account != null ? " · Unavailable" : "");
+		legend = "Verified · Saved" + (captured > 0 ? " · Captured" : "") + (incomplete > 0 ? " · Incomplete" : "") + " · Pending" + (unavailable > 0 && account != null ? " · Unavailable" : "");
 		identity = account == null ? "Offline" : s.scope().label();
 
 		Row bank = rows.stream().filter(x -> x.source.id.equals("bank")).findFirst().orElse(null);
 		Row next = null;
 		if (account != null) {
-			if (bank != null && bank.state != State.VERIFIED && bank.state != State.HISTORICAL) next = bank;
+			if (bank != null && (bank.state == State.WAITING || bank.state == State.INCOMPLETE)) next = bank;
 			else next = rows.stream().filter(x -> x.state == State.WAITING || x.state == State.INCOMPLETE).findFirst()
 				.orElse(rows.stream().filter(x -> x.state == State.HISTORICAL).findFirst().orElse(null));
 		}
@@ -121,7 +125,9 @@ final class CaptureModel {
 			ContainerState cs = b == null ? ContainerState.UNAVAILABLE : b.state();
 			switch (cs) {
 				case CURRENT: return new Row(src, State.VERIFIED, b.observedAt(), b.items().isEmpty());
-				case HISTORICAL: return new Row(src, State.HISTORICAL, b.observedAt(), false);
+				case HISTORICAL:
+					State state = s.scope().live() && LiveSnapshots.bankCapturedThisSession(b) ? State.CAPTURED : State.HISTORICAL;
+					return new Row(src, state, b.observedAt(), b.items().isEmpty());
 				// Frozen capStatus: an incomplete capture stays Incomplete but keeps the last complete time it retains.
 				case INCOMPLETE: return new Row(src, State.INCOMPLETE, b.retained() == null ? null : b.retained().observedAt(), false);
 				default: return new Row(src, State.WAITING, null, false);
