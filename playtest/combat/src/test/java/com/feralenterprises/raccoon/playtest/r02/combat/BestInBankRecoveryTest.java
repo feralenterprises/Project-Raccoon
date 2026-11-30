@@ -93,7 +93,134 @@ public class BestInBankRecoveryTest {
 	@Test
 	public void aMissingEncounterItemDoesNotHideOwnedEquipment() throws Exception {
 		assertEquals(WHIP, weaponId("Grotesque Guardians", "melee", true), "no rock hammer is a readiness gap; the owned whip is still the best available weapon");
-		assertEquals(BLOWPIPE, weaponId("Zulrah", "ranged", true), "no ring of recoil is a readiness gap; the owned blowpipe is still the best available weapon");
+	}
+
+	/** Solis review of #30: a strategy lock (Zulrah's worn recoil/suffering ring) is an equipment problem, never "best available". */
+	@Test
+	public void aStrategyLockIsAnEquipmentProblem() throws Exception {
+		Plan z = plan("Zulrah", "ranged", true, bank());
+		assertEquals(Plan.Status.NOT_READY, z.status, z.headline);
+		assertTrue(z.blockers.stream().anyMatch(b -> b.startsWith("Strategy lock")), "the strategy lock is an equipment blocker: " + z.blockers);
+		assertTrue(!z.showsEquipment(), "no kit is described as best available");
+		assertTrue(!z.headline.contains("best available"), z.headline);
+	}
+
+	/** Solis review of #30: every planner blocker category, by its exact planner text. Unlisted text is equipment. */
+	@Test
+	public void blockerCategoriesAreClassifiedConservatively() {
+		String[] equipment = {
+			"CORE Weapon: no owned setup computed · Feral Gear Lab found no usable Ranged setup among the trusted owned items",
+			"CORE Ammo: Toxic blowpipe needs darts and none are held",
+			"Weapon: Attack 75 required (have 60)",
+			"Weapon Twisted bow is two-handed and cannot be worn with Twisted buckler",
+			"Strategy lock: Ring of recoil was not worn", "Strategy lock: missing Ring of recoil or ring of suffering",
+			"Shield required protection Anti-dragon shield is not in the final setup",
+			"Barrows gloves requirement unmet", "Method: Magic plan depends on the spell Fire Surge",
+			"Method: Salve amulet(ei) does not boost Ranged", "Guthan set incomplete: 3 of 4 pieces",
+			"Shadow stun: spellbook is STANDARD. Shadow spells are Ancient Magicks only. Owned runes do not cast them.",
+			"Equipment quantity exceeds observed stock: item 892", "Magic: essential Ring of recoil not observed or not usable",
+			"Ranged phase: no usable owned Ranged weapon/ammo setup · none",
+			"No complete usable hybrid candidate: Magic: essential Ring of recoil not observed or not usable; Dusk finisher: no rock hammer",
+			"Elemental magic switch has 0 magic attack", "Something the planner adds later"};
+		String[] readiness = {
+			"Switch Cowbell amulet (charged) not observed", "Switch Ring of recoil not observed or not usable",
+			"Switch space: leave 2 free inventory slot(s) before leaving", "Essential supply: Rope not observed",
+			"Essential supply: Blood rune below the planned cast budget",
+			"Dusk finisher: no rock hammer or equivalent observed (rock hammer, rock thrownhammer, or granite hammer).",
+			"Encounter access: Regicide must reach Port Tyras for Zulrah", "Access: Mith grapple not owned",
+			"Mole entry: Spade not packed. Public entry needs a spade", "Venom management: no room for Anti-venom+",
+			"Inventory capacity: no slot for Shark", "Selected spell: 40 / 100 minimum casts available",
+			"Ranged switch needs 2 free inventory slot(s) for the swap", "Fire Surge: 80 casts covered by packed runes / 250 minimum",
+			"Ranged: Ruby dragon bolts (e): 120 packed / 250 minimum ammunition",
+			"No complete usable hybrid candidate: Dusk finisher: no rock hammer or equivalent observed; Essential supply: Rope not observed",
+			"No complete usable hybrid candidate: Dusk finisher: no rock hammer or equivalent observed (rock hammer, rock thrownhammer, or granite hammer). A rock hammer can be obtained from a Slayer Master for 500 coins; Granite hammer is NOT required",
+			"Dragonfire protection: no usable owned Extended super antifire or stronger protection observed",
+			"Venom protection: no usable owned Anti-venom or stronger protection observed",
+			"Venom protection: no inventory slot; remove optional supplies before leaving"};
+		for (String b : equipment) assertTrue(!readiness(b), "equipment problem, never preparation: " + b);
+		for (String b : readiness) assertTrue(readiness(b), "trip readiness: " + b);
+	}
+
+	/** The advisor's conservative readiness gate, looked up by name so this regression predates the correction. */
+	static boolean readiness(String blocker) {
+		try {
+			java.lang.reflect.Method m = BurrowCombatAdvisor.class.getDeclaredMethod("readinessBlocker", String.class);
+			m.setAccessible(true);
+			return (Boolean) m.invoke(null, blocker);
+		} catch (NoSuchMethodException missing) {
+			throw new AssertionError("no conservative readiness gate: any non-CORE blocker is relabelled as preparation (" + blocker + ")");
+		} catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+	}
+
+	/** Solis review of #30: the Vorkath dragonfire witness keeps the gear visible but is never Recommended. */
+	@Test
+	public void missingDragonfireWitnessIsNeverRecommended() throws Exception {
+		Plan v = plan("Vorkath", "melee", true, bank());
+		assertEquals(Plan.Status.NOT_READY, v.status, "no verified dragonfire protection worn: " + v.headline);
+		assertTrue(v.readiness.stream().anyMatch(r -> r.contains("dragonfire protection is not verified")), "listed to prepare: " + v.readiness);
+		assertTrue(v.blockers.isEmpty() && v.showsEquipment(), "the worn equipment itself is valid and shown");
+		assertTrue(v.prePot == null, "no pre-pot for a trip that is not ready");
+	}
+
+	/** Solis review of #30: live eligibility never assumes membership, for an F2P-classified or a members-classified boss. */
+	@Test
+	public void anUnobservedWorldIsInsufficientEvidenceForEveryBoss() throws Exception {
+		for (String boss : new String[] {"Brutus", "Vorkath"}) {
+			Plan p = plan(boss, "ranged", null, bank());
+			assertEquals(Plan.Status.INSUFFICIENT_EVIDENCE, p.status, boss + ": " + p.headline);
+			assertTrue(p.headline.contains("world type not yet observed"), p.headline);
+			for (Cell c : p.gear) assertTrue(c.kind != Cell.Kind.OWNED, boss + ": no owned kit without the world");
+		}
+	}
+
+	/** Solis review of #30: actual world hops on one advisor re-plan eligibility (members -> free -> members). */
+	@Test
+	public void worldHopsReplanMembership() throws Exception {
+		CombatAdvisor a = new BurrowCombatAdvisor((e, d) -> { });
+		try {
+			assertEquals(WHIP, weaponOf(BurrowCombatAdvisorTest.plan(a, snapshot(true), "Brutus", "melee")), "members world");
+			int free = weaponOf(BurrowCombatAdvisorTest.plan(a, snapshot(false), "Brutus", "melee"));
+			assertTrue(!MEMBERS_WEAPONS.contains(free), "hopped to a free world: no members weapon (" + free + ")");
+			assertEquals(WHIP, weaponOf(BurrowCombatAdvisorTest.plan(a, snapshot(true), "Brutus", "melee")), "back on a members world");
+		} finally { a.close(); }
+	}
+
+	/** Solis review of #30: world eligibility isolated in the planner, over every shown item, not only three weapons. */
+	@Test
+	public void plannerWorldEligibilityCoversTheWholeSetup() {
+		Map<String, Integer> lv = new LinkedHashMap<>();
+		for (String sk : new String[] {"Attack", "Strength", "Defence", "Ranged", "Magic", "Prayer", "Hitpoints", "Slayer"}) lv.put(sk, 90);
+		Map<Integer, Integer> held = new LinkedHashMap<>();
+		bank().forEach((id, q) -> held.put(id, (int) Math.min(Integer.MAX_VALUE, q)));
+		gg.feral.burrow.core.BankEvidence ev = new gg.feral.burrow.core.BankEvidence(held, Map.of(), Map.of(),
+			gg.feral.burrow.core.BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT, 1L, true, false);
+		for (String method : gg.feral.burrow.core.TieredOutfitterCatalog.methods("Brutus")) {
+			if (gg.feral.burrow.core.TieredOutfitterCatalog.find("Brutus", method, gg.feral.burrow.core.TieredOutfitterCatalog.Tier.RECOMMENDED) == null) continue;
+			for (gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess w : gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.values()) {
+				gg.feral.burrow.core.AccountContext ctx = new gg.feral.burrow.core.AccountContext(lv, Map.of(), gg.feral.burrow.core.RunePouchEvidence.UNKNOWN,
+					gg.feral.burrow.core.AccountContext.Spellbook.UNKNOWN, w);
+				var plan = gg.feral.burrow.core.BestBankPlanner.plan("Brutus", method, gg.feral.burrow.core.TieredOutfitterCatalog.Tier.RECOMMENDED,
+					ev, ctx, gg.feral.burrow.core.ItemFacts.catalogDerived());
+				boolean members = false;
+				for (var c : plan.gear()) {
+					if (c.shown() == null || c.shown().id() <= 0) continue;
+					var item = gg.feral.burrow.gearlab.TptOptimizerBridge.catalogItem(c.shown().id());
+					if (item != null && item.isMembers()) {
+						members = true;
+						assertTrue(w == gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.MEMBERS,
+							"Brutus " + method + " on a " + w + " world shows members item " + c.shown().name());
+					}
+				}
+				if (w == gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.MEMBERS && method.toLowerCase(java.util.Locale.ROOT).contains("ranged"))
+					assertTrue(members, "Brutus " + method + " on a members world uses the owned members gear");
+			}
+		}
+	}
+
+	static int weaponOf(Plan p) {
+		assertNotNull(p);
+		Cell w = p.gear.get(WEAPON);
+		return w.kind == Cell.Kind.OWNED ? w.itemId : -w.kind.ordinal() - 1;
 	}
 
 	static Plan plan(String boss, String style, Boolean members, Map<Integer, Long> bank) throws Exception {
