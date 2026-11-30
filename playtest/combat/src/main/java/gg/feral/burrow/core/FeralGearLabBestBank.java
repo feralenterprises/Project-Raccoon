@@ -416,8 +416,9 @@ public final class FeralGearLabBestBank {
     }
 
     /**
-     * TPT-BGS-W04: DPS only. {@code focus} is accepted for source compatibility and ignored: Outfitter no longer offers
-     * Defence or Prayer modes, and the displayed set is the reference optimizer's own first DPS result.
+     * BIB-001 (supersedes TPT-BGS-W04's DPS only): {@code focus} BALANCED keeps the reference optimizer's own DPS result
+     * and fills every slot where an item adds no DPS with the most defence against the target's attacks (its own fill
+     * phase, 0% DPS margin). Any other focus is DPS: only empty armour slots are filled.
      * {@code assumptions} carries the explicit combat inputs (thrall, specials, observed prayer unlocks and diaries).
      */
     public static Selection select(String boss, String method, Tier tier, Profile profile, BankEvidence evidence,
@@ -553,8 +554,17 @@ public final class FeralGearLabBestBank {
         trusted.forEach((id, q) -> holdings.put(id, (long) q));
         request.holdings = holdings;
         request.onSlayerTask = BossTaskMatrix.coverage(boss, task) == BossTaskMatrix.Coverage.COVERED;
-        // Fill empty worn slots with defence gear at the same DPS as the primary selection.
-        request.fillMode = FillMode.DEFENCE_EMPTY_ARMOUR;
+        // Fill empty worn slots with defence gear at the same DPS as the primary selection; Balanced fills every slot
+        // where defence costs no DPS, weighted by the target's own attack styles.
+        boolean balanced = focus == OwnedGearStats.Focus.BALANCED;
+        request.fillMode = balanced ? FillMode.BALANCED : FillMode.DEFENCE_EMPTY_ARMOUR;
+        if (balanced) {
+            notes.add(BALANCED_NOTE);
+            // Encounter evidence: the Wiki profile's whole-fight protection prayer. Unknown = no DPS traded.
+            Final06ProfileMetadata.Metadata meta = Final06ProfileMetadata.find(boss, method, tier);
+            request.balancedProtection = meta == null ? null
+                : gg.feral.burrow.gearlab.calc.BalancedEstimate.plannedProtection(meta.prayers());
+        }
         request.thrall = assumptions.thrall();
         request.markOfDarkness = assumptions.markOfDarkness();
         request.killSpecials = assumptions.killSpecials();
@@ -1022,7 +1032,11 @@ public final class FeralGearLabBestBank {
             || n.startsWith("toktz-xil-ul") || n.equals("holy water");
     }
 
-    static String target(String boss, CombatClass cls) {
+    /** How Balanced is labelled wherever it is shown: a gear-bonus proxy, never a survival or supply prediction. */
+    public static final String BALANCED_NOTE = "Balanced: defence against this target's own attacks, taken only where the estimated "
+        + "hitpoints and prayer per kill fall (equipment estimate, not a survival prediction)";
+
+    public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);
         if (m == null) return boss.toLowerCase(Locale.ROOT);
         return m.getOrDefault(cls.name(), m.get("*"));
