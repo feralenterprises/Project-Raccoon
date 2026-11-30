@@ -42,6 +42,9 @@ public final class RunRecord {
 	/** Gives the watchdog its own writer and monitor, independent of host event logging. */
 	RunRecord watchdogRecord() { return new RunRecord(dir, "watchdog-events.log"); }
 
+	/** Account store, intelligence and planner receipts: their own file and monitor, written by a {@link DiagnosticLog}. */
+	RunRecord accountRecord() { return new RunRecord(dir, "account-events.log"); }
+
 	public Path dir() { return dir; }
 
 	public synchronized void event(String name, String detail) {

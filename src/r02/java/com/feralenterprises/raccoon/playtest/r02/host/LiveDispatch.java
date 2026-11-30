@@ -22,7 +22,7 @@ public final class LiveDispatch {
 	private final Target target;
 	private final Consumer<Runnable> edt;
 	private volatile AtomicReference<LiveObservation> pending = new AtomicReference<>();
-	private volatile ClientPhase lastPhase;
+	private volatile String lastState;
 
 	/** @param edt runs a task on the EDT, in submission order ({@link #swing()} in production) */
 	public LiveDispatch(Target target, Consumer<Runnable> edt) {
@@ -38,7 +38,9 @@ public final class LiveDispatch {
 	/** The client's GameState name. */
 	public void gameState(String name) {
 		ClientPhase p = ClientPhase.ofGameState(name);
-		if (p != lastPhase) { lastPhase = p; pending = new AtomicReference<>(); }
+		// Fence on the raw state, not the phase: a hop (LOGGED_IN, HOPPING, LOADING, LOGGED_IN) stays SUSPENDED
+		// throughout, yet a reading taken after it must not coalesce into a slot queued before it.
+		if (!Objects.equals(name, lastState)) { lastState = name; pending = new AtomicReference<>(); }
 		edt.accept(() -> target.phase(p));
 	}
 

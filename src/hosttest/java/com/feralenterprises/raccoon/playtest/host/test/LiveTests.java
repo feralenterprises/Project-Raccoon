@@ -104,6 +104,7 @@ public final class LiveTests {
 		terminalHandoff(work);
 		dispatchFence();
 		failingDiagnostics(work);
+		diagnosticLog();
 		observe();
 		glue();
 		login();
@@ -379,6 +380,38 @@ public final class LiveTests {
 		if (store.intelligenceOpen()) failures.add("account store left open after a failing intelligence close");
 		store.close();
 		T.that("failing diagnostics regression: " + String.join("; ", failures), failures.isEmpty());
+	}
+
+	/**
+	 * Review blocker 1 correction: the receipt sink used on EDT and terminal paths never blocks or throws, stays bounded
+	 * while its writer is held, survives a throwing writer, and still delivers once the writer recovers.
+	 */
+	private static void diagnosticLog() throws Exception {
+		List<String> failures = new ArrayList<>();
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		List<String> written = Collections.synchronizedList(new ArrayList<>());
+		java.util.concurrent.atomic.AtomicBoolean fail = new java.util.concurrent.atomic.AtomicBoolean(true);
+		com.feralenterprises.raccoon.playtest.r02.host.DiagnosticLog log = new com.feralenterprises.raccoon.playtest.r02.host.DiagnosticLog((e, d) -> {
+			try { release.await(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException x) { Thread.currentThread().interrupt(); }
+			if (fail.getAndSet(false)) throw new java.io.UncheckedIOException(new java.io.IOException("disk full"));
+			written.add(e);
+		}, 16);
+		long[] ms = {0};
+		SwingUtilities.invokeAndWait(() -> {
+			long t0 = System.nanoTime();
+			try { for (int i = 0; i < 1000; i++) log.accept("account-intelligence", "receipt " + i); }
+			catch (RuntimeException e) { failures.add("accept threw " + e); }
+			ms[0] = (System.nanoTime() - t0) / 1_000_000L;
+		});
+		if (ms[0] > 200) failures.add("1000 receipts with a held writer took " + ms[0] + " ms on the EDT");
+		if (log.dropped() < 1000 - 17) failures.add("queue not bounded: dropped " + log.dropped());
+		release.countDown();
+		long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+		while (written.size() < 1 && System.nanoTime() < deadline) Thread.sleep(10);
+		if (log.failed() != 1 || written.isEmpty()) failures.add("writer failure not survived (failed=" + log.failed() + " written=" + written.size() + ")");
+		log.close();
+		log.accept("after-close", "x");
+		T.that("diagnostic log: " + String.join("; ", failures), failures.isEmpty());
 	}
 
 	private static void observe() throws Exception {

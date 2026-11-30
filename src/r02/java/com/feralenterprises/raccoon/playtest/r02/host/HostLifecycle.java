@@ -246,6 +246,14 @@ public final class HostLifecycle {
 
 	/** Records EDT stalls (input freezes) with their sampled code frames while the shell is mounted. */
 	private EdtWatchdog watchdog;
+	/** PLAY: bounded nonblocking receipts for the store, planner and intelligence (null before mount and after stop). */
+	private DiagnosticLog diagnostics;
+
+	/** A receipt from teardown that can never throw (the record itself may be failing). */
+	private void quiet(String event, String detail) {
+		try { if (record != null) record.event(event, detail); } catch (RuntimeException ignored) { /* teardown continues */ }
+	}
+
 	/** PLAY: the persistent per-account record, and the owner's home it lives in. */
 	private AccountStore accountStore;
 	private Path playHome;
@@ -274,13 +282,15 @@ public final class HostLifecycle {
 			record.event("stopped", "before mount");
 		}
 		// After the session (its live scope already ended and queued final history), before the store closes.
+		// Review blocker 1: no receipt or failure here may escape before the store closes.
 		if (intelligence != null) {
-			try { unregisterEvents.accept(intelligenceEvents); } catch (RuntimeException e) { record.event("account-intelligence", "unregister failed " + e.getClass().getSimpleName()); }
-			intelligence.close();
+			try { unregisterEvents.accept(intelligenceEvents); } catch (RuntimeException e) { quiet("account-intelligence", "unregister failed " + e.getClass().getSimpleName()); }
+			try { intelligence.close(); } catch (RuntimeException e) { quiet("account-intelligence", "close failed " + e.getClass().getSimpleName()); }
 			intelligence = null;
 			intelligenceEvents = null;
 		}
 		if (accountStore != null) { accountStore.close(); accountStore = null; }
+		if (diagnostics != null) { diagnostics.close(); diagnostics = null; }
 		empty(shellTarget);
 		empty(controlsTarget);
 		if (artDecoder != null) { artDecoder.shutdownNow(); artDecoder = null; }
@@ -312,15 +322,18 @@ public final class HostLifecycle {
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
-			accountStore = new AccountStore(playHome.resolve(".raccoon-r02-playtest").resolve("accounts"), record::event);
+			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,
+			// nonthrowing, written to account-events.log by their own daemon writer (review blocker 1).
+			diagnostics = new DiagnosticLog(record.accountRecord()::event);
+			accountStore = new AccountStore(playHome.resolve(".raccoon-r02-playtest").resolve("accounts"), diagnostics);
 			s.setAccountStore(accountStore);
 			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
-			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, record::event, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, diagnostics, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
 			if (advisor != null) s.setCombatAdvisor(advisor);
 			combatAdvisor = advisor;
 			s.setActivityFeed(activityFeed);
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
-				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, record::event, () -> {
+				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();
 				});
 				if (ai != null) {
@@ -330,8 +343,8 @@ public final class HostLifecycle {
 						intelligenceEvents = ai;
 						s.setAccountIntelligence(ai);
 					} catch (RuntimeException e) {
-						record.event("account-intelligence", "event registration failed " + e.getClass().getSimpleName());
-						ai.close();
+						diagnostics.accept("account-intelligence", "event registration failed " + e.getClass().getSimpleName());
+						try { ai.close(); } catch (RuntimeException closeFailure) { diagnostics.accept("account-intelligence", "close failed"); }
 					}
 				}
 			}

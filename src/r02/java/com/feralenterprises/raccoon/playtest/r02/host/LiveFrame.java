@@ -102,7 +102,7 @@ public final class LiveFrame {
 			generation = g;
 			if (intelligence != null) {
 				try { intelligence.begin(scope, g); }
-				catch (RuntimeException e) { record.accept("listener-failure", "intelligence begin " + e.getClass().getSimpleName()); }
+				catch (RuntimeException e) { note("listener-failure", "intelligence begin " + e.getClass().getSimpleName()); }
 			}
 			if (!fixtures.publish(snapshot(o, saved, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
 			record.accept("scope", scope + " generation=" + g + " live");
@@ -155,12 +155,17 @@ public final class LiveFrame {
 			// Intelligence first: its producers are fenced and its final history queued before any other handoff.
 			if (intelligence != null) {
 				try { intelligence.end(s); }
-				catch (RuntimeException e) { record.accept("listener-failure", "intelligence end " + e.getClass().getSimpleName()); }
+				catch (RuntimeException e) { note("listener-failure", "intelligence end " + e.getClass().getSimpleName()); }
 			}
 			if (scopeEnded != null) scopeEnded.accept(s);
 		}
-		catch (RuntimeException e) { record.accept("listener-failure", "scope end " + e.getClass().getSimpleName()); }
+		catch (RuntimeException e) { note("listener-failure", "scope end " + e.getClass().getSimpleName()); }
 		finally { scope = null; }
+	}
+
+	/** A failure receipt that can never escape a scope end (the record itself may be failing). */
+	private void note(String event, String detail) {
+		try { record.accept(event, detail); } catch (RuntimeException ignored) { /* the handoff matters more than the receipt */ }
 	}
 
 	public AccountScope scope() { return scope; }

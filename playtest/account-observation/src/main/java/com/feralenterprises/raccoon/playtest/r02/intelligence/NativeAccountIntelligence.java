@@ -52,7 +52,9 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	public NativeAccountIntelligence(Object client, AccountStore store, BiConsumer<String, String> record, Runnable refresh) {
 		this.client = (Client) Objects.requireNonNull(client);
 		this.store = Objects.requireNonNull(store);
-		this.record = Objects.requireNonNull(record);
+		Objects.requireNonNull(record);
+		// Receipts can never throw out of the terminal paths (the host also makes them nonblocking: DiagnosticLog).
+		this.record = (event, detail) -> { try { record.accept(event, detail); } catch (RuntimeException ignored) { /* receipt only */ } };
 		this.refresh = Objects.requireNonNull(refresh);
 		this.events = new NativeAccountEvents(this.client, true, this::signal, this::detached);
 	}
