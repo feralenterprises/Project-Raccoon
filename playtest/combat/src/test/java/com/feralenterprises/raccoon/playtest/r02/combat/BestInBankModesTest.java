@@ -88,20 +88,30 @@ public class BestInBankModesTest {
 	}
 
 	@Test
-	public void balancedTradesOnlyWithEncounterEvidenceAndKeepsTheWeapon() {
-		// Sarachnis: the Wiki profile protects from melee for the whole fight (encounter evidence).
-		String method = "Low-level melee, crush with Zamorakian hasta";
-		var dps = select("Sarachnis", method, OwnedGearStats.Focus.DPS);
-		var balanced = select("Sarachnis", method, OwnedGearStats.Focus.BALANCED);
+	public void balancedTradesOnlyWithWholeFightEvidenceAndKeepsTheWeapon() {
+		// Amoxliatl: the Wiki profile protects from Magic for the whole fight (exact, exclusive evidence).
+		String method = "Melee, full Inquisitor with mace";
+		var dps = select("Amoxliatl", method, OwnedGearStats.Focus.DPS);
+		var balanced = select("Amoxliatl", method, OwnedGearStats.Focus.BALANCED);
 		assertTrue(dps.ok() && balanced.ok(), dps.failure() + " / " + balanced.failure());
 		assertEquals(weapon(dps), weapon(balanced), "Balanced keeps the DPS weapon (the method)");
-		assertTrue(!dps.worn().equals(balanced.worn()), "Balanced chooses differently where the encounter justifies it");
+		assertTrue(!dps.worn().equals(balanced.worn()), "Balanced chooses differently where the evidence justifies it");
 		assertTrue(balanced.damagePerSecond() <= dps.damagePerSecond() + 1e-9, "never more DPS than DPS mode");
 		assertTrue(balanced.notes().contains(FeralGearLabBestBank.BALANCED_NOTE), "labelled as an estimate: " + balanced.notes());
-		assertTrue(String.join(" ", balanced.notes()).contains("protection melee"), "the evidence used is stated: " + balanced.notes());
+		assertTrue(String.join(" ", balanced.notes()).contains("whole-fight protection magic"), "the evidence used is stated: " + balanced.notes());
 		assertTrue(!dps.notes().contains(FeralGearLabBestBank.BALANCED_NOTE));
 
-		// Dagannoth Rex engine-only: no protection evidence, so Balanced may not lower DPS at all.
+		// Conditional or switched protection (Sarachnis, Vorkath, Scurrius) and engine-only methods (no profile) are not
+		// evidence: Balanced may not lower DPS at all.
+		String[][] noEvidence = {{"Sarachnis", "Low-level melee, crush with Zamorakian hasta"}, {"Vorkath", "Ranged crossbow"},
+			{"Scurrius", "Standard melee"}};
+		for (String[] c : noEvidence) {
+			var d = select(c[0], c[1], OwnedGearStats.Focus.DPS);
+			var b = select(c[0], c[1], OwnedGearStats.Focus.BALANCED);
+			if (!d.ok()) continue;
+			assertEquals(d.damagePerSecond(), b.damagePerSecond(), 1e-9, c[0] + ": no whole-fight evidence, no DPS traded");
+			assertEquals(weapon(d), weapon(b));
+		}
 		for (String m : TieredOutfitterCatalog.methods("Dagannoth Rex")) {
 			if (TieredOutfitterCatalog.find("Dagannoth Rex", m, Tier.RECOMMENDED) == null) continue;
 			var d = select("Dagannoth Rex", m, OwnedGearStats.Focus.DPS);
@@ -114,21 +124,82 @@ public class BestInBankModesTest {
 	}
 
 	@Test
-	public void balancedNeverPaysForDefenceAgainstTypelessDamage() {
-		// The estimate's own rule: lower DPS with equal defence-relevant damage is always worse.
+	public void protectionEvidenceIsWholeFightAndExclusive() {
+		java.util.function.Function<List<String>, java.util.Set<String>> f = gg.feral.burrow.gearlab.calc.BalancedEstimate::plannedProtection;
+		assertEquals(java.util.Set.of("melee"), f.apply(List.of("Protect from Melee", "Piety")));
+		assertEquals(java.util.Set.of("magic"), f.apply(List.of("Protect from Magic")));
+		assertEquals(java.util.Set.of("ranged"), f.apply(List.of("Protect from Missiles", "Eagle Eye")));
+		for (List<String> unknown : List.<List<String>>of(
+				List.of("Protect from Melee; react to ranged/magic projectiles"),
+				List.of("Protect from Melee when standing in melee range with shield and antifire"),
+				List.of("Protect from Missiles except react to charged magic attack"),
+				List.of("Protect from Missiles with shield + extended super antifire"),
+				List.of("Protect from Melee", "Protect from Magic"),
+				List.of("Protect from Melee", "Switch protection by phase"),
+				List.of("Switch protection by phase; protection is partial"),
+				List.of("React to incoming attack colours"),
+				List.of("Piety"), List.of()))
+			assertNull(f.apply(unknown), "not whole-fight exclusive evidence: " + unknown);
+		assertNull(f.apply(null));
+	}
+
+	static gg.feral.burrow.gearlab.data.Monster monster(Object... styleMaxHitTypeless) {
 		gg.feral.burrow.gearlab.data.Monster m = new gg.feral.burrow.gearlab.data.Monster();
 		Map<String, gg.feral.burrow.gearlab.data.Monster.MonsterAttack> attacks = new LinkedHashMap<>();
-		gg.feral.burrow.gearlab.data.Monster.MonsterAttack typeless = new gg.feral.burrow.gearlab.data.Monster.MonsterAttack();
-		typeless.setMaxHit(40);
-		typeless.setWeighting(1);
-		typeless.setTypeless(true);
-		attacks.put("typeless", typeless);
+		for (int i = 0; i + 2 < styleMaxHitTypeless.length + 1; i += 3) {
+			gg.feral.burrow.gearlab.data.Monster.MonsterAttack a = new gg.feral.burrow.gearlab.data.Monster.MonsterAttack();
+			a.setMaxHit((Integer) styleMaxHitTypeless[i + 1]);
+			a.setWeighting(1);
+			a.setTypeless((Boolean) styleMaxHitTypeless[i + 2]);
+			attacks.put((String) styleMaxHitTypeless[i], a);
+		}
 		m.setAttackStyles(attacks);
-		var loadout = new gg.feral.burrow.gearlab.calc.Loadout();
-		var fast = gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(m, loadout, null, 5.0, java.util.Set.of());
-		var slow = gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(m, loadout, null, 4.5, java.util.Set.of());
-		assertTrue(slow.relativeTo(fast) > fast.relativeTo(fast), "slower kills against typeless damage cost more");
-		assertEquals(3.0, fast.relativeTo(fast), 1e-9, "the DPS setup scores 3 (time, hitpoints, prayer)");
+		m.setAttackLevel(100);
+		m.setRangedLevel(100);
+		m.setMagicLevel(100);
+		return m;
+	}
+
+	@Test
+	public void missingOrUnrecognisedAttackDataGivesNoEstimate() {
+		var empty = new gg.feral.burrow.gearlab.calc.Loadout();
+		assertNull(gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(new gg.feral.burrow.gearlab.data.Monster(), empty, null, 4, java.util.Set.of()),
+			"no attack data is never zero damage");
+		for (String unknown : new String[] {"magical melee", "various", "all", "poison", "bleed"})
+			assertNull(gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(monster(unknown, 20, false), empty, null, 4, java.util.Set.of()),
+				"unrecognised attack '" + unknown + "' is not estimated");
+		assertNull(gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(monster("none", 22, false), empty, null, 4, java.util.Set.of()),
+			"an attack of unknown style that hits is not estimated");
+	}
+
+	/** The hit chance, worked by hand from the OSRS accuracy formula (not through the optimizer's own code). */
+	@Test
+	public void formulaMatchesAnIndependentHandCalculation() {
+		var empty = new gg.feral.burrow.gearlab.calc.Loadout(); // all defence bonuses 0; levels unknown = 99
+		var cost = gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(monster("ranged", 30, false), empty, null, 2.0, java.util.Set.of());
+		// Attack roll (100 + 9) * 64 = 6976; defence roll (99 + 9) * (0 + 64) = 6912; 6976 > 6912 so
+		// chance = 1 - (6912 + 2) / (2 * (6976 + 1)) = 1 - 6914 / 13954.
+		double chance = 1 - 6914.0 / 13954.0, seconds = 1 / 2.0;
+		assertEquals(2, cost.cases(), "one ranged attack: the formula case and the certain-hit case");
+		assertEquals(seconds * chance * 15.0, cost.hitpoints(0), 1e-12);
+		assertEquals(seconds * 15.0, cost.hitpoints(1), 1e-12);
+		assertEquals(seconds / (1 + 0 / 30.0), cost.prayer, 1e-12);
+		// Magic: defence level part = floor(0.7 * 99 + 0.3 * 99) + 9 = 108; roll 108 * 64 = 6912; attack (100 + 9) * (0 + 64).
+		var magic = gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(monster("magic", 30, false), empty, null, 2.0, java.util.Set.of());
+		assertEquals(seconds * chance * 15.0, magic.hitpoints(0), 1e-12);
+	}
+
+	@Test
+	public void protectionTypelessAndPenetratingAttacks() {
+		var empty = new gg.feral.burrow.gearlab.calc.Loadout();
+		var c = gg.feral.burrow.gearlab.calc.BalancedEstimate.perKill(
+			monster("ranged", 30, false, "typeless", 40, true, "magic (100% prayer penetration)", 30, false), empty, null, 2.0,
+			java.util.Set.of("ranged", "magic"));
+		// Sorted: "magic (100% …)" [formula, certain], "ranged" [protected], "typeless" [always lands].
+		assertEquals(4, c.cases());
+		assertTrue(c.hitpoints(0) > 0 && c.hitpoints(1) == 0.5 * 15, "penetrating magic is never zeroed by the prayer");
+		assertEquals(0.0, c.hitpoints(2), 0, "the protected ranged attack");
+		assertEquals(0.5 * 20, c.hitpoints(3), 1e-12, "typeless always lands");
 	}
 
 	@Test

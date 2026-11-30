@@ -43,6 +43,10 @@ public final class BalancedEstimate
 		}
 
 		/** Time, hitpoints and prayer of a kill, each as a share of {@code dps}'s (the DPS setup); 3.0 = the DPS setup. */
+		/** Red baseline accessors for the review tests (one case, no robustness). */
+		public int cases() { return 1; }
+		public double hitpoints(int i) { return hitpoints; }
+
 		public double relativeTo(Cost dps)
 		{
 			if (!(seconds < Double.POSITIVE_INFINITY)) return Double.POSITIVE_INFINITY;
