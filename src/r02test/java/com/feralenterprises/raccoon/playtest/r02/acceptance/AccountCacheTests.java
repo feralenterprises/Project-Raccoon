@@ -87,9 +87,9 @@ public final class AccountCacheTests {
 		w.store.flush();
 		Path file = dir.resolve(a + ".properties");
 		String saved = Files.exists(file) ? new String(Files.readAllBytes(file), StandardCharsets.UTF_8) : "";
-		check("first login calibrates: skills, worn items and inventory Verified, the bank Saved " + capture(s1),
+		check("first login calibrates: skills, worn items and inventory Verified, the bank Captured " + capture(s1),
 			"Verified".equals(capture(s1).get("skills")) && "Verified".equals(capture(s1).get("equipment")) && "Verified".equals(capture(s1).get("inventory"))
-			&& "Saved".equals(capture(s1).get("bank")) && w.events.stream().anyMatch(e -> e.contains("first login; calibrating")));
+			&& "Captured".equals(capture(s1).get("bank")) && w.events.stream().anyMatch(e -> e.contains("first login; calibrating")));
 		check("the observations are saved once, under the opaque key only (no name, no prices)", w.store.writes() == 1 && saved.contains("skill.attack=80,2000000")
 			&& saved.contains("bank=995\\:5000000,1511\\:85") && saved.contains("item.1511=|Logs") && !saved.contains("Feralologist") && !saved.contains("50L"));
 
