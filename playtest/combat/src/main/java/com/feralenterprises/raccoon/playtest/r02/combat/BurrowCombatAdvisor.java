@@ -209,13 +209,32 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	// ------------------------------------------------------------------ Best in Bank
 
 	@Override
-	public boolean supports(String encounter, String style) { return method(encounter, style) != null; }
+	public boolean supports(String encounter, String style) { return method(encounter, style) != null || notViable(encounter, style) != null; }
+
+	/**
+	 * BIB-001.2: why the engine refuses this style at this boss (its own immunity and reach rules, against the phase
+	 * target it plans for), or null. Wilderness and unregistered bosses keep their existing Off/guide-only handling.
+	 */
+	static String notViable(String encounter, String style) {
+		if (encounter == null || style == null || method(encounter, style) != null || !BossRegistry.bestBankAllowed(encounter)) return null;
+		gg.feral.burrow.core.CombatStyle cs;
+		try { cs = gg.feral.burrow.core.CombatStyle.valueOf(style.toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException e) { return null; }
+		String reason = gg.feral.burrow.core.EngineStyleMethods.unavailableReason(encounter, cs);
+		if (reason == null || !reason.contains("immune to")) return null;
+		String target = gg.feral.burrow.core.FeralGearLabBestBank.target(encounter, gg.feral.burrow.gearlab.data.CombatClass.valueOf(cs.name()));
+		return target == null || target.equalsIgnoreCase(encounter) ? reason : reason + " (planned against " + target + ")";
+	}
 
 	@Override
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
 		String method = method(encounter, style);
-		if (closed || method == null || s == null || !s.scope().live()) return;
+		if (closed || s == null || !s.scope().live()) return;
+		if (method == null) {
+			String reason = notViable(encounter, style);
+			if (reason != null) ready.accept(notViablePlan(encounter, style, reason));
+			return;
+		}
 		// The donor switch is process-wide. Raccoon requires account-scoped evidence before lifting this gate.
 		String category = BossRegistry.find(encounter).map(entry -> {
 			switch (entry.risk()) {
@@ -446,6 +465,14 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (!equipment.isEmpty() || !readiness.isEmpty() || p.verdict() == BestBankPlanner.Verdict.NOT_READY) return Plan.Status.NOT_READY;
 		// A method the Wiki does not recommend (Burrow's engine-only methods) is a viable alternative, never hidden.
 		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
+	}
+
+	static Plan notViablePlan(String encounter, String style, String reason) {
+		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
+		for (int i = 0; i < 11; i++) gear.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
+		return new Plan(Plan.Validity.INVALID, Plan.Status.NOT_VIABLE, "Mechanically not viable · " + reason, "Feral Gear Lab encounter rules",
+			capital(style), gear, inv, List.of(reason), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null);
 	}
 
 	static Plan worldUnknown(Plan p) {

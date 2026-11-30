@@ -309,13 +309,33 @@ public final class BestBankPreloader implements AutoCloseable {
     /** On-demand priority task, without blocking the Swing EDT. */
     public void request(Key key, Consumer<Prepared> ready) {
         if(closed || !active || key==null || !BossRegistry.bestBankAllowed(key.boss()))return;
+        // Solis review of #32: only the newest on-demand request is ever answered. A newer request (another boss,
+        // style, mode or account) supersedes this one before, between and after its attempts.
+        long mine=requests.incrementAndGet();
         var cached=cached(key);
         if(cached.isPresent()){ready.accept(cached.get());return;}
+        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(REQUEST_BUDGET_MS);
         worker.execute(()-> {
-            Prepared result=computeSafely(key);
-            if(result!=null && !closed && result.generation()==generation.get())ready.accept(result);
+            // BIB-001.2 (native "prolonged Preparing"): each bank or inventory change during planning supersedes the
+            // result, so redo the work against the latest evidence, within a wall-clock budget; closed or cleared
+            // (logout) still answers nothing.
+            for(int attempt=0;!closed && active && mine==requests.get();attempt++) {
+                Prepared result=computeSafely(key);
+                if(result!=null && !closed && mine==requests.get() && result.generation()==generation.get()) { ready.accept(result); return; }
+                // Superseded evidence: let it settle briefly, in short slices that notice a newer request at once.
+                long pause=Math.min(500L, 50L << Math.min(attempt, 4));
+                for(long slept=0;slept<pause;slept+=25) {
+                    if(closed || mine!=requests.get() || System.nanoTime()>deadline) return;
+                    try { Thread.sleep(25); } catch(InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+                }
+                if(System.nanoTime()>deadline) return; // the next selection or refresh asks again
+            }
         });
     }
+    /** Newest on-demand request (Solis review of #32). */
+    private final java.util.concurrent.atomic.AtomicLong requests=new java.util.concurrent.atomic.AtomicLong();
+    /** Wall-clock budget for one on-demand request under changing evidence. */
+    static final long REQUEST_BUDGET_MS=20_000;
     private void prepareOne() {
         if(closed || !active || outfitterVisible)return;
         // There is at most one background profile per 250ms. No loops over all boss gear.

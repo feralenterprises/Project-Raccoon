@@ -1022,7 +1022,7 @@ public final class FeralGearLabBestBank {
             || n.startsWith("toktz-xil-ul") || n.equals("holy water");
     }
 
-    static String target(String boss, CombatClass cls) {
+    public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);
         if (m == null) return boss.toLowerCase(Locale.ROOT);
         return m.getOrDefault(cls.name(), m.get("*"));
