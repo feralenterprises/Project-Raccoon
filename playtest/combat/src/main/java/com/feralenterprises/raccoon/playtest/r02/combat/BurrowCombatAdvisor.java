@@ -229,6 +229,12 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			ready.accept(convert(BestBankPlanner.wildernessBlocked(encounter, method, Tier.RECOMMENDED), Collections.emptyMap()));
 			return;
 		}
+		// Solis review of #30: live eligibility never assumes membership for any boss. Until the world is observed
+		// (normally the first live reading), there is no plan, only insufficient evidence.
+		if (worldAccess(s) == gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN) {
+			ready.accept(worldUnknown(convert(BestBankPlanner.unknown(encounter, method, Tier.RECOMMENDED), Collections.emptyMap())));
+			return;
+		}
 		long generation = observe(s);
 		com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope account = s.scope();
 		Map<Integer, String> names = names(s);
@@ -370,8 +376,11 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	 */
 	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names, PrePot prePot) {
 		Plan.Validity v = Plan.Validity.valueOf(p.validity().name());
-		List<String> equipment = new ArrayList<>(), readiness = new ArrayList<>();
-		for (String b : p.blockers()) (equipmentBlocker(b) ? equipment : readiness).add(b);
+		List<String> equipment = new ArrayList<>(), readiness = new ArrayList<>(), checks = new ArrayList<>();
+		for (String b : p.blockers()) (readinessBlocker(b) ? readiness : equipment).add(b);
+		// The dragonfire witness (Vorkath) is a check in Burrow: the worn setup carries no verified protection, so the
+		// trip needs super antifire + Protect from Magic. Never Recommended without it; listed to prepare.
+		for (String c : p.checks()) (dragonfireWitness(c) ? readiness : checks).add(c);
 		boolean ownedGear = false;
 		for (BestBankPlanner.GearCell c : p.gear()) if (ownedStatus(c.status()) && c.shown() != null && c.shown().id() > 0) { ownedGear = true; break; }
 		Plan.Status status = status(p, v, equipment, readiness);
@@ -384,11 +393,45 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		boolean ready = (status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE)
 			&& (v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL);
 		return new Plan(v, status, headline(status, p, readiness, show), p.trust(), p.method(), gear, inv,
-			equipment, readiness, p.checks(), p.shortages(), ready ? prePot : null);
+			equipment, readiness, checks, p.shortages(), ready ? prePot : null);
 	}
 
-	/** Burrow's "CORE" blockers: no usable owned setup for the method (an equipment problem, not readiness). */
-	static boolean equipmentBlocker(String blocker) { return blocker != null && blocker.contains("CORE "); }
+	/**
+	 * Solis review of #30: a conservative explicit gate. Only these planner blockers are trip readiness (something to
+	 * pack, buy or unlock while the worn equipment stays valid); every other blocker, including any text not listed here,
+	 * is an equipment problem (CORE, worn requirements, two-handed with a shield, strategy locks, required protection,
+	 * method and spellbook conflicts, set completeness, stock overruns) and no kit is shown for it.
+	 */
+	static boolean readinessBlocker(String blocker) {
+		if (blocker == null) return false;
+		String b = blocker.trim();
+		if (b.contains("CORE ")) return false;
+		String composite = "No complete usable hybrid candidate: ";
+		if (b.startsWith(composite)) {
+			// Reasons are "Label: ..." joined by "; "; a segment without its own label continues the previous reason
+			// (Burrow's Dusk finisher text itself contains "; ").
+			List<String> reasons = new ArrayList<>();
+			for (String part : b.substring(composite.length()).split("; ")) {
+				if (reasons.isEmpty() || part.matches("[A-Z][^:]{0,60}:.*")) reasons.add(part);
+				else reasons.set(reasons.size() - 1, reasons.get(reasons.size() - 1) + "; " + part);
+			}
+			for (String reason : reasons) if (!readinessBlocker(reason)) return false;
+			return !reasons.isEmpty();
+		}
+		for (String prefix : READINESS_PREFIXES) if (b.startsWith(prefix)) return true;
+		// LoadoutInventory's protection supplies (antifire, anti-venom families): potions to pack, never worn gear.
+		return b.matches("[A-Z][A-Za-z ]{0,40}: no usable owned .+ or stronger protection observed")
+			|| b.matches("[A-Z][A-Za-z ]{0,40}: no inventory slot; remove optional supplies before leaving")
+			|| b.matches(".* needs \\d+ free inventory slot\\(s\\).*")
+			|| b.matches(".*: \\d+ casts covered by packed runes / \\d+ minimum")
+			|| b.matches(".*: \\d+ packed / \\d+ minimum ammunition");
+	}
+
+	private static final String[] READINESS_PREFIXES = {
+		"Switch ", "Essential supply:", "Dusk finisher:", "Encounter access:", "Access:", "Mole entry:",
+		"Venom management:", "Inventory capacity:", "Selected spell:"};
+
+	static boolean dragonfireWitness(String check) { return check != null && check.contains("dragonfire protection is not verified"); }
 
 	private static boolean ownedStatus(BestBankPlanner.GearStatus s) {
 		switch (s) {
@@ -403,6 +446,11 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (!equipment.isEmpty() || !readiness.isEmpty() || p.verdict() == BestBankPlanner.Verdict.NOT_READY) return Plan.Status.NOT_READY;
 		// A method the Wiki does not recommend (Burrow's engine-only methods) is a viable alternative, never hidden.
 		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
+	}
+
+	static Plan worldUnknown(Plan p) {
+		return new Plan(p.validity, Plan.Status.INSUFFICIENT_EVIDENCE, "Insufficient evidence · world type not yet observed (members equipment is never assumed)",
+			p.trust, p.method, p.gear, p.inventory, Collections.emptyList(), Collections.emptyList(), p.checks, p.shortages, null);
 	}
 
 	static boolean engineOnly(String method) { return method != null && method.toLowerCase(Locale.ROOT).contains("engine-only"); }
