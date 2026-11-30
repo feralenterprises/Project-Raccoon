@@ -4,20 +4,36 @@ import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-/** BIB-001.4 red baseline: the bank controls' API with no behavior yet (nothing is shown or opened). */
+/**
+ * BIB-001.4 (PAR-05): the player's own bank preparation controls, as a RuneLite-free state machine run on the client
+ * thread. Two buttons in the open bank show what the Outfitter offers for the signed-in account: its outfit, or its
+ * pre-pot shelf, as one temporary bank view. The player withdraws by hand; nothing here withdraws, equips, drinks,
+ * clicks or saves anything, and a view is never left open for a plan, account or bank opening it was not made for.
+ * <p>
+ * {@link Native} is the only native surface (implemented by the RuneLite glue); everything else is decided here.
+ */
 public final class BankControls {
 	public enum Button { OUTFIT, PRE_POT }
 
+	/** What the open bank can do; client thread only. */
 	public interface Native {
+		/** The bank interface is open and usable (logged in, no PIN or other storage interface over it). */
 		boolean bankOpen();
+		/** The signed-in account's opaque key, or null. */
 		String account();
+		/** RuneLite's Bank Tags plugin is enabled (the temporary view uses its public layout API). */
 		boolean bankTagsAvailable();
+		/** Shows or updates the two buttons (idempotent); {@code press} runs on the client thread. */
 		void showButtons(Label outfit, Label prePot, Consumer<Button> press);
+		/** A temporary, non-persisted view of exactly {@code itemIds} (8-column rows, -1 = empty). True when shown. */
 		boolean openView(String name, int[] itemIds);
+		/** True while our view {@code name} is the bank's active view. */
 		boolean viewShown(String name);
+		/** Closes our view if it is still the active one, and always drops its temporary membership. */
 		void closeView(String name);
 	}
 
+	/** One button's text, tooltip and state. */
 	public static final class Label {
 		public final String text, tooltip;
 		public final boolean enabled, open;
@@ -25,14 +41,98 @@ public final class BankControls {
 		Label(String text, String tooltip, boolean enabled, boolean open) {
 			this.text = text; this.tooltip = tooltip; this.enabled = enabled; this.open = open;
 		}
+
+		@Override public boolean equals(Object o) {
+			if (!(o instanceof Label)) return false;
+			Label l = (Label) o;
+			return text.equals(l.text) && tooltip.equals(l.tooltip) && enabled == l.enabled && open == l.open;
+		}
+
+		@Override public int hashCode() { return Objects.hash(text, tooltip, enabled, open); }
+		@Override public String toString() { return text + (enabled ? "" : " (disabled)") + (open ? " [open]" : "") + " — " + tooltip; }
 	}
+
+	static final String OUTFIT_VIEW = "raccoon-outfitter", PRE_POT_VIEW = "raccoon-pre-pot";
+
+	private final BankPreparation.Board board;
+	private final Native host;
+	private final Consumer<String> record;
+	private Button shown;
+	private String shownAccount;
+	private long shownSerial;
+	private String status = "";
 
 	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) {
-		Objects.requireNonNull(board);
-		Objects.requireNonNull(host);
+		this.board = Objects.requireNonNull(board);
+		this.host = Objects.requireNonNull(host);
+		this.record = record == null ? m -> { } : record;
 	}
 
-	public void refresh() { }
+	/** Each tick and after each bank build (client thread): keep the buttons and any open view truthful. */
+	public void refresh() {
+		if (!host.bankOpen()) { close("bank closed"); status = ""; return; }
+		String account = host.account();
+		BankPreparation p = board.current(account);
+		if (shown != null) {
+			String why = !Objects.equals(account, shownAccount) ? "another account"
+				: board.serial() != shownSerial ? "the Outfitter changed"
+				: !host.viewShown(view(shown)) ? "another bank view was opened" : null;
+			if (why != null) close(why);
+		}
+		host.showButtons(label(Button.OUTFIT, p), label(Button.PRE_POT, p), this::press);
+	}
 
-	public void stop() { }
+	/** A button press (client thread): open this view, or close it when it is already open. */
+	void press(Button b) {
+		if (!host.bankOpen()) return;
+		if (shown == b) { close("closed by the player"); refresh(); return; }
+		if (shown != null) close("switched view");
+		String account = host.account();
+		BankPreparation p = board.current(account);
+		int[] ids = p == null ? null : b == Button.OUTFIT ? p.outfit() : p.prePot();
+		if (ids == null) { status = "Nothing to prepare"; refresh(); return; }
+		if (!host.bankTagsAvailable()) { status = "Enable RuneLite's Bank Tags plugin to show this view"; refresh(); return; }
+		long serial = board.serial();
+		boolean opened;
+		try { opened = host.openView(view(b), ids); }
+		catch (RuntimeException e) { opened = false; record.accept("bank view refused (" + e.getClass().getSimpleName() + ")"); }
+		if (opened && board.serial() == serial) {
+			shown = b; shownAccount = account; shownSerial = serial; status = "";
+			record.accept("bank view shown: " + b);
+		} else {
+			if (opened) host.closeView(view(b));
+			status = "Close the bank tag or setup that is open, then try again";
+		}
+		refresh();
+	}
+
+	private void close(String why) {
+		if (shown == null) return;
+		Button was = shown;
+		shown = null; shownAccount = null;
+		try { host.closeView(view(was)); }
+		catch (RuntimeException e) { record.accept("bank view close failed (" + e.getClass().getSimpleName() + ")"); }
+		record.accept("bank view closed: " + was + " (" + why + ")");
+	}
+
+	/** Host stop or bank controls switched off (client thread): closes any view we opened. */
+	public void stop() { close("stopped"); status = ""; }
+
+	/** The open view, or null (tests). */
+	Button shown() { return shown; }
+
+	private Label label(Button b, BankPreparation p) {
+		boolean open = shown == b;
+		int[] ids = p == null ? null : b == Button.OUTFIT ? p.outfit() : p.prePot();
+		String text = b == Button.OUTFIT ? "Outfit" : "Pre-pot";
+		String tooltip;
+		if (open) tooltip = "Close " + (b == Button.OUTFIT ? "the outfit" : "the pre-pot") + " view";
+		else if (ids == null) tooltip = p == null ? "Open a Best in Bank plan or saved setup in Raccoon's Outfitter"
+			: b == Button.OUTFIT ? "No owned equipment in the Outfitter's plan" : "No pre-pot routine with owned items in the Outfitter's plan";
+		else tooltip = (b == Button.OUTFIT ? "Show " : "Show the pre-pot shelf for ") + p.label
+			+ (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";
+		return new Label(text, tooltip, ids != null || open, open);
+	}
+
+	private static String view(Button b) { return b == Button.OUTFIT ? OUTFIT_VIEW : PRE_POT_VIEW; }
 }
