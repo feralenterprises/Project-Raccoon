@@ -1,18 +1,39 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.bank;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.host.HostAssets;
+import com.feralenterprises.raccoon.playtest.r02.host.LaneDiscovery;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
+import com.feralenterprises.raccoon.playtest.r02.host.PlaytestSession;
+import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
+import com.feralenterprises.raccoon.ui.theme.UiContext;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import java.awt.BorderLayout;
 import java.awt.Canvas;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
 import java.awt.Point;
+import java.awt.image.BufferedImage;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -30,12 +51,50 @@ public final class BankNavigationRegression {
 	private BankNavigationRegression() { }
 
 	public static void main(String[] args) throws Exception {
-		boolean nativePeer = args.length == 1 && args[0].equals("--native-peer");
+		List<String> options = new ArrayList<>(List.of(args));
+		boolean nativePeer = options.remove("--native-peer");
 		if (nativePeer && GraphicsEnvironment.isHeadless()) throw new AssertionError("a display is required for native mixing");
 		List<String> failures = new ArrayList<>();
-		for (int size : new int[] {944, 1060}) SwingUtilities.invokeAndWait(() -> run(size, nativePeer, failures));
+		for (int size : new int[] {944, 1060}) {
+			FixtureDispatcher fixtures;
+			Supplier<R02Composition> compose;
+			if (options.isEmpty()) {
+				fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+				compose = () -> BankPerformanceRegression.compose(fixtures);
+			} else {
+				if (options.size() != 2) throw new IllegalArgumentException("expected frozen package and lane ZIP");
+				PlaytestSession.Package pkg = PlaytestSession.Package.load(Path.of(options.get(0)));
+				Path lane = Path.of(options.get(1));
+				pkg.assets.withLaneSprites(LaneInputsArchive.open(lane));
+				fixtures = PlaytestSession.newDispatcher(pkg);
+				var registrations = LaneDiscovery.load(BankNavigationRegression.class.getClassLoader(), lane, pkg.root, fixtures);
+				compose = () -> {
+					UiContext ui = new UiContext(new DefaultFontSource(), new HostAssets(pkg.assets, null));
+					ui.setLook(BankPerformanceRegression.emptyLook());
+					R02Composition mounted = new R02Composition(ui, fixtures, pkg.assets, registrations);
+					if (!mounted.unregisteredRoutes().isEmpty()) throw new AssertionError(mounted.unregisteredRoutes());
+					return mounted;
+				};
+			}
+			SwingUtilities.invokeAndWait(() -> run(fixtures, compose, size, nativePeer, failures));
+		}
+		quantityBounds(failures);
 		if (!failures.isEmpty()) throw new AssertionError(String.join("\n", failures));
 		System.out.println("BankNavigationRegression: PASS (" + (nativePeer ? "mixed native peers" : "offscreen Swing") + ")");
+	}
+
+	private static void quantityBounds(List<String> failures) {
+		Graphics2D graphics = new BufferedImage(225, 60, BufferedImage.TYPE_INT_ARGB).createGraphics();
+		try {
+			for (int width : new int[] {40, 50, 68, 90}) {
+				for (String label : new String[] {"2147M", "2,147,483,647", "9,223,372,036,854,775,807"}) {
+					Font large = new Font(Font.DIALOG, Font.BOLD, 21);
+					Font fitted = BankPanel.fittedFont(large, graphics.getFontMetrics(large), label, width);
+					if (graphics.getFontMetrics(fitted).stringWidth(label) > width)
+						failures.add("quantity " + label + " does not fit in its " + width + " px allocation");
+				}
+			}
+		} finally { graphics.dispose(); }
 	}
 
 	private static long itemComponents(BankPanel bank) {
@@ -43,11 +102,17 @@ public final class BankNavigationRegression {
 			.map(Component::getName).filter(n -> n != null && n.startsWith("bank-item-")).count();
 	}
 
-	private static void run(int size, boolean nativePeer, List<String> failures) {
-		FixtureDispatcher fx = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
-		R02Composition comp = BankPerformanceRegression.compose(fx);
+	private static void run(FixtureDispatcher fx, Supplier<R02Composition> compose, int size, boolean nativePeer,
+			List<String> failures) {
+		R02Composition comp = compose.get();
 		int generation = fx.bind();
-		comp.start(BankPerformanceRegression.live(ACCOUNT, 1, generation, 1, BankPerformanceRegression.bank(size, 1_000), AT));
+		Map<Integer, Long> items = BankPerformanceRegression.bank(size, 1_000);
+		ContainerObservation captured = new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, AT,
+			LiveSnapshots.BANK_SOURCE, items);
+		int lastId = 1_000 + (size - 1) * 3;
+		long revision = 1;
+		comp.start(FixtureSnapshot.builder(AccountScope.of(ACCOUNT, 1)).generation(generation).revision(revision)
+			.container(captured).build());
 		JFrame window = nativePeer ? new JFrame("Bank exit / heavyweight Canvas") : null;
 		try {
 			if (window == null) comp.shell().setSize(268, 820);
@@ -69,15 +134,23 @@ public final class BankNavigationRegression {
 				bank.selectModeForTest(grid);
 				arrange(comp, window);
 				JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, bank);
+				if (!"Captured".equals(bank.model().statusLabel) || bank.model().current
+					|| !bank.model().observed.contains("10:51:00 UTC")) failures.add("witnessed bank has misleading status or capture time");
 				long peakItems = itemComponents(bank);
 				long slowestExit = 0;
 				AtomicInteger shapeSamples = new AtomicInteger();
 				AtomicReference<StackTraceElement[]> stack = new AtomicReference<>();
+				int rowUpdates = bank.rowRebuilds;
 				for (RouteId destination : RouteId.values()) {
 					if (destination == RouteId.BANK) continue;
 					viewport.setViewPosition(new Point(0, Math.max(0, viewport.getViewSize().height - viewport.getHeight())));
 					arrange(comp, window);
+					if (BankPanel.find(bank, "bank-item-" + lastId) == null)
+						failures.add("last item missing after scrolling " + size + " / " + destination);
 					peakItems = Math.max(peakItems, itemComponents(bank));
+					fx.publish(FixtureSnapshot.builder(AccountScope.of(ACCOUNT, 1)).generation(generation).revision(++revision)
+						.container(captured).quest("Dragon Slayer I", Evidence.verified(
+							destination.ordinal() % 2 == 0 ? QuestState.IN_PROGRESS : QuestState.COMPLETE, AT, "test")).build());
 					long start = System.nanoTime();
 					AtomicBoolean running = new AtomicBoolean(true);
 					if (nativePeer) {
@@ -106,7 +179,8 @@ public final class BankNavigationRegression {
 					} finally { running.set(false); }
 					long elapsed = (System.nanoTime() - start) / 1_000_000;
 					slowestExit = Math.max(slowestExit, elapsed);
-					if (!destination.id().equals(comp.navigator().current()) || bank.isShowing())
+					if (!destination.id().equals(comp.navigator().current())
+							|| SwingUtilities.getAncestorOfClass(JViewport.class, bank) != null)
 						failures.add("bank page did not detach for " + destination);
 					comp.navigator().navigate("bank");
 					arrange(comp, window);
@@ -115,7 +189,23 @@ public final class BankNavigationRegression {
 					+ " item components, slowest exit " + slowestExit + " ms, shape traversal samples " + shapeSamples);
 				if (stack.get() != null) for (StackTraceElement frame : stack.get()) System.out.println("  at " + frame);
 				if (peakItems > 96) failures.add(size + " items should mount at most 96 visible/nearby items, held " + peakItems);
+				if (slowestExit >= 1000) failures.add("bank exit exceeded 1000 ms, took " + slowestExit + " ms");
+				if (bank.rowRebuilds != rowUpdates) failures.add("unrelated intelligence refresh rebuilt bank rows");
 			}
+			BankPanel old = BankPerformanceRegression.page(comp.shell());
+			int nextGeneration = fx.bind();
+			ContainerObservation restored = new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, AT.minusSeconds(73),
+				AccountStore.SAVED_SOURCE, Map.of(995, 50L));
+			fx.publish(FixtureSnapshot.builder(AccountScope.of("live-bbbbbbbbbbbb", 2)).generation(nextGeneration).revision(1)
+				.container(restored).build());
+			comp.navigator().navigate("bank");
+			arrange(comp, window);
+			BankPanel fresh = BankPerformanceRegression.page(comp.shell());
+			if (old == fresh || itemComponents(old) != 0 || fresh.model().items.size() != 1 || !"Saved".equals(fresh.model().statusLabel)
+					|| BankPanel.find(fresh, "bank-item-995") == null || BankPanel.find(fresh, "bank-item-" + lastId) != null)
+				failures.add("account switch retained old peers or exposed incorrect bank evidence");
+			comp.dispose();
+			if (comp.openPageSubscriptions() != 0 || itemComponents(fresh) != 0) failures.add("bank resources leaked at teardown");
 		} finally {
 			comp.dispose();
 			if (window != null) window.dispose();
@@ -123,7 +213,8 @@ public final class BankNavigationRegression {
 	}
 
 	private static void arrange(R02Composition comp, JFrame window) {
-		if (window == null) BankPerformanceRegression.layoutAll(comp.shell());
-		else window.validate();
+		if (window != null) window.validate();
+		// Scroll changes queue a mount on the EDT. Lay out immediately for assertions in this EDT batch.
+		BankPerformanceRegression.layoutAll(comp.shell());
 	}
 }
