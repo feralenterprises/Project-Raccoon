@@ -721,11 +721,25 @@ public final class LiveTests {
 	/** P0-02 round 2: a blocked EDT is recorded with its own code frames (native evidence for any remaining freeze). */
 	private static void watchdog() throws Exception {
 		List<String[]> events = Collections.synchronizedList(new ArrayList<>());
-		com.feralenterprises.raccoon.playtest.r02.host.RunRecord log = com.feralenterprises.raccoon.playtest.r02.host.RunRecord.memory();
+		Path logDir = Files.createTempDirectory("r02-watchdog");
+		com.feralenterprises.raccoon.playtest.r02.host.RunRecord hostLog = com.feralenterprises.raccoon.playtest.r02.host.RunRecord.in(logDir);
+		hostLog.event("start", "watchdog regression");
+		Method watchdogRecord = hostLog.getClass().getDeclaredMethod("watchdogRecord");
+		watchdogRecord.setAccessible(true);
+		com.feralenterprises.raccoon.playtest.r02.host.RunRecord log =
+			(com.feralenterprises.raccoon.playtest.r02.host.RunRecord) watchdogRecord.invoke(hostLog);
 		java.util.concurrent.CountDownLatch inFlight = new java.util.concurrent.CountDownLatch(1);
+		java.util.concurrent.CountDownLatch summary = new java.util.concurrent.CountDownLatch(1);
+		java.util.concurrent.CompletableFuture<Void> releaseSummary = new java.util.concurrent.CompletableFuture<>();
+		java.util.concurrent.CountDownLatch summaryWritten = new java.util.concurrent.CountDownLatch(1);
 		com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog w = new com.feralenterprises.raccoon.playtest.r02.host.EdtWatchdog((e, d) -> {
 			events.add(new String[] {e, d});
+			if (e.equals("edt-stall-summary")) {
+				summary.countDown();
+				releaseSummary.join();
+			}
 			log.event(e, d);
+			if (e.equals("edt-stall-summary")) summaryWritten.countDown();
 			if (e.equals("edt-stall-in-progress") && d.contains("blockEdtUntilReleased")) inFlight.countDown();
 		});
 		w.start();
@@ -739,15 +753,21 @@ public final class LiveTests {
 		try {
 			T.that("watchdog: persistent block entered", entered.await(5, java.util.concurrent.TimeUnit.SECONDS));
 			T.that("watchdog: records a stall before EDT recovery", inFlight.await(5, java.util.concurrent.TimeUnit.SECONDS)
-				&& release.getCount() == 1 && log.has("edt-stall-in-progress"));
+				&& release.getCount() == 1 && Files.readString(logDir.resolve("watchdog-events.log")).contains("edt-stall-in-progress")
+				&& !Files.readString(logDir.resolve("events.log")).contains("edt-stall"));
 		} finally { release.countDown(); }
 		SwingUtilities.invokeAndWait(() -> { });
 		Thread.sleep(400);
-		w.stop();
+		java.util.concurrent.CountDownLatch stopped = new java.util.concurrent.CountDownLatch(1);
+		SwingUtilities.invokeLater(() -> { w.stop(); stopped.countDown(); });
+		try {
+			T.that("watchdog: a blocked summary writer cannot block EDT stop",
+				summary.await(5, java.util.concurrent.TimeUnit.SECONDS) && stopped.await(2, java.util.concurrent.TimeUnit.SECONDS));
+		} finally { releaseSummary.complete(null); }
+		T.that("watchdog: a summary is recorded at stop", summaryWritten.await(5, java.util.concurrent.TimeUnit.SECONDS));
 		String stall = events.stream().filter(e -> e[0].equals("edt-stall")).map(e -> e[1]).findFirst().orElse("");
 		T.that("watchdog: a 1,000 ms EDT block is recorded with its length and the blocking frame (" + stall + ")",
 			w.stalls() >= 1 && w.worstMs() >= 600 && stall.contains("blockTheEdtForTheWatchdog"));
-		T.that("watchdog: a summary is recorded at stop", events.stream().anyMatch(e -> e[0].equals("edt-stall-summary")));
 	}
 
 	/**

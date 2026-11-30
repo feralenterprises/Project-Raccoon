@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -21,7 +22,8 @@ import java.util.stream.Collectors;
  */
 public final class EdtWatchdog {
 	static final long PERIOD_MS = 100, STALL_MS = 250, SAMPLE_MS = 50, IN_FLIGHT_MS = 1000;
-	static final int MAX_REPORTS = 20, FRAMES = 6;
+	static final int MAX_REPORTS = 20, FRAMES = 6, MAX_DISTINCT_FRAMES = 96;
+	private static final Pattern UNSAFE_FRAME_CHAR = Pattern.compile("[^A-Za-z0-9_.:-]");
 
 	private final BiConsumer<String, String> record;
 	private volatile boolean running = true;
@@ -45,7 +47,6 @@ public final class EdtWatchdog {
 		Thread t;
 		synchronized (this) { t = thread; }
 		if (t != null) t.interrupt();
-		if (stalls.get() > 0) report("edt-stall-summary", "stalls=" + stalls.get() + " worst=" + worst.get() + "ms");
 	}
 
 	/** A failing record sink (disk full, closed log) never ends the watchdog; the report is dropped. */
@@ -62,32 +63,45 @@ public final class EdtWatchdog {
 	}
 
 	private void loop() {
+		try {
+			probe();
+		} finally {
+			// stop() may interrupt a wait or an in-progress write. The summary is best-effort on this worker.
+			Thread.interrupted();
+			if (stalls.get() > 0) report("edt-stall-summary", "stalls=" + stalls.get() + " worst=" + worst.get() + "ms");
+		}
+	}
+
+	private void probe() {
 		int reports = 0, inFlightReports = 0;
 		while (running) {
 			final long posted = System.nanoTime();
 			CountDownLatch ran = new CountDownLatch(1);
 			EventQueue.invokeLater(() -> { edt.set(Thread.currentThread()); ran.countDown(); });
 			Map<String, Integer> frames = new HashMap<>();
-			int samples = 0;
+			long samples = 0;
 			boolean inFlight = false;
 			try {
 				while (running && !ran.await(SAMPLE_MS, TimeUnit.MILLISECONDS)) {
 					long late = (System.nanoTime() - posted) / 1_000_000L;
 					Thread observed = edt.get();
-					if (late >= STALL_MS && observed != null) {
+					if (late >= STALL_MS && observed != null && (reports < MAX_REPORTS || (!inFlight && inFlightReports < MAX_REPORTS))) {
 						samples++;
 						StackTraceElement[] stack = observed.getStackTrace();
 						for (int n = 0; n < Math.min(FRAMES, stack.length); n++) {
 							StackTraceElement e = stack[n];
 							String name = e.getClassName();
-							String frame = (name.substring(name.lastIndexOf('.') + 1) + "." + e.getMethodName()
-								+ ":" + e.getLineNumber()).replaceAll("[^A-Za-z0-9_.:-]", "_");
-							frames.merge(frame, 1, Integer::sum);
+							String frame = UNSAFE_FRAME_CHAR.matcher(name.substring(name.lastIndexOf('.') + 1) + "."
+								+ e.getMethodName() + ":" + e.getLineNumber()).replaceAll("_");
+							if (frames.size() < MAX_DISTINCT_FRAMES || frames.containsKey(frame)) {
+								frames.merge(frame, 1, Integer::sum);
+							}
 						}
 					}
 					if (!inFlight && late >= IN_FLIGHT_MS && running && ran.getCount() != 0) {
 						inFlight = true;
-						if (inFlightReports++ < MAX_REPORTS) {
+						if (inFlightReports < MAX_REPORTS) {
+							inFlightReports++;
 							report("edt-stall-in-progress", "ms-at-least=" + late + " samples=" + samples + " top=" + topFrames(frames));
 						}
 					}
@@ -98,7 +112,10 @@ public final class EdtWatchdog {
 			if (ms >= STALL_MS) {
 				stalls.incrementAndGet();
 				worst.accumulateAndGet(ms, Math::max);
-				if (reports++ < MAX_REPORTS) report("edt-stall", "ms=" + ms + " samples=" + samples + " top=" + topFrames(frames));
+				if (reports < MAX_REPORTS) {
+					reports++;
+					report("edt-stall", "ms=" + ms + " samples=" + samples + " top=" + topFrames(frames));
+				}
 			}
 			try { Thread.sleep(PERIOD_MS); } catch (InterruptedException e) { return; }
 		}

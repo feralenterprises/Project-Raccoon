@@ -22,6 +22,13 @@ file) to `%USERPROFILE%\.raccoon-r02-playtest\settings-backups\` (the newest fiv
 `%USERPROFILE%\.raccoon-r02-playtest\play-runs\`. When the client closes, the console says whether it **logged in**
 and whether **live account data reached Raccoon**; a start alone is not a gameplay result.
 
+
+**Bank Memory freeze.** After logging in, open the in-game bank to load its contents. In Raccoon, open Bank Memory,
+then switch to Quests. If input freezes, wait five seconds before closing the client. Record the local time, the last
+category or search you used, and whether game input or only the sidebar stopped. From the newest
+`%USERPROFILE%\.raccoon-r02-playtest\play-runs\run-*\host\` folder, share `watchdog-events.log` (if present) and
+`events.log`. A sustained EDT stall can appear as `edt-stall-in-progress` before input returns.
+
 **Signing in.** A RuneLite developer client (Burrow's or Raccoon's) cannot receive the Jagex Launcher's sign-in
 directly. It uses the sign-in your RuneLite folder already holds: if Burrow logs you in, PLAY will too. If the check
 says `no saved Jagex sign-in`, the simplest way is RuneLite's own **Jagex Accounts** button in the developer client's
