@@ -57,6 +57,42 @@ All initially QUEUED. Each row is one independently reviewable result, not permi
 | AFK-035 | 07 | Home demo isolation | CONDITIONAL: only if INTEL lane unassigned; exact live/demo guard and test, no new recommendation engine | QUEUED |
 | AFK-036 | 00 | Ledger reconciliation | Match actual merge receipts to stale parent rows; propose status-only correction, no claims of native acceptance | QUEUED |
 
+## Future and archival tier (non-release-blocking)
+These are real research/preparation tasks, not authorization to activate deferred features. Select after eligible recovery tasks, or when those are blocked/assigned. Preserve existing artifacts first; do not rerun a completed experiment merely to create a new receipt. Archive pointers, pins, results and unresolved questions; private bundles stay private. If an exact source is inaccessible, record that explicitly. Proposed new features remain owner-approved before implementation. The queue is open-ended; append only tasks with a concrete useful deliverable, unique ID and no duplicated scope. There is no target assignment count.
+
+| ID | PAR | Task | Concrete deliverable / finish line | Status |
+|---|---|---|---|---|
+| AFK-037 | FUT-BANDIT | Research archive inventory | Locate FL-001, R03, R04.1 and model qualification artifacts; index verified paths/hashes, outcomes and missing originals; do not publish private bundles | QUEUED |
+| AFK-038 | FUT-BANDIT | Model qualification findings | Recover exact qwen and Gemma experiment configs/results; compare like-for-like tasks, failures and limitations; preserve the decision not to gate release on local AI | QUEUED |
+| AFK-039 | FUT-BANDIT | Existing deterministic prototype | Inspect PR #15 at 1210c8cff9dda1e86ca66654bb40eccdc2dbac0e and docs/BANDIT-001.md; map reusable implementation and integration dependencies against current canonical | QUEUED |
+| AFK-040 | FUT-BANDIT | OSRS-only companion contract | Define supported questions, scope boundaries, abstentions and examples; shared intelligence is sole authority, no unrelated assistant features | QUEUED |
+| AFK-041 | FUT-BANDIT | Typed read-only service access | Map existing account/combat/progression/XP/history query interfaces and missing fields; no duplicate calculators or database | QUEUED |
+| AFK-042 | FUT-BANDIT | Evidence-grounded answer fixtures | Create independent questions and expected evidence for unknown, stale, verified zero, contradictory and current facts | QUEUED |
+| AFK-043 | FUT-BANDIT | Account isolation and conversation | Design cross-account switch/logout/goal memory tests, redaction and local history lifecycle; no real user data | QUEUED |
+| AFK-044 | FUT-BANDIT | Self-contained delivery feasibility | Compare deterministic baseline with optional local model packaging/resource/licensing constraints; reconcile 10 MB plugin cap, distinguish bundled model from optional external service; no deployment | QUEUED |
+| AFK-045 | FUT-BANDIT | Resource and latency budget | Recover measured harness results, define realistic concurrent RuneLite acceptance and pause/cancel criteria; escalate real profiling to Work | QUEUED |
+| AFK-046 | FUT-BANDIT | Trust and action boundaries | Document untrusted knowledge/prompt handling, read-only tools, no gameplay automation, no unsupported advice; test examples | QUEUED |
+| AFK-047 | FUT-BANDIT | Handoff and roadmap | After 037–046, consolidate reusable evidence, decisions, blockers and smallest future vertical slice; no model reselection or active implementation | QUEUED |
+| AFK-048 | FUT-STUDIO | Existing Studio archive | Locate R01 and later owner handoffs; inventory verified editor functionality, exports and remaining issues without redesign | QUEUED |
+| AFK-049 | FUT-STUDIO | Protected LEGO contract | Map editable visual properties vs protected data/functional controls; propose schema-validation fixtures | QUEUED |
+| AFK-050 | FUT-STUDIO | Design roundtrip | Define save/export/import roundtrip scenarios, version compatibility and undo/redo acceptance; reuse actual formats | QUEUED |
+| AFK-051 | FUT-STUDIO | Asset authoring workflow | Index approved master/runtime art, provenance, sprite restrictions and skin preview validation; no generated replacement art | QUEUED |
+| AFK-052 | FUT-STUDIO | Studio usability research | Archive existing design decisions and identify independently testable desktop editor issues; no changes to approved plugin panels | QUEUED |
+| AFK-053 | FUT-PF | Pathfinder research archive | Index verified dev/pf-prep-001 @ 4bad89ddd70b7cb8de7a7e4b174505732c603521, ENGINE/SIM handbacks and known results, without touching PF-01 | QUEUED |
+| AFK-054 | FUT-PF | Future goal inventory | Extract existing proposed goals from prior research; prioritize by player value, dependency and knowledge availability; avoid current DS1/Bowfa/skill catalog implementation | QUEUED |
+| AFK-055 | FUT-PF | Discovery evaluation design | Define independent future discovery examples for novice/advanced/iron accounts, completed goals and uncertain evidence; no changes to active engine | QUEUED |
+| AFK-056 | FUT-PF | New-player research synthesis | Index existing newcomer research and actionable findings, distinguish anecdotes from verified facts; reuse sources rather than repeat daily searches | QUEUED |
+| AFK-057 | FUT-PF | Knowledge maintenance | Define source provenance, change detection, license evidence and stale catalog review requirements using current spec; no new infrastructure | QUEUED |
+| AFK-058 | FUT-GIM | Group Ironman scope | Recover prior GIM decisions, distinguish personal from group-owned evidence and unsupported visibility; proposed scope only | QUEUED |
+| AFK-059 | FUT-GIM | Group privacy and eligibility | Research read-only supported group evidence, consent/account isolation, trade/storage constraints and negative tests; no speculative live access | QUEUED |
+| AFK-060 | FUT-GIM | Shared-resource scenarios | Design synthetic individual vs group availability and unavailable-group-evidence cases; no duplicate shared account engine | QUEUED |
+| AFK-061 | FUT-BOUNTIES | Deferred Bounties archive | Preserve approved concept and donor feature map; note deliberate exclusion from initial release and criteria for reconsideration | QUEUED |
+| AFK-062 | FUT-RELEASE | Production shell archive | Inspect PR #16 at f5409be2585cb751af2de3cffaa0951bb32f2ae1; preserve actual gate results and remaining integration requirements; no shell activation | QUEUED |
+| AFK-063 | FUT-RELEASE | Support and diagnostics readiness | Map existing support/diagnostic workflow and safe redacted reporting; propose owner-facing troubleshooting checklist | QUEUED |
+| AFK-064 | FUT-RELEASE | Future release documentation | Inventory existing license, notices, user instructions and feature availability evidence; identify missing docs without declaring release ready | QUEUED |
+| AFK-065 | FUT-ARCHIVE | Project decision register | Index actual owner-approved UI, asset, navigation and architecture decisions from source artifacts; mark inaccessible references rather than recreating them | QUEUED |
+| AFK-066 | FUT-ARCHIVE | Deferred ideas register | Recover documented experimental ideas and decisions, record why deferred, dependencies and criteria for reconsideration; no invention of features to inflate queue | QUEUED |
+
 ## Receipt status vocabulary
 QUEUED; CANDIDATE_UNVERIFIED; ESCALATED; VERIFIED (independent evidence); DELIVERED (canonical receipt); SKIPPED_DUPLICATE (link existing evidence).
 No task is complete for release merely because a candidate exists.
