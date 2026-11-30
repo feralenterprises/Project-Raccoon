@@ -94,7 +94,7 @@ public final class CaptureLaneTests {
 		CaptureModel f = CaptureModel.of(frozenLike(account("A")).build(), in);
 		check("frozen-equivalent rows: Pending, Pending, Incomplete, Pending, Pending, Verified, Incomplete, Pending, Pending, Incomplete",
 			states(f).equals("Pending,Pending,Incomplete,Pending,Pending,Verified,Incomplete,Pending,Pending,Incomplete"));
-		check("frozen coverage 1 / 10 and summary", f.count.equals("1 / 10") && f.summary.equals("1 verified now · 0 saved · 9 pending")
+		check("frozen coverage 1 / 10 and summary", f.count.equals("1 / 10") && f.summary.equals("1 verified now · 0 saved · 3 incomplete · 6 pending")
 			&& f.title.equals("Capture your account"));
 		check("next step: observe account type with its guidance", f.nextTitle.equals("Observe account type")
 			&& f.nextCopy.equals("Detected from supported account identity and mode signals after login.") && f.nextButton.equals("Show guidance ›"));
@@ -103,6 +103,15 @@ public final class CaptureLaneTests {
 			.capture("bank", Evidence.verified(CaptureState.VERIFIED, T0, "x")).build(), in);
 		check("Bank row follows the bank observation, never a contradicting capture flag", contradiction.rows.get(5).state == CaptureModel.State.HISTORICAL
 			&& contradiction.nextTitle.equals("Observe account type"));
+		String liveKey = "live-aaaaaaaaaaaa";
+		Instant bankAt = T0.plusSeconds(45);
+		ContainerObservation nativeBank = new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, bankAt,
+			com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.BANK_SOURCE, Collections.singletonMap(995, 75L));
+		CaptureModel captured = CaptureModel.of(account(liveKey).container(nativeBank).build(), in);
+		check("accepted live bank is Captured and historical, with its own precise witness time",
+			captured.rows.get(5).state.label.equals("Captured") && captured.rows.get(5).at.equals(bankAt)
+			&& captured.verified == 0 && captured.covered == 1 && captured.summary.contains("0 saved · 1 captured")
+			&& !captured.nextTitle.equals("Open your bank"));
 		CaptureModel incomplete = CaptureModel.of(account("A").container(bank(ContainerState.INCOMPLETE, false)).build(), in);
 		check("incomplete bank: next step completes the bank capture first", incomplete.rows.get(5).state == CaptureModel.State.INCOMPLETE
 			&& incomplete.nextTitle.equals("Complete bank capture") && incomplete.nextButton.equals("Show bank guidance ›") && incomplete.covered == 0);
