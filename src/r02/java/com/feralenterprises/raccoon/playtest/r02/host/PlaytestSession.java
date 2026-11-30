@@ -153,6 +153,22 @@ public final class PlaytestSession implements Disposable {
 	}
 
 	private java.util.function.Consumer<AccountScope> liveScopeEnded;
+	private AccountIntelligence intelligence;
+
+	/** PLAY, before the first live reading: central account intelligence for each live scope ({@link LiveFrame#setIntelligence}). */
+	public void setAccountIntelligence(AccountIntelligence ai) {
+		requireEdt();
+		if (liveFrame != null) throw new IllegalStateException("set the account intelligence before the first live reading");
+		intelligence = ai;
+	}
+
+	/** PLAY, EDT: the intelligence has news for the shown live scope; a same-scope revision (pages kept). */
+	public void refreshLive() {
+		requireEdt();
+		if (!started || disposed || mode != Mode.PLAY || phase == ClientPhase.OPEN || liveFrame == null) return;
+		liveFrame.refresh();
+		fire();
+	}
 
 	/** PLAY, before the first live reading: the terminal handoff for each ending live scope ({@link LiveFrame#setScopeEnded}). */
 	public void setLiveScopeEnded(java.util.function.Consumer<AccountScope> listener) {
@@ -311,6 +327,7 @@ public final class PlaytestSession implements Disposable {
 		if (liveFrame == null) {
 			liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
 			if (liveScopeEnded != null) liveFrame.setScopeEnded(liveScopeEnded);
+			if (intelligence != null) liveFrame.setIntelligence(intelligence);
 		}
 		return liveFrame;
 	}

@@ -55,6 +55,7 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private ClientThread clientThread;
 	@Inject private ItemManager itemManager;
 	@Inject private SpriteManager spriteManager;
+	@Inject private net.runelite.client.eventbus.EventBus eventBus;
 
 	private HostLifecycle host;
 	private NavigationButton shellButton;
@@ -117,6 +118,9 @@ public class R02PlaytestPlugin extends Plugin {
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
+		// PLAY: central account intelligence subscribes to the same event bus when the session mounts (EDT) and is
+		// unregistered at stop; its native reads run only in its own client-thread handlers.
+		if (eventBus != null) host.setNativeIntelligence(client, eventBus::register, eventBus::unregister);
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();

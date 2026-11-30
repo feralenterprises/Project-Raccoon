@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
@@ -32,6 +33,35 @@ public final class LiveFrame {
 		this.fixtures = Objects.requireNonNull(fixtures);
 		this.nextEpoch = Objects.requireNonNull(nextEpoch);
 		this.record = Objects.requireNonNull(record);
+	}
+
+	/** PLAY: central account intelligence for each live scope (null: none, as in REVIEW and tests). */
+	private AccountIntelligence intelligence;
+	private int generation;
+
+	/** EDT, before the first reading: the intelligence that begins, projects into and ends with each live scope. */
+	public void setIntelligence(AccountIntelligence ai) {
+		requireEdt();
+		if (scope != null || readings > 0) throw new IllegalStateException("set the account intelligence before the first live reading");
+		intelligence = ai;
+	}
+
+	/** This scope's snapshot with its intelligence projected (base only when absent or refused). */
+	private FixtureSnapshot snapshot(LiveObservation o, AccountStore.Saved saved, AccountScope s, int g, long rev) {
+		AccountIntelligence ai = intelligence;
+		return ai == null ? LiveSnapshots.build(o, saved, s, g, rev) : LiveSnapshots.build(o, saved, s, g, rev, (b, gen) -> ai.project(s, gen, b));
+	}
+
+	/**
+	 * EDT: the intelligence has news for the current scope. Publishes a same-scope revision of the newest observation
+	 * (pages kept); nothing when no live scope is shown or the session ended.
+	 */
+	public void refresh() {
+		requireEdt();
+		if (ended || scope == null || last == null || !last.accountKey().equals(scope.account()) || fixtures.generation() != generation) return;
+		AccountStore.Saved saved = store == null ? null : store.cached(last.accountKey());
+		revision++;
+		if (!fixtures.publish(snapshot(last, saved, scope, generation, revision))) record.accept("account-intelligence", "refresh refused");
 	}
 
 	/** Terminal handoff for the scope that is ending (null: none). */
@@ -69,11 +99,16 @@ public final class LiveFrame {
 			int g = fixtures.bind();
 			revision = 1;
 			scope = AccountScope.of(o.accountKey(), nextEpoch.getAsInt());
-			if (!fixtures.publish(LiveSnapshots.build(o, saved, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
+			generation = g;
+			if (intelligence != null) {
+				try { intelligence.begin(scope, g); }
+				catch (RuntimeException e) { record.accept("listener-failure", "intelligence begin " + e.getClass().getSimpleName()); }
+			}
+			if (!fixtures.publish(snapshot(o, saved, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
 			record.accept("scope", scope + " generation=" + g + " live");
 		} else {
 			revision++;
-			if (!fixtures.publish(LiveSnapshots.build(o, saved, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
+			if (!fixtures.publish(snapshot(o, saved, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
 		}
 		if (store != null) store.update(o.accountKey(), o);
 		name = o.displayName();
@@ -99,7 +134,7 @@ public final class LiveFrame {
 		AccountStore.Saved saved = store.cached(last.accountKey());
 		if (saved == null) return;
 		revision++;
-		if (!fixtures.publish(LiveSnapshots.build(last, saved, scope, fixtures.generation(), revision))) record.accept("account-cache", "restore refused");
+		if (!fixtures.publish(snapshot(last, saved, scope, fixtures.generation(), revision))) record.accept("account-cache", "restore refused");
 	}
 
 	/** Loading, hopping, logout or a return to the login screen: the next reading opens a fresh scope. */
@@ -115,8 +150,15 @@ public final class LiveFrame {
 	private void endScope() {
 		AccountScope s = scope;
 		if (s == null) return;
-		if (scopeEnded != null) requireEdt();
-		try { if (scopeEnded != null) scopeEnded.accept(s); }
+		if (scopeEnded != null || intelligence != null) requireEdt();
+		try {
+			// Intelligence first: its producers are fenced and its final history queued before any other handoff.
+			if (intelligence != null) {
+				try { intelligence.end(s); }
+				catch (RuntimeException e) { record.accept("listener-failure", "intelligence end " + e.getClass().getSimpleName()); }
+			}
+			if (scopeEnded != null) scopeEnded.accept(s);
+		}
 		catch (RuntimeException e) { record.accept("listener-failure", "scope end " + e.getClass().getSimpleName()); }
 		finally { scope = null; }
 	}

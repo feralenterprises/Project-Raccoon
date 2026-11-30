@@ -135,6 +135,9 @@ public final class HostLifecycle {
 		// The gameplay result (not just startup): the first time the client reaches the game world.
 		if ("LOGGED_IN".equals(name) && !loggedIn && record != null) { loggedIn = true; record.event("logged-in", "first"); }
 		ClientPhase p = ClientPhase.ofGameState(name);
+		// A reading taken after this phase change gets a new coalescing slot, so it is published after the phase is
+		// applied on the EDT, never into the previous phase's scope (readings before it drain in their own slot first).
+		if (p != lastPhaseName) { lastPhaseName = p; pendingLive = new java.util.concurrent.atomic.AtomicReference<>(); }
 		if (SwingUtilities.isEventDispatchThread()) applyPhase(p);
 		else SwingUtilities.invokeLater(() -> applyPhase(p));
 	}
@@ -153,9 +156,10 @@ public final class HostLifecycle {
 	public void live(LiveObservation o) {
 		java.util.Objects.requireNonNull(o);
 		// Coalesced: readings arrive on every XP drop and container change; only the newest pending one is published.
-		if (pendingLive.getAndSet(o) != null) return;
+		java.util.concurrent.atomic.AtomicReference<LiveObservation> slot = pendingLive;
+		if (slot.getAndSet(o) != null) return;
 		Runnable r = () -> {
-			LiveObservation latest = pendingLive.getAndSet(null);
+			LiveObservation latest = slot.getAndSet(null);
 			if (latest != null && session != null && running && session.live(latest) && !liveRecorded) {
 				liveRecorded = true;
 				record.event("live", "first reading published");
@@ -168,7 +172,46 @@ public final class HostLifecycle {
 	private volatile boolean loggedIn;
 	private volatile boolean liveRecorded;
 
-	private final java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
+	/** The current phase's coalescing slot for live readings (replaced on every phase change; client thread writes). */
+	private volatile java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
+	private volatile ClientPhase lastPhaseName;
+
+	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
+	private Object nativeClient;
+	private java.util.function.Consumer<Object> registerEvents = o -> { }, unregisterEvents = o -> { };
+	private AccountIntelligence intelligence;
+	private Object intelligenceEvents;
+
+	/**
+	 * Before {@link #start}: the native client and event-bus hooks for central account intelligence (PLAY only).
+	 * {@value #INTELLIGENCE}={@code off} keeps it unloaded (the previous behavior: those sources read unavailable).
+	 */
+	public void setNativeIntelligence(Object client, java.util.function.Consumer<Object> register, java.util.function.Consumer<Object> unregister) {
+		nativeClient = client;
+		registerEvents = Objects.requireNonNull(register);
+		unregisterEvents = Objects.requireNonNull(unregister);
+	}
+
+	/** Launcher/system property: {@code off} disables native account intelligence in PLAY. */
+	public static final String INTELLIGENCE = "raccoon.r02.intelligence";
+
+	/** The host JAR's native account intelligence, or null when absent (stub builds), disabled or failing to load. */
+	static AccountIntelligence accountIntelligence(ClassLoader loader, Object client, AccountStore store,
+			java.util.function.BiConsumer<String, String> record, Runnable refresh) {
+		if (client == null || store == null) return null;
+		try {
+			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.intelligence.NativeAccountIntelligence", true, loader);
+			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class)
+				.newInstance(client, store, record, refresh);
+			record.accept("account-intelligence", "native account intelligence ready (quests, diaries, mode, Slayer, logs)");
+			return (AccountIntelligence) a;
+		} catch (ClassNotFoundException absent) {
+			return null;
+		} catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+			record.accept("account-intelligence", "native account intelligence unavailable (" + e.getClass().getSimpleName() + ")");
+			return null;
+		}
+	}
 
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
 	/** The host JAR's combat planner, or null when it is not on this class path (stub builds, tests). */
@@ -238,6 +281,13 @@ public final class HostLifecycle {
 		} else {
 			record.event("stopped", "before mount");
 		}
+		// After the session (its live scope already ended and queued final history), before the store closes.
+		if (intelligence != null) {
+			try { unregisterEvents.accept(intelligenceEvents); } catch (RuntimeException e) { record.event("account-intelligence", "unregister failed " + e.getClass().getSimpleName()); }
+			intelligence.close();
+			intelligence = null;
+			intelligenceEvents = null;
+		}
 		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		empty(shellTarget);
 		empty(controlsTarget);
@@ -277,6 +327,22 @@ public final class HostLifecycle {
 			if (advisor != null) s.setCombatAdvisor(advisor);
 			combatAdvisor = advisor;
 			s.setActivityFeed(activityFeed);
+			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
+				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, record::event, () -> {
+					if (session != null && running) session.refreshLive();
+				});
+				if (ai != null) {
+					try {
+						registerEvents.accept(ai);
+						intelligence = ai;
+						intelligenceEvents = ai;
+						s.setAccountIntelligence(ai);
+					} catch (RuntimeException e) {
+						record.event("account-intelligence", "event registration failed " + e.getClass().getSimpleName());
+						ai.close();
+					}
+				}
+			}
 		}
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);

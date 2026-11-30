@@ -279,7 +279,10 @@ public final class HostTests {
 			"net/runelite/api/PlayerComposition",
 			// R02 Current Activity (Burrow's engine): game messages and the local player's tile; read-only, nothing sent.
 			"net/runelite/api/events/ChatMessage", "net/runelite/api/ChatMessageType", "net/runelite/api/MessageNode",
-			"net/runelite/api/coords/WorldPoint"));
+			"net/runelite/api/coords/WorldPoint",
+			// Account intelligence (checkpoint 7): the glue only hands the host the event bus to (un)register the
+			// intelligence subscriber; native reads live in the intelligence module, not in this glue.
+			"net/runelite/client/eventbus/EventBus"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
@@ -296,6 +299,7 @@ public final class HostTests {
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
+		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 

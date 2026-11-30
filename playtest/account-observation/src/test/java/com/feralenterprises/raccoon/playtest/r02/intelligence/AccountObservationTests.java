@@ -47,6 +47,7 @@ public final class AccountObservationTests {
 		finalHistoryLifecycle();
 		persistenceIntegrityRegression();
 		freshnessRegression();
+		liveConnectionEndToEnd();
 		nativeEventBinding();
 		nativeDetachRegression();
 		cacheRoundTrip();
@@ -862,6 +863,122 @@ public final class AccountObservationTests {
 		Evidence<?> qp = f.row(Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS);
 		if (qp == null || qp.status() != EvidenceStatus.VERIFIED || !Integer.valueOf(175).equals(qp.value())) failures.add("quest points not re-verified (" + qp + ")");
 		check(failures.isEmpty(), "freshness regression: " + String.join("; ", failures));
+	}
+
+	/**
+	 * Checkpoints 7/8: native client events -> NativeAccountIntelligence (real NativeAccountEvents, observer, bridge,
+	 * history worker on a real AccountStore) -> the host's real LiveFrame -> the FixtureDispatcher snapshot every panel
+	 * consumes. Covers first login, coalesced refresh, a same-account change reaching the snapshot, account switch
+	 * isolation (B never shows A's values), a world hop (same host scope, producer replaced, history restored), and stop
+	 * (every scope's final history written before the store closes). The test thread plays the client thread.
+	 */
+	private static void liveConnectionEndToEnd() {
+		List<String> failures = new ArrayList<>();
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 1);
+		f.varps.put(VarPlayerID.QP, 173);
+		f.questResults.put(Quest.DADDYS_HOME.getId(), 2);
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-live-connection"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		List<String> events = java.util.Collections.synchronizedList(new ArrayList<>());
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> events.add(e + " " + d));
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher d = new com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher(
+			com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.registry(), new com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock(Instant.EPOCH));
+		com.feralenterprises.raccoon.playtest.r02.host.LiveFrame[] frame = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame[1];
+		NativeAccountIntelligence[] ai = new NativeAccountIntelligence[1];
+		int[] epoch = {50};
+		java.util.concurrent.atomic.AtomicInteger refreshes = new java.util.concurrent.atomic.AtomicInteger();
+		onEdt(() -> {
+			frame[0] = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame(d, () -> ++epoch[0], (e, x) -> events.add(e + " " + x), store);
+			ai[0] = new NativeAccountIntelligence(f.client, store, (e, x) -> events.add(e + " " + x), () -> { refreshes.incrementAndGet(); frame[0].refresh(); });
+			frame[0].setIntelligence(ai[0]);
+		});
+		String a = LiveObservation.accountKey(20), b = LiveObservation.accountKey(21);
+		Runnable clientTick = () -> { f.tick++; ai[0].onGameTick(new net.runelite.api.events.GameTick()); };
+		try {
+			clientTick.run();
+			onEdt(() -> frame[0].publish(LiveObservation.builder(a, Instant.EPOCH.plusSeconds(1)).build()));
+			com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scopeA = d.current().scope();
+			if (!a.equals(scopeA.account())) failures.add("first reading did not open A's live scope");
+			for (int i = 0; i < 400; i++) clientTick.run();
+			onEdt(() -> { });
+			onEdt(() -> { });
+			var s = d.current();
+			if (!s.scope().equals(scopeA)) failures.add("intelligence opened another scope");
+			if (s.accountType().status() != EvidenceStatus.VERIFIED || !s.accountType().value().name().equals("IRONMAN"))
+				failures.add("account mode did not reach the snapshot (" + s.accountType() + ")");
+			if (s.questPoints().status() != EvidenceStatus.VERIFIED || s.questPoints().value() != 173)
+				failures.add("quest points did not reach the snapshot (" + s.questPoints() + ")");
+			if (s.quest("Daddy's Home").status() != EvidenceStatus.VERIFIED || s.quest("Daddy's Home").value() != QuestState.COMPLETE)
+				failures.add("quest state did not reach the snapshot (" + s.quest("Daddy's Home") + ")");
+			if (refreshes.get() == 0 || refreshes.get() > 400) failures.add("refreshes not coalesced per tick: " + refreshes.get());
+
+			// A same-account change (a quest completed: QP varp) reaches the snapshot after the resurvey.
+			f.varps.put(VarPlayerID.QP, 175);
+			net.runelite.api.events.VarbitChanged qpChanged = new net.runelite.api.events.VarbitChanged();
+			qpChanged.setVarpId(VarPlayerID.QP);
+			ai[0].onVarbitChanged(qpChanged);
+			for (int i = 0; i < 400; i++) clientTick.run();
+			onEdt(() -> { });
+			onEdt(() -> { });
+			if (d.current().questPoints().value() == null || d.current().questPoints().value() != 175)
+				failures.add("quest-point change did not reach the snapshot (" + d.current().questPoints() + ")");
+
+			// A world hop keeps the host scope; the producer is replaced and its history restored, then re-verified.
+			f.phase = GameState.HOPPING;
+			net.runelite.api.events.GameStateChanged hop = new net.runelite.api.events.GameStateChanged();
+			hop.setGameState(GameState.HOPPING);
+			ai[0].onGameStateChanged(hop);
+			onEdt(() -> { });
+			f.phase = GameState.LOGGED_IN;
+			for (int i = 0; i < 400; i++) clientTick.run();
+			onEdt(() -> { });
+			onEdt(() -> { });
+			s = d.current();
+			if (!s.scope().equals(scopeA)) failures.add("hop replaced the host scope");
+			if (s.questPoints().status() != EvidenceStatus.VERIFIED || s.questPoints().value() != 175)
+				failures.add("intelligence did not resume after hop (" + s.questPoints() + ")");
+
+			// Another account on the same client: A ends (final history), B never shows A's values.
+			f.hash = 21;
+			for (int i = 0; i < 2; i++) clientTick.run();
+			onEdt(() -> frame[0].publish(LiveObservation.builder(b, Instant.EPOCH.plusSeconds(9)).build()));
+			s = d.current();
+			if (!b.equals(s.scope().account())) failures.add("B did not get its own scope");
+			if (s.questPoints().status() == EvidenceStatus.VERIFIED || s.questPoints().status() == EvidenceStatus.STALE
+					|| s.accountType().status() == EvidenceStatus.VERIFIED)
+				failures.add("B's first snapshot showed A's intelligence (" + s.questPoints() + ", " + s.accountType() + ")");
+
+			// Stop: the frame ends B, the intelligence closes, then the store; both accounts' final history is on disk.
+			onEdt(() -> { frame[0].end(); ai[0].close(); });
+			store.flush();
+			store.close();
+			long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+			while (System.nanoTime() < deadline && !(java.nio.file.Files.exists(AccountHistory.file(dir, a)) && java.nio.file.Files.exists(AccountHistory.file(dir, b))))
+				Thread.sleep(10);
+			AccountHistory savedA = AccountHistory.read(dir, a).orElse(null);
+			Evidence<?> qpA = savedA == null ? null : restoredRowFor(savedA, Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS, 20);
+			if (qpA == null || !Integer.valueOf(175).equals(qpA.value())) failures.add("A's final history missing its latest quest points (" + qpA + ")");
+			if (!java.nio.file.Files.exists(AccountHistory.file(dir, b))) failures.add("B's final history not written before close");
+			if (events.stream().noneMatch(e -> e.contains("scope ended; final history queued"))) failures.add("no terminal history receipt " + events);
+		} catch (java.io.IOException | InterruptedException e) { throw new AssertionError(e); }
+		finally {
+			store.close();
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
+		check(failures.isEmpty(), "live connection end-to-end: " + String.join("; ", failures));
+	}
+
+	private static Evidence<?> restoredRowFor(AccountHistory history, Source source, String key, long hash) {
+		AccountScope next = AccountScope.of(history.account(), 99);
+		AccountObservationLedger ledger = new AccountObservationLedger(next, hash);
+		if (!history.restore(ledger, hash)) return null;
+		return ledger.rows(source).get(key);
 	}
 
 	/** A history with exact rows {source, key, epochSeconds, value}, through the file format's own decoder. */

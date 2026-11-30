@@ -33,6 +33,8 @@ public final class StubSignatureCheck {
 		{C + "plugins/PluginManager.java", "d7ee2a375aab56aacc093819b3c223d0667a2a30",
 			"public void startPlugins()", "SwingUtilities.invokeAndWait(() ->", "plugin.startUp();", "eventBus.register(plugin);"},
 		{C + "eventbus/Subscribe.java", "dae4eb4597e2008c11bfeebba35ee97d7ec753c3", "public @interface Subscribe"},
+		{C + "eventbus/EventBus.java", "2786e619472d2aaa3e8011c4d9ce348f02dbf610",
+			"public synchronized void register(@Nonnull final Object object)", "public synchronized void unregister(@Nonnull final Object object)"},
 		{C + "ui/PluginPanel.java", "b6997171427803825dc30f2fcbf76bcffab7e97a",
 			"public abstract class PluginPanel extends JPanel implements Activatable", "public static final int PANEL_WIDTH = 225;", "protected PluginPanel(boolean wrap)"},
 		{C + "ui/NavigationButton.java", "f5cacf1a28886ecd0f7d9a1fa019ada61ce6f7b8",
