@@ -80,6 +80,7 @@ gg.feral.burrow.pathfinder.PathfinderLogicJUnitTest
 gg.feral.burrow.pathfinder.SuggestionEngineLegacyJUnitTest
 com.feralenterprises.raccoon.playtest.r02.combat.BurrowCombatAdvisorTest
 com.feralenterprises.raccoon.playtest.r02.combat.BestInBankRecoveryTest
+com.feralenterprises.raccoon.playtest.r02.combat.BestInBankSchedulingTest
 com.feralenterprises.raccoon.playtest.r02.combat.BestInBankModesTest
 com.feralenterprises.raccoon.playtest.r02.combat.CustomSetupStoreTest
 com.feralenterprises.raccoon.playtest.r02.host.CombatAdvisorLoadTest
