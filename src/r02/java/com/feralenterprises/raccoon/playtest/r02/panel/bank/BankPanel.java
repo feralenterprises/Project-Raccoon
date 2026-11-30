@@ -328,10 +328,17 @@ final class BankPanel extends StackPanel implements Disposable {
 		};
 	}
 
-	static Font fittedFont(Font font, FontMetrics metrics, String text, int width) {
-		int textWidth = metrics.stringWidth(text);
+	static Font fittedFont(Graphics2D graphics, Font font, String text, int width) {
+		int textWidth = graphics.getFontMetrics(font).stringWidth(text);
 		if (textWidth <= width || textWidth == 0) return font;
-		return font.deriveFont(Math.max(1f, font.getSize2D() * Math.max(1, width - 1) / textWidth));
+		float size = Math.max(1f, font.getSize2D() * Math.max(1, width - 1) / textWidth);
+		Font fitted = font.deriveFont(size);
+		// Platform glyph hinting does not scale linearly, especially at fractional display scales.
+		while (size > 1f && graphics.getFontMetrics(fitted).stringWidth(text) > width) {
+			size = Math.max(1f, size - 0.5f);
+			fitted = font.deriveFont(size);
+		}
+		return fitted;
 	}
 
 	private static void focusRing(Graphics2D g, JComponent c, Color color) {
@@ -649,7 +656,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			int q = (int) Math.min(Integer.MAX_VALUE, r.quantity);
 			String label = ItemSlots.quantityText(q);
 			Font font = uiContext.font(FontRole.QUANTITY);
-			g2.setFont(fittedFont(font, g2.getFontMetrics(font), label, w - 10));
+			g2.setFont(fittedFont(g2, font, label, w - 10));
 			g2.setColor(Color.BLACK);
 			g2.drawString(label, 5, 4 + g2.getFontMetrics().getAscent());
 			g2.setColor(ItemSlots.quantityColor(q));
@@ -704,7 +711,7 @@ final class BankPanel extends StackPanel implements Disposable {
 			List<String> lines = TextWrap.wrap(r.name, fm, nameWidth);
 			int y = (h - lines.size() * fm.getHeight()) / 2;
 			for (String l : lines) { g2.drawString(l, 42, y + fm.getAscent()); y += fm.getHeight(); }
-			g2.setFont(fittedFont(quantity, g2.getFontMetrics(quantity), r.exactQuantity(), w - nameWidth - 60));
+			g2.setFont(fittedFont(g2, quantity, r.exactQuantity(), w - nameWidth - 60));
 			g2.setColor(new Color(0xf2ce79));
 			g2.drawString(r.exactQuantity(), w - 14 - g2.getFontMetrics().stringWidth(r.exactQuantity()),
 				(h + g2.getFontMetrics().getAscent()) / 2 - 2);

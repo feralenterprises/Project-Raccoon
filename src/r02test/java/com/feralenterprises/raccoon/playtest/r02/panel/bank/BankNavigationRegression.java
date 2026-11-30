@@ -89,7 +89,7 @@ public final class BankNavigationRegression {
 			for (int width : new int[] {40, 50, 68, 90}) {
 				for (String label : new String[] {"2147M", "2,147,483,647", "9,223,372,036,854,775,807"}) {
 					Font large = new Font(Font.DIALOG, Font.BOLD, 21);
-					Font fitted = BankPanel.fittedFont(large, graphics.getFontMetrics(large), label, width);
+					Font fitted = BankPanel.fittedFont(graphics, large, label, width);
 					if (graphics.getFontMetrics(fitted).stringWidth(label) > width)
 						failures.add("quantity " + label + " does not fit in its " + width + " px allocation");
 				}
