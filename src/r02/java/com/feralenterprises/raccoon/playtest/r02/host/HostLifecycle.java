@@ -279,7 +279,7 @@ public final class HostLifecycle {
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);
 		session = s;
-		if (watchdog == null) { watchdog = new EdtWatchdog(record::event); watchdog.start(); }
+		if (watchdog == null) { watchdog = new EdtWatchdog(record.watchdogRecord()::event); watchdog.start(); }
 		place(shellTarget, s.shell());
 		if (c != null) place(controlsTarget, c);
 		phase = initialPhase.get();

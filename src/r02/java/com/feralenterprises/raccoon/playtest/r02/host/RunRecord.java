@@ -26,17 +26,21 @@ public final class RunRecord {
 	private static final DateTimeFormatter TS = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
 
 	private final Path dir;
+	private final String logName;
 	private final List<String> lines = new ArrayList<>();
 
-	private RunRecord(Path dir) { this.dir = dir; }
+	private RunRecord(Path dir, String logName) { this.dir = dir; this.logName = logName; }
 
 	/** A record in {@code dir} (created). */
 	public static RunRecord in(Path dir) throws IOException {
 		Files.createDirectories(dir);
-		return new RunRecord(dir);
+		return new RunRecord(dir, "events.log");
 	}
 
-	public static RunRecord memory() { return new RunRecord(null); }
+	public static RunRecord memory() { return new RunRecord(null, "events.log"); }
+
+	/** Gives the watchdog its own writer and monitor, independent of host event logging. */
+	RunRecord watchdogRecord() { return new RunRecord(dir, "watchdog-events.log"); }
 
 	public Path dir() { return dir; }
 
@@ -46,7 +50,7 @@ public final class RunRecord {
 		String line = TS.format(Instant.now()) + " " + name + (d.isEmpty() ? "" : " " + d);
 		lines.add(line);
 		if (dir == null) return;
-		try (Writer w = Files.newBufferedWriter(dir.resolve("events.log"), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
+		try (Writer w = Files.newBufferedWriter(dir.resolve(logName), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND)) {
 			w.write(line);
 			w.write('\n');
 		} catch (IOException e) {
