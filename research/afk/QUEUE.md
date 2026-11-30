@@ -21,7 +21,7 @@ All initially QUEUED. Each row is one independently reviewable result, not permi
 | ID | PAR | Task | Concrete deliverable / finish line | Status |
 |---|---|---|---|---|
 | AFK-001 | 09 | High Alchemy recognition | Pin donor issue #336 and exact recognition/event rules; identify missing R02 seam; one negative and one positive test vector | CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/11311d68abc9383a1b67406e72d1981faf263647/research/afk/results/AFK-001.md)) |
-| AFK-002 | 09 | Herblore recognition | Pin donor #337, verified potion activity signals; test actual production vs incidental actions | QUEUED |
+| AFK-002 | 09 | Herblore recognition | Pin donor #337, verified potion activity signals; test actual production vs incidental actions | CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/dd967d29bc3ca1d02d72acdff619d84fa1033556/research/afk/results/AFK-002.md)) |
 | AFK-003 | 09 | Zero-XP activity | Trace donor #338, prove which activity evidence is not XP-dependent; idle/non-action counterexample | QUEUED |
 | AFK-004 | 09 | Vale Totems | Trace donor #351 and pinned activity IDs, identify supported evidence and false positives | QUEUED |
 | AFK-005 | 09 | Prison of Raeun | Trace donor and canonical detection catalog, provide verified mapping or explicit unavailable result | QUEUED |
