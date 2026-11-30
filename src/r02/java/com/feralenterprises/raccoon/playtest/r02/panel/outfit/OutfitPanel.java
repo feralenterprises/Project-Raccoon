@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Encounter;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Kit;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Slot;
@@ -65,12 +66,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private final StackPanel hero = new StackPanel(0);
 	private final StackPanel body = new StackPanel(5);
 	private final StackPanel detail = new StackPanel(0);
+	private final List<Encounter> options;
 	private final RDropdown<Encounter> picker;
 	private final SearchField search;
 	private final JComponent noMatches;
 	private final Map<String, String> styles = new HashMap<>();
 	private final Set<String> copiedKits = new HashSet<>();
 	private Encounter selected;
+	private boolean riskOpen;
 	private TextBlock bankTitle;
 	private Source source = Source.WIKI;
 	private boolean showDifferences, notesOpen = true, dropsOpen;
@@ -98,11 +101,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		selected = catalog.encounter("vorkath");
 		setName("outfitter");
 		add(hero);
+		options = new ArrayList<>(catalog.encounters());
+		options.add(CombatCatalog.WILDERNESS_SLAYER);
 		Card encounter = card("Encounter");
-		search = new SearchField(ui, "Find a boss…", this::filter);
+		search = new SearchField(ui, "Find an encounter…", this::filter);
 		search.setName("outfit-search");
-		search.getAccessibleContext().setAccessibleName("Find a boss");
-		picker = new RDropdown<>(ui, "Encounter", catalog.encounters(), this::name, this::select);
+		search.getAccessibleContext().setAccessibleName("Find a boss or activity");
+		picker = new RDropdown<>(ui, "Encounter", options,
+			e -> e == CombatCatalog.WILDERNESS_SLAYER ? "Wilderness Slayer (activity)" : name(e), this::select);
 		picker.setName("outfit-encounter");
 		picker.restore(selected);
 		search.addActionListener(event -> {
@@ -110,10 +116,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			Encounter first = picker.getItemAt(0);
 			select(first == selected && picker.getItemCount() > 1 ? picker.getItemAt(1) : first);
 		});
-		noMatches = note(ui, "No matching bosses.");
+		noMatches = note(ui, "No matching bosses or activities.");
 		noMatches.setVisible(false);
-		encounter.addAll(search, picker, noMatches);
-		add(encounter);
+		add(encounter.addAll(search, picker, noMatches));
 		add(detail);
 		detail.setVisible(false);
 		add(body);
@@ -165,7 +170,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void filter(String query) {
-		List<Encounter> matches = catalog.encounters().stream().filter(e -> e.matches(query)).collect(Collectors.toList());
+		List<Encounter> matches = options.stream().filter(e -> e.matches(query)).collect(Collectors.toList());
 		picker.setOptions(matches);
 		picker.restore(selected);
 		noMatches.setVisible(matches.isEmpty());
@@ -173,13 +178,30 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void select(Encounter encounter) {
+		if (selected != encounter) {
+			riskOpen = false;
+			pendingPlan = null;
+		}
 		selected = encounter;
+		if (activity()) source = Source.WIKI;
 		search.setText("");
 		filter("");
 		showDifferences = false;
 		renderHero();
 		refreshBody();
+		onBackChanged.run();
 		restore(this, picker, new Point());
+	}
+
+	private boolean activity() { return selected == CombatCatalog.WILDERNESS_SLAYER; }
+
+	private WildernessSafety.Result risk() {
+		return activity() ? WildernessSafety.activity(context.snapshot(), selected.key)
+			: WildernessSafety.boss(context.snapshot(), selected.key, selected.category);
+	}
+
+	private boolean bankPermitted() {
+		return risk().ownedPlanning == WildernessSafety.OwnedPlanning.STANDARD_RULES;
 	}
 
 	private void renderHero() {
@@ -187,8 +209,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		StackPanel heading = new StackPanel(2);
 		heading.add(title(ui, name(selected)));
 		if (!selected.area.isEmpty()) heading.add(note(ui, selected.area));
-		hero.add(card(null, true).addAll(new PictureRow(picture(ui, context.assets().portrait(selected.key), name(selected), 74, 66),
-			heading, 74, 66, 7)));
+		BufferedImage image = activity() ? context.assets().skillIcon("ranged") : context.assets().portrait(selected.key);
+		hero.add(card(null, true).addAll(new PictureRow(picture(ui, image, name(selected), 74, 66), heading, 74, 66, 7)));
 		hero.revalidate();
 		hero.repaint();
 	}
@@ -207,13 +229,16 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void refreshBody() {
-		if (hasLocalBack()) closeSlot(false);
+		if (slotOpener != null) closeSlot(false);
 		body.removeAll();
 		bankTitle = null;
+		WildernessSafety.Result risk = risk();
+		if (risk.wilderness()) body.add(WildernessWarnings.card(ui, risk, riskOpen, open -> riskOpen = open));
 		Kit example = selected.kits.get(style());
 		Kit kit = shownKit();
 		Card prep = card("Prepare your kit");
-		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", List.of(Source.values()), s -> s.label, s -> {
+		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : List.of(Source.values()),
+			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
 			source = s;
 			showDifferences = false;
 			refreshBody();
@@ -231,7 +256,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				bankTitle = title(ui, bankStatus());
 				prep.add(bankTitle);
 				CombatAdvisor.Plan plan = currentBankPlan();
-				if (plan == null) prep.add(note(ui, "An approved planner result is required before recommending owned gear."));
+				if (!bankPermitted()) {
+					prep.add(note(ui, risk.wilderness() ? "Use Wiki Recommended for reference gear." : WildernessWarnings.restriction(risk)));
+				} else if (plan == null) prep.add(note(ui, "An approved planner result is required before recommending owned gear."));
 				else {
 					if (plan.trust != null && !plan.trust.isEmpty()) prep.add(note(ui, plan.trust));
 					for (String b : plan.blockers) prep.add(note(ui, "Blocked: " + b));
@@ -268,12 +295,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		inventory.add(grid(kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory, false));
 		body.add(inventory);
 		body.add(prepNotes(example, kit));
-		body.add(rareDrops());
+		if (!activity()) body.add(rareDrops());
 		revalidate();
 		repaint();
 	}
 
 	private String bankStatus() {
+		if (!bankPermitted()) return "Best in Bank is off";
 		CombatAdvisor.Plan plan = currentBankPlan();
 		if (plan != null && plan.headline != null && !plan.headline.isEmpty()) return plan.headline;
 		ContainerState bank = context.snapshot().container(Container.BANK).state();
@@ -315,7 +343,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		prep.add(title(ui, chosen == null ? "No saved custom setup" : chosen.name));
 		prep.add(note(ui, !saved.readable ? "Saved setups exist but could not be read. Nothing is changed."
 			: chosen == null ? "Save a setup from Best in Bank or the Wiki example. Setups are kept for this account only."
-			: "Saved for this account. Ownership and stock are checked in Best in Bank."));
+			: bankPermitted() ? "Saved for this account. Ownership and stock are checked in Best in Bank."
+			: "Saved for this account. Check the items and their death outcomes before taking this setup."));
 		if (mine.size() > 1) {
 			RDropdown<CombatAdvisor.Loadout> pick = new RDropdown<>(ui, "Saved setup", mine, l -> l.name, l -> {
 				chosenSetup.put(kitKey(), l.id);
@@ -341,7 +370,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			saveSetup(fromPlan(now));
 		});
 		fromBank.setEnabled(saved.readable && bankReady);
-		if (!bankReady) fromBank.setToolTipText("Open Best in Bank for this boss and style first");
+		if (!bankReady) fromBank.setToolTipText(bankPermitted() ? "Open Best in Bank for this boss and style first"
+			: WildernessWarnings.restriction(risk()));
 		prep.add(fromBank);
 		if (example != null) {
 			RButton fromWiki = button(ui, "Save Wiki example as setup", "outfit-save-wiki", () -> saveSetup(fromKit(example)));
@@ -425,10 +455,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	/** The delivered plan, only while it is for this encounter and style and the current evidence. */
-	private CombatAdvisor.Plan currentBankPlan() { return bankPlan.current(bankKey(), evidence(context.snapshot())); }
+	private CombatAdvisor.Plan currentBankPlan() {
+		return bankPermitted() ? bankPlan.current(bankKey(), evidence(context.snapshot())) : null;
+	}
 
 	/** Asks Burrow's planner for this encounter and style; the advisor fences delivery to the same account and evidence. */
 	private void requestBankPlan(FixtureSnapshot s) {
+		if (!bankPermitted()) return;
 		CombatAdvisor advisor = context.combatAdvisor();
 		String boss = name(selected), style = style(), key = bankKey();
 		if (!advisor.supports(boss, style)) return;
@@ -440,8 +473,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
 		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
 		advisor.bestInBank(s, boss, style, plan -> SwingUtilities.invokeLater(() -> {
-			if (pendingPlan == r) pendingPlan = null;
-			if (source != Source.BANK && source != Source.CUSTOM) return;
+			if (pendingPlan != r) return;
+			pendingPlan = null;
+			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()
+					|| !bankPermitted() || source != Source.BANK && source != Source.CUSTOM) return;
 			Boolean changed = bankPlan.deliver(r, plan, bankKey(), evidence(context.snapshot()));
 			if (Boolean.TRUE.equals(changed)) {
 				refreshBody();
@@ -719,12 +754,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	@Override public boolean hasLocalBack() { return slotOpener != null; }
-	@Override public void localBack() { if (hasLocalBack()) closeSlot(true); }
+	@Override public void localBack() { if (slotOpener != null) closeSlot(true); }
 	@Override public void setLocalBackListener(Runnable listener) { onBackChanged = listener; }
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
 		if (returning || request.param() != RouteRequest.Param.ENCOUNTER) return;
-		Encounter target = catalog.encounter(request.paramId());
+		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
+			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(request.paramId());
 		if (target == null) return;
 		source = Source.WIKI;
 		select(target);

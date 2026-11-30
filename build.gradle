@@ -225,6 +225,12 @@ tasks.register('bankPerformanceTests', JavaExec) {
 	jvmArgs '-Xmx1g'
 	headless(it)
 }
+tasks.register('wildernessParityTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.outfit.WildernessParityTests'
+	headless(it)
+}
 tasks.register('bestInBankSlotsTests', JavaExec) {
 	group = 'verification'
 	description = 'R02 combat recovery: Best in Bank slots show owned items only; not-owned and unknown stay unknown; recommendable plans only'
@@ -365,4 +371,4 @@ tasks.register('activityParityTests', JavaExec) {
 	headless(it)
 }
 
-tasks.named('check') { dependsOn 'activityParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'activityParityTests', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

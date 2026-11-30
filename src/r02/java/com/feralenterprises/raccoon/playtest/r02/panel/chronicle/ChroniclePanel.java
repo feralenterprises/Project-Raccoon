@@ -8,6 +8,8 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Encounter;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Reward;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.WildernessWarnings;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.component.Card;
@@ -308,6 +310,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		Card hero = new Card(ui, null).addAll(portraitRow(e, names, 53, 64), note(ui, archiveStatus()));
 		if (details.getComponentCount() > 0 && details.getComponent(0) != detailBody) details.remove(0);
 		details.add(hero, 0);
+		WildernessSafety.Result risk = WildernessSafety.boss(context.snapshot(), e.key, e.category);
+		if (risk.wilderness()) detailBody.add(WildernessWarnings.card(ui, risk));
 		List<ArchiveRecord> records = records(e);
 		switch (tab) {
 			case OVERVIEW: overview(e, records); break;

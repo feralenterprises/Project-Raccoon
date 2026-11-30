@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -227,6 +228,27 @@ public final class CombatCatalog {
 			for (Object id : array(row.get("inventory_item_ids"))) ids.add(integer(id));
 			itemIds = List.copyOf(ids);
 		}
+	}
+
+	/** The reviewed Burrow Wilderness Ranged Slayer reference. Task-dependent slots and quantities stay unspecified. */
+	static final Encounter WILDERNESS_SLAYER = new Encounter(Map.of(
+		"key", WildernessSafety.WILDERNESS_SLAYER,
+		"name", "Wilderness Slayer", "area", "Ranged activity", "kitStyle", "ranged",
+		"kits", Map.of("ranged", wildernessSlayerKit())), Map.of("strategyReference", Map.of()), List.of(""));
+
+	private static Map<String, Object> wildernessSlayerKit() {
+		Map<String, Boolean> unknown = Map.of("unverified", true);
+		List<Object> gear = new ArrayList<>(Collections.nCopies(11, unknown));
+		gear.set(5, 2503); // Black d'hide body
+		gear.set(7, 2497); // Black d'hide chaps
+		List<Object> inventory = new ArrayList<>(Collections.nCopies(28, unknown));
+		inventory.set(1, 385); // Example food
+		inventory.set(3, 2444); // Example ranging potion
+		return Map.of("label", "Ranged reference", "check", "Check task gear and your escape teleport.",
+			"note", "Limit ammo and ether. Webweaver and Craw’s bow ether is lost on death.",
+			"evidence", "Pack prayer restores and task supplies as needed. Check teleport depth.",
+			"sourceUrl", "https://oldschool.runescape.wiki/w/Slayer_training#Ranged_(Wilderness_Slayer)",
+			"gear", gear, "inv", inventory);
 	}
 
 	public static final class Encounter {

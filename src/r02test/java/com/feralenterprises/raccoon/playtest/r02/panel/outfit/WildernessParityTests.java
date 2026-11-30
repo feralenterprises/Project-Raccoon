@@ -1,0 +1,282 @@
+package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
+
+import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
+import com.feralenterprises.raccoon.playtest.r02.panel.chronicle.ChroniclePanels;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.Exposure;
+import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.OwnedPlanning;
+import com.feralenterprises.raccoon.ui.asset.AssetProvider;
+import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.component.Expandable;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
+import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
+import com.feralenterprises.raccoon.ui.theme.UiContext;
+import java.awt.Component;
+import java.awt.Container;
+import java.lang.reflect.Constructor;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import javax.swing.AbstractButton;
+import javax.swing.JComboBox;
+import java.util.function.Consumer;
+import javax.swing.SwingUtilities;
+
+/** Synthetic catalog rows drive the real routes without relying on private review assets. */
+public final class WildernessParityTests {
+	private static final List<String> FAILURES = new ArrayList<>();
+	private static int checks;
+
+	public static void main(String[] args) throws Exception {
+		policy();
+		CombatCatalog catalog = catalog();
+		SwingUtilities.invokeAndWait(() -> panels(catalog));
+		delayedPlans(catalog);
+		for (String failure : FAILURES) System.err.println("FAIL " + failure);
+		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
+		System.out.println("WildernessParityTests: " + checks + " passed");
+	}
+
+	private static CombatCatalog catalog() throws Exception {
+		Constructor<CombatCatalog.Encounter> row = CombatCatalog.Encounter.class.getDeclaredConstructor(Map.class, Map.class, List.class);
+		row.setAccessible(true);
+		Map<String, CombatCatalog.Encounter> entries = new LinkedHashMap<>();
+		for (String[] e : new String[][] {
+			{"vorkath", "Vorkath", "Regular"},
+			{"king-black-dragon", "King Black Dragon", "Wilderness access"},
+			{"artio", "Artio", "Wilderness"}, {"callisto", "Callisto", "Wilderness"},
+			{"spindel", "Spindel", "Wilderness"}, {"venenatis", "Venenatis", "Wilderness"},
+			{"calvarion", "Calvar’ion", "Wilderness"}, {"vetion", "Vet'ion", "Wilderness"},
+			{"chaos-elemental", "Chaos Elemental", "Wilderness"}, {"chaos-fanatic", "Chaos Fanatic", "Wilderness"},
+			{"scorpia", "Scorpia", "Wilderness"}, {"crazy-archaeologist", "Crazy archaeologist", "Wilderness"}
+		}) {
+			entries.put(e[0], row.newInstance(Map.of("key", e[0], "name", e[1], "group", e[2], "kitStyle", "ranged", "kits", Map.of()),
+				Map.of("strategyReference", Map.of()), List.of("Unrated")));
+		}
+		Constructor<CombatCatalog> constructor = CombatCatalog.class.getDeclaredConstructor(Map.class, Map.class, FrozenCombatArt.class);
+		constructor.setAccessible(true);
+		return constructor.newInstance(entries, Map.of(), FrozenCombatArt.NONE);
+	}
+
+	private static void policy() {
+		AccountScope account = AccountScope.of("live-aaaaaaaaaaaa", 1);
+		FixtureSnapshot snapshot = FixtureSnapshot.builder(account).generation(3).revision(2).build();
+		WildernessSafety.Result kbd = WildernessSafety.boss(snapshot, "KBD", "Regular");
+		check("known approach takes precedence over a conflicting category", kbd.exposure == Exposure.WILDERNESS_APPROACH);
+		check("all alternate apostrophe spellings agree", WildernessSafety.boss(snapshot, "Vet’ion", null).exposure
+			== WildernessSafety.boss(snapshot, "Vet'ion", null).exposure);
+		check("unknown boss remains blocked", WildernessSafety.boss(snapshot, "New boss", null).ownedPlanning
+			== OwnedPlanning.UNKNOWN_ENCOUNTER);
+		check("future Wilderness activity stays reference-only", WildernessSafety.activity(snapshot, "wilderness-slayer-magic").ownedPlanning
+			== OwnedPlanning.ACTIVITY_REFERENCE_ONLY);
+		check("unknown activity is denied", WildernessSafety.activity(snapshot, "new-activity").ownedPlanning
+			== OwnedPlanning.UNKNOWN_ENCOUNTER);
+		check("bank permission requires scoped death evidence", kbd.ownedPlanning == OwnedPlanning.NEEDS_SCOPED_DEATH_EVIDENCE);
+		check("projection identifies its own snapshot", kbd.matches(snapshot));
+		for (FixtureSnapshot other : List.of(
+			FixtureSnapshot.builder(AccountScope.of("live-bbbbbbbbbbbb", 1)).generation(3).revision(2).build(),
+			FixtureSnapshot.builder(AccountScope.of("live-aaaaaaaaaaaa", 2)).generation(3).revision(2).build(),
+			FixtureSnapshot.builder(account).generation(3).revision(3).build(),
+			FixtureSnapshot.builder(account).generation(4).revision(2).build())) {
+			check("foreign or stale result cannot match scope/generation/revision", !kbd.matches(other));
+		}
+	}
+
+	private static void panels(CombatCatalog catalog) {
+		Registry registry = new Registry(List.of(), List.of());
+		FixtureDispatcher dispatcher = new FixtureDispatcher(registry, TestFixtures.clock());
+		R02Composition composition = composition(catalog, dispatcher);
+		int[] requests = {0};
+		composition.setCombatAdvisor(new CombatAdvisor() {
+			@Override public boolean supports(String name, String style) { return true; }
+			@Override public void bestInBank(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot snapshot,
+					String name, String style, java.util.function.Consumer<Plan> ready) {
+				requests[0]++;
+				ready.accept(BestInBankSlotsTests.plan("Unexpected owned plan", ""));
+			}
+		});
+		dispatcher.bind();
+		composition.start(BestInBankSlotsTests.live("live-aaaaaaaaaaaa", Map.of(9185, 1L), Map.of(), 70, 1000));
+		try {
+			for (CombatCatalog.Encounter encounter : catalog.encounters()) {
+				boolean wild = !encounter.key.equals("vorkath");
+				boolean travel = encounter.key.equals("king-black-dragon");
+				composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, encounter.key));
+				Component page = composition.shell();
+				String warning = travel ? "PvP risk on approach" : "Wilderness · PvP risk";
+				check(encounter.key + " Outfitter warning", checkWarning(page, warning, wild));
+				if (travel) {
+					Expandable detail = (Expandable) find(page, "wilderness-details");
+					check("KBD cautions start collapsed", !contains(page, "lair is outside"));
+					detail.setExpanded(true);
+					check("KBD disclosure distinguishes lair and approach", contains(page, "lair is outside the Wilderness"));
+					detail.setExpanded(false);
+				}
+				JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
+				int before = requests[0];
+				source.setSelectedIndex(1);
+				check(encounter.key + " restricted source has a visible reason", contains(page, "Best in Bank is off") == wild);
+				check(encounter.key + " restricted source never calls advisor", requests[0] - before == (wild ? 0 : 1));
+				source.setSelectedIndex(0);
+				composition.navigator().navigate(RouteRequest.of("chronicle", RouteRequest.Param.ENCOUNTER, encounter.key));
+				check(encounter.key + " Chronicle matches Outfitter warning", checkWarning(page, warning, wild));
+			}
+			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			Component page = composition.shell();
+			int beforeActivity = requests[0];
+			selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
+			JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
+			check("Wilderness Slayer has only the reference source", source.getItemCount() == 1
+				&& requests[0] == beforeActivity);
+			check("activity shares the encounter selector", visible(find(page, "outfit-encounter"))
+				&& find(page, "outfit-wilderness-slayer") == null && find(page, "outfit-return-boss") == null);
+			check("activity keeps the existing 11 equipment and 28 inventory slots",
+				((Container) find(page, "outfit-paperdoll")).getComponentCount() == 11
+				&& ((Container) find(page, "outfit-inventory")).getComponentCount() == 28);
+			check("Wilderness Slayer renders short preparation notes", contains(page, "teleport depth")
+				&& contains(page, "ether"));
+			selectEncounter(page, "vorkath");
+			check("selector returns to the regular boss", find(page, "outfit-source") != null
+				&& find(page, "wilderness-warning") == null);
+			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, WildernessSafety.WILDERNESS_SLAYER));
+			check("typed activity route uses the same guard", checkWarning(page, "Wilderness · PvP risk", true)
+				&& ((JComboBox<?>) find(page, "outfit-source")).getItemCount() == 1);
+
+		} finally {
+			composition.dispose();
+		}
+	}
+
+	private static R02Composition composition(CombatCatalog catalog, FixtureDispatcher dispatcher) {
+		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+			@Override public java.awt.image.BufferedImage art(com.feralenterprises.raccoon.ui.asset.ArtKey key) { return null; }
+			@Override public java.awt.image.BufferedImage nativeSprite(com.feralenterprises.raccoon.ui.asset.NativeSprite key, Runnable ready) { return null; }
+			@Override public java.awt.image.BufferedImage item(int id, int quantity, Runnable ready) { return null; }
+			@Override public String provenance() { return "Synthetic Wilderness test"; }
+		});
+		return new R02Composition(ui, dispatcher, R02Assets.none(),
+			List.of(OutfitPanels.registration(catalog), ChroniclePanels.registration(catalog)));
+	}
+
+	private static void delayedPlans(CombatCatalog catalog) throws Exception {
+		String account = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		List<String> requests = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) {
+					requests.add(name);
+					callbacks.add(ready);
+				}
+				@Override public boolean storesLoadouts() { return true; }
+				@Override public void loadouts(FixtureSnapshot snapshot, Consumer<Loadouts> ready) {
+					SwingUtilities.invokeLater(() -> ready.accept(new Loadouts(snapshot.scope().account(), true, false, "", List.of())));
+				}
+			});
+			dispatcher.bind();
+			c.start(BestInBankSlotsTests.live(account, Map.of(9185, 1L), Map.of(), 70, 1000));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			chooseSource(c.shell(), 1);
+			selectEncounter(c.shell(), "artio");
+			chooseSource(c.shell(), 2);
+			callbacks.get(0).accept(BestInBankSlotsTests.plan("Delayed prior boss", "Delayed pre-pot"));
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				R02Composition c = holder[0];
+				Component page = c.shell();
+				Component save = find(page, "outfit-save-bank");
+				check("Wilderness Custom blocks pending owned plan and saving", requests.equals(List.of("Vorkath"))
+					&& save instanceof AbstractButton && !save.isEnabled()
+					&& !contains(page, "Delayed prior boss") && find(page, "outfit-prepot") == null);
+				selectEncounter(page, "vorkath");
+				chooseSource(page, 1);
+				int last = callbacks.size() - 1;
+				selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
+				check("activity cannot request or save owned gear", requests.stream().allMatch("Vorkath"::equals)
+					&& find(page, "outfit-save-bank") == null && find(page, "outfit-prepot") == null);
+				selectEncounter(page, "vorkath");
+				chooseSource(page, 1);
+				check("returning across an activity takes a fresh request", callbacks.size() == last + 2);
+				callbacks.get(last).accept(BestInBankSlotsTests.plan("Delayed before activity", "Delayed pre-pot"));
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				R02Composition c = holder[0];
+				check("pre-activity plan cannot replace the new boss request", !contains(c.shell(), "Delayed before activity"));
+				check("new epoch is published", dispatcher.publish(FixtureSnapshot.builder(AccountScope.of(account, 2))
+					.generation(1).revision(1).build()));
+				c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "artio"));
+				chooseSource(c.shell(), 2);
+				callbacks.get(callbacks.size() - 1).accept(BestInBankSlotsTests.plan("Delayed previous login", "Delayed pre-pot"));
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				Component save = find(page, "outfit-save-bank");
+				check("same account new epoch stays isolated", save instanceof AbstractButton && !save.isEnabled()
+					&& !contains(page, "Delayed previous login") && find(page, "outfit-prepot") == null
+					&& requests.stream().allMatch("Vorkath"::equals));
+			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static void chooseSource(Component page, int index) {
+		((JComboBox<?>) find(page, "outfit-source")).setSelectedIndex(index);
+	}
+
+	private static void selectEncounter(Component page, String key) {
+		JComboBox<?> picker = (JComboBox<?>) find(page, "outfit-encounter");
+		for (int i = 0; i < picker.getItemCount(); i++) {
+			if (((CombatCatalog.Encounter) picker.getItemAt(i)).key.equals(key)) { picker.setSelectedIndex(i); return; }
+		}
+		throw new AssertionError("Missing encounter " + key);
+	}
+
+	private static boolean checkWarning(Component page, String label, boolean expected) {
+		Expandable disclosure = (Expandable) find(page, "wilderness-details");
+		if (!expected) return disclosure == null;
+		return disclosure != null && !disclosure.expanded() && disclosure.heightForWidth(200) <= 26
+			&& label.equals(disclosure.summary().getAccessibleContext().getAccessibleName());
+	}
+
+	private static Component find(Component c, String name) {
+		if (name.equals(c.getName())) return c;
+		if (c instanceof Container) for (Component child : ((Container) c).getComponents()) {
+			Component result = find(child, name);
+			if (result != null) return result;
+		}
+		return null;
+	}
+
+	private static boolean visible(Component c) {
+		if (c == null) return false;
+		for (Component ancestor = c; ancestor != null; ancestor = ancestor.getParent()) if (!ancestor.isVisible()) return false;
+		return true;
+	}
+
+	private static boolean contains(Component c, String text) {
+		if (!c.isVisible()) return false;
+		if (c instanceof TextBlock && ((TextBlock) c).text().contains(text)) return true;
+		if (c instanceof Container) for (Component child : ((Container) c).getComponents()) if (contains(child, text)) return true;
+		return false;
+	}
+
+	private static void check(String id, boolean passed) {
+		checks++;
+		if (!passed) FAILURES.add(id);
+	}
+}
