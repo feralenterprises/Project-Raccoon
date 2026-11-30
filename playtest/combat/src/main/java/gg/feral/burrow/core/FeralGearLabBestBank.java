@@ -1022,6 +1022,10 @@ public final class FeralGearLabBestBank {
             || n.startsWith("toktz-xil-ul") || n.equals("holy water");
     }
 
+    /** How Balanced is labelled wherever it is shown: an equipment estimate, never a survival or supply prediction. */
+    public static final String BALANCED_NOTE = "Balanced: defence against this target's own attacks, taken only where the estimated "
+        + "hitpoints and prayer per kill fall (equipment estimate, not a survival prediction)";
+
     public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);
         if (m == null) return boss.toLowerCase(Locale.ROOT);

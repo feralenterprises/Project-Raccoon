@@ -89,6 +89,8 @@ public final class TptOptimizerBridge
 		public boolean onSlayerTask;
 		/** Default donor mode is NONE. Outfitter requests its own zero-loss armour fill. */
 		public FillMode fillMode = FillMode.NONE;
+		/** BIB-001 Balanced: protection prayers the encounter plans for the whole fight; null = not known. */
+		public Set<String> balancedProtection;
 		public boolean karuulmDungeon;
 		/** TPT-BGS-W04: the donor's Thrall setting (donor default ON). Off unless explicitly enabled. */
 		public boolean thrall;
@@ -446,6 +448,11 @@ public final class TptOptimizerBridge
 		{
 			builder.fillMode(r.fillMode).fillMarginPercent(0);
 		}
+		if (builder != null && r.fillMode == FillMode.BALANCED)
+		{
+			// BIB-001 Balanced: the mode decides, never a saved margin (no arbitrary DPS sacrifice).
+			builder.fillMode(FillMode.BALANCED).defenceFocus(DefenceFocus.TARGET).fillMarginPercent(0);
+		}
 		if (builder != null)
 		{
 			// The active world's eligibility wins over saved reference setting toggles.
@@ -531,7 +538,7 @@ public final class TptOptimizerBridge
 				continue;
 			}
 			Optimizer optimizer = new Optimizer(d, ctx, settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains,
-				id -> holdings.getOrDefault(id, 0L), priceFn);
+				id -> holdings.getOrDefault(id, 0L), priceFn).balancedProtection(r.balancedProtection);
 			List<SetupResult> results = optimizer.optimize(r.combatClass, () -> false);
 			SetupResult tab = results.isEmpty() ? null : results.get(0);
 			if (tab != null && (best == null || tab.getDps().getDps() > best.getDps().getDps() + 1e-9))
@@ -545,7 +552,7 @@ public final class TptOptimizerBridge
 			// (e.g. an atlatl-only ranged bank), never to override a Ranged-tab result.
 			styles = EnumSet.of(AttackStyle.Type.ATLATL);
 			Optimizer atlatl = new Optimizer(d, ctx, settings.toBuilder().styles(styles).build(), owned::contains,
-				id -> holdings.getOrDefault(id, 0L), priceFn);
+				id -> holdings.getOrDefault(id, 0L), priceFn).balancedProtection(r.balancedProtection);
 			List<SetupResult> alt = atlatl.optimize(r.combatClass, () -> false);
 			best = alt.isEmpty() ? null : alt.get(0);
 		}
@@ -603,6 +610,9 @@ public final class TptOptimizerBridge
 	public static String assumptions(Request r)
 	{
 		String fill = r.fillMode == FillMode.DEFENCE_EMPTY_ARMOUR ? "empty armour (0% DPS loss)" :
+			r.fillMode == FillMode.BALANCED ? (r.balancedProtection == null
+				? "Balanced: target defence (0% DPS loss; the encounter's protection prayers are not known)"
+				: "Balanced: target defence where the estimated cost per kill falls (protection " + (r.balancedProtection.isEmpty() ? "none" : String.join("/", new java.util.TreeSet<>(r.balancedProtection))) + ")") :
 			r.reference != null ? r.reference.raw("fillMode", "NONE") : (r.fillMode == null ? FillMode.NONE : r.fillMode).name();
 		return "owned only; fill " + fill
 			+ "; thrall " + ((r.reference == null ? r.thrall : r.reference.thrall()) ? "on" : "off")

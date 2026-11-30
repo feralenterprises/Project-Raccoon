@@ -467,6 +467,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
 	}
 
+	static Mode parseMode(String saved) { return Mode.DPS; } // red baseline: no stored mode
+
 	static Plan notViablePlan(String encounter, String style, String reason) {
 		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
 		for (int i = 0; i < 11; i++) gear.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
