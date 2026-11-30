@@ -128,6 +128,8 @@ public final class PlaytestSession implements Disposable {
 	/** PLAY: the host's combat planner for pages (Best in Bank). EDT. */
 	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { requireEdt(); composition.setActivityFeed(f); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { requireEdt(); composition.setCombatAdvisor(a); }
+	/** PLAY (BIB-001.4): the board the host's bank controls read. EDT. */
+	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { requireEdt(); composition.setBankPreparation(b); }
 	public R02Composition composition() { return composition; }
 	public FixtureDispatcher fixtures() { return fixtures; }
 	public FrozenDataset data() { return pkg.data; }

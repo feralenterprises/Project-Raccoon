@@ -3,6 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
@@ -136,6 +137,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			boolean dropped = bankPlan.invalidate(evidence(s));
 			if (pendingPlan != null && !java.util.Objects.equals(pendingPlan.evidence, evidence(s))) pendingPlan = null;
 			if (source != Source.BANK && source != Source.CUSTOM) return;
+			offerBankPreparation(); // a retired plan is withdrawn from the bank controls at once
 			if (dropped) { refreshBody(); restore(this, bodyControl("outfit-source"), null); }
 			else if (source == Source.BANK && bankTitle != null) { bankTitle.setText(bankStatus()); requestBankPlan(s); }
 			else if (source == Source.CUSTOM) requestBankPlan(s);
@@ -289,6 +291,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		}
 		if (source == Source.WIKI && kit != null) addSwitches(prep, kit);
 		body.add(prep);
+		offerBankPreparation();
 
 		Card equipment = card("Equipment", true);
 		equipment.add(note(ui, kit == null ? "Unknown" : CombatCatalog.styleName(style())));
@@ -305,6 +308,37 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (!activity()) body.add(rareDrops());
 		revalidate();
 		repaint();
+	}
+
+	/**
+	 * BIB-001.4 (PAR-05): offer the player's own bank controls exactly what is shown: the current Best in Bank plan (never
+	 * an updating, Not ready-without-equipment, Off or other-mode result) or the chosen saved setup, for this signed-in
+	 * account. Anything else, including Wiki Recommended reference gear, withdraws the offer.
+	 */
+	private void offerBankPreparation() {
+		BankPreparation.Board board = context.bankPreparation();
+		FixtureSnapshot s = context.snapshot();
+		BankPreparation p = null;
+		if (s.scope().live() && !activity()) {
+			String account = s.scope().account(), where = name(selected) + " · " + CombatCatalog.styleName(style());
+			if (source == Source.BANK && bankPermitted()) {
+				CombatAdvisor.Plan plan = currentBankPlan();
+				CombatAdvisor.Mode mode = context.combatAdvisor().mode(account);
+				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
+					p = BankPreparation.of(account, s.scope().epoch(), world(s), where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
+						plan.gear, plan.inventory, plan.prePot);
+			} else if (source == Source.CUSTOM && storesSetups()) {
+				CombatAdvisor.Loadout l = chosenSetup();
+				if (l != null) p = BankPreparation.of(account, s.scope().epoch(), null, l.name, l.gear, l.inventory, null);
+			}
+		}
+		if (p == null) board.retract();
+		else board.offer(p);
+	}
+
+	/** The verified world kind of this reading (true = members), or null when not observed. */
+	private static Boolean world(FixtureSnapshot s) {
+		return s.membersWorld().status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED ? s.membersWorld().value() : null;
 	}
 
 	private String bankStatus() {
