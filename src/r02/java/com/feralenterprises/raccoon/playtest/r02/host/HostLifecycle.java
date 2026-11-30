@@ -134,13 +134,19 @@ public final class HostLifecycle {
 	public void gameState(String name) {
 		// The gameplay result (not just startup): the first time the client reaches the game world.
 		if ("LOGGED_IN".equals(name) && !loggedIn && record != null) { loggedIn = true; record.event("logged-in", "first"); }
-		ClientPhase p = ClientPhase.ofGameState(name);
-		// A reading taken after this phase change gets a new coalescing slot, so it is published after the phase is
-		// applied on the EDT, never into the previous phase's scope (readings before it drain in their own slot first).
-		if (p != lastPhaseName) { lastPhaseName = p; pendingLive = new java.util.concurrent.atomic.AtomicReference<>(); }
-		if (SwingUtilities.isEventDispatchThread()) applyPhase(p);
-		else SwingUtilities.invokeLater(() -> applyPhase(p));
+		dispatch.gameState(name);
 	}
+
+	/** Phases and readings reach the session on the EDT through one fenced, coalescing dispatch. */
+	private final LiveDispatch dispatch = new LiveDispatch(new LiveDispatch.Target() {
+		@Override public void phase(ClientPhase p) { applyPhase(p); }
+		@Override public void live(LiveObservation latest) {
+			if (session != null && running && session.live(latest) && !liveRecorded) {
+				liveRecorded = true;
+				record.event("live", "first reading published");
+			}
+		}
+	}, LiveDispatch.swing());
 
 	/**
 	 * Before {@link #start}: native game art by approved manifest name ({@code sprite-<archive>_<file>-...},
@@ -154,27 +160,13 @@ public final class HostLifecycle {
 
 	/** Any thread: a live reading from the game client (PLAY mode only; ignored before mount and after stop). */
 	public void live(LiveObservation o) {
-		java.util.Objects.requireNonNull(o);
 		// Coalesced: readings arrive on every XP drop and container change; only the newest pending one is published.
-		java.util.concurrent.atomic.AtomicReference<LiveObservation> slot = pendingLive;
-		if (slot.getAndSet(o) != null) return;
-		Runnable r = () -> {
-			LiveObservation latest = slot.getAndSet(null);
-			if (latest != null && session != null && running && session.live(latest) && !liveRecorded) {
-				liveRecorded = true;
-				record.event("live", "first reading published");
-			}
-		};
-		if (SwingUtilities.isEventDispatchThread()) r.run();
-		else SwingUtilities.invokeLater(r);
+		dispatch.live(o);
 	}
 
 	private volatile boolean loggedIn;
 	private volatile boolean liveRecorded;
 
-	/** The current phase's coalescing slot for live readings (replaced on every phase change; client thread writes). */
-	private volatile java.util.concurrent.atomic.AtomicReference<LiveObservation> pendingLive = new java.util.concurrent.atomic.AtomicReference<>();
-	private volatile ClientPhase lastPhaseName;
 
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
 	private Object nativeClient;

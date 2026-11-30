@@ -1,0 +1,55 @@
+package com.feralenterprises.raccoon.playtest.r02.host;
+
+import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import javax.swing.SwingUtilities;
+
+/**
+ * The host's dispatch of client GameState changes and live readings to the EDT ({@link HostLifecycle#gameState},
+ * {@link HostLifecycle#live}), package-independent so its ordering is testable with a held EDT. Readings are coalesced
+ * (only the newest pending one in a slot is published); a phase fence gives readings taken after a state change their
+ * own slot, so they drain only after that change was applied, and readings taken before it drain before it. Both calls
+ * come from the client thread.
+ */
+public final class LiveDispatch {
+	/** What the dispatch drives on the EDT (the host's session in production). */
+	public interface Target {
+		void phase(ClientPhase phase);
+		void live(LiveObservation reading);
+	}
+
+	private final Target target;
+	private final Consumer<Runnable> edt;
+	private volatile AtomicReference<LiveObservation> pending = new AtomicReference<>();
+	private volatile ClientPhase lastPhase;
+
+	/** @param edt runs a task on the EDT, in submission order ({@link #swing()} in production) */
+	public LiveDispatch(Target target, Consumer<Runnable> edt) {
+		this.target = Objects.requireNonNull(target);
+		this.edt = Objects.requireNonNull(edt);
+	}
+
+	/** On the EDT already: run now; otherwise queue with {@link SwingUtilities#invokeLater}. */
+	public static Consumer<Runnable> swing() {
+		return r -> { if (SwingUtilities.isEventDispatchThread()) r.run(); else SwingUtilities.invokeLater(r); };
+	}
+
+	/** The client's GameState name. */
+	public void gameState(String name) {
+		ClientPhase p = ClientPhase.ofGameState(name);
+		if (p != lastPhase) { lastPhase = p; pending = new AtomicReference<>(); }
+		edt.accept(() -> target.phase(p));
+	}
+
+	/** A live reading. */
+	public void live(LiveObservation o) {
+		Objects.requireNonNull(o);
+		AtomicReference<LiveObservation> slot = pending;
+		if (slot.getAndSet(o) != null) return;
+		edt.accept(() -> {
+			LiveObservation latest = slot.getAndSet(null);
+			if (latest != null) target.live(latest);
+		});
+	}
+}

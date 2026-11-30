@@ -48,6 +48,7 @@ public final class AccountObservationTests {
 		persistenceIntegrityRegression();
 		freshnessRegression();
 		liveConnectionEndToEnd();
+		intelligenceFailingReceipts();
 		nativeEventBinding();
 		nativeDetachRegression();
 		cacheRoundTrip();
@@ -971,6 +972,45 @@ public final class AccountObservationTests {
 			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
 		}
 		check(failures.isEmpty(), "live connection end-to-end: " + String.join("; ", failures));
+	}
+
+	/**
+	 * Promotion blocker 1 (Solis review of 111332dc): a receipt sink that throws (disk full, closed log) must not escape
+	 * the intelligence's terminal paths. end() and close() still fence the producer and queue final history, and the
+	 * history reaches disk before the store closes.
+	 */
+	private static void intelligenceFailingReceipts() {
+		List<String> failures = new ArrayList<>();
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 1);
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-failing-receipts"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> { });
+		java.util.function.BiConsumer<String, String> throwing = (e, d) -> { throw new java.io.UncheckedIOException(new java.io.IOException("disk full")); };
+		NativeAccountIntelligence[] ai = new NativeAccountIntelligence[1];
+		AccountScope scope = AccountScope.of(LiveObservation.accountKey(20), 1);
+		try {
+			onEdt(() -> ai[0] = new NativeAccountIntelligence(f.client, store, throwing, () -> { }));
+			f.tick++;
+			ai[0].onGameTick(new net.runelite.api.events.GameTick());
+			onEdt(() -> ai[0].begin(scope, 7));
+			for (int i = 0; i < 6; i++) { f.tick++; ai[0].onGameTick(new net.runelite.api.events.GameTick()); onEdt(() -> { }); }
+			onEdt(() -> {
+				try { ai[0].end(scope); } catch (RuntimeException e) { failures.add("end threw " + e.getClass().getSimpleName()); }
+				try { ai[0].close(); } catch (RuntimeException e) { failures.add("close threw " + e.getClass().getSimpleName()); }
+			});
+			store.flush();
+			if (!java.nio.file.Files.exists(AccountHistory.file(dir, scope.account()))) failures.add("final history not written");
+		} finally {
+			store.close();
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
+		check(failures.isEmpty(), "intelligence failing receipts: " + String.join("; ", failures));
 	}
 
 	private static Evidence<?> restoredRowFor(AccountHistory history, Source source, String key, long hash) {

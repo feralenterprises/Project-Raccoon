@@ -102,6 +102,8 @@ public final class LiveTests {
 		snapshots();
 		SwingUtilities.invokeAndWait(() -> { try { frame(); } catch (Exception e) { throw new RuntimeException(e); } });
 		terminalHandoff(work);
+		dispatchFence();
+		failingDiagnostics(work);
 		observe();
 		glue();
 		login();
@@ -256,6 +258,127 @@ public final class LiveTests {
 		while (written.size() < ended.size() && System.nanoTime() < deadline) Thread.sleep(10);
 		if (failures.isEmpty() && written.size() != 4) failures.add("accepted terminal writes after close: " + written.size() + " of 4");
 		T.that("terminal handoff regression: " + String.join("; ", failures), failures.isEmpty());
+	}
+
+	/**
+	 * Promotion blocker 2 (Solis review of 111332dc): the host's real phase/reading dispatch with a held EDT across a
+	 * world hop (LOGGED_IN, HOPPING, LOADING, LOGGED_IN all map to SUSPENDED), logout/relogin of the same account and
+	 * relogin as another account. A reading taken before a state change must drain before that change is applied and a
+	 * reading taken after it only after; no previous-phase reading may become current or land in a new scope; a hop
+	 * keeps the same scope (same panels). The target is the session's phase rule (any change resets the live frame,
+	 * readings at the login screen are refused) over the real LiveFrame and dispatcher.
+	 */
+	private static void dispatchFence() throws Exception {
+		List<String> failures = new ArrayList<>();
+		String a = LiveObservation.accountKey(31L), b = LiveObservation.accountKey(32L);
+		String[][] cases = {
+			{"hop", a, "HOPPING,LOADING,LOGGED_IN", a},
+			{"relog same account", a, "LOGIN_SCREEN,LOGGED_IN", a},
+			{"relog another account", a, "LOGIN_SCREEN,LOGGED_IN", b}};
+		for (String[] c : cases) {
+			SwingUtilities.invokeAndWait(() -> {
+				FixtureDispatcher d = new FixtureDispatcher(TestFixtures.registry(), new FixtureClock(NOW));
+				d.bind();
+				d.publish(TestFixtures.demoA(d.generation(), 1));
+				int[] epoch = {60};
+				LiveFrame frame = new LiveFrame(d, () -> ++epoch[0], (e, x) -> { });
+				List<Runnable> heldEdt = new ArrayList<>();
+				List<String> order = new ArrayList<>();
+				Map<Instant, com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope> landed = new HashMap<>();
+				com.feralenterprises.raccoon.playtest.r02.host.ClientPhase[] cur = {com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.SUSPENDED};
+				com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch dispatch = new com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch(
+					new com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch.Target() {
+						@Override public void phase(com.feralenterprises.raccoon.playtest.r02.host.ClientPhase p) {
+							order.add("phase");
+							if (p != cur[0]) { cur[0] = p; frame.reset(); }
+						}
+						@Override public void live(LiveObservation o) {
+							order.add("live@" + o.observedAt().getEpochSecond());
+							if (cur[0] == com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.OPEN) return;
+							frame.publish(o);
+							landed.put(o.observedAt(), d.current().scope());
+						}
+					}, heldEdt::add);
+				// Signed in and shown; then the EDT is held while the client keeps running.
+				dispatch.gameState("LOGGED_IN");
+				dispatch.live(LiveObservation.builder(a, NOW.plusSeconds(1)).build());
+				for (Runnable r : new ArrayList<>(heldEdt)) r.run();
+				heldEdt.clear();
+				com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope before = d.current().scope();
+				dispatch.live(LiveObservation.builder(a, NOW.plusSeconds(2)).build());
+				for (String st : c[2].split(",")) dispatch.gameState(st);
+				dispatch.live(LiveObservation.builder(c[3], NOW.plusSeconds(3)).build());
+				for (Runnable r : new ArrayList<>(heldEdt)) r.run();
+				String tag = c[0] + ": ";
+				int pre = order.indexOf("live@" + NOW.plusSeconds(2).getEpochSecond()), post = order.indexOf("live@" + NOW.plusSeconds(3).getEpochSecond());
+				int lastPhase = order.lastIndexOf("phase");
+				if (pre < 0) failures.add(tag + "the reading taken before the state change was never delivered " + order);
+				else if (landed.containsKey(NOW.plusSeconds(2)) && !landed.get(NOW.plusSeconds(2)).equals(before)) failures.add(tag + "the pre-change reading landed in a new scope");
+				if (post < 0 || post < lastPhase) failures.add(tag + "the reading taken after the state change ran before it was applied " + order);
+				com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope now = d.current().scope();
+				if (!c[3].equals(now.account())) failures.add(tag + "the post-change reading is not current (" + now + ")");
+				if (c[0].equals("hop") && !now.equals(before)) failures.add(tag + "a hop replaced the scope (panels rebuilt)");
+				if (!c[0].equals("hop") && now.equals(before)) failures.add(tag + "relog reused the previous scope");
+			});
+		}
+		T.that("dispatch fence regression: " + String.join("; ", failures), failures.isEmpty());
+	}
+
+	/**
+	 * Promotion blocker 1 (Solis review of 111332dc): diagnostic receipts on terminal paths must not throw out of the
+	 * live frame's scope end or the host's stop: a throwing intelligence end with a throwing record still runs the
+	 * terminal handoff; a failing intelligence close still lets stop() unregister it, close it and close the account
+	 * store (in that order) without throwing. Host fields are injected, so no private package is needed.
+	 */
+	private static void failingDiagnostics(Path work) throws Exception {
+		List<String> failures = new ArrayList<>();
+		java.util.function.BiConsumer<String, String> throwing = (e, d) -> {
+			if (!e.equals("scope")) throw new java.io.UncheckedIOException(new java.io.IOException("disk full"));
+		};
+		SwingUtilities.invokeAndWait(() -> {
+			FixtureDispatcher d = new FixtureDispatcher(TestFixtures.registry(), new FixtureClock(NOW));
+			int[] epoch = {70};
+			LiveFrame frame = new LiveFrame(d, () -> ++epoch[0], throwing);
+			List<String> handoff = new ArrayList<>();
+			frame.setIntelligence(new com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence() {
+				@Override public void begin(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s, int g) { }
+				@Override public boolean project(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s, int g, FixtureSnapshot.Builder bl) { return false; }
+				@Override public void end(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s) { throw new IllegalStateException("end failed"); }
+				@Override public void close() { }
+			});
+			frame.setScopeEnded(s -> handoff.add("ended"));
+			frame.publish(LiveObservation.builder(LiveObservation.accountKey(41L), NOW).build());
+			try { frame.reset(); } catch (RuntimeException e) { failures.add("scope end threw " + e.getClass().getSimpleName() + " from a failing record"); }
+			if (!handoff.contains("ended")) failures.add("terminal handoff skipped after a failing intelligence end");
+		});
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		HostLifecycle h = new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel());
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(Files.createDirectories(work.resolve("stop-order")), (e, x) -> { });
+		List<String> order = Collections.synchronizedList(new ArrayList<>());
+		Object subscriber = new Object();
+		inject(h, "running", true);
+		inject(h, "record", com.feralenterprises.raccoon.playtest.r02.host.RunRecord.memory());
+		inject(h, "accountStore", store);
+		inject(h, "intelligenceEvents", subscriber);
+		inject(h, "unregisterEvents", (java.util.function.Consumer<Object>) o -> order.add(o == subscriber ? "unregister" : "unregister-wrong"));
+		inject(h, "intelligence", new com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence() {
+			@Override public void begin(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s, int g) { }
+			@Override public boolean project(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s, int g, FixtureSnapshot.Builder bl) { return false; }
+			@Override public void end(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope s) { }
+			@Override public void close() {
+				order.add(store.intelligenceOpen() ? "close(store open)" : "close(store closed)");
+				throw new java.io.UncheckedIOException(new java.io.IOException("receipt write failed"));
+			}
+		});
+		SwingUtilities.invokeAndWait(() -> {
+			try { h.stop(); } catch (RuntimeException e) { failures.add("stop threw " + e.getClass().getSimpleName() + " from a failing intelligence close"); }
+		});
+		if (!order.equals(Arrays.asList("unregister", "close(store open)"))) failures.add("stop order " + order);
+		if (store.intelligenceOpen()) failures.add("account store left open after a failing intelligence close");
+		store.close();
+		T.that("failing diagnostics regression: " + String.join("; ", failures), failures.isEmpty());
 	}
 
 	private static void observe() throws Exception {
