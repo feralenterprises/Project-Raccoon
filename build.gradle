@@ -225,6 +225,19 @@ tasks.register('bankPerformanceTests', JavaExec) {
 	jvmArgs '-Xmx1g'
 	headless(it)
 }
+tasks.register('bankNavigationRegression', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.bank.BankNavigationRegression'
+	headless(it)
+}
+tasks.register('bankNavigationNativeTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.bank.BankNavigationRegression'
+	jvmArgs '-Dsun.java2d.uiScale=1.5'
+	args '--native-peer'
+}
 tasks.register('wildernessParityTests', JavaExec) {
 	group = 'verification'
 	classpath = sourceSets.r02test.runtimeClasspath
@@ -371,4 +384,4 @@ tasks.register('activityParityTests', JavaExec) {
 	headless(it)
 }
 
-tasks.named('check') { dependsOn 'activityParityTests', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

@@ -81,6 +81,12 @@ jobs:
           grep -E '^distribution(Url|Sha256Sum)=' gradle/wrapper/gradle-wrapper.properties
       - name: Extract foundation core.account at the pin
         run: ./gradlew --no-daemon fetchFoundationCore -PfoundationRepo="$GITHUB_WORKSPACE"
+      - name: Bank navigation with a heavyweight game canvas at 150% scale
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          if [ "$RUNNER_OS" = Linux ]; then run="xvfb-run -a"; else run=""; fi
+          $run ./gradlew --no-daemon bankNavigationNativeTests 2>&1 | tee bank-navigation.log
       - name: Full check on the pinned toolchain (-Werror)
         run: |
           set -o pipefail
@@ -93,7 +99,9 @@ jobs:
         if: always()
         with:
           name: r02-pinned-gate-${{ matrix.os }}
-          path: check.log
+          path: |
+            check.log
+            bank-navigation.log
 
   classpath-lock:
     name: classpath resolution and lock (${{ matrix.os }})

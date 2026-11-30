@@ -61,11 +61,22 @@ final class NativeAssets implements AssetProvider {
 
 	@Override
 	public BufferedImage item(int itemId, int quantity, Runnable onLoaded) {
-		long key = ((long) itemId << 32) ^ (quantity & 0xffffffffL);
+		return item(itemId, quantity, quantity > 1, onLoaded);
+	}
+
+	@Override
+	public BufferedImage itemIcon(int itemId, int quantity, Runnable onLoaded) {
+		return item(itemId, quantity, false, onLoaded);
+	}
+
+	private BufferedImage item(int itemId, int quantity, boolean annotated, Runnable onLoaded) {
+		// Positive quantity uses 31 bits. Keep annotated and plain sprites in distinct cache entries.
+		int variant = annotated ? quantity | Integer.MIN_VALUE : quantity;
+		long key = ((long) itemId << 32) | (variant & 0xffffffffL);
 		Item it = itemImages.get(key);
 		boolean fresh = false;
 		if (it == null) {
-			AsyncBufferedImage img = items.getImage(itemId, quantity, quantity > 1);
+			AsyncBufferedImage img = items.getImage(itemId, quantity, annotated);
 			if (img == null) return null;
 			it = new Item(img);
 			itemImages.put(key, it);
