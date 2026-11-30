@@ -1575,9 +1575,11 @@ public class Optimizer
 		boolean emptyArmourOnly = settings.getFillMode() == FillMode.DEFENCE_EMPTY_ARMOUR;
 		// BIB-001 Balanced: with the encounter's protection known, a swap may cost DPS only when kill time, hitpoints and
 		// prayer per kill, weighed equally against the DPS setup's own, fall. Without it, the same DPS is required.
-		boolean balancedTrade = settings.getFillMode() == FillMode.BALANCED && balancedProtection != null;
-		BalancedEstimate.Cost dpsSetup = balancedTrade ? BalancedEstimate.perKill(monster, l, levels, base.getDps(), balancedProtection) : null;
-		double bestTrade = balancedTrade ? dpsSetup.relativeTo(dpsSetup) : 0;
+		// Solis review of #33: no estimate (unknown attacks) means no trade: the same DPS is required.
+		BalancedEstimate.Cost dpsSetup = settings.getFillMode() == FillMode.BALANCED && balancedProtection != null
+			? BalancedEstimate.perKill(monster, l, levels, base.getDps(), balancedProtection) : null;
+		boolean balancedTrade = dpsSetup != null;
+		double[] bestTrade = balancedTrade ? dpsSetup.relativeTo(dpsSetup) : null;
 		Set<Slot> filled = EnumSet.noneOf(Slot.class);
 		long curCost = cost(l);
 		for (Slot slot : SLOTS)
@@ -1595,7 +1597,7 @@ public class Optimizer
 			AttackStyle originalStyle = l.getStyle(), bestStyle = originalStyle;
 			Spell originalSpell = l.getSpell(), bestSpell = originalSpell;
 			double bestMetric = orig == null ? 0 : metric.applyAsDouble(orig);
-			double slotTrade = bestTrade;
+			double[] slotTrade = bestTrade;
 			long bestCost = curCost;
 			long baseCost = curCost - itemCost(orig);
 			for (GearItem cand : data.getItems(slot))
@@ -1630,8 +1632,9 @@ public class Optimizer
 				l.setSpell(originalSpell);
 				if (!fillOptions.isEmpty()) scoreBestOption(l, fillOptions, false);
 				DpsResult r = DpsCalculator.calculate(l, ctx);
-				double trade = balancedTrade ? BalancedEstimate.perKill(monster, l, levels, r.getDps(), balancedProtection).relativeTo(dpsSetup) : 0;
-				boolean acceptable = forced || (balancedTrade ? trade < slotTrade - 1e-9 : r.getDps() >= minDps
+				BalancedEstimate.Cost tradeCost = balancedTrade ? BalancedEstimate.perKill(monster, l, levels, r.getDps(), balancedProtection) : null;
+				double[] trade = tradeCost == null ? null : tradeCost.relativeTo(dpsSetup);
+				boolean acceptable = forced || (balancedTrade ? BalancedEstimate.better(trade, slotTrade) : r.getDps() >= minDps
 					&& (settings.getCalcMode() == CalcMode.DPS || primary(r) >= basePrimary - EPS));
 				if (acceptable && protectedSetup(l) && withinWildernessRisk(l))
 				{

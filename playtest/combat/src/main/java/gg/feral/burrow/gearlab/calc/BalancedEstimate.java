@@ -8,50 +8,52 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * BIB-001 Balanced: what one kill costs in hitpoints and prayer, relative between candidate loadouts of one search.
+ * BIB-001 Balanced: a proxy for what one kill costs in kill time, hitpoints and prayer, relative between candidate
+ * loadouts of one search. It is an equipment comparison, never a survival, trip-length or supply prediction: healing
+ * effects, ammunition, runes, food, potions and phase-specific protection are not counted.
  * <p>
- * Hitpoints: the monster's own attack styles, max hits and weightings, each hit chance from the standard accuracy
- * formula against the loadout's defence, times the kill time (1 / DPS; the monster's hitpoints and attack speed are the
- * same for every candidate, so they cancel). Typeless attacks always land, so damage lost is never "free". Styles the
- * encounter's planned protection prayer blocks count as 0 unless the attack ignores prayer. Offensive bonuses the
- * monster data lacks count as 0.
+ * Hitpoints: for each of the monster's own attacks (maximum hit from the data), the chance it lands against the
+ * loadout's defence, times the kill time (1 / DPS; the monster's hitpoints and attack speed cancel). Typeless attacks
+ * always land. Attacks blocked by the encounter's whole-fight protection prayer count as 0 unless they ignore prayer.
+ * <p>
+ * Solis review of #33, robustness: the data gives neither the monster's melee/ranged accuracy bonuses nor how often it
+ * uses each attack. So every attack is a separate case (any mix of attacks lies between them), each at two accuracy
+ * bounds: the standard formula with no accuracy bonus, and certain to hit. A candidate is better only when it is better
+ * in every case ({@link #better}). Unknown or unrecognised attack data gives no estimate (null): the caller keeps DPS.
  * <p>
  * Prayer: kill time divided by the prayer-bonus drain resistance (1 + bonus / 30).
- * <p>
- * Balance: kill time, hitpoints and prayer weigh equally, each relative to the DPS setup's own value
- * ({@link Cost#relativeTo}); a cost the DPS setup does not have (for example hitpoints when every attack is prayed
- * against) adds nothing. Lower is better. No DPS margin is involved.
- * <p>
- * An estimate for comparing equipment: never a survival, damage-taken or supply-count prediction.
+ * Balance: kill time, hitpoints and prayer weigh equally, each relative to the DPS setup's own value; a cost the DPS
+ * setup does not have adds nothing. This equal weighting is a proposed proxy, not a practical efficiency model.
  */
 public final class BalancedEstimate
 {
-	enum Kind { STAB, SLASH, CRUSH, MELEE, RANGED, MAGIC, TYPELESS, NONE }
-
-	/** Protection prayer styles: "melee", "ranged", "magic". */
-	public static final Set<String> PROTECTABLE = Set.of("melee", "ranged", "magic");
+	enum Kind { STAB, SLASH, CRUSH, MELEE, RANGED, MAGIC, TYPELESS, NONE, UNKNOWN }
 
 	public static final class Cost
 	{
-		public final double seconds, hitpoints, prayer;
+		public final double seconds, prayer;
+		/** Hitpoints per kill in each case (attack x accuracy bound), in a fixed order for one monster. */
+		final double[] hitpoints;
 
-		Cost(double seconds, double hitpoints, double prayer)
+		Cost(double seconds, double prayer, double[] hitpoints)
 		{
 			this.seconds = seconds;
-			this.hitpoints = hitpoints;
 			this.prayer = prayer;
+			this.hitpoints = hitpoints;
 		}
 
-		/** Time, hitpoints and prayer of a kill, each as a share of {@code dps}'s (the DPS setup); 3.0 = the DPS setup. */
-		/** Red baseline accessors for the review tests (one case, no robustness). */
-		public int cases() { return 1; }
-		public double hitpoints(int i) { return hitpoints; }
-
-		public double relativeTo(Cost dps)
+		/** Per case: time, hitpoints and prayer of a kill as shares of {@code dps}'s (the DPS setup); 3.0 = the DPS setup. */
+		public double[] relativeTo(Cost dps)
 		{
-			if (!(seconds < Double.POSITIVE_INFINITY)) return Double.POSITIVE_INFINITY;
-			return part(seconds, dps.seconds) + part(hitpoints, dps.hitpoints) + part(prayer, dps.prayer);
+			double[] out = new double[hitpoints.length];
+			for (int i = 0; i < out.length; i++)
+				out[i] = !(seconds < Double.POSITIVE_INFINITY) ? Double.POSITIVE_INFINITY
+					: part(seconds, dps.seconds) + part(hitpoints[i], dps.hitpoints[i]) + part(prayer, dps.prayer);
+			return out;
 		}
+
+		public double hitpoints(int i) { return hitpoints[i]; }
+		public int cases() { return hitpoints.length; }
 
 		private static double part(double value, double baseline)
 		{
@@ -61,27 +63,35 @@ public final class BalancedEstimate
 		@Override
 		public String toString()
 		{
-			return String.format(Locale.ROOT, "kill time %.4f, hp %.4f, prayer %.4f (relative per kill)", seconds, hitpoints, prayer);
+			return String.format(Locale.ROOT, "kill time %.4f, prayer %.4f, hitpoints %s (relative per kill)", seconds, prayer,
+				java.util.Arrays.toString(hitpoints));
 		}
+	}
+
+	/** True when {@code a} is lower than {@code b} in every case. */
+	public static boolean better(double[] a, double[] b)
+	{
+		if (a == null || b == null || a.length != b.length || a.length == 0) return false;
+		for (int i = 0; i < a.length; i++) if (!(a[i] < b[i] - 1e-9)) return false;
+		return true;
 	}
 
 	private BalancedEstimate()
 	{
 	}
 
-	static Kind kind(String style)
+	static Kind kind(String style, int maxHit)
 	{
-		String s = style == null ? "" : style.toLowerCase(Locale.ROOT);
-		if (s.equals("none") || s.equals("n/a")) return Kind.NONE;
-		if (s.contains("typeless") || s.contains("dragonfire") || s.contains("breath") || s.contains("poison")
-			|| s.contains("bleed") || s.contains("various") || s.equals("all")) return Kind.TYPELESS;
-		if (s.contains("magic")) return Kind.MAGIC;
-		if (s.contains("ranged")) return Kind.RANGED;
-		if (s.contains("stab")) return Kind.STAB;
-		if (s.contains("slash")) return Kind.SLASH;
-		if (s.contains("crush")) return Kind.CRUSH;
-		if (s.contains("melee")) return Kind.MELEE;
-		return Kind.TYPELESS;
+		String s = style == null ? "" : style.toLowerCase(Locale.ROOT).trim();
+		if ((s.equals("none") || s.equals("n/a")) && maxHit <= 0) return Kind.NONE;
+		if (s.contains("typeless") || s.contains("dragonfire") || s.contains("breath")) return Kind.TYPELESS;
+		if (s.equals("magic") || s.equals("magic (special)") || s.startsWith("magic (100% prayer penetration)")) return Kind.MAGIC;
+		if (s.equals("ranged") || s.startsWith("ranged (100% prayer penetration)")) return Kind.RANGED;
+		if (s.equals("stab") || s.startsWith("stab (100% prayer penetration)")) return Kind.STAB;
+		if (s.equals("slash") || s.startsWith("slash (100% prayer penetration)")) return Kind.SLASH;
+		if (s.equals("crush") || s.startsWith("crush (100% prayer penetration)")) return Kind.CRUSH;
+		if (s.equals("melee")) return Kind.MELEE;
+		return Kind.UNKNOWN; // mixed ("magical melee"), poison, bleed, "various", "all", "none" with a hit, …
 	}
 
 	static String protection(Kind k)
@@ -95,11 +105,21 @@ public final class BalancedEstimate
 		}
 	}
 
-	/** The relative cost of one kill with {@code loadout} at {@code dps} against {@code monster}. */
+	/** Standard accuracy (OSRS Wiki, "Damage per second"): one attack roll against one defence roll. */
+	static double hitChance(long attackRoll, long defenceRoll)
+	{
+		return HitChance.single(Math.max(0, attackRoll), Math.max(0, defenceRoll));
+	}
+
+	/**
+	 * The relative cost of one kill with {@code loadout} at {@code dps} against {@code monster}, or null when the monster's
+	 * attacks are not known well enough to estimate (no attack data, or an attack this estimate does not recognise).
+	 */
 	public static Cost perKill(Monster monster, Loadout loadout, PlayerLevels levels, double dps, Set<String> protectedStyles)
 	{
-		if (dps <= 0) return new Cost(Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY);
-		double seconds = 1 / dps;
+		Map<String, Monster.MonsterAttack> attacks = monster == null ? null : monster.getAttackStyles();
+		if (attacks == null || attacks.isEmpty()) return null;
+		double seconds = dps > 0 ? 1 / dps : Double.POSITIVE_INFINITY;
 		double stab = 0, slash = 0, crush = 0, magic = 0, ranged = 0, prayerBonus = 0;
 		for (Slot slot : Slot.values())
 		{
@@ -113,65 +133,64 @@ public final class BalancedEstimate
 			prayerBonus += item.getPrayerBonus();
 		}
 		int def = levels == null ? 99 : levels.getDefence(), mag = levels == null ? 99 : levels.getMagic();
-		double hit = 0, weights = 0;
-		Map<String, Monster.MonsterAttack> attacks = monster == null ? null : monster.getAttackStyles();
-		if (attacks != null)
+		java.util.List<Double> cases = new java.util.ArrayList<>();
+		for (Map.Entry<String, Monster.MonsterAttack> e : new java.util.TreeMap<>(attacks).entrySet())
 		{
-			for (Map.Entry<String, Monster.MonsterAttack> e : attacks.entrySet())
+			Monster.MonsterAttack a = e.getValue();
+			if (a == null) return null;
+			Kind k = kind(e.getKey(), a.getMaxHit());
+			if (k == Kind.NONE) continue;
+			if (k == Kind.UNKNOWN || a.getMaxHit() < 0) return null;
+			double half = a.getMaxHit() / 2.0;
+			boolean ignoresPrayer = e.getKey().toLowerCase(Locale.ROOT).contains("prayer penetration");
+			String p = protection(k);
+			if (p != null && !ignoresPrayer && protectedStyles != null && protectedStyles.contains(p)) { cases.add(0.0); continue; }
+			if (a.isTypeless() || k == Kind.TYPELESS) { cases.add(seconds * half); continue; }
+			long attackRoll, defenceRoll;
+			switch (k)
 			{
-				Monster.MonsterAttack a = e.getValue();
-				Kind k = kind(e.getKey());
-				if (a == null || k == Kind.NONE || a.getMaxHit() <= 0) continue;
-				double w = a.getWeighting() > 0 ? a.getWeighting() : 1;
-				weights += w;
-				String lower = e.getKey().toLowerCase(Locale.ROOT);
-				boolean ignoresPrayer = lower.contains("prayer penetration");
-				String p = protection(k);
-				if (p != null && !ignoresPrayer && protectedStyles != null && protectedStyles.contains(p)) continue;
-				double chance;
-				if (a.isTypeless() || k == Kind.TYPELESS) chance = 1;
-				else
-				{
-					long attackRoll, defenceRoll;
-					switch (k)
-					{
-						case MAGIC:
-							attackRoll = (long) (monster.getMagicLevel() + 9) * (monster.getMagicAttackBonus() + 64);
-							defenceRoll = (long) ((int) (0.7 * mag + 0.3 * def) + 9) * (long) (magic + 64);
-							break;
-						case RANGED:
-							attackRoll = (long) (monster.getRangedLevel() + 9) * 64;
-							defenceRoll = (long) (def + 9) * (long) (ranged + 64);
-							break;
-						default:
-							attackRoll = (long) (monster.getAttackLevel() + 9) * 64;
-							double bonus = k == Kind.STAB ? stab : k == Kind.SLASH ? slash : k == Kind.CRUSH ? crush : Math.min(stab, Math.min(slash, crush));
-							defenceRoll = (long) (def + 9) * (long) (bonus + 64);
-					}
-					chance = HitChance.single(Math.max(0, attackRoll), Math.max(0, defenceRoll));
-				}
-				hit += w * chance * a.getMaxHit() / 2.0;
+				case MAGIC:
+					attackRoll = (long) (monster.getMagicLevel() + 9) * (monster.getMagicAttackBonus() + 64);
+					defenceRoll = (long) ((7 * mag + 3 * def) / 10 + 9) * (long) (magic + 64); // floor(0.7 Magic + 0.3 Defence), exact
+					break;
+				case RANGED:
+					attackRoll = (long) (monster.getRangedLevel() + 9) * 64;
+					defenceRoll = (long) (def + 9) * (long) (ranged + 64);
+					break;
+				default:
+					attackRoll = (long) (monster.getAttackLevel() + 9) * 64;
+					double bonus = k == Kind.STAB ? stab : k == Kind.SLASH ? slash : k == Kind.CRUSH ? crush : Math.min(stab, Math.min(slash, crush));
+					defenceRoll = (long) (def + 9) * (long) (bonus + 64);
 			}
+			cases.add(seconds * hitChance(attackRoll, defenceRoll) * half); // the formula with no accuracy bonus
+			cases.add(seconds * half);                                       // certain to hit
 		}
-		double perAttack = weights > 0 ? hit / weights : 0;
-		return new Cost(seconds, perAttack * seconds, seconds / (1 + Math.max(0, prayerBonus) / 30.0));
+		if (cases.isEmpty()) return null;
+		double[] hp = new double[cases.size()];
+		for (int i = 0; i < hp.length; i++) hp[i] = cases.get(i);
+		return new Cost(seconds, seconds / (1 + Math.max(0, prayerBonus) / 30.0), hp);
 	}
 
 	/**
-	 * The protection prayers a Wiki profile plans for the whole fight ("Protect from Melee/Missiles/Magic" at the start of
-	 * an entry). Conditional or phase-switched protection ("Switch protection by phase", "React to…") is not evidence.
+	 * Solis review of #33: the protection prayer a Wiki profile plans for the WHOLE fight, or null when that is not
+	 * established. Only one entry that is exactly "Protect from Melee", "Protect from Missiles" or "Protect from Magic"
+	 * counts; a qualifier ("when…", "except…", "with…"), a second protection entry, or any switching or reacting entry
+	 * makes it unknown.
 	 */
 	public static Set<String> plannedProtection(java.util.List<String> prayers)
 	{
-		java.util.Set<String> out = new java.util.TreeSet<>();
-		if (prayers == null) return out;
+		if (prayers == null) return null;
+		String found = null;
 		for (String p : prayers)
 		{
 			String s = p == null ? "" : p.trim().toLowerCase(Locale.ROOT);
-			if (s.startsWith("protect from melee")) out.add("melee");
-			else if (s.startsWith("protect from missiles")) out.add("ranged");
-			else if (s.startsWith("protect from magic")) out.add("magic");
+			boolean mentions = s.contains("protect") || s.contains("switch") || s.contains("react");
+			if (!mentions) continue;
+			String style = s.equals("protect from melee") ? "melee" : s.equals("protect from missiles") ? "ranged"
+				: s.equals("protect from magic") ? "magic" : null;
+			if (style == null || found != null) return null;
+			found = style;
 		}
-		return out;
+		return found == null ? null : Set.of(found);
 	}
 }

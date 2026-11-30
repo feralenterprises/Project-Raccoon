@@ -537,7 +537,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (mode != Mode.BALANCED || p.status == Plan.Status.OFF || p.status == Plan.Status.INSUFFICIENT_EVIDENCE) return p;
 		List<String> checks = new ArrayList<>(p.checks);
 		if (!checks.contains(gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE)) checks.add(0, gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE);
-		return new Plan(p.validity, p.status, p.headline, p.trust + " · Balanced (defence is a bonus estimate)", p.method, p.gear,
+		return new Plan(p.validity, p.status, p.headline, p.trust + " · Balanced (estimate; healing and supplies not counted)", p.method, p.gear,
 			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot);
 	}
 
