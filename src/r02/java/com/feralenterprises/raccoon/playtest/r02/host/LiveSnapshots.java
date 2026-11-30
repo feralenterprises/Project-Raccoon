@@ -31,6 +31,11 @@ public final class LiveSnapshots {
 
 	private LiveSnapshots() { }
 
+	/** A complete bank witnessed by the client in this session, with historical ownership semantics. */
+	public static boolean bankCapturedThisSession(ContainerObservation bank) {
+		return bank.state() == ContainerState.HISTORICAL && BANK_SOURCE.equals(bank.source());
+	}
+
 	public static FixtureSnapshot build(LiveObservation o, AccountScope scope, int generation, long revision) {
 		return build(o, null, scope, generation, revision);
 	}

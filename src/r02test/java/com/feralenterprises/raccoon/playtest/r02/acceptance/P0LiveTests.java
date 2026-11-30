@@ -85,7 +85,7 @@ public final class P0LiveTests {
 
 		// After opening the bank.
 		FixtureSnapshot withBank = snap(reading(key, 60).equipment(items(4151, 1)).inventory(items(385, 12)).bank(items(995, 1_000_000, 1511, 85), NOW).build());
-		check("capture: the bank adds a Saved source (4 / 10)", "Saved".equals(CaptureAccess.states(withBank).get("bank")) && "4 / 10".equals(CaptureAccess.texts(withBank)[0]));
+		check("capture: the bank adds a Captured source (4 / 10)", "Captured".equals(CaptureAccess.states(withBank).get("bank")) && "4 / 10".equals(CaptureAccess.texts(withBank)[0]));
 
 		// Incomplete readings stay honest.
 		FixtureSnapshot early = snap(reading(key, 60).skill("SAILING", 0, 0).build());
@@ -140,7 +140,7 @@ public final class P0LiveTests {
 		// Account Capture summary: each state counted under its own name (unsupported is never pending).
 		check("capture summary, logged in: " + t[2], "3 verified now · 0 saved · 1 pending · 6 unavailable".equals(t[2]));
 		String wb = CaptureAccess.texts(withBank)[2];
-		check("capture summary, after the bank: " + wb, "3 verified now · 1 saved · 0 pending · 6 unavailable".equals(wb));
+		check("capture summary, after the bank: " + wb, "3 verified now · 0 saved · 1 captured · 0 pending · 6 unavailable".equals(wb));
 		String es = CaptureAccess.texts(early)[2];
 		check("capture summary, partial reading: " + es, "0 verified now · 0 saved · 1 incomplete · 3 pending · 6 unavailable".equals(es));
 		String ss = CaptureAccess.texts(sparse)[2];
