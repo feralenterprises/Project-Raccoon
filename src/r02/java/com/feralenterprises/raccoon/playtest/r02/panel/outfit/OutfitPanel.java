@@ -256,6 +256,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				bankTitle = title(ui, bankStatus());
 				prep.add(bankTitle);
 				CombatAdvisor.Plan plan = currentBankPlan();
+				CombatAdvisor.Plan updating = plan == null ? updatingBankPlan() : null;
+				if (updating != null) {
+					prep.add(note(ui, "Showing the result for your previous bank or inventory while Best in Bank updates. Saving waits for the new plan."));
+					plan = updating;
+				}
 				if (!bankPermitted()) {
 					prep.add(note(ui, risk.wilderness() ? "Use Wiki Recommended for reference gear." : WildernessWarnings.restriction(risk)));
 				} else if (plan == null) prep.add(note(ui, "An approved planner result is required before recommending owned gear."));
@@ -305,6 +310,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (!bankPermitted()) return "Best in Bank is off";
 		CombatAdvisor.Plan plan = currentBankPlan();
 		if (plan != null && plan.headline != null && !plan.headline.isEmpty()) return plan.headline;
+		CombatAdvisor.Plan updating = updatingBankPlan();
+		if (updating != null) return "Updating · " + (updating.headline == null ? "" : updating.headline);
 		ContainerState bank = context.snapshot().container(Container.BANK).state();
 		if (bank == ContainerState.UNAVAILABLE) return "Bank snapshot unavailable";
 		return context.combatAdvisor().supports(name(selected), style()) && context.snapshot().scope().live()
@@ -461,6 +468,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	/** Asks Burrow's planner for this encounter and style; the advisor fences delivery to the same account and evidence. */
+	/** The previous result for this account, login, boss and style while a new plan is prepared; never saved. */
+	private CombatAdvisor.Plan updatingBankPlan() {
+		return bankPermitted() ? bankPlan.updating(bankKey(), evidence(context.snapshot())) : null;
+	}
+
 	private void requestBankPlan(FixtureSnapshot s) {
 		if (!bankPermitted()) return;
 		CombatAdvisor advisor = context.combatAdvisor();
@@ -489,6 +501,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	/** A recommendable plan as slots: owned items are sprites; empty stays blank; anything else (not owned, unknown) is "?". */
 	private Kit bankKit() {
 		CombatAdvisor.Plan plan = currentBankPlan();
+		if (plan == null) plan = updatingBankPlan(); // display only while the new plan is prepared
 		if (plan == null || !plan.showsEquipment()) return null;
 		return Kit.ofSlots(slots(plan.gear, 11), slots(plan.inventory, 28));
 	}

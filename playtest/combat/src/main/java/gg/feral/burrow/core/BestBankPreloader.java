@@ -275,6 +275,8 @@ public final class BestBankPreloader implements AutoCloseable {
     public BankEvidence evidence() { return evidence; }
     public AccountContext context() { return context; }
     public void pauseForOutfitter(boolean visible) {outfitterVisible=visible;}
+    /** On-demand attempts while the evidence keeps changing (each attempt plans the newest evidence). */
+    static final int RETRIES=12;
     public boolean pausedForOutfitter() {return outfitterVisible;}
     public int preparedCount() {return cache.size();}
     public int profileCount() {return all.size();}
@@ -312,8 +314,16 @@ public final class BestBankPreloader implements AutoCloseable {
         var cached=cached(key);
         if(cached.isPresent()){ready.accept(cached.get());return;}
         worker.execute(()-> {
-            Prepared result=computeSafely(key);
-            if(result!=null && !closed && result.generation()==generation.get())ready.accept(result);
+            // BIB-001.2 (native "prolonged Preparing"): a real-size bank takes seconds to plan and each bank or
+            // inventory change during it supersedes the result. Redo the work against the latest evidence instead of
+            // dropping it silently; closed or cleared (logout) still answers nothing.
+            for(int attempt=0;attempt<RETRIES && !closed && active;attempt++) {
+                Prepared result=computeSafely(key);
+                if(result!=null && !closed && result.generation()==generation.get()) { ready.accept(result); return; }
+                // Superseded: let the evidence settle briefly (planner worker only; never the EDT or client thread).
+                try { Thread.sleep(Math.min(500L, 50L << Math.min(attempt, 4))); }
+                catch(InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+            }
         });
     }
     private void prepareOne() {
