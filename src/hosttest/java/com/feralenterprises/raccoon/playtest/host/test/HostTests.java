@@ -282,7 +282,9 @@ public final class HostTests {
 			"net/runelite/api/coords/WorldPoint",
 			// Account intelligence (checkpoint 7): the glue only hands the host the event bus to (un)register the
 			// intelligence subscriber; native reads live in the intelligence module, not in this glue.
-			"net/runelite/client/eventbus/EventBus"));
+			"net/runelite/client/eventbus/EventBus",
+			// Best in Bank (BIB-001): the world's MEMBERS flag decides members-equipment eligibility.
+			"net/runelite/api/WorldType"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
@@ -295,7 +297,8 @@ public final class HostTests {
 			"net/runelite/api/Client.getWidget", "net/runelite/api/Client.getVarbitValue",
 			// R02 Current Activity: map regions and the varps Burrow's rule adapters read (read-only).
 			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue",
-			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite",
+			"net/runelite/api/Client.getWorldType")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));

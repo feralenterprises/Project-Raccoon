@@ -446,6 +446,9 @@ public class R02PlaytestPlugin extends Plugin {
 		String key = LiveObservation.accountKey(hash);
 		Player p = client.getLocalPlayer();
 		LiveObservation.Builder b = LiveObservation.builder(key, now).displayName(p == null ? null : p.getName());
+		// BIB-001: members equipment is usable only on a members world (a free world never; unread stays unknown).
+		java.util.EnumSet<net.runelite.api.WorldType> world = client.getWorldType();
+		if (world != null) b.membersWorld(world.contains(net.runelite.api.WorldType.MEMBERS));
 		for (Skill s : Skill.values()) b.skill(s.name(), client.getRealSkillLevel(s), client.getSkillExperience(s));
 		// The client's own container first; otherwise the copy its change event delivered to this same account.
 		boolean mine = key.equals(carriedAccount);

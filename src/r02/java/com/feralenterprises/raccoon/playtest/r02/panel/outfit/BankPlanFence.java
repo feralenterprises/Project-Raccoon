@@ -56,7 +56,7 @@ final class BankPlanFence {
 	/** Everything the page shows from a plan: validity, words, cells and the pre-pot routine. */
 	static String signature(CombatAdvisor.Plan p) {
 		List<Object> out = new ArrayList<>();
-		out.add(p.validity); out.add(p.headline); out.add(p.trust); out.add(p.method);
+		out.add(p.validity); out.add(p.status); out.add(p.headline); out.add(p.trust); out.add(p.method); out.add(p.readiness);
 		out.add(p.blockers); out.add(p.checks); out.add(p.shortages);
 		for (CombatAdvisor.Cell c : p.gear) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
 		for (CombatAdvisor.Cell c : p.inventory) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);

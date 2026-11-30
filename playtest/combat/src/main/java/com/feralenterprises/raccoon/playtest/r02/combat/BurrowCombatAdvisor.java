@@ -293,7 +293,16 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		Map<String, String> quests = new LinkedHashMap<>();
 		s.verifiedQuests().forEach((name, state) -> quests.put(name,
 			state == com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE ? "FINISHED" : state.name()));
-		return new AccountContext(levels(s), quests);
+		return new AccountContext(levels(s), quests, gg.feral.burrow.core.RunePouchEvidence.UNKNOWN,
+			AccountContext.Spellbook.UNKNOWN, worldAccess(s));
+	}
+
+	/** BIB-001: the observed world decides members equipment (Burrow's own rule); unobserved stays UNKNOWN, never assumed. */
+	static gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess worldAccess(FixtureSnapshot s) {
+		com.feralenterprises.raccoon.playtest.r02.fixture.Evidence<Boolean> w = s.membersWorld();
+		if (w.status() != com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED || w.value() == null)
+			return gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN;
+		return w.value() ? gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.MEMBERS : gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.FREE;
 	}
 
 	/** Verified real levels only, by Burrow's skill names ("Attack", ...). */
@@ -326,7 +335,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (ev == null || !BossRegistry.bestBankAllowed(encounter)) return null;
 		try {
 			PrePotRoutine.Routine r = PrePotRoutine.plan(encounter, method, Tier.RECOMMENDED, ev, PrePotPlanner.ActiveBoosts.unknown(),
-				PrePotPlanner.Account.UNKNOWN, ctx == null ? AccountContext.UNKNOWN : ctx, gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN);
+				PrePotPlanner.Account.UNKNOWN, ctx == null ? AccountContext.UNKNOWN : ctx, ctx == null ? gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN : ctx.worldAccess());
 			List<PrePot.Step> steps = new ArrayList<>();
 			for (PrePotRoutine.Step st : r.steps()) {
 				String label = st.itemId() > 0 && names.containsKey(st.itemId()) && st.label().isEmpty() ? names.get(st.itemId()) : st.label();
@@ -353,14 +362,61 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names) { return convert(p, names, null); }
 
-	/** Burrow's plan as R02 cells. Only verified-owned items are OWNED; an unowned planned item is never shown as owned. */
+	/**
+	 * Burrow's plan as R02 cells. Only verified-owned items are OWNED; an unowned planned item is never shown as owned.
+	 * BIB-001: equipment quality and readiness are separate. Burrow's "CORE" blockers (no usable owned setup) are
+	 * equipment problems; every other blocker (a switch, an essential supply, a strategy or finisher item, access) is
+	 * readiness, and the owned best-available equipment is still shown with it.
+	 */
 	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names, PrePot prePot) {
 		Plan.Validity v = Plan.Validity.valueOf(p.validity().name());
-		boolean show = v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL;
+		List<String> equipment = new ArrayList<>(), readiness = new ArrayList<>();
+		for (String b : p.blockers()) (equipmentBlocker(b) ? equipment : readiness).add(b);
+		boolean ownedGear = false;
+		for (BestBankPlanner.GearCell c : p.gear()) if (ownedStatus(c.status()) && c.shown() != null && c.shown().id() > 0) { ownedGear = true; break; }
+		Plan.Status status = status(p, v, equipment, readiness);
+		if (status == Plan.Status.NOT_READY && equipment.isEmpty() && !ownedGear) equipment.add("No usable owned equipment for this style");
+		boolean show = status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE
+			|| status == Plan.Status.NOT_READY && equipment.isEmpty();
 		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
 		for (BestBankPlanner.GearCell c : p.gear()) gear.add(gearCell(c, show, names));
 		for (BestBankPlanner.SupplyCell c : p.inventory()) inv.add(supplyCell(c, show, names));
-		return new Plan(v, p.headline(), p.trust(), p.method(), gear, inv, p.blockers(), p.checks(), p.shortages(), show ? prePot : null);
+		boolean ready = (status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE)
+			&& (v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL);
+		return new Plan(v, status, headline(status, p, readiness, show), p.trust(), p.method(), gear, inv,
+			equipment, readiness, p.checks(), p.shortages(), ready ? prePot : null);
+	}
+
+	/** Burrow's "CORE" blockers: no usable owned setup for the method (an equipment problem, not readiness). */
+	static boolean equipmentBlocker(String blocker) { return blocker != null && blocker.contains("CORE "); }
+
+	private static boolean ownedStatus(BestBankPlanner.GearStatus s) {
+		switch (s) {
+			case OWNED: case OWNED_VARIANT: case OWNED_SUBSTITUTE: case LOW_STOCK: case PARTIAL_STACK: return true;
+			default: return false;
+		}
+	}
+
+	static Plan.Status status(BestBankPlanner.Plan p, Plan.Validity v, List<String> equipment, List<String> readiness) {
+		if (p.verdict() == BestBankPlanner.Verdict.NOT_AVAILABLE_WILDERNESS || v == Plan.Validity.OFF) return Plan.Status.OFF;
+		if (p.verdict() == BestBankPlanner.Verdict.UNKNOWN || v == Plan.Validity.UNKNOWN) return Plan.Status.INSUFFICIENT_EVIDENCE;
+		if (!equipment.isEmpty() || !readiness.isEmpty() || p.verdict() == BestBankPlanner.Verdict.NOT_READY) return Plan.Status.NOT_READY;
+		// A method the Wiki does not recommend (Burrow's engine-only methods) is a viable alternative, never hidden.
+		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
+	}
+
+	static boolean engineOnly(String method) { return method != null && method.toLowerCase(Locale.ROOT).contains("engine-only"); }
+
+	private static String headline(Plan.Status status, BestBankPlanner.Plan p, List<String> readiness, boolean show) {
+		switch (status) {
+			case RECOMMENDED: case VIABLE_ALTERNATIVE: case INSUFFICIENT_EVIDENCE:
+				return status.label + " · " + p.headline();
+			case NOT_READY:
+				return show ? "Not ready · best available owned equipment · " + readiness.size() + " to prepare"
+					: "Not ready · no usable owned equipment for this style";
+			default:
+				return p.headline();
+		}
 	}
 
 	private static Cell gearCell(BestBankPlanner.GearCell c, boolean show, Map<Integer, String> names) {

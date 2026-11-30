@@ -96,6 +96,44 @@ public class BestInBankRecoveryTest {
 		assertEquals(BLOWPIPE, weaponId("Zulrah", "ranged", true), "no ring of recoil is a readiness gap; the owned blowpipe is still the best available weapon");
 	}
 
+	static Plan plan(String boss, String style, Boolean members, Map<Integer, Long> bank) throws Exception {
+		CombatAdvisor a = new BurrowCombatAdvisor((e, d) -> { });
+		try {
+			String key = "live-aaaaaaaaaaaa";
+			LiveObservation.Builder b = LiveObservation.builder(key, T).displayName("Feralologist");
+			for (String sk : BurrowCombatAdvisorTest.SKILLS) b.skill(sk, 90, 5_400_000L);
+			b.equipment(new LinkedHashMap<>()).inventory(new LinkedHashMap<>()).membersWorld(members);
+			if (bank != null) b.bank(bank, T);
+			return BurrowCombatAdvisorTest.plan(a, LiveSnapshots.build(b.build(), AccountScope.of(key, 1), 1, 1), boss, style);
+		} finally { a.close(); }
+	}
+
+	@Test
+	public void statusesSeparateEquipmentQualityFromReadiness() throws Exception {
+		Plan brutus = plan("Brutus", "melee", true, bank());
+		assertEquals(Plan.Status.NOT_READY, brutus.status, "Brutus melee: a missing switch item is readiness: " + brutus.headline);
+		assertTrue(brutus.blockers.isEmpty(), "no equipment problem: " + brutus.blockers);
+		assertTrue(brutus.readiness.stream().anyMatch(r -> r.contains("Cowbell")), "the missing item is listed to prepare: " + brutus.readiness);
+		assertTrue(brutus.showsEquipment(), "the owned best-available equipment is shown");
+		assertTrue(brutus.headline.startsWith("Not ready · best available owned equipment"), brutus.headline);
+		assertTrue(brutus.prePot == null, "no pre-pot routine is offered for a trip that is not ready");
+
+		Plan rex = plan("Dagannoth Rex", "melee", true, bank());
+		assertEquals(Plan.Status.VIABLE_ALTERNATIVE, rex.status, "a method the Wiki does not recommend is a viable alternative, not hidden: " + rex.headline);
+		assertTrue(rex.showsEquipment());
+
+		Plan noBank = plan("Vorkath", "ranged", true, null);
+		assertEquals(Plan.Status.INSUFFICIENT_EVIDENCE, noBank.status, "no bank observed: insufficient evidence, never a fabricated kit");
+		assertTrue(!noBank.showsEquipment());
+
+		Map<Integer, Long> coins = new LinkedHashMap<>();
+		coins.put(995, 10_000_000L);
+		Plan nothing = plan("Vorkath", "ranged", true, coins);
+		assertEquals(Plan.Status.NOT_READY, nothing.status);
+		assertTrue(!nothing.blockers.isEmpty() && !nothing.showsEquipment(), "no usable owned equipment is an equipment problem: " + nothing.blockers);
+		for (Cell c : nothing.gear) assertTrue(c.kind != Cell.Kind.OWNED, "never an unowned item as owned");
+	}
+
 	static int weaponId(String boss, String style, Boolean members) throws Exception {
 		Cell w = weapon(boss, style, members);
 		return w.kind == Cell.Kind.OWNED ? w.itemId : -w.kind.ordinal() - 1;
