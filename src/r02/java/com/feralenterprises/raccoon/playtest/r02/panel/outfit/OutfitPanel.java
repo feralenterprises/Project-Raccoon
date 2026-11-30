@@ -319,7 +319,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			? "Preparing Best in Bank…" : "No account-aware plan available";
 	}
 
-	private String bankKey() { return selected.key + "|" + style(); }
+	/** BIB-001: the plan key includes the account's Settings mode, so a mode change retires the shown plan. */
+	private String bankKey() { return selected.key + "|" + style() + "|" + bankMode(); }
+
+	/** The live account's optimization mode, or "?" while it is being read (nothing is planned until it is known). */
+	private String bankMode() {
+		CombatAdvisor.Mode m = context.combatAdvisor().mode(context.snapshot().scope().account());
+		return m == null ? "?" : m.name();
+	}
 
 	/** PLAY: named setups persist per account through the advisor; REVIEW keeps the approved session-only demo copy. */
 	private boolean storesSetups() { return context.combatAdvisor().storesLoadouts() && context.snapshot().scope().live(); }
@@ -479,6 +486,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		CombatAdvisor advisor = context.combatAdvisor();
 		String boss = name(selected), style = style(), key = bankKey();
 		if (!advisor.supports(boss, style)) return;
+		CombatAdvisor.Mode mode = advisor.mode(s.scope().account());
+		if (mode == null) { // read once, then plan for the saved mode (never a guessed one)
+			advisor.loadMode(s, () -> { if (bankPermitted()) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+			return;
+		}
 		Object ev = evidence(s);
 		if (bankPlan.current(key, ev) != null) return; // already planned from this evidence
 		if (pendingPlan != null && pendingPlan.planKey.equals(key) && java.util.Objects.equals(pendingPlan.evidence, ev)) return;
@@ -486,7 +498,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		pendingPlan = r;
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
 		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
-		advisor.bestInBank(s, boss, style, plan -> SwingUtilities.invokeLater(() -> {
+		advisor.bestInBank(s, boss, style, mode, plan -> SwingUtilities.invokeLater(() -> {
 			if (pendingPlan != r) return;
 			pendingPlan = null;
 			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()

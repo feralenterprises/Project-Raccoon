@@ -28,6 +28,33 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
+	/** BIB-001: the two Best in Bank optimization modes, chosen in Settings and kept per account. */
+	enum Mode {
+		/** Highest damage; empty armour slots take defence. */
+		DPS("DPS"),
+		/** The same damage; every slot where an item adds no damage takes the most defence against the boss's attacks. */
+		BALANCED("Balanced");
+		public final String label;
+		Mode(String label) { this.label = label; }
+	}
+
+	/** True when the mode is kept per account (PLAY); otherwise every plan is DPS. */
+	default boolean storesSettings() { return false; }
+
+	/** The account's mode (EDT), or null while it is being read; never another account's. */
+	default Mode mode(String account) { return Mode.DPS; }
+
+	/** Reads the live account's saved mode when it is not yet known; {@code loaded} runs on the EDT afterwards. */
+	default void loadMode(FixtureSnapshot snapshot, Runnable loaded) { }
+
+	/** Sets and saves the live account's mode (EDT); {@code done} runs on the EDT once saved (or refused). */
+	default void setMode(FixtureSnapshot snapshot, Mode mode, Runnable done) { }
+
+	/** As {@link #bestInBank(FixtureSnapshot, String, String, Consumer)}, planned for {@code mode}. */
+	default void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Mode mode, Consumer<Plan> ready) {
+		bestInBank(snapshot, encounter, style, ready);
+	}
+
 	/**
 	 * Host stop (EDT): retires every queued delivery and stops the workers without waiting on the EDT. Afterwards no
 	 * callback runs and requests are ignored. Idempotent.

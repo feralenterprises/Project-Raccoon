@@ -120,6 +120,15 @@ public class Optimizer
 	/** The searched class's candidate shields, offered as an off-hand for one-handed spec weapons. */
 	private List<GearItem> specShields = Collections.emptyList();
 	private final PlayerLevels levels;
+	/** BIB-001 Balanced: the encounter's planned protection prayers; null = not known, so no DPS is ever traded. */
+	private Set<String> balancedProtection;
+
+	/** BIB-001: the protection prayers the encounter plans for the whole fight (null when unknown). */
+	public Optimizer balancedProtection(Set<String> styles)
+	{
+		balancedProtection = styles == null ? null : Set.copyOf(styles);
+		return this;
+	}
 	private final Monster monster;
 	/** Spells that pass the search-wide gates, before each weapon's autocast restrictions. */
 	private final List<Spell> autocastableSpells;
@@ -303,6 +312,9 @@ public class Optimizer
 			steps.step();
 		}
 		// Filling can lower different setups by different amounts; rank the equipment actually returned.
+		// BIB-001 Balanced keeps the DPS order (the same weapon as DPS): each setup was balanced against its own DPS
+		// baseline, so its lower DPS after filling is a chosen trade, not a weaker weapon.
+		if (settings.getFillMode() != FillMode.BALANCED || balancedProtection == null)
 		results.sort(Comparator.comparingDouble((SetupResult r) -> -metric(r.getDps()))
 			.thenComparingLong(SetupResult::getBuyCost));
 		return new ArrayList<>(results.subList(0, Math.min(Math.max(0, settings.getResultsPerClass()), results.size())));
@@ -1561,6 +1573,13 @@ public class Optimizer
 			? FillMode.DEFENCE : settings.getFillMode());
 
 		boolean emptyArmourOnly = settings.getFillMode() == FillMode.DEFENCE_EMPTY_ARMOUR;
+		// BIB-001 Balanced: with the encounter's protection known, a swap may cost DPS only when kill time, hitpoints and
+		// prayer per kill, weighed equally against the DPS setup's own, fall. Without it, the same DPS is required.
+		// Solis review of #33: no estimate (unknown attacks) means no trade: the same DPS is required.
+		BalancedEstimate.Cost dpsSetup = settings.getFillMode() == FillMode.BALANCED && balancedProtection != null
+			? BalancedEstimate.perKill(monster, l, levels, base.getDps(), balancedProtection) : null;
+		boolean balancedTrade = dpsSetup != null;
+		double[] bestTrade = balancedTrade ? dpsSetup.relativeTo(dpsSetup) : null;
 		Set<Slot> filled = EnumSet.noneOf(Slot.class);
 		long curCost = cost(l);
 		for (Slot slot : SLOTS)
@@ -1578,6 +1597,7 @@ public class Optimizer
 			AttackStyle originalStyle = l.getStyle(), bestStyle = originalStyle;
 			Spell originalSpell = l.getSpell(), bestSpell = originalSpell;
 			double bestMetric = orig == null ? 0 : metric.applyAsDouble(orig);
+			double[] slotTrade = bestTrade;
 			long bestCost = curCost;
 			long baseCost = curCost - itemCost(orig);
 			for (GearItem cand : data.getItems(slot))
@@ -1612,7 +1632,9 @@ public class Optimizer
 				l.setSpell(originalSpell);
 				if (!fillOptions.isEmpty()) scoreBestOption(l, fillOptions, false);
 				DpsResult r = DpsCalculator.calculate(l, ctx);
-				boolean acceptable = forced || (r.getDps() >= minDps
+				BalancedEstimate.Cost tradeCost = balancedTrade ? BalancedEstimate.perKill(monster, l, levels, r.getDps(), balancedProtection) : null;
+				double[] trade = tradeCost == null ? null : tradeCost.relativeTo(dpsSetup);
+				boolean acceptable = forced || (balancedTrade ? BalancedEstimate.better(trade, slotTrade) : r.getDps() >= minDps
 					&& (settings.getCalcMode() == CalcMode.DPS || primary(r) >= basePrimary - EPS));
 				if (acceptable && protectedSetup(l) && withinWildernessRisk(l))
 				{
@@ -1621,6 +1643,7 @@ public class Optimizer
 					bestSpell = l.getSpell();
 					bestMetric = m;
 					bestCost = c;
+					if (balancedTrade) slotTrade = trade;
 				}
 			}
 			l.set(slot, bestItem);
@@ -1630,6 +1653,7 @@ public class Optimizer
 			{
 				filled.add(slot);
 				curCost = bestCost;
+				if (balancedTrade) bestTrade = slotTrade;
 			}
 		}
 		return filled;
