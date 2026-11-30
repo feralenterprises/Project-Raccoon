@@ -16,6 +16,7 @@ import gg.feral.burrow.core.BossRegistry;
 import gg.feral.burrow.core.CustomLoadout;
 import gg.feral.burrow.core.CustomLoadoutStore;
 import gg.feral.burrow.core.ItemFacts;
+import gg.feral.burrow.core.OwnedGearStats;
 import gg.feral.burrow.core.PrePotPlanner;
 import gg.feral.burrow.core.PrePotRoutine;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
@@ -155,7 +156,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	private Path file(String storeKey) {
-		if (!storeKey.matches("custom_loadouts_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
+		if (!storeKey.matches("(custom_loadouts|best_in_bank_mode)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
 		return loadoutDir.resolve(storeKey + ".txt");
 	}
 
@@ -225,9 +226,69 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return target == null || target.equalsIgnoreCase(encounter) ? reason : reason + " (planned against " + target + ")";
 	}
 
+	// ------------------------------------------------------------------ optimization mode (Settings, per account)
+
+	/** Read modes per opaque account key (EDT only). Absent = not yet read. Never shared between accounts. */
+	private final Map<String, Mode> modes = new java.util.HashMap<>();
+	private final java.util.Set<String> modeReads = new java.util.HashSet<>();
+
+	@Override public boolean storesSettings() { return io != null && !closed; }
+
+	@Override public Mode mode(String account) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		return io == null ? Mode.DPS : modes.get(account);
+	}
+
+	@Override public void loadMode(FixtureSnapshot s, Runnable loaded) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live()) return;
+		String key = s.scope().account();
+		if (modes.containsKey(key) || !modeReads.add(key)) return;
+		String store = modeStore(key);
+		try { io.execute(() -> {
+			Mode read;
+			try { read = parseMode(readFile(store)); }
+			catch (RuntimeException e) { record.accept("combat", "Best in Bank mode unreadable (" + e.getClass().getSimpleName() + "); DPS"); read = Mode.DPS; }
+			Mode m = read;
+			SwingUtilities.invokeLater(() -> {
+				modeReads.remove(key);
+				if (closed) return;
+				modes.putIfAbsent(key, m); // a choice made while reading wins
+				loaded.run();
+			});
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { modeReads.remove(key); }
+	}
+
+	@Override public void setMode(FixtureSnapshot s, Mode mode, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || mode == null) return;
+		String key = s.scope().account(), store = modeStore(key);
+		modes.put(key, mode);
+		record.accept("combat", "Best in Bank mode: " + mode.label);
+		try { io.execute(() -> {
+			try { writeFile(store, mode.name() + "\n"); }
+			catch (RuntimeException e) { record.accept("combat", "Best in Bank mode not saved (" + e.getClass().getSimpleName() + ")"); }
+			SwingUtilities.invokeLater(() -> { if (!closed) done.run(); });
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
+	}
+
+	static Mode parseMode(String saved) {
+		return saved != null && saved.trim().equals(Mode.BALANCED.name()) ? Mode.BALANCED : Mode.DPS;
+	}
+
+	private static String modeStore(String account) { return "best_in_bank_mode_" + Long.toHexString(accountNumber(account)); }
+
 	@Override
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		Mode m = s == null ? null : mode(s.scope().account());
+		bestInBank(s, encounter, style, m == null ? Mode.DPS : m, ready);
+	}
+
+	@Override
+	public void bestInBank(FixtureSnapshot s, String encounter, String style, Mode mode, Consumer<Plan> ready) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (mode == null) mode = Mode.DPS;
 		String method = method(encounter, style);
 		if (closed || s == null || !s.scope().live()) return;
 		if (method == null) {
@@ -263,12 +324,16 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		}
 		BankEvidence ev = evidence;
 		AccountContext ctx = context;
+		OwnedGearStats.Focus focus = mode == Mode.BALANCED ? OwnedGearStats.Focus.BALANCED : OwnedGearStats.Focus.DPS;
+		preloader.setFocus(focus); // a change re-plans the same evidence (new generation)
+		Mode planned = mode;
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
-			Plan plan = prepared.plan() == null ? null : convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names));
+			Plan plan = prepared.plan() == null ? null : labelled(convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names)), planned);
 			if (plan == null) return;
 			SwingUtilities.invokeLater(() -> {
-				// Fenced: the same account and the same evidence generation the request was made for.
-				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()) ready.accept(plan);
+				// Fenced: the same account, the same evidence generation and the mode the request was made for.
+				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()
+						&& preloader.focus() == focus) ready.accept(plan);
 			});
 		});
 	}
@@ -465,6 +530,15 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (!equipment.isEmpty() || !readiness.isEmpty() || p.verdict() == BestBankPlanner.Verdict.NOT_READY) return Plan.Status.NOT_READY;
 		// A method the Wiki does not recommend (Burrow's engine-only methods) is a viable alternative, never hidden.
 		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
+	}
+
+	/** BIB-001: Balanced is labelled on the plan as an equipment bonus estimate (never a survival prediction). */
+	static Plan labelled(Plan p, Mode mode) {
+		if (mode != Mode.BALANCED || p.status == Plan.Status.OFF || p.status == Plan.Status.INSUFFICIENT_EVIDENCE) return p;
+		List<String> checks = new ArrayList<>(p.checks);
+		if (!checks.contains(gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE)) checks.add(0, gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE);
+		return new Plan(p.validity, p.status, p.headline, p.trust + " · Balanced (estimate; healing and supplies not counted)", p.method, p.gear,
+			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot);
 	}
 
 	static Plan notViablePlan(String encounter, String style, String reason) {

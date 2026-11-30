@@ -9,7 +9,9 @@ public enum FillMode
 	NONE("Leave empty"),
 	PRAYER("Prayer bonus"),
 	DEFENCE("Defence"),
-	DEFENCE_EMPTY_ARMOUR("Defence in empty armour slots");
+	DEFENCE_EMPTY_ARMOUR("Defence in empty armour slots"),
+	/** BIB-001: defence against the target only where the estimated cost of a kill falls ({@link BalancedEstimate}). */
+	BALANCED("Balanced");
 
 	private final String displayName;
 

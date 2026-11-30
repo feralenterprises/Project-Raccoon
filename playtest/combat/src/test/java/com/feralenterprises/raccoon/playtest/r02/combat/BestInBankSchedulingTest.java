@@ -8,6 +8,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Mode;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
@@ -138,16 +139,16 @@ public class BestInBankSchedulingTest {
 		}
 	}
 
-	/** End to end: rapid boss, style and account changes with a real-size bank; only the newest selection arrives. */
+	/** End to end: rapid boss, style, mode and account changes with a real-size bank; only the newest selection arrives. */
 	@Test
 	public void throughTheAdvisorOnlyTheNewestSelectionIsDelivered() throws Exception {
 		Map<Integer, Integer> bank = bigBank(800);
 		BurrowCombatAdvisor adv = new BurrowCombatAdvisor((e, d) -> { });
 		try {
 			Object[][] seq = {
-				{"live-aaaaaaaaaaaa", "Zulrah", "magic"}, {"live-aaaaaaaaaaaa", "Vorkath", "ranged"},
-				{"live-aaaaaaaaaaaa", "Vorkath", "melee"}, {"live-bbbbbbbbbbbb", "Grotesque Guardians", "melee"},
-				{"live-aaaaaaaaaaaa", "Dagannoth Rex", "melee"}, {"live-bbbbbbbbbbbb", "Kalphite Queen", "ranged"}};
+				{"live-aaaaaaaaaaaa", "Zulrah", "magic", Mode.DPS}, {"live-aaaaaaaaaaaa", "Vorkath", "ranged", Mode.BALANCED},
+				{"live-aaaaaaaaaaaa", "Vorkath", "melee", Mode.DPS}, {"live-bbbbbbbbbbbb", "Grotesque Guardians", "melee", Mode.DPS},
+				{"live-aaaaaaaaaaaa", "Dagannoth Rex", "melee", Mode.BALANCED}, {"live-bbbbbbbbbbbb", "Kalphite Queen", "ranged", Mode.BALANCED}};
 			List<Integer> delivered = new CopyOnWriteArrayList<>();
 			long[] askedAt = new long[seq.length], deliveredAt = new long[seq.length];
 			AtomicReference<Plan> last = new AtomicReference<>();
@@ -156,7 +157,7 @@ public class BestInBankSchedulingTest {
 				int me = i;
 				FixtureSnapshot s = live((String) seq[i][0], bank, i);
 				askedAt[i] = System.nanoTime();
-				SwingUtilities.invokeAndWait(() -> adv.bestInBank(s, (String) seq[me][1], (String) seq[me][2], p -> {
+				SwingUtilities.invokeAndWait(() -> adv.bestInBank(s, (String) seq[me][1], (String) seq[me][2], (Mode) seq[me][3], p -> {
 					deliveredAt[me] = System.nanoTime();
 					delivered.add(me);
 					if (me == seq.length - 1) { last.set(p); newest.countDown(); }
@@ -165,6 +166,7 @@ public class BestInBankSchedulingTest {
 			}
 			assertTrue(newest.await(60, TimeUnit.SECONDS), "the newest selection arrives; delivered " + delivered);
 			Plan p = last.get();
+			assertTrue(p.trust.contains("Balanced"), "planned in the newest mode: " + p.trust);
 			assertTrue(p.method.toLowerCase(java.util.Locale.ROOT).contains("ranged"), "for the newest style: " + p.method);
 			Thread.sleep(500);
 			// A fast answer may arrive while its selection is still the newest; nothing arrives after it is superseded.
