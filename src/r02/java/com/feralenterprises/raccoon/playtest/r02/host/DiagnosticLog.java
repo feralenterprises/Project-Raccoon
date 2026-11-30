@@ -34,10 +34,13 @@ public final class DiagnosticLog implements BiConsumer<String, String> {
 	/** Any thread, never blocks or throws. */
 	@Override
 	public void accept(String event, String detail) {
-		if (closed || !queue.offer(new String[] {event, detail})) dropped.incrementAndGet();
+		// Still accepted after close (bounded): the store's terminal receipts arrive just after it closes.
+		if (!queue.offer(new String[] {event, detail})) dropped.incrementAndGet();
 	}
 
-	/** Stops accepting; queued receipts are still written by the daemon writer. Never waits. Idempotent. */
+	/** The writer finishes once the queue stays empty for a second; receipts arriving meanwhile (the store's
+	 * terminal receipts after a nonwaiting close) are still written. A receipt arriving later stays queued, bounded:
+	 * a missing receipt never means lost history. Never waits. Idempotent. */
 	public void close() {
 		closed = true;
 	}

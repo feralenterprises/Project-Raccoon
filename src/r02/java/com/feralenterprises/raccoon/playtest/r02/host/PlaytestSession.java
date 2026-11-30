@@ -311,7 +311,8 @@ public final class PlaytestSession implements Disposable {
 		t.put("shellNotDisposed", composition.shell().isDisposed() ? 0 : 1);
 		t.put("dispatcherNotRetired", fixtures.retired() ? 0 : 1);
 		teardown = t;
-		record.event("teardown", t.toString().replace('{', '[').replace('}', ']'));
+		// The report is kept even when the run record cannot be written (the host's stop continues either way).
+		try { record.event("teardown", t.toString().replace('{', '[').replace('}', ']')); } catch (RuntimeException ignored) { /* receipt only */ }
 	}
 
 	/** Null until disposed. */

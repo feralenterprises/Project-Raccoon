@@ -273,13 +273,18 @@ public final class HostLifecycle {
 		shellTarget.removeComponentListener(sizeRecorder);
 		// Lifecycle checkpoint: the session ends first, so its live scope's terminal handoff (LiveFrame scope end) is
 		// submitted while the account store still accepts it; the store closes after, letting accepted writes finish.
+		// Residual shutdown blocker: a failing disposal or receipt can never skip unregister, close or store close; the
+		// "stopped" receipt is written last and quietly (it may itself fail).
+		String stopped = "before mount";
 		if (session != null) {
-			session.dispose();
-			lastTeardown = session.teardownReport();
-			record.event("stopped", PlaytestSession.clean(lastTeardown) ? "teardown clean" : "teardown NOT clean");
-			session = null;
-		} else {
-			record.event("stopped", "before mount");
+			try {
+				session.dispose();
+				lastTeardown = session.teardownReport();
+				stopped = PlaytestSession.clean(lastTeardown) ? "teardown clean" : "teardown NOT clean";
+			} catch (RuntimeException e) {
+				lastTeardown = session.teardownReport();
+				stopped = "teardown failed " + e.getClass().getSimpleName();
+			} finally { session = null; }
 		}
 		// After the session (its live scope already ended and queued final history), before the store closes.
 		// Review blocker 1: no receipt or failure here may escape before the store closes.
@@ -291,6 +296,7 @@ public final class HostLifecycle {
 		}
 		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		if (diagnostics != null) { diagnostics.close(); diagnostics = null; }
+		quiet("stopped", stopped);
 		empty(shellTarget);
 		empty(controlsTarget);
 		if (artDecoder != null) { artDecoder.shutdownNow(); artDecoder = null; }

@@ -412,6 +412,9 @@ public final class LiveTests {
 		if (log.failed() != 1 || written.isEmpty()) failures.add("writer failure not survived (failed=" + log.failed() + " written=" + written.size() + ")");
 		log.close();
 		log.accept("after-close", "x");
+		deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+		while (!written.contains("after-close") && System.nanoTime() < deadline) Thread.sleep(10);
+		if (!written.contains("after-close")) failures.add("a terminal receipt just after close was dropped");
 		T.that("diagnostic log: " + String.join("; ", failures), failures.isEmpty());
 	}
 
