@@ -63,6 +63,7 @@ public final class FixtureSnapshot {
 	private final List<ArchiveRecord> archive;
 	private final ActivityObservation activity;
 	private final Evidence<Boolean> archiveAvailable;
+	private final Evidence<Boolean> membersWorld;
 	private final Map<String, Evidence<Integer>> goalProgress;
 	private final Map<Integer, ObservedItem> observedItems;
 	private final Evidence<Integer> questPoints;
@@ -89,6 +90,7 @@ public final class FixtureSnapshot {
 		archive = Collections.unmodifiableList(new ArrayList<>(b.archive));
 		activity = b.activity;
 		archiveAvailable = b.archiveAvailable;
+		membersWorld = b.membersWorld;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
 		accountType = b.accountType;
@@ -166,6 +168,8 @@ public final class FixtureSnapshot {
 	public Evidence<Ownership> ownership(String petKey) { return collection.getOrDefault(petKey, Evidence.unknown()); }
 	/** Whether the archive was observed at all; when not, an empty {@link #archive()} means unknown, not "no sessions". */
 	public Evidence<Boolean> archiveAvailable() { return archiveAvailable; }
+	/** The world this live scope is on: true members, false free-to-play; unknown when not observed (never assumed). */
+	public Evidence<Boolean> membersWorld() { return membersWorld; }
 	public List<ArchiveRecord> archive() { return archive; }
 	public Optional<ArchiveRecord> record(String id) { return archive.stream().filter(r -> r.id().equals(id)).findFirst(); }
 	public ActivityObservation activity() { return activity; }
@@ -191,6 +195,8 @@ public final class FixtureSnapshot {
 		private final List<ArchiveRecord> archive = new ArrayList<>();
 		private ActivityObservation activity = ActivityObservation.none();
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
+		private Evidence<Boolean> membersWorld = Evidence.unknown();
+		public Builder membersWorld(Evidence<Boolean> e) { membersWorld = Objects.requireNonNull(e); return this; }
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
 		private Evidence<AccountType> accountType = Evidence.unknown();

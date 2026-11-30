@@ -26,6 +26,8 @@ public final class LiveObservation {
 	private final Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items;
 	private final Map<Integer, Long> equipment, inventory, bank;
 	private final Instant bankObservedAt;
+	/** The current world's members flag (true members, false free-to-play); null when not read. */
+	private final Boolean membersWorld;
 
 	private LiveObservation(Builder b) {
 		accountKey = Objects.requireNonNull(b.accountKey, "accountKey");
@@ -38,6 +40,7 @@ public final class LiveObservation {
 		inventory = copy(b.inventory);
 		bank = copy(b.bank);
 		bankObservedAt = b.bank == null ? null : Objects.requireNonNull(b.bankObservedAt, "bank time");
+		membersWorld = b.membersWorld;
 	}
 
 	private static Map<Integer, Long> copy(Map<Integer, Long> m) { return m == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(m)); }
@@ -70,6 +73,9 @@ public final class LiveObservation {
 	/** When the bank was read (null with no bank). */
 	public Instant bankObservedAt() { return bankObservedAt; }
 
+	/** True on a members world, false on a free-to-play world, null when the world type was not read. */
+	public Boolean membersWorld() { return membersWorld; }
+
 	public static Builder builder(String accountKey, Instant observedAt) { return new Builder(accountKey, observedAt); }
 
 	public Builder toBuilder(Instant at) {
@@ -78,6 +84,7 @@ public final class LiveObservation {
 		b.items.putAll(items);
 		b.xp.putAll(xp);
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
+		b.membersWorld = membersWorld;
 		return b;
 	}
 
@@ -90,6 +97,7 @@ public final class LiveObservation {
 		private final Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items = new LinkedHashMap<>();
 		private Map<Integer, Long> equipment, inventory, bank;
 		private Instant bankObservedAt;
+		private Boolean membersWorld;
 
 		private Builder(String accountKey, Instant observedAt) { this.accountKey = accountKey; this.observedAt = observedAt; }
 
@@ -102,6 +110,7 @@ public final class LiveObservation {
 		public Builder equipment(Map<Integer, Long> items) { equipment = items; return this; }
 		public Builder inventory(Map<Integer, Long> items) { inventory = items; return this; }
 		public Builder bank(Map<Integer, Long> items, Instant at) { bank = items; bankObservedAt = at; return this; }
+		public Builder membersWorld(Boolean members) { membersWorld = members; return this; }
 		public LiveObservation build() { return new LiveObservation(this); }
 	}
 }

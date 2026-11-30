@@ -51,6 +51,7 @@ public final class LiveSnapshots {
 		if (!scope.signedIn() || !scope.account().equals(o.accountKey()))
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
+		if (o.membersWorld() != null) b.membersWorld(Evidence.verified(o.membersWorld(), o.observedAt(), "Game client world type"));
 		int known = 0, missing = 0;
 		boolean useSaved = saved != null && AccountStore.skillsConsistent(saved, o);
 		// Only the pinned client's exact skill set counts. A skill absent from the reading (a sparse map) or not yet sent
