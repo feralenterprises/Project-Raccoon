@@ -1,5 +1,7 @@
 # AFK master implementation index
 
+Use [FEATURE-INDEX.md](FEATURE-INDEX.md) for feature aliases, permanent identifiers, cross-domain receipt associations and outstanding-work retrieval. A package does not close a feature obligation; clear it only on supported acceptance or explicit disposition. AFK-107 is optional combo-food research relevant to the combat/Wilderness package when eligible; it does not change existing readiness or become a mandatory dependency.
+
 Update only from actual immutable receipts and independent reviews. The main dispatch queue defines readiness and required package contents. A package is not an implementation or release acceptance.
 
 | Domain | Compilation task | Source tasks | State | Package / review / assignment |
