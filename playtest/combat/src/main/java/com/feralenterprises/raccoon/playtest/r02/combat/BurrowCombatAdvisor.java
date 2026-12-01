@@ -10,6 +10,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
+import gg.feral.burrow.core.NeverRisk;
 import gg.feral.burrow.core.BestBankPlanner;
 import gg.feral.burrow.core.BestBankPreloader;
 import gg.feral.burrow.core.BossRegistry;
@@ -157,7 +158,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	private Path file(String storeKey) {
 		// BIB-003: objectives are stored per account (one line per boss); the retired account-wide mode file is never opened.
-		if (!storeKey.matches("(custom_loadouts|best_in_bank_objectives)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
+		if (!storeKey.matches("(custom_loadouts|best_in_bank_objectives|wilderness_risk)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
 		return loadoutDir.resolve(storeKey + ".txt");
 	}
 
@@ -284,6 +285,142 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		objectives.computeIfAbsent(key, k -> new java.util.HashMap<>()).put(encounter, mode);
 		record.accept("combat", "Best in Bank objective: " + mode.label);
 		save(key, store, done);
+	}
+
+	// ------------------------------------------------------------------ WILD-001: Never Risk and GP-loss budget
+
+	/** Per opaque account key (EDT only): Never Risk item IDs and the GP-loss budget. Absent = not yet read. */
+	private final Map<String, java.util.Set<Integer>> neverRisk = new java.util.HashMap<>();
+	private final Map<String, Long> riskBudgets = new java.util.HashMap<>();
+	private final java.util.Set<String> wildernessReads = new java.util.HashSet<>();
+
+	@Override public java.util.Set<Integer> neverRisk(String account) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (io == null) return java.util.Set.of();
+		java.util.Set<Integer> mine = neverRisk.get(account);
+		return mine == null ? null : java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(mine));
+	}
+
+	@Override public Long riskBudget(String account) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		return riskBudgets.get(account);
+	}
+
+	@Override public void loadWilderness(FixtureSnapshot s, Runnable loaded) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live()) return;
+		String key = s.scope().account();
+		if (neverRisk.containsKey(key) || !wildernessReads.add(key)) return;
+		String store = wildernessStore(key);
+		try { io.execute(() -> {
+			java.util.Set<Integer> items;
+			Long budget;
+			boolean unreadable = false;
+			try { String text = readFile(store); items = parseNeverRisk(text); budget = parseRiskBudget(text); }
+			catch (RuntimeException e) { items = new java.util.TreeSet<>(); budget = null; unreadable = true; }
+			java.util.Set<Integer> i = items;
+			Long b = budget;
+			boolean bad = unreadable;
+			SwingUtilities.invokeLater(() -> {
+				wildernessReads.remove(key);
+				if (closed) return;
+				if (bad) {
+					// Unreadable saved Never Risk items are not "none": nothing is known to be excluded, so every setup
+					// reads as unknown until the player saves the list again (see wildernessCheck).
+					record.accept("combat", "Wilderness settings unreadable; Never Risk unknown");
+					neverRiskUnreadable.add(key);
+				}
+				neverRisk.putIfAbsent(key, new java.util.TreeSet<>(i));
+				if (b != null) riskBudgets.putIfAbsent(key, b);
+				loaded.run();
+			});
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { wildernessReads.remove(key); }
+	}
+	private final java.util.Set<String> neverRiskUnreadable = new java.util.HashSet<>();
+
+	@Override public void setNeverRisk(FixtureSnapshot s, java.util.Set<Integer> items, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || items == null) return;
+		String key = s.scope().account();
+		java.util.Set<Integer> clean = new java.util.TreeSet<>();
+		for (Integer id : items) if (id != null && id > 0) clean.add(id);
+		neverRisk.put(key, clean);
+		neverRiskUnreadable.remove(key);
+		record.accept("combat", "Never Risk items: " + clean.size());
+		saveWilderness(key, done);
+	}
+
+	@Override public void setRiskBudget(FixtureSnapshot s, Long budget, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || (budget != null && budget < 0)) return;
+		String key = s.scope().account();
+		if (budget == null) riskBudgets.remove(key); else riskBudgets.put(key, budget);
+		record.accept("combat", "Wilderness GP-loss budget " + (budget == null ? "cleared" : "set"));
+		saveWilderness(key, done);
+	}
+
+	private void saveWilderness(String key, Runnable done) {
+		String text = formatWilderness(neverRisk.getOrDefault(key, java.util.Set.of()), riskBudgets.get(key));
+		String store = wildernessStore(key);
+		try { io.execute(() -> {
+			try { writeFile(store, text); }
+			catch (RuntimeException e) { record.accept("combat", "Wilderness settings not saved (" + e.getClass().getSimpleName() + ")"); }
+			SwingUtilities.invokeLater(() -> { if (!closed) done.run(); });
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
+	}
+
+	/** Lines {@code never<TAB>itemId} and {@code budget<TAB>gp}; anything else is ignored. */
+	static java.util.Set<Integer> parseNeverRisk(String saved) {
+		java.util.Set<Integer> out = new java.util.TreeSet<>();
+		if (saved == null) return out;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length != 2 || !f[0].equals("never")) continue;
+			try { int id = Integer.parseInt(f[1].trim()); if (id > 0) out.add(id); }
+			catch (NumberFormatException e) { throw new IllegalArgumentException("Never Risk line"); } // never silently dropped
+		}
+		return out;
+	}
+
+	static Long parseRiskBudget(String saved) {
+		if (saved == null) return null;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length == 2 && f[0].equals("budget")) {
+				try { long gp = Long.parseLong(f[1].trim()); return gp >= 0 ? gp : null; }
+				catch (NumberFormatException e) { return null; }
+			}
+		}
+		return null;
+	}
+
+	static String formatWilderness(java.util.Set<Integer> items, Long budget) {
+		StringBuilder out = new StringBuilder();
+		for (int id : new java.util.TreeSet<>(items)) out.append("never\t").append(id).append('\n');
+		if (budget != null) out.append("budget\t").append(budget).append('\n');
+		return out.toString();
+	}
+
+	private static String wildernessStore(String account) { return "wilderness_risk_" + Long.toHexString(accountNumber(account)); }
+
+	/** WILD-001: the account's Never Risk exclusion for planning and checks; null while unknown (not read or unreadable). */
+	NeverRisk neverRiskOf(String account) {
+		java.util.Set<Integer> mine = neverRisk.get(account);
+		return mine == null || neverRiskUnreadable.contains(account) ? null : NeverRisk.of(mine);
+	}
+
+	/** WILD-001: planning input for a Wilderness plan: the account's Never Risk items removed from every container. */
+	static BankEvidence wildernessPlanningEvidence(BankEvidence evidence, NeverRisk never) {
+		if (never == null) throw new IllegalStateException("Never Risk unknown: no Wilderness plan");
+		return never.exclude(evidence);
+	}
+
+	@Override public com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck wildernessCheck(FixtureSnapshot s, List<Cell> gear, List<Cell> inventory) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (s == null || !s.scope().live() || gear == null || inventory == null) return null;
+		String account = s.scope().account();
+		if (!neverRisk.containsKey(account)) return null;
+		return WildernessChecks.check(s, gear, inventory, neverRiskOf(account), riskBudgets.get(account));
 	}
 
 	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */

@@ -62,10 +62,13 @@ public class BestInBankModesTest {
 	}
 
 	static FeralGearLabBestBank.Selection select(String boss, String method, OwnedGearStats.Focus focus) {
+		return select(boss, method, focus, new BankEvidence(bank(), Map.of(), Map.of(), BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT, 1L, true, false));
+	}
+
+	static FeralGearLabBestBank.Selection select(String boss, String method, OwnedGearStats.Focus focus, BankEvidence ev) {
 		Map<String, Integer> lv = new LinkedHashMap<>();
 		for (String s : List.of("Attack", "Strength", "Defence", "Ranged", "Magic", "Prayer", "Hitpoints", "Slayer")) lv.put(s, 90);
 		AccountContext ctx = new AccountContext(lv, Map.of(), RunePouchEvidence.UNKNOWN, AccountContext.Spellbook.UNKNOWN, WorldAccess.MEMBERS);
-		BankEvidence ev = new BankEvidence(bank(), Map.of(), Map.of(), BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT, 1L, true, false);
 		var profile = TieredOutfitterCatalog.find(boss, method, Tier.RECOMMENDED);
 		assertNotNull(profile, boss + " / " + method);
 		return FeralGearLabBestBank.select(boss, method, Tier.RECOMMENDED, profile.profile(), ev, ctx, Map.of(), focus,

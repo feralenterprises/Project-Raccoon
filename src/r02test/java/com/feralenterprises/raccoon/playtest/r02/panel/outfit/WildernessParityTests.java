@@ -49,6 +49,7 @@ public final class WildernessParityTests {
 		bankPreparation(catalog);
 		bib002Integration(catalog);
 		switchLimits(catalog);
+		wildernessChecks(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -832,6 +833,73 @@ public final class WildernessParityTests {
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> check("switches: a single-style setup has no limit control", find(holder[0].shell(), "outfit-switch-limit") == null));
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	/**
+	 * WILD-001: under Wilderness rules a saved setup is checked against the account's Never Risk items (switches
+	 * included) and its reading is shown; the setup is never changed. At a normal boss nothing changes.
+	 */
+	private static void wildernessChecks(CombatCatalog catalog) throws Exception {
+		String a = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<String> writes = new ArrayList<>(), reads = new ArrayList<>();
+		java.util.Set<String> loaded = new java.util.HashSet<>();
+		List<CombatAdvisor.Loadout> setups = List.of(setup("artio-1", "My Artio setup", "Artio"), setup("vork-1", "My Vorkath setup", "Vorkath"));
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) { }
+				@Override public boolean storesLoadouts() { return true; }
+				@Override public void loadouts(FixtureSnapshot snapshot, Consumer<Loadouts> ready) {
+					String key = snapshot.scope().account();
+					SwingUtilities.invokeLater(() -> ready.accept(new Loadouts(key, true, false, "", setups)));
+				}
+				@Override public void saveLoadout(FixtureSnapshot snapshot, Loadout loadout, Consumer<Loadouts> done) { writes.add("save"); }
+				@Override public void deleteLoadout(FixtureSnapshot snapshot, String id, Consumer<Loadouts> done) { writes.add("delete"); }
+				@Override public java.util.Set<Integer> neverRisk(String account) { return loaded.contains(account) ? java.util.Set.of(4151) : null; }
+				@Override public void loadWilderness(FixtureSnapshot snapshot, Runnable done) {
+					reads.add(snapshot.scope().account());
+					SwingUtilities.invokeLater(() -> { loaded.add(snapshot.scope().account()); done.run(); });
+				}
+				@Override public com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck wildernessCheck(FixtureSnapshot snapshot, List<Cell> gear, List<Cell> inventory) {
+					boolean conflict = false;
+					for (Cell cell : gear) conflict |= cell.itemId == 4151;
+					for (Cell cell : inventory) conflict |= cell.itemId == 4151;
+					return new com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck(conflict
+						? com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck.Verdict.NEVER_RISK_CONFLICT
+						: com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck.Verdict.UNKNOWN,
+						conflict ? List.of("Abyssal whip") : List.of(), List.of(), List.of(), null, List.of("estimated GP loss is not calculated yet"));
+				}
+			});
+			dispatcher.bind();
+			c.start(observed(a, Map.of(11907, 1L, 4151, 1L), true, 70, 1));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "artio"));
+			chooseSource(c.shell(), 2);
+		});
+		try {
+			for (int i = 0; i < 4; i++) SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("wilderness: the account's Never Risk items are read", reads.contains(a));
+				check("wilderness: the saved setup is checked", find(page, "outfit-wilderness-check") != null && contains(page, "Wilderness check: Never Risk item in this setup"));
+				check("wilderness: the Never Risk item is named", contains(page, "Never Risk: Abyssal whip"));
+				check("wilderness: unknowns are stated, never safe", contains(page, "Unknown: estimated GP loss is not calculated yet") && !contains(page, "Within your GP-loss budget"));
+				check("wilderness: the setup is not changed", writes.isEmpty());
+				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+				chooseSource(holder[0].shell(), 2);
+			});
+			for (int i = 0; i < 3; i++) SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("wilderness: a normal boss's saved setup is unchanged in behaviour", contains(page, "My Vorkath setup") && find(page, "outfit-wilderness-check") == null);
+				check("wilderness: still nothing changed", writes.isEmpty());
+			});
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
