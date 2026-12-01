@@ -47,13 +47,14 @@ public class BestInBankSwitchLimitTest {
 				assertEquals(0, pre.assumptions().switchLimit("Vorkath"), "another boss has no limit");
 				BestBankPlanner.Plan p = plan(pre, hybrid);
 				int worst = HybridRosters.worstActions(p.hybridStages());
-				boolean refused = p.blockers().stream().anyMatch(b -> b.contains("your limit: " + limit));
+				String reason = "your limit: " + limit;
+				boolean refused = p.blockers().stream().anyMatch(x -> x.contains(reason));
 				outcomes.add(limit + " -> " + (refused ? "refused" : "worst " + worst));
 				if (refused) continue;
 				feasible++;
 				assertTrue(worst >= 0 && worst <= limit, "limit " + limit + ": the selected setup needs " + worst + " actions: " + p.options());
-				int l = limit;
-				assertTrue(p.options().stream().anyMatch(o -> o.startsWith("Equipment changes per style change: at most " + l)), "stated: " + p.options());
+				String stated = "Equipment changes per style change: at most " + limit;
+				assertTrue(p.options().stream().anyMatch(o -> o.startsWith(stated)), "stated: " + p.options());
 			}
 			assertTrue(feasible > 0, "at least one lower limit is met by a different setup the search found: " + outcomes);
 			System.out.println("BestInBankSwitchLimit Zulrah unlimited worst " + unlimited + "; " + outcomes);
