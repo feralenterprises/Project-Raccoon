@@ -72,6 +72,31 @@ public interface CombatAdvisor {
 	 */
 	default int[] prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
 
+	/**
+	 * WILD-001: the account's Never Risk item IDs (EDT): an absolute exclusion from every Wilderness activity, objective,
+	 * equipment, inventory and switch. Empty for a new account; null while the account's Wilderness settings are read.
+	 */
+	default java.util.Set<Integer> neverRisk(String account) { return java.util.Set.of(); }
+
+	/** WILD-001: the account's estimated GP-loss budget for Wilderness setups (EDT); null when none is set (no default). */
+	default Long riskBudget(String account) { return null; }
+
+	/** WILD-001: reads the live account's Never Risk items and budget when not yet known; {@code loaded} runs on the EDT. */
+	default void loadWilderness(FixtureSnapshot snapshot, Runnable loaded) { }
+
+	/** WILD-001: replaces the live account's Never Risk items (EDT); {@code done} runs on the EDT once saved. */
+	default void setNeverRisk(FixtureSnapshot snapshot, java.util.Set<Integer> items, Runnable done) { }
+
+	/** WILD-001: sets (or clears, with null) the live account's GP-loss budget (EDT); {@code done} runs on the EDT. */
+	default void setRiskBudget(FixtureSnapshot snapshot, Long budget, Runnable done) { }
+
+	/**
+	 * WILD-001: the Wilderness reading of a setup (equipment and inventory cells, switches included) for the snapshot's
+	 * account, from its own evidence; null when not available or the account's settings are not read yet. Never changes
+	 * the setup.
+	 */
+	default WildernessCheck wildernessCheck(FixtureSnapshot snapshot, List<Cell> gear, List<Cell> inventory) { return null; }
+
 	/** True when this boss and style plan a setup that changes combat style (a switch limit applies). */
 	default boolean switchesStyles(String encounter, String style) { return false; }
 

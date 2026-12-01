@@ -286,6 +286,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		save(key, store, done);
 	}
 
+	/** WILD-001.1 red scaffold: the API the tests compile against, with no storage or checks yet. */
+	static BankEvidence wildernessPlanningEvidence(BankEvidence evidence, gg.feral.burrow.core.NeverRisk never) { return evidence; }
+	gg.feral.burrow.core.NeverRisk neverRiskOf(String account) { return gg.feral.burrow.core.NeverRisk.NONE; }
+	static java.util.Set<Integer> parseNeverRisk(String saved) { return new java.util.TreeSet<>(); }
+	static Long parseRiskBudget(String saved) { return null; }
+	static String formatWilderness(java.util.Set<Integer> items, Long budget) { return ""; }
+
 	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */
 	@Override public int[] prePotShelf(Map<Integer, ? extends Number> bank) {
 		return bank == null ? null : gg.feral.burrow.core.PrePotShelf.shelf(bank);

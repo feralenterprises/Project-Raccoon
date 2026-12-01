@@ -128,6 +128,15 @@ public final class BankEvidence {
         return !(bank.isEmpty() && population == Population.SINGLE_READ);
     }
     public boolean isEmpty() { return bank.isEmpty() && inventory.isEmpty() && equipment.isEmpty(); }
+    /** WILD-001: the same evidence without the items {@code excluded} names, in the bank, inventory and worn items. */
+    public BankEvidence excluding(java.util.function.IntPredicate excluded) {
+        return this; // WILD-001.1 red scaffold
+    }
+    private static Map<Integer,Integer> without(Map<Integer,Integer> items,java.util.function.IntPredicate excluded) {
+        Map<Integer,Integer> out=new java.util.HashMap<>();
+        for(var e:items.entrySet())if(!excluded.test(e.getKey()))out.put(e.getKey(),e.getValue());
+        return out;
+    }
     public BankEvidence closed() { return new BankEvidence(bank,inventory,equipment,population,observedAtMillis,false,stale,carriedAtMillis,carriedObserved); }
     public BankEvidence markStale() { return new BankEvidence(bank,inventory,equipment,population,observedAtMillis,bankStillOpen,true,carriedAtMillis,carriedObserved); }
     /** TPT-BGS-W04: the same observation, labelled with whether the client actually reported both carried containers. */
