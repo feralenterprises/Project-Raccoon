@@ -43,6 +43,7 @@ gg.feral.burrow.core.OutfitterSweepR01JUnitTest
 gg.feral.burrow.core.OwnedDragonfireShieldUpgradeJUnitTest
 gg.feral.burrow.core.OwnerQaGearLogicJUnitTest
 gg.feral.burrow.core.PrePotFeroxRoutineJUnitTest
+gg.feral.burrow.core.PrePotShelfJUnitTest
 gg.feral.burrow.core.R02AInventoryJUnitTest
 gg.feral.burrow.core.R02BInventoryJUnitTest
 gg.feral.burrow.core.R07CombatStylesJUnitTest

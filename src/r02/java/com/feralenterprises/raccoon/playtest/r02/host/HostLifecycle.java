@@ -223,12 +223,23 @@ public final class HostLifecycle {
 	}
 
 	/** PLAY: the mounted run's combat planner, closed at stop. */
-	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor;
+	private volatile com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor;
 	/** BIB-001.4 (PAR-05): the Outfitter's offer to the player's own bank controls; one per host, retracted on stop. */
 	private final com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live bankPreparation = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
 
 	/** Read on the RuneLite client thread by the bank controls; only ever the signed-in account's offer. */
 	public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
+
+	/**
+	 * BIB-003.3: the standalone Pre-pot shelf for the open bank's items, from the mounted run's central planner (null
+	 * before a run is mounted or after stop). Read on the RuneLite client thread; independent of the Outfitter.
+	 */
+	public java.util.function.Function<java.util.Map<Integer, Long>, int[]> prePotShelf() {
+		return bank -> {
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a = combatAdvisor;
+			return a == null ? null : a.prePotShelf(bank);
+		};
+	}
 	/** PLAY: Current Activity's engine; the plugin glue feeds it on the client thread (read by any thread). */
 	private volatile ActivityFeed activityFeed = ActivityFeed.NONE;
 

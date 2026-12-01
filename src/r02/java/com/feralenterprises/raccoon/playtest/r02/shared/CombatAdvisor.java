@@ -65,6 +65,13 @@ public interface CombatAdvisor {
 	 */
 	List<Integer> SWITCH_LIMITS = List.of(0, 1, 2, 3, 4, 5, 6, 8);
 
+	/**
+	 * BIB-003.3: Burrow's standalone Pre-pot shelf for {@code bank} (item ID to quantity): owned potions, food, boosts,
+	 * protection, restoration, teleports and special preparation in 8-column rows (-1 = empty), independent of any boss,
+	 * Outfitter selection or Pathfinder; null when the bank holds none. Pure and thread-safe (read on the client thread).
+	 */
+	default int[] prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
+
 	/** True when this boss and style plan a setup that changes combat style (a switch limit applies). */
 	default boolean switchesStyles(String encounter, String style) { return false; }
 

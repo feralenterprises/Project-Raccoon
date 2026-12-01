@@ -1,14 +1,19 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * BIB-001.4 (PAR-05): the player's own bank preparation controls, as a RuneLite-free state machine run on the client
- * thread. Two buttons in the open bank show what the Outfitter offers for the signed-in account: its outfit, or its
- * pre-pot shelf, as one temporary bank view. The player withdraws by hand; nothing here withdraws, equips, drinks or
- * clicks anything.
+ * thread. Two buttons in the open bank: Outfit shows what the Outfitter offers for the signed-in account; Pre-pot
+ * (BIB-003.3, owner decision 2026-11-30) is Burrow's standalone shelf of the open bank's own potions, food, boosts,
+ * protection, restoration, teleports and special preparation, independent of any boss, Outfitter selection or
+ * Pathfinder. Each shows as one temporary bank view. The player withdraws by hand; nothing here withdraws, equips,
+ * drinks or clicks anything.
  * <p>
  * Solis review of #34, synchronization: an offer is read once with its version ({@link BankPreparation.Offered}); it is
  * bound to the client login it was first seen in and refused after a logout until the Outfitter offers again; a plan
@@ -41,6 +46,8 @@ public final class BankControls {
 		boolean viewShown(String name);
 		/** Releases our view {@code name} completely (closes it if still active, drops its membership); throws if it could not. */
 		void closeView(String name);
+		/** BIB-003.3: the open bank's items (item ID to quantity), or empty when the bank is not open or not read. */
+		default Map<Integer, Long> bankItems() { return Map.of(); }
 	}
 
 	/** One button's text, tooltip and state. */
@@ -76,10 +83,32 @@ public final class BankControls {
 	private long boundVersion = -1, boundLogouts;
 	private String status = "";
 
-	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) {
+	/** BIB-003.3: the central planner's standalone Pre-pot shelf for a bank, or null (no Pre-pot). */
+	private final Function<Map<Integer, Long>, int[]> prePotShelf;
+	/** The last open bank's items and its shelf (client thread), so a tick with an unchanged bank does no work. */
+	private Map<Integer, Long> shelfBank;
+	private int[] shelfIds;
+
+	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) { this(board, host, record, null); }
+
+	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record, Function<Map<Integer, Long>, int[]> prePotShelf) {
 		this.board = Objects.requireNonNull(board);
 		this.host = Objects.requireNonNull(host);
 		this.record = record == null ? m -> { } : record;
+		this.prePotShelf = prePotShelf;
+	}
+
+	/** BIB-003.3: the standalone Pre-pot shelf of the bank open now, or null when it holds nothing for the shelf. */
+	private int[] shelf() {
+		if (prePotShelf == null || !host.bankOpen()) return null;
+		Map<Integer, Long> bank = host.bankItems();
+		if (bank == null || bank.isEmpty()) return null;
+		if (!bank.equals(shelfBank)) {
+			shelfBank = new HashMap<>(bank);
+			try { shelfIds = prePotShelf.apply(bank); }
+			catch (RuntimeException e) { shelfIds = null; record.accept("pre-pot shelf unavailable (" + e.getClass().getSimpleName() + ")"); }
+		}
+		return shelfIds;
 	}
 
 	/** Each tick and after each bank build (client thread): keep the buttons and any open view truthful. */
@@ -91,7 +120,7 @@ public final class BankControls {
 				: !host.bankOpen() ? "bank closed"
 				: !Objects.equals(account, shownAccount) ? "another account"
 				: host.logouts() != shownLogouts ? "a new login"
-				: o == null || o.version != shownVersion ? "the Outfitter changed"
+				: shown == Button.OUTFIT && (o == null || o.version != shownVersion) ? "the Outfitter changed"
 				: !host.viewShown(view(shown)) ? "another bank view was opened" : null;
 			if (why != null) close(why);
 		}
@@ -115,18 +144,19 @@ public final class BankControls {
 		if (shown == b && !releasing) { close("closed by the player"); refresh(); return; }
 		if (shown != null) { close("switched view"); if (shown != null) { refresh(); return; } }
 		String account = host.account();
-		BankPreparation.Offered o = usable(account);
-		int[] ids = o == null ? null : b == Button.OUTFIT ? o.preparation.outfit() : o.preparation.prePot();
+		BankPreparation.Offered o = b == Button.OUTFIT ? usable(account) : null;
+		int[] ids = b == Button.OUTFIT ? (o == null ? null : o.preparation.outfit()) : shelf();
 		if (ids == null) { status = "Nothing to prepare"; refresh(); return; }
 		if (!host.bankTagsAvailable()) { status = "Enable RuneLite's Bank Tags plugin to show this view"; refresh(); return; }
 		boolean opened;
 		try { opened = host.openView(view(b), ids); }
 		catch (RuntimeException e) { opened = false; record.accept("bank view refused (" + e.getClass().getSimpleName() + ")"); }
 		if (!opened) { status = "Close the bank tag or setup that is open, then try again"; refresh(); return; }
-		shown = b; shownAccount = account; shownVersion = o.version; shownLogouts = host.logouts(); releasing = false;
-		// The offer is read again after opening: a plan that changed meanwhile is never left on screen.
-		BankPreparation.Offered after = usable(account);
-		if (after == null || after.version != o.version) { close("the Outfitter changed while opening"); status = "The plan changed; try again"; }
+		shown = b; shownAccount = account; shownVersion = o == null ? -1 : o.version; shownLogouts = host.logouts(); releasing = false;
+		// The offer is read again after opening: a plan that changed meanwhile is never left on screen. The Pre-pot shelf
+		// is the bank's own contents, not an offer.
+		BankPreparation.Offered after = b == Button.OUTFIT ? usable(account) : null;
+		if (b == Button.OUTFIT && (after == null || after.version != o.version)) { close("the Outfitter changed while opening"); status = "The plan changed; try again"; }
 		else { status = ""; record.accept("bank view shown: " + b); }
 		refresh();
 	}
@@ -156,15 +186,23 @@ public final class BankControls {
 
 	private Label label(Button b, BankPreparation.Offered o) {
 		boolean open = shown == b && !releasing;
+		if (b == Button.PRE_POT) {
+			int[] ids = shelf();
+			String tooltip = open ? "Close the pre-pot view"
+				: ids == null ? (prePotShelf == null ? "Pre-pot is not available in this build" : "No potions, food, boosts or teleports in this bank")
+				: "Show your pre-pot shelf: the potions, food, boosts, protection and teleports in this bank"
+					+ (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";
+			if (!open && ids == null && !status.isEmpty()) tooltip = tooltip + " · " + status;
+			return new Label("Pre-pot", tooltip, ids != null || open, open);
+		}
 		BankPreparation p = o == null ? null : o.preparation;
-		int[] ids = p == null ? null : b == Button.OUTFIT ? p.outfit() : p.prePot();
-		String text = b == Button.OUTFIT ? "Outfit" : "Pre-pot";
+		int[] ids = p == null ? null : p.outfit();
+		String text = "Outfit";
 		String tooltip;
-		if (open) tooltip = "Close " + (b == Button.OUTFIT ? "the outfit" : "the pre-pot") + " view";
+		if (open) tooltip = "Close the outfit view";
 		else if (ids == null) tooltip = p == null ? "Open a Best in Bank plan or saved setup in Raccoon's Outfitter"
-			: b == Button.OUTFIT ? "No owned equipment in the Outfitter's plan" : "No pre-pot routine with owned items in the Outfitter's plan";
-		else tooltip = (b == Button.OUTFIT ? "Show " : "Show the pre-pot shelf for ") + p.label
-			+ (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";
+			: "No owned equipment in the Outfitter's plan";
+		else tooltip = "Show " + p.label + (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";
 		if (!open && ids == null && !status.isEmpty()) tooltip = tooltip + " · " + status;
 		return new Label(text, tooltip, ids != null || open, open);
 	}

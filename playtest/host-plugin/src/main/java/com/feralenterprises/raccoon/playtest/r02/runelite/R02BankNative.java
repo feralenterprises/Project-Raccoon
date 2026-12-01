@@ -64,6 +64,17 @@ final class R02BankNative implements BankControls.Native {
 
 	// ------------------------------------------------------------------ state
 
+	/** BIB-003.3: the open bank's items (client thread) for the standalone Pre-pot shelf; empty when not open. */
+	@Override public java.util.Map<Integer, Long> bankItems() {
+		if (!bankOpen()) return java.util.Map.of();
+		net.runelite.api.ItemContainer c = client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK);
+		if (c == null || c.getItems() == null) return java.util.Map.of();
+		java.util.Map<Integer, Long> out = new java.util.HashMap<>();
+		for (net.runelite.api.Item i : c.getItems())
+			if (i != null && i.getId() > 0 && i.getQuantity() > 0) out.merge(i.getId(), (long) i.getQuantity(), Long::sum);
+		return out;
+	}
+
 	@Override public boolean bankOpen() {
 		if (client.getGameState() != GameState.LOGGED_IN) return false;
 		Widget bank = client.getWidget(BANK_UNIVERSE);

@@ -286,6 +286,11 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		save(key, store, done);
 	}
 
+	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */
+	@Override public int[] prePotShelf(Map<Integer, ? extends Number> bank) {
+		return bank == null ? null : gg.feral.burrow.core.PrePotShelf.shelf(bank);
+	}
+
 	@Override public boolean switchesStyles(String encounter, String style) {
 		String method = method(encounter, style);
 		var roster = method == null ? null : gg.feral.burrow.core.HybridRosters.find(encounter, method);

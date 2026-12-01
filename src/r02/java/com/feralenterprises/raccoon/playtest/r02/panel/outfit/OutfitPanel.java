@@ -331,8 +331,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
 				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
+					// BIB-003.3: Pre-pot is standalone (the bank's own shelf); the outfit offer carries no pre-pot routine.
 					p = BankPreparation.of(account, s.scope().epoch(), world(s), where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
-						plan.gear, plan.inventory, plan.prePot);
+						plan.gear, plan.inventory, null);
 			} else if (source == Source.CUSTOM && storesSetups()) {
 				CombatAdvisor.Loadout l = chosenSetup();
 				if (l != null) p = BankPreparation.of(account, s.scope().epoch(), null, l.name, l.gear, l.inventory, null);
