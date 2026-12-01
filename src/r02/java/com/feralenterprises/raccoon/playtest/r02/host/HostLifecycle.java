@@ -224,6 +224,11 @@ public final class HostLifecycle {
 
 	/** PLAY: the mounted run's combat planner, closed at stop. */
 	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor;
+	/** BIB-001.4 (PAR-05): the Outfitter's offer to the player's own bank controls; one per host, retracted on stop. */
+	private final com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live bankPreparation = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
+
+	/** Read on the RuneLite client thread by the bank controls; only ever the signed-in account's offer. */
+	public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
 	/** PLAY: Current Activity's engine; the plugin glue feeds it on the client thread (read by any thread). */
 	private volatile ActivityFeed activityFeed = ActivityFeed.NONE;
 
@@ -266,6 +271,7 @@ public final class HostLifecycle {
 		if (watchdog != null) { watchdog.stop(); watchdog = null; }
 		// Solis review of #17: the planner's two workers and Current Activity's publications end with the run; queued
 		// deliveries are retired, nothing waits on the EDT.
+		bankPreparation.retract();
 		if (combatAdvisor != null) { combatAdvisor.close(); combatAdvisor = null; }
 		ActivityFeed feed = activityFeed;
 		activityFeed = ActivityFeed.NONE;
@@ -336,6 +342,7 @@ public final class HostLifecycle {
 			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, diagnostics, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
 			if (advisor != null) s.setCombatAdvisor(advisor);
+			s.setBankPreparation(bankPreparation);
 			combatAdvisor = advisor;
 			s.setActivityFeed(activityFeed);
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {

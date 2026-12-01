@@ -49,6 +49,9 @@ public final class R02Composition implements Disposable {
 	/** PLAY: Current Activity from Burrow's engine; NONE in REVIEW, demo and tests. EDT, before pages read it. */
 	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { activityFeed = java.util.Objects.requireNonNull(f); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { combatAdvisor = java.util.Objects.requireNonNull(a); }
+	/** PLAY (BIB-001.4): the bank-preparation offer; cleared whenever the page changes, so it is only ever what is shown. */
+	private com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation = com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE;
+	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { bankPreparation = java.util.Objects.requireNonNull(b); }
 	private final R02Assets assets;
 	private final Navigator nav;
 	private final RaccoonShell shell;
@@ -125,6 +128,7 @@ public final class R02Composition implements Disposable {
 	}
 
 	private void closePageSubscriptions() {
+		bankPreparation.retract(); // another page, another account or a stop: nothing stays offered from the old page
 		List<Subscription> copy = new ArrayList<>(pageSubscriptions);
 		pageSubscriptions.clear();
 		copy.forEach(Subscription::close);
@@ -167,6 +171,7 @@ public final class R02Composition implements Disposable {
 		@Override public R02Assets assets() { return assets; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor() { return combatAdvisor; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed() { return activityFeed; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 

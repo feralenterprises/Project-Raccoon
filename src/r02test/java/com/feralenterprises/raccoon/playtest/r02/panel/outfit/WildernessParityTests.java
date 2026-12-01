@@ -46,6 +46,7 @@ public final class WildernessParityTests {
 		updatingFenceTransitions();
 		updatingNeverCrossesEligibility(catalog);
 		bankModes(catalog);
+		bankPreparation(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -567,6 +568,102 @@ public final class WildernessParityTests {
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
+	}
+
+	/**
+	 * BIB-001.4: the Outfitter offers the bank controls exactly what it shows (current owned equipment and the pre-pot
+	 * routine), only for its own account, and withdraws the offer at once when the plan updates, stops showing
+	 * equipment, or the page or account changes.
+	 */
+	private static void bankPreparation(CombatCatalog catalog) throws Exception {
+		String a = "live-aaaaaaaaaaaa", b = "live-bbbbbbbbbbbb";
+		com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live board = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
+		check("prep: geometry, inventory slot 0", com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.inventoryPosition(0) == 4);
+		check("prep: geometry, inventory slot 27", com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.inventoryPosition(27) == 55);
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setBankPreparation(board);
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) { callbacks.add(ready); }
+			});
+			dispatcher.bind();
+			c.start(observed(a, Map.of(11907, 1L, 4151, 1L, 2434, 4L), true, 70, 1));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			check("prep: nothing offered before a plan", board.current(a) == null);
+			chooseSource(c.shell(), 1);
+			((AbstractButton) find(c.shell(), "outfit-style-magic")).doClick();
+			callbacks.get(callbacks.size() - 1).accept(withPrePot(renderPlan("magic")));
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Offered o = board.current(a);
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation p = o == null ? null : o.preparation;
+				check("prep: the shown plan is offered", p != null && p.outfit() != null);
+				check("prep: the weapon is in its bank position", p != null && p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 11907);
+				check("prep: unknown or empty slots are never filled", p != null && java.util.Arrays.stream(p.outfit()).filter(id -> id > 0).count() == 1);
+				check("prep: the pre-pot shelf holds the owned routine items only", p != null && p.prePot() != null
+					&& p.prePot().length == 8 && p.prePot()[0] == 2434 && p.prePot()[1] == -1);
+				check("prep: labelled with boss, style and source", p != null && p.label.contains("Vorkath") && p.label.contains("Best in Bank"));
+				check("prep: never another account's", board.current(b) == null);
+				check("prep: the offer carries its login and the world it was planned for", p != null && p.epoch == 1 && Boolean.TRUE.equals(p.membersWorld));
+				// A bank change: the plan is retired; the offer goes at once, even while the old result shows as updating.
+				dispatcher.publish(observed(a, Map.of(11907, 1L, 4151, 2L, 2434, 4L), true, 70, 2));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("prep: an updating result is never offered", contains(holder[0].shell(), "Updating") && board.current(a) == null);
+				callbacks.get(callbacks.size() - 1).accept(renderPlan("ranged"));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("prep: Not ready with owned equipment is offered (readiness is not equipment)", board.current(a) != null);
+				dispatcher.publish(observed(a, Map.of(11907, 1L, 4151, 3L, 2434, 4L), true, 70, 3));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> callbacks.get(callbacks.size() - 1).accept(renderPlan("melee")));
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("prep: a plan without usable equipment is not offered", board.current(a) == null);
+				holder[0].shell().header().settings().doClick(0);
+				check("prep: leaving the Outfitter withdraws the offer", board.current(a) == null);
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				chooseSource(holder[0].shell(), 1);
+				((AbstractButton) find(holder[0].shell(), "outfit-style-ranged")).doClick();
+				callbacks.get(callbacks.size() - 1).accept(renderPlan("magic"));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("prep: the plan is shown again", contains(holder[0].shell(), "Viable alternative"));
+				check("prep: offered again when shown again", board.current(a) != null);
+				long before = board.version();
+				dispatcher.publish(observed(b, Map.of(11907, 1L), true, 70, 1));
+				check("prep: another account withdraws the offer", board.current(a) == null && board.current(b) == null && board.version() > before);
+				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+				check("prep: Wiki reference gear is never offered", board.current(b) == null && board.current(a) == null);
+			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static CombatAdvisor.Plan withPrePot(CombatAdvisor.Plan p) {
+		CombatAdvisor.PrePot routine = new CombatAdvisor.PrePot(List.of(
+			new CombatAdvisor.PrePot.Step(1, "Super combat", "Owned", "", 2434),
+			new CombatAdvisor.PrePot.Step(2, "Antifire", "Missing", "", 2452),
+			new CombatAdvisor.PrePot.Step(3, "Drink", "", "instruction", 0)), List.of());
+		return new CombatAdvisor.Plan(p.validity, p.status, p.headline, p.trust, p.method, p.gear, p.inventory, p.blockers, p.readiness,
+			p.checks, p.shortages, routine);
 	}
 
 	/** The same account and login with a later revision (a bank change). */
