@@ -1,0 +1,207 @@
+{
+  "purpose": "static review aid only; not runtime schema",
+  "status": "PACKAGE_CANDIDATE_UNVERIFIED",
+  "target": "05298f3e365cd8b9288b5f0d16294e6f8dceb003",
+  "recipes": [
+    {
+      "id": "attack-potion-normal",
+      "inputs": {
+        "91": 1,
+        "221": 1
+      },
+      "outputs": {
+        "121": 1
+      },
+      "xp": 25,
+      "skill": "Herblore",
+      "level": 3,
+      "source": "AFK-002",
+      "cacheVerification": "pending"
+    },
+    {
+      "id": "clean-guam",
+      "inputs": {
+        "199": 1
+      },
+      "outputs": {
+        "249": 1
+      },
+      "xp": 2.5,
+      "skill": "Herblore",
+      "level": 3,
+      "source": "AFK-002",
+      "cacheVerification": "pending"
+    }
+  ],
+  "alchemy": {
+    "normalMagicXp": 65,
+    "localAnimationIds": [
+      713,
+      10624
+    ],
+    "negativeLowAlch": [
+      712,
+      10623
+    ],
+    "source": "AFK-001",
+    "nativeWitness": "pending"
+  },
+  "vale": {
+    "source": "AFK-004",
+    "fields": [
+      "base",
+      "carved",
+      "low",
+      "mid",
+      "top",
+      "decorations",
+      "decay",
+      "points"
+    ],
+    "sites": [
+      [
+        17611,
+        17612,
+        17614,
+        17615,
+        17616,
+        17617,
+        17621,
+        17622
+      ],
+      [
+        17629,
+        17630,
+        17632,
+        17633,
+        17634,
+        17635,
+        17639,
+        17640
+      ],
+      [
+        17647,
+        17648,
+        17650,
+        17651,
+        17652,
+        17653,
+        17657,
+        17658
+      ],
+      [
+        17665,
+        17666,
+        17668,
+        17669,
+        17670,
+        17671,
+        17675,
+        17676
+      ],
+      [
+        17683,
+        17684,
+        17686,
+        17687,
+        17688,
+        17689,
+        17693,
+        17694
+      ],
+      [
+        17701,
+        17702,
+        17704,
+        17705,
+        17706,
+        17707,
+        17711,
+        17712
+      ],
+      [
+        17719,
+        17720,
+        17722,
+        17723,
+        17724,
+        17725,
+        17729,
+        17730
+      ],
+      [
+        17737,
+        17738,
+        17740,
+        17741,
+        17742,
+        17743,
+        17747,
+        17748
+      ]
+    ],
+    "researchPointsVarp": 4764,
+    "activation": "excluded pending coherent local witness"
+  },
+  "raeun": {
+    "source": "AFK-005",
+    "upstreamObstacleCommit": "ba34df51158d41e86365be1250ae018e62b96d14",
+    "thirdPartyNumericCandidates": {
+      "start": 63570,
+      "finalJump": 63583,
+      "chest": 63481,
+      "sunkenTreasure": 35033
+    },
+    "activation": "excluded pending authoritative mapping and native witness"
+  },
+  "gg": {
+    "source": "AFK-006",
+    "dawn": [
+      7852,
+      7853,
+      7884,
+      7885
+    ],
+    "duskFirst": [
+      7851,
+      7854,
+      7855,
+      7882,
+      7883,
+      7886
+    ],
+    "duskSecond": [
+      7887,
+      7888,
+      7889
+    ],
+    "preFight": [
+      7849,
+      7850
+    ],
+    "petsNegative": [
+      7890,
+      7891,
+      7892,
+      7893
+    ],
+    "activation": "excluded pending native terminal/local/world evidence"
+  },
+  "zeroXp": {
+    "source": "AFK-003",
+    "deferred": true,
+    "nest": {
+      "input": 5075,
+      "output": 6693,
+      "tool": 233
+    },
+    "unfinishedGuam": {
+      "inputs": [
+        249,
+        227
+      ],
+      "output": 91
+    },
+    "localWitness": "pending"
+  }
+}
