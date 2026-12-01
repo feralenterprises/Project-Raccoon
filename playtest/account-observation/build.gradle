@@ -66,7 +66,7 @@ tasks.register('observationStress', JavaExec) {
 	description = 'STABILITY-002: account persistence stress (concurrent stores, two client processes, prolonged play, account switching, recovery)'
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
-	args = ['stress', providers.gradleProperty('stressScale').getOrElse('1')]
+	args = ['stress', providers.gradleProperty('stressScale').getOrElse('25')]
 	mustRunAfter 'observationTests'
 }
 tasks.named('check') { dependsOn 'observationTests', 'observationStress' }
