@@ -141,10 +141,10 @@ public final class AccountPersistenceStress {
 	static void s2TwoClientProcesses(Path dir, int cycles) throws Exception {
 		Files.createDirectories(dir);
 		String account = LiveObservation.accountKey(4242);
-		String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+		String javaExe = Path.of(System.getProperty("java.home"), "bin", "java").toString();
 		List<Process> clients = new ArrayList<>();
 		for (int id = 1; id <= 2; id++)
-			clients.add(new ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName(),
+			clients.add(new ProcessBuilder(javaExe, "-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName(),
 				"client", dir.toString(), account, Integer.toString(id), Integer.toString(cycles)).redirectErrorStream(true).start());
 		for (Process p : clients) {
 			String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
