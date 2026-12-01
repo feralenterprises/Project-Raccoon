@@ -9,19 +9,19 @@ Opaque alphanumeric identifiers below are assigned once, never recycled or remov
 | F7Q2M | Current Activity / tracker | 001–009, 086 | 012–013, 032, 036 |
 | K4V8R | Feral Files / history / loot | 010–015, 087 | 007–009, 086 |
 | X9J3T | XP Stash / banked XP / Spoons’ Stored Supplies | 016–024, 088 | 013, 041, 084 |
-| C6N2W | Central account intelligence | 031–035, 036 | 007–015, 016–024, 041, 043, 103 |
-| B8L5Q | Bank Memory / bank evidence | 025–030 where relevant, 036 | 013, 016–024, 031–035, 041, 103, 105, 107 |
-| O3H7Z | Outfitter | 096–106, 107 | 013, 032, 041 |
-| D5P9K | Best in Bank / Gear Lab | 096–106, 107 | 013, 041, 036 |
-| U2R6X | Pre-pot / restocking | 107 | 013, 099, 100, 105, 036; inspect donor and PR #34 |
+| C6N2W | Central account intelligence | 031–035, 036, 108, 111 | 007–015, 016–024, 041, 043, 103 |
+| B8L5Q | Bank Memory / bank evidence | 025–030 where relevant, 036 | 013, 016–024, 031–035, 041, 103, 105, 107, 109 |
+| O3H7Z | Outfitter | 096–106, 107, 109–110 | 013, 032, 041 |
+| D5P9K | Best in Bank / Gear Lab | 096–106, 107, 109–110 | 013, 041, 036 |
+| U2R6X | Pre-pot / restocking | 107, 110 | 013, 099, 100, 105, 036; inspect donor and PR #34 |
 | W8C4J | Wilderness / Never Risk | 102–103, 106 | 101, 105, 107 |
 | P9M4S | Pathfinder / progression | 053–057, 082–085, 091, 094 | 031, 016–024, 041, 067–081 |
 | H2T7N | Home / opportunity | 035, 085 | 031–034, 053–057, 082–084 |
 | A6Y3V | Bandit / OSRS companion | 037–047, 089 | 016–024, 053–057, 096–106 |
 | S4G8L | Studio | 048–052, 090 | 025–029, 062 |
 | G7X2B | Group Ironman / GIM | 058–060, 092 | 031–034 |
-| E5W9H | Feral Friends / pet hunts | 034, 067–081, 093 | 053–057, 082–085 |
-| J3K6F | Boss Chronicle / bestiary | 032–033 | 006, 010–013 |
+| E5W9H | Feral Friends / pet hunts | 034, 067–081, 093 | 053–057, 082–085, 108 |
+| J3K6F | Boss Chronicle / bestiary | 032–033, 108 | 006, 010–013 |
 | R8N4D | Release / assets / stability / support | 025–030, 036, 062–066, 095 | all native acceptance and distribution dependencies |
 | V6Z2A | Bandit’s Bounties / deferred | 061 | 066 |
 
@@ -41,3 +41,6 @@ Opaque alphanumeric identifiers below are assigned once, never recycled or remov
 
 ## Immediate consolidation
 AFK-086 (Current Activity) and AFK-087 (History and Loot) both published candidate v1 packages during the November 30 consolidation; AFK-087 includes shared persistence coordination with AFK-086. Both await independent review. AFK-088 (016–024) is the next release-relevant compilation when eligible. Always read MASTER-INDEX.md for current state, not this historical note. Refresh queue and index before dispatch; if another dispatcher already published a package reconcile instead of duplicating. Current observed ownership: BIB PRs #30, #32, #34, #35, #36; confirm supersession/current ownership before dispatch. Do not interrupt implementation. No main, playtest or active engineering branch writes from AFK.
+
+## December 1 live audit intake
+[NATIVE-AUDIT-001](decisions/NATIVE-AUDIT-2026-12-01.md) coordinates owner-assisted local acceptance and current screenshot findings. AFK-108–111 are conditional source-only tasks; check actual Claude/INTEL/BIB ownership before dispatch. Reuse AFK-010/032–034/087/102–103/106; do not duplicate local audit or treat observed symptoms as proven causes.
