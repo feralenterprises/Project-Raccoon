@@ -86,4 +86,6 @@ tasks.register('observationStressSelfTest', JavaExec) {
 	mustRunAfter 'observationTests'
 }
 // STABILITY-002 integration: both regression suites and the harness self-test gate check; the stress stays opt-in.
-tasks.named('check') { dependsOn 'observationTests', 'historyReplaceTests', 'observationStressSelfTest' }
+// VERIFY ONLY (scratch branch): the stress at scale 25 against the exact candidate tree.
+tasks.named('observationStress') { args = ['stress', '25']; mustRunAfter 'observationStressSelfTest', 'historyReplaceTests' }
+tasks.named('check') { dependsOn 'observationTests', 'historyReplaceTests', 'observationStressSelfTest', 'observationStress' }
