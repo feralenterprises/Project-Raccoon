@@ -1,0 +1,8 @@
+# Studio master package — start here
+AFK-090 v1 | PACKAGE_CANDIDATE_UNVERIFIED | 2026-11-30 Pacific
+Feature S4G8L (Studio), related R8N4D (assets/release). Canonical 05298f3e365cd8b9288b5f0d16294e6f8dceb003; donor historical eb962df3962eb56b258ee065e50c9ee1d457e479. Deferred standalone editor; no runtime activation or implementation approval.
+
+Five receipts reconciled. Smallest useful proposed correction: standalone R04 editor layout admission parity across project import, skin import, exporter and preview. Confirmed four exporter mismatches and protected-spacing roundtrip bypass; one shared existing-catalog validation rule, not a new schema. Separate transient project-switch state leak retained as second independent follow-up, not bundled. Paste pointer timing remains investigation only.
+Scope Home synthetic layout examples, preserve approved master, controls, bindings, authentic art, current production UI. No native engine recovery, panel edits, rollout, source patch application or release dependency. R04-dev private archive is actual source, not accepted native build. Core parity and owner approval remain prerequisites.
+Read [SOURCES.md](SOURCES.md), [IMPLEMENTATION.md](IMPLEMENTATION.md), [ACCEPTANCE.md](ACCEPTANCE.md), [MANIFEST.md](MANIFEST.md). No runtime KNOWLEDGE.json: existing layout and art catalogs are authoritative, no new gameplay knowledge. Reuse existing formats.
+Independent review first. If owner later authorizes, Work or bounded JS engineer tests isolated editor copy against pinned archive; native compatibility and asset rights separately gated. AFK025 remains escalated. No agent assigned, no feature closure.
