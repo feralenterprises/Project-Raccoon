@@ -1,0 +1,200 @@
+{
+  "purpose": "synthetic review fixtures only; not runtime schema",
+  "status": "PACKAGE_CANDIDATE_UNVERIFIED",
+  "sources": [
+    "AFK-010",
+    "AFK-011",
+    "AFK-012",
+    "AFK-013",
+    "AFK-014",
+    "AFK-015",
+    "AFK-086"
+  ],
+  "importPreview": {
+    "accepted": 3,
+    "rejected": 2,
+    "projected": 2,
+    "archiveOnly": 1
+  },
+  "overlay": [
+    {
+      "scope": "A/P",
+      "key": "drops_NPC_Zulrah",
+      "imported": [
+        5,
+        100
+      ],
+      "live": [
+        6,
+        120
+      ],
+      "expected": [
+        6,
+        120
+      ]
+    },
+    {
+      "scope": "A/P",
+      "key": "drops_EVENT_Barrows",
+      "imported": [
+        3,
+        2000
+      ],
+      "live": "confirmed absent",
+      "expected": [
+        3,
+        2000
+      ]
+    },
+    {
+      "scope": "B/Q",
+      "key": "drops_NPC_Zulrah",
+      "imported": [
+        9,
+        180
+      ],
+      "live": [
+        2,
+        40
+      ],
+      "expected": [
+        2,
+        40
+      ]
+    }
+  ],
+  "eventIdentity": {
+    "rows": [
+      [
+        "A/P",
+        "E1",
+        100,
+        20
+      ],
+      [
+        "A/P",
+        "E1",
+        100,
+        20
+      ],
+      [
+        "A/P",
+        "E2",
+        100,
+        20
+      ],
+      [
+        "A/P",
+        "E3",
+        101,
+        20
+      ],
+      [
+        "B/Q",
+        "E1",
+        100,
+        20
+      ]
+    ],
+    "expected": {
+      "A/P": [
+        3,
+        60
+      ],
+      "B/Q": [
+        1,
+        20
+      ]
+    },
+    "assumption": "E2 independently proven distinct, not inferred from tick/item"
+  },
+  "trips": {
+    "A": {
+      "events": 11,
+      "trips": 4,
+      "witnessedKills": 1,
+      "observedLoot": 100,
+      "observedDeaths": 1,
+      "interrupted": 2,
+      "officialAbsoluteKC": 105
+    },
+    "B": {
+      "events": 2,
+      "trips": 1
+    },
+    "elapsedSeconds": [
+      12,
+      3,
+      60,
+      3,
+      3
+    ],
+    "unknownKills": [
+      "T2",
+      "T3",
+      "T4",
+      "T5"
+    ]
+  },
+  "supply": [
+    {
+      "item": 2434,
+      "unit": "doses",
+      "confirmed": 2
+    },
+    {
+      "item": 892,
+      "unit": "items",
+      "confirmed": 2
+    },
+    {
+      "item": 12899,
+      "unit": "charges",
+      "confirmed": 3
+    }
+  ],
+  "unexplainedAmmoLoss": 3,
+  "postSwapChargeDifference": 3,
+  "search": {
+    "rows": 12,
+    "recent": 10,
+    "query": " VORK ",
+    "matches": [
+      "A1",
+      "A11"
+    ],
+    "progress": [
+      "A12"
+    ]
+  },
+  "returnScroll": [
+    {
+      "saved": 420,
+      "content": 1000,
+      "extent": 400,
+      "expected": 420
+    },
+    {
+      "saved": 420,
+      "content": 600,
+      "extent": 400,
+      "expected": 200
+    },
+    {
+      "saved": 420,
+      "content": 300,
+      "extent": 400,
+      "expected": 0
+    }
+  ],
+  "sharedActivityTotals": {
+    "A": {
+      "sessions": 3,
+      "logs": 12,
+      "knownXpMinimum": 250,
+      "xpPartial": true,
+      "activeSeconds": 36
+    },
+    "source": "AFK-086/009, do not mix with trip/import"
+  }
+}
