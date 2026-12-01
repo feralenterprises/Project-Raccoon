@@ -85,4 +85,6 @@ tasks.register('observationStressSelfTest', JavaExec) {
 	args = ['selftest']
 	mustRunAfter 'observationTests'
 }
-tasks.named('check') { dependsOn 'observationTests', 'historyReplaceTests', 'observationStressSelfTest' }
+// VERIFY ONLY (scratch branch): run the STABILITY-002 stress at scale 25 against the STABILITY-002B retry.
+tasks.named('observationStress') { args = ['stress', '25']; mustRunAfter 'observationStressSelfTest', 'historyReplaceTests' }
+tasks.named('check') { dependsOn 'observationTests', 'historyReplaceTests', 'observationStressSelfTest', 'observationStress' }
