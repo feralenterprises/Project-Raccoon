@@ -61,4 +61,12 @@ tasks.register('observationTests', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservationTests'
 }
+// STABILITY-002: opt-in persistence stress (not part of check): ./gradlew -p playtest/account-observation observationStress -PstressScale=25
+tasks.register('observationStress', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002: account persistence stress (concurrent stores, two client processes, prolonged play, account switching, recovery, fresh JVMs)'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
+	args = ['stress', providers.gradleProperty('stressScale').getOrElse('1')]
+}
 tasks.named('check') { dependsOn 'observationTests' }

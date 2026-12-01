@@ -46,6 +46,7 @@ public final class AccountObservationTests {
 		historyWorker();
 		finalHistoryLifecycle();
 		persistenceIntegrityRegression();
+		persistenceFailureDiagnostics();
 		freshnessRegression();
 		liveConnectionEndToEnd();
 		intelligenceFailingReceipts();
@@ -746,7 +747,7 @@ public final class AccountObservationTests {
 			com.feralenterprises.raccoon.playtest.r02.host.AccountStore sy =
 				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
 			java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
-			java.util.concurrent.atomic.AtomicInteger errors = new java.util.concurrent.atomic.AtomicInteger();
+			PersistenceFailures errors = new PersistenceFailures();
 			for (int round = 0; round < 8; round++) {
 				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
 					AccountHistory h = (AccountHistory) job[1];
@@ -754,7 +755,7 @@ public final class AccountObservationTests {
 						try {
 							go.await(10, java.util.concurrent.TimeUnit.SECONDS);
 							AccountHistory.read(path, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(path);
-						} catch (Exception failure) { errors.incrementAndGet(); }
+						} catch (Exception failure) { errors.record(failure); }
 					});
 				}
 			}
@@ -764,7 +765,7 @@ public final class AccountObservationTests {
 			sx.close();
 			sy.close();
 			AccountHistory union = AccountHistory.read(dir, account).orElseThrow();
-			if (errors.get() != 0) failures.add("concurrent store writes failed " + errors.get() + " times");
+			if (errors.count() != 0) failures.add("concurrent store writes failed " + errors.summary());
 			if (restoredRow(union, Source.ACCOUNT_TYPE, "type") == null || restoredRow(union, Source.QUESTS, qp) == null)
 				failures.add("concurrent store instances lost an update");
 			java.nio.file.Files.deleteIfExists(AccountHistory.file(dir, x.scope.account()));
@@ -1048,6 +1049,47 @@ public final class AccountObservationTests {
 		AccountObservationLedger ledger = new AccountObservationLedger(next, 20);
 		if (!history.restore(ledger, 20)) throw new AssertionError("history restore refused");
 		return ledger.rows(source).get(key);
+	}
+
+	/**
+	 * STABILITY-002: a failed concurrent persistence operation is reported with its cause (exception type and first
+	 * message), so an intermittent failure such as run 46431227240's explains itself. One job is made to fail
+	 * deterministically: its account directory is a regular file.
+	 */
+	private static void persistenceFailureDiagnostics() {
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-persistence-diagnostics"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		try {
+			String account = LiveObservation.accountKey(21);
+			AccountHistory h = encodedHistory(account, new Object[] {Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS, 100L, 173});
+			java.nio.file.Path notADirectory = java.nio.file.Files.createFile(dir.resolve("not-a-directory"));
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore sx =
+				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
+			PersistenceFailures errors = new PersistenceFailures();
+			java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(2);
+			for (java.nio.file.Path target : List.of(dir, notADirectory)) {
+				sx.submitIntelligenceWork(path -> {
+					try { AccountHistory.read(target, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(target); }
+					catch (Exception failure) { errors.record(failure); }
+					finally { done.countDown(); }
+				});
+			}
+			check(done.await(10, java.util.concurrent.TimeUnit.SECONDS), "diagnostic writes finished");
+			sx.flush();
+			sx.close();
+			String summary = errors.summary();
+			check(errors.count() == 1, "exactly the injected write failed (" + summary + ")");
+			check(summary.contains("FileAlreadyExistsException") || summary.contains("FileSystemException") || summary.contains("IOException"),
+				"a failed persistence operation names its exception type: " + summary);
+			check(summary.contains("not-a-directory"), "a failed persistence operation keeps its first message: " + summary);
+		} catch (java.io.IOException | InterruptedException e) { throw new AssertionError(e); }
+		finally {
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
 	}
 
 	private static void nativeEventBinding() {
