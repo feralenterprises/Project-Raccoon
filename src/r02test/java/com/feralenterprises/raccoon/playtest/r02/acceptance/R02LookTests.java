@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import javax.swing.JMenuItem;
 import javax.swing.SwingUtilities;
 
 /**
@@ -63,6 +64,7 @@ public final class R02LookTests {
 		mapping();
 		artPackVerification();
 		SwingUtilities.invokeAndWait(R02LookTests::prototypeUnchanged);
+		SwingUtilities.invokeAndWait(R02LookTests::storedSuppliesNavigation);
 		String pack = System.getProperty("raccoon.artPack");
 		if (pack != null && Files.isRegularFile(Paths.get(pack))) SwingUtilities.invokeAndWait(() -> withPack(Paths.get(pack)));
 		else { skipped += 14; }
@@ -170,6 +172,24 @@ public final class R02LookTests {
 		that("prototype: no look, prototype palette and geometry", ui.look() == null && ui.palette() == Palette.THEMED
 			&& s.geometrySpec().railWidth == 34 && s.footnote().getPreferredSize().height == 0);
 		c.dispose();
+	}
+
+	private static void storedSuppliesNavigation() {
+		UiContext ui = new UiContext(new DefaultFontSource(), NO_ASSETS);
+		R02Composition c = compose(ui);
+		try {
+			RaccoonShell shell = c.shell();
+			String name = "Spoons' Stored Supplies";
+			c.navigator().navigate(RouteId.XPSTASH.id());
+			NavRail.RailButton button = shell.rail().button(RouteId.XPSTASH.id());
+			that("Stored Supplies: selected header name", name.equals(shell.header().title().text()));
+			that("Stored Supplies: rail tooltip and accessible name", name.equals(button.getToolTipText())
+				&& name.equals(button.getAccessibleContext().getAccessibleName()));
+			that("Stored Supplies: destination menu name", Arrays.stream(shell.buildDestinationMenu().getComponents())
+				.anyMatch(item -> item instanceof JMenuItem && name.equals(((JMenuItem) item).getText())));
+		} finally {
+			c.dispose();
+		}
 	}
 
 	private static void withPack(Path packFile) {
