@@ -313,15 +313,17 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	/**
 	 * BIB-001.4 (PAR-05): offer the player's own bank controls exactly what is shown: the current Best in Bank plan (never
 	 * an updating, Not ready-without-equipment, Off or other-mode result) or the chosen saved setup, for this signed-in
-	 * account. Anything else, including Wiki Recommended reference gear, withdraws the offer.
+	 * account. Anything else, including Wiki Recommended reference gear, withdraws the offer. BIB-002: only under
+	 * standard rules; under Wilderness or unknown-encounter rules nothing is offered, not even a saved setup, because the
+	 * Outfitter's death-outcome warning for it is not carried into the bank.
 	 */
 	private void offerBankPreparation() {
 		BankPreparation.Board board = context.bankPreparation();
 		FixtureSnapshot s = context.snapshot();
 		BankPreparation p = null;
-		if (s.scope().live() && !activity()) {
+		if (s.scope().live() && !activity() && bankPermitted()) {
 			String account = s.scope().account(), where = name(selected) + " · " + CombatCatalog.styleName(style());
-			if (source == Source.BANK && bankPermitted()) {
+			if (source == Source.BANK) {
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Mode mode = context.combatAdvisor().mode(account);
 				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
