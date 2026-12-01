@@ -130,7 +130,7 @@ public final class BankEvidence {
     public boolean isEmpty() { return bank.isEmpty() && inventory.isEmpty() && equipment.isEmpty(); }
     /** WILD-001: the same evidence without the items {@code excluded} names, in the bank, inventory and worn items. */
     public BankEvidence excluding(java.util.function.IntPredicate excluded) {
-        return this; // WILD-001.1 red scaffold
+        return new BankEvidence(without(bank,excluded),without(inventory,excluded),without(equipment,excluded),population,observedAtMillis,bankStillOpen,stale,carriedAtMillis,carriedObserved);
     }
     private static Map<Integer,Integer> without(Map<Integer,Integer> items,java.util.function.IntPredicate excluded) {
         Map<Integer,Integer> out=new java.util.HashMap<>();

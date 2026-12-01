@@ -41,11 +41,11 @@ public final class NeverRisk {
     public boolean isEmpty() { return chosen.isEmpty(); }
 
     /** True when {@code id} is a chosen item or a variant of one. */
-    public boolean covers(int id) { return false; } // WILD-001.1 red scaffold: nothing is excluded yet
+    public boolean covers(int id) { return id > 0 && !chosen.isEmpty() && (chosen.contains(id) || bases.contains(base(id))); }
 
     /** The planning evidence for a Wilderness plan: no covered item in the bank, inventory or worn items. */
     public BankEvidence exclude(BankEvidence evidence) {
-        return evidence; // WILD-001.1 red scaffold
+        return evidence == null || chosen.isEmpty() ? evidence : evidence.excluding(this::covers);
     }
 
     /** The covered items among {@code ids}, in the given order (each once). */
