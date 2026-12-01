@@ -54,6 +54,7 @@ gg.feral.burrow.core.SharedItemOwnershipJUnitTest
 gg.feral.burrow.core.ShellbaneRequirementsJUnitTest
 gg.feral.burrow.core.SpecialSwitchDpsJUnitTest
 gg.feral.burrow.core.StrategyGearLockJUnitTest
+gg.feral.burrow.core.SwitchCountingFixturesJUnitTest
 gg.feral.burrow.core.TierAwareBankResolverJUnitTest
 gg.feral.burrow.core.W04CarriedEvidenceJUnitTest
 gg.feral.burrow.core.W07StylesInventoryJUnitTest
