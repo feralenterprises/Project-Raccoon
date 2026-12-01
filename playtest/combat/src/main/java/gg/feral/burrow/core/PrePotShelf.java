@@ -45,6 +45,29 @@ public final class PrePotShelf {
         public boolean empty(){return sections.isEmpty();}
     }
 
+    // Declared before the static initializer that uses them (class initialization runs in textual order).
+    /**
+     * Supported item identifiers for boss restocks, independent of the current Outfitter selection: all ordinary
+     * teleport scrolls/tablets and charged transport jewellery, plus named boss-access items without "teleport" in the
+     * name. Only positive quantities in the given bank can appear. An owned-item shelf, not a route finder or unlock claim.
+     */
+    private static final Set<String> DIRECT_TRAVEL=Set.of("ICY_BASALT","STONY_BASALT","ECTOPHIAL","DRAKANS_MEDALLION",
+        "RING_OF_SHADOWS","XERICS_TALISMAN","PENDANT_OF_ATES",
+        "SLAYER_RING_ETERNAL","PHARAOHS_SCEPTRE","ROYAL_SEED_POD","GRAND_SEED_POD",
+        "MOKHAIOTL_WAYSTONE","ETERNAL_TELEPORT_CRYSTAL","TELEPORT_CRYSTAL",
+        "BASIC_QUETZAL_WHISTLE","ENHANCED_QUETZAL_WHISTLE","PERFECTED_QUETZAL_WHISTLE",
+        "RING_OF_ELEMENTS");
+    private static final Set<String> NOT_TRAVEL=Set.of("TELEPORT_FOCUS","GREATER_TELEPORT_FOCUS","TELEPORT_TRAP","TELEPORT_CARD",
+        "TELEPORT_TO_BOAT","TELEPORT_ANCHORING_SCROLL","TARGET_TELEPORT",
+        "TARGET_TELEPORT_SCROLL","SCAPERUNE_TELEPORT","ANCIENT_TELEPORTER",
+        "DEADMAN_TELEPORT_TABLET","BLIGHTED_TELEPORT_SPELL_SACK");
+    private static final java.util.regex.Pattern CHARGED_TRAVEL=java.util.regex.Pattern.compile("RING_OF_DUELING[1-8]|GAMES_NECKLACE[1-8]|SLAYER_RING_[1-8]|"
+        +"BURNING_AMULET[1-5]|RING_OF_WEALTH_[1-5]|RING_OF_WEALTH_I[1-5]|"
+        +"COMBAT_BRACELET[1-6]|DIGSITE_PENDANT_[1-5]|NECKLACE_OF_PASSAGE[1-5]|"
+        +"SKILLS_NECKLACE[1-6]|AMULET_OF_GLORY[1-6]|AMULET_OF_GLORY_T[1-6]|"
+        +"TELEPORT_CRYSTAL_[1-5]|FREMENNIK_SEA_BOOTS_[1-4]|"
+        +"PHARAOHS_SCEPTRE_[1-9][0-9]*");
+
     private static Map<String,Integer> ITEM_IDS;
     private static final List<LinkedHashSet<Integer>> GROUPS;
     private static final List<String> UNRESOLVED=new ArrayList<>();
@@ -167,28 +190,6 @@ public final class PrePotShelf {
         } catch(ReflectiveOperationException absent) { /* no RuneLite item names: explicit sections stay empty */ }
         return out;
     }
-
-    /**
-     * Supported item identifiers for boss restocks, independent of the current Outfitter selection: all ordinary
-     * teleport scrolls/tablets and charged transport jewellery, plus named boss-access items without "teleport" in the
-     * name. Only positive quantities in the given bank can appear. An owned-item shelf, not a route finder or unlock claim.
-     */
-    private static final Set<String> DIRECT_TRAVEL=Set.of("ICY_BASALT","STONY_BASALT","ECTOPHIAL","DRAKANS_MEDALLION",
-        "RING_OF_SHADOWS","XERICS_TALISMAN","PENDANT_OF_ATES",
-        "SLAYER_RING_ETERNAL","PHARAOHS_SCEPTRE","ROYAL_SEED_POD","GRAND_SEED_POD",
-        "MOKHAIOTL_WAYSTONE","ETERNAL_TELEPORT_CRYSTAL","TELEPORT_CRYSTAL",
-        "BASIC_QUETZAL_WHISTLE","ENHANCED_QUETZAL_WHISTLE","PERFECTED_QUETZAL_WHISTLE",
-        "RING_OF_ELEMENTS");
-    private static final Set<String> NOT_TRAVEL=Set.of("TELEPORT_FOCUS","GREATER_TELEPORT_FOCUS","TELEPORT_TRAP","TELEPORT_CARD",
-        "TELEPORT_TO_BOAT","TELEPORT_ANCHORING_SCROLL","TARGET_TELEPORT",
-        "TARGET_TELEPORT_SCROLL","SCAPERUNE_TELEPORT","ANCIENT_TELEPORTER",
-        "DEADMAN_TELEPORT_TABLET","BLIGHTED_TELEPORT_SPELL_SACK");
-    private static final java.util.regex.Pattern CHARGED_TRAVEL=java.util.regex.Pattern.compile("RING_OF_DUELING[1-8]|GAMES_NECKLACE[1-8]|SLAYER_RING_[1-8]|"
-        +"BURNING_AMULET[1-5]|RING_OF_WEALTH_[1-5]|RING_OF_WEALTH_I[1-5]|"
-        +"COMBAT_BRACELET[1-6]|DIGSITE_PENDANT_[1-5]|NECKLACE_OF_PASSAGE[1-5]|"
-        +"SKILLS_NECKLACE[1-6]|AMULET_OF_GLORY[1-6]|AMULET_OF_GLORY_T[1-6]|"
-        +"TELEPORT_CRYSTAL_[1-5]|FREMENNIK_SEA_BOOTS_[1-4]|"
-        +"PHARAOHS_SCEPTRE_[1-9][0-9]*");
 
     private static List<Integer> bossTravelIds(Map<String,Integer> itemIds) {
         TreeMap<String,Integer> known=new TreeMap<>();
