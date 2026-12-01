@@ -233,6 +233,13 @@ tasks.register('bankPerformanceTests', JavaExec) {
 	jvmArgs '-Xmx1g'
 	headless(it)
 }
+tasks.register('filesReturnTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.files.FilesReturnTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'filesReturnTests' }
 tasks.register('bankNavigationRegression', JavaExec) {
 	group = 'verification'
 	classpath = sourceSets.r02test.runtimeClasspath
