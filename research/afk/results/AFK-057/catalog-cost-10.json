@@ -1,0 +1,39 @@
+{
+  "schema": "pathfinder.engine.catalog/1",
+  "version": "afk057-synthetic-cost-10",
+  "actions": [
+    {
+      "id": "action:lab:finish",
+      "label": "Synthetic finish",
+      "source": "synthetic:afk057:revision:10",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "QUEST",
+      "effort": 1,
+      "needs": {
+        "xp:firemaking": 25
+      },
+      "spend": {
+        "gp": 10
+      },
+      "grants": {
+        "quest:lab-journey": 1
+      },
+      "once": "quest:lab-journey"
+    }
+  ],
+  "goals": {
+    "lab:journey": [
+      "quest:lab-journey"
+    ]
+  },
+  "questNames": {
+    "Synthetic journey": "quest:lab-journey"
+  },
+  "external": [
+    "gp",
+    "xp:firemaking",
+    "quest:lab-journey"
+  ],
+  "progressionRequires": {}
+}
