@@ -1,10 +1,10 @@
 # AFK master implementation index
 
-No master packages compiled yet. Update only from actual immutable receipts and independent reviews. The main dispatch queue defines readiness and required package contents. A package is not an implementation or release acceptance.
+Update only from actual immutable receipts and independent reviews. The main dispatch queue defines readiness and required package contents. A package is not an implementation or release acceptance.
 
 | Domain | Compilation task | Source tasks | State | Package / review / assignment |
 |---|---|---|---|---|
-| Current Activity | AFK-086 | 001–009 | COLLECTING | None |
+| Current Activity | AFK-086 | 001–009 (all reconciled; gated exclusions) | PACKAGE_CANDIDATE_UNVERIFIED | [v1](https://github.com/feralenterprises/Project-Raccoon/blob/faeedbb7e7b1e17ed2b7aa3bacbdd3ad34a05491/research/afk/masters/current-activity/v1/START-HERE.md); independent review pending; proposed Solis / Claude / Work; not assigned |
 | History and loot | AFK-087 | 010–015 | COLLECTING | None |
 | Banked XP | AFK-088 | 016–024 | COLLECTING | None |
 | Bandit | AFK-089 | 037–047 | COLLECTING | None |
