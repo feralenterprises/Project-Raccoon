@@ -61,4 +61,29 @@ tasks.register('observationTests', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservationTests'
 }
-tasks.named('check') { dependsOn 'observationTests' }
+// STABILITY-002B: deterministic fault-injected regressions for the bounded atomic-replace retry.
+tasks.register('historyReplaceTests', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002B: AccountHistory.write() replace refusal, retry bound, interruption, isolation, concurrency and receipts'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountHistoryReplaceTests'
+	mustRunAfter 'observationTests'
+}
+// STABILITY-002: opt-in persistence stress (not part of check): ./gradlew -p playtest/account-observation observationStress -PstressScale=25
+tasks.register('observationStress', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002: account persistence stress (concurrent stores, two client processes, prolonged play, account switching, recovery, fresh JVMs)'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
+	args = ['stress', providers.gradleProperty('stressScale').getOrElse('1')]
+}
+tasks.register('observationStressSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002: proves the stress harness reports hung, failed and silent children, rejected submissions and latch timeouts'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
+	args = ['selftest']
+	mustRunAfter 'observationTests'
+}
+// STABILITY-002 integration: both regression suites and the harness self-test gate check; the stress stays opt-in.
+tasks.named('check') { dependsOn 'observationTests', 'historyReplaceTests', 'observationStressSelfTest' }
