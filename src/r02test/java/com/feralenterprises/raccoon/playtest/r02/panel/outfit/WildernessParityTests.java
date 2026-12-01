@@ -47,6 +47,7 @@ public final class WildernessParityTests {
 		updatingNeverCrossesEligibility(catalog);
 		bankModes(catalog);
 		bankPreparation(catalog);
+		bib002Integration(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -655,6 +656,142 @@ public final class WildernessParityTests {
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
+	}
+
+	/**
+	 * BIB-002 integration: Best in Bank in the account's saved mode, readiness, a hybrid plan's inventory switches, the
+	 * pre-pot routine and the native Outfit/Pre-pot offer work together. A mode change never leaves the other mode's
+	 * offer. Under Wilderness rules nothing reaches the bank controls, not even a saved setup: the Outfitter's
+	 * death-outcome warning for it is not shown in the bank, so the bank shortcut is withheld there.
+	 */
+	private static void bib002Integration(CombatCatalog catalog) throws Exception {
+		String a = "live-aaaaaaaaaaaa";
+		com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live board = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		List<String> requested = new ArrayList<>();
+		Map<String, CombatAdvisor.Mode> modes = new java.util.HashMap<>();
+		List<CombatAdvisor.Loadout> setups = List.of(setup("artio-1", "My Artio setup", "Artio"), setup("vork-1", "My Vorkath setup", "Vorkath"));
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setBankPreparation(board);
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) {
+					requested.add(name.toLowerCase(java.util.Locale.ROOT) + " 4-arg"); callbacks.add(ready);
+				}
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Mode mode, Consumer<Plan> ready) {
+					requested.add(name.toLowerCase(java.util.Locale.ROOT) + " " + mode); callbacks.add(ready);
+				}
+				@Override public boolean storesSettings() { return true; }
+				@Override public Mode mode(String account) { return modes.get(account); }
+				@Override public void loadMode(FixtureSnapshot snapshot, Runnable loaded) {
+					String key = snapshot.scope().account();
+					SwingUtilities.invokeLater(() -> { modes.putIfAbsent(key, Mode.BALANCED); loaded.run(); });
+				}
+				@Override public void setMode(FixtureSnapshot snapshot, Mode mode, Runnable done) {
+					modes.put(snapshot.scope().account(), mode);
+					SwingUtilities.invokeLater(done);
+				}
+				@Override public boolean storesLoadouts() { return true; }
+				@Override public void loadouts(FixtureSnapshot snapshot, Consumer<Loadouts> ready) {
+					String key = snapshot.scope().account();
+					SwingUtilities.invokeLater(() -> ready.accept(new Loadouts(key, true, false, "", setups)));
+				}
+			});
+			dispatcher.bind();
+			c.start(observed(a, Map.of(11907, 1L, 4151, 1L, 2434, 4L), true, 70, 1));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			chooseSource(c.shell(), 1);
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("integration: planned in the account's saved mode", requested.contains("vorkath BALANCED") && !requested.contains("vorkath 4-arg"));
+				callbacks.get(callbacks.size() - 1).accept(withPrePot(hybridPlan()));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation p = prepared(board, a);
+				check("integration: a Balanced plan is offered and labelled with its mode", p != null && p.label.endsWith("Best in Bank (Balanced)"));
+				check("integration: a hybrid plan's worn weapon is in its bank position", p != null
+					&& p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 11907);
+				check("integration: a hybrid plan's switch is in its inventory position", p != null
+					&& p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.inventoryPosition(0)] == 4151);
+				check("integration: the pre-pot shelf comes with the plan", p != null && p.prePot() != null && p.prePot()[0] == 2434);
+				// Change the mode in Settings, then return: the Balanced offer must not survive into the DPS plan.
+				holder[0].shell().header().settings().doClick(0);
+				((AbstractButton) find(holder[0].shell(), "settings-tracking")).doClick(0);
+				((Expandable) find(holder[0].shell(), "settings-best-in-bank")).setExpanded(true);
+				((JComboBox<?>) find(holder[0].shell(), "settings-best-in-bank-mode")).setSelectedIndex(0);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+				chooseSource(holder[0].shell(), 1);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("integration: the new mode is planned", requested.get(requested.size() - 1).equals("vorkath DPS"));
+				check("integration: the other mode's offer is gone while the new mode plans", board.current(a) == null);
+				callbacks.get(callbacks.size() - 1).accept(renderPlan("ranged"));
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation p = prepared(board, a);
+				check("integration: Not ready with owned equipment is offered in the new mode", p != null && p.label.endsWith("Best in Bank (DPS)"));
+				// Wilderness rules: Best in Bank is off and nothing is offered.
+				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "artio"));
+				chooseSource(holder[0].shell(), 1);
+				check("integration: Wilderness Best in Bank offers nothing", board.current(a) == null);
+				chooseSource(holder[0].shell(), 2);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				check("integration: the Wilderness saved setup is shown with its death-outcome warning",
+					contains(holder[0].shell(), "My Artio setup") && contains(holder[0].shell(), "death outcomes"));
+				check("integration: a Wilderness saved setup is never offered to the bank controls", board.current(a) == null);
+				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+				chooseSource(holder[0].shell(), 2);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation p = prepared(board, a);
+				check("integration: a saved setup is offered under standard rules", p != null && p.label.equals("My Vorkath setup")
+					&& p.membersWorld == null && p.prePot() == null);
+			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation prepared(
+			com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live board, String account) {
+		com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Offered o = board.current(account);
+		return o == null ? null : o.preparation;
+	}
+
+	/** A hybrid-shaped plan: the magic weapon worn and a melee switch in the first inventory slot, both owned. */
+	private static CombatAdvisor.Plan hybridPlan() {
+		CombatAdvisor.Plan base = renderPlan("magic");
+		List<CombatAdvisor.Cell> inv = new ArrayList<>(base.inventory);
+		inv.set(0, new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, 4151, 1, 4151, "Weapon 4151", ""));
+		return new CombatAdvisor.Plan(base.validity, base.status, base.headline, base.trust, "Hybrid switch", base.gear, inv,
+			base.blockers, base.readiness, base.checks, base.shortages, base.prePot);
+	}
+
+	/** A saved ranged setup for {@code encounter} holding one owned weapon. */
+	private static CombatAdvisor.Loadout setup(String id, String name, String encounter) {
+		List<CombatAdvisor.Cell> g = new ArrayList<>(), inv = new ArrayList<>();
+		for (int i = 0; i < 11; i++) g.add(i == 4 ? new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, 4151, 1, 4151, "Weapon 4151", "")
+			: new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		return new CombatAdvisor.Loadout(id, name, encounter, "ranged", g, inv);
 	}
 
 	private static CombatAdvisor.Plan withPrePot(CombatAdvisor.Plan p) {
