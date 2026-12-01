@@ -9,6 +9,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -155,10 +156,101 @@ public final class AccountHistory {
 			Path tmp = Files.createTempFile(target.getParent(), "raccoon-intelligence-", ".tmp");
 			try {
 				Files.write(tmp, bytes);
-				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-				return true;
-			} finally { Files.deleteIfExists(tmp); }
+				replaceWithRetry(tmp, target);
+			} catch (IOException | RuntimeException failure) {
+				// A temp-file cleanup failure (the same holder can block the delete) never replaces the original failure.
+				try { Files.deleteIfExists(tmp); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+				throw failure;
+			}
+			Files.deleteIfExists(tmp); // a completed replace has already consumed the temp file
+			return true;
 		});
+	}
+
+	// ------------------------------------------------------------------ STABILITY-002B: bounded replace retry
+
+	/** The atomic replace step. Package-private so tests in this package can inject a refusal deterministically. */
+	interface Replace { void move(Path tmp, Path target) throws IOException; }
+	static final Replace ATOMIC_REPLACE =
+		(tmp, target) -> Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+	private static volatile Replace replace = ATOMIC_REPLACE;
+
+	/** Tests only: installs a replace step and returns the previous one (restore it in a finally). */
+	static Replace replaceForTests(Replace next) {
+		Replace previous = replace;
+		replace = java.util.Objects.requireNonNull(next);
+		return previous;
+	}
+
+	/** Delays before attempts 2..n. Small and bounded: worst case {@value #REPLACE_BACKOFF_TOTAL_MS} ms inside the lock,
+	 * well under another client's {@value #LOCK_WAIT_MS} ms lock wait. */
+	static final long[] REPLACE_BACKOFF_MS = {10, 40, 100};
+	static final long REPLACE_BACKOFF_TOTAL_MS = 150;
+	static final int REPLACE_ATTEMPTS = REPLACE_BACKOFF_MS.length + 1;
+
+	/**
+	 * Windows can briefly refuse {@code MoveFileEx} onto a just-written target while another process (typically a scanner
+	 * or indexer) holds it: observed as {@link AccessDeniedException} on this replace (STABILITY-002, PR #41). Only that
+	 * refusal is retried, at most {@value #REPLACE_ATTEMPTS} attempts, on the calling store worker and inside the caller's
+	 * per-account lock, so no other writer or reader of this account interleaves. The saved file is never deleted or
+	 * truncated to make a replace succeed: each attempt is the same atomic replace of the same complete temp file. A
+	 * refusal that persists, an interrupted backoff or a vanished temp file stops retrying and rethrows the first refusal
+	 * (later refusals suppressed) with a privacy-safe {@link ReplaceRetries} summary. Every other failure propagates at
+	 * once, unretried.
+	 */
+	private static void replaceWithRetry(Path tmp, Path target) throws IOException {
+		requireWorker();
+		AccessDeniedException first = null;
+		for (int attempt = 1; ; attempt++) {
+			try {
+				replace.move(tmp, target);
+				return;
+			} catch (AccessDeniedException refused) {
+				if (first == null) first = refused;
+				else first.addSuppressed(refused);
+				boolean interrupted = false;
+				if (attempt < REPLACE_ATTEMPTS && Files.exists(tmp)) {
+					try {
+						Thread.sleep(REPLACE_BACKOFF_MS[attempt - 1]);
+						continue;
+					} catch (InterruptedException e) {
+						Thread.currentThread().interrupt();
+						interrupted = true;
+					}
+				}
+				first.addSuppressed(new ReplaceRetries(attempt, interrupted));
+				throw first;
+			}
+		}
+	}
+
+	/** Attached to a failed replace: attempts made and whether the retry was interrupted. No paths or account data. */
+	static final class ReplaceRetries extends IOException {
+		private static final long serialVersionUID = 1L;
+		final int attempts;
+		final boolean interrupted;
+
+		ReplaceRetries(int attempts, boolean interrupted) {
+			super("atomic replace refused " + attempts + (attempts == 1 ? " time" : " times") + (interrupted ? "; retry interrupted" : ""));
+			this.attempts = attempts;
+			this.interrupted = interrupted;
+		}
+	}
+
+	/** Privacy-safe failure summary for receipts: the exception's class name and any replace-retry count. Never a
+	 * message, path, account key or character name; anything outside names and counts becomes "unrecognized failure". */
+	static String diagnostic(Throwable failure) {
+		String summary = summarize(failure);
+		return summary.matches("[A-Za-z0-9 ;]{1,160}") ? summary : "unrecognized failure";
+	}
+
+	private static String summarize(Throwable failure) {
+		String name = failure.getClass().getName();
+		StringBuilder summary = new StringBuilder(name.substring(Math.max(name.lastIndexOf('.'), name.lastIndexOf('$')) + 1));
+		for (Throwable suppressed : failure.getSuppressed()) {
+			if (suppressed instanceof ReplaceRetries) summary.append("; ").append(suppressed.getMessage());
+		}
+		return summary.toString();
 	}
 
 	private static java.nio.channels.FileLock acquire(java.nio.channels.FileChannel channel) throws IOException {

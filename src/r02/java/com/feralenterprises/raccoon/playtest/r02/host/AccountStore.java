@@ -313,8 +313,14 @@ public final class AccountStore {
 	}
 
 	/** Privacy-safe terminal receipt, independent of any retired UI callback. */
-	public void intelligenceFinalReceipt(boolean success) {
+	public void intelligenceFinalReceipt(boolean success) { intelligenceFinalReceipt(success, null); }
+
+	/** STABILITY-002B: as above, plus the failure's privacy-safe cause (exception class name and retry count only). A
+	 * cause with any other characters (a path, a message) is not recorded. */
+	public void intelligenceFinalReceipt(boolean success, String cause) {
 		record.accept("account-intelligence", success ? "final history saved or unchanged" : "final history not saved");
+		if (!success && cause != null)
+			record.accept("account-intelligence", "final history failure cause (" + (cause.matches("[A-Za-z0-9 ;]{1,160}") ? cause : "unrecognized failure") + ")");
 	}
 
 	public synchronized boolean intelligenceOpen() { return !intelligenceClosed && !closed; }
