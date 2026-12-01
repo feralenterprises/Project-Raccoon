@@ -78,22 +78,26 @@ public final class AccountHistoryWorker {
 		if (!scope.account().equals(history.account())) return Result.RETIRED;
 		boolean accepted = store.submitIntelligenceWork(dir -> {
 			String outcome;
+			String cause = null;
 			try {
 				// write() is a locked read-merge-replace: prior rows survive even before a load callback reaches the EDT.
 				outcome = history.write(dir) ? "history saved" : "history unchanged";
 			} catch (IOException | RuntimeException failure) {
-				// STABILITY-002B: the receipt keeps the privacy-safe cause (class name, replace retries), never a path.
-				outcome = WRITE_FAILED + " (" + AccountHistory.diagnostic(failure) + ")";
+				// STABILITY-002B: the receipt stays exactly "history write failed"; the privacy-safe cause (class name,
+				// replace retries; never a path) follows on its own line.
+				outcome = WRITE_FAILED;
+				cause = AccountHistory.diagnostic(failure);
 			}
-			String result = outcome;
+			String result = outcome, why = cause;
 			SwingUtilities.invokeLater(() -> {
 				writing = false;
-				boolean failed = result.startsWith(WRITE_FAILED);
+				boolean failed = WRITE_FAILED.equals(result);
 				failures = failed ? failures + 1 : 0;
 				boolean disposition = failed && failures >= MAX_ROUTINE_FAILURES && !disabled;
 				if (disposition) disabled = true;
 				if (!retired && store.intelligenceOpen() && !bridge.retired()) {
 					receipt.accept(result);
+					if (why != null) receipt.accept("history write failure cause (" + why + ")");
 					if (disposition) receipt.accept("history disabled for this login after " + failures + " failed writes; saved file left unchanged");
 				}
 			});

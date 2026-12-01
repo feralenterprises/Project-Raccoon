@@ -320,7 +320,7 @@ public final class AccountStore {
 	public void intelligenceFinalReceipt(boolean success, String cause) {
 		record.accept("account-intelligence", success ? "final history saved or unchanged" : "final history not saved");
 		if (!success && cause != null)
-			record.accept("account-intelligence", "final history write failed (" + (cause.matches("[A-Za-z0-9 ;]{1,160}") ? cause : "unrecognized failure") + ")");
+			record.accept("account-intelligence", "final history failure cause (" + (cause.matches("[A-Za-z0-9 ;]{1,160}") ? cause : "unrecognized failure") + ")");
 	}
 
 	public synchronized boolean intelligenceOpen() { return !intelligenceClosed && !closed; }

@@ -157,8 +157,13 @@ public final class AccountHistory {
 			try {
 				Files.write(tmp, bytes);
 				replaceWithRetry(tmp, target);
-				return true;
-			} finally { Files.deleteIfExists(tmp); }
+			} catch (IOException | RuntimeException failure) {
+				// A temp-file cleanup failure (the same holder can block the delete) never replaces the original failure.
+				try { Files.deleteIfExists(tmp); } catch (IOException | RuntimeException cleanup) { failure.addSuppressed(cleanup); }
+				throw failure;
+			}
+			Files.deleteIfExists(tmp); // a completed replace has already consumed the temp file
+			return true;
 		});
 	}
 
@@ -233,8 +238,13 @@ public final class AccountHistory {
 	}
 
 	/** Privacy-safe failure summary for receipts: the exception's class name and any replace-retry count. Never a
-	 * message, path, account key or character name. */
+	 * message, path, account key or character name; anything outside names and counts becomes "unrecognized failure". */
 	static String diagnostic(Throwable failure) {
+		String summary = summarize(failure);
+		return summary.matches("[A-Za-z0-9 ;]{1,160}") ? summary : "unrecognized failure";
+	}
+
+	private static String summarize(Throwable failure) {
 		String name = failure.getClass().getName();
 		StringBuilder summary = new StringBuilder(name.substring(Math.max(name.lastIndexOf('.'), name.lastIndexOf('$')) + 1));
 		for (Throwable suppressed : failure.getSuppressed()) {
