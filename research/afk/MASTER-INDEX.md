@@ -19,3 +19,5 @@ Update only from actual immutable receipts and independent reviews. The main dis
 | Combat and Wilderness evidence | AFK-106 | 096–105 | COLLECTING | None; research only, coordinate BIB ownership |
 
 States: COLLECTING, PACKAGE_CANDIDATE_UNVERIFIED, READY_FOR_IMPLEMENTATION, ASSIGNED, IMPLEMENTED_UNVERIFIED, DELIVERED, ESCALATED. Preserve version and review links. Never infer another engineer has begun work.
+
+Cross-package assessment, 2026-11-30: [AFK-086–088 engineering readiness v1](https://github.com/feralenterprises/Project-Raccoon/blob/d3f139ae12855e0df6386a49b0f7784b48bf9571/research/afk/masters/ENGINEERING-READINESS-086-088-v1.md) — compiling-assistant audit candidate, not independent reviewer sign-off. Four bounded slices eligible for independent review; shared lifecycle/terminal admission and numerical catalogue gates remain open. All three package states and assignments unchanged. Feature IDs F7Q2M, K4V8R, X9J3T, C6N2W.
