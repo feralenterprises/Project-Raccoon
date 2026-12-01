@@ -423,6 +423,9 @@ final class HybridBankPlanner {
                 Stage ref=r.stages().get(n);var locks=sharedLocks(base,mode==1);
                 // Compare a real three-way Void base with optional cape/offhand variants, not mixed Void armour.
                 if(mode==2)locks.remove(Slot.CAPE);
+                // BIB-003.2 seed for low limits: only the weapon changes (ammunition and offhand stay as in the base).
+                if(mode==3)for(int slot:new int[]{3,6}){Item item=base.get(slot);var data=item==null?null:TptOptimizerBridge.catalogEntryFor(item.id());
+                    locks.put(Slot.values()[slot],data==null?SlotLock.empty():SlotLock.item(data.getId()));}
                 locks.putAll(mechanics.get(n));
                 var pick=search(r,ref,profiles.get(n),ev,ctx,names,focus,task,attack,assumptions,locks);
                 var relaxed=sharedLocks(base,true);relaxed.putAll(mechanics.get(n));
@@ -448,10 +451,13 @@ final class HybridBankPlanner {
             var candidate=candidate(r,method,ev,ctx,facts,names,focus,task,attack,assumptions,chosen);
             trials.put(key,candidate);return candidate;
         };
+        int limit=assumptions==null?0:assumptions.switchLimit(r.boss());
         java.util.function.Function<List<Item>,Candidate> evaluate=base->{
             Candidate compact=evaluateMode.apply(base,0);
             Candidate expanded=evaluateMode.apply(base,voidBase(base)?2:1);
-            return expanded.score()>compact.score()?expanded:compact;
+            Candidate best=expanded.score()>compact.score()?expanded:compact;
+            if(limit>0 && limit<3){Candidate weaponOnly=evaluateMode.apply(base,3);if(weaponOnly.score()>best.score())best=weaponOnly;}
+            return best;
         };
         // Aggressive may use independent complete phase outfits, but they must pass the same physical pack.
         trials.put(List.of(Integer.MIN_VALUE),candidate(r,method,ev,ctx,facts,names,focus,task,attack,assumptions,independent));
@@ -541,6 +547,8 @@ final class HybridBankPlanner {
                 entry.getKey(),100*(1-entry.getValue().score()/strongest.score()),entry.getValue().items()));
         }
         notes.add("Gear Swaps: "+preference+" for "+r.boss());
+        notes.add(limit>0?String.format(Locale.ROOT,"Equipment changes per style change: at most %d (your limit; enforced in the search). Selected worst style change: %d actions.",limit,preferred.worstActions())
+            :String.format(Locale.ROOT,"Equipment changes per style change: no limit set. Selected worst style change: %d actions.",preferred.worstActions()));
         notes.add(String.format(Locale.ROOT,"Hybrid comparison: %.3f calculated DPS / %.3f estimated swap-adjusted DPS; %s selected after final inventory validation.",
             preferred.rawDps(),preferred.score(),preference));
         notes.add(modeEvidence("Balanced",balanced));
@@ -581,11 +589,17 @@ final class HybridBankPlanner {
             .map(f->f.role()==gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD).orElse(false)).count();
         boolean fits=packed.blockers().isEmpty() && packed.switches().stream().allMatch(s->s.verified() && s.fits()) && (!r.boss().equals("Zulrah") || food>0);
         String rejection=String.join("; ",packed.blockers());
+        // BIB-003.2: the player's maximum equipment actions per style transition is a feasibility rule inside the
+        // search: a candidate whose worst verified transition needs more actions is never scored, so no selection,
+        // refinement or comparison can pick it (nothing is trimmed afterwards).
+        int limit=assumptions==null?0:assumptions.switchLimit(r.boss());
+        boolean withinLimit=limit<=0 || worst<=limit;
+        if(!withinLimit)rejection+="; needs "+worst+" equipment actions in its worst style change (your limit: "+limit+")";
         if(!valid)rejection+="; equipment transition unverified";
         if(packed.switches().stream().anyMatch(s->!s.fits()))rejection+="; insufficient physical switch space";
         if(r.boss().equals("Zulrah") && food==0)rejection+="; no food available in final inventory";
         double raw=reciprocal<=0?0:weight/reciprocal;int transitions=damage.size()>1?damage.size():0;
-        double score=valid && fits?execution.adjustedDps(raw,TptOptimizerBridge.monsterHitpoints(chosen.get(0).target()),clicks,transitions):0;
+        double score=valid && fits && withinLimit?execution.adjustedDps(raw,TptOptimizerBridge.monsterHitpoints(chosen.get(0).target()),clicks,transitions):0;
         return new Candidate(List.copyOf(chosen),score,raw,HybridRosters.switches(stages).size(),clicks,transitions,worst,food,packed.usedSlots(),rejection);
     }
     private static Candidate balanced(Collection<Candidate> candidates){

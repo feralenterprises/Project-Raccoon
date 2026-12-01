@@ -59,6 +59,21 @@ public interface CombatAdvisor {
 	/** Sets and saves the live account's objective for one boss (EDT); {@code done} runs on the EDT once saved (or refused). */
 	default void setObjective(FixtureSnapshot snapshot, String encounter, Mode mode, Runnable done) { }
 
+	/**
+	 * BIB-003.2: the limits a player can choose for the most equipment actions in any one style change (0 = no limit).
+	 * The offered values and the default (no limit) are proposals for owner review, not approved defaults.
+	 */
+	List<Integer> SWITCH_LIMITS = List.of(0, 1, 2, 3, 4, 5, 6, 8);
+
+	/** True when this boss and style plan a setup that changes combat style (a switch limit applies). */
+	default boolean switchesStyles(String encounter, String style) { return false; }
+
+	/** The account's switch limit for {@code encounter} (EDT), 0 = no limit; read with {@link #loadObjectives}. */
+	default int switchLimit(String account, String encounter) { return 0; }
+
+	/** Sets and saves the live account's switch limit for one boss (EDT; 0 = no limit); {@code done} runs on the EDT. */
+	default void setSwitchLimit(FixtureSnapshot snapshot, String encounter, int limit, Runnable done) { }
+
 	/** As {@link #bestInBank(FixtureSnapshot, String, String, Consumer)}, planned for {@code mode}. */
 	default void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Mode mode, Consumer<Plan> ready) {
 		bestInBank(snapshot, encounter, style, ready);
