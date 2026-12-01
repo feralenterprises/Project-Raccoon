@@ -31,7 +31,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * <li>S4 account switching across two stores (isolation and union kept per account);</li>
  * <li>S5 interrupted-write leftovers (temporary files, a stale lock file) and a damaged file;</li>
  * <li>S6 the CI test's exact sequence on ONE reused account: write, read, delete the file, stale-read replace, delete,
- * then the concurrent stores, then delete (the deletes are the difference from S1).</li>
+ * then the concurrent stores, then delete (the deletes are the difference from S1);</li>
+ * <li>S7 S6 once per fresh JVM and brand-new directory, many times (the CI test's exact conditions).</li>
  * </ul>
  * Arguments: {@code stress [scale]} runs everything; {@code client <dir> <account> <id> <cycles>} is S2's child process.
  */
@@ -45,6 +46,16 @@ public final class AccountPersistenceStress {
 	private AccountPersistenceStress() { }
 
 	public static void main(String[] args) throws Exception {
+		if (args.length > 0 && args[0].equals("once")) {
+			// S7 child: the exact sequence once, in a fresh JVM and a brand-new directory, as the CI test runs it.
+			Path fresh = Files.createTempDirectory("raccoon-persistence-integrity");
+			s6ExactTestSequenceWithDeletes(fresh, 1);
+			System.out.println("OPS " + OPERATIONS.get());
+			for (Map.Entry<String, AtomicInteger> e : new TreeMap<>(FAILURES).entrySet()) System.out.println("FAIL " + e.getKey() + "\t" + e.getValue() + "\t" + (SAMPLES.isEmpty() ? "" : SAMPLES.get(0)));
+			for (String v : VIOLATIONS) System.out.println("VIOLATION " + v);
+			System.exit(0);
+			return;
+		}
 		if (args.length > 0 && args[0].equals("client")) { System.exit(client(Path.of(args[1]), args[2], Integer.parseInt(args[3]), Integer.parseInt(args[4]))); return; }
 		int scale = args.length > 1 ? Integer.parseInt(args[1]) : 1;
 		System.out.println("AccountPersistenceStress on " + System.getProperty("os.name") + " " + System.getProperty("os.version")
@@ -57,6 +68,7 @@ public final class AccountPersistenceStress {
 		s4AccountSwitching(root.resolve("s4"), 100 * scale);
 		s5InterruptedWriteRecovery(root.resolve("s5"));
 		s6ExactTestSequenceWithDeletes(root.resolve("s6"), 12 * scale);
+		s7FreshJvmsAndDirectories(Math.max(4, scale * 5));
 		long ms = (System.nanoTime() - t0) / 1_000_000;
 		System.out.println("operations " + OPERATIONS.get() + " in " + ms + " ms");
 		System.out.println("failures by scenario/operation/type: " + new TreeMap<>(FAILURES));
@@ -290,6 +302,25 @@ public final class AccountPersistenceStress {
 				return union;
 			});
 			step("S6 delete", () -> Files.deleteIfExists(file));
+		}
+	}
+
+	static void s7FreshJvmsAndDirectories(int launches) throws Exception {
+		String javaExe = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+		for (int i = 0; i < launches; i++) {
+			Process p = new ProcessBuilder(javaExe, "-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName(), "once")
+				.redirectErrorStream(true).start();
+			String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+			if (!p.waitFor(120, TimeUnit.SECONDS)) { p.destroyForcibly(); VIOLATIONS.add("S7 launch " + i + " did not finish"); continue; }
+			if (p.exitValue() != 0) { VIOLATIONS.add("S7 launch " + i + " exited " + p.exitValue() + ": " + out.lines().limit(3).collect(java.util.stream.Collectors.joining(" | "))); continue; }
+			for (String line : out.split("\\R")) {
+				if (line.startsWith("FAIL ")) {
+					String[] f = line.substring(5).split("\t", 3);
+					FAILURES.computeIfAbsent("S7(" + f[0] + ")", k -> new AtomicInteger()).addAndGet(Integer.parseInt(f[1]));
+					if (SAMPLES.size() < 25 && f.length > 2) SAMPLES.add("S7 launch " + i + ": " + f[2]);
+				} else if (line.startsWith("OPS ")) OPERATIONS.addAndGet(Long.parseLong(line.substring(4).trim()));
+				else if (line.startsWith("VIOLATION ")) VIOLATIONS.add("S7 launch " + i + ": " + line.substring(10));
+			}
 		}
 	}
 
