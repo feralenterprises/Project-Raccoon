@@ -236,6 +236,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	 * as a global override (migration of those values is an owner decision; see the BIB-003 decision package).
 	 */
 	private final Map<String, Map<String, Mode>> objectives = new java.util.HashMap<>();
+	/** BIB-003.2: switch limits per account, then per boss (EDT only); absent = no limit. Read and saved with objectives. */
+	private final Map<String, Map<String, Integer>> limits = new java.util.HashMap<>();
 	private final java.util.Set<String> objectiveReads = new java.util.HashSet<>();
 
 	@Override public boolean storesSettings() { return io != null && !closed; }
@@ -255,14 +257,21 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		String store = objectiveStore(key);
 		try { io.execute(() -> {
 			Map<String, Mode> read;
-			try { read = parseObjectives(readFile(store)); }
-			catch (RuntimeException e) { record.accept("combat", "Best in Bank objectives unreadable (" + e.getClass().getSimpleName() + "); Balanced"); read = new java.util.HashMap<>(); }
+			Map<String, Integer> readLimits;
+			try { String text = readFile(store); read = parseObjectives(text); readLimits = parseSwitchLimits(text); }
+			catch (RuntimeException e) {
+				record.accept("combat", "Best in Bank objectives unreadable (" + e.getClass().getSimpleName() + "); Balanced, no switch limit");
+				read = new java.util.HashMap<>(); readLimits = new java.util.HashMap<>();
+			}
 			Map<String, Mode> m = read;
+			Map<String, Integer> l = readLimits;
 			SwingUtilities.invokeLater(() -> {
 				objectiveReads.remove(key);
 				if (closed) return;
 				Map<String, Mode> mine = objectives.computeIfAbsent(key, k -> new java.util.HashMap<>());
 				m.forEach(mine::putIfAbsent); // a choice made while reading wins
+				Map<String, Integer> myLimits = limits.computeIfAbsent(key, k -> new java.util.HashMap<>());
+				l.forEach(myLimits::putIfAbsent);
 				loaded.run();
 			});
 		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { objectiveReads.remove(key); }
@@ -272,10 +281,36 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
 		if (closed || io == null || s == null || !s.scope().live() || encounter == null || encounter.isEmpty() || mode == null) return;
 		String key = s.scope().account(), store = objectiveStore(key);
-		Map<String, Mode> mine = objectives.computeIfAbsent(key, k -> new java.util.HashMap<>());
-		mine.put(encounter, mode);
-		String text = formatObjectives(mine);
+		objectives.computeIfAbsent(key, k -> new java.util.HashMap<>()).put(encounter, mode);
 		record.accept("combat", "Best in Bank objective: " + mode.label);
+		save(key, store, done);
+	}
+
+	@Override public boolean switchesStyles(String encounter, String style) {
+		String method = method(encounter, style);
+		var roster = method == null ? null : gg.feral.burrow.core.HybridRosters.find(encounter, method);
+		return roster != null && roster.stages().size() > 1;
+	}
+
+	@Override public int switchLimit(String account, String encounter) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		Map<String, Integer> mine = limits.get(account);
+		return mine == null ? 0 : mine.getOrDefault(encounter, 0);
+	}
+
+	@Override public void setSwitchLimit(FixtureSnapshot s, String encounter, int limit, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || encounter == null || encounter.isEmpty() || limit < 0) return;
+		String key = s.scope().account();
+		Map<String, Integer> mine = limits.computeIfAbsent(key, k -> new java.util.HashMap<>());
+		if (limit == 0) mine.remove(encounter); else mine.put(encounter, limit);
+		record.accept("combat", "Best in Bank switch limit: " + (limit == 0 ? "none" : Integer.toString(limit)));
+		save(key, objectiveStore(key), done);
+	}
+
+	/** Writes this account's objectives and switch limits (one line per boss) on the IO worker. */
+	private void save(String key, String store, Runnable done) {
+		String text = formatObjectives(objectives.getOrDefault(key, Map.of()), limits.getOrDefault(key, Map.of()));
 		try { io.execute(() -> {
 			try { writeFile(store, text); }
 			catch (RuntimeException e) { record.accept("combat", "Best in Bank objective not saved (" + e.getClass().getSimpleName() + ")"); }
@@ -283,30 +318,49 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
 	}
 
-	/** One line per boss: {@code encounter<TAB>OBJECTIVE}. Unknown lines and objectives are ignored (that boss is Balanced). */
+	/**
+	 * One line per boss: {@code encounter<TAB>OBJECTIVE[<TAB>SWITCH_LIMIT]}. Unknown lines and values are ignored (that
+	 * boss is Balanced with no switch limit).
+	 */
 	static Map<String, Mode> parseObjectives(String saved) {
 		Map<String, Mode> out = new java.util.HashMap<>();
 		if (saved == null) return out;
 		for (String line : saved.split("\n")) {
-			int tab = line.lastIndexOf('\t');
-			if (tab <= 0) continue;
-			String boss = line.substring(0, tab).trim();
-			try { if (!boss.isEmpty()) out.put(boss, Mode.valueOf(line.substring(tab + 1).trim())); }
+			String[] f = line.split("\t", -1);
+			if (f.length < 2 || f[0].trim().isEmpty()) continue;
+			try { out.put(f[0].trim(), Mode.valueOf(f[1].trim())); }
 			catch (IllegalArgumentException unknown) { /* that boss stays Balanced */ }
 		}
 		return out;
 	}
 
-	static String formatObjectives(Map<String, Mode> objectives) {
-		StringBuilder out = new StringBuilder();
-		for (Map.Entry<String, Mode> e : new java.util.TreeMap<>(objectives).entrySet())
-			if (e.getKey().indexOf('\n') < 0 && e.getKey().indexOf('\t') < 0) out.append(e.getKey()).append('\t').append(e.getValue().name()).append('\n');
-		return out.toString();
+	static Map<String, Integer> parseSwitchLimits(String saved) {
+		Map<String, Integer> out = new java.util.HashMap<>();
+		if (saved == null) return out;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length < 3 || f[0].trim().isEmpty()) continue;
+			try { int n = Integer.parseInt(f[2].trim()); if (n > 0 && n <= 20) out.put(f[0].trim(), n); }
+			catch (NumberFormatException unknown) { /* no limit */ }
+		}
+		return out;
 	}
 
-	/** BIB-003.2 red scaffold: the switch-limit API surface, not yet stored or planned. */
-	static Map<String, Integer> parseSwitchLimits(String saved) { return new java.util.HashMap<>(); }
-	static String formatObjectives(Map<String, Mode> objectives, Map<String, Integer> switchLimits) { return formatObjectives(objectives); }
+	static String formatObjectives(Map<String, Mode> objectives) { return formatObjectives(objectives, Map.of()); }
+
+	static String formatObjectives(Map<String, Mode> objectives, Map<String, Integer> switchLimits) {
+		java.util.TreeSet<String> bosses = new java.util.TreeSet<>(objectives.keySet());
+		bosses.addAll(switchLimits.keySet());
+		StringBuilder out = new StringBuilder();
+		for (String boss : bosses) {
+			if (boss.indexOf('\n') >= 0 || boss.indexOf('\t') >= 0) continue;
+			out.append(boss).append('\t').append(objectives.getOrDefault(boss, Mode.BALANCED).name());
+			Integer n = switchLimits.get(boss);
+			if (n != null && n > 0) out.append('\t').append(n);
+			out.append('\n');
+		}
+		return out.toString();
+	}
 
 	private static String objectiveStore(String account) { return "best_in_bank_objectives_" + Long.toHexString(accountNumber(account)); }
 
@@ -362,6 +416,9 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		AccountContext ctx = context;
 		OwnedGearStats.Focus focus = focus(mode);
 		preloader.setFocus(focus); // a change re-plans the same evidence (new generation)
+		// BIB-003.2: this boss's switch limit is a search input; a change re-plans (assumptions are part of the generation).
+		int limit = switchLimit(account.account(), encounter);
+		preloader.setAssumptions(preloader.assumptions().withSwitchLimit(encounter, limit));
 		Mode planned = mode;
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
 			Plan plan = prepared.plan() == null ? null : labelled(convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names)), planned);
@@ -369,7 +426,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			SwingUtilities.invokeLater(() -> {
 				// Fenced: the same account, the same evidence generation and the mode the request was made for.
 				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()
-						&& preloader.focus() == focus) ready.accept(plan);
+						&& preloader.focus() == focus && preloader.assumptions().switchLimit(encounter) == limit) ready.accept(plan);
 			});
 		});
 	}

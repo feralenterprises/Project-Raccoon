@@ -260,6 +260,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				prep.add(bankTitle);
 				JComponent objective = objectiveControl();
 				if (objective != null) prep.add(objective);
+				JComponent switchLimit = switchLimitControl();
+				if (switchLimit != null) prep.add(switchLimit);
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Plan updating = plan == null ? updatingBankPlan() : null;
 				if (updating != null) {
@@ -358,7 +360,42 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	/** BIB-003: the plan key includes this boss's objective, so a change of objective retires the shown plan. */
-	private String bankKey() { return selected.key + "|" + style() + "|" + bankMode(); }
+	private String bankKey() { return selected.key + "|" + style() + "|" + bankMode() + "|" + switchLimit(); }
+
+	/** BIB-003.2: this boss's switch limit for the live account (0 = no limit); part of the plan key. */
+	private int switchLimit() {
+		FixtureSnapshot s = context.snapshot();
+		return s.scope().live() ? context.combatAdvisor().switchLimit(s.scope().account(), name(selected)) : 0;
+	}
+
+	/**
+	 * BIB-003.2: the player's maximum equipment actions in any one style change, for this account and boss. Shown only
+	 * where the plan changes combat style; the planner enforces it while searching. Offered values and the default
+	 * (no limit) are proposals for owner review.
+	 */
+	private JComponent switchLimitControl() {
+		CombatAdvisor advisor = context.combatAdvisor();
+		FixtureSnapshot s = context.snapshot();
+		String boss = name(selected);
+		if (!s.scope().live() || !advisor.storesSettings() || !bankPermitted() || !advisor.switchesStyles(boss, style())) return null;
+		if (advisor.objective(s.scope().account(), boss) == null) return null; // shown once the account's choices are read
+		int current = advisor.switchLimit(s.scope().account(), boss);
+		RDropdown<Integer> pick = new RDropdown<>(ui, "Switch limit", CombatAdvisor.SWITCH_LIMITS,
+			n -> n == 0 ? "No limit" : n + (n == 1 ? " equipment action" : " equipment actions"), n -> {
+			FixtureSnapshot now = context.snapshot();
+			if (!now.scope().live() || n == advisor.switchLimit(now.scope().account(), boss)) return;
+			advisor.setSwitchLimit(now, boss, n, () -> { });
+			refreshBody(); // the plan key includes the limit: the plan for it is requested
+			restore(this, bodyControl("outfit-switch-limit"), null);
+		});
+		pick.setName("outfit-switch-limit");
+		pick.restore(CombatAdvisor.SWITCH_LIMITS.contains(current) ? current : 0);
+		StackPanel box = new StackPanel(2);
+		box.add(note(ui, "Most equipment changes per style change"));
+		box.add(pick);
+		box.add(note(ui, "Counted as equipment actions, as the planner counts them: a two-handed weapon removing a shield is not an extra action; ammunition is one action. Setups that need more are not chosen."));
+		return box;
+	}
 
 	/** The live account's objective for this boss, or "?" while it is being read (nothing is planned until it is known). */
 	private String bankMode() {
