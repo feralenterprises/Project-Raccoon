@@ -15,7 +15,7 @@ Update only from actual immutable receipts and independent reviews. The main dis
 | GIM | AFK-092 | 058–060 (all reconciled; local synthetic evidence slice) | PACKAGE_CANDIDATE_UNVERIFIED | [v1](https://github.com/feralenterprises/Project-Raccoon/blob/2bb46ff851cceb3bb649c0396d1639048c85fb03/research/afk/masters/gim/v1/START-HERE.md); independent review pending; core parity, owner approval and native permission/identity/commit evidence required; proposed Solis / Work; not assigned |
 | Pet hunting | AFK-093 | 067–081 | COLLECTING | None |
 | Progression strategies | AFK-094 | 082–085 | COLLECTING | None |
-| Archive and release | AFK-095 | 025–030, 061–066 | COLLECTING | None |
+| Archive and release | AFK-095 | 025–030, 061–066 (all reconciled; AFK025 escalation retained) | PACKAGE_CANDIDATE_UNVERIFIED | [v1](https://github.com/feralenterprises/Project-Raccoon/blob/f6f0d8611e755da5df1929c89722cb7be1f32157/research/afk/masters/archive-release/v1/START-HERE.md); independent archive review, signed-in acceptance and local asset provenance pending; release blocked; proposed Solis / Work / owner; not assigned |
 | Combat and Wilderness evidence | AFK-106 | 096–105 | COLLECTING | None; research only, coordinate BIB ownership |
 
 States: COLLECTING, PACKAGE_CANDIDATE_UNVERIFIED, READY_FOR_IMPLEMENTATION, ASSIGNED, IMPLEMENTED_UNVERIFIED, DELIVERED, ESCALATED. Preserve version and review links. Never infer another engineer has begun work.
