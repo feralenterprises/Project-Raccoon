@@ -11,6 +11,7 @@ Project Raccoon: an intelligent RuneLite companion for Old School RuneScape, bui
 3. [TEMPLATES.md](research/afk/TEMPLATES.md) — candidate receipts, knowledge records, escalations and master packages.
 4. [QUEUE.md](research/afk/QUEUE.md) — live assignment order, eligibility, statuses and master compilation procedure.
 5. [MASTER-INDEX.md](research/afk/MASTER-INDEX.md) — implementation package readiness.
+   [FEATURE-INDEX.md](research/afk/FEATURE-INDEX.md) — permanent feature identifiers, multi-feature research retrieval, owner driving decisions and outstanding-obligation handoffs.
 6. [Candidate inbox instructions](https://github.com/feralenterprises/Project-Raccoon/blob/afk/unverified/research/afk/REVIEW.md) and [escalation inbox instructions](https://github.com/feralenterprises/Project-Raccoon/blob/afk/escalations/research/afk/ESCALATIONS.md).
 
 Read the actual files, not just this summary. Refresh live queue and ownership on each dispatch. Do not run two dispatchers against the same queue concurrently.
