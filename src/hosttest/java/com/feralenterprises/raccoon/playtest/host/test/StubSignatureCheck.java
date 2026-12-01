@@ -110,6 +110,8 @@ public final class StubSignatureCheck {
 		{A + "coords/WorldPoint.java", "36c3e7ea98ebd87a5b90ef91717a24da51db90f8", "@Value", "private final int x;", "private final int y;",
 			"private final int plane;"},
 		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "int[] getMapRegions();", "int getVarpValue(@Varp int varpId);"},
+		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "EnumSet<WorldType> getWorldType();"},
+		{A + "WorldType.java", "58d96b0260be02f659c45d2f994d239393bf2c80", "public enum WorldType", "MEMBERS(1),"},
 		{A + "Skill.java", "3537692066be8c3cc25648139b7c44ffcbd854e8", "@Getter", "private final String name;", "WOODCUTTING(\"Woodcutting\", false),"},
 		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "boolean isHidden();"},
 		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int UNIVERSE = 0x000c_0001;",

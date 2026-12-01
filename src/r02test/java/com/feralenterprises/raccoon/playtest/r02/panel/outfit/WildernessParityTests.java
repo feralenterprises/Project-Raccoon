@@ -40,6 +40,7 @@ public final class WildernessParityTests {
 		CombatCatalog catalog = catalog();
 		SwingUtilities.invokeAndWait(() -> panels(catalog));
 		delayedPlans(catalog);
+		bestInBankRender(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -231,6 +232,80 @@ public final class WildernessParityTests {
 			});
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	/**
+	 * BIB-001.1 (Solis review of #30): the actual Outfitter selection and render path. A style with no archived Wiki
+	 * kit is offered in Best in Bank when the planner supports it; a Viable alternative renders its owned equipment; an
+	 * equipment problem (two-handed weapon with a shield) renders no kit and names the problem; readiness alone keeps
+	 * the owned equipment and lists what to prepare.
+	 */
+	private static void bestInBankRender(CombatCatalog catalog) throws Exception {
+		String account = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) {
+					SwingUtilities.invokeLater(() -> ready.accept(renderPlan(style)));
+				}
+			});
+			dispatcher.bind();
+			c.start(BestInBankSlotsTests.live(account, Map.of(11907, 1L, 4151, 1L), Map.of(), 70, 1000));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			Component page = c.shell();
+			check("Wiki source: a style without an archived kit stays disabled", find(page, "outfit-style-magic") instanceof AbstractButton
+				&& !((AbstractButton) find(page, "outfit-style-magic")).isEnabled());
+			chooseSource(page, 1);
+			AbstractButton magic = (AbstractButton) find(page, "outfit-style-magic");
+			check("Best in Bank: the planner-supported style is offered without a Wiki kit", magic != null && magic.isEnabled());
+			magic.doClick();
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("a Viable alternative renders its owned equipment", contains(page, "Viable alternative") && contains(page, "Magic")
+					&& !contains(page, "Blocked:"));
+				((AbstractButton) find(page, "outfit-style-melee")).doClick();
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("an equipment problem renders no kit and names the problem", contains(page, "Blocked: Weapon")
+					&& contains(page, "Unknown") && !contains(page, "best available owned equipment"));
+				((AbstractButton) find(page, "outfit-style-ranged")).doClick();
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("readiness alone keeps the owned equipment and lists what to prepare", contains(page, "Prepare: Essential supply")
+					&& contains(page, "best available owned equipment") && !contains(page, "Blocked:"));
+			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static CombatAdvisor.Plan renderPlan(String style) {
+		List<CombatAdvisor.Cell> g = new ArrayList<>(), inv = new ArrayList<>();
+		int weapon = "magic".equals(style) ? 11907 : 4151;
+		for (int i = 0; i < 11; i++) g.add(i == 4 ? new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, weapon, 1, weapon, "Weapon " + weapon, "")
+			: new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		switch (style) {
+			case "magic": return new CombatAdvisor.Plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE,
+				"Viable alternative · PROVISIONAL", "", "Magic — engine-only", g, inv, List.of(), List.of(), List.of(), List.of(), null);
+			case "melee": return new CombatAdvisor.Plan(CombatAdvisor.Plan.Validity.INVALID, CombatAdvisor.Plan.Status.NOT_READY,
+				"Not ready · no usable owned equipment for this style", "", "Melee", g, inv,
+				List.of("Weapon Twisted bow is two-handed and cannot be worn with Twisted buckler"), List.of(), List.of(), List.of(), null);
+			default: return new CombatAdvisor.Plan(CombatAdvisor.Plan.Validity.INVALID, CombatAdvisor.Plan.Status.NOT_READY,
+				"Not ready · best available owned equipment · 1 to prepare", "", "Ranged", g, inv,
+				List.of(), List.of("Essential supply: Rope not observed"), List.of(), List.of(), null);
 		}
 	}
 

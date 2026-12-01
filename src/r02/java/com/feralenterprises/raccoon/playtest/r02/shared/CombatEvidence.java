@@ -29,7 +29,8 @@ public final class CombatEvidence {
 			bank.state(), bank.items(), bank.observedAt(), bank.source(),
 			inv.state(), inv.state() == ContainerState.CURRENT ? inv.items() : null,
 			worn.state(), worn.state() == ContainerState.CURRENT ? worn.items() : null,
-			levels(s), s.verifiedQuests()));
+			levels(s), s.verifiedQuests(), s.membersWorld().status(),
+			s.membersWorld().status() == EvidenceStatus.VERIFIED ? s.membersWorld().value() : null));
 	}
 
 	/** Verified real levels only, by skill key. */

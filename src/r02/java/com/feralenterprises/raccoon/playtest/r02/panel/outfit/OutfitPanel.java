@@ -262,6 +262,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				else {
 					if (plan.trust != null && !plan.trust.isEmpty()) prep.add(note(ui, plan.trust));
 					for (String b : plan.blockers) prep.add(note(ui, "Blocked: " + b));
+					for (String r : plan.readiness) prep.add(note(ui, "Prepare: " + r));
 					for (String c : plan.checks) prep.add(note(ui, "Check: " + c));
 					for (String m : plan.shortages) prep.add(note(ui, "Short: " + m));
 				}
@@ -488,9 +489,15 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	/** A recommendable plan as slots: owned items are sprites; empty stays blank; anything else (not owned, unknown) is "?". */
 	private Kit bankKit() {
 		CombatAdvisor.Plan plan = currentBankPlan();
-		if (plan == null || !plan.recommendable()) return null;
+		if (plan == null || !plan.showsEquipment()) return null;
 		return Kit.ofSlots(slots(plan.gear, 11), slots(plan.inventory, 28));
 	}
+
+	/**
+	 * BIB-001: the Wiki reference is not a ceiling. A style is offered when an archived Wiki kit exists or, in Best in
+	 * Bank, when the planner has a method for it (Wiki or engine-only). Package-visible for BestInBankSlotsTests.
+	 */
+	static boolean styleEnabled(boolean archivedKit, boolean plannerSupportsInBank) { return archivedKit || plannerSupportsInBank; }
 
 	/** Package-visible for BestInBankSlotsTests. */
 	static List<Slot> slots(List<CombatAdvisor.Cell> cells, int size) {
@@ -524,8 +531,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		for (String s : STYLES) {
 			RButton button = button(ui, CombatCatalog.styleName(s), "outfit-style-" + s, () -> chooseStyle(s));
 			button.setSelected(s.equals(style()));
-			button.setEnabled(selected.kits.containsKey(s));
-			if (!button.isEnabled()) button.setToolTipText("No archived fixture for this style");
+			boolean supported = source == Source.BANK && bankPermitted() && context.combatAdvisor().supports(name(selected), s);
+			button.setEnabled(styleEnabled(selected.kits.containsKey(s), supported));
+			if (!button.isEnabled()) button.setToolTipText(source == Source.BANK ? "No Best in Bank method for this style" : "No archived fixture for this style");
 			row.add(button);
 		}
 		return row;
