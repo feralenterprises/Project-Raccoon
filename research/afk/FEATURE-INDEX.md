@@ -10,10 +10,10 @@ Opaque alphanumeric identifiers below are assigned once, never recycled or remov
 | K4V8R | Feral Files / history / loot | 010–015, 087 | 007–009, 086 |
 | X9J3T | XP Stash / banked XP / Spoons’ Stored Supplies | 016–024, 088 | 013, 041, 084 |
 | C6N2W | Central account intelligence | 031–035, 036, 108, 111 | 007–015, 016–024, 041, 043, 103 |
-| B8L5Q | Bank Memory / bank evidence | 025–030 where relevant, 036 | 013, 016–024, 031–035, 041, 103, 105, 107, 109 |
+| B8L5Q | Bank Memory / bank evidence | 025–030 where relevant, 036, 112 | 013, 016–024, 031–035, 041, 103, 105, 107, 109 |
 | O3H7Z | Outfitter | 096–106, 107, 109–110 | 013, 032, 041 |
-| D5P9K | Best in Bank / Gear Lab | 096–106, 107, 109–110 | 013, 041, 036 |
-| U2R6X | Pre-pot / restocking | 107, 110 | 013, 099, 100, 105, 036; inspect donor and PR #34 |
+| D5P9K | Best in Bank / Gear Lab | 096–106, 107, 109–110, 112 | 013, 041, 036 |
+| U2R6X | Pre-pot / restocking | 107, 110, 112 | 013, 099, 100, 105, 036; inspect donor and PR #34 |
 | W8C4J | Wilderness / Never Risk | 102–103, 106 | 101, 105, 107 |
 | P9M4S | Pathfinder / progression | 053–057, 082–085, 091, 094 | 031, 016–024, 041, 067–081 |
 | H2T7N | Home / opportunity | 035, 085 | 031–034, 053–057, 082–084 |
