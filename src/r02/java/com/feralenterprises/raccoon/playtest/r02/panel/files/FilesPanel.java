@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.files;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.files.FilesModel.Item;
 import com.feralenterprises.raccoon.playtest.r02.panel.files.FilesModel.Rec;
@@ -23,12 +24,14 @@ import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 import java.util.List;
@@ -40,6 +43,7 @@ import javax.accessibility.AccessibleStateSet;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
@@ -65,8 +69,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private FilesModel model;
 	private boolean sessions, foldOpen;
 	private String query = "", category = "All", detailId, detailTab = "loot";
-	private boolean returnFold;
-	private JComponent detailOpener;
+	private ListReturn listReturn;
+	private long transition;
 	private Runnable onBackChanged = () -> { };
 
 	FilesPanel(RouteContext context, FilesModel.Presentation presentation, BufferedImage stone, BufferedImage wood) {
@@ -91,12 +95,16 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
-	@Override public void dispose() { uiContext.removeChangeListener(textScaleChanged); }
+	@Override public void dispose() {
+		transition++;
+		listReturn = null;
+		uiContext.removeChangeListener(textScaleChanged);
+	}
 
 	private void onSnapshot(FixtureSnapshot s) {
 		model = FilesModel.of(s, context.registry(), presentation);
 		if (detailId != null && model.record(detailId) == null) closeDetail(false);
-		render();
+		else render();
 	}
 
 	FilesModel model() { return model; }
@@ -104,8 +112,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	// ------------------------------------------------------------------ navigation contracts
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
-		if (returning || request == null || request.param() != RouteRequest.Param.SESSION) return;
-		if (model.record(request.paramId()) != null) openDetail(request.paramId(), null);
+		transition++;
+		if (!returning && request != null && request.param() == RouteRequest.Param.SESSION && model.record(request.paramId()) != null)
+			openDetail(request.paramId(), null);
+		else if (detailId == null) restoreList();
 	}
 
 	@Override public boolean hasLocalBack() { return detailId != null; }
@@ -114,26 +124,66 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	@Override public void setLocalBackListener(Runnable onChange) { onBackChanged = onChange == null ? () -> { } : onChange; }
 
-	private void openDetail(String id, JComponent opener) {
-		returnFold = foldOpen;
+	private void openDetail(String id, String openerName) {
+		if (detailId == null) {
+			JViewport viewport = mountedViewport();
+			int y = listReturn != null ? listReturn.y : viewport == null ? 0 : viewport.getViewPosition().y;
+			listReturn = new ListReturn(context.snapshot().scope(), id, openerName, y);
+		}
+		transition++;
 		detailId = id;
 		detailTab = "loot";
-		detailOpener = opener;
 		render();
 		onBackChanged.run();
 	}
 
 	private void closeDetail(boolean restoreFocus) {
 		if (detailId == null) return;
+		transition++;
 		detailId = null;
-		foldOpen = returnFold;
+		if (!restoreFocus && listReturn != null)
+			listReturn = new ListReturn(listReturn.scope, listReturn.recordId, null, listReturn.y);
 		render();
 		onBackChanged.run();
-		JComponent opener = detailOpener;
-		if (restoreFocus && opener != null) SwingUtilities.invokeLater(() -> {
-			JComponent same = find(this, opener.getName());
-			if (same != null) same.requestFocusInWindow();
+		restoreList();
+	}
+
+	private JViewport mountedViewport() {
+		JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, this);
+		Component view = viewport == null ? null : viewport.getView();
+		return view != null && SwingUtilities.isDescendingFrom(this, view) ? viewport : null;
+	}
+
+	private void restoreList() {
+		ListReturn state = listReturn;
+		JViewport viewport = mountedViewport();
+		if (state == null || viewport == null) return; // A detached page retries when the shell shows it again.
+		long scheduled = transition;
+		SwingUtilities.invokeLater(() -> {
+			if (transition != scheduled || listReturn != state || detailId != null
+				|| !state.scope.equals(context.snapshot().scope()) || mountedViewport() != viewport) return;
+			listReturn = null;
+			Component view = viewport.getView();
+			int max = Math.max(0, view.getPreferredSize().height - viewport.getExtentSize().height);
+			viewport.setViewPosition(new Point(viewport.getViewPosition().x, Math.min(Math.max(0, state.y), max)));
+			JComponent opener = find(this, state.openerName);
+			if (opener instanceof RecordRow && state.recordId.equals(((RecordRow) opener).recordId) && opener.isShowing()
+				&& viewport.getViewRect().intersects(SwingUtilities.convertRectangle(opener.getParent(), opener.getBounds(), view)))
+				opener.requestFocusInWindow();
 		});
+	}
+
+	private static final class ListReturn {
+		final AccountScope scope;
+		final String recordId, openerName;
+		final int y;
+
+		ListReturn(AccountScope scope, String recordId, String openerName, int y) {
+			this.scope = scope;
+			this.recordId = recordId;
+			this.openerName = openerName;
+			this.y = y;
+		}
 	}
 
 	// ------------------------------------------------------------------ rendering
@@ -586,7 +636,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			this.boxed = boxed;
 			this.recordId = recordId;
 			setName(name);
-			AdventureUi.activator(this, () -> openDetail(recordId, this));
+			AdventureUi.activator(this, () -> openDetail(recordId, getName()));
 		}
 
 		private int iconW() { return boxed ? 40 : 35; }
