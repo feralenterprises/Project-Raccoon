@@ -1,6 +1,6 @@
 # AFK findings — consolidation snapshot 2026-11-30
 
-Status: **INDEX_ONLY — NOT INDEPENDENTLY VERIFIED**. This is a synthesis/index of the live queue and receipt headers/sections, not a master package, new dispatch, independent review, canonical delivery or release approval. Queue blob b886734292017bae8dab6d909cb5a559211bb250. All 31 candidate receipt paths and AFK-025 escalation were retrieved; detailed source claims and acceptance cases remain in immutable receipts. Queue and master statuses are unchanged. Do not use this snapshot as a second backlog. Refresh live queue and current ownership before subsequent dispatch.
+Status: **INDEX_ONLY — NOT INDEPENDENTLY VERIFIED**. This is a synthesis/index of the live queue and receipt headers/sections, not a master package, new dispatch, independent review, canonical delivery or release approval. Queue blob b886734292017bae8dab6d909cb5a559211bb250. All 32 candidate receipt paths and AFK-025 escalation were retrieved; detailed source claims and acceptance cases remain in immutable receipts. Queue and master statuses are unchanged. Do not use this snapshot as a second backlog. Refresh live queue and current ownership before subsequent dispatch.
 
 ## Coverage
 
@@ -12,7 +12,7 @@ Status: **INDEX_ONLY — NOT INDEPENDENTLY VERIFIED**. This is a synthesis/index
 2. AFK-087: history and loot; establish durable identity and profile/preview/commit boundaries before import. Trip and supply lifecycle first, Feral Files consumes shared archive state. Do not manufacture exact overlap deduplication where identity is missing; isolate unresolved import dependencies.
 3. AFK-088: one common resource-conserving allocation engine across skills; separate deterministic potential, feasible production and probabilistic outcomes. Check catalogue/rights/access constraints and shared stock; preserve naming and UI. Do not reimplement six parallel calculators. Review AFK-024 notices before distribution.
 4. AFK-095 partial release/archival input: AFK-025 needs local metadata only; AFK-026–030 supply acceptance/packaging inputs, not release approval. Incorporate AFK-036 reconciliation where applicable; remaining AFK-061–066 still queued.
-5. Deferred research: Bandit AFK-037 is archive input only; 038–047 still queued. Studio, Pathfinder future research, GIM, pet and progression knowledge, Combat/Wilderness evidence remain collecting; no activation or interference with active BIB/PF/INTEL work.
+5. Deferred research: Bandit AFK-037–038 are archive/qualification inputs only; 039–047 still queued at snapshot pin. Studio, Pathfinder future research, GIM, pet and progression knowledge, Combat/Wilderness evidence remain collecting; no activation or interference with active BIB/PF/INTEL work.
 
 ## Consolidated findings register
 
@@ -74,6 +74,8 @@ All linked entries are candidate-unverified except the explicit escalation. Summ
 |---|---|---|
 | [AFK-036](https://github.com/feralenterprises/Project-Raccoon/blob/8154ef71f7890ee62113c30998ffda35e359890c/research/afk/results/AFK-036.md) | Ledger delivery-state reconciliation against merged receipts; status-only proposed diff. | CANDIDATE_UNVERIFIED |
 | [AFK-037](https://github.com/feralenterprises/Project-Raccoon/blob/8012a7504961a2afdbeb7ab5a449698b02a9606b/research/afk/results/AFK-037.md) | Bandit archive inventory; preserve prior experiments and unresolved evidence, no activation. | CANDIDATE_UNVERIFIED |
+
+| [AFK-038](https://github.com/feralenterprises/Project-Raccoon/blob/13ebc228aef22aa299acd3612ddf1cecf6b1750d/research/afk/results/AFK-038.md) | Recovered model qualification comparison; Gemma led matched reported 15-case subset, but no statistical/general winner or matched ChatGPT comparison. Preserve failure cases; no activation. | CANDIDATE_UNVERIFIED |
 
 ## Remaining queue (not new assignments)
 
