@@ -26,6 +26,7 @@ import gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,50 +78,55 @@ public class BestInBankModesTest {
 	}
 
 	@Test
-	public void exactlyTwoModesAndEverythingElseIsDps() {
-		assertEquals(2, Mode.values().length);
+	public void threeObjectivesAndEverythingElseIsDpsFocus() {
+		assertEquals(List.of(Mode.DPS, Mode.BALANCED, Mode.DEFENSIVE), List.of(Mode.values()), "BIB-003: DPS, Balanced and Defensive");
 		assertEquals(OwnedGearStats.Focus.BALANCED, OwnedGearStats.Focus.mode("BALANCED"));
+		assertEquals(OwnedGearStats.Focus.DEFENSIVE, OwnedGearStats.Focus.mode("DEFENSIVE"));
 		for (String retired : new String[] {"DEFENCE", "PRAYER", "MATCH", "DAMAGE", "NONE", null, "junk"})
-			assertEquals(OwnedGearStats.Focus.DPS, OwnedGearStats.Focus.mode(retired), "retired or unknown mode " + retired + " is DPS");
-		assertEquals(Mode.DPS, BurrowCombatAdvisor.parseMode(null));
-		assertEquals(Mode.DPS, BurrowCombatAdvisor.parseMode("DEFENCE"));
-		assertEquals(Mode.BALANCED, BurrowCombatAdvisor.parseMode("BALANCED\n"));
+			assertEquals(OwnedGearStats.Focus.DPS, OwnedGearStats.Focus.mode(retired), "retired or unknown focus " + retired + " is DPS");
+		assertEquals(OwnedGearStats.Focus.BALANCED, BurrowCombatAdvisor.focus(Mode.BALANCED));
+		assertEquals(OwnedGearStats.Focus.DEFENSIVE, BurrowCombatAdvisor.focus(Mode.DEFENSIVE));
+		assertEquals(OwnedGearStats.Focus.DPS, BurrowCombatAdvisor.focus(Mode.DPS));
+		// Saved per boss; unknown lines or objectives leave that boss on Balanced.
+		Map<String, Mode> parsed = BurrowCombatAdvisor.parseObjectives("Vorkath\tDEFENSIVE\nZulrah\tDPS\nScurrius\tDEFENCE\nno tab\n\n");
+		assertEquals(Map.of("Vorkath", Mode.DEFENSIVE, "Zulrah", Mode.DPS), parsed);
+		assertEquals(parsed, BurrowCombatAdvisor.parseObjectives(BurrowCombatAdvisor.formatObjectives(parsed)), "round trip");
+		assertEquals(Map.of(), BurrowCombatAdvisor.parseObjectives(null));
+		assertEquals(Map.of(), BurrowCombatAdvisor.parseObjectives("BALANCED\n"), "the retired account-wide file format is not an objective");
 	}
 
+	/**
+	 * BIB-003 (owner decision 2026-11-30, no scoring weights approved): Balanced never trades damage for defence, so its
+	 * DPS and weapon equal DPS mode's for every method, including Amoxliatl, where BIB-001's equal-weight estimate used to
+	 * trade. Defensive takes defence first in armour slots and must still deal damage with a weapon the search chose.
+	 */
 	@Test
-	public void balancedTradesOnlyWithWholeFightEvidenceAndKeepsTheWeapon() {
-		// Amoxliatl: the Wiki profile protects from Magic for the whole fight (exact, exclusive evidence).
-		String method = "Melee, full Inquisitor with mace";
-		var dps = select("Amoxliatl", method, OwnedGearStats.Focus.DPS);
-		var balanced = select("Amoxliatl", method, OwnedGearStats.Focus.BALANCED);
-		assertTrue(dps.ok() && balanced.ok(), dps.failure() + " / " + balanced.failure());
-		assertEquals(weapon(dps), weapon(balanced), "Balanced keeps the DPS weapon (the method)");
-		assertTrue(!dps.worn().equals(balanced.worn()), "Balanced chooses differently where the evidence justifies it");
-		assertTrue(balanced.damagePerSecond() <= dps.damagePerSecond() + 1e-9, "never more DPS than DPS mode");
-		assertTrue(balanced.notes().contains(FeralGearLabBestBank.BALANCED_NOTE), "labelled as an estimate: " + balanced.notes());
-		assertTrue(String.join(" ", balanced.notes()).contains("whole-fight protection magic"), "the evidence used is stated: " + balanced.notes());
-		assertTrue(!dps.notes().contains(FeralGearLabBestBank.BALANCED_NOTE));
-
-		// Conditional or switched protection (Sarachnis, Vorkath, Scurrius) and engine-only methods (no profile) are not
-		// evidence: Balanced may not lower DPS at all.
-		String[][] noEvidence = {{"Sarachnis", "Low-level melee, crush with Zamorakian hasta"}, {"Vorkath", "Ranged crossbow"},
-			{"Scurrius", "Standard melee"}};
-		for (String[] c : noEvidence) {
+	public void balancedNeverTradesDamageAndDefensiveKeepsAViableWeapon() {
+		List<String[]> cases = new ArrayList<>(List.of(new String[] {"Amoxliatl", "Melee, full Inquisitor with mace"},
+			new String[] {"Sarachnis", "Low-level melee, crush with Zamorakian hasta"}, new String[] {"Vorkath", "Ranged crossbow"},
+			new String[] {"Scurrius", "Standard melee"}));
+		for (String m : TieredOutfitterCatalog.methods("Dagannoth Rex"))
+			if (TieredOutfitterCatalog.find("Dagannoth Rex", m, Tier.RECOMMENDED) != null) cases.add(new String[] {"Dagannoth Rex", m});
+		int checked = 0, defensiveDiffers = 0;
+		for (String[] c : cases) {
 			var d = select(c[0], c[1], OwnedGearStats.Focus.DPS);
 			var b = select(c[0], c[1], OwnedGearStats.Focus.BALANCED);
+			var f = select(c[0], c[1], OwnedGearStats.Focus.DEFENSIVE);
 			if (!d.ok()) continue;
-			assertEquals(d.damagePerSecond(), b.damagePerSecond(), 1e-9, c[0] + ": no whole-fight evidence, no DPS traded");
-			assertEquals(weapon(d), weapon(b));
+			checked++;
+			String where = c[0] + " / " + c[1];
+			assertTrue(b.ok() && f.ok(), where + ": " + b.failure() + " / " + f.failure());
+			assertEquals(d.damagePerSecond(), b.damagePerSecond(), 1e-9, where + ": Balanced keeps DPS mode's damage exactly");
+			assertEquals(weapon(d), weapon(b), where + ": Balanced keeps the DPS weapon");
+			assertTrue(b.notes().contains(FeralGearLabBestBank.BALANCED_NOTE) && !d.notes().contains(FeralGearLabBestBank.BALANCED_NOTE), where);
+			assertTrue(!String.join(" ", b.notes()).contains("whole-fight protection"), where + ": no weighted trade evidence is used: " + b.notes());
+			assertTrue(f.damagePerSecond() > 0, where + ": Defensive still deals damage");
+			assertTrue(f.damagePerSecond() <= d.damagePerSecond() + 1e-9, where + ": Defensive never claims more damage than DPS");
+			assertTrue(f.notes().contains(FeralGearLabBestBank.DEFENSIVE_NOTE) && !f.notes().contains(FeralGearLabBestBank.BALANCED_NOTE), where);
+			if (!f.worn().equals(b.worn())) defensiveDiffers++;
 		}
-		for (String m : TieredOutfitterCatalog.methods("Dagannoth Rex")) {
-			if (TieredOutfitterCatalog.find("Dagannoth Rex", m, Tier.RECOMMENDED) == null) continue;
-			var d = select("Dagannoth Rex", m, OwnedGearStats.Focus.DPS);
-			var b = select("Dagannoth Rex", m, OwnedGearStats.Focus.BALANCED);
-			if (!d.ok()) continue;
-			assertEquals(d.damagePerSecond(), b.damagePerSecond(), 1e-9, "Rex " + m + ": no evidence, no DPS traded");
-			assertEquals(weapon(d), weapon(b));
-			assertTrue(String.join(" ", b.notes()).contains("protection prayers are not known"), "Rex " + m + ": " + b.notes());
-		}
+		assertTrue(checked >= 4, "enough methods planned: " + checked);
+		assertTrue(defensiveDiffers > 0, "Defensive chooses differently from Balanced somewhere");
 	}
 
 	@Test
@@ -203,52 +209,71 @@ public class BestInBankModesTest {
 	}
 
 	@Test
-	public void modesArePerAccountAndReadBeforePlanning() throws Exception {
-		Path dir = Files.createTempDirectory("bib-modes");
+	public void objectivesArePerAccountAndBossAndDefaultToBalanced() throws Exception {
+		Path dir = Files.createTempDirectory("bib-objectives");
 		FixtureSnapshot a = live("live-aaaaaaaaaaaa"), b = live("live-bbbbbbbbbbbb");
+		String acc = a.scope().account(), other = b.scope().account();
+		// A BIB-001 account-wide file must never act as a global override.
 		BurrowCombatAdvisor first = new BurrowCombatAdvisor((e, d) -> { }, dir);
 		try {
-			SwingUtilities.invokeAndWait(() -> assertNull(first.mode(a.scope().account()), "unknown until read"));
-			await(done -> first.loadMode(a, done));
-			SwingUtilities.invokeAndWait(() -> assertEquals(Mode.DPS, first.mode(a.scope().account()), "nothing saved: DPS"));
-			await(done -> first.setMode(a, Mode.BALANCED, done));
+			SwingUtilities.invokeAndWait(() -> assertNull(first.objective(acc, "Vorkath"), "unknown until read"));
+			await(done -> first.loadObjectives(a, done));
+			SwingUtilities.invokeAndWait(() -> {
+				assertEquals(Mode.BALANCED, first.objective(acc, "Vorkath"), "nothing saved: Balanced");
+				assertEquals(Mode.BALANCED, first.objective(acc, "Zulrah"));
+			});
+			await(done -> first.setObjective(a, "Vorkath", Mode.DEFENSIVE, done));
+			await(done -> first.setObjective(a, "Zulrah", Mode.DPS, done));
+			SwingUtilities.invokeAndWait(() -> assertEquals(Mode.BALANCED, first.objective(acc, "Sarachnis"), "another boss is untouched"));
 		} finally { first.close(); }
 		try (var files = Files.list(dir)) {
 			for (Path f : (Iterable<Path>) files::iterator)
-				assertTrue(f.getFileName().toString().matches("best_in_bank_mode_[0-9a-f]{1,16}\\.txt"),
+				assertTrue(f.getFileName().toString().matches("best_in_bank_objectives_[0-9a-f]{1,16}\\.txt"),
 					"the saved-setups naming scheme (opaque account number, never the display name or key): " + f.getFileName());
 		}
 		BurrowCombatAdvisor second = new BurrowCombatAdvisor((e, d) -> { }, dir);
 		try {
-			await(done -> second.loadMode(a, done));
-			await(done -> second.loadMode(b, done));
+			await(done -> second.loadObjectives(a, done));
+			await(done -> second.loadObjectives(b, done));
 			SwingUtilities.invokeAndWait(() -> {
-				assertEquals(Mode.BALANCED, second.mode(a.scope().account()), "kept for the account");
-				assertEquals(Mode.DPS, second.mode(b.scope().account()), "never another account's");
+				assertEquals(Mode.DEFENSIVE, second.objective(acc, "Vorkath"), "kept for the account and boss");
+				assertEquals(Mode.DPS, second.objective(acc, "Zulrah"));
+				assertEquals(Mode.BALANCED, second.objective(acc, "Sarachnis"));
+				assertEquals(Mode.BALANCED, second.objective(other, "Vorkath"), "never another account's");
 			});
 		} finally { second.close(); }
-		// An unreadable value is DPS, never a guess.
+		// The retired account-wide file is ignored: no global override.
+		Path legacy = null;
 		try (var files = Files.list(dir)) {
-			for (Path f : (Iterable<Path>) files::iterator) if (f.getFileName().toString().startsWith("best_in_bank_mode_")) Files.writeString(f, "\u0000garbage");
+			for (Path f : (Iterable<Path>) files::iterator) if (f.getFileName().toString().startsWith("best_in_bank_objectives_")) legacy = f;
 		}
+		assertNotNull(legacy);
+		Files.writeString(legacy.resolveSibling(legacy.getFileName().toString().replace("best_in_bank_objectives_", "best_in_bank_mode_")), "DPS\n");
+		Files.writeString(legacy, "\u0000garbage");
 		BurrowCombatAdvisor third = new BurrowCombatAdvisor((e, d) -> { }, dir);
 		try {
-			await(done -> third.loadMode(a, done));
-			SwingUtilities.invokeAndWait(() -> assertEquals(Mode.DPS, third.mode(a.scope().account())));
+			await(done -> third.loadObjectives(a, done));
+			SwingUtilities.invokeAndWait(() -> {
+				assertEquals(Mode.BALANCED, third.objective(acc, "Vorkath"), "unreadable choices are Balanced, never a guess");
+				assertEquals(Mode.BALANCED, third.objective(acc, "Zulrah"), "the retired account-wide DPS file is not a global override");
+			});
 		} finally { third.close(); }
 	}
 
 	@Test
-	public void balancedPlansAreLabelledAndDpsPlansAreNot() throws Exception {
+	public void objectivePlansAreLabelledAndDpsPlansAreNot() throws Exception {
 		CombatAdvisor adv = new BurrowCombatAdvisor((e, d) -> { });
 		try {
 			Plan dps = plan(adv, "Sarachnis", "melee", Mode.DPS);
 			Plan balanced = plan(adv, "Sarachnis", "melee", Mode.BALANCED);
-			assertTrue(!dps.trust.contains("Balanced") && !dps.checks.contains(FeralGearLabBestBank.BALANCED_NOTE), dps.trust);
+			Plan defensive = plan(adv, "Sarachnis", "melee", Mode.DEFENSIVE);
+			assertTrue(!dps.trust.contains("Balanced") && !dps.trust.contains("Defensive") && !dps.checks.contains(FeralGearLabBestBank.BALANCED_NOTE), dps.trust);
 			assertTrue(balanced.trust.contains("Balanced") && balanced.checks.contains(FeralGearLabBestBank.BALANCED_NOTE), balanced.trust);
+			assertTrue(defensive.trust.contains("Defensive") && defensive.checks.contains(FeralGearLabBestBank.DEFENSIVE_NOTE)
+				&& !defensive.checks.contains(FeralGearLabBestBank.BALANCED_NOTE), defensive.trust);
 			assertEquals(dps.gear.get(BestInBankRecoveryTest.WEAPON).itemId, balanced.gear.get(BestInBankRecoveryTest.WEAPON).itemId);
 			Plan back = plan(adv, "Sarachnis", "melee", Mode.DPS);
-			assertTrue(!back.trust.contains("Balanced"), "switching back re-plans as DPS: " + back.trust);
+			assertTrue(!back.trust.contains("Balanced") && !back.trust.contains("Defensive"), "switching back re-plans as DPS: " + back.trust);
 		} finally { adv.close(); }
 	}
 

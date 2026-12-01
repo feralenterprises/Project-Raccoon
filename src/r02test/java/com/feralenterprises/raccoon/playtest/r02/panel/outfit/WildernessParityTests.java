@@ -353,15 +353,17 @@ public final class WildernessParityTests {
 	}
 
 	/**
-	 * BIB-001 modes: chosen in Settings, kept per account; the Outfitter plans only for the account's known mode, and a
-	 * mode change retires the shown plan (never shown as updating, never saved) and requests one for the new mode.
+	 * BIB-003 objectives (owner decision 2026-11-30): DPS, Balanced and Defensive, chosen in the Outfitter and kept per
+	 * account and boss; Balanced for a boss not yet chosen; no account-wide control in Settings. The Outfitter plans only
+	 * for the known objective, and a change retires the shown plan (never shown as updating, never saved).
 	 */
 	private static void bankModes(CombatCatalog catalog) throws Exception {
 		String a = "live-aaaaaaaaaaaa", b = "live-bbbbbbbbbbbb";
 		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
 		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
 		List<String> requested = new ArrayList<>(), reads = new ArrayList<>(), saved = new ArrayList<>();
-		Map<String, CombatAdvisor.Mode> modes = new java.util.HashMap<>();
+		Map<String, CombatAdvisor.Mode> objectives = new java.util.HashMap<>(Map.of(a + "|Vorkath", CombatAdvisor.Mode.DPS));
+		java.util.Set<String> loaded = new java.util.HashSet<>();
 		R02Composition[] holder = new R02Composition[1];
 		SwingUtilities.invokeAndWait(() -> {
 			R02Composition c = composition(catalog, dispatcher);
@@ -372,18 +374,20 @@ public final class WildernessParityTests {
 					requested.add(snapshot.scope().account() + " 4-arg"); callbacks.add(ready);
 				}
 				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Mode mode, Consumer<Plan> ready) {
-					requested.add(snapshot.scope().account() + " " + mode); callbacks.add(ready);
+					requested.add(snapshot.scope().account() + " " + name + " " + mode); callbacks.add(ready);
 				}
 				@Override public boolean storesSettings() { return true; }
-				@Override public Mode mode(String account) { return modes.get(account); }
-				@Override public void loadMode(FixtureSnapshot snapshot, Runnable loaded) {
+				@Override public Mode objective(String account, String encounter) {
+					return loaded.contains(account) ? objectives.getOrDefault(account + "|" + encounter, Mode.BALANCED) : null;
+				}
+				@Override public void loadObjectives(FixtureSnapshot snapshot, Runnable done) {
 					String key = snapshot.scope().account();
 					reads.add(key);
-					SwingUtilities.invokeLater(() -> { modes.putIfAbsent(key, a.equals(key) ? Mode.DPS : Mode.BALANCED); loaded.run(); });
+					SwingUtilities.invokeLater(() -> { loaded.add(key); done.run(); });
 				}
-				@Override public void setMode(FixtureSnapshot snapshot, Mode mode, Runnable done) {
-					modes.put(snapshot.scope().account(), mode);
-					saved.add(snapshot.scope().account() + " " + mode);
+				@Override public void setObjective(FixtureSnapshot snapshot, String encounter, Mode mode, Runnable done) {
+					objectives.put(snapshot.scope().account() + "|" + encounter, mode);
+					saved.add(snapshot.scope().account() + " " + encounter + " " + mode);
 					SwingUtilities.invokeLater(done);
 				}
 			});
@@ -396,35 +400,37 @@ public final class WildernessParityTests {
 		try {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
-				check("modes: nothing is planned before the account's mode is read", reads.contains(a));
-				check("modes: the plan is requested for the account's saved mode", requested.contains(a + " DPS") && !requested.contains(a + " 4-arg"));
+				check("objectives: nothing is planned before the account's choices are read", reads.contains(a));
+				check("objectives: the plan is requested for this boss's saved objective", requested.contains(a + " Vorkath DPS") && !requested.contains(a + " 4-arg"));
 				callbacks.get(callbacks.size() - 1).accept(renderPlan("magic"));
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			int before = requested.size();
 			SwingUtilities.invokeAndWait(() -> {
-				check("modes: the DPS plan is shown", contains(holder[0].shell(), "Viable alternative"));
-				holder[0].shell().header().settings().doClick(0);
-				((AbstractButton) find(holder[0].shell(), "settings-tracking")).doClick(0);
-				((Expandable) find(holder[0].shell(), "settings-best-in-bank")).setExpanded(true);
-				Component mode = find(holder[0].shell(), "settings-best-in-bank-mode");
-				check("modes: Settings offers the optimization mode", mode instanceof JComboBox);
-				check("modes: Settings explains the current mode", contains(holder[0].shell(), "DPS: the highest damage"));
-				check("modes: exactly two modes", mode instanceof JComboBox && ((JComboBox<?>) mode).getItemCount() == 2);
-				if (mode instanceof JComboBox) ((JComboBox<?>) mode).setSelectedIndex(1);
-				check("modes: the choice is saved for this account only", saved.equals(List.of(a + " BALANCED")));
-				check("modes: Balanced is labelled as an estimate", contains(holder[0].shell(), "estimate, not a survival prediction"));
-				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
-				chooseSource(holder[0].shell(), 1);
-				((AbstractButton) find(holder[0].shell(), "outfit-style-magic")).doClick();
+				Component page = holder[0].shell();
+				check("objectives: the DPS plan is shown", contains(page, "Viable alternative"));
+				Component objective = find(page, "outfit-objective");
+				check("objectives: the Outfitter offers the objective for this boss", objective instanceof JComboBox && visible(objective));
+				check("objectives: DPS, Balanced and Defensive", objective instanceof JComboBox && ((JComboBox<?>) objective).getItemCount() == 3);
+				check("objectives: the saved choice is shown", objective instanceof JComboBox && ((JComboBox<?>) objective).getSelectedItem() == CombatAdvisor.Mode.DPS);
+				check("objectives: explained", contains(page, "DPS: the highest damage"));
+				if (objective instanceof JComboBox) ((JComboBox<?>) objective).setSelectedIndex(2);
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				Component page = holder[0].shell();
-				check("modes: a Balanced plan is requested after the change", requested.subList(before, requested.size()).contains(a + " BALANCED"));
-				check("modes: the DPS plan is retired, not shown or updating", !contains(page, "Viable alternative") && !contains(page, "Updating"));
+				check("objectives: the choice is saved for this account and boss only", saved.equals(List.of(a + " Vorkath DEFENSIVE")));
+				check("objectives: a Defensive plan is requested after the change", requested.subList(before, requested.size()).contains(a + " Vorkath DEFENSIVE"));
+				check("objectives: the DPS plan is retired, not shown or updating", !contains(page, "Viable alternative") && !contains(page, "Updating"));
+				check("objectives: Defensive is explained", contains(page, "Defensive: the most defence"));
 				Component save = find(page, "outfit-save-bank");
-				check("modes: nothing from the other mode can be saved", !(save instanceof AbstractButton) || !save.isEnabled());
+				check("objectives: nothing from the other objective can be saved", !(save instanceof AbstractButton) || !save.isEnabled());
+				// Settings has no account-wide objective (no global override).
+				holder[0].shell().header().settings().doClick(0);
+				((AbstractButton) find(holder[0].shell(), "settings-tracking")).doClick(0);
+				((Expandable) find(holder[0].shell(), "settings-best-in-bank")).setExpanded(true);
+				check("objectives: Settings has no account-wide objective control", find(holder[0].shell(), "settings-best-in-bank-mode") == null);
+				check("objectives: Settings says where the objective is chosen", contains(holder[0].shell(), "chosen for each boss in the Outfitter"));
 				dispatcher.publish(BestInBankSlotsTests.live(b, Map.of(11907, 1L), Map.of(), 70, 1000));
 			});
 			SwingUtilities.invokeAndWait(() -> { });
@@ -436,26 +442,29 @@ public final class WildernessParityTests {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
-				check("modes: another account reads its own mode", reads.contains(b));
-				check("modes: another account is planned with its own saved mode", requested.contains(b + " BALANCED") && !requested.contains(b + " DPS"));
-				check("modes: the first account's choice is untouched and nothing else is saved",
-					modes.get(a) == CombatAdvisor.Mode.BALANCED && saved.size() == 1);
+				check("objectives: another account reads its own choices", reads.contains(b));
+				check("objectives: a boss another account never chose is Balanced", requested.contains(b + " Vorkath BALANCED")
+					&& !requested.contains(b + " Vorkath DEFENSIVE") && !requested.contains(b + " Vorkath DPS"));
+				check("objectives: the first account's choice is untouched and nothing else is saved",
+					objectives.get(a + "|Vorkath") == CombatAdvisor.Mode.DEFENSIVE && saved.size() == 1);
 			});
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
-		// Without per-account storage (REVIEW, demo): no control, DPS stated.
+		// Without stored choices (REVIEW, demo): no control; Settings states Balanced.
 		FixtureDispatcher review = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
 		SwingUtilities.invokeAndWait(() -> {
 			R02Composition c = composition(catalog, review);
 			try {
 				review.bind();
 				c.start(BestInBankSlotsTests.live(a, Map.of(11907, 1L), Map.of(), 70, 1000));
+				c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+				chooseSource(c.shell(), 1);
+				check("objectives: no stored choices, no objective control", find(c.shell(), "outfit-objective") == null);
 				c.shell().header().settings().doClick(0);
 				((AbstractButton) find(c.shell(), "settings-tracking")).doClick(0);
 				((Expandable) find(c.shell(), "settings-best-in-bank")).setExpanded(true);
-				check("modes: no stored settings, no mode control", find(c.shell(), "settings-best-in-bank-mode") == null);
-				check("modes: no stored settings states DPS", contains(c.shell(), "Optimization: DPS"));
+				check("objectives: no stored choices states Balanced", contains(c.shell(), "Optimization objective: Balanced"));
 			} finally { c.dispose(); }
 		});
 	}
@@ -686,12 +695,12 @@ public final class WildernessParityTests {
 					requested.add(name.toLowerCase(java.util.Locale.ROOT) + " " + mode); callbacks.add(ready);
 				}
 				@Override public boolean storesSettings() { return true; }
-				@Override public Mode mode(String account) { return modes.get(account); }
-				@Override public void loadMode(FixtureSnapshot snapshot, Runnable loaded) {
+				@Override public Mode objective(String account, String encounter) { return modes.get(account); }
+				@Override public void loadObjectives(FixtureSnapshot snapshot, Runnable loaded) {
 					String key = snapshot.scope().account();
 					SwingUtilities.invokeLater(() -> { modes.putIfAbsent(key, Mode.BALANCED); loaded.run(); });
 				}
-				@Override public void setMode(FixtureSnapshot snapshot, Mode mode, Runnable done) {
+				@Override public void setObjective(FixtureSnapshot snapshot, String encounter, Mode mode, Runnable done) {
 					modes.put(snapshot.scope().account(), mode);
 					SwingUtilities.invokeLater(done);
 				}
@@ -722,16 +731,10 @@ public final class WildernessParityTests {
 				check("integration: a hybrid plan's switch is in its inventory position", p != null
 					&& p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.inventoryPosition(0)] == 4151);
 				check("integration: the pre-pot shelf comes with the plan", p != null && p.prePot() != null && p.prePot()[0] == 2434);
-				// Change the mode in Settings, then return: the Balanced offer must not survive into the DPS plan.
-				holder[0].shell().header().settings().doClick(0);
-				((AbstractButton) find(holder[0].shell(), "settings-tracking")).doClick(0);
-				((Expandable) find(holder[0].shell(), "settings-best-in-bank")).setExpanded(true);
-				((JComboBox<?>) find(holder[0].shell(), "settings-best-in-bank-mode")).setSelectedIndex(0);
-			});
-			SwingUtilities.invokeAndWait(() -> { });
-			SwingUtilities.invokeAndWait(() -> {
-				holder[0].navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
-				chooseSource(holder[0].shell(), 1);
+				// Change this boss's objective in the Outfitter: the Balanced offer must not survive into the DPS plan.
+				Component objective = find(holder[0].shell(), "outfit-objective");
+				check("integration: the Outfitter offers this boss's objective", objective instanceof JComboBox);
+				if (objective instanceof JComboBox) ((JComboBox<?>) objective).setSelectedIndex(0);
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {

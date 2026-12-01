@@ -276,6 +276,14 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return saved != null && saved.trim().equals(Mode.BALANCED.name()) ? Mode.BALANCED : Mode.DPS;
 	}
 
+	/** BIB-003 red scaffold: per-boss helpers over the account-wide mode (unchanged behaviour). */
+	static Map<String, Mode> parseObjectives(String saved) { return new java.util.HashMap<>(); }
+	static String formatObjectives(Map<String, Mode> objectives) { return ""; }
+	static OwnedGearStats.Focus focus(Mode mode) { return mode == Mode.BALANCED ? OwnedGearStats.Focus.BALANCED : OwnedGearStats.Focus.DPS; }
+	@Override public Mode objective(String account, String encounter) { return mode(account); }
+	@Override public void loadObjectives(FixtureSnapshot s, Runnable loaded) { loadMode(s, loaded); }
+	@Override public void setObjective(FixtureSnapshot s, String encounter, Mode mode, Runnable done) { setMode(s, mode, done); }
+
 	private static String modeStore(String account) { return "best_in_bank_mode_" + Long.toHexString(accountNumber(account)); }
 
 	@Override

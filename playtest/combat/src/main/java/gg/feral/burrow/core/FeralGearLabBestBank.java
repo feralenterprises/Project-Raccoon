@@ -1037,6 +1037,8 @@ public final class FeralGearLabBestBank {
         + "traded only where the whole-fight protection prayer and the target's attacks are known, and only when better for every "
         + "attack and accuracy case. Not counted: healing, ammunition, runes, food, potions, phase-specific protection. "
         + "Not a survival or supply prediction";
+    /** BIB-003 red scaffold: declared, not yet applied. */
+    public static final String DEFENSIVE_NOTE = "Defensive";
 
     public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);

@@ -104,7 +104,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		StackPanel bestInBank = new StackPanel(3);
 		CombatAdvisor advisor = context.combatAdvisor();
 		if (live && advisor.storesSettings()) {
-			bankMode = new RDropdown<>(ui, "Optimization", List.of(CombatAdvisor.Mode.values()), m -> m.label, this::changeBankMode);
+			bankMode = new RDropdown<>(ui, "Optimization", List.of(CombatAdvisor.Mode.DPS, CombatAdvisor.Mode.BALANCED), m -> m.label, this::changeBankMode);
 			bankMode.setName("settings-best-in-bank-mode");
 			bankModeNote = note("");
 			bankModeNote.setName("settings-best-in-bank-mode-detail");

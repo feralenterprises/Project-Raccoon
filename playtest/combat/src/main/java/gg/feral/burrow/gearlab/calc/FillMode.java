@@ -11,7 +11,9 @@ public enum FillMode
 	DEFENCE("Defence"),
 	DEFENCE_EMPTY_ARMOUR("Defence in empty armour slots"),
 	/** BIB-001: defence against the target only where the estimated cost of a kill falls ({@link BalancedEstimate}). */
-	BALANCED("Balanced");
+	BALANCED("Balanced"),
+	/** BIB-003 red scaffold: declared, not yet applied. */
+	DEFENSIVE("Defensive");
 
 	private final String displayName;
 

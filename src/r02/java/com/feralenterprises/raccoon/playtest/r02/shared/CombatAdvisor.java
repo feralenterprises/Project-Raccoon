@@ -33,7 +33,9 @@ public interface CombatAdvisor {
 		/** Highest damage; empty armour slots take defence. */
 		DPS("DPS"),
 		/** The same damage; every slot where an item adds no damage takes the most defence against the boss's attacks. */
-		BALANCED("Balanced");
+		BALANCED("Balanced"),
+		/** BIB-003 red scaffold: declared, not yet planned (behaves as the account's saved mode). */
+		DEFENSIVE("Defensive");
 		public final String label;
 		Mode(String label) { this.label = label; }
 	}
@@ -49,6 +51,11 @@ public interface CombatAdvisor {
 
 	/** Sets and saves the live account's mode (EDT); {@code done} runs on the EDT once saved (or refused). */
 	default void setMode(FixtureSnapshot snapshot, Mode mode, Runnable done) { }
+
+	/** BIB-003 red scaffold: the per-boss API over the existing account-wide mode (unchanged behaviour). */
+	default Mode objective(String account, String encounter) { return mode(account); }
+	default void loadObjectives(FixtureSnapshot snapshot, Runnable loaded) { loadMode(snapshot, loaded); }
+	default void setObjective(FixtureSnapshot snapshot, String encounter, Mode mode, Runnable done) { setMode(snapshot, mode, done); }
 
 	/** As {@link #bestInBank(FixtureSnapshot, String, String, Consumer)}, planned for {@code mode}. */
 	default void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Mode mode, Consumer<Plan> ready) {

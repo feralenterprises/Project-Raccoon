@@ -104,10 +104,11 @@ public class BestInBankMatrixTest {
 							if (!stage.members && item != null && item.isMembers() && cells == p.gear)
 								failures.add(where + ": members item " + c.itemId + " on a free world");
 						}
-						boolean labelled = p.trust != null && p.trust.contains("Balanced");
+						boolean labelled = p.trust != null && p.trust.contains("Balanced"), defensive = p.trust != null && p.trust.contains("Defensive");
 						boolean planned = p.status != Plan.Status.OFF && p.status != Plan.Status.INSUFFICIENT_EVIDENCE && p.status != Plan.Status.NOT_VIABLE;
-						if (mode == Mode.DPS && labelled) failures.add(where + ": a DPS plan is labelled Balanced");
-						if (mode == Mode.BALANCED && planned && !labelled) failures.add(where + ": a Balanced plan is not labelled as an estimate");
+						if (mode == Mode.DPS && (labelled || defensive)) failures.add(where + ": a DPS plan is labelled with another objective");
+						if (mode == Mode.BALANCED && planned && (!labelled || defensive)) failures.add(where + ": a Balanced plan is not labelled Balanced");
+						if (mode == Mode.DEFENSIVE && planned && (!defensive || labelled)) failures.add(where + ": a Defensive plan is not labelled Defensive");
 					}
 					Plan d = byMode.get(Mode.DPS), b = byMode.get(Mode.BALANCED);
 					if (d.showsEquipment() && b.showsEquipment() && weapon(d) != weapon(b))
