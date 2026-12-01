@@ -15,6 +15,7 @@ import com.feralenterprises.raccoon.playtest.r02.panel.home.HomeInputs;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.LaneInputs;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.MiniJson;
 import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
+import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.asset.ArtKey;
@@ -41,6 +42,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.imageio.ImageIO;
 import javax.swing.AbstractButton;
 import javax.swing.JComponent;
@@ -56,6 +58,11 @@ public final class FilesLaneTests {
 	private static final Instant T0 = TestFixtures.T0;
 
 	public static void main(String[] args) throws Exception {
+		if (args.length == 1 && "--public-filter".equals(args[0])) {
+			SwingUtilities.invokeAndWait(FilesLaneTests::liveSearchAndFilter);
+			report();
+			return;
+		}
 		if (args.length < 2) throw new IllegalArgumentException("Lane Inputs ZIP and extracted Project-Raccoon-R02 required");
 		Path zip = Paths.get(args[0]), frozen = Paths.get(args[1]);
 		Path evidence = args.length > 2 ? Paths.get(args[2]) : null;
@@ -67,8 +74,114 @@ public final class FilesLaneTests {
 		FrozenPackageAssets assets = new FrozenPackageAssets(frozen);
 		HomeInputs home = HomeInputs.load(lane);
 		SwingUtilities.invokeAndWait(() -> new Mounted(lane, home, assets, registry, frozenA, evidence).run());
+		report();
+	}
+
+	private static void report() {
 		System.out.println("Feral Files lane: " + (checks - failures) + "/" + checks + " checks passed");
 		if (failures > 0) System.exit(1);
+	}
+
+	private static void liveSearchAndFilter() {
+		AccountScope a = AccountScope.of("live-a", 1), b = AccountScope.of("live-b", 1);
+		List<ArchiveRecord> records = new ArrayList<>();
+		for (int i = 1; i <= 12; i++) {
+			boolean boss = i == 1 || i == 11;
+			if (i == 12) records.add(progress("a12", "Trail milestone"));
+			else records.add(new ArchiveRecord("a" + i, boss ? "vorkath" : "fishing", boss ? "vorkath" : null,
+				T0.minusSeconds(i), Duration.ofMinutes(5), 3, boss ? "kills" : "fish", Evidence.unavailable(), Map.of()));
+		}
+		FilesModel.Presentation preview = new FilesModel.Presentation(Map.of("live-a",
+			List.of(Map.of("id", "a12", "title", "Old preview", "kind", "Skilling"))));
+		Registry registry = TestFixtures.registry();
+		FixtureDispatcher fixtures = new FixtureDispatcher(registry, TestFixtures.clock());
+		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+			@Override public BufferedImage art(ArtKey key) { return null; }
+			@Override public BufferedImage nativeSprite(NativeSprite sprite, Runnable ready) { return null; }
+			@Override public BufferedImage item(int id, int quantity, Runnable ready) { return null; }
+			@Override public String provenance() { return "none"; }
+		});
+		R02Composition comp = new R02Composition(ui, fixtures, R02Assets.none(), List.of(
+			new RouteRegistration(RouteId.FILES, Lane.ADVENTURE.name(), c -> new FilesPanel(c, preview, null, null))));
+		int generation = fixtures.bind();
+		try {
+			FixtureSnapshot initial = liveArchive(a, generation, 1, records, Evidence.verified(true, T0, "test"));
+			FilesModel model = FilesModel.of(initial, registry, preview);
+			check("typed live Progress title and kind take precedence over contradictory preview",
+				model.matching("trail milestone", "Progress").size() == 1 && model.matching("old preview", "All").isEmpty());
+			comp.start(initial);
+			comp.navigator().navigate("files");
+			var shell = comp.shell();
+			clickNamed(shell, "files-mode-sessions");
+			clickNamed(shell, "files-earlier-toggle");
+			SearchField search = (SearchField) Mounted.named(shell, "files-search");
+			@SuppressWarnings("unchecked")
+			RDropdown<String> filter = (RDropdown<String>) Mounted.named(shell, "files-filter");
+			check("expanded archive shows twelve distinct rows", visibleRows(shell).size() == 12);
+			search.setText(" VORK ");
+			check("query covers recent and older records exactly once, with no unfiltered fold",
+				visibleRows(shell).equals(List.of("files-row-a1", "files-row-a11")) && Mounted.named(shell, "files-earlier") == null);
+			check("query keeps the same search field", Mounted.named(shell, "files-search") == search);
+			search.setText("");
+			filter.select("Progress");
+			check("Progress filter includes the typed archive row and hides the fold",
+				visibleRows(shell).equals(List.of("files-row-a12")) && Mounted.named(shell, "files-earlier") == null);
+			search.setText("zzz");
+			check("zero matches stay distinct from verified-empty archive",
+				visibleRows(shell).isEmpty() && Mounted.texts(shell).contains("No matching archived records."));
+			filter.select("All");
+			search.setText("");
+			check("clearing both filters restores the expanded fold without duplicate rows",
+				visibleRows(shell).size() == 12 && Set.copyOf(visibleRows(shell)).size() == 12);
+			search.setText("milestone");
+			fixtures.publish(liveArchive(a, generation, 2, List.of(progress("a12", "Different milestone")), Evidence.verified(true, T0, "test")));
+			check("same-scope newer publication updates matching row and retains the query",
+				visibleRows(shell).equals(List.of("files-row-a12")) && Mounted.named(shell, "files-search") == search
+					&& Mounted.named(shell, "files-row-a12").getAccessibleContext().getAccessibleName().startsWith("Different milestone"));
+			fixtures.publish(liveArchive(b, generation, 1, List.of(progress("a12", "Second account")), Evidence.verified(true, T0, "test")));
+			comp.navigator().navigate("files");
+			clickNamed(shell, "files-mode-sessions");
+			check("another account sharing the same id gets its own metadata and field",
+				Mounted.named(shell, "files-search") != search && visibleRows(shell).equals(List.of("files-row-a12"))
+					&& Mounted.named(shell, "files-row-a12").getAccessibleContext().getAccessibleName().startsWith("Second account"));
+			fixtures.publish(liveArchive(b, generation, 2, List.of(), Evidence.unknown()));
+			check("unknown archive suppresses rows and search", visibleRows(shell).isEmpty() && Mounted.named(shell, "files-search") == null);
+			fixtures.publish(liveArchive(b, generation, 3, List.of(), Evidence.verified(true, T0, "test")));
+			check("verified empty archive renders its own empty message",
+				Mounted.texts(shell).contains("No completed sessions in this verified archive."));
+			fixtures.publish(liveArchive(AccountScope.signedOut(2), generation, 1, records, Evidence.verified(true, T0, "test")));
+			comp.navigator().navigate("files");
+			check("signed out hides archived rows", visibleRows(shell).isEmpty());
+		} finally {
+			comp.dispose();
+		}
+	}
+
+	private static ArchiveRecord progress(String id, String title) {
+		return new ArchiveRecord(id, "progress-key", null, title, ArchiveRecord.Kind.PROGRESS, T0.minusSeconds(12),
+			Evidence.unknown(), Evidence.unknown(), Evidence.unknown(), Evidence.unknown(), "",
+			Evidence.unknown(), Evidence.unavailable(), Evidence.unavailable(), null);
+	}
+
+	private static FixtureSnapshot liveArchive(AccountScope scope, int generation, long revision,
+			List<ArchiveRecord> records, Evidence<Boolean> available) {
+		return FixtureSnapshot.builder(scope).generation(generation).revision(revision).archive(available, records).build();
+	}
+
+	private static void clickNamed(JComponent root, String name) {
+		JComponent component = Mounted.named(root, name);
+		if (component == null) throw new AssertionError("missing " + name);
+		if (component instanceof AbstractButton) ((AbstractButton) component).doClick();
+		else component.dispatchEvent(new java.awt.event.MouseEvent(component, java.awt.event.MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false));
+	}
+
+	private static List<String> visibleRows(Component root) {
+		List<String> rows = new ArrayList<>();
+		if (!root.isVisible()) return rows;
+		if (root.getName() != null && root.getName().startsWith("files-row-")) rows.add(root.getName());
+		if (root instanceof java.awt.Container)
+			for (Component child : ((java.awt.Container) root).getComponents()) rows.addAll(visibleRows(child));
+		return rows;
 	}
 
 	/** Shared registry plus the frozen archive's item names (test registry only). */
