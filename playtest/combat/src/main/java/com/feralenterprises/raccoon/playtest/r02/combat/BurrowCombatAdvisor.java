@@ -156,7 +156,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	private Path file(String storeKey) {
-		if (!storeKey.matches("(custom_loadouts|best_in_bank_mode)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
+		// BIB-003: objectives are stored per account (one line per boss); the retired account-wide mode file is never opened.
+		if (!storeKey.matches("(custom_loadouts|best_in_bank_objectives)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
 		return loadoutDir.resolve(storeKey + ".txt");
 	}
 

@@ -227,7 +227,10 @@ public class BestInBankModesTest {
 			SwingUtilities.invokeAndWait(() -> assertEquals(Mode.BALANCED, first.objective(acc, "Sarachnis"), "another boss is untouched"));
 		} finally { first.close(); }
 		try (var files = Files.list(dir)) {
-			for (Path f : (Iterable<Path>) files::iterator)
+			List<Path> all = new ArrayList<>();
+			files.forEach(all::add);
+			assertEquals(1, all.size(), "one file for the account's objectives was written: " + all);
+			for (Path f : all)
 				assertTrue(f.getFileName().toString().matches("best_in_bank_objectives_[0-9a-f]{1,16}\\.txt"),
 					"the saved-setups naming scheme (opaque account number, never the display name or key): " + f.getFileName());
 		}
