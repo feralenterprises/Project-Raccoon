@@ -29,7 +29,9 @@ import java.util.concurrent.atomic.AtomicLong;
  * <li>S2 two client PROCESSES sharing the directory (the real multi-client case: OS lock plus Windows replace);</li>
  * <li>S3 prolonged play: one store's routine checkpoints while another store reads;</li>
  * <li>S4 account switching across two stores (isolation and union kept per account);</li>
- * <li>S5 interrupted-write leftovers (temporary files, a stale lock file) and a damaged file.</li>
+ * <li>S5 interrupted-write leftovers (temporary files, a stale lock file) and a damaged file;</li>
+ * <li>S6 the CI test's exact sequence on ONE reused account: write, read, delete the file, stale-read replace, delete,
+ * then the concurrent stores, then delete (the deletes are the difference from S1).</li>
  * </ul>
  * Arguments: {@code stress [scale]} runs everything; {@code client <dir> <account> <id> <cycles>} is S2's child process.
  */
@@ -54,6 +56,7 @@ public final class AccountPersistenceStress {
 		s3ProlongedPlayWithReader(root.resolve("s3"), 400 * scale);
 		s4AccountSwitching(root.resolve("s4"), 100 * scale);
 		s5InterruptedWriteRecovery(root.resolve("s5"));
+		s6ExactTestSequenceWithDeletes(root.resolve("s6"), 12 * scale);
 		long ms = (System.nanoTime() - t0) / 1_000_000;
 		System.out.println("operations " + OPERATIONS.get() + " in " + ms + " ms");
 		System.out.println("failures by scenario/operation/type: " + new TreeMap<>(FAILURES));
@@ -248,6 +251,54 @@ public final class AccountPersistenceStress {
 			if (!account.equals(h.account())) VIOLATIONS.add("S4: another account's file was read");
 			if (restored(h, "store-x") == null || restored(h, "store-y") == null) VIOLATIONS.add("S4: an account lost one store's rows");
 		}
+	}
+
+	// ------------------------------------------------------------------ S6
+
+	static void s6ExactTestSequenceWithDeletes(Path dir, int repetitions) throws Exception {
+		Files.createDirectories(dir);
+		String account = account(20);
+		Path file = AccountHistory.file(dir, account);
+		for (int r = 0; r < repetitions; r++) {
+			AccountHistory h1 = history(account, 100, 173), h2 = history(account, 100, 150);
+			AccountHistory hx = history(account, 100, 173), hy = history(account, 200, 0, "stress-y", 7);
+			step("S6 round-trip write", () -> h1.mergeNewer(h2).write(dir));
+			step("S6 round-trip read", () -> AccountHistory.read(dir, account).orElseThrow());
+			step("S6 delete", () -> Files.deleteIfExists(file));
+			step("S6 stale-read replace", () -> {
+				java.util.Optional<AccountHistory> stale = AccountHistory.read(dir, account);
+				hy.write(dir);
+				return stale.map(saved -> saved.mergeNewer(hx)).orElse(hx).write(dir);
+			});
+			step("S6 delete", () -> Files.deleteIfExists(file));
+			AccountStore sx = new AccountStore(dir, (event, detail) -> { }), sy = new AccountStore(dir, (event, detail) -> { });
+			CountDownLatch go = new CountDownLatch(1);
+			for (int round = 0; round < 8; round++) {
+				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
+					AccountHistory h = (AccountHistory) job[1];
+					((AccountStore) job[0]).submitIntelligenceWork(path -> {
+						try { go.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+						readMergeWrite("S6 concurrent", path, h);
+					});
+				}
+			}
+			go.countDown();
+			sx.flush(); sy.flush(); sx.close(); sy.close();
+			step("S6 union read", () -> {
+				AccountHistory union = AccountHistory.read(dir, account).orElseThrow();
+				if (restored(union, QP) == null || restored(union, "stress-y") == null) VIOLATIONS.add("S6 repetition: union lost an update");
+				return union;
+			});
+			step("S6 delete", () -> Files.deleteIfExists(file));
+		}
+	}
+
+	private interface Step { Object run() throws Exception; }
+
+	private static void step(String what, Step step) {
+		OPERATIONS.incrementAndGet();
+		String[] parts = what.split(" ", 2);
+		try { step.run(); } catch (Exception e) { failed(parts[0], parts[1], e); }
 	}
 
 	// ------------------------------------------------------------------ S5
