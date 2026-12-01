@@ -461,21 +461,22 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/**
 	 * Client thread: the game cache's name and inventory-action category for an exact item ID, with RuneLite's Grand
-	 * Exchange guide price read each time (the price feed can arrive after login). Null when the cache has no item.
+	 * Exchange guide price read each time (the price feed can arrive after login) and the cache's tradeable flag (WILD-001). Null when the cache has no item.
 	 */
 	com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem describe(int id) {
 		String[] d = described.get(id);
 		if (d == null && !described.containsKey(id)) {
 			try {
 				ItemComposition c = itemManager.getItemComposition(id);
-				d = c == null ? null : new String[] {c.getName(), com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem.groupOf(c.getInventoryActions())};
+				d = c == null ? null : new String[] {c.getName(), com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem.groupOf(c.getInventoryActions()),
+					Boolean.toString(c.isTradeable())};
 			} catch (RuntimeException e) { d = null; }
 			described.put(id, d);
 		}
 		if (d == null) return null;
 		long price;
 		try { price = itemManager.getItemPrice(id); } catch (RuntimeException e) { price = 0; }
-		return new com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem(d[0], d[1], price > 0 ? price : null);
+		return new com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem(d[0], d[1], price > 0 ? price : null, Boolean.valueOf(d[2]));
 	}
 
 	/**

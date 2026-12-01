@@ -459,6 +459,45 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		return mine.isEmpty() ? null : mine.get(mine.size() - 1);
 	}
 
+	/**
+	 * WILD-001: under Wilderness rules, the saved setup's Never Risk conflicts, estimated GP loss against the account's
+	 * budget, and unknowns, as notes. The setup is never changed, and nothing reads as safe while anything is unknown.
+	 */
+	private void wildernessNotes(Card prep, CombatAdvisor.Loadout setup) {
+		CombatAdvisor advisor = context.combatAdvisor();
+		FixtureSnapshot s = context.snapshot();
+		if (!s.scope().live()) return;
+		if (advisor.neverRisk(s.scope().account()) == null) {
+			advisor.loadWilderness(s, () -> { if (source == Source.CUSTOM) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+			TextBlock reading = note(ui, "Reading your Never Risk items…");
+			reading.setName("outfit-wilderness-check");
+			prep.add(reading);
+			return;
+		}
+		com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck check = advisor.wildernessCheck(s, setup.gear, setup.inventory);
+		if (check == null) return;
+		StackPanel box = new StackPanel(2);
+		box.setName("outfit-wilderness-check");
+		box.add(note(ui, "Wilderness check: " + check.verdict.label + "."));
+		if (!check.neverRisk.isEmpty())
+			box.add(note(ui, "Never Risk: " + String.join(", ", check.neverRisk) + ". Take this setup without them; it is not changed for you."));
+		if (!check.unavailable.isEmpty())
+			box.add(note(ui, "Not in your bank, inventory or worn items now: " + String.join(", ", check.unavailable) + "."));
+		for (com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck.Scenario sc : check.scenarios)
+			box.add(note(ui, sc.label + ": " + (sc.known() ? lossRange(sc.low, sc.high)
+				: sc.low != null && sc.low > 0 ? "at least " + gp(sc.low) + " lost; the rest is unknown (" + sc.unknown + ")"
+				: "unknown (" + sc.unknown + ")")));
+		if (check.budget != null) box.add(note(ui, "Your GP-loss budget: " + gp(check.budget) + "."));
+		for (String u : check.unknowns) box.add(note(ui, "Unknown: " + u + "."));
+		prep.add(box);
+	}
+
+	private static String lossRange(long low, long high) {
+		return low == high ? "estimated " + gp(high) + " lost" : "estimated " + gp(low) + " to " + gp(high) + " lost";
+	}
+
+	private static String gp(long amount) { return String.format(java.util.Locale.ROOT, "%,d GP", amount); }
+
 	private void customSetups(Card prep, Kit example) {
 		if (saved == null || !saved.account.equals(context.snapshot().scope().account())) {
 			prep.add(title(ui, "Reading saved setups…"));
@@ -475,6 +514,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			: chosen == null ? "Save a setup from Best in Bank or the Wiki example. Setups are kept for this account only."
 			: bankPermitted() ? "Saved for this account. Ownership and stock are checked in Best in Bank."
 			: "Saved for this account. Check the items and their death outcomes before taking this setup."));
+		if (chosen != null && saved.readable && !bankPermitted()) wildernessNotes(prep, chosen);
 		if (mine.size() > 1) {
 			RDropdown<CombatAdvisor.Loadout> pick = new RDropdown<>(ui, "Saved setup", mine, l -> l.name, l -> {
 				chosenSetup.put(kitKey(), l.id);
