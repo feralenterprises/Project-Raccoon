@@ -140,7 +140,7 @@ public class R02PlaytestPlugin extends Plugin {
 			HostLifecycle h = host;
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
 			bankNative = new R02BankNative(client, pluginManager, record);
-			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record);
+			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record, h.prePotShelf());
 		}
 		maybeAudit(client.getGameState());
 	}
