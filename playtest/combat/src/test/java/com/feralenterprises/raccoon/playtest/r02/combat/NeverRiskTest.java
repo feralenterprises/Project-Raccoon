@@ -35,6 +35,8 @@ import org.junit.jupiter.api.Test;
  */
 public class NeverRiskTest {
 	private static final int WHIP = 4151, DEFENDER = 12954, SHARK = 385;
+	/** Worn-list index of the ammunition slot (GearKnowledge.Slot order: head, cape, neck, ammo, weapon, ...). */
+	private static final int AMMO = 3;
 
 	@Test
 	public void variantsCannotBypassTheExclusion() throws Exception {
@@ -76,9 +78,12 @@ public class NeverRiskTest {
 		assertTrue(dps.ok(), dps.failure());
 		int weapon = BestInBankModesTest.weapon(dps);
 		assertTrue(weapon > 0, "the unrestricted plan has a weapon");
-		// Exclude every worn item the bank has an alternative for (all but the weapon), so each objective must plan without them.
+		// Exclude every worn armour item (not the weapon or its bolts), so each objective must plan without them.
 		List<Integer> chosen = new ArrayList<>();
-		for (var item : dps.worn()) if (item != null && item.itemId() != weapon) chosen.add(item.itemId());
+		for (int slot = 0; slot < dps.worn().size(); slot++) {
+			var item = dps.worn().get(slot);
+			if (item != null && slot != AMMO && slot != BestInBankRecoveryTest.WEAPON) chosen.add(item.itemId());
+		}
 		assertTrue(!chosen.isEmpty(), "the unrestricted plan wears armour: " + dps.worn());
 		NeverRisk never = NeverRisk.of(chosen);
 		BankEvidence safe = never.exclude(ev);
