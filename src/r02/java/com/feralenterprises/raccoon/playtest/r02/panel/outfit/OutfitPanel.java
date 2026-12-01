@@ -484,7 +484,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (!check.unavailable.isEmpty())
 			box.add(note(ui, "Not in your bank, inventory or worn items now: " + String.join(", ", check.unavailable) + "."));
 		for (com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck.Scenario sc : check.scenarios)
-			box.add(note(ui, sc.label + ": " + (sc.known() ? lossRange(sc.low, sc.high) : "unknown (" + sc.unknown + ")")));
+			box.add(note(ui, sc.label + ": " + (sc.known() ? lossRange(sc.low, sc.high)
+				: sc.low != null && sc.low > 0 ? "at least " + gp(sc.low) + " lost; the rest is unknown (" + sc.unknown + ")"
+				: "unknown (" + sc.unknown + ")")));
 		if (check.budget != null) box.add(note(ui, "Your GP-loss budget: " + gp(check.budget) + "."));
 		for (String u : check.unknowns) box.add(note(ui, "Unknown: " + u + "."));
 		prep.add(box);
