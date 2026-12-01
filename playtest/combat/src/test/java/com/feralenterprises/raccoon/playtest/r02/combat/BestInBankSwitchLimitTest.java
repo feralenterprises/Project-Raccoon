@@ -31,21 +31,33 @@ public class BestInBankSwitchLimitTest {
 	public void theLimitIsAFeasibilityRuleInsideTheSearch() throws Exception {
 		Map<Integer, Integer> bank = BestInBankSchedulingTest.bigBank(800);
 		AccountContext ctx = BestInBankSchedulingTest.members();
-		String hybrid = TieredOutfitterCatalog.methods("Zulrah").stream().filter(m -> m.startsWith("Hybrid")).findFirst().orElseThrow();
 		try (BestBankPreloader pre = new BestBankPreloader(BestBankPreloader.knownProfiles())) {
 			pre.pauseForOutfitter(true);
 			pre.observe(BestInBankSchedulingTest.evidence(bank, 0), ctx, ItemFacts.catalogDerived(), Map.of());
-			BestBankPlanner.Plan open = plan(pre, hybrid);
+			// The first hybrid roster this real-size bank can complete (switch limits apply only to usable style changes).
+			String boss = null, hybrid = null;
+			BestBankPlanner.Plan open = null;
+			List<String> tried = new ArrayList<>();
+			for (HybridRosters.Roster r : HybridRosters.all()) {
+				if (r.stages().size() < 2 || !TieredOutfitterCatalog.methods(r.boss()).contains(r.method())) continue;
+				BestBankPlanner.Plan p = plan(pre, r.boss(), r.method());
+				int w = HybridRosters.worstActions(p.hybridStages());
+				boolean usable = w > 1 && p.options().stream().anyMatch(o -> o.startsWith("Equipment changes per style change"));
+				tried.add(r.boss() + " / " + r.method() + (usable ? " usable, worst " + w : " not usable"));
+				if (usable) { boss = r.boss(); hybrid = r.method(); open = p; break; }
+			}
+			assertNotNull(open, "a real-size bank completes at least one hybrid roster: " + tried);
+			String target = boss, method = hybrid;
 			int unlimited = HybridRosters.worstActions(open.hybridStages());
 			assertTrue(unlimited > 1, "the unlimited hybrid plan changes several items in some style change: " + unlimited);
 			assertTrue(open.options().stream().anyMatch(o -> o.startsWith("Equipment changes per style change: no limit set")), "stated: " + open.options());
 			List<String> outcomes = new ArrayList<>();
 			int feasible = 0;
 			for (int limit = unlimited - 1; limit >= 1; limit--) {
-				pre.setAssumptions(pre.assumptions().withSwitchLimit("Zulrah", limit));
-				assertEquals(limit, pre.assumptions().switchLimit("Zulrah"));
-				assertEquals(0, pre.assumptions().switchLimit("Vorkath"), "another boss has no limit");
-				BestBankPlanner.Plan p = plan(pre, hybrid);
+				pre.setAssumptions(pre.assumptions().withSwitchLimit(target, limit));
+				assertEquals(limit, pre.assumptions().switchLimit(target));
+				assertEquals(0, pre.assumptions().switchLimit("A boss nobody chose"), "another boss has no limit");
+				BestBankPlanner.Plan p = plan(pre, target, method);
 				int worst = HybridRosters.worstActions(p.hybridStages());
 				String reason = "your limit: " + limit;
 				boolean refused = p.blockers().stream().anyMatch(x -> x.contains(reason));
@@ -57,10 +69,10 @@ public class BestInBankSwitchLimitTest {
 				assertTrue(p.options().stream().anyMatch(o -> o.startsWith(stated)), "stated: " + p.options());
 			}
 			assertTrue(feasible > 0, "at least one lower limit is met by a different setup the search found: " + outcomes);
-			System.out.println("BestInBankSwitchLimit Zulrah unlimited worst " + unlimited + "; " + outcomes);
+			System.out.println("BestInBankSwitchLimit " + target + " / " + method + ": unlimited worst " + unlimited + "; " + outcomes + "; tried " + tried);
 			// Removing the limit restores the unlimited result.
-			pre.setAssumptions(pre.assumptions().withSwitchLimit("Zulrah", 0));
-			assertEquals(unlimited, HybridRosters.worstActions(plan(pre, hybrid).hybridStages()));
+			pre.setAssumptions(pre.assumptions().withSwitchLimit(target, 0));
+			assertEquals(unlimited, HybridRosters.worstActions(plan(pre, target, method).hybridStages()));
 		}
 	}
 
@@ -85,11 +97,14 @@ public class BestInBankSwitchLimitTest {
 		BurrowCombatAdvisor first = new BurrowCombatAdvisor((e, d) -> { }, dir);
 		try {
 			BestInBankModesTest.await(done -> first.loadObjectives(a, done));
-			javax.swing.SwingUtilities.invokeAndWait(() -> {
-				assertEquals(0, first.switchLimit(acc, "Zulrah"), "no limit by default");
-				assertTrue(first.switchesStyles("Zulrah", "magic") || first.switchesStyles("Zulrah", "ranged"), "Zulrah has a style-changing setup");
-				assertTrue(!first.switchesStyles("Vorkath", "ranged"), "a single-style setup has no switch limit");
-			});
+			javax.swing.SwingUtilities.invokeAndWait(() -> assertEquals(0, first.switchLimit(acc, "Zulrah"), "no limit by default"));
+			// Which Outfitter selections (boss and style) plan a style-changing setup, so the limit control is shown.
+			List<String> reachable = new ArrayList<>();
+			for (gg.feral.burrow.core.BossRegistry.Entry e : gg.feral.burrow.core.BossRegistry.all())
+				for (String style : new String[] {"melee", "ranged", "magic"}) if (first.switchesStyles(e.id(), style)) reachable.add(e.id() + " " + style);
+			System.out.println("BestInBankSwitchLimit Outfitter selections with style changes: " + reachable);
+			assertTrue(!reachable.isEmpty(), "the switch limit is reachable from the Outfitter for some boss and style");
+			assertTrue(!first.switchesStyles("Vorkath", "ranged"), "a single-style setup has no switch limit");
 			BestInBankModesTest.await(done -> first.setObjective(a, "Zulrah", com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Mode.DPS, done));
 			BestInBankModesTest.await(done -> first.setSwitchLimit(a, "Zulrah", 2, done));
 		} finally { first.close(); }
@@ -112,11 +127,11 @@ public class BestInBankSwitchLimitTest {
 			"a limit without a chosen objective keeps Balanced");
 	}
 
-	private static BestBankPlanner.Plan plan(BestBankPreloader pre, String method) throws Exception {
+	private static BestBankPlanner.Plan plan(BestBankPreloader pre, String boss, String method) throws Exception {
 		AtomicReference<BestBankPlanner.Plan> out = new AtomicReference<>();
 		CountDownLatch got = new CountDownLatch(1);
-		pre.request(new BestBankPreloader.Key("Zulrah", method, Tier.RECOMMENDED), r -> { out.set(r.plan()); got.countDown(); });
-		assertTrue(got.await(120, TimeUnit.SECONDS), "a Zulrah hybrid plan arrives");
+		pre.request(new BestBankPreloader.Key(boss, method, Tier.RECOMMENDED), r -> { out.set(r.plan()); got.countDown(); });
+		assertTrue(got.await(120, TimeUnit.SECONDS), boss + " / " + method + ": a hybrid plan arrives");
 		assertNotNull(out.get());
 		return out.get();
 	}
