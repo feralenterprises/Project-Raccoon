@@ -20,7 +20,7 @@ public enum RouteId {
 	BOUNTIES("bounties", "Bandit’s Bounties", "Bandit’s Bounties", "BB"),
 	FRIENDS("friends", "Feral Friends", "Feral Friends", "FR"),
 	CAPTURE("capture", "Account Capture", "Account Capture", "AC"),
-	XPSTASH("xpstash", "XP Stash", "XP Stash", "XP"),
+	XPSTASH("xpstash", "Spoons' Stored Supplies", "Spoons' Stored Supplies", "XP"),
 	TOOLS("tools", "Tools", "Tools", "TL"),
 	SETTINGS("settings", "Settings", "Settings", "SE");
 
