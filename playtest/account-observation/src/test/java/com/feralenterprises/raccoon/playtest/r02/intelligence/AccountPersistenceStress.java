@@ -91,9 +91,19 @@ public final class AccountPersistenceStress {
 		out.writeInt(value);
 	}
 
+	private static final Map<String, Long> HASHES = new ConcurrentHashMap<>();
+
+	/** An account key whose authenticated hash is remembered, so its history can be restored as a new login would. */
+	static String account(long hash) {
+		String key = LiveObservation.accountKey(hash);
+		HASHES.put(key, hash);
+		return key;
+	}
+
 	static Evidence<?> restored(AccountHistory history, String key) {
-		AccountObservationLedger ledger = new AccountObservationLedger(AccountScope.of(history.account(), 9), 20);
-		if (!history.restore(ledger, 20)) throw new AssertionError("history restore refused");
+		long hash = HASHES.get(history.account());
+		AccountObservationLedger ledger = new AccountObservationLedger(AccountScope.of(history.account(), 9), hash);
+		if (!history.restore(ledger, hash)) throw new AssertionError("history restore refused");
 		return ledger.rows(Source.QUESTS).get(key);
 	}
 
@@ -115,7 +125,7 @@ public final class AccountPersistenceStress {
 	static void s1ExactCiScenario(Path dir, int repetitions) throws Exception {
 		Files.createDirectories(dir);
 		for (int r = 0; r < repetitions; r++) {
-			String account = LiveObservation.accountKey(20 + r);
+			String account = account(20 + r);
 			AccountHistory hx = history(account, 100, 173);
 			AccountHistory hy = history(account, 200, 0, "stress-y", 7);
 			AccountStore sx = new AccountStore(dir, (event, detail) -> { }), sy = new AccountStore(dir, (event, detail) -> { });
@@ -140,7 +150,7 @@ public final class AccountPersistenceStress {
 
 	static void s2TwoClientProcesses(Path dir, int cycles) throws Exception {
 		Files.createDirectories(dir);
-		String account = LiveObservation.accountKey(4242);
+		String account = account(4242);
 		String javaExe = Path.of(System.getProperty("java.home"), "bin", "java").toString();
 		List<Process> clients = new ArrayList<>();
 		for (int id = 1; id <= 2; id++)
@@ -186,7 +196,7 @@ public final class AccountPersistenceStress {
 
 	static void s3ProlongedPlayWithReader(Path dir, int checkpoints) throws Exception {
 		Files.createDirectories(dir);
-		String account = LiveObservation.accountKey(7);
+		String account = account(7);
 		AccountStore writer = new AccountStore(dir, (event, detail) -> { }), reader = new AccountStore(dir, (event, detail) -> { });
 		AtomicInteger written = new AtomicInteger();
 		CountDownLatch done = new CountDownLatch(1);
@@ -222,7 +232,7 @@ public final class AccountPersistenceStress {
 
 	static void s4AccountSwitching(Path dir, int switches) throws Exception {
 		Files.createDirectories(dir);
-		String[] accounts = {LiveObservation.accountKey(101), LiveObservation.accountKey(102), LiveObservation.accountKey(103)};
+		String[] accounts = {account(101), account(102), account(103)};
 		AccountStore sx = new AccountStore(dir, (event, detail) -> { }), sy = new AccountStore(dir, (event, detail) -> { });
 		for (int s = 1; s <= switches; s++) {
 			String account = accounts[s % accounts.length];
@@ -244,7 +254,7 @@ public final class AccountPersistenceStress {
 
 	static void s5InterruptedWriteRecovery(Path dir) throws Exception {
 		Files.createDirectories(dir);
-		String account = LiveObservation.accountKey(55);
+		String account = account(55);
 		Path file = AccountHistory.file(dir, account);
 		history(account, 1, 1).write(dir);
 		// A crash mid-write leaves a temporary file and the lock file behind.
