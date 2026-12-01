@@ -21,7 +21,7 @@ public final class OwnedGearStats {
         MATCH("≈ Wiki"), DAMAGE("Damage"), DEFENCE("Defence"), PRAYER("Prayer"), NONE("None"), DPS("DPS"),
         /** BIB-001: the same DPS, then the most defence against the target's own attacks wherever an item adds no DPS. */
         BALANCED("Balanced"),
-        /** BIB-003 red scaffold: declared, not yet applied. */
+        /** BIB-003: the most defence against the target's attacks in every armour slot, keeping a weapon that damages it. */
         DEFENSIVE("Defensive");
         public final String label;
         Focus(String label) { this.label = label; }
@@ -32,7 +32,7 @@ public final class OwnedGearStats {
         /** BIB-001 (supersedes the TPT-BGS-W04 DPS-only rule): exactly two modes, DPS and Balanced. Every other saved
          *  value, including the retired C05 Defence and Prayer modes, maps to DPS. */
         public static Focus mode(String s) {
-            return "BALANCED".equals(s) ? BALANCED : DPS;
+            return "BALANCED".equals(s) ? BALANCED : "DEFENSIVE".equals(s) ? DEFENSIVE : DPS;
         }
     }
 

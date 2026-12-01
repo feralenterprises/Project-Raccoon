@@ -258,6 +258,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			case BANK:
 				bankTitle = title(ui, bankStatus());
 				prep.add(bankTitle);
+				JComponent objective = objectiveControl();
+				if (objective != null) prep.add(objective);
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Plan updating = plan == null ? updatingBankPlan() : null;
 				if (updating != null) {
@@ -325,7 +327,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			String account = s.scope().account(), where = name(selected) + " · " + CombatCatalog.styleName(style());
 			if (source == Source.BANK) {
 				CombatAdvisor.Plan plan = currentBankPlan();
-				CombatAdvisor.Mode mode = context.combatAdvisor().mode(account);
+				CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
 				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
 					p = BankPreparation.of(account, s.scope().epoch(), world(s), where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
 						plan.gear, plan.inventory, plan.prePot);
@@ -355,13 +357,51 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			? "Preparing Best in Bank…" : "No account-aware plan available";
 	}
 
-	/** BIB-001: the plan key includes the account's Settings mode, so a mode change retires the shown plan. */
+	/** BIB-003: the plan key includes this boss's objective, so a change of objective retires the shown plan. */
 	private String bankKey() { return selected.key + "|" + style() + "|" + bankMode(); }
 
-	/** The live account's optimization mode, or "?" while it is being read (nothing is planned until it is known). */
+	/** The live account's objective for this boss, or "?" while it is being read (nothing is planned until it is known). */
 	private String bankMode() {
-		CombatAdvisor.Mode m = context.combatAdvisor().mode(context.snapshot().scope().account());
+		CombatAdvisor.Mode m = context.combatAdvisor().objective(context.snapshot().scope().account(), name(selected));
 		return m == null ? "?" : m.name();
+	}
+
+	/**
+	 * BIB-003 (owner decision 2026-11-30): the objective for this account and this boss, chosen here and kept per account
+	 * and boss. Balanced for any boss not yet chosen. There is no account-wide override.
+	 */
+	private JComponent objectiveControl() {
+		CombatAdvisor advisor = context.combatAdvisor();
+		FixtureSnapshot s = context.snapshot();
+		if (!s.scope().live() || !advisor.storesSettings() || !bankPermitted()) return null;
+		String boss = name(selected);
+		CombatAdvisor.Mode current = advisor.objective(s.scope().account(), boss);
+		RDropdown<CombatAdvisor.Mode> pick = new RDropdown<>(ui, "Objective", List.of(CombatAdvisor.Mode.values()), m -> m.label, m -> {
+			FixtureSnapshot now = context.snapshot();
+			if (!now.scope().live() || m == advisor.objective(now.scope().account(), boss)) return;
+			advisor.setObjective(now, boss, m, () -> { });
+			refreshBody(); // the plan key includes the objective: the plan for the new objective is requested
+			restore(this, bodyControl("outfit-objective"), null);
+		});
+		pick.setName("outfit-objective");
+		pick.setEnabled(current != null);
+		if (current != null) pick.restore(current);
+		TextBlock detail = note(ui, objectiveDetail(current));
+		detail.setName("outfit-objective-detail");
+		StackPanel box = new StackPanel(2);
+		box.add(note(ui, "Objective (this account and boss)"));
+		box.add(pick);
+		box.add(detail);
+		return box;
+	}
+
+	static String objectiveDetail(CombatAdvisor.Mode mode) {
+		if (mode == null) return "Reading this account's choice…";
+		switch (mode) {
+			case DPS: return "DPS: the highest damage your bank allows. Empty armour slots take defence.";
+			case DEFENSIVE: return "Defensive: the most defence against this boss's attacks in every armour slot, with a weapon that can damage it. Damage can be lower than DPS. Healing, supplies and survival are not modelled.";
+			default: return "Balanced (default): the same damage as DPS, then the most defence against this boss's attacks wherever an item adds no damage. No damage is traded for defence.";
+		}
 	}
 
 	/** PLAY: named setups persist per account through the advisor; REVIEW keeps the approved session-only demo copy. */
@@ -522,9 +562,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		CombatAdvisor advisor = context.combatAdvisor();
 		String boss = name(selected), style = style(), key = bankKey();
 		if (!advisor.supports(boss, style)) return;
-		CombatAdvisor.Mode mode = advisor.mode(s.scope().account());
-		if (mode == null) { // read once, then plan for the saved mode (never a guessed one)
-			advisor.loadMode(s, () -> { if (bankPermitted()) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+		CombatAdvisor.Mode mode = advisor.objective(s.scope().account(), boss);
+		if (mode == null) { // read once, then plan for the saved objective (never a guessed one)
+			advisor.loadObjectives(s, () -> { if (bankPermitted()) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
 			return;
 		}
 		Object ev = evidence(s);

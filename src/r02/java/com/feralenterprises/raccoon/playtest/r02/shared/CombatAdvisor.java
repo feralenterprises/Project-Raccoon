@@ -28,34 +28,36 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
-	/** BIB-001: the two Best in Bank optimization modes, chosen in Settings and kept per account. */
+	/**
+	 * BIB-003 (owner decision 2026-11-30): the three Best in Bank objectives of the one shared optimizer. Each is a fixed
+	 * order of priorities, never a weighted sum: no scoring weights are approved.
+	 */
 	enum Mode {
 		/** Highest damage; empty armour slots take defence. */
 		DPS("DPS"),
-		/** The same damage; every slot where an item adds no damage takes the most defence against the boss's attacks. */
+		/** The default for every boss: the same damage as DPS, then the most defence against the boss's own attacks in
+		 *  every slot where an item adds no damage. No damage is traded for defence. */
 		BALANCED("Balanced"),
-		/** BIB-003 red scaffold: declared, not yet planned (behaves as the account's saved mode). */
+		/** The most defence against the boss's own attacks in every armour slot, keeping a weapon that can damage it. */
 		DEFENSIVE("Defensive");
 		public final String label;
 		Mode(String label) { this.label = label; }
 	}
 
-	/** True when the mode is kept per account (PLAY); otherwise every plan is DPS. */
+	/** True when objectives are kept per account and boss (PLAY); otherwise every plan uses the default objective. */
 	default boolean storesSettings() { return false; }
 
-	/** The account's mode (EDT), or null while it is being read; never another account's. */
-	default Mode mode(String account) { return Mode.DPS; }
+	/**
+	 * The account's objective for {@code encounter} (EDT): its saved choice, else Balanced (the owner's default for every
+	 * new boss); null while the account's choices are being read. Never another account's or another boss's choice.
+	 */
+	default Mode objective(String account, String encounter) { return Mode.BALANCED; }
 
-	/** Reads the live account's saved mode when it is not yet known; {@code loaded} runs on the EDT afterwards. */
-	default void loadMode(FixtureSnapshot snapshot, Runnable loaded) { }
+	/** Reads the live account's saved objectives when they are not yet known; {@code loaded} runs on the EDT afterwards. */
+	default void loadObjectives(FixtureSnapshot snapshot, Runnable loaded) { }
 
-	/** Sets and saves the live account's mode (EDT); {@code done} runs on the EDT once saved (or refused). */
-	default void setMode(FixtureSnapshot snapshot, Mode mode, Runnable done) { }
-
-	/** BIB-003 red scaffold: the per-boss API over the existing account-wide mode (unchanged behaviour). */
-	default Mode objective(String account, String encounter) { return mode(account); }
-	default void loadObjectives(FixtureSnapshot snapshot, Runnable loaded) { loadMode(snapshot, loaded); }
-	default void setObjective(FixtureSnapshot snapshot, String encounter, Mode mode, Runnable done) { setMode(snapshot, mode, done); }
+	/** Sets and saves the live account's objective for one boss (EDT); {@code done} runs on the EDT once saved (or refused). */
+	default void setObjective(FixtureSnapshot snapshot, String encounter, Mode mode, Runnable done) { }
 
 	/** As {@link #bestInBank(FixtureSnapshot, String, String, Consumer)}, planned for {@code mode}. */
 	default void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Mode mode, Consumer<Plan> ready) {
