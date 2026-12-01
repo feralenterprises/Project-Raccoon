@@ -105,6 +105,7 @@ public final class HostTests {
 			String account = "live-aaaaaaaaaaaa", active;
 			int[] activeIds;
 			Runnable duringOpen;
+			java.util.Map<Integer, Long> bankItems = new java.util.HashMap<>();
 			final List<String> log = new ArrayList<>();
 			com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label outfit, prePot;
 			java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> press;
@@ -124,6 +125,7 @@ public final class HostTests {
 				return true;
 			}
 			@Override public boolean viewShown(String name) { return name.equals(active); }
+			@Override public java.util.Map<Integer, Long> bankItems() { return bank ? bankItems : java.util.Map.of(); }
 			@Override public void closeView(String name) {
 				log.add("close " + name);
 				if (failClose) throw new IllegalStateException("simulated release failure");
@@ -135,13 +137,41 @@ public final class HostTests {
 		com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live board = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
 		Fake n = new Fake();
 		List<String> records = new ArrayList<>();
-		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(board, n, records::add);
+		// BIB-003.3: the standalone Pre-pot shelf comes from the central planner for the open bank's own items. This double
+		// puts a super combat potion (12695) after one heading row; the real layout is PrePotShelf (combat module).
+		List<java.util.Map<Integer, Long>> shelfAsked = new ArrayList<>();
+		java.util.function.Function<java.util.Map<Integer, Long>, int[]> shelf = bank -> {
+			shelfAsked.add(bank);
+			if (!bank.containsKey(12695)) return null;
+			int[] ids = new int[56];
+			java.util.Arrays.fill(ids, -1);
+			ids[8] = 12695;
+			return ids;
+		};
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(board, n, records::add, shelf);
 		c.refresh();
 		T.that("bank controls: buttons are shown disabled with nothing offered", n.outfit != null && !n.outfit.enabled && !n.prePot.enabled);
 		if (n.press == null) return; // no controls at all: nothing further can be checked
 		T.that("bank controls: nothing opens without a press", n.log.isEmpty());
 		n.press.accept(OUTFIT);
 		T.that("bank controls: a press with nothing offered opens nothing", n.log.isEmpty());
+		n.press.accept(PRE_POT);
+		T.that("bank controls: Pre-pot with no supplies in the bank opens nothing", n.log.isEmpty() && n.prePot.tooltip.contains("No potions"));
+
+		// Standalone Pre-pot: the bank's own supplies, with no Outfitter offer, boss or Pathfinder involved.
+		n.bankItems.put(12695, 3L);
+		n.bankItems.put(4151, 1L);
+		c.refresh();
+		T.that("bank controls: Pre-pot is enabled by the bank's own supplies without any offer", n.prePot.enabled && !n.outfit.enabled
+			&& n.prePot.tooltip.contains("withdraw the items yourself"));
+		n.press.accept(PRE_POT);
+		T.that("bank controls: Pre-pot opens the bank's own shelf", "raccoon-pre-pot".equals(n.active) && n.activeIds[8] == 12695);
+		int asked = shelfAsked.size();
+		c.refresh();
+		c.refresh();
+		T.that("bank controls: an unchanged bank is not laid out again each tick", shelfAsked.size() == asked);
+		n.press.accept(PRE_POT);
+		T.that("bank controls: a second Pre-pot press closes it", n.active == null);
 
 		List<com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell> gear = new ArrayList<>(), inv = new ArrayList<>();
 		for (int i = 0; i < 11; i++) gear.add(cell(i == 4 ? 4151 : 0));
@@ -152,14 +182,19 @@ public final class HostTests {
 			com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.of("live-aaaaaaaaaaaa", 1, world, label, gear, inv, routine);
 		board.offer(offer.apply("Vorkath · Melee · Best in Bank (DPS)", true));
 		c.refresh();
-		T.that("bank controls: the offer enables both buttons", n.outfit.enabled && n.prePot.enabled && n.outfit.tooltip.contains("Vorkath"));
+		T.that("bank controls: the offer enables Outfit", n.outfit.enabled && n.prePot.enabled && n.outfit.tooltip.contains("Vorkath"));
 		T.that("bank controls: the player withdraws by hand", n.outfit.tooltip.contains("withdraw the items yourself"));
 		n.press.accept(OUTFIT);
 		T.that("bank controls: a press opens the outfit view", "raccoon-outfitter".equals(n.active) && n.activeIds.length == 56
 			&& n.activeIds[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 4151 && n.activeIds[4] == 385);
 		T.that("bank controls: the open button says it closes", n.outfit.open && n.outfit.tooltip.startsWith("Close"));
 		n.press.accept(PRE_POT);
-		T.that("bank controls: one view at a time", "raccoon-pre-pot".equals(n.active) && n.log.contains("close raccoon-outfitter") && n.activeIds[0] == 12695);
+		T.that("bank controls: one view at a time", "raccoon-pre-pot".equals(n.active) && n.log.contains("close raccoon-outfitter") && n.activeIds[8] == 12695);
+		board.retract(); // the Outfitter's plan changed or closed
+		c.refresh();
+		T.that("bank controls: Pre-pot is independent of the Outfitter's offer", "raccoon-pre-pot".equals(n.active) && n.prePot.enabled);
+		board.offer(offer.apply("Vorkath · Melee · Best in Bank (DPS)", true));
+		c.refresh();
 		n.press.accept(PRE_POT);
 		T.that("bank controls: a second press closes the view", n.active == null);
 
@@ -173,7 +208,7 @@ public final class HostTests {
 		n.press.accept(OUTFIT);
 		n.account = "live-bbbbbbbbbbbb";
 		c.refresh();
-		T.that("bank controls: another account closes the view and sees nothing", n.active == null && !n.outfit.enabled && !n.prePot.enabled);
+		T.that("bank controls: another account closes the view and sees no other account's offer", n.active == null && !n.outfit.enabled);
 		n.account = "live-aaaaaaaaaaaa";
 		c.refresh();
 		n.press.accept(OUTFIT);
@@ -190,7 +225,12 @@ public final class HostTests {
 		c.loggedOut();
 		T.that("bank controls: logging out releases the view", n.active == null);
 		c.refresh();
-		T.that("bank controls: an offer from before a logout is refused after the new login", !n.outfit.enabled && !n.prePot.enabled);
+		T.that("bank controls: an offer from before a logout is refused after the new login", !n.outfit.enabled);
+		T.that("bank controls: Pre-pot reads the bank open now, so it stays available after a new login", n.prePot.enabled);
+		n.press.accept(PRE_POT);
+		n.logouts++;
+		c.refresh();
+		T.that("bank controls: a Pre-pot view closes at a new login", n.active == null);
 		n.press.accept(OUTFIT);
 		T.that("bank controls: and cannot be opened", n.active == null);
 		board.offer(offer.apply("Vorkath (new login)", true));

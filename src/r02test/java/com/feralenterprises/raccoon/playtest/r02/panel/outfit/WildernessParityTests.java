@@ -618,8 +618,7 @@ public final class WildernessParityTests {
 				check("prep: the shown plan is offered", p != null && p.outfit() != null);
 				check("prep: the weapon is in its bank position", p != null && p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 11907);
 				check("prep: unknown or empty slots are never filled", p != null && java.util.Arrays.stream(p.outfit()).filter(id -> id > 0).count() == 1);
-				check("prep: the pre-pot shelf holds the owned routine items only", p != null && p.prePot() != null
-					&& p.prePot().length == 8 && p.prePot()[0] == 2434 && p.prePot()[1] == -1);
+				check("prep: the outfit offer carries no pre-pot routine (Pre-pot is standalone)", p != null && p.prePot() == null);
 				check("prep: labelled with boss, style and source", p != null && p.label.contains("Vorkath") && p.label.contains("Best in Bank"));
 				check("prep: never another account's", board.current(b) == null);
 				check("prep: the offer carries its login and the world it was planned for", p != null && p.epoch == 1 && Boolean.TRUE.equals(p.membersWorld));
@@ -731,7 +730,7 @@ public final class WildernessParityTests {
 					&& p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 11907);
 				check("integration: a hybrid plan's switch is in its inventory position", p != null
 					&& p.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.inventoryPosition(0)] == 4151);
-				check("integration: the pre-pot shelf comes with the plan", p != null && p.prePot() != null && p.prePot()[0] == 2434);
+				check("integration: Pre-pot is standalone, not part of the plan's offer", p != null && p.prePot() == null);
 				// Change this boss's objective in the Outfitter: the Balanced offer must not survive into the DPS plan.
 				Component objective = find(holder[0].shell(), "outfit-objective");
 				check("integration: the Outfitter offers this boss's objective", objective instanceof JComboBox);

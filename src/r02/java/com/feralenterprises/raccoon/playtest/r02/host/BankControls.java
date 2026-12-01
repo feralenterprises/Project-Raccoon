@@ -41,6 +41,8 @@ public final class BankControls {
 		boolean viewShown(String name);
 		/** Releases our view {@code name} completely (closes it if still active, drops its membership); throws if it could not. */
 		void closeView(String name);
+		/** BIB-003.3 red scaffold: declared, not yet used. */
+		default java.util.Map<Integer, Long> bankItems() { return java.util.Map.of(); }
 	}
 
 	/** One button's text, tooltip and state. */
@@ -75,6 +77,10 @@ public final class BankControls {
 	/** The offer version last seen and the client login it was first seen in. */
 	private long boundVersion = -1, boundLogouts;
 	private String status = "";
+
+	/** BIB-003.3 red scaffold: the standalone shelf is accepted but not yet used (Pre-pot still follows the offer). */
+	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record,
+			java.util.function.Function<java.util.Map<Integer, Long>, int[]> prePotShelf) { this(board, host, record); }
 
 	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) {
 		this.board = Objects.requireNonNull(board);
