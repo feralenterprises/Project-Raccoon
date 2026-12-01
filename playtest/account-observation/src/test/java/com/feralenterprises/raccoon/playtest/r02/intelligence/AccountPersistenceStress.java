@@ -102,26 +102,39 @@ public final class AccountPersistenceStress {
 
 	/** One submission where the scenario stays within the store's admission: a rejection is an explicit violation. */
 	static boolean submit(String scenario, AccountStore store, java.util.function.Consumer<Path> work) {
-		store.submitIntelligenceWork(work); // red baseline: the result was ignored
-		return true;
+		if (store.submitIntelligenceWork(work)) { ACCEPTED.incrementAndGet(); return true; }
+		REJECTED.incrementAndGet();
+		VIOLATIONS.add(scenario + ": a worker submission was rejected");
+		return false;
 	}
 
 	/** A submission that may meet a full queue: retried (counted) for a bounded time, then an explicit violation. */
 	static boolean submitWithin(String scenario, AccountStore store, java.util.function.Consumer<Path> work) throws InterruptedException {
-		while (!store.submitIntelligenceWork(work)) Thread.sleep(1); // red baseline: retried without bound
-		return true;
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(SUBMIT_RETRY_SECONDS);
+		while (true) {
+			if (store.submitIntelligenceWork(work)) { ACCEPTED.incrementAndGet(); return true; }
+			if (System.nanoTime() > deadline) {
+				REJECTED.incrementAndGet();
+				VIOLATIONS.add(scenario + ": a worker submission was rejected for " + SUBMIT_RETRY_SECONDS + " s");
+				return false;
+			}
+			RETRIED.incrementAndGet();
+			Thread.sleep(1);
+		}
 	}
 
 	/** A latch that did not open in time is an explicit violation, never a silent continue. */
 	static boolean await(String scenario, CountDownLatch latch, long seconds, String what) throws InterruptedException {
-		latch.await(seconds, TimeUnit.SECONDS); // red baseline: a timeout was ignored
-		return true;
+		if (latch.await(seconds, TimeUnit.SECONDS)) return true;
+		VIOLATIONS.add(scenario + ": " + what + " did not complete within " + seconds + " s");
+		return false;
 	}
 
 	/** Flushes then closes; a flush that times out is an explicit violation. */
 	static void settle(String scenario, AccountStore... stores) {
 		for (AccountStore store : stores) {
-			store.flush();
+			try { store.flush(); }
+			catch (IllegalStateException timedOut) { VIOLATIONS.add(scenario + ": a store's queued work did not finish (" + timedOut.getCause() + ")"); }
 		}
 		for (AccountStore store : stores) store.close();
 	}
@@ -143,17 +156,30 @@ public final class AccountPersistenceStress {
 			List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
 				"-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName()));
 			command.addAll(List.of(args));
-			Process p = new ProcessBuilder(command).redirectErrorStream(true).start(); // red baseline: output through a pipe
+			Process p = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(output.toFile()).start();
 			return new Child(label, p, output);
 		}
 
 		/** The child's lines when it ended normally; null (with a recorded violation) otherwise. */
 		List<String> finish(long seconds) throws IOException, InterruptedException {
 			try {
-				// Red baseline: the whole output was read before the timeout applied, and exit code and marker were not checked.
-				String out = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-				if (!process.waitFor(seconds, TimeUnit.SECONDS)) { process.destroyForcibly(); VIOLATIONS.add(label + " did not finish"); }
-				return List.of(out.split("\\R"));
+				if (!process.waitFor(seconds, TimeUnit.SECONDS)) {
+					process.descendants().forEach(ProcessHandle::destroyForcibly);
+					process.destroyForcibly();
+					process.waitFor(10, TimeUnit.SECONDS);
+					VIOLATIONS.add(label + " did not finish within " + seconds + " s and was killed");
+					return null;
+				}
+				List<String> lines = Files.readAllLines(output, java.nio.charset.StandardCharsets.UTF_8);
+				if (process.exitValue() != 0) {
+					VIOLATIONS.add(label + " exited " + process.exitValue() + ": " + String.join(" | ", lines.subList(0, Math.min(3, lines.size()))));
+					return null;
+				}
+				if (!lines.contains("DONE")) {
+					VIOLATIONS.add(label + " exited 0 without its completion marker");
+					return null;
+				}
+				return lines;
 			} finally {
 				Files.deleteIfExists(output);
 			}

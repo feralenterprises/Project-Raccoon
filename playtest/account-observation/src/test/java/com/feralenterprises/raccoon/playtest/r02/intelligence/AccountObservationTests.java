@@ -748,17 +748,20 @@ public final class AccountObservationTests {
 				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
 			java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
 			PersistenceFailures errors = new PersistenceFailures();
+			int rejected = 0;
 			for (int round = 0; round < 8; round++) {
 				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
 					AccountHistory h = (AccountHistory) job[1];
-					((com.feralenterprises.raccoon.playtest.r02.host.AccountStore) job[0]).submitIntelligenceWork(path -> {
+					// STABILITY-002: a rejected submission is accounted, never a silently skipped write.
+					if (!((com.feralenterprises.raccoon.playtest.r02.host.AccountStore) job[0]).submitIntelligenceWork(path -> {
 						try {
-							go.await(10, java.util.concurrent.TimeUnit.SECONDS);
+							if (!go.await(10, java.util.concurrent.TimeUnit.SECONDS)) errors.record(new java.util.concurrent.TimeoutException("start signal not given within 10 s"));
 							AccountHistory.read(path, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(path);
 						} catch (Exception failure) { errors.record(failure); }
-					});
+					})) rejected++;
 				}
 			}
+			if (rejected != 0) failures.add("concurrent store writes: " + rejected + " worker submissions rejected");
 			go.countDown();
 			sx.flush();
 			sy.flush();
@@ -1069,11 +1072,11 @@ public final class AccountObservationTests {
 			PersistenceFailures errors = new PersistenceFailures();
 			java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(2);
 			for (java.nio.file.Path target : List.of(dir, notADirectory)) {
-				sx.submitIntelligenceWork(path -> {
+				check(sx.submitIntelligenceWork(path -> {
 					try { AccountHistory.read(target, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(target); }
 					catch (Exception failure) { errors.record(failure); }
 					finally { done.countDown(); }
-				});
+				}), "diagnostic write accepted by the store worker");
 			}
 			check(done.await(10, java.util.concurrent.TimeUnit.SECONDS), "diagnostic writes finished");
 			sx.flush();
