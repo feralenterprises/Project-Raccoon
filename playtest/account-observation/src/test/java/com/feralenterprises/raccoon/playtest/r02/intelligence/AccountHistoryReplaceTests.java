@@ -170,6 +170,7 @@ public final class AccountHistoryReplaceTests {
 			new AtomicMoveNotSupportedException("a", "b", "unsupported"),
 			new IOException("disk full"));
 		for (IOException other : unrelated) {
+			AccountHistory.replaceForTests(AccountHistory.ATOMIC_REPLACE); // the setup write uses the real replace
 			Path dir = dir();
 			String account = account(31);
 			history(account, 100, 173).write(dir);
@@ -182,6 +183,7 @@ public final class AccountHistoryReplaceTests {
 			check(Integer.valueOf(173).equals(saved(dir, account)), type + " leaves the saved history");
 		}
 		// A temp file that vanished cannot be replaced by retrying: stop at once.
+		AccountHistory.replaceForTests(AccountHistory.ATOMIC_REPLACE);
 		Path dir = dir();
 		String account = account(31);
 		history(account, 100, 173).write(dir);
