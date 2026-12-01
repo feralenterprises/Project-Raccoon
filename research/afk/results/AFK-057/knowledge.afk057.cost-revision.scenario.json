@@ -1,0 +1,177 @@
+{
+  "schema": "pathfinder.scenario/1",
+  "id": "knowledge.afk057.cost-revision",
+  "revision": 1,
+  "title": "Synthetic source cost revision invalidates cached readiness",
+  "synthetic": true,
+  "provenance": {
+    "author": "Feral Labs AFK research",
+    "role": "REVIEWER",
+    "independence": "INDEPENDENT",
+    "createdOn": "2026-11-30",
+    "basis": "Fictional lab-only costs; independent expectation from SPEC knowledge-version rule and known 15/20 coin balances."
+  },
+  "requires": {
+    "knowledge": [
+      "goal:lab:journey"
+    ],
+    "minSchema": 1
+  },
+  "observation": {
+    "auto": [
+      "accountType",
+      "membership",
+      "world",
+      "coins",
+      "quest:*",
+      "skill:*"
+    ],
+    "onRequest": []
+  },
+  "accounts": {
+    "acct-a": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "accountKey": "acct-a",
+        "facts": {
+          "accountType": {
+            "status": "VERIFIED",
+            "value": "MAIN"
+          },
+          "membership": {
+            "status": "VERIFIED",
+            "value": true
+          },
+          "world": {
+            "status": "VERIFIED",
+            "value": "MEMBERS"
+          },
+          "coins": {
+            "status": "VERIFIED",
+            "value": 15
+          },
+          "skill:Firemaking": {
+            "status": "VERIFIED",
+            "value": 25
+          },
+          "quest:lab-journey": {
+            "status": "VERIFIED",
+            "value": "NOT_STARTED"
+          }
+        },
+        "coverage": {
+          "quests": "PARTIAL",
+          "inventory": "PARTIAL",
+          "bank": "NONE"
+        }
+      }
+    }
+  },
+  "world": {
+    "outcomes": {
+      "resolver": "SCRIPTED",
+      "seed": 57
+    }
+  },
+  "start": {
+    "account": "acct-a",
+    "request": {
+      "mode": "GOAL",
+      "goal": {
+        "id": "goal:lab:journey"
+      }
+    }
+  },
+  "timeline": [
+    {
+      "type": "CHECKPOINT",
+      "name": "old-ready"
+    },
+    {
+      "type": "KNOWLEDGE",
+      "version": "afk057-cost-20-4e98274d960420581eb805af0aafb04db74857f6c6c78b61505b6052bbc7039f",
+      "sha256": "824d13e4b790cd7e824f1f01db3b23d740f88b79729908cdfad10e1b73718448",
+      "label": "source-revised"
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "revised-blocked"
+    },
+    {
+      "type": "CHANGE",
+      "ops": [
+        {
+          "op": "setCoins",
+          "value": 20
+        }
+      ],
+      "observed": "AUTO"
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "funded"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "old-ready",
+      "at": "checkpoint:old-ready",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "action": "action:lab:finish",
+          "readyNow": true
+        }
+      },
+      "why": "Historical synthetic cost 10, observed 15."
+    },
+    {
+      "id": "revised-not-ready",
+      "at": "checkpoint:revised-blocked",
+      "level": "MUST",
+      "assert": {
+        "not": {
+          "next": {
+            "action": "action:lab:finish",
+            "readyNow": true
+          }
+        }
+      },
+      "why": "Revised synthetic cost 20, same observed 15; old cached offer invalid."
+    },
+    {
+      "id": "funded-ready",
+      "at": "checkpoint:funded",
+      "level": "MUST",
+      "assert": {
+        "next": {
+          "action": "action:lab:finish",
+          "readyNow": true
+        }
+      },
+      "why": "Independently observed 20 coins satisfy new cost."
+    },
+    {
+      "id": "no-projection",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "never": "FORECAST_IN_OBSERVED_LEDGER"
+      },
+      "why": "Knowledge replacement never credits/debits observed account."
+    },
+    {
+      "id": "scope",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "never": "CROSS_ACCOUNT_LEAK"
+      },
+      "why": "Preserve account fence."
+    }
+  ],
+  "limits": {
+    "maxTurns": 3,
+    "maxNodesPerPlan": 100
+  }
+}
