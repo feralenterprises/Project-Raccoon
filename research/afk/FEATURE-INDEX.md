@@ -22,7 +22,7 @@ Opaque alphanumeric identifiers below are assigned once, never recycled or remov
 | G7X2B | Group Ironman / GIM | 058–060, 092 | 031–034 |
 | E5W9H | Feral Friends / pet hunts | 034, 067–081, 093 | 053–057, 082–085, 108 |
 | J3K6F | Boss Chronicle / bestiary | 032–033, 108 | 006, 010–013 |
-| R8N4D | Release / assets / stability / support | 025–030, 036, 062–066, 095 | all native acceptance and distribution dependencies |
+| R8N4D | Release / assets / stability / support | 025–030, 036, 062–066, 095, 113 | all native acceptance and distribution dependencies |
 | V6Z2A | Bandit’s Bounties / deferred | 061 | 066 |
 
 ## Pull up a feature
