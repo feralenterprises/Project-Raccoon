@@ -1,0 +1,166 @@
+{
+  "schema": "pathfinder.scenario/1",
+  "id": "discovery.afk055.unknown-cost-recovery",
+  "revision": 1,
+  "title": "Unknown cost evidence then verified readiness",
+  "synthetic": true,
+  "tags": [
+    "discovery",
+    "afk055",
+    "synthetic"
+  ],
+  "provenance": {
+    "author": "Feral Labs AFK research",
+    "role": "REVIEWER",
+    "independence": "INDEPENDENT",
+    "createdOn": "2026-11-30",
+    "basis": "Independent synthetic expectations from SPEC section 6 and Lab finish predicate; requires reviewed single-goal Discovery fixture described in AFK-055 receipt."
+  },
+  "requires": {
+    "knowledge": [
+      "goal:lab:journey"
+    ],
+    "minSchema": 1
+  },
+  "accounts": {
+    "acct-a": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "accountKey": "acct-a",
+        "facts": {
+          "accountType": {
+            "status": "VERIFIED",
+            "value": "MAIN"
+          },
+          "membership": {
+            "status": "VERIFIED",
+            "value": true
+          },
+          "quest:lab-journey": {
+            "status": "VERIFIED",
+            "value": "NOT_STARTED"
+          },
+          "skill:Firemaking": {
+            "status": "VERIFIED",
+            "value": 25
+          },
+          "coins": {
+            "status": "UNKNOWN"
+          }
+        },
+        "coverage": {
+          "bank": "NONE",
+          "inventory": "PARTIAL",
+          "quests": "PARTIAL",
+          "skills": "PARTIAL"
+        }
+      }
+    }
+  },
+  "world": {
+    "truth": {
+      "acct-a": {
+        "facts": {
+          "coins": {
+            "status": "VERIFIED",
+            "value": 10
+          }
+        }
+      }
+    },
+    "outcomes": {
+      "resolver": "SCRIPTED",
+      "seed": 55
+    }
+  },
+  "observation": {
+    "auto": [
+      "accountType",
+      "membership",
+      "skill:*",
+      "coins",
+      "quest:*"
+    ],
+    "onRequest": [
+      "coins",
+      "quest:*",
+      "skill:*",
+      "membership"
+    ]
+  },
+  "start": {
+    "account": "acct-a",
+    "request": {
+      "mode": "DISCOVERY"
+    }
+  },
+  "timeline": [
+    {
+      "type": "CHECKPOINT",
+      "name": "unknown"
+    },
+    {
+      "type": "OBSERVE",
+      "keys": [
+        "coins"
+      ]
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "observed"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "unknown-not-ready",
+      "at": "checkpoint:unknown",
+      "level": "MUST",
+      "assert": {
+        "discovery": {
+          "readyNow": {
+            "max": 0
+          },
+          "worthWorkingToward": {
+            "min": 1,
+            "max": 1,
+            "contains": "goal:lab:journey"
+          }
+        }
+      },
+      "why": "High-value sourced synthetic goal remains worthwhile; unverified coins cannot prove readiness."
+    },
+    {
+      "id": "observation",
+      "at": "checkpoint:unknown",
+      "level": "MUST",
+      "assert": {
+        "observation": {
+          "requests": "coins"
+        }
+      },
+      "why": "Deciding evidence is the missing coin balance."
+    },
+    {
+      "id": "verified-ready",
+      "at": "checkpoint:observed",
+      "level": "MUST",
+      "assert": {
+        "discovery": {
+          "readyNow": {
+            "min": 1,
+            "max": 1,
+            "contains": "goal:lab:journey"
+          },
+          "worthWorkingToward": {
+            "max": 1
+          }
+        }
+      },
+      "why": "Observed ten coins supports the known-cost finish."
+    }
+  ],
+  "limits": {
+    "maxTurns": 8,
+    "maxNodesPerPlan": 100
+  }
+}
