@@ -1,0 +1,27 @@
+# Bounded continuation and protected scope
+AFK-092 v1 | PACKAGE_CANDIDATE_UNVERIFIED | 2026-12-01 Pacific
+Feature G7X2B (Group Ironman / GIM). Canonical b577f3126b5cbee1682299d0b6cca375b6aab81e. Future research only; deferred until core parity and explicit owner approval. No implementation assignment.
+
+No new runtime schema, network or code authorized. First slice is local-only synthetic evidence/read-only availability, not whole GIM Hub. Actual group evidence identity and lifecycle cannot be represented by the current personal FixtureSnapshot alone. Do not overload BANK or fabricate another member's personal snapshot. Existing Pathfinder scenario/account schema does not support group permission/finality, use human-readable register until owner approves actual compatible contract. No new KNOWLEDGE.json applicable.
+Existing canonical paths under src/r02/java/com/feralenterprises/raccoon/playtest/r02/:
+|Path|Blob|Reuse / constraint|
+|---|---|---|
+|fixture/AccountScope.java|cb82018770b11ad7c3a18c90f702c53475ace4d8|personal opaque key and epoch|
+|fixture/FixtureSnapshot.java|62620959d028ef836609cdc22cf0c34816fcfa53|immutable scope/generation/revision, mode not authorization|
+|fixture/Container.java|bee00d405120e84e7170f8de6ca45b1c49bd2a5e|no GROUP_STORAGE; do not alias personal BANK|
+|fixture/ContainerObservation.java|609984bf8364fa969a087d1e1477ea7d2b058b2a|positive quantities, current empty vs historical/partial/unknown; retained historical not fill holes|
+|fixture/ContainerState.java|953e0f3f072824f428f2e4fb56c50a1c17e720ae|CURRENT/HISTORICAL/INCOMPLETE/UNAVAILABLE|
+|fixture/EvidenceStatus.java|0e26e835d93282c05012aa21de0723e320982708|separate verified, absent, stale, unknown|
+|host/LiveObservation.java|3905925f9288455b8401ccdf496e76f9934d1a13|own scoped containers, null distinct from empty|
+|host/LiveSnapshots.java|13c6dba371ac6f3caffb8f3259a1b1d262032ae3|84–100 personal bank last-opened historical; refused projection base-only|
+|host/AccountIntelligence.java|f035d29a314ca76d62ce2e6e066dd1c960603615|begin/project/end/close and generation fence|
+|host/AccountStore.java|1759678ae130e10ba6aab318b47de930c06d0be3|existing personal persistence worker, no group store authority|
+|panel/pathfinder/PathfinderModel.java|7f1d550a75c14d578699c81b66716cf10753769b|existing personal quest/bank model, no group substitution|
+|panel/xpstash/XpEngine.java|c7cba32ac58531d793a283d7f1213debf9ada1a8|shared existing XP calculations, do not duplicate|
+Native observation paths under playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/: RuneLiteAccountObserver.java cea195ac4d5df9f9dc0afe91902689eda633b25c lines196–224 authenticated mode read, unavailable on failure; ModeSlayerProjection.java 0e1925161757e56b0e1e3bd8d0772793f3012a2b scope fence/stale mode. playtest/combat/src/main/java/gg/feral/burrow/core/AccountContext.java fce18332f36f3ae9ba423dab41bb5afc8d3db8fd existing personal eligibility. No second optimizer, XP service or personal account database.
+Future staged steps ONLY after owner approval:
+1. Independent source and privacy review; re-pin canonical, game/client. Obtain legitimate user-driven read-only witnesses for group identity/roster, membership change, visible/filtered/full storage, permission and item-specific restrictions, commit vs rollback. No remote private access, hidden data or unapproved sync. If permission or finality unavailable, do not promote stock to current accessible. No guess from mode, clan channel, temporary 659 or 660.
+2. Review minimum extension at existing shared intelligence boundary; conceptual group membership/access revision must invalidate group results even if personal revision unchanged. Exact representation subject to review, not a preselected schema. Authenticated viewing scope and distinct group/location owner provenance; feature toggle not consent. Stale/revoked/foreign results suppressed; use existing lifecycle/worker, no new panel authority. No background observations without approval. Keep local-only synthetic fixture initially.
+3. Validate distinct personal vs group evidence and conditional user-performed retrieval with independent cases S01–S08 and S10–S11; retain S09 loan and S12 competing resource checks as subsequent tests, not borrowing or optimizer work now. Consumer comparison using existing read-only typed services; never add shared quantity to personal stock, never show unavailable gear supplied. Verified receipt updates existing personal observation, not forecast or delta inferred from temporary buffer. Reuse actual common allocation rules for future shared resources. No UI redesign, no activation or release.
+4. Owner must decide group identity source, access/permission and consent granularity, revocation/deletion/export/retention, exact group UI placement, loan confirmation and correction workflow, unranked/hardcore scope, whether group alternatives explicit request only. Sync/auth/Discord separate approval. Further group goals, progression, boss, teammate private data deferred. No assumption current game permissions.
+Current ownership: [H2 promotion receipt](https://github.com/feralenterprises/Project-Raccoon/issues/1#issuecomment-7299087799), H4/H1 unmerged; STABILITY002 PR41 and 002B PR42 draft, latter needs authorization/INTEL002 coordination. BIB PR30/34/35/36 active, INTEL clearance unconfirmed, PF reserved. No source changes, no main or playtest writes.
