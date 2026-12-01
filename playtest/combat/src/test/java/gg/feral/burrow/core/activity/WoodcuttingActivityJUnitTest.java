@@ -640,6 +640,87 @@ class WoodcuttingActivityJUnitTest {
     }
 
     @Test
+    void unavailableXpFeedDoesNotHideAnObservedItemRate() {
+        ActivitySim sim = new ActivitySim(new ActivityEngine(List.of(WoodcuttingAdapter.create())), 100_000, false);
+        sim.engine.observe(sim.scope, new Observation.XpFeed(0, false, "XP feed offline"));
+        for (long at : new long[] {10, 14, 18, 55, 90}) {
+            sim.to(at);
+            sim.chat("You get some logs.");
+            sim.carry(OAK, 1);
+        }
+        sim.to(110);
+        CurrentActivitySnapshot snap = sim.snap();
+        assertEquals(60, snap.rateSeconds());
+        assertEquals(Evidence.ESTIMATED, snap.detail("gathered").perHour().evidence());
+        CurrentActivitySnapshot.SkillXp xp = snap.skill("Woodcutting");
+        assertEquals(Evidence.UNAVAILABLE, xp.activityXp().evidence());
+        assertEquals(Evidence.UNAVAILABLE, xp.xpPerHour().evidence());
+        assertEquals("XP feed offline", xp.xpPerHour().note());
+        assertEquals("XP feed offline", xp.secondsToNextLevel().note());
+        assertEquals("XP unavailable", CurrentActivityText.of(snap).row("XP/hr").tag());
+    }
+
+    @Test
+    void coverageOrMatchingGapsWithholdRateAndEtaButKeepAttributedXp() {
+        for (boolean feedGap : new boolean[] {true, false}) {
+            ActivitySim sim = new ActivitySim(new ActivityEngine(List.of(WoodcuttingAdapter.create(Set.of(879)))),
+                VerifiedCounters.xpForLevel(61) - 200, true);
+            sim.chopAt(10, OAK);
+            sim.chopAt(14, OAK);
+            sim.chopAt(18, OAK);
+            sim.to(25);
+            if (feedGap) {
+                sim.engine.observe(sim.scope, new Observation.XpFeed(sim.tick, false, "XP feed offline"));
+                sim.chat("You get some logs.");
+                sim.carry(OAK, 1);
+                sim.to(30);
+                sim.engine.observe(sim.scope, new Observation.XpFeed(sim.tick, true, ""));
+            } else sim.woodcuttingXp(40);
+            for (long at = 31; at <= 110; at++) {
+                sim.to(at);
+                sim.engine.observe(sim.scope, new Observation.Animation(at, 879));
+            }
+            CurrentActivitySnapshot snap = sim.snap();
+            assertEquals(60, snap.rateSeconds());
+            CurrentActivitySnapshot.SkillXp xp = snap.skill("Woodcutting");
+            assertEquals(Evidence.PARTIAL, xp.activityXp().evidence());
+            assertEquals(75, xp.activityXp().value());
+            assertEquals(Evidence.UNAVAILABLE, xp.xpPerHour().evidence());
+            assertEquals(Evidence.UNAVAILABLE, xp.secondsToNextLevel().evidence());
+            assertEquals(xp.activityXp().note(), xp.xpPerHour().note());
+            assertEquals(xp.activityXp().note(), xp.secondsToNextLevel().note());
+            assertEquals(Evidence.ESTIMATED, snap.detail("gathered").perHour().evidence());
+            CurrentActivityText.View view = CurrentActivityText.of(snap);
+            assertEquals("75+", view.row("Woodcutting XP").value());
+            assertEquals(CurrentActivityText.DASH, view.row("XP/hr").value());
+            assertEquals("XP unavailable", view.row("XP/hr").tag());
+            assertEquals("XP unavailable", view.row("Next level in").tag());
+        }
+    }
+
+    @Test
+    void completeEvidenceAtSixtySecondsUsesTheObservedRateAndRemainder() {
+        ActivitySim sim = new ActivitySim(new ActivityEngine(List.of(WoodcuttingAdapter.create(Set.of(879)))),
+            VerifiedCounters.xpForLevel(61) - 200, true);
+        sim.chopAt(10, OAK);
+        sim.chopAt(14, OAK);
+        sim.chopAt(18, OAK);
+        for (long at = 19; at <= 110; at++) {
+            sim.to(at);
+            sim.engine.observe(sim.scope, new Observation.Animation(at, 879));
+            if (at == 109) {
+                assertEquals(59, sim.snap().rateSeconds());
+                assertEquals("warming up", CurrentActivityText.of(sim.snap()).row("XP/hr").tag());
+            }
+        }
+        CurrentActivitySnapshot.SkillXp xp = sim.snap().skill("Woodcutting");
+        assertEquals(60, sim.snap().rateSeconds());
+        assertEquals(4_500, xp.xpPerHour().value());
+        assertEquals(125, xp.xpToNextLevel().value());
+        assertEquals(100, xp.secondsToNextLevel().value());
+    }
+
+    @Test
     void idleTimeIsRemovedFromTheRate() {
         ActivitySim sim = ActivitySim.woodcutting();
         sim.chopEvery(10, 210, 4, OAK);
