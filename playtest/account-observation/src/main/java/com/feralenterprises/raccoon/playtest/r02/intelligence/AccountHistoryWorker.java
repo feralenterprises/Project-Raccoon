@@ -63,6 +63,8 @@ public final class AccountHistoryWorker {
 	 * not the worker capacity. BUSY is explicit: caller retains responsibility for a later attempt or disposition.
 	 * A failed write keeps the interval (no retry on every checkpoint); after {@value #MAX_ROUTINE_FAILURES} consecutive
 	 * failures routine writes stop for this login with an explicit receipt, and the saved file is left untouched. */
+	static final String WRITE_FAILED = "history write failed";
+
 	public Result checkpoint(Instant now, boolean finalCheckpoint) {
 		requireEdt();
 		Objects.requireNonNull(now);
@@ -79,11 +81,14 @@ public final class AccountHistoryWorker {
 			try {
 				// write() is a locked read-merge-replace: prior rows survive even before a load callback reaches the EDT.
 				outcome = history.write(dir) ? "history saved" : "history unchanged";
-			} catch (IOException | RuntimeException failure) { outcome = "history write failed"; }
+			} catch (IOException | RuntimeException failure) {
+				// STABILITY-002B: the receipt keeps the privacy-safe cause (class name, replace retries), never a path.
+				outcome = WRITE_FAILED + " (" + AccountHistory.diagnostic(failure) + ")";
+			}
 			String result = outcome;
 			SwingUtilities.invokeLater(() -> {
 				writing = false;
-				boolean failed = "history write failed".equals(result);
+				boolean failed = result.startsWith(WRITE_FAILED);
 				failures = failed ? failures + 1 : 0;
 				boolean disposition = failed && failures >= MAX_ROUTINE_FAILURES && !disabled;
 				if (disposition) disabled = true;
@@ -117,12 +122,14 @@ public final class AccountHistoryWorker {
 		}
 		boolean accepted = store.submitFinalIntelligenceWork(dir -> {
 			boolean success = false;
+			String cause = null;
 			try {
 				history.write(dir);
 				success = true;
 			} catch (IOException | RuntimeException failure) {
 				// Explicit terminal receipt; do not overwrite a damaged record or retry indefinitely.
-			} finally { store.intelligenceFinalReceipt(success); }
+				cause = AccountHistory.diagnostic(failure);
+			} finally { store.intelligenceFinalReceipt(success, cause); }
 		});
 		if (!accepted) {
 			store.intelligenceFinalReceipt(false);

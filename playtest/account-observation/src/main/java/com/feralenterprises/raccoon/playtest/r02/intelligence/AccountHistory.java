@@ -179,8 +179,8 @@ public final class AccountHistory {
 
 	/** Delays before attempts 2..n. Small and bounded: worst case {@value #REPLACE_BACKOFF_TOTAL_MS} ms inside the lock,
 	 * well under another client's {@value #LOCK_WAIT_MS} ms lock wait. */
-	static final long[] REPLACE_BACKOFF_MS = {}; // red scaffold: no retry yet
-	static final long REPLACE_BACKOFF_TOTAL_MS = 0;
+	static final long[] REPLACE_BACKOFF_MS = {10, 40, 100};
+	static final long REPLACE_BACKOFF_TOTAL_MS = 150;
 	static final int REPLACE_ATTEMPTS = REPLACE_BACKOFF_MS.length + 1;
 
 	/**
@@ -194,7 +194,29 @@ public final class AccountHistory {
 	 * once, unretried.
 	 */
 	private static void replaceWithRetry(Path tmp, Path target) throws IOException {
-		replace.move(tmp, target); // red scaffold: the existing single attempt, now through the test seam
+		requireWorker();
+		AccessDeniedException first = null;
+		for (int attempt = 1; ; attempt++) {
+			try {
+				replace.move(tmp, target);
+				return;
+			} catch (AccessDeniedException refused) {
+				if (first == null) first = refused;
+				else first.addSuppressed(refused);
+				boolean interrupted = false;
+				if (attempt < REPLACE_ATTEMPTS && Files.exists(tmp)) {
+					try {
+						Thread.sleep(REPLACE_BACKOFF_MS[attempt - 1]);
+						continue;
+					} catch (InterruptedException e) {
+						Thread.currentThread().interrupt();
+						interrupted = true;
+					}
+				}
+				first.addSuppressed(new ReplaceRetries(attempt, interrupted));
+				throw first;
+			}
+		}
 	}
 
 	/** Attached to a failed replace: attempts made and whether the retry was interrupted. No paths or account data. */

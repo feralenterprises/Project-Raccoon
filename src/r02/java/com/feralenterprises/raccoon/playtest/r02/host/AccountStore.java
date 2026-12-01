@@ -318,7 +318,9 @@ public final class AccountStore {
 	/** STABILITY-002B: as above, plus the failure's privacy-safe cause (exception class name and retry count only). A
 	 * cause with any other characters (a path, a message) is not recorded. */
 	public void intelligenceFinalReceipt(boolean success, String cause) {
-		record.accept("account-intelligence", success ? "final history saved or unchanged" : "final history not saved"); // red scaffold: cause not yet recorded
+		record.accept("account-intelligence", success ? "final history saved or unchanged" : "final history not saved");
+		if (!success && cause != null)
+			record.accept("account-intelligence", "final history write failed (" + (cause.matches("[A-Za-z0-9 ;]{1,160}") ? cause : "unrecognized failure") + ")");
 	}
 
 	public synchronized boolean intelligenceOpen() { return !intelligenceClosed && !closed; }
