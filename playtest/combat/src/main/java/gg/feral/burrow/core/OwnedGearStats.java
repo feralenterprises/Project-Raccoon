@@ -20,7 +20,9 @@ public final class OwnedGearStats {
          *  category, choose the closest match. Default. */
         MATCH("≈ Wiki"), DAMAGE("Damage"), DEFENCE("Defence"), PRAYER("Prayer"), NONE("None"), DPS("DPS"),
         /** BIB-001: the same DPS, then the most defence against the target's own attacks wherever an item adds no DPS. */
-        BALANCED("Balanced");
+        BALANCED("Balanced"),
+        /** BIB-003: the most defence against the target's attacks in every armour slot, keeping a weapon that damages it. */
+        DEFENSIVE("Defensive");
         public final String label;
         Focus(String label) { this.label = label; }
         public Focus next() { return values()[(ordinal() + 1) % values().length]; }
@@ -30,7 +32,7 @@ public final class OwnedGearStats {
         /** BIB-001 (supersedes the TPT-BGS-W04 DPS-only rule): exactly two modes, DPS and Balanced. Every other saved
          *  value, including the retired C05 Defence and Prayer modes, maps to DPS. */
         public static Focus mode(String s) {
-            return "BALANCED".equals(s) ? BALANCED : DPS;
+            return "BALANCED".equals(s) ? BALANCED : "DEFENSIVE".equals(s) ? DEFENSIVE : DPS;
         }
     }
 
@@ -141,7 +143,7 @@ public final class OwnedGearStats {
     static double score(Stats st, Style style, Focus focus) {
         return gg.feral.burrow.Java11Compat.on(focus, __sel35 -> { switch (__sel35) {
 case NONE: return 0.0;
-case MATCH: case DPS: case BALANCED: return score(st, style, Focus.DAMAGE);
+case MATCH: case DPS: case BALANCED: case DEFENSIVE: return score(st, style, Focus.DAMAGE);
 case DAMAGE: return gg.feral.burrow.Java11Compat.on(style, __sel34 -> { switch (__sel34) {
 case MELEE: return st.str() * 3 + st.meleeAttack() + st.prayer() * 0.5 + st.defenceTotal() * 0.02;
 case RANGED: return st.rstr() * 3 + st.arange() + st.prayer() * 0.5 + st.defenceTotal() * 0.02;

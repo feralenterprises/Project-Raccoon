@@ -1573,6 +1573,9 @@ public class Optimizer
 			? FillMode.DEFENCE : settings.getFillMode());
 
 		boolean emptyArmourOnly = settings.getFillMode() == FillMode.DEFENCE_EMPTY_ARMOUR;
+		// BIB-003 Defensive: defence first in every armour slot; the only offence requirement is that the setup still
+		// deals damage (the weapon and fired ammunition are never filled). No weighting of damage against defence.
+		boolean defensive = settings.getFillMode() == FillMode.DEFENSIVE;
 		// BIB-001 Balanced: with the encounter's protection known, a swap may cost DPS only when kill time, hitpoints and
 		// prayer per kill, weighed equally against the DPS setup's own, fall. Without it, the same DPS is required.
 		// Solis review of #33: no estimate (unknown attacks) means no trade: the same DPS is required.
@@ -1634,7 +1637,8 @@ public class Optimizer
 				DpsResult r = DpsCalculator.calculate(l, ctx);
 				BalancedEstimate.Cost tradeCost = balancedTrade ? BalancedEstimate.perKill(monster, l, levels, r.getDps(), balancedProtection) : null;
 				double[] trade = tradeCost == null ? null : tradeCost.relativeTo(dpsSetup);
-				boolean acceptable = forced || (balancedTrade ? BalancedEstimate.better(trade, slotTrade) : r.getDps() >= minDps
+				boolean acceptable = forced || (defensive ? r.getDps() > EPS
+					: balancedTrade ? BalancedEstimate.better(trade, slotTrade) : r.getDps() >= minDps
 					&& (settings.getCalcMode() == CalcMode.DPS || primary(r) >= basePrimary - EPS));
 				if (acceptable && protectedSetup(l) && withinWildernessRisk(l))
 				{

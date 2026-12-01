@@ -453,6 +453,11 @@ public final class TptOptimizerBridge
 			// BIB-001 Balanced: the mode decides, never a saved margin (no arbitrary DPS sacrifice).
 			builder.fillMode(FillMode.BALANCED).defenceFocus(DefenceFocus.TARGET).fillMarginPercent(0);
 		}
+		if (builder != null && r.fillMode == FillMode.DEFENSIVE)
+		{
+			// BIB-003 Defensive: target defence in every armour slot; the margin does not apply (damage is not weighed).
+			builder.fillMode(FillMode.DEFENSIVE).defenceFocus(DefenceFocus.TARGET).fillMarginPercent(0);
+		}
 		if (builder != null)
 		{
 			// The active world's eligibility wins over saved reference setting toggles.
@@ -613,6 +618,7 @@ public final class TptOptimizerBridge
 			r.fillMode == FillMode.BALANCED ? (r.balancedProtection == null
 				? "Balanced: target defence (0% DPS loss; the encounter's protection prayers are not known)"
 				: "Balanced: target defence where better in every attack and accuracy case (whole-fight protection " + String.join("/", new java.util.TreeSet<>(r.balancedProtection)) + ")") :
+			r.fillMode == FillMode.DEFENSIVE ? "Defensive: target defence in every armour slot (weapon and fired ammunition kept; damage still dealt)" :
 			r.reference != null ? r.reference.raw("fillMode", "NONE") : (r.fillMode == null ? FillMode.NONE : r.fillMode).name();
 		return "owned only; fill " + fill
 			+ "; thrall " + ((r.reference == null ? r.thrall : r.reference.thrall()) ? "on" : "off")

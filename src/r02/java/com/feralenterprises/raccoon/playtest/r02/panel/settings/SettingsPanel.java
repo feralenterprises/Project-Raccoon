@@ -54,8 +54,6 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private final RDropdown<Appearance.Accent> accent;
 	private final RDropdown<Appearance.Weight> weight;
 	/** BIB-001: the account's Best in Bank optimization mode (PLAY with per-account storage only), else null. */
-	private RDropdown<CombatAdvisor.Mode> bankMode;
-	private TextBlock bankModeNote;
 	private final Card interfacePage, combat, account, privacy, experimental;
 	private boolean tracking;
 	private Reset pending;
@@ -103,19 +101,12 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		combat.add(button("settings-outfit", "Open Outfitter", () -> navigate(RouteId.OUTFIT)));
 		StackPanel bestInBank = new StackPanel(3);
 		CombatAdvisor advisor = context.combatAdvisor();
-		if (live && advisor.storesSettings()) {
-			bankMode = new RDropdown<>(ui, "Optimization", List.of(CombatAdvisor.Mode.values()), m -> m.label, this::changeBankMode);
-			bankMode.setName("settings-best-in-bank-mode");
-			bankModeNote = note("");
-			bankModeNote.setName("settings-best-in-bank-mode-detail");
-			bestInBank.add(note("Optimization (this account)"));
-			bestInBank.add(bankMode);
-			bestInBank.add(bankModeNote);
-			refreshBankMode();
-			if (advisor.mode(openedScope.account()) == null) advisor.loadMode(context.snapshot(), this::refreshBankMode);
-		} else {
-			bestInBank.add(note("Optimization: DPS. Balanced is chosen per account while signed in to the game."));
-		}
+		// BIB-003: no account-wide objective. DPS, Balanced and Defensive are chosen per boss in the Outfitter.
+		TextBlock objectives = note(live && advisor.storesSettings()
+			? "Optimization objective (DPS, Balanced or Defensive) is chosen for each boss in the Outfitter and kept for this account. New bosses start on Balanced."
+			: "Optimization objective: Balanced. DPS and Defensive are chosen per boss in the Outfitter while signed in to the game.");
+		objectives.setName("settings-best-in-bank-objective-note");
+		bestInBank.add(objectives);
 		bestInBank.add(note("Assume thrall and special attacks during kill: not adjustable in this build."));
 		Expandable unavailable = new Expandable(ui, "Best in Bank settings", bestInBank);
 		unavailable.setName("settings-best-in-bank");
@@ -221,28 +212,6 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			surface.restore(label(context.appearance().surface()));
 			notice.setText("The Bronze surface is unavailable in this " + (live ? "build." : "preview."));
 		}
-	}
-
-	static String modeDetail(CombatAdvisor.Mode mode) {
-		if (mode == null) return "Reading this account's choice…";
-		return mode == CombatAdvisor.Mode.BALANCED
-			? "Balanced: an estimate weighing kill time, hitpoints and prayer per kill equally. It trades damage for defence or prayer only where the boss's attacks and whole-fight protection prayer are known, and keeps DPS otherwise. Healing, ammunition, runes and other supplies are not counted; it is an estimate, not a survival prediction."
-			: "DPS: the highest damage your bank allows. Empty armour slots take defence.";
-	}
-
-	private void refreshBankMode() {
-		if (bankMode == null || !currentScope()) return;
-		CombatAdvisor.Mode m = context.combatAdvisor().mode(openedScope.account());
-		bankMode.setEnabled(m != null);
-		if (m != null) bankMode.restore(m);
-		bankModeNote.setText(modeDetail(m));
-	}
-
-	private void changeBankMode(CombatAdvisor.Mode value) {
-		CombatAdvisor advisor = context.combatAdvisor();
-		if (!currentScope() || advisor.mode(openedScope.account()) == null) { refreshBankMode(); return; }
-		advisor.setMode(context.snapshot(), value, this::refreshBankMode);
-		bankModeNote.setText(modeDetail(value));
 	}
 
 	private boolean currentScope() { return openedScope.equals(context.snapshot().scope()); }

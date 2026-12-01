@@ -156,7 +156,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	private Path file(String storeKey) {
-		if (!storeKey.matches("(custom_loadouts|best_in_bank_mode)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
+		// BIB-003: objectives are stored per account (one line per boss); the retired account-wide mode file is never opened.
+		if (!storeKey.matches("(custom_loadouts|best_in_bank_objectives)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
 		return loadoutDir.resolve(storeKey + ".txt");
 	}
 
@@ -226,69 +227,100 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return target == null || target.equalsIgnoreCase(encounter) ? reason : reason + " (planned against " + target + ")";
 	}
 
-	// ------------------------------------------------------------------ optimization mode (Settings, per account)
+	// ------------------------------------------------------------------ objectives (BIB-003: per account and boss)
 
-	/** Read modes per opaque account key (EDT only). Absent = not yet read. Never shared between accounts. */
-	private final Map<String, Mode> modes = new java.util.HashMap<>();
-	private final java.util.Set<String> modeReads = new java.util.HashSet<>();
+	/**
+	 * Read objectives per opaque account key, then per boss (EDT only). An absent account = not yet read; an absent boss =
+	 * Balanced (the owner's default for every new boss). Never shared between accounts or bosses. There is no
+	 * account-wide objective: the BIB-001 per-account file ({@code best_in_bank_mode_*}) is not read, so it can never act
+	 * as a global override (migration of those values is an owner decision; see the BIB-003 decision package).
+	 */
+	private final Map<String, Map<String, Mode>> objectives = new java.util.HashMap<>();
+	private final java.util.Set<String> objectiveReads = new java.util.HashSet<>();
 
 	@Override public boolean storesSettings() { return io != null && !closed; }
 
-	@Override public Mode mode(String account) {
+	@Override public Mode objective(String account, String encounter) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
-		return io == null ? Mode.DPS : modes.get(account);
+		if (io == null) return Mode.BALANCED;
+		Map<String, Mode> mine = objectives.get(account);
+		return mine == null ? null : mine.getOrDefault(encounter, Mode.BALANCED);
 	}
 
-	@Override public void loadMode(FixtureSnapshot s, Runnable loaded) {
+	@Override public void loadObjectives(FixtureSnapshot s, Runnable loaded) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
 		if (closed || io == null || s == null || !s.scope().live()) return;
 		String key = s.scope().account();
-		if (modes.containsKey(key) || !modeReads.add(key)) return;
-		String store = modeStore(key);
+		if (objectives.containsKey(key) || !objectiveReads.add(key)) return;
+		String store = objectiveStore(key);
 		try { io.execute(() -> {
-			Mode read;
-			try { read = parseMode(readFile(store)); }
-			catch (RuntimeException e) { record.accept("combat", "Best in Bank mode unreadable (" + e.getClass().getSimpleName() + "); DPS"); read = Mode.DPS; }
-			Mode m = read;
+			Map<String, Mode> read;
+			try { read = parseObjectives(readFile(store)); }
+			catch (RuntimeException e) { record.accept("combat", "Best in Bank objectives unreadable (" + e.getClass().getSimpleName() + "); Balanced"); read = new java.util.HashMap<>(); }
+			Map<String, Mode> m = read;
 			SwingUtilities.invokeLater(() -> {
-				modeReads.remove(key);
+				objectiveReads.remove(key);
 				if (closed) return;
-				modes.putIfAbsent(key, m); // a choice made while reading wins
+				Map<String, Mode> mine = objectives.computeIfAbsent(key, k -> new java.util.HashMap<>());
+				m.forEach(mine::putIfAbsent); // a choice made while reading wins
 				loaded.run();
 			});
-		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { modeReads.remove(key); }
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { objectiveReads.remove(key); }
 	}
 
-	@Override public void setMode(FixtureSnapshot s, Mode mode, Runnable done) {
+	@Override public void setObjective(FixtureSnapshot s, String encounter, Mode mode, Runnable done) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
-		if (closed || io == null || s == null || !s.scope().live() || mode == null) return;
-		String key = s.scope().account(), store = modeStore(key);
-		modes.put(key, mode);
-		record.accept("combat", "Best in Bank mode: " + mode.label);
+		if (closed || io == null || s == null || !s.scope().live() || encounter == null || encounter.isEmpty() || mode == null) return;
+		String key = s.scope().account(), store = objectiveStore(key);
+		Map<String, Mode> mine = objectives.computeIfAbsent(key, k -> new java.util.HashMap<>());
+		mine.put(encounter, mode);
+		String text = formatObjectives(mine);
+		record.accept("combat", "Best in Bank objective: " + mode.label);
 		try { io.execute(() -> {
-			try { writeFile(store, mode.name() + "\n"); }
-			catch (RuntimeException e) { record.accept("combat", "Best in Bank mode not saved (" + e.getClass().getSimpleName() + ")"); }
+			try { writeFile(store, text); }
+			catch (RuntimeException e) { record.accept("combat", "Best in Bank objective not saved (" + e.getClass().getSimpleName() + ")"); }
 			SwingUtilities.invokeLater(() -> { if (!closed) done.run(); });
 		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
 	}
 
-	static Mode parseMode(String saved) {
-		return saved != null && saved.trim().equals(Mode.BALANCED.name()) ? Mode.BALANCED : Mode.DPS;
+	/** One line per boss: {@code encounter<TAB>OBJECTIVE}. Unknown lines and objectives are ignored (that boss is Balanced). */
+	static Map<String, Mode> parseObjectives(String saved) {
+		Map<String, Mode> out = new java.util.HashMap<>();
+		if (saved == null) return out;
+		for (String line : saved.split("\n")) {
+			int tab = line.lastIndexOf('\t');
+			if (tab <= 0) continue;
+			String boss = line.substring(0, tab).trim();
+			try { if (!boss.isEmpty()) out.put(boss, Mode.valueOf(line.substring(tab + 1).trim())); }
+			catch (IllegalArgumentException unknown) { /* that boss stays Balanced */ }
+		}
+		return out;
 	}
 
-	private static String modeStore(String account) { return "best_in_bank_mode_" + Long.toHexString(accountNumber(account)); }
+	static String formatObjectives(Map<String, Mode> objectives) {
+		StringBuilder out = new StringBuilder();
+		for (Map.Entry<String, Mode> e : new java.util.TreeMap<>(objectives).entrySet())
+			if (e.getKey().indexOf('\n') < 0 && e.getKey().indexOf('\t') < 0) out.append(e.getKey()).append('\t').append(e.getValue().name()).append('\n');
+		return out.toString();
+	}
+
+	private static String objectiveStore(String account) { return "best_in_bank_objectives_" + Long.toHexString(accountNumber(account)); }
+
+	static OwnedGearStats.Focus focus(Mode mode) {
+		return mode == Mode.DPS ? OwnedGearStats.Focus.DPS : mode == Mode.DEFENSIVE ? OwnedGearStats.Focus.DEFENSIVE : OwnedGearStats.Focus.BALANCED;
+	}
 
 	@Override
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
-		Mode m = s == null ? null : mode(s.scope().account());
-		bestInBank(s, encounter, style, m == null ? Mode.DPS : m, ready);
+		Mode m = s == null ? null : objective(s.scope().account(), encounter);
+		bestInBank(s, encounter, style, m == null ? Mode.BALANCED : m, ready);
 	}
 
 	@Override
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Mode mode, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
-		if (mode == null) mode = Mode.DPS;
+		if (mode == null) mode = Mode.BALANCED;
 		String method = method(encounter, style);
 		if (closed || s == null || !s.scope().live()) return;
 		if (method == null) {
@@ -324,7 +356,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		}
 		BankEvidence ev = evidence;
 		AccountContext ctx = context;
-		OwnedGearStats.Focus focus = mode == Mode.BALANCED ? OwnedGearStats.Focus.BALANCED : OwnedGearStats.Focus.DPS;
+		OwnedGearStats.Focus focus = focus(mode);
 		preloader.setFocus(focus); // a change re-plans the same evidence (new generation)
 		Mode planned = mode;
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
@@ -532,12 +564,15 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
 	}
 
-	/** BIB-001: Balanced is labelled on the plan as an equipment bonus estimate (never a survival prediction). */
+	/** BIB-003: Balanced and Defensive plans are labelled with their rule (equipment bonuses only, never a survival prediction). */
 	static Plan labelled(Plan p, Mode mode) {
-		if (mode != Mode.BALANCED || p.status == Plan.Status.OFF || p.status == Plan.Status.INSUFFICIENT_EVIDENCE) return p;
+		if (mode == null || mode == Mode.DPS || p.status == Plan.Status.OFF || p.status == Plan.Status.INSUFFICIENT_EVIDENCE) return p;
+		String note = mode == Mode.DEFENSIVE ? gg.feral.burrow.core.FeralGearLabBestBank.DEFENSIVE_NOTE : gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE;
 		List<String> checks = new ArrayList<>(p.checks);
-		if (!checks.contains(gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE)) checks.add(0, gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE);
-		return new Plan(p.validity, p.status, p.headline, p.trust + " · Balanced (estimate; healing and supplies not counted)", p.method, p.gear,
+		if (!checks.contains(note)) checks.add(0, note);
+		String trust = mode == Mode.DEFENSIVE ? " · Defensive (defence first; healing and supplies not counted)"
+			: " · Balanced (damage first; healing and supplies not counted)";
+		return new Plan(p.validity, p.status, p.headline, p.trust + trust, p.method, p.gear,
 			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot);
 	}
 

@@ -11,7 +11,10 @@ public enum FillMode
 	DEFENCE("Defence"),
 	DEFENCE_EMPTY_ARMOUR("Defence in empty armour slots"),
 	/** BIB-001: defence against the target only where the estimated cost of a kill falls ({@link BalancedEstimate}). */
-	BALANCED("Balanced");
+	BALANCED("Balanced"),
+	/** BIB-003 Defensive: every armour slot takes the most defence against the target's own attacks; the weapon and
+	 *  fired ammunition stay as searched, and the setup must still deal damage. */
+	DEFENSIVE("Defensive");
 
 	private final String displayName;
 
