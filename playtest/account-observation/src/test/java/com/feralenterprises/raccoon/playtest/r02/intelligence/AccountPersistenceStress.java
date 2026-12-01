@@ -46,6 +46,11 @@ public final class AccountPersistenceStress {
 	private AccountPersistenceStress() { }
 
 	public static void main(String[] args) throws Exception {
+		if (args.length > 0 && args[0].equals("selftest")) { System.exit(selfTest()); return; }
+		if (args.length > 0 && args[0].equals("child-sleep")) { Thread.sleep(TimeUnit.MINUTES.toMillis(10)); System.out.println("DONE"); return; }
+		if (args.length > 0 && args[0].equals("child-exit")) { System.out.println("OPS 0"); System.exit(Integer.parseInt(args[1])); return; }
+		if (args.length > 0 && args[0].equals("child-silent")) { System.out.println("OPS 0"); System.exit(0); return; }
+		if (args.length > 0 && args[0].equals("child-ok")) { System.out.println("OPS 0"); System.out.println("DONE"); return; }
 		if (args.length > 0 && args[0].equals("once")) {
 			// S7 child: the exact sequence once, in a fresh JVM and a brand-new directory, as the CI test runs it.
 			Path fresh = Files.createTempDirectory("raccoon-persistence-integrity");
@@ -53,10 +58,17 @@ public final class AccountPersistenceStress {
 			System.out.println("OPS " + OPERATIONS.get());
 			for (Map.Entry<String, AtomicInteger> e : new TreeMap<>(FAILURES).entrySet()) System.out.println("FAIL " + e.getKey() + "\t" + e.getValue() + "\t" + (SAMPLES.isEmpty() ? "" : SAMPLES.get(0)));
 			for (String v : VIOLATIONS) System.out.println("VIOLATION " + v);
+			System.out.println("DONE");
 			System.exit(0);
 			return;
 		}
-		if (args.length > 0 && args[0].equals("client")) { System.exit(client(Path.of(args[1]), args[2], Integer.parseInt(args[3]), Integer.parseInt(args[4]))); return; }
+		if (args.length > 0 && args[0].equals("client")) {
+			int code;
+			try { code = client(Path.of(args[1]), args[2], Integer.parseInt(args[3]), Integer.parseInt(args[4])); }
+			catch (Throwable failure) { System.out.println("CHILD-ERROR " + failure); code = 2; }
+			System.exit(code);
+			return;
+		}
 		int scale = args.length > 1 ? Integer.parseInt(args[1]) : 1;
 		System.out.println("AccountPersistenceStress on " + System.getProperty("os.name") + " " + System.getProperty("os.version")
 			+ ", Java " + System.getProperty("java.version") + ", scale " + scale);
@@ -71,6 +83,7 @@ public final class AccountPersistenceStress {
 		s7FreshJvmsAndDirectories(Math.max(4, scale * 5));
 		long ms = (System.nanoTime() - t0) / 1_000_000;
 		System.out.println("operations " + OPERATIONS.get() + " in " + ms + " ms");
+		System.out.println("worker submissions accepted " + ACCEPTED.get() + ", rejected and retried " + RETRIED.get() + ", rejected outright " + REJECTED.get());
 		System.out.println("failures by scenario/operation/type: " + new TreeMap<>(FAILURES));
 		synchronized (SAMPLES) { for (String s : SAMPLES) System.out.println("  sample " + s); }
 		synchronized (VIOLATIONS) { for (String v : VIOLATIONS) System.out.println("  VIOLATION " + v); }
@@ -80,6 +93,142 @@ public final class AccountPersistenceStress {
 			System.exit(1);
 		}
 		System.out.println("AccountPersistenceStress: 0 failed operations, 0 integrity violations");
+	}
+
+	// ------------------------------------------------------------------ accounting (Solis review of #41)
+
+	private static final AtomicLong ACCEPTED = new AtomicLong(), RETRIED = new AtomicLong(), REJECTED = new AtomicLong();
+	static final long SUBMIT_RETRY_SECONDS = 10, LATCH_SECONDS = 30;
+
+	/** One submission where the scenario stays within the store's admission: a rejection is an explicit violation. */
+	static boolean submit(String scenario, AccountStore store, java.util.function.Consumer<Path> work) {
+		store.submitIntelligenceWork(work); // red baseline: the result was ignored
+		return true;
+	}
+
+	/** A submission that may meet a full queue: retried (counted) for a bounded time, then an explicit violation. */
+	static boolean submitWithin(String scenario, AccountStore store, java.util.function.Consumer<Path> work) throws InterruptedException {
+		while (!store.submitIntelligenceWork(work)) Thread.sleep(1); // red baseline: retried without bound
+		return true;
+	}
+
+	/** A latch that did not open in time is an explicit violation, never a silent continue. */
+	static boolean await(String scenario, CountDownLatch latch, long seconds, String what) throws InterruptedException {
+		latch.await(seconds, TimeUnit.SECONDS); // red baseline: a timeout was ignored
+		return true;
+	}
+
+	/** Flushes then closes; a flush that times out is an explicit violation. */
+	static void settle(String scenario, AccountStore... stores) {
+		for (AccountStore store : stores) {
+			store.flush();
+		}
+		for (AccountStore store : stores) store.close();
+	}
+
+	/**
+	 * A child JVM whose output goes to a file (never a pipe that could block it or us). It passes only if it ends within
+	 * its timeout, exits 0 and prints the DONE marker; otherwise it is killed if still running and a violation is
+	 * recorded. A failed child can never silently pass.
+	 */
+	static final class Child {
+		final String label;
+		final Process process;
+		final Path output;
+
+		private Child(String label, Process process, Path output) { this.label = label; this.process = process; this.output = output; }
+
+		static Child start(String label, String... args) throws IOException {
+			Path output = Files.createTempFile("raccoon-stress-child-", ".log");
+			List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+				"-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName()));
+			command.addAll(List.of(args));
+			Process p = new ProcessBuilder(command).redirectErrorStream(true).start(); // red baseline: output through a pipe
+			return new Child(label, p, output);
+		}
+
+		/** The child's lines when it ended normally; null (with a recorded violation) otherwise. */
+		List<String> finish(long seconds) throws IOException, InterruptedException {
+			try {
+				// Red baseline: the whole output was read before the timeout applied, and exit code and marker were not checked.
+				String out = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+				if (!process.waitFor(seconds, TimeUnit.SECONDS)) { process.destroyForcibly(); VIOLATIONS.add(label + " did not finish"); }
+				return List.of(out.split("\\R"));
+			} finally {
+				Files.deleteIfExists(output);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ self-test of the accounting
+
+	private interface Case { void run() throws Exception; }
+
+	/**
+	 * Proves the harness cannot pass silently: a hung child is killed at its timeout and reported; a crashed child, a
+	 * child that exits 0 without its marker and a rejected submission or timed-out latch are each reported; a healthy
+	 * child passes. Each case runs under a watchdog, so a broken harness fails here instead of hanging the build.
+	 */
+	static int selfTest() throws Exception {
+		List<String> problems = new ArrayList<>();
+		java.util.function.BiConsumer<String, Case> watched = (name, body) -> {
+			Throwable[] thrown = new Throwable[1];
+			Thread t = new Thread(() -> { try { body.run(); } catch (Throwable e) { thrown[0] = e; } }, "self-test " + name);
+			t.setDaemon(true);
+			t.start();
+			try { t.join(TimeUnit.SECONDS.toMillis(60)); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			if (t.isAlive()) {
+				ProcessHandle.current().descendants().forEach(ProcessHandle::destroyForcibly);
+				problems.add(name + ": blocked for 60 s (the harness did not enforce its own timeout)");
+			} else if (thrown[0] != null) problems.add(name + ": threw " + thrown[0]);
+		};
+		watched.accept("hung child", () -> {
+			int before = VIOLATIONS.size();
+			long t0 = System.nanoTime();
+			Child c = Child.start("self-test hung child", "child-sleep");
+			List<String> out = c.finish(3);
+			long ms = (System.nanoTime() - t0) / 1_000_000;
+			if (out != null || !newViolation(before, "did not finish within 3 s and was killed")) problems.add("hung child: not reported as timed out");
+			if (c.process.isAlive()) problems.add("hung child: still running after its timeout");
+			if (ms > 30_000) problems.add("hung child: took " + ms + " ms to be reported");
+		});
+		watched.accept("crashed child", () -> {
+			int before = VIOLATIONS.size();
+			if (Child.start("self-test crashed child", "child-exit", "3").finish(60) != null || !newViolation(before, "exited 3"))
+				problems.add("crashed child: a non-zero exit passed");
+		});
+		watched.accept("silent child", () -> {
+			int before = VIOLATIONS.size();
+			if (Child.start("self-test silent child", "child-silent").finish(60) != null || !newViolation(before, "without its completion marker"))
+				problems.add("silent child: exit 0 without the marker passed");
+		});
+		watched.accept("healthy child", () -> {
+			int before = VIOLATIONS.size();
+			List<String> out = Child.start("self-test healthy child", "child-ok").finish(60);
+			if (out == null || VIOLATIONS.size() != before) problems.add("healthy child: reported as failed " + VIOLATIONS.subList(before, VIOLATIONS.size()));
+		});
+		watched.accept("rejected submission", () -> {
+			int before = VIOLATIONS.size();
+			AccountStore closed = new AccountStore(Files.createTempDirectory("raccoon-stress-selftest"), (event, detail) -> { });
+			closed.close();
+			if (submit("self-test", closed, path -> { }) || !newViolation(before, "submission was rejected"))
+				problems.add("rejected submission: not accounted");
+			before = VIOLATIONS.size();
+			if (submitWithin("self-test", closed, path -> { }) || !newViolation(before, "rejected for"))
+				problems.add("rejected submission with retry: not accounted");
+		});
+		watched.accept("latch timeout", () -> {
+			int before = VIOLATIONS.size();
+			if (await("self-test", new CountDownLatch(1), 1, "a latch that never opens") || !newViolation(before, "did not complete within 1 s"))
+				problems.add("latch timeout: not reported");
+		});
+		for (String problem : problems) System.out.println("SELF-TEST FAIL " + problem);
+		System.out.println("AccountPersistenceStress self-test: " + (6 - problems.stream().map(x -> x.split(":")[0]).distinct().count()) + " of 6 cases passed");
+		return problems.isEmpty() ? 0 : 1;
+	}
+
+	private static boolean newViolation(int before, String text) {
+		synchronized (VIOLATIONS) { return VIOLATIONS.subList(before, VIOLATIONS.size()).stream().anyMatch(v -> v.contains(text)); }
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -148,14 +297,15 @@ public final class AccountPersistenceStress {
 			for (int round = 0; round < 8; round++) {
 				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
 					AccountHistory h = (AccountHistory) job[1];
-					((AccountStore) job[0]).submitIntelligenceWork(path -> {
-						try { go.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+					submit("S1", (AccountStore) job[0], path -> {
+						try { await("S1", go, LATCH_SECONDS, "the start signal"); }
+						catch (InterruptedException e) { Thread.currentThread().interrupt(); VIOLATIONS.add("S1: a worker was interrupted"); }
 						readMergeWrite("S1", path, h);
 					});
 				}
 			}
 			go.countDown();
-			sx.flush(); sy.flush(); sx.close(); sy.close();
+			settle("S1", sx, sy);
 			AccountHistory union = AccountHistory.read(dir, account).orElseThrow();
 			if (restored(union, QP) == null || restored(union, "stress-y") == null) VIOLATIONS.add("S1 repetition " + r + ": union lost an update");
 		}
@@ -166,15 +316,13 @@ public final class AccountPersistenceStress {
 	static void s2TwoClientProcesses(Path dir, int cycles) throws Exception {
 		Files.createDirectories(dir);
 		String account = account(4242);
-		String javaExe = Path.of(System.getProperty("java.home"), "bin", "java").toString();
-		List<Process> clients = new ArrayList<>();
+		List<Child> clients = new ArrayList<>();
 		for (int id = 1; id <= 2; id++)
-			clients.add(new ProcessBuilder(javaExe, "-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName(),
-				"client", dir.toString(), account, Integer.toString(id), Integer.toString(cycles)).redirectErrorStream(true).start());
-		for (Process p : clients) {
-			String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-			if (!p.waitFor(300, TimeUnit.SECONDS)) { p.destroyForcibly(); VIOLATIONS.add("S2 client did not finish"); }
-			for (String line : out.split("\\R")) {
+			clients.add(Child.start("S2 client " + id, "client", dir.toString(), account, Integer.toString(id), Integer.toString(cycles)));
+		for (Child c : clients) {
+			List<String> out = c.finish(300);
+			if (out == null) continue;
+			for (String line : out) {
 				if (line.startsWith("FAIL ")) {
 					String[] f = line.substring(5).split("\t", 3);
 					FAILURES.computeIfAbsent("S2 " + f[0], k -> new AtomicInteger()).addAndGet(Integer.parseInt(f[1]));
@@ -204,6 +352,7 @@ public final class AccountPersistenceStress {
 		}
 		System.out.println("OPS " + ops);
 		for (Map.Entry<String, AtomicInteger> e : counts.entrySet()) System.out.println("FAIL " + e.getKey() + "\t" + e.getValue() + "\t" + sample.get(e.getKey()));
+		System.out.println("DONE");
 		return 0;
 	}
 
@@ -218,27 +367,30 @@ public final class AccountPersistenceStress {
 		Thread readerLoop = new Thread(() -> {
 			while (done.getCount() > 0) {
 				CountDownLatch one = new CountDownLatch(1);
-				boolean ok = reader.submitIntelligenceWork(path -> {
+				boolean ok;
+				try { ok = submitWithin("S3 reader", reader, path -> {
 					OPERATIONS.incrementAndGet();
 					try {
 						java.util.Optional<AccountHistory> h = AccountHistory.read(path, account);
 						if (h.isPresent() && restored(h.get(), QP) == null) VIOLATIONS.add("S3 reader saw a history without the routine row");
 					} catch (IOException | RuntimeException e) { failed("S3", "read", e); }
 					finally { one.countDown(); }
-				});
-				try { if (ok) one.await(5, TimeUnit.SECONDS); else Thread.sleep(1); } catch (InterruptedException e) { return; }
+				}); } catch (InterruptedException e) { return; }
+				if (!ok) return;
+				try { if (!await("S3", one, LATCH_SECONDS, "a reader's read")) return; } catch (InterruptedException e) { return; }
 			}
 		});
 		readerLoop.start();
 		for (int c = 1; c <= checkpoints; c++) {
 			AccountHistory h = history(account, c, c);
 			CountDownLatch one = new CountDownLatch(1);
-			while (!writer.submitIntelligenceWork(path -> { readMergeWrite("S3", path, h); written.incrementAndGet(); one.countDown(); })) Thread.sleep(1);
-			one.await(10, TimeUnit.SECONDS);
+			if (!submitWithin("S3 writer", writer, path -> { readMergeWrite("S3", path, h); written.incrementAndGet(); one.countDown(); })) break;
+			if (!await("S3", one, LATCH_SECONDS, "a checkpoint write")) break;
 		}
 		done.countDown();
-		readerLoop.join(10_000);
-		writer.flush(); reader.flush(); writer.close(); reader.close();
+		readerLoop.join(TimeUnit.SECONDS.toMillis(LATCH_SECONDS));
+		if (readerLoop.isAlive()) { VIOLATIONS.add("S3: the reader did not stop within " + LATCH_SECONDS + " s"); readerLoop.interrupt(); }
+		settle("S3", writer, reader);
 		Evidence<?> last = restored(AccountHistory.read(dir, account).orElseThrow(), QP);
 		if (last == null || !Integer.valueOf(checkpoints).equals(last.value())) VIOLATIONS.add("S3: the last checkpoint is not the saved value (" + (last == null ? null : last.value()) + ")");
 	}
@@ -253,11 +405,11 @@ public final class AccountPersistenceStress {
 			String account = accounts[s % accounts.length];
 			AccountHistory hx = history(account, s * 2L, s, "store-x", s), hy = history(account, s * 2L + 1, s, "store-y", s);
 			CountDownLatch both = new CountDownLatch(2);
-			while (!sx.submitIntelligenceWork(path -> { readMergeWrite("S4", path, hx); both.countDown(); })) Thread.sleep(1);
-			while (!sy.submitIntelligenceWork(path -> { readMergeWrite("S4", path, hy); both.countDown(); })) Thread.sleep(1);
-			both.await(10, TimeUnit.SECONDS);
+			boolean a = submitWithin("S4", sx, path -> { readMergeWrite("S4", path, hx); both.countDown(); });
+			boolean b = submitWithin("S4", sy, path -> { readMergeWrite("S4", path, hy); both.countDown(); });
+			if (!a || !b || !await("S4", both, LATCH_SECONDS, "an account switch's writes")) break;
 		}
-		sx.flush(); sy.flush(); sx.close(); sy.close();
+		settle("S4", sx, sy);
 		for (String account : accounts) {
 			AccountHistory h = AccountHistory.read(dir, account).orElseThrow();
 			if (!account.equals(h.account())) VIOLATIONS.add("S4: another account's file was read");
@@ -288,14 +440,15 @@ public final class AccountPersistenceStress {
 			for (int round = 0; round < 8; round++) {
 				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
 					AccountHistory h = (AccountHistory) job[1];
-					((AccountStore) job[0]).submitIntelligenceWork(path -> {
-						try { go.await(10, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+					submit("S6", (AccountStore) job[0], path -> {
+						try { await("S6", go, LATCH_SECONDS, "the start signal"); }
+						catch (InterruptedException e) { Thread.currentThread().interrupt(); VIOLATIONS.add("S6: a worker was interrupted"); }
 						readMergeWrite("S6 concurrent", path, h);
 					});
 				}
 			}
 			go.countDown();
-			sx.flush(); sy.flush(); sx.close(); sy.close();
+			settle("S6", sx, sy);
 			step("S6 union read", () -> {
 				AccountHistory union = AccountHistory.read(dir, account).orElseThrow();
 				if (restored(union, QP) == null || restored(union, "stress-y") == null) VIOLATIONS.add("S6 repetition: union lost an update");
@@ -306,14 +459,10 @@ public final class AccountPersistenceStress {
 	}
 
 	static void s7FreshJvmsAndDirectories(int launches) throws Exception {
-		String javaExe = Path.of(System.getProperty("java.home"), "bin", "java").toString();
 		for (int i = 0; i < launches; i++) {
-			Process p = new ProcessBuilder(javaExe, "-cp", System.getProperty("java.class.path"), AccountPersistenceStress.class.getName(), "once")
-				.redirectErrorStream(true).start();
-			String out = new String(p.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
-			if (!p.waitFor(120, TimeUnit.SECONDS)) { p.destroyForcibly(); VIOLATIONS.add("S7 launch " + i + " did not finish"); continue; }
-			if (p.exitValue() != 0) { VIOLATIONS.add("S7 launch " + i + " exited " + p.exitValue() + ": " + out.lines().limit(3).collect(java.util.stream.Collectors.joining(" | "))); continue; }
-			for (String line : out.split("\\R")) {
+			List<String> out = Child.start("S7 launch " + i, "once").finish(120);
+			if (out == null) continue;
+			for (String line : out) {
 				if (line.startsWith("FAIL ")) {
 					String[] f = line.substring(5).split("\t", 3);
 					FAILURES.computeIfAbsent("S7(" + f[0] + ")", k -> new AtomicInteger()).addAndGet(Integer.parseInt(f[1]));

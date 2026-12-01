@@ -69,4 +69,12 @@ tasks.register('observationStress', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
 	args = ['stress', providers.gradleProperty('stressScale').getOrElse('1')]
 }
-tasks.named('check') { dependsOn 'observationTests' }
+tasks.register('observationStressSelfTest', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002: proves the stress harness reports hung, failed and silent children, rejected submissions and latch timeouts'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
+	args = ['selftest']
+	mustRunAfter 'observationTests'
+}
+tasks.named('check') { dependsOn 'observationTests', 'observationStressSelfTest' }
