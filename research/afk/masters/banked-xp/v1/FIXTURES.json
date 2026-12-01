@@ -1,0 +1,156 @@
+{
+  "purpose": "reference fixtures only, symbolic inputs not runtime item IDs or catalogue schema",
+  "status": "PACKAGE_CANDIDATE_UNVERIFIED",
+  "target": "05298f3e365cd8b9288b5f0d16294e6f8dceb003",
+  "fletching": {
+    "bowStock": {
+      "oakLogs": 3,
+      "shortUnstrung": 2,
+      "longUnstrung": 2,
+      "strings": 4
+    },
+    "xpBySchedule": [
+      132.5,
+      115.5,
+      158,
+      175
+    ],
+    "potential": [
+      182,
+      233
+    ],
+    "generatedSecondary": {
+      "oakLogs": 1,
+      "feathers": 30,
+      "ironTips": 30,
+      "shafts": 0,
+      "headless": 0,
+      "expectedArrows": 30,
+      "expectedXp": 115,
+      "conditionalOldXp": 40
+    }
+  },
+  "herblore": {
+    "stock": {
+      "grimyH": 3,
+      "grimyS": 2,
+      "ownedUnfH": 1,
+      "ownedUnfS": 1,
+      "water": 4,
+      "eggs": 3,
+      "dust": 2
+    },
+    "xpBySchedule": [
+      230,
+      470,
+      390,
+      462.5
+    ],
+    "level59": 230,
+    "level20": 18.9,
+    "potential": 720
+  },
+  "smithing": {
+    "stock": {
+      "iron": 5,
+      "mithril": 3,
+      "coal": 12,
+      "steelBars": 2,
+      "mithBars": 1
+    },
+    "xpByCase": [
+      316.7,
+      341.2,
+      556.7,
+      400,
+      640,
+      278.7,
+      87.5,
+      137.5,
+      316
+    ],
+    "normalCoalDemand": 22,
+    "bfCoalDemand": 11
+  },
+  "crafting": {
+    "stock": {
+      "uncutS": 3,
+      "uncutE": 2,
+      "cutS": 1,
+      "cutE": 1,
+      "gold": 4,
+      "wool": 2,
+      "unstrungAmulet": 1
+    },
+    "xpByCase": [
+      445,
+      490,
+      345,
+      553,
+      418,
+      380
+    ],
+    "conditionalInvalidXp": [
+      505,
+      550
+    ],
+    "potential": 670
+  },
+  "cooking": {
+    "rawLobster": 10,
+    "rawKarambwan": 6,
+    "existingCookedLobster": 3,
+    "existingCookedKarambwan": 2,
+    "existingBurntLobster": 1,
+    "existingBurntKarambwan": 1,
+    "xpByCase": [
+      2340,
+      1600,
+      1140,
+      1200,
+      1680,
+      480,
+      1200,
+      0
+    ],
+    "conditionalThoroughXp": 1140
+  },
+  "prayer": {
+    "bigBones": 35,
+    "alternatives": {
+      "bury": 525,
+      "gilded0": 1312.5,
+      "gilded1": 1575,
+      "gilded2": 1837.5,
+      "chaosExpected": 3675,
+      "ecto": 2100,
+      "sinister": 1575,
+      "shardsNormal": 2100,
+      "shardsSunfire": 2520
+    },
+    "constrained": {
+      "ecto20": 1200,
+      "sinister4Casts": 540,
+      "wine1Normal": 2000,
+      "wine1Sunfire": 2400
+    }
+  },
+  "thieving": {
+    "autumnFruit": 5,
+    "glasses": 2,
+    "ownedJuice": 1,
+    "expectedXp": 4700,
+    "remainingFruit": 2,
+    "remainingGlasses": 1,
+    "conditionalOldGlassDebit": 2
+  },
+  "sailing": {
+    "smallSalvage10": 55,
+    "opulentSalvage10": 950
+  },
+  "notice": {
+    "upstream": "983d5e04220507f3fb63f76ff0b7f83d0ed32e96",
+    "licenseBlob": "545e883398781d8f3f2f0092ea68f8f85d348bbf",
+    "laneArchiveSha256": "1f6a821d37705b7c7acdca9d598c2c5e7f74f7462536c9bf0f9039086545cece"
+  }
+}
