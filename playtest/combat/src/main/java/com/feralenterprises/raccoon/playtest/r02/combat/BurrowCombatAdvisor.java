@@ -304,6 +304,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return out.toString();
 	}
 
+	/** BIB-003.2 red scaffold: the switch-limit API surface, not yet stored or planned. */
+	static Map<String, Integer> parseSwitchLimits(String saved) { return new java.util.HashMap<>(); }
+	static String formatObjectives(Map<String, Mode> objectives, Map<String, Integer> switchLimits) { return formatObjectives(objectives); }
+
 	private static String objectiveStore(String account) { return "best_in_bank_objectives_" + Long.toHexString(accountNumber(account)); }
 
 	static OwnedGearStats.Focus focus(Mode mode) {

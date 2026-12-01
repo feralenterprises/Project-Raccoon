@@ -107,6 +107,18 @@ public final class HybridRosters {
             r.source()+" · strategy reviewed "+REVIEW_DATE+" · curated counts");
     }
     /** Physical switch union relative to starting gear. Shared items are carried exactly once. */
+    /** BIB-003.2: the most verified equipment actions in any one style change between {@code stages} (donor counting:
+     *  {@link HybridTransitions}); -1 when a change cannot be verified; 0 for a single stage. */
+    public static int worstActions(List<Stage> stages) {
+        if(stages==null)return -1;
+        int worst=0;
+        for(int from=0;from<stages.size();from++)for(int to=0;to<stages.size();to++)if(from!=to) {
+            var t=HybridTransitions.between(stages.get(from).gear(),stages.get(to).gear(),stages);
+            if(!t.verified())return -1;
+            worst=Math.max(worst,t.actions());
+        }
+        return worst;
+    }
     public static List<Item> switches(List<Stage> stages) {
         if(stages.isEmpty())return List.of();
         Set<Integer> equipped=new HashSet<>();

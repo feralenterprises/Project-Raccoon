@@ -48,6 +48,7 @@ public final class WildernessParityTests {
 		bankModes(catalog);
 		bankPreparation(catalog);
 		bib002Integration(catalog);
+		switchLimits(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
@@ -768,6 +769,70 @@ public final class WildernessParityTests {
 				check("integration: a saved setup is offered under standard rules", p != null && p.label.equals("My Vorkath setup")
 					&& p.membersWorld == null && p.prePot() == null);
 			});
+		} finally {
+			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	/**
+	 * BIB-003.2: the player's maximum equipment actions per style change, chosen in the Outfitter per account and boss,
+	 * shown only where the plan changes combat style; a change re-plans and retires the shown plan.
+	 */
+	private static void switchLimits(CombatCatalog catalog) throws Exception {
+		String a = "live-aaaaaaaaaaaa";
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		List<String> requested = new ArrayList<>(), saved = new ArrayList<>();
+		Map<String, Integer> limits = new java.util.HashMap<>();
+		R02Composition[] holder = new R02Composition[1];
+		SwingUtilities.invokeAndWait(() -> {
+			R02Composition c = composition(catalog, dispatcher);
+			holder[0] = c;
+			c.setCombatAdvisor(new CombatAdvisor() {
+				@Override public boolean supports(String name, String style) { return true; }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Consumer<Plan> ready) { }
+				@Override public void bestInBank(FixtureSnapshot snapshot, String name, String style, Mode mode, Consumer<Plan> ready) {
+					requested.add(name + " " + style + " " + limits.getOrDefault(name, 0)); callbacks.add(ready);
+				}
+				@Override public boolean storesSettings() { return true; }
+				@Override public Mode objective(String account, String encounter) { return Mode.BALANCED; }
+				@Override public boolean switchesStyles(String encounter, String style) { return "magic".equals(style); }
+				@Override public int switchLimit(String account, String encounter) { return limits.getOrDefault(encounter, 0); }
+				@Override public void setSwitchLimit(FixtureSnapshot snapshot, String encounter, int limit, Runnable done) {
+					limits.put(encounter, limit); saved.add(snapshot.scope().account() + " " + encounter + " " + limit); SwingUtilities.invokeLater(done);
+				}
+			});
+			dispatcher.bind();
+			c.start(BestInBankSlotsTests.live(a, Map.of(11907, 1L, 4151, 1L), Map.of(), 70, 1000));
+			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			chooseSource(c.shell(), 1);
+			((AbstractButton) find(c.shell(), "outfit-style-magic")).doClick();
+		});
+		try {
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> callbacks.get(callbacks.size() - 1).accept(renderPlan("magic")));
+			SwingUtilities.invokeAndWait(() -> { });
+			int before = requested.size();
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("switches: the plan is shown", contains(page, "Viable alternative"));
+				Component limit = find(page, "outfit-switch-limit");
+				check("switches: a style-changing setup offers the limit", limit instanceof JComboBox && visible(limit));
+				check("switches: No limit first, then the offered limits", limit instanceof JComboBox
+					&& ((JComboBox<?>) limit).getItemCount() == CombatAdvisor.SWITCH_LIMITS.size() && ((JComboBox<?>) limit).getSelectedIndex() == 0);
+				check("switches: the counting rule is explained", contains(page, "two-handed weapon removing a shield"));
+				if (limit instanceof JComboBox) ((JComboBox<?>) limit).setSelectedIndex(2);
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> {
+				Component page = holder[0].shell();
+				check("switches: the limit is saved for this account and boss", saved.equals(List.of(a + " Vorkath 2")));
+				check("switches: the plan for the limit is requested", requested.subList(before, requested.size()).contains("Vorkath magic 2"));
+				check("switches: the plan made without the limit is retired", !contains(page, "Viable alternative") && !contains(page, "Updating"));
+				((AbstractButton) find(page, "outfit-style-ranged")).doClick();
+			});
+			SwingUtilities.invokeAndWait(() -> { });
+			SwingUtilities.invokeAndWait(() -> check("switches: a single-style setup has no limit control", find(holder[0].shell(), "outfit-switch-limit") == null));
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
