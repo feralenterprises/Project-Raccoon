@@ -189,6 +189,14 @@ tasks.register('r02LookTests', JavaExec) {
 	if (art) systemProperty 'raccoon.artPack', "${art}"
 	headless(it)
 }
+tasks.register('filesFilterTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.files.FilesLaneTests'
+	args '--public-filter'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'filesFilterTests' }
 tasks.register('p0LiveTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-01 (#9): live capture coverage, Home total/combat level, live labels, no fixture leakage'
