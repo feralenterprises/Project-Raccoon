@@ -38,7 +38,11 @@ final class FilesModel {
 
 		@SuppressWarnings("unchecked")
 		Presentation(LaneInputs lane) throws IOException {
-			Map<String, Object> saved = (Map<String, Object>) lane.json("shared/saved-records.json");
+			this((Map<String, Object>) lane.json("shared/saved-records.json"));
+		}
+
+		@SuppressWarnings("unchecked")
+		Presentation(Map<String, Object> saved) {
 			for (Map.Entry<String, Object> account : saved.entrySet())
 				for (Object rec : (List<?>) account.getValue())
 					byKey.put(account.getKey() + "/" + MiniJson.str(rec, "id"), (Map<String, Object>) rec);
