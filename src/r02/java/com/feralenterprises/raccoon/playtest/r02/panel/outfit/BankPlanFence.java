@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -22,8 +23,21 @@ final class BankPlanFence {
 	private String planKey;
 	private Object evidence;
 	private String signature = "";
+	/**
+	 * BIB-001.2: the last plan retired by a content-only change (bank or carried items), display only. Solis review of
+	 * #32: kept only while eligibility and authority are unchanged ({@link CombatEvidence#authority}); retired by any
+	 * other change, another boss/style/mode request, an explicit clear and an accepted delivery.
+	 */
+	private CombatAdvisor.Plan previous;
+	private String previousKey;
+	private Object previousAuthority;
 
-	Request request(String planKey, Object evidence) { return new Request(Objects.requireNonNull(planKey), evidence); }
+	Request request(String planKey, Object evidence) {
+		if (previous != null && !planKey.equals(previousKey)) forgetPrevious(); // never resurrected by switching back
+		return new Request(Objects.requireNonNull(planKey), evidence);
+	}
+
+	void forgetPrevious() { previous = null; previousKey = null; previousAuthority = null; }
 
 	/** Accept a delivery; null = refused (stale boss/style or evidence), TRUE = the shown plan changed, FALSE = same. */
 	Boolean deliver(Request r, CombatAdvisor.Plan p, String currentPlanKey, Object currentEvidence) {
@@ -34,6 +48,7 @@ final class BankPlanFence {
 		planKey = r.planKey;
 		evidence = r.evidence;
 		signature = sig;
+		forgetPrevious(); // the accepted result replaces it
 		return changed;
 	}
 
@@ -44,19 +59,35 @@ final class BankPlanFence {
 
 	/** Drops a plan whose evidence is no longer current; true when one was dropped. */
 	boolean invalidate(Object currentEvidence) {
+		Object now = CombatEvidence.authority(currentEvidence);
+		if (previous != null && (now == null || !now.equals(previousAuthority))) forgetPrevious();
 		if (plan == null || Objects.equals(evidence, currentEvidence)) return false;
+		Object was = CombatEvidence.authority(evidence);
+		CombatAdvisor.Plan wasPlan = plan;
+		String wasKey = planKey;
 		clear();
+		if (was != null && was.equals(now)) { previous = wasPlan; previousKey = wasKey; previousAuthority = was; }
 		return true;
+	}
+
+	/**
+	 * Native "prolonged Preparing": while a new plan is prepared, the previous result for the same account, login,
+	 * boss and style, for display as updating only (never {@link #current}, so never saved or pre-potted).
+	 */
+	CombatAdvisor.Plan updating(String currentPlanKey, Object currentEvidence) {
+		if (plan != null || previous == null || !currentPlanKey.equals(previousKey)) return null;
+		Object now = CombatEvidence.authority(currentEvidence);
+		return now != null && now.equals(previousAuthority) ? previous : null;
 	}
 
 	boolean holds() { return plan != null; }
 
-	void clear() { plan = null; planKey = null; evidence = null; signature = ""; }
+	void clear() { plan = null; planKey = null; evidence = null; signature = ""; forgetPrevious(); }
 
 	/** Everything the page shows from a plan: validity, words, cells and the pre-pot routine. */
 	static String signature(CombatAdvisor.Plan p) {
 		List<Object> out = new ArrayList<>();
-		out.add(p.validity); out.add(p.headline); out.add(p.trust); out.add(p.method);
+		out.add(p.validity); out.add(p.status); out.add(p.headline); out.add(p.trust); out.add(p.method); out.add(p.readiness);
 		out.add(p.blockers); out.add(p.checks); out.add(p.shortages);
 		for (CombatAdvisor.Cell c : p.gear) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
 		for (CombatAdvisor.Cell c : p.inventory) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);

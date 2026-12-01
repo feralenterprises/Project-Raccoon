@@ -18,17 +18,21 @@ public final class OwnedGearStats {
     public enum Focus {
         /** Owner rule (2026-11-01 18:03): observe the Wiki item, find the owned item with the closest stats in every
          *  category, choose the closest match. Default. */
-        MATCH("≈ Wiki"), DAMAGE("Damage"), DEFENCE("Defence"), PRAYER("Prayer"), NONE("None"), DPS("DPS");
+        MATCH("≈ Wiki"), DAMAGE("Damage"), DEFENCE("Defence"), PRAYER("Prayer"), NONE("None"), DPS("DPS"),
+        /** BIB-001: the same DPS, then the most defence against the target's own attacks wherever an item adds no DPS. */
+        BALANCED("Balanced"),
+        /** BIB-003: the most defence against the target's attacks in every armour slot, keeping a weapon that damages it. */
+        DEFENSIVE("Defensive");
         public final String label;
         Focus(String label) { this.label = label; }
         public Focus next() { return values()[(ordinal() + 1) % values().length]; }
         public static Focus parse(String s) {
             try { return s == null ? MATCH : valueOf(s); } catch (IllegalArgumentException e) { return MATCH; }
         }
-        /** TPT-BGS-W04 (owner decision): Best in Bank is DPS only. Every saved value, including the retired
-         *  C05 Defence and Prayer modes, maps to DPS. */
+        /** BIB-001 (supersedes the TPT-BGS-W04 DPS-only rule): exactly two modes, DPS and Balanced. Every other saved
+         *  value, including the retired C05 Defence and Prayer modes, maps to DPS. */
         public static Focus mode(String s) {
-            return DPS;
+            return "BALANCED".equals(s) ? BALANCED : "DEFENSIVE".equals(s) ? DEFENSIVE : DPS;
         }
     }
 
@@ -139,7 +143,7 @@ public final class OwnedGearStats {
     static double score(Stats st, Style style, Focus focus) {
         return gg.feral.burrow.Java11Compat.on(focus, __sel35 -> { switch (__sel35) {
 case NONE: return 0.0;
-case MATCH: case DPS: return score(st, style, Focus.DAMAGE);
+case MATCH: case DPS: case BALANCED: case DEFENSIVE: return score(st, style, Focus.DAMAGE);
 case DAMAGE: return gg.feral.burrow.Java11Compat.on(style, __sel34 -> { switch (__sel34) {
 case MELEE: return st.str() * 3 + st.meleeAttack() + st.prayer() * 0.5 + st.defenceTotal() * 0.02;
 case RANGED: return st.rstr() * 3 + st.arange() + st.prayer() * 0.5 + st.defenceTotal() * 0.02;

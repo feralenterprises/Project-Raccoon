@@ -416,8 +416,9 @@ public final class FeralGearLabBestBank {
     }
 
     /**
-     * TPT-BGS-W04: DPS only. {@code focus} is accepted for source compatibility and ignored: Outfitter no longer offers
-     * Defence or Prayer modes, and the displayed set is the reference optimizer's own first DPS result.
+     * BIB-001 (supersedes TPT-BGS-W04's DPS only): {@code focus} BALANCED keeps the reference optimizer's own DPS result
+     * and fills every slot where an item adds no DPS with the most defence against the target's attacks (its own fill
+     * phase, 0% DPS margin). Any other focus is DPS: only empty armour slots are filled.
      * {@code assumptions} carries the explicit combat inputs (thrall, specials, observed prayer unlocks and diaries).
      */
     public static Selection select(String boss, String method, Tier tier, Profile profile, BankEvidence evidence,
@@ -553,8 +554,15 @@ public final class FeralGearLabBestBank {
         trusted.forEach((id, q) -> holdings.put(id, (long) q));
         request.holdings = holdings;
         request.onSlayerTask = BossTaskMatrix.coverage(boss, task) == BossTaskMatrix.Coverage.COVERED;
-        // Fill empty worn slots with defence gear at the same DPS as the primary selection.
-        request.fillMode = FillMode.DEFENCE_EMPTY_ARMOUR;
+        // Fill empty worn slots with defence gear at the same DPS as the primary selection. BIB-003 (owner decision
+        // 2026-11-30, no scoring weights approved): Balanced keeps the DPS selection's damage exactly and fills every slot
+        // where defence against the target's own attacks costs no DPS; Defensive takes that defence in every armour slot
+        // and keeps a weapon that deals damage. Neither weighs damage against defence: BalancedEstimate's equal-weight
+        // trade is a methodology proposal only and is not applied (request.balancedProtection stays null).
+        boolean balanced = focus == OwnedGearStats.Focus.BALANCED, defensive = focus == OwnedGearStats.Focus.DEFENSIVE;
+        request.fillMode = balanced ? FillMode.BALANCED : defensive ? FillMode.DEFENSIVE : FillMode.DEFENCE_EMPTY_ARMOUR;
+        if (balanced) notes.add(BALANCED_NOTE);
+        if (defensive) notes.add(DEFENSIVE_NOTE);
         request.thrall = assumptions.thrall();
         request.markOfDarkness = assumptions.markOfDarkness();
         request.killSpecials = assumptions.killSpecials();
@@ -1022,7 +1030,15 @@ public final class FeralGearLabBestBank {
             || n.startsWith("toktz-xil-ul") || n.equals("holy water");
     }
 
-    static String target(String boss, CombatClass cls) {
+    /** How Balanced is labelled wherever it is shown: a gear-bonus proxy, never a survival or supply prediction. */
+    public static final String BALANCED_NOTE = "Balanced: the same damage as DPS, then the most defence against this boss's own attacks "
+        + "wherever an item adds no damage. No damage is traded for defence (no scoring weights are approved). Not counted: healing, "
+        + "ammunition, runes, food, potions, phase-specific protection. Not a survival or supply prediction";
+    public static final String DEFENSIVE_NOTE = "Defensive: the most defence against this boss's own attacks in every armour slot, with "
+        + "a weapon that still damages it; damage can be lower than DPS. Equipment bonuses only: healing, supplies, prayer drain and "
+        + "survival are not modelled";
+
+    public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);
         if (m == null) return boss.toLowerCase(Locale.ROOT);
         return m.getOrDefault(cls.name(), m.get("*"));

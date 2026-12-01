@@ -53,6 +53,7 @@ public class BurrowCombatAdvisorTest {
 		LiveObservation.Builder b = LiveObservation.builder(key, T).displayName("Feralologist");
 		for (String s : SKILLS) b.skill(s, 92, 6_600_000L);
 		b.equipment(new LinkedHashMap<>()).inventory(new LinkedHashMap<>());
+		b.membersWorld(true); // a live members session (BIB-001: an unobserved world is insufficient evidence)
 		if (bank != null) b.bank(bank, T);
 		if (names != null) names.forEach((id, n) -> b.item(id, new ObservedItem(n, null, null)));
 		return LiveSnapshots.build(b.build(), AccountScope.of(key, epoch), 1, 1);

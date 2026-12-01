@@ -3,6 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
@@ -136,6 +137,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			boolean dropped = bankPlan.invalidate(evidence(s));
 			if (pendingPlan != null && !java.util.Objects.equals(pendingPlan.evidence, evidence(s))) pendingPlan = null;
 			if (source != Source.BANK && source != Source.CUSTOM) return;
+			offerBankPreparation(); // a retired plan is withdrawn from the bank controls at once
 			if (dropped) { refreshBody(); restore(this, bodyControl("outfit-source"), null); }
 			else if (source == Source.BANK && bankTitle != null) { bankTitle.setText(bankStatus()); requestBankPlan(s); }
 			else if (source == Source.CUSTOM) requestBankPlan(s);
@@ -239,6 +241,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		Card prep = card("Prepare your kit");
 		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
+			if (source != s) bankPlan.forgetPrevious(); // another gear source retires any Updating display
 			source = s;
 			showDifferences = false;
 			refreshBody();
@@ -255,13 +258,23 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			case BANK:
 				bankTitle = title(ui, bankStatus());
 				prep.add(bankTitle);
+				JComponent objective = objectiveControl();
+				if (objective != null) prep.add(objective);
+				JComponent switchLimit = switchLimitControl();
+				if (switchLimit != null) prep.add(switchLimit);
 				CombatAdvisor.Plan plan = currentBankPlan();
+				CombatAdvisor.Plan updating = plan == null ? updatingBankPlan() : null;
+				if (updating != null) {
+					prep.add(note(ui, "Showing the result for your previous bank or inventory while Best in Bank updates. Saving waits for the new plan."));
+					plan = updating;
+				}
 				if (!bankPermitted()) {
 					prep.add(note(ui, risk.wilderness() ? "Use Wiki Recommended for reference gear." : WildernessWarnings.restriction(risk)));
 				} else if (plan == null) prep.add(note(ui, "An approved planner result is required before recommending owned gear."));
 				else {
 					if (plan.trust != null && !plan.trust.isEmpty()) prep.add(note(ui, plan.trust));
 					for (String b : plan.blockers) prep.add(note(ui, "Blocked: " + b));
+					for (String r : plan.readiness) prep.add(note(ui, "Prepare: " + r));
 					for (String c : plan.checks) prep.add(note(ui, "Check: " + c));
 					for (String m : plan.shortages) prep.add(note(ui, "Short: " + m));
 				}
@@ -282,6 +295,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		}
 		if (source == Source.WIKI && kit != null) addSwitches(prep, kit);
 		body.add(prep);
+		offerBankPreparation();
 
 		Card equipment = card("Equipment", true);
 		equipment.add(note(ui, kit == null ? "Unknown" : CombatCatalog.styleName(style())));
@@ -300,17 +314,133 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		repaint();
 	}
 
+	/**
+	 * BIB-001.4 (PAR-05): offer the player's own bank controls exactly what is shown: the current Best in Bank plan (never
+	 * an updating, Not ready-without-equipment, Off or other-mode result) or the chosen saved setup, for this signed-in
+	 * account. Anything else, including Wiki Recommended reference gear, withdraws the offer. BIB-002: only under
+	 * standard rules; under Wilderness or unknown-encounter rules nothing is offered, not even a saved setup, because the
+	 * Outfitter's death-outcome warning for it is not carried into the bank.
+	 */
+	private void offerBankPreparation() {
+		BankPreparation.Board board = context.bankPreparation();
+		FixtureSnapshot s = context.snapshot();
+		BankPreparation p = null;
+		if (s.scope().live() && !activity() && bankPermitted()) {
+			String account = s.scope().account(), where = name(selected) + " · " + CombatCatalog.styleName(style());
+			if (source == Source.BANK) {
+				CombatAdvisor.Plan plan = currentBankPlan();
+				CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
+				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
+					// BIB-003.3: Pre-pot is standalone (the bank's own shelf); the outfit offer carries no pre-pot routine.
+					p = BankPreparation.of(account, s.scope().epoch(), world(s), where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
+						plan.gear, plan.inventory, null);
+			} else if (source == Source.CUSTOM && storesSetups()) {
+				CombatAdvisor.Loadout l = chosenSetup();
+				if (l != null) p = BankPreparation.of(account, s.scope().epoch(), null, l.name, l.gear, l.inventory, null);
+			}
+		}
+		if (p == null) board.retract();
+		else board.offer(p);
+	}
+
+	/** The verified world kind of this reading (true = members), or null when not observed. */
+	private static Boolean world(FixtureSnapshot s) {
+		return s.membersWorld().status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED ? s.membersWorld().value() : null;
+	}
+
 	private String bankStatus() {
 		if (!bankPermitted()) return "Best in Bank is off";
 		CombatAdvisor.Plan plan = currentBankPlan();
 		if (plan != null && plan.headline != null && !plan.headline.isEmpty()) return plan.headline;
+		CombatAdvisor.Plan updating = updatingBankPlan();
+		if (updating != null) return "Updating · " + (updating.headline == null ? "" : updating.headline);
 		ContainerState bank = context.snapshot().container(Container.BANK).state();
 		if (bank == ContainerState.UNAVAILABLE) return "Bank snapshot unavailable";
 		return context.combatAdvisor().supports(name(selected), style()) && context.snapshot().scope().live()
 			? "Preparing Best in Bank…" : "No account-aware plan available";
 	}
 
-	private String bankKey() { return selected.key + "|" + style(); }
+	/** BIB-003: the plan key includes this boss's objective, so a change of objective retires the shown plan. */
+	private String bankKey() { return selected.key + "|" + style() + "|" + bankMode() + "|" + switchLimit(); }
+
+	/** BIB-003.2: this boss's switch limit for the live account (0 = no limit); part of the plan key. */
+	private int switchLimit() {
+		FixtureSnapshot s = context.snapshot();
+		return s.scope().live() ? context.combatAdvisor().switchLimit(s.scope().account(), name(selected)) : 0;
+	}
+
+	/**
+	 * BIB-003.2: the player's maximum equipment actions in any one style change, for this account and boss. Shown only
+	 * where the plan changes combat style; the planner enforces it while searching. Offered values and the default
+	 * (no limit) are proposals for owner review.
+	 */
+	private JComponent switchLimitControl() {
+		CombatAdvisor advisor = context.combatAdvisor();
+		FixtureSnapshot s = context.snapshot();
+		String boss = name(selected);
+		if (!s.scope().live() || !advisor.storesSettings() || !bankPermitted() || !advisor.switchesStyles(boss, style())) return null;
+		if (advisor.objective(s.scope().account(), boss) == null) return null; // shown once the account's choices are read
+		int current = advisor.switchLimit(s.scope().account(), boss);
+		RDropdown<Integer> pick = new RDropdown<>(ui, "Switch limit", CombatAdvisor.SWITCH_LIMITS,
+			n -> n == 0 ? "No limit" : n + (n == 1 ? " equipment action" : " equipment actions"), n -> {
+			FixtureSnapshot now = context.snapshot();
+			if (!now.scope().live() || n == advisor.switchLimit(now.scope().account(), boss)) return;
+			advisor.setSwitchLimit(now, boss, n, () -> { });
+			refreshBody(); // the plan key includes the limit: the plan for it is requested
+			restore(this, bodyControl("outfit-switch-limit"), null);
+		});
+		pick.setName("outfit-switch-limit");
+		pick.restore(CombatAdvisor.SWITCH_LIMITS.contains(current) ? current : 0);
+		StackPanel box = new StackPanel(2);
+		box.add(note(ui, "Most equipment changes per style change"));
+		box.add(pick);
+		box.add(note(ui, "Counted as equipment actions, as the planner counts them: a two-handed weapon removing a shield is not an extra action; ammunition is one action. Setups that need more are not chosen."));
+		return box;
+	}
+
+	/** The live account's objective for this boss, or "?" while it is being read (nothing is planned until it is known). */
+	private String bankMode() {
+		CombatAdvisor.Mode m = context.combatAdvisor().objective(context.snapshot().scope().account(), name(selected));
+		return m == null ? "?" : m.name();
+	}
+
+	/**
+	 * BIB-003 (owner decision 2026-11-30): the objective for this account and this boss, chosen here and kept per account
+	 * and boss. Balanced for any boss not yet chosen. There is no account-wide override.
+	 */
+	private JComponent objectiveControl() {
+		CombatAdvisor advisor = context.combatAdvisor();
+		FixtureSnapshot s = context.snapshot();
+		if (!s.scope().live() || !advisor.storesSettings() || !bankPermitted()) return null;
+		String boss = name(selected);
+		CombatAdvisor.Mode current = advisor.objective(s.scope().account(), boss);
+		RDropdown<CombatAdvisor.Mode> pick = new RDropdown<>(ui, "Objective", List.of(CombatAdvisor.Mode.values()), m -> m.label, m -> {
+			FixtureSnapshot now = context.snapshot();
+			if (!now.scope().live() || m == advisor.objective(now.scope().account(), boss)) return;
+			advisor.setObjective(now, boss, m, () -> { });
+			refreshBody(); // the plan key includes the objective: the plan for the new objective is requested
+			restore(this, bodyControl("outfit-objective"), null);
+		});
+		pick.setName("outfit-objective");
+		pick.setEnabled(current != null);
+		if (current != null) pick.restore(current);
+		TextBlock detail = note(ui, objectiveDetail(current));
+		detail.setName("outfit-objective-detail");
+		StackPanel box = new StackPanel(2);
+		box.add(note(ui, "Objective (this account and boss)"));
+		box.add(pick);
+		box.add(detail);
+		return box;
+	}
+
+	static String objectiveDetail(CombatAdvisor.Mode mode) {
+		if (mode == null) return "Reading this account's choice…";
+		switch (mode) {
+			case DPS: return "DPS: the highest damage your bank allows. Empty armour slots take defence.";
+			case DEFENSIVE: return "Defensive: the most defence against this boss's attacks in every armour slot, with a weapon that can damage it. Damage can be lower than DPS. Healing, supplies and survival are not modelled.";
+			default: return "Balanced (default): the same damage as DPS, then the most defence against this boss's attacks wherever an item adds no damage. No damage is traded for defence.";
+		}
+	}
 
 	/** PLAY: named setups persist per account through the advisor; REVIEW keeps the approved session-only demo copy. */
 	private boolean storesSetups() { return context.combatAdvisor().storesLoadouts() && context.snapshot().scope().live(); }
@@ -460,11 +590,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	/** Asks Burrow's planner for this encounter and style; the advisor fences delivery to the same account and evidence. */
+	/** The previous result for this account, login, boss and style while a new plan is prepared; never saved. */
+	private CombatAdvisor.Plan updatingBankPlan() {
+		return bankPermitted() ? bankPlan.updating(bankKey(), evidence(context.snapshot())) : null;
+	}
+
 	private void requestBankPlan(FixtureSnapshot s) {
 		if (!bankPermitted()) return;
 		CombatAdvisor advisor = context.combatAdvisor();
 		String boss = name(selected), style = style(), key = bankKey();
 		if (!advisor.supports(boss, style)) return;
+		CombatAdvisor.Mode mode = advisor.objective(s.scope().account(), boss);
+		if (mode == null) { // read once, then plan for the saved objective (never a guessed one)
+			advisor.loadObjectives(s, () -> { if (bankPermitted()) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+			return;
+		}
 		Object ev = evidence(s);
 		if (bankPlan.current(key, ev) != null) return; // already planned from this evidence
 		if (pendingPlan != null && pendingPlan.planKey.equals(key) && java.util.Objects.equals(pendingPlan.evidence, ev)) return;
@@ -472,7 +612,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		pendingPlan = r;
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
 		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
-		advisor.bestInBank(s, boss, style, plan -> SwingUtilities.invokeLater(() -> {
+		advisor.bestInBank(s, boss, style, mode, plan -> SwingUtilities.invokeLater(() -> {
 			if (pendingPlan != r) return;
 			pendingPlan = null;
 			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()
@@ -488,9 +628,16 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	/** A recommendable plan as slots: owned items are sprites; empty stays blank; anything else (not owned, unknown) is "?". */
 	private Kit bankKit() {
 		CombatAdvisor.Plan plan = currentBankPlan();
-		if (plan == null || !plan.recommendable()) return null;
+		if (plan == null) plan = updatingBankPlan(); // display only while the new plan is prepared
+		if (plan == null || !plan.showsEquipment()) return null;
 		return Kit.ofSlots(slots(plan.gear, 11), slots(plan.inventory, 28));
 	}
+
+	/**
+	 * BIB-001: the Wiki reference is not a ceiling. A style is offered when an archived Wiki kit exists or, in Best in
+	 * Bank, when the planner has a method for it (Wiki or engine-only). Package-visible for BestInBankSlotsTests.
+	 */
+	static boolean styleEnabled(boolean archivedKit, boolean plannerSupportsInBank) { return archivedKit || plannerSupportsInBank; }
 
 	/** Package-visible for BestInBankSlotsTests. */
 	static List<Slot> slots(List<CombatAdvisor.Cell> cells, int size) {
@@ -524,8 +671,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		for (String s : STYLES) {
 			RButton button = button(ui, CombatCatalog.styleName(s), "outfit-style-" + s, () -> chooseStyle(s));
 			button.setSelected(s.equals(style()));
-			button.setEnabled(selected.kits.containsKey(s));
-			if (!button.isEnabled()) button.setToolTipText("No archived fixture for this style");
+			boolean supported = source == Source.BANK && bankPermitted() && context.combatAdvisor().supports(name(selected), s);
+			button.setEnabled(styleEnabled(selected.kits.containsKey(s), supported));
+			if (!button.isEnabled()) button.setToolTipText(source == Source.BANK ? "No Best in Bank method for this style" : "No archived fixture for this style");
 			row.add(button);
 		}
 		return row;

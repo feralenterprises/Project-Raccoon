@@ -3,6 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.settings;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.component.Card;
@@ -52,6 +53,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private final RDropdown<String> size, surface;
 	private final RDropdown<Appearance.Accent> accent;
 	private final RDropdown<Appearance.Weight> weight;
+	/** BIB-001: the account's Best in Bank optimization mode (PLAY with per-account storage only), else null. */
 	private final Card interfacePage, combat, account, privacy, experimental;
 	private boolean tracking;
 	private Reset pending;
@@ -98,8 +100,14 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		combat = new Card(ui, "Combat");
 		combat.add(button("settings-outfit", "Open Outfitter", () -> navigate(RouteId.OUTFIT)));
 		StackPanel bestInBank = new StackPanel(3);
-		bestInBank.add(note("Native controls unavailable here."));
-		for (String option : List.of("Assume thrall", "Special attacks during kill")) bestInBank.add(note(option));
+		CombatAdvisor advisor = context.combatAdvisor();
+		// BIB-003: no account-wide objective. DPS, Balanced and Defensive are chosen per boss in the Outfitter.
+		TextBlock objectives = note(live && advisor.storesSettings()
+			? "Optimization objective (DPS, Balanced or Defensive) is chosen for each boss in the Outfitter and kept for this account. New bosses start on Balanced."
+			: "Optimization objective: Balanced. DPS and Defensive are chosen per boss in the Outfitter while signed in to the game.");
+		objectives.setName("settings-best-in-bank-objective-note");
+		bestInBank.add(objectives);
+		bestInBank.add(note("Assume thrall and special attacks during kill: not adjustable in this build."));
 		Expandable unavailable = new Expandable(ui, "Best in Bank settings", bestInBank);
 		unavailable.setName("settings-best-in-bank");
 		combat.add(unavailable);

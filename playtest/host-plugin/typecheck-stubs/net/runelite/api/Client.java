@@ -15,4 +15,6 @@ public interface Client {
 	/** Current Activity (Burrow's engine): the loaded map regions and the varps its rule adapters read; read-only. */
 	default int[] getMapRegions() { return null; }
 	default int getVarpValue(int varpId) { return 0; }
+	/** Best in Bank (BIB-001): the current world's type set; only the MEMBERS flag is read. */
+	default java.util.EnumSet<WorldType> getWorldType() { return java.util.EnumSet.noneOf(WorldType.class); }
 }

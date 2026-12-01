@@ -26,6 +26,9 @@ public final class CombatAssumptions {
 	private final java.util.Map<String,String> bestGearSetupSettings;
 	private final HybridExecution hybridExecution;
 	private final java.util.Map<String,GearSwapPreference> gearSwapPreferences;
+	/** BIB-003.2: the player's maximum equipment actions per style transition, per boss; absent = no limit. Carried by
+	 *  every with* copy (set only on a fresh copy, never mutated afterwards). */
+	private java.util.Map<String,Integer> switchLimits = java.util.Map.of();
 	public Set<String> prayerUnlocks() { return prayerUnlocks; }
 	public Boolean kandarinHardDiary() { return kandarinHardDiary; }
 	public Boolean kourendEliteDiary() { return kourendEliteDiary; }
@@ -39,9 +42,9 @@ public final class CombatAssumptions {
 		if (this == other) return true;
 		if (!(other instanceof CombatAssumptions)) return false;
 		CombatAssumptions o = (CombatAssumptions) other;
-		return java.util.Objects.equals(prayerUnlocks, o.prayerUnlocks) && java.util.Objects.equals(kandarinHardDiary, o.kandarinHardDiary) && java.util.Objects.equals(kourendEliteDiary, o.kourendEliteDiary) && thrall == o.thrall && markOfDarkness == o.markOfDarkness && killSpecials == o.killSpecials && java.util.Objects.equals(bestGearSetupSettings, o.bestGearSetupSettings) && java.util.Objects.equals(hybridExecution, o.hybridExecution) && java.util.Objects.equals(gearSwapPreferences, o.gearSwapPreferences);
+		return java.util.Objects.equals(prayerUnlocks, o.prayerUnlocks) && java.util.Objects.equals(kandarinHardDiary, o.kandarinHardDiary) && java.util.Objects.equals(kourendEliteDiary, o.kourendEliteDiary) && thrall == o.thrall && markOfDarkness == o.markOfDarkness && killSpecials == o.killSpecials && java.util.Objects.equals(bestGearSetupSettings, o.bestGearSetupSettings) && java.util.Objects.equals(hybridExecution, o.hybridExecution) && java.util.Objects.equals(gearSwapPreferences, o.gearSwapPreferences) && switchLimits.equals(o.switchLimits);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, bestGearSetupSettings, hybridExecution, gearSwapPreferences); }
+	@Override public int hashCode() { return java.util.Objects.hash(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, bestGearSetupSettings, hybridExecution, gearSwapPreferences, switchLimits); }
 	@Override public String toString() { return "CombatAssumptions[" + "prayerUnlocks=" + prayerUnlocks + ", " + "kandarinHardDiary=" + kandarinHardDiary + ", " + "kourendEliteDiary=" + kourendEliteDiary + ", " + "thrall=" + thrall + ", " + "markOfDarkness=" + markOfDarkness + ", " + "killSpecials=" + killSpecials + ", " + "bestGearSetupSettings=" + bestGearSetupSettings + ", " + "hybridExecution=" + hybridExecution + ", " + "gearSwapPreferences=" + gearSwapPreferences + "]"; }
 
     public CombatAssumptions(Set<String> prayers,Boolean kandarin,Boolean kourend,boolean thrall,boolean mark,boolean specials,
@@ -78,19 +81,30 @@ public final class CombatAssumptions {
         this(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, null);
     }
     public CombatAssumptions withHybridExecution(HybridExecution execution){
-        return new CombatAssumptions(prayerUnlocks,kandarinHardDiary,kourendEliteDiary,thrall,markOfDarkness,killSpecials,bestGearSetupSettings,execution,gearSwapPreferences);
+        return carry(new CombatAssumptions(prayerUnlocks,kandarinHardDiary,kourendEliteDiary,thrall,markOfDarkness,killSpecials,bestGearSetupSettings,execution,gearSwapPreferences));
     }
     public CombatAssumptions withObserved(Set<String> unlocks, Boolean kandarin, Boolean kourend) {
-        return new CombatAssumptions(unlocks, kandarin, kourend, thrall, markOfDarkness, killSpecials, bestGearSetupSettings, hybridExecution,gearSwapPreferences);
+        return carry(new CombatAssumptions(unlocks, kandarin, kourend, thrall, markOfDarkness, killSpecials, bestGearSetupSettings, hybridExecution,gearSwapPreferences));
     }
     public CombatAssumptions withSettings(boolean thrall, boolean markOfDarkness, boolean killSpecials) {
-        return new CombatAssumptions(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, bestGearSetupSettings, hybridExecution,gearSwapPreferences);
+        return carry(new CombatAssumptions(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, bestGearSetupSettings, hybridExecution,gearSwapPreferences));
     }
     public CombatAssumptions withBestGearSetupSettings(java.util.Map<String,String> saved) {
-        return new CombatAssumptions(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, saved, hybridExecution,gearSwapPreferences);
+        return carry(new CombatAssumptions(prayerUnlocks, kandarinHardDiary, kourendEliteDiary, thrall, markOfDarkness, killSpecials, saved, hybridExecution,gearSwapPreferences));
     }
     public CombatAssumptions withGearSwapPreferences(java.util.Map<String,GearSwapPreference> preferences){
-        return new CombatAssumptions(prayerUnlocks,kandarinHardDiary,kourendEliteDiary,thrall,markOfDarkness,killSpecials,bestGearSetupSettings,hybridExecution,preferences);
+        return carry(new CombatAssumptions(prayerUnlocks,kandarinHardDiary,kourendEliteDiary,thrall,markOfDarkness,killSpecials,bestGearSetupSettings,hybridExecution,preferences));
     }
     public GearSwapPreference gearSwaps(String boss){return gearSwapPreferences.getOrDefault(boss,GearSwapPreference.BALANCED);}
+    /** BIB-003.2: the same assumptions with {@code boss}'s switch limit set ({@code limit <= 0} = no limit). */
+    public CombatAssumptions withSwitchLimit(String boss,int limit){
+        CombatAssumptions next=carry(new CombatAssumptions(prayerUnlocks,kandarinHardDiary,kourendEliteDiary,thrall,markOfDarkness,killSpecials,bestGearSetupSettings,hybridExecution,gearSwapPreferences));
+        java.util.Map<String,Integer> limits=new java.util.TreeMap<>(switchLimits);
+        if(boss!=null){if(limit>0)limits.put(boss,limit);else limits.remove(boss);}
+        next.switchLimits=java.util.Map.copyOf(limits);
+        return next;
+    }
+    /** BIB-003.2: the player's maximum equipment actions in any one style transition at {@code boss}; 0 = no limit. */
+    public int switchLimit(String boss){return boss==null?0:switchLimits.getOrDefault(boss,0);}
+    private CombatAssumptions carry(CombatAssumptions next){next.switchLimits=switchLimits;return next;}
 }

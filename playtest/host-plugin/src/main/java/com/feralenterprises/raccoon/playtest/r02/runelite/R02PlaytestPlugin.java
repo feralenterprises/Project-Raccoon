@@ -56,6 +56,14 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private ItemManager itemManager;
 	@Inject private SpriteManager spriteManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
+	@Inject private net.runelite.client.plugins.PluginManager pluginManager;
+	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
+	private volatile com.feralenterprises.raccoon.playtest.r02.host.BankControls bankControls;
+	private volatile R02BankNative bankNative;
+	/** Kill switch: -Draccoon.r02.bankControls=off keeps the bank interface untouched. */
+	static final String BANK_CONTROLS = "raccoon.r02.bankControls";
+	/** ScriptID.BANKMAIN_FINISHBUILDING at the pinned RuneLite (StubSignatureCheck). */
+	static final int BANKMAIN_FINISHBUILDING = 505;
 
 	private HostLifecycle host;
 	private NavigationButton shellButton;
@@ -128,11 +136,24 @@ public class R02PlaytestPlugin extends Plugin {
 		// The simulated-data controls exist only in the isolated REVIEW launch; PLAY shows the owner's account alone.
 		if (host.play()) controlsButton = null;
 		else clientToolbar.addNavigation(controlsButton);
+		if (host.play() && pluginManager != null && !"off".equals(System.getProperty(BANK_CONTROLS))) {
+			HostLifecycle h = host;
+			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
+			bankNative = new R02BankNative(client, pluginManager, record);
+			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record, h.prePotShelf());
+		}
 		maybeAudit(client.getGameState());
 	}
 
 	@Override
 	protected void shutDown() throws Exception {
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
+		R02BankNative nat = bankNative;
+		bankControls = null;
+		bankNative = null;
+		if (controls != null) clientThread.invokeLater(() -> {
+			try { controls.stop(); } finally { nat.removeButtons(); }
+		});
 		Runnable stop = () -> {
 			if (shellButton != null) clientToolbar.removeNavigation(shellButton);
 			if (controlsButton != null) clientToolbar.removeNavigation(controlsButton);
@@ -153,6 +174,12 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN) {
+			R02BankNative nat = bankNative;
+			com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
+			if (nat != null) nat.loggedOut();
+			if (controls != null) clientThread.invokeLater(() -> {
+				try { controls.loggedOut(); } catch (RuntimeException ignored) { /* retried on the next login's refresh */ }
+			});
 			if (h != null && activityAccount != null) h.activityFeed().logout();
 			activityAccount = null; activityXp.clear();
 			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;
@@ -281,6 +308,7 @@ public class R02PlaytestPlugin extends Plugin {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
 		tick++;
+		bankControls();
 		String acct = client.getAccountHash() == -1 ? null : LiveObservation.accountKey(client.getAccountHash());
 		if (acct == null || !acct.equals(ticksAccount)) { ticksAccount = acct; ticksLoggedIn = 0; }
 		else if (ticksLoggedIn < Integer.MAX_VALUE) ticksLoggedIn++;
@@ -301,6 +329,24 @@ public class R02PlaytestPlugin extends Plugin {
 		boolean wornNow = last != null && last.equipment() == null && read(client.getItemContainer(InventoryID.WORN)) != null;
 		boolean invNow = last != null && last.inventory() == null && read(client.getItemContainer(InventoryID.INV)) != null;
 		if (last == null || wornNow || invNow) readLive();
+	}
+
+	/** BIB-001.4: after the bank interface is (re)built, keep our two buttons and any open view truthful. */
+	@Subscribe
+	public void onScriptPostFired(net.runelite.api.events.ScriptPostFired e) {
+		if (e.getScriptId() == BANKMAIN_FINISHBUILDING) bankControls();
+	}
+
+	/** Client thread: a failure here never disturbs the host's own readings. */
+	private void bankControls() {
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = bankControls;
+		if (c == null) return;
+		try { c.refresh(); }
+		catch (RuntimeException failure) {
+			HostLifecycle h = host;
+			String what = failure.getClass().getSimpleName();
+			SwingUtilities.invokeLater(() -> { if (h != null && h.record() != null) h.record().event("bank-controls", "refresh failed " + what); });
+		}
 	}
 
 	/** Client thread: offer one raw bank read to the gate; publish only a newly accepted bank. */
@@ -446,6 +492,9 @@ public class R02PlaytestPlugin extends Plugin {
 		String key = LiveObservation.accountKey(hash);
 		Player p = client.getLocalPlayer();
 		LiveObservation.Builder b = LiveObservation.builder(key, now).displayName(p == null ? null : p.getName());
+		// BIB-001: members equipment is usable only on a members world (a free world never; unread stays unknown).
+		java.util.EnumSet<net.runelite.api.WorldType> world = client.getWorldType();
+		if (world != null) b.membersWorld(world.contains(net.runelite.api.WorldType.MEMBERS));
 		for (Skill s : Skill.values()) b.skill(s.name(), client.getRealSkillLevel(s), client.getSkillExperience(s));
 		// The client's own container first; otherwise the copy its change event delivered to this same account.
 		boolean mine = key.equals(carriedAccount);
