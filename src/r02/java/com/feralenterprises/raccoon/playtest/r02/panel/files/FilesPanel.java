@@ -62,6 +62,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private final SearchField search;
 	private final RDropdown<String> filter;
 	private final StackPanel sessionList = new StackPanel(0);
+	private JComponent sessionHistory;
 	private FilesModel model;
 	private boolean sessions, foldOpen;
 	private String query = "", category = "All", detailId, detailTab = "loot";
@@ -140,6 +141,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private void render() {
 		removeAll();
+		sessionHistory = null;
 		Rec detail = model.record(detailId);
 		if (detail != null) renderDetail(detail);
 		else renderJournal();
@@ -202,12 +204,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		add(new FilterRow());
 		add(sessionList);
 		renderSessionList();
-		if (query.trim().isEmpty() && category.equals("All")) add(history());
 	}
 
 	private void renderSessionList() {
+		if (sessionList.getParent() != this || model.records == null) return;
 		sessionList.removeAll();
-		if (model.records == null) return;
 		boolean searching = !query.trim().isEmpty() || !category.equals("All");
 		List<Rec> found = model.matching(query, category);
 		List<Rec> shown = searching ? found : found.subList(0, Math.min(10, found.size()));
@@ -217,9 +218,16 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		if (shown.isEmpty()) list.body.add(empty(model.records.isEmpty() ? "No completed sessions in this verified archive." : "No matching archived records."));
 		for (Rec r : shown) list.body.add(row(r));
 		sessionList.add(list);
+		if (searching && sessionHistory != null) {
+			remove(sessionHistory);
+			sessionHistory = null;
+		} else if (!searching && sessionHistory == null) {
+			sessionHistory = history();
+			add(sessionHistory, getComponentZOrder(sessionList) + 1);
+		}
 		sessionList.revalidate();
-		sessionList.repaint();
 		revalidate();
+		repaint();
 	}
 
 	private JComponent history() {

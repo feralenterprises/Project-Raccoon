@@ -21,9 +21,9 @@ import java.util.stream.Collectors;
 
 /**
  * Feral Files' view of one snapshot, following the frozen R02 {@code ffRender}. Every count, time, XP and item comes
- * from the shared {@code ArchiveRecord}s of this scope. The verified {@code shared/saved-records.json} supplies
- * presentation only (title, kind, icon) and, when its own count and unit agree exactly with the shared record, the
- * record note and notable item. Trip counts never stand in for account-wide KC (C-10); a Barrows record counts chests
+ * from the shared {@code ArchiveRecord}s of this scope. Live records supply their own title and kind, with registered
+ * encounter titles for combat. The verified {@code shared/saved-records.json} supplies demo presentation (title, kind,
+ * icon) and, when its count and unit agree exactly with the shared record, the demo note and notable item. Trip counts never stand in for account-wide KC (C-10); a Barrows record counts chests
  * and one claiming another unit has no count (C-11). Unknown is unavailable, never zero.
  */
 final class FilesModel {
@@ -38,7 +38,11 @@ final class FilesModel {
 
 		@SuppressWarnings("unchecked")
 		Presentation(LaneInputs lane) throws IOException {
-			Map<String, Object> saved = (Map<String, Object>) lane.json("shared/saved-records.json");
+			this((Map<String, Object>) lane.json("shared/saved-records.json"));
+		}
+
+		@SuppressWarnings("unchecked")
+		Presentation(Map<String, Object> saved) {
 			for (Map.Entry<String, Object> account : saved.entrySet())
 				for (Object rec : (List<?>) account.getValue())
 					byKey.put(account.getKey() + "/" + MiniJson.str(rec, "id"), (Map<String, Object>) rec);
@@ -68,14 +72,17 @@ final class FilesModel {
 		final List<Item> loot;
 		final Item notable;
 
-		Rec(ArchiveRecord r, Registry registry, Map<String, Object> p) {
+		Rec(ArchiveRecord r, Registry registry, Map<String, Object> p, boolean live) {
 			id = r.id();
 			encounterKey = r.encounterKey();
 			activityKey = r.activityKey();
 			String key = encounterKey != null ? encounterKey : activityKey;
-			title = key != null && registry.encounter(key).isPresent() ? registry.encounter(key).get().name()
+			String registeredKey = live ? (r.kind() == ArchiveRecord.Kind.COMBAT ? encounterKey : null) : key;
+			String registeredTitle = registeredKey == null ? null : registry.encounter(registeredKey).map(e -> e.name()).orElse(null);
+			title = registeredTitle != null ? registeredTitle : live ? r.title()
 				: p != null && MiniJson.str(p, "title") != null ? MiniJson.str(p, "title") : titleCase(key);
-			kind = p != null && MiniJson.str(p, "kind") != null ? MiniJson.str(p, "kind") : encounterKey != null ? "Combat" : "Skilling";
+			kind = live ? sentence(r.kind().name().toLowerCase(Locale.ROOT))
+				: p != null && MiniJson.str(p, "kind") != null ? MiniJson.str(p, "kind") : encounterKey != null ? "Combat" : "Skilling";
 			icon = p != null && MiniJson.str(p, "icon") != null ? MiniJson.str(p, "icon") : encounterKey != null ? encounterKey + ".png" : null;
 			date = DATE.format(r.started());
 			String unit = r.unitLabel() == null ? "" : r.unitLabel();
@@ -160,7 +167,9 @@ final class FilesModel {
 			default: status = "Saved observations";
 		}
 		List<Rec> rs = new ArrayList<>();
-		if (archive == Archive.POPULATED) for (ArchiveRecord r : s.archive()) rs.add(new Rec(r, registry, p.get(account, r.id())));
+		boolean live = s.scope().live();
+		if (archive == Archive.POPULATED)
+			for (ArchiveRecord r : s.archive()) rs.add(new Rec(r, registry, live ? null : p.get(account, r.id()), live));
 		records = archive == Archive.LOGOUT || archive == Archive.UNKNOWN ? null : Collections.unmodifiableList(rs);
 		current = account == null ? null : current(s, rs);
 	}
