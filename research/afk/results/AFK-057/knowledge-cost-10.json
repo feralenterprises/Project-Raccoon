@@ -1,0 +1,9 @@
+{
+  "version": "afk057-cost-10-896503bae944e600c08534b85c86540e4f76296f6a44e088b60df0449dc106f5",
+  "schemaVersion": 1,
+  "ids": [
+    "goal:lab:journey",
+    "quest:lab-journey",
+    "action:lab:finish"
+  ]
+}
