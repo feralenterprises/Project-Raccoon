@@ -61,4 +61,12 @@ tasks.register('observationTests', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservationTests'
 }
-tasks.named('check') { dependsOn 'observationTests' }
+tasks.register('observationStress', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002: account persistence stress (concurrent stores, two client processes, prolonged play, account switching, recovery)'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountPersistenceStress'
+	args = ['stress', providers.gradleProperty('stressScale').getOrElse('1')]
+	mustRunAfter 'observationTests'
+}
+tasks.named('check') { dependsOn 'observationTests', 'observationStress' }
