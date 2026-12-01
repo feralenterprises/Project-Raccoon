@@ -1,0 +1,157 @@
+{
+  "schema": "pathfinder.scenario/1",
+  "id": "discovery.afk055.depletion-no-padding",
+  "revision": 1,
+  "title": "Resource change invalidates ready offer",
+  "synthetic": true,
+  "tags": [
+    "discovery",
+    "afk055",
+    "synthetic"
+  ],
+  "provenance": {
+    "author": "Feral Labs AFK research",
+    "role": "REVIEWER",
+    "independence": "INDEPENDENT",
+    "createdOn": "2026-11-30",
+    "basis": "Independent synthetic expectations from SPEC section 6 and Lab finish predicate; requires reviewed single-goal Discovery fixture described in AFK-055 receipt."
+  },
+  "requires": {
+    "knowledge": [
+      "goal:lab:journey"
+    ],
+    "minSchema": 1
+  },
+  "accounts": {
+    "acct-a": {
+      "base": {
+        "schema": "pathfinder.account/2",
+        "accountKey": "acct-a",
+        "facts": {
+          "accountType": {
+            "status": "VERIFIED",
+            "value": "MAIN"
+          },
+          "membership": {
+            "status": "VERIFIED",
+            "value": true
+          },
+          "quest:lab-journey": {
+            "status": "VERIFIED",
+            "value": "NOT_STARTED"
+          },
+          "skill:Firemaking": {
+            "status": "VERIFIED",
+            "value": 25
+          },
+          "coins": {
+            "status": "VERIFIED",
+            "value": 10
+          }
+        },
+        "coverage": {
+          "bank": "NONE",
+          "inventory": "PARTIAL",
+          "quests": "PARTIAL",
+          "skills": "PARTIAL"
+        }
+      }
+    }
+  },
+  "world": {
+    "outcomes": {
+      "resolver": "SCRIPTED",
+      "seed": 55
+    }
+  },
+  "observation": {
+    "auto": [
+      "accountType",
+      "membership",
+      "skill:*",
+      "coins",
+      "quest:*"
+    ],
+    "onRequest": [
+      "coins",
+      "quest:*",
+      "skill:*",
+      "membership"
+    ]
+  },
+  "start": {
+    "account": "acct-a",
+    "request": {
+      "mode": "DISCOVERY"
+    }
+  },
+  "timeline": [
+    {
+      "type": "CHECKPOINT",
+      "name": "before"
+    },
+    {
+      "type": "CHANGE",
+      "ops": [
+        {
+          "op": "setCoins",
+          "value": 0
+        }
+      ],
+      "observed": "AUTO"
+    },
+    {
+      "type": "CHECKPOINT",
+      "name": "depleted"
+    }
+  ],
+  "expectations": [
+    {
+      "id": "before-ready",
+      "at": "checkpoint:before",
+      "level": "MUST",
+      "assert": {
+        "discovery": {
+          "readyNow": {
+            "min": 1,
+            "max": 1,
+            "contains": "goal:lab:journey"
+          },
+          "worthWorkingToward": {
+            "max": 1
+          }
+        }
+      },
+      "why": "Known single action is feasible before depletion."
+    },
+    {
+      "id": "after-no-filler",
+      "at": "checkpoint:depleted",
+      "level": "MUST",
+      "assert": {
+        "discovery": {
+          "readyNow": {
+            "max": 0
+          },
+          "worthWorkingToward": {
+            "max": 0
+          }
+        }
+      },
+      "why": "In this closed synthetic catalog there is no coin producer or valid alternative; do not pad with unsupported goals."
+    },
+    {
+      "id": "no-projection",
+      "at": "every",
+      "level": "MUST",
+      "assert": {
+        "never": "FORECAST_IN_OBSERVED_LEDGER"
+      },
+      "why": "Advice cannot replenish actual resources."
+    }
+  ],
+  "limits": {
+    "maxTurns": 8,
+    "maxNodesPerPlan": 100
+  }
+}
