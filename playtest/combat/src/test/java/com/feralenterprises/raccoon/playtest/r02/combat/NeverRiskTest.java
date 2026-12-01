@@ -76,11 +76,21 @@ public class NeverRiskTest {
 		assertTrue(dps.ok(), dps.failure());
 		int weapon = BestInBankModesTest.weapon(dps);
 		assertTrue(weapon > 0, "the unrestricted plan has a weapon");
-		BankEvidence safe = NeverRisk.of(List.of(weapon)).exclude(ev);
+		// Exclude every worn item the bank has an alternative for (all but the weapon), so each objective must plan without them.
+		List<Integer> chosen = new ArrayList<>();
+		for (var item : dps.worn()) if (item != null && item.itemId() != weapon) chosen.add(item.itemId());
+		assertTrue(!chosen.isEmpty(), "the unrestricted plan wears armour: " + dps.worn());
+		NeverRisk never = NeverRisk.of(chosen);
+		BankEvidence safe = never.exclude(ev);
 		for (OwnedGearStats.Focus focus : List.of(OwnedGearStats.Focus.DPS, OwnedGearStats.Focus.BALANCED, OwnedGearStats.Focus.DEFENSIVE)) {
 			var s = BestInBankModesTest.select(boss, method, focus, safe);
-			for (var item : s.worn()) assertTrue(item == null || item.itemId() != weapon, focus + ": the Never Risk weapon is never worn");
+			assertTrue(s.ok(), focus + ": still plans without the Never Risk items: " + s.failure());
+			for (var item : s.worn()) assertTrue(item == null || !never.covers(item.itemId()), focus + ": a Never Risk item is never worn: " + item);
+			assertTrue(BestInBankModesTest.weapon(s) > 0, focus + ": the plan still has a weapon");
 		}
+		// Removing the only weapon leaves no plan rather than a plan with it.
+		var noWeapon = BestInBankModesTest.select(boss, method, OwnedGearStats.Focus.DPS, NeverRisk.of(List.of(weapon)).exclude(ev));
+		assertTrue(!noWeapon.ok() || BestInBankModesTest.weapon(noWeapon) != weapon, "the Never Risk weapon is never planned");
 		var outside = BestInBankModesTest.select(boss, method, OwnedGearStats.Focus.DPS, ev);
 		assertEquals(weapon, BestInBankModesTest.weapon(outside), "outside the Wilderness the same item is still planned");
 	}
