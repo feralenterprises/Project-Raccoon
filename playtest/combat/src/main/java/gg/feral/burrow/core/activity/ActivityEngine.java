@@ -925,11 +925,14 @@ case COUNT: {
                     : Fact.observed(gained);
             Fact dropFact = !s.xpGap ? Fact.observed(drops)
                 : drops > 0 ? Fact.partial(drops, xp.note()) : Fact.unavailable(gapNote);
-            boolean rated = xp.present() && rateTime && drops >= policy.rateMinGains();
-            Fact perHour = rated ? Fact.estimated(gained * 3600 / rateSeconds, rateBasis) : Fact.unavailable(rateWait);
+            boolean completeXp = xp.evidence() == Evidence.OBSERVED;
+            String rateReason = completeXp ? rateWait : xp.note();
+            boolean rated = completeXp && rateTime && rateSeconds > 0 && drops >= policy.rateMinGains();
+            Fact perHour = rated ? Fact.estimated(gained * 3600 / rateSeconds, rateBasis) : Fact.unavailable(rateReason);
             Fact level, toNext, progress, eta;
             if (acc == null || acc.currentXp < 0) {
-                level = toNext = progress = eta = Fact.unavailable("Current XP not observed");
+                level = toNext = progress = Fact.unavailable("Current XP not observed");
+                eta = completeXp ? level : Fact.unavailable(rateReason);
             } else {
                 int current = VerifiedCounters.levelForXp(acc.currentXp);
                 level = Fact.observed(current);
@@ -943,7 +946,7 @@ case COUNT: {
                     // remaining / (gained / rateSeconds), rounded up. A projection, never a promise.
                     eta = rated && gained > 0
                         ? Fact.estimated((remaining * rateSeconds + gained - 1) / gained, "At the current rate")
-                        : Fact.unavailable(rateWait);
+                        : Fact.unavailable(rateReason);
                 }
             }
             skills.add(new SkillXp(name, xp, perHour, dropFact, level, toNext, progress, eta));
