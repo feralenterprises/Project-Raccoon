@@ -1,0 +1,8 @@
+# Manifest
+AFK-089 v1 | PACKAGE_CANDIDATE_UNVERIFIED | 2026-11-30 Pacific
+Feature A6Y3V (Bandit / OSRS companion), dependent C6N2W, B8L5Q, R8N4D. Canonical 05298f3e365cd8b9288b5f0d16294e6f8dceb003; prototype 1210c8cff9dda1e86ca66654bb40eccdc2dbac0e; donor historical eb962df3962eb56b258ee065e50c9ee1d457e479. No release or implementation authorization.
+
+Version v1, no predecessor. All 11 immutable receipts linked with exact commit/blob in SOURCES.md; all remain CANDIDATE_UNVERIFIED, no feature closure. Actual canonical, PR15 draft nonmergeable and current ownership refreshed, feature check matched live A6Y3V. Prior roadmap native acceptance pending. No source code changes.
+Package files: START-HERE.md, SOURCES.md, DECISIONS.md, IMPLEMENTATION.md, ACCEPTANCE.md, MANIFEST.md. No runtime knowledge JSON applicable; existing evidence contract, no added schema. Archival decisions separated. No private data, binary, model, or full guide copied.
+Known gaps: missing original R03 bundle/raw archive checks; prototype historical tests not rerun, no native timing/heap, no signed-in Bank Memory acceptance, no approved settings/UI, shared BIB/XP/PF/INTEL gates, exact final package/rights unknown; explicit Bandit exclusion remains. Scope limited to deferred bank-stock query; all other capabilities excluded from first slice.
+Suggested review: Solis independent source/contract review; owner later authorizes only after core acceptance; Claude isolated Java integration after approval; Work native profiling and packaging; no assignment. Current AFK086–088 masters remain candidate. This package may be indexed PACKAGE_CANDIDATE_UNVERIFIED, never READY_FOR_IMPLEMENTATION without independent evidence and prerequisite clearance. No production/main/active branch writes.
