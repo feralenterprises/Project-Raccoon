@@ -61,4 +61,12 @@ tasks.register('observationTests', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservationTests'
 }
-tasks.named('check') { dependsOn 'observationTests' }
+// STABILITY-002B: deterministic fault-injected regressions for the bounded atomic-replace retry.
+tasks.register('historyReplaceTests', JavaExec) {
+	group = 'verification'
+	description = 'STABILITY-002B: AccountHistory.write() replace refusal, retry bound, interruption, isolation, concurrency and receipts'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.intelligence.AccountHistoryReplaceTests'
+	mustRunAfter 'observationTests'
+}
+tasks.named('check') { dependsOn 'observationTests', 'historyReplaceTests' }
