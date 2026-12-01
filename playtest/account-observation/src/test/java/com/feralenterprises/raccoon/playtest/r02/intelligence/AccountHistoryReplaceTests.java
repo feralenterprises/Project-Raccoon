@@ -55,16 +55,22 @@ public final class AccountHistoryReplaceTests {
 		run("concurrent client processes", AccountHistoryReplaceTests::concurrentProcesses);
 		run("no IO or retry delay on Swing", AccountHistoryReplaceTests::neverOnEdt);
 		run("privacy-safe receipts", AccountHistoryReplaceTests::receipts);
+		run("temp cleanup failure keeps the original failure", AccountHistoryReplaceTests::cleanupFailureKeepsOriginal);
+		run("receipt compatibility", AccountHistoryReplaceTests::receiptCompatibility);
+		run("shutdown stays responsive", AccountHistoryReplaceTests::shutdownResponsive);
+		run("isolation during another account's backoff", AccountHistoryReplaceTests::isolationDuringBackoff);
 		for (String failure : FAILED) System.out.println("FAILED " + failure);
-		System.out.println("AccountHistoryReplaceTests: " + checks + " checks passed; " + FAILED.size() + " of 12 cases failed");
+		System.out.println("AccountHistoryReplaceTests: " + checks + " checks passed; " + FAILED.size() + " of " + CASES + " cases failed");
 		if (!FAILED.isEmpty()) System.exit(1);
 	}
 
 	private interface Case { void run() throws Exception; }
 	private static final List<String> FAILED = new ArrayList<>();
+	private static int CASES;
 
 	/** Every case gets a fresh directory and the real replace restored afterwards. A hang fails instead of blocking CI. */
 	private static void run(String name, Case body) throws Exception {
+		CASES++;
 		Throwable[] thrown = new Throwable[1];
 		Thread t = new Thread(() -> {
 			AccountHistory.Replace original = AccountHistory.replaceForTests(AccountHistory.ATOMIC_REPLACE);
@@ -369,14 +375,15 @@ public final class AccountHistoryReplaceTests {
 		});
 		store.flush();
 		SwingUtilities.invokeAndWait(() -> { });
-		String expected = "history write failed (AccessDeniedException; atomic replace refused " + AccountHistory.REPLACE_ATTEMPTS + " times)";
-		check(routine.contains(expected), "routine receipt keeps the cause: " + routine);
+		String cause = "(AccessDeniedException; atomic replace refused " + AccountHistory.REPLACE_ATTEMPTS + " times)";
+		check(routine.equals(List.of("history write failed", "history write failure cause " + cause)),
+			"routine receipt unchanged, cause on its own line: " + routine);
 		for (String r : routine) check(privacySafe(r, dir, account), "routine receipt is privacy-safe: " + r);
 		// Final write, permanent refusal: explicit terminal receipt plus the cause.
 		SwingUtilities.invokeAndWait(() -> check(worker[0].finish() == AccountHistoryWorker.Result.QUEUED, "final write queued"));
 		store.flush();
 		check(finals.contains("final history not saved"), "final refusal has the terminal receipt: " + finals);
-		check(finals.contains("final " + expected), "final refusal receipt keeps the cause: " + finals);
+		check(finals.contains("final history failure cause " + cause), "final refusal receipt keeps the cause: " + finals);
 		for (String r : finals) check(privacySafe(r, dir, account), "final receipt is privacy-safe: " + r);
 		check(Integer.valueOf(173).equals(saved(dir, account)), "refused final write left the saved history");
 		store.close();
@@ -401,7 +408,163 @@ public final class AccountHistoryReplaceTests {
 		AccountStore store3 = new AccountStore(dir(), (event, detail) -> sanitized.add(detail));
 		store3.intelligenceFinalReceipt(false, "C:\\Users\\someone\\AppData\\live-0123456789ab.tmp");
 		store3.close();
-		check(sanitized.contains("final history write failed (unrecognized failure)"), "a path-bearing cause is not recorded: " + sanitized);
+		check(sanitized.contains("final history failure cause (unrecognized failure)"), "a path-bearing cause is not recorded: " + sanitized);
+		check(AccountHistory.diagnostic(new IOException("C:\\Users\\someone\\x.tmp") { private static final long serialVersionUID = 1L; })
+			.matches("[A-Za-z0-9 ;]{1,160}"), "diagnostic never carries characters beyond names and counts");
+	}
+
+	// ------------------------------------------------------------------ integration-preparation cases
+
+	/**
+	 * A refused replace followed by a temp-file cleanup that also fails (the same scanner can hold the temp file):
+	 * the original refusal must stay the reported failure, with the cleanup failure kept as suppressed, never thrown
+	 * in its place. The temp path is turned into a non-empty directory so deleteIfExists fails on every OS.
+	 */
+	private static void cleanupFailureKeepsOriginal() throws Exception {
+		Path dir = dir();
+		String account = account(31);
+		history(account, 100, 173).write(dir);
+		byte[] before = Files.readAllBytes(AccountHistory.file(dir, account));
+		List<Path> blocked = Collections.synchronizedList(new ArrayList<>());
+		Injected refuse = new Injected(Integer.MAX_VALUE) {
+			@Override public void move(Path tmp, Path target) throws IOException {
+				if (blocked.isEmpty()) {
+					Files.delete(tmp);
+					Files.createDirectory(tmp);
+					Files.write(tmp.resolve("held"), new byte[] {1});
+					blocked.add(tmp);
+				}
+				super.move(tmp, target);
+			}
+		};
+		AccountHistory.replaceForTests(refuse);
+		IOException failure;
+		try { failure = writeFails(history(account, 200, 175), dir); }
+		finally {
+			for (Path p : blocked) { Files.deleteIfExists(p.resolve("held")); Files.deleteIfExists(p); }
+		}
+		check(failure == refuse.first.get(), "the original refusal is still the reported failure, not the cleanup failure (" + failure + ")");
+		check(countSuppressed(failure, java.nio.file.DirectoryNotEmptyException.class) == 1, "the cleanup failure is kept as suppressed");
+		AccountHistory.ReplaceRetries retries = retries(failure);
+		check(retries != null && retries.attempts == AccountHistory.REPLACE_ATTEMPTS, "the retry summary survives the cleanup failure");
+		check(AccountHistory.diagnostic(failure).equals("AccessDeniedException; atomic replace refused " + AccountHistory.REPLACE_ATTEMPTS + " times"),
+			"the receipt cause is the original refusal: " + AccountHistory.diagnostic(failure));
+		check(Arrays.equals(before, Files.readAllBytes(AccountHistory.file(dir, account))), "saved history unchanged");
+	}
+
+	/** Successful and unchanged writes keep their exact pre-existing receipts and add nothing. */
+	private static void receiptCompatibility() throws Exception {
+		Path dir = dir();
+		String account = account(31);
+		AccountScope scope = AccountScope.of(account, 1);
+		List<String> routine = Collections.synchronizedList(new ArrayList<>()), finals = Collections.synchronizedList(new ArrayList<>());
+		AccountStore store = new AccountStore(dir, (event, detail) -> finals.add(detail));
+		AccountHistory h = history(account, 200, 175);
+		AccountHistoryWorker[] worker = new AccountHistoryWorker[1];
+		SwingUtilities.invokeAndWait(() -> {
+			AccountPublication bridge = new AccountPublication(scope, 31, 1, Map.of(), Map.of());
+			bridge.project(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(scope), 1);
+			bridge.restore(h, scope, 1);
+			worker[0] = new AccountHistoryWorker(store, bridge, scope, 1, routine::add);
+			worker[0].checkpoint(Instant.EPOCH, false);
+		});
+		store.flush();
+		SwingUtilities.invokeAndWait(() -> worker[0].checkpoint(Instant.EPOCH.plusSeconds(3_600), false));
+		store.flush();
+		SwingUtilities.invokeAndWait(() -> worker[0].finish());
+		store.flush();
+		SwingUtilities.invokeAndWait(() -> { });
+		store.close();
+		check(routine.equals(List.of("history saved", "history unchanged")), "routine receipts exactly as before: " + routine);
+		List<String> historyFinals = new ArrayList<>();
+		for (String r : finals) if (r.contains("history")) historyFinals.add(r);
+		check(historyFinals.equals(List.of("final history saved or unchanged")), "final receipt exactly as before: " + finals);
+	}
+
+	/**
+	 * Closing the store while a write is retrying never waits on the Swing thread, and the writer drains every queued
+	 * write (routine and final, all permanently refused) within the retry bound instead of holding the client open.
+	 */
+	private static void shutdownResponsive() throws Exception {
+		Path dir = dir();
+		String a = account(31), b = account(32);
+		history(a, 100, 173).write(dir);
+		history(b, 100, 50).write(dir);
+		CountDownLatch retrying = new CountDownLatch(1);
+		AccountHistory.replaceForTests((tmp, target) -> {
+			retrying.countDown();
+			throw new AccessDeniedException(tmp.toString(), target.toString(), "injected");
+		});
+		AccountStore store = new AccountStore(dir, (event, detail) -> { });
+		int writes = 6;
+		CountDownLatch done = new CountDownLatch(writes);
+		AtomicInteger refused = new AtomicInteger(), rejected = new AtomicInteger();
+		for (int i = 0; i < writes; i++) {
+			AccountHistory h = i % 2 == 0 ? history(a, 200 + i, 175) : history(b, 200 + i, 55);
+			if (!store.submitIntelligenceWork(path -> {
+				try { h.write(path); } catch (IOException expected) { refused.incrementAndGet(); }
+				finally { done.countDown(); }
+			})) rejected.incrementAndGet();
+		}
+		check(rejected.get() == 0, "all queued writes accepted");
+		check(retrying.await(30, TimeUnit.SECONDS), "a write is retrying when the store closes");
+		long[] closeMs = new long[1];
+		SwingUtilities.invokeAndWait(() -> {
+			long t0 = System.nanoTime();
+			store.close();
+			closeMs[0] = (System.nanoTime() - t0) / 1_000_000;
+		});
+		long t0 = System.nanoTime();
+		check(closeMs[0] < 500, "close() on Swing returns without waiting for the retry (" + closeMs[0] + " ms)");
+		check(!store.intelligenceOpen(), "no new intelligence work admitted after close");
+		long bound = writes * (AccountHistory.REPLACE_BACKOFF_TOTAL_MS + 1_000);
+		check(done.await(bound, TimeUnit.MILLISECONDS), "every queued write ended within " + bound + " ms after close");
+		long drainMs = (System.nanoTime() - t0) / 1_000_000;
+		check(refused.get() == writes, "each refused write ended in an explicit failure (" + refused.get() + ")");
+		System.out.println("shutdown: close() " + closeMs[0] + " ms; " + writes + " permanently refused writes drained in " + drainMs + " ms");
+		check(Integer.valueOf(173).equals(saved(dir, a)) && Integer.valueOf(50).equals(saved(dir, b)), "both saved histories unchanged");
+	}
+
+	/** While one account's replace is refused and backing off inside its lock, another account's write (another store,
+	 * as with two clients) completes: the lock and the delay are per account. */
+	private static void isolationDuringBackoff() throws Exception {
+		Path dir = dir();
+		String a = account(31), b = account(32);
+		history(a, 100, 173).write(dir);
+		history(b, 100, 50).write(dir);
+		CountDownLatch bWritten = new CountDownLatch(1);
+		AtomicInteger aCalls = new AtomicInteger();
+		boolean[] bDuringA = new boolean[1];
+		AccountHistory.replaceForTests((tmp, target) -> {
+			if (target.getFileName().toString().startsWith(a)) {
+				if (aCalls.incrementAndGet() == 2) {
+					// A is between retries and still holds its lock: B must be able to finish now.
+					try { bDuringA[0] = bWritten.await(30, TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+				}
+				throw new AccessDeniedException(tmp.toString(), target.toString(), "injected");
+			}
+			AccountHistory.ATOMIC_REPLACE.move(tmp, target);
+		});
+		AccountStore sa = new AccountStore(dir, (event, detail) -> { }), sb = new AccountStore(dir, (event, detail) -> { });
+		CountDownLatch aEnded = new CountDownLatch(1);
+		AtomicInteger aFailures = new AtomicInteger(), bFailures = new AtomicInteger();
+		AccountHistory ha = history(a, 200, 175), hb = history(b, 200, 60);
+		check(sa.submitIntelligenceWork(path -> {
+			try { ha.write(path); } catch (IOException expected) { aFailures.incrementAndGet(); } finally { aEnded.countDown(); }
+		}), "A's write accepted");
+		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+		while (aCalls.get() < 2 && System.nanoTime() < deadline) Thread.sleep(1);
+		check(aCalls.get() >= 2, "A reached its second attempt (inside its retry, holding its lock)");
+		check(sb.submitIntelligenceWork(path -> {
+			try { hb.write(path); } catch (IOException failure) { bFailures.incrementAndGet(); } finally { bWritten.countDown(); }
+		}), "B's write accepted");
+		check(aEnded.await(60, TimeUnit.SECONDS), "A's refused write ended");
+		sa.close();
+		sb.close();
+		check(bDuringA[0], "B's write completed while A was backing off in its own lock");
+		check(bFailures.get() == 0 && Integer.valueOf(60).equals(saved(dir, b)), "B saved");
+		check(aFailures.get() == 1 && Integer.valueOf(173).equals(saved(dir, a)) && aCalls.get() == AccountHistory.REPLACE_ATTEMPTS,
+			"A failed after its bound with its history unchanged");
 	}
 
 	// ------------------------------------------------------------------ helpers
