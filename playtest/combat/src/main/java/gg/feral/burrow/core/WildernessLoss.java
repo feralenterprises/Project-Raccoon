@@ -86,7 +86,6 @@ public final class WildernessLoss {
 	}
 
 	static Estimate estimate(List<Carried> carried, WildernessDeathRisk.Scenario scenario, int k) {
-		if (carried != null) return new Estimate(scenario, k, 0L, null, List.of("estimated GP loss is not calculated yet")); // WILD-001.2 red scaffold
 		List<String> unknown = new ArrayList<>();
 		long totalLow = 0, totalHigh = 0;
 		List<Long> singleLows = new ArrayList<>(), unitHighs = new ArrayList<>();

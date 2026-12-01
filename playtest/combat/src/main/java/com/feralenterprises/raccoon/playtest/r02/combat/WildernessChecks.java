@@ -66,7 +66,6 @@ final class WildernessChecks {
 	static WildernessCheck.Verdict verdict(boolean conflict, boolean neverUnknown, List<WildernessLoss.Estimate> estimates,
 			Set<WildernessDeathRisk.Scenario> counted, Long budget) {
 		if (conflict) return WildernessCheck.Verdict.NEVER_RISK_CONFLICT;
-		if (estimates != null) return WildernessCheck.Verdict.UNKNOWN; // WILD-001.2 red scaffold
 		boolean anyUnknown = neverUnknown || counted.isEmpty(), allWithin = true;
 		for (WildernessLoss.Estimate e : estimates) {
 			if (!counted.contains(e.scenario)) continue;
