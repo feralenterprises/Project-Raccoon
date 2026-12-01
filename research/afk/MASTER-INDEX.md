@@ -5,7 +5,7 @@ Update only from actual immutable receipts and independent reviews. The main dis
 | Domain | Compilation task | Source tasks | State | Package / review / assignment |
 |---|---|---|---|---|
 | Current Activity | AFK-086 | 001–009 (all reconciled; gated exclusions) | PACKAGE_CANDIDATE_UNVERIFIED | [v1](https://github.com/feralenterprises/Project-Raccoon/blob/faeedbb7e7b1e17ed2b7aa3bacbdd3ad34a05491/research/afk/masters/current-activity/v1/START-HERE.md); independent review pending; proposed Solis / Claude / Work; not assigned |
-| History and loot | AFK-087 | 010–015 | COLLECTING | None |
+| History and loot | AFK-087 | 010–015 (all reconciled; gated exclusions) | PACKAGE_CANDIDATE_UNVERIFIED | [v1](https://github.com/feralenterprises/Project-Raccoon/blob/6a16b893a3bc209b2fd3b1952be22ee0d5b34ade/research/afk/masters/history-loot/v1/START-HERE.md); AFK-086 shared persistence coordination; independent review pending; proposed Solis / Claude / Work; not assigned |
 | Banked XP | AFK-088 | 016–024 | COLLECTING | None |
 | Bandit | AFK-089 | 037–047 | COLLECTING | None |
 | Studio | AFK-090 | 048–052 | COLLECTING | None |
