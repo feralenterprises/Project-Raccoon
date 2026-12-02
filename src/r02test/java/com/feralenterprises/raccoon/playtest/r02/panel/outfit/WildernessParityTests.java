@@ -27,6 +27,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.AbstractButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JComboBox;
 import java.util.function.Consumer;
 import javax.swing.SwingUtilities;
@@ -286,14 +288,24 @@ public final class WildernessParityTests {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				Component page = holder[0].shell();
-				check("an equipment problem renders no kit and names the problem", contains(page, "Blocked: Weapon")
-					&& contains(page, "Unknown") && !contains(page, "best available owned equipment"));
+				check("an equipment problem shows Not ready and no kit", contains(page, "× Not ready") && contains(page, "Unknown"));
+				Component grid = find(page, "outfit-paperdoll");
+				Component details = find(page, "outfit-plan-details");
+				Component badge = find(page, "outfit-readiness");
+				check("readiness shares the Equipment header and details follow the gear grid", contains(badge.getParent(), "Equipment")
+					&& badge.getParent().getParent() == grid.getParent() && details.getParent() == grid.getParent()
+					&& grid.getParent().getComponentZOrder(grid) + 1 == details.getParent().getComponentZOrder(details));
+				((AbstractButton) find(page, "outfit-readiness-action")).doClick();
+				check("the equipment action reveals the blocker", contains(page, "Blocked: Weapon"));
 				((AbstractButton) find(page, "outfit-style-ranged")).doClick();
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				Component page = holder[0].shell();
-				check("readiness alone keeps the owned equipment and lists what to prepare", contains(page, "Prepare: Essential supply")
+				check("readiness alone keeps the owned equipment and shows Not ready", contains(page, "× Not ready")
+					&& !contains(page, "Prepare: Essential supply"));
+				((AbstractButton) find(page, "outfit-readiness-action")).doClick();
+				check("the readiness action reveals what to prepare", contains(page, "Prepare: Essential supply")
 					&& contains(page, "best available owned equipment") && !contains(page, "Blocked:"));
 			});
 		} finally {
@@ -415,7 +427,7 @@ public final class WildernessParityTests {
 				check("objectives: the Outfitter offers the objective for this boss", objective instanceof JComboBox && visible(objective));
 				check("objectives: DPS, Balanced and Defensive", objective instanceof JComboBox && ((JComboBox<?>) objective).getItemCount() == 3);
 				check("objectives: the saved choice is shown", objective instanceof JComboBox && ((JComboBox<?>) objective).getSelectedItem() == CombatAdvisor.Mode.DPS);
-				check("objectives: explained", contains(page, "DPS: the highest damage"));
+				check("objectives: explained", ((JComponent) find(page, "outfit-objective")).getToolTipText().contains("DPS: the highest damage"));
 				if (objective instanceof JComboBox) ((JComboBox<?>) objective).setSelectedIndex(2);
 			});
 			SwingUtilities.invokeAndWait(() -> { });
@@ -424,7 +436,7 @@ public final class WildernessParityTests {
 				check("objectives: the choice is saved for this account and boss only", saved.equals(List.of(a + " Vorkath DEFENSIVE")));
 				check("objectives: a Defensive plan is requested after the change", requested.subList(before, requested.size()).contains(a + " Vorkath DEFENSIVE"));
 				check("objectives: the DPS plan is retired, not shown or updating", !contains(page, "Viable alternative") && !contains(page, "Updating"));
-				check("objectives: Defensive is explained", contains(page, "Defensive: the most defence"));
+				check("objectives: Defensive is explained", ((JComponent) find(page, "outfit-objective")).getToolTipText().contains("Defensive: the most defence"));
 				Component save = find(page, "outfit-save-bank");
 				check("objectives: nothing from the other objective can be saved", !(save instanceof AbstractButton) || !save.isEnabled());
 				// Settings has no account-wide objective (no global override).
@@ -1002,6 +1014,8 @@ public final class WildernessParityTests {
 	private static boolean contains(Component c, String text) {
 		if (!c.isVisible()) return false;
 		if (c instanceof TextBlock && ((TextBlock) c).text().contains(text)) return true;
+		if ("outfit-readiness".equals(c.getName()) && c instanceof JLabel
+			&& ((JLabel) c).getText().contains(text)) return true;
 		if (c instanceof Container) for (Component child : ((Container) c).getComponents()) if (contains(child, text)) return true;
 		return false;
 	}
