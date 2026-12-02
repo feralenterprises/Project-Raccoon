@@ -169,11 +169,16 @@ public final class CombatLaneTests {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				CombatLaneTests l = t[0];
-				check("Best in Bank renders headline and blockers at once", l.hasText("Best in Bank · test plan")
-					&& l.hasText("Blocked: test blocker") && !l.hasText("Check: test check"));
 				com.feralenterprises.raccoon.ui.component.Expandable details = l.get("outfit-plan-details", com.feralenterprises.raccoon.ui.component.Expandable.class);
-				details.setExpanded(true);
-				check("Expanded details hold evidence and checks", l.hasText("Bank: test evidence") && l.hasText("Check: test check"));
+				JComponent grid = l.get("outfit-paperdoll", JComponent.class);
+				check("Plan details starts collapsed below the equipment grid", !details.expanded()
+					&& details.getParent() == grid.getParent()
+					&& details.getParent().getComponentZOrder(details) > details.getParent().getComponentZOrder(grid)
+					&& !l.hasText("Best in Bank · test plan") && !l.hasText("Blocked: test blocker"));
+				l.click("outfit-readiness-action");
+				check("The readiness action reveals headline, blocker, evidence and checks", details.expanded()
+					&& l.hasText("Best in Bank · test plan") && l.hasText("Blocked: test blocker")
+					&& l.hasText("Bank: test evidence") && l.hasText("Check: test check"));
 				details.setExpanded(false);
 				check("an owned planned item is a sprite slot", !l.unknown("gear-4")
 					&& l.get("gear-4", JComponent.class).getAccessibleContext().getAccessibleName().contains(registry.itemName(9185)));
