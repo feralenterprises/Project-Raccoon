@@ -42,6 +42,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 	private final UiContext ctx;
 	private final Function<? super T, String> label;
 	private boolean quiet;
+	private String closedLabel;
 
 	public RDropdown(UiContext ctx, String accessibleName, List<? extends T> options, Function<? super T, String> label,
 		Consumer<? super T> onSelect) {
@@ -116,6 +117,15 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 
 	public String labelOf(T option) { return label.apply(option); }
 
+	/** Optional caption for the closed control. Popup options retain their own labels. */
+	public void setClosedLabel(String caption) {
+		closedLabel = caption;
+		revalidate();
+		repaint();
+	}
+
+	private String selectedLabel(T option) { return closedLabel == null ? label.apply(option) : closedLabel; }
+
 	private int indexOf(T option) {
 		for (int i = 0; i < getItemCount(); i++) if (getItemAt(i).equals(option)) return i;
 		return -1;
@@ -145,9 +155,10 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 
 	@Override
 	public Dimension getPreferredSize() {
-		int w = 0;
 		java.awt.FontMetrics fm = ctx.metrics(FontRole.BODY);
-		for (int i = 0; i < getItemCount(); i++) w = Math.max(w, fm.stringWidth(label.apply(getItemAt(i))));
+		int w = closedLabel == null ? 0 : fm.stringWidth(closedLabel);
+		if (closedLabel == null)
+			for (int i = 0; i < getItemCount(); i++) w = Math.max(w, fm.stringWidth(label.apply(getItemAt(i))));
 		return new Dimension(w + 12 + ARROW_W, heightForWidth(0));
 	}
 
@@ -155,7 +166,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 	@Override
 	public int requiredTextWidth() {
 		T sel = selected();
-		return (sel == null ? 0 : ctx.metrics(FontRole.BODY).stringWidth(label.apply(sel))) + 12 + ARROW_W;
+		return (sel == null ? 0 : ctx.metrics(FontRole.BODY).stringWidth(selectedLabel(sel))) + 12 + ARROW_W;
 	}
 
 	@Override
@@ -233,7 +244,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 					g2.setFont(ctx.font(FontRole.BODY));
 					java.awt.FontMetrics fm = g2.getFontMetrics();
 					Rectangle r = rectangleForCurrentValue();
-					String s = clip(label.apply(sel), fm, r.width - 8);
+					String s = clip(selectedLabel(sel), fm, r.width - 8);
 					g2.setColor(comboBox.isEnabled() ? new java.awt.Color(0xf3e5c9) : p.muted);
 					g2.drawString(s, 7, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 				}
@@ -249,7 +260,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 				g2.setFont(ctx.font(FontRole.BODY));
 				java.awt.FontMetrics fm = g2.getFontMetrics();
 				Rectangle r = rectangleForCurrentValue();
-				String s = clip(label.apply(sel), fm, r.width - 8);
+				String s = clip(selectedLabel(sel), fm, r.width - 8);
 				g2.setColor(comboBox.isEnabled() ? p.text : p.muted);
 				g2.drawString(s, 6, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 			}

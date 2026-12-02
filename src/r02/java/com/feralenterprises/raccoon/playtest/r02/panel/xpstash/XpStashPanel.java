@@ -24,6 +24,8 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.image.BufferedImage;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
@@ -42,6 +44,8 @@ import javax.accessibility.AccessibleRole;
 import javax.accessibility.AccessibleState;
 import javax.accessibility.AccessibleStateSet;
 import javax.swing.JComponent;
+import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
@@ -57,7 +61,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 	private static final String[][] MODIFIERS_SAILING = {{"", "None"}, {"lure", "Horizon’s Lure"}};
 	private static final Map<String, String> GEAR = Map.of("Prayer", "Zealot’s robes", "Firemaking", "Pyromancer outfit",
 		"Construction", "Carpenter’s outfit", "Farming", "Farmer’s outfit");
-	private static final String[] TABS = {"Calculator", "Resources", "Options"};
+	private static final String[] TABS = {"Calc", "Items", "Options"};
 
 	private final RouteContext context;
 	private final UiContext uiContext;
@@ -70,7 +74,8 @@ final class XpStashPanel extends StackPanel implements Disposable {
 	private final SearchField search;
 	private final Set<String> openSections = new HashSet<>();
 	private int tab;
-	private String focusAfter;
+	private String focusAfter, selectedResource;
+	private final Runnable spriteLoaded = () -> SwingUtilities.invokeLater(this::repaint);
 
 	XpStashPanel(RouteContext context, XpData data) {
 		super(7);
@@ -83,6 +88,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		setBorder(new EmptyBorder(0, 0, 6, 0));
 		skill = new RDropdown<>(uiContext, "Training skill", data.skills, s -> s, s -> {
 			o.skill = s;
+			selectedResource = null;
 			o.search = "";
 			o.boost = 0;
 			clearSearch();
@@ -147,10 +153,12 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		Card c = new Card(uiContext, "XP projection");
 		c.setName("xp-projection");
 		Integer projected = r.projectedLevel();
-		c.addAll(line("Account XP", XpEngine.money(r.currentXp)), line("Current level", XpEngine.money(r.currentLevel)),
-			line("Banked XP", XpEngine.money(r.total)), line("Projected level", XpEngine.money(projected)),
-			line("XP to next level", projected == null ? "Unavailable" : projected == 99 ? "At level cap"
-				: XpEngine.money(XpEngine.threshold(projected + 1) - r.projectedXp)));
+		c.addAll(line("Current level", XpEngine.money(r.currentLevel)), line("Account XP", XpEngine.money(r.currentXp)),
+			line("Projected level", XpEngine.money(projected)), line("Projected XP", XpEngine.money(r.projectedXp)),
+			line("Banked XP", XpEngine.money(r.total)));
+		if (projected != null && projected < 99)
+			c.addAll(line("XP to level " + (projected + 1), XpEngine.money(XpEngine.threshold(projected + 1) - r.projectedXp), "xp-next-level"));
+		else if (projected != null) c.addAll(text("xp-next-level", "Projected to reach the level cap."));
 		String w = XpEngine.warning(r, o);
 		if (w != null) c.addAll(text("xp-warning", w));
 		if (o.respect && r.currentLevel == null) c.addAll(text("xp-level-note", "Skill-level evidence unavailable. Methods are listed without a level filter."));
@@ -199,11 +207,18 @@ final class XpStashPanel extends StackPanel implements Disposable {
 	private JComponent resources(XpEngine.Result r) {
 		Card c = new Card(uiContext, o.catalog ? "Recipe catalog" : "Skill resources");
 		c.setName("xp-resources");
-		c.addAll(search, check("catalog", "Browse all methods for this skill", o.catalog, on -> o.catalog = on));
+		if (tab == 1 || o.catalog || !o.search.isEmpty())
+			c.addAll(search, check("catalog", "Browse recipe catalog", o.catalog, on -> o.catalog = on));
 		List<XpEngine.Entry> list = engine.visible(r, o);
+		if (!list.isEmpty()) {
+			XpEngine.Entry selected = list.stream().filter(e -> e.key.equals(selectedResource)).findFirst().orElse(list.get(0));
+			c.addAll(resource(selected, r.known));
+			ResourceGrid grid = new ResourceGrid();
+			for (XpEngine.Entry e : list) grid.add(new ResourceTile(e, e == selected, r.known));
+			c.addAll(grid);
+		}
 		if (list.isEmpty()) c.addAll(text("xp-empty", !o.search.isEmpty() ? "No matching resources."
-			: r.known ? "No matching observed resources in the selected sources." : "Resource quantities unavailable."));
-		for (XpEngine.Entry e : list) c.addAll(resource(e, r.known));
+			: r.known ? "No matching observed resources." : "Resource quantities unavailable."));
 		return c;
 	}
 
@@ -226,13 +241,21 @@ final class XpStashPanel extends StackPanel implements Disposable {
 					render();
 				});
 			method.setName("xp-method-" + e.key);
-			if (e.chosen != null) method.restore(e.chosen);
+			if (e.chosen != null) {
+				method.restore(e.chosen);
+				p.add(text("xp-method-label-" + e.key, method.labelOf(e.chosen)));
+			}
+			method.setClosedLabel("Change method");
 			p.add(method);
 		}
 		int locked = e.all.size() - e.eligible.size();
-		if (locked > 0) p.add(text("xp-locked-" + e.key, locked + " method" + (locked == 1 ? "" : "s") + " above the current level"));
+		if (locked > 0 && e.chosen != null)
+			p.add(text("xp-locked-" + e.key, locked + " method" + (locked == 1 ? "" : "s") + " above your level"));
 		if (!o.catalog && !e.ignored) {
-			if (e.chosen == null) p.add(text("xp-gate-" + e.key, "Current level gate excludes these methods."));
+			if (e.chosen == null) {
+				int level = e.all.stream().mapToInt(m -> m.level).min().orElse(1);
+				p.add(text("xp-gate-" + e.key, "Requires level " + level));
+			}
 			else p.add(line(e.chosen.rng ? "Expected XP · RNG" : "Estimated XP", known ? XpEngine.money(e.xp) : "Unavailable", "xp-estimate-" + e.key));
 		}
 		if (o.limit && known && !e.ignored) p.add(line("Actions under current limits", XpEngine.money(e.runs), "xp-runs-" + e.key));
@@ -249,6 +272,91 @@ final class XpStashPanel extends StackPanel implements Disposable {
 			p.add(x);
 		}
 		return p;
+	}
+
+	private final class ResourceGrid extends JPanel implements HeightForWidth {
+		private static final int COLUMNS = 4, GAP = 3;
+
+		ResourceGrid() {
+			super(new GridLayout(0, COLUMNS, GAP, GAP));
+			setName("xp-resource-grid");
+			setOpaque(false);
+		}
+
+		@Override public int heightForWidth(int width) {
+			int rows = (getComponentCount() + COLUMNS - 1) / COLUMNS;
+			int line = uiContext.metrics(FontRole.SMALL).getHeight();
+			return rows * (Math.max(29, 2 * line + 4) + line) + Math.max(0, rows - 1) * GAP;
+		}
+
+		@Override public Dimension getPreferredSize() { return new Dimension(192, heightForWidth(192)); }
+	}
+
+	private final class ResourceTile extends JToggleButton {
+		private final String itemName, count;
+		private final int itemId, spriteQuantity;
+		private final boolean ignored, locked;
+
+		ResourceTile(XpEngine.Entry entry, boolean selected, boolean known) {
+			setName("xp-tile-" + entry.key);
+			itemId = entry.items.ids[0];
+			itemName = data.displayId(itemId);
+			long quantity = entry.original + entry.piped;
+			spriteQuantity = (int) Math.max(1, Math.min(Integer.MAX_VALUE, quantity));
+			count = !known ? "?" : quantity >= 1_000_000 ? (quantity / 1_000_000) + "M"
+				: quantity >= 100_000 ? (quantity / 1_000) + "K" : Long.toString(quantity);
+			ignored = entry.ignored;
+			locked = entry.eligible.isEmpty();
+			setSelected(selected);
+			setOpaque(false);
+			setBorderPainted(false);
+			setRolloverEnabled(true);
+			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			String description = itemName + " · " + (known ? XpEngine.money(quantity) : "quantity unavailable")
+				+ (ignored ? " · ignored" : locked ? " · level locked" : "");
+			setToolTipText(description);
+			getAccessibleContext().setAccessibleName(description);
+			addActionListener(ev -> {
+				selectedResource = entry.key;
+				focusAfter = getName();
+				render();
+			});
+		}
+
+		@Override protected void paintComponent(Graphics graphics) {
+			Graphics2D g = Paints.prepare(graphics);
+			var palette = uiContext.palette();
+			int w = getWidth(), h = getHeight();
+			g.setColor(isSelected() ? palette.accentDim : getModel().isRollover() ? palette.panelRaised : palette.trough);
+			g.fillRoundRect(0, 0, w, h, 5, 5);
+			g.setColor(isFocusOwner() ? palette.focus : isSelected() ? palette.accent : palette.border);
+			g.drawRoundRect(0, 0, w - 1, h - 1, 5, 5);
+			g.setFont(uiContext.font(FontRole.SMALL));
+			FontMetrics fm = g.getFontMetrics();
+			int imageHeight = h - fm.getHeight() - 4;
+			boolean live = context.snapshot().scope().live();
+			BufferedImage image = live ? uiContext.assets().itemIcon(itemId, spriteQuantity, spriteLoaded) : context.assets().item(itemId);
+			if (image == null) image = live ? context.assets().item(itemId) : uiContext.assets().itemIcon(itemId, spriteQuantity, spriteLoaded);
+			if (image != null) {
+				double scale = Math.min(1, Math.min((w - 4.0) / image.getWidth(), imageHeight / (double) image.getHeight()));
+				int iw = (int) Math.round(image.getWidth() * scale), ih = (int) Math.round(image.getHeight() * scale);
+				if (ignored || locked) g.setComposite(java.awt.AlphaComposite.SrcOver.derive(.55f));
+				g.drawImage(image, (w - iw) / 2, 2 + (imageHeight - ih) / 2, iw, ih, null);
+				g.setComposite(java.awt.AlphaComposite.SrcOver);
+			} else {
+				g.setColor(palette.text);
+				List<String> lines = TextWrap.wrap(itemName, fm, Math.max(1, w - 4));
+				for (int i = 0; i < Math.min(lines.size(), 2); i++) {
+					String line = lines.get(i);
+					g.drawString(line, Math.max(2, (w - fm.stringWidth(line)) / 2), 2 + fm.getAscent() + i * fm.getHeight());
+				}
+			}
+			g.setColor(ignored || locked ? palette.muted : palette.text);
+			String visibleCount = fm.stringWidth(count) > w - 4 && spriteQuantity >= 1000
+				? (spriteQuantity / 1000) + "K" : count;
+			g.drawString(visibleCount, Math.max(2, (w - fm.stringWidth(visibleCount)) / 2), h - 3 - fm.getDescent());
+			g.dispose();
+		}
 	}
 
 	private void options(FixtureSnapshot s) {
