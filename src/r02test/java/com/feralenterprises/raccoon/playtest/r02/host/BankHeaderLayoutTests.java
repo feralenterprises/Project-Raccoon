@@ -47,7 +47,18 @@ public final class BankHeaderLayoutTests {
 		clean("long title", p, owner, obstacles);
 
 		Rectangle blocked = new Rectangle(56, 2, 24, 20);
-		check("blocked wrench slot: no fallback beside the close button", place(HEADER, valuation, List.of(COUNT, SETTINGS, blocked, CLOSE)).none());
+		List<Rectangle> blockedWrench = List.of(COUNT, SETTINGS, blocked, CLOSE);
+		p = place(HEADER, valuation, blockedWrench);
+		check("blocked wrench slot: both controls move together to the free side",
+			p.outfit != null && p.prePot != null && p.outfit.x >= valuation.getMaxX()
+				&& p.prePot.x == p.outfit.getMaxX() + GAP);
+		clean("blocked wrench slot", p, valuation, blockedWrench);
+
+		Rectangle wideValuation = text(365);
+		p = place(HEADER, wideValuation, obstacles);
+		check("valuation covers the wrench slot: compact control uses the remaining space",
+			p.isCompact() && p.outfit.x >= wideValuation.getMaxX());
+		clean("compact fallback", p, wideValuation, obstacles);
 
 		// A title that fills the bar: nothing is drawn, as before (never over the text).
 		Rectangle full = text(440);
