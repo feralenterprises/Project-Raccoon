@@ -73,6 +73,12 @@ public interface CombatAdvisor {
 	default int[] prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
 
 	/**
+	 * The section headings of {@link #prePotShelf} for the same bank: each section's first item ID to its label
+	 * ("Teleports", "Food & overheal", ...), in shelf order. The shelf leaves one empty row above each section for it.
+	 */
+	default java.util.Map<Integer, String> prePotSections(java.util.Map<Integer, ? extends Number> bank) { return java.util.Map.of(); }
+
+	/**
 	 * WILD-001: the account's Never Risk item IDs (EDT): an absolute exclusion from every Wilderness activity, objective,
 	 * equipment, inventory and switch. Empty for a new account; null while the account's Wilderness settings are read.
 	 */

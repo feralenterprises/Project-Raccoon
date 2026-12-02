@@ -37,8 +37,10 @@ final class R02BankIcons extends Overlay {
 	@Override public Dimension render(Graphics2D graphics) {
 		Rectangle chest = bank.outfitIconBounds();
 		Rectangle prePot = bank.prePotIconBounds();
-		if (chest == null && prePot == null) return null;
+		java.util.List<R02BankNative.Heading> headings = bank.headings();
+		if (chest == null && prePot == null && headings.isEmpty()) return null;
 		Graphics2D g = (Graphics2D) graphics.create();
+		for (R02BankNative.Heading h : headings) heading(g, h);
 		try {
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 			if (chest != null) draw(g, chest, chestImage(chest));
@@ -47,6 +49,34 @@ final class R02BankIcons extends Overlay {
 			g.dispose();
 		}
 		return null;
+	}
+
+	/**
+	 * A section heading like Bank Tags' auto layouts: the label at the left of its empty row, then a thin rule to the
+	 * right edge, both clipped to the visible item area (the bank scrolls under it).
+	 */
+	private static void heading(Graphics2D g0, R02BankNative.Heading h) {
+		Graphics2D g = (Graphics2D) g0.create();
+		try {
+			g.clip(h.clip);
+			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+			g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
+			java.awt.FontMetrics fm = g.getFontMetrics();
+			int x = h.row.x + 4, base = h.row.y + h.row.height / 2 + fm.getAscent() / 2 - 1;
+			g.setColor(java.awt.Color.BLACK);
+			g.drawString(h.label, x + 1, base + 1);
+			g.setColor(new java.awt.Color(0xd8d2c0));
+			g.drawString(h.label, x, base);
+			int lineX = x + fm.stringWidth(h.label) + 10, lineY = h.row.y + h.row.height / 2;
+			if (lineX < h.row.x + h.row.width) {
+				g.setColor(new java.awt.Color(0, 0, 0, 140));
+				g.drawLine(lineX, lineY + 1, h.row.x + h.row.width, lineY + 1);
+				g.setColor(new java.awt.Color(0x8f8a7c));
+				g.drawLine(lineX, lineY, h.row.x + h.row.width, lineY);
+			}
+		} finally {
+			g.dispose();
+		}
 	}
 
 	private BufferedImage chestImage(Rectangle bounds) {

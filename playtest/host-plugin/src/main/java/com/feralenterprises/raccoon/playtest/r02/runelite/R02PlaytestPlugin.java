@@ -159,7 +159,8 @@ public class R02PlaytestPlugin extends Plugin {
 				bankIcons = new R02BankIcons(client, bankNative);
 				overlayManager.add(bankIcons);
 			}
-			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record, h.prePotShelf());
+			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record, h.prePotShelf())
+				.withPrePotSections(h.prePotSections());
 		}
 		maybeAudit(client.getGameState());
 	}

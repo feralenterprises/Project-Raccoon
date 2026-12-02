@@ -48,6 +48,8 @@ public final class BankControls {
 		void closeView(String name);
 		/** BIB-003.3: the open bank's items (item ID to quantity), or empty when the bank is not open or not read. */
 		default Map<Integer, Long> bankItems() { return Map.of(); }
+		/** Section headings for our open view {@code name}: each section's first item ID to its label (drawn above it). */
+		default void viewSections(String name, Map<Integer, String> firstItemToLabel) { }
 	}
 
 	/** One button's text, tooltip and state. */
@@ -86,6 +88,15 @@ public final class BankControls {
 
 	/** BIB-003.3: the central planner's standalone Pre-pot shelf for a bank, or null (no Pre-pot). */
 	private final Function<Map<Integer, Long>, int[]> prePotShelf;
+	/** The Pre-pot shelf's section headings for a bank (first item ID to label), or null (no headings). */
+	private Function<Map<Integer, Long>, Map<Integer, String>> prePotSections;
+
+	/** Adds section headings ("Teleports", "Food & overheal", ...) to the Pre-pot view, like Bank Tags' auto layouts. */
+	public BankControls withPrePotSections(Function<Map<Integer, Long>, Map<Integer, String>> sections) {
+		prePotSections = sections;
+		return this;
+	}
+
 	/** The last open bank's items and its shelf (client thread), so a tick with an unchanged bank does no work. */
 	private Map<Integer, Long> shelfBank;
 	private int[] shelfIds;
@@ -158,7 +169,14 @@ public final class BankControls {
 		// is the bank's own contents, not an offer.
 		BankPreparation.Offered after = b == Button.OUTFIT ? usable(account) : null;
 		if (b == Button.OUTFIT && (after == null || after.version != o.version)) { close("the Outfitter changed while opening"); status = "The plan changed; try again"; }
-		else { status = ""; record.accept("bank view shown: " + b); }
+		else {
+			status = "";
+			record.accept("bank view shown: " + b);
+			if (b == Button.PRE_POT && prePotSections != null && shelfBank != null) {
+				try { host.viewSections(view(b), prePotSections.apply(shelfBank)); }
+				catch (RuntimeException e) { record.accept("pre-pot headings unavailable (" + e.getClass().getSimpleName() + ")"); }
+			}
+		}
 		refresh();
 	}
 

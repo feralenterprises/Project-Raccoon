@@ -428,6 +428,14 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return bank == null ? null : gg.feral.burrow.core.PrePotShelf.shelf(bank);
 	}
 
+	/** The shelf's section headings: first item ID to label, in shelf order (same bank, same layout as above). */
+	@Override public Map<Integer, String> prePotSections(Map<Integer, ? extends Number> bank) {
+		if (bank == null) return Map.of();
+		Map<Integer, String> out = new java.util.LinkedHashMap<>();
+		for (gg.feral.burrow.core.PrePotShelf.Section s : gg.feral.burrow.core.PrePotShelf.prepare(bank, null).sections) out.put(s.itemId, s.label);
+		return out;
+	}
+
 	@Override public boolean switchesStyles(String encounter, String style) {
 		String method = method(encounter, style);
 		var roster = method == null ? null : gg.feral.burrow.core.HybridRosters.find(encounter, method);

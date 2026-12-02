@@ -46,6 +46,8 @@ final class R02BankNative implements BankControls.Native {
 	private static final int CLOSE_CORNER_WIDTH = 26;
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */
+	/** gameval Bankmain.ITEMS: the scrolling bank item container (layout items are its dynamic children). */
+	static final int BANK_ITEMS = 0x000c_000d;
 	static final int BANK_UNIVERSE = 0x000c_0001, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
 		BANKPIN_UNIVERSE = 0x00d5_0000;
 
@@ -58,7 +60,7 @@ final class R02BankNative implements BankControls.Native {
 	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
-	private String placement = "";
+	private String placement = "", besideWrench = "";
 
 	R02BankNative(Client client, PluginManager plugins, Consumer<String> record) {
 		this.client = client;
@@ -148,8 +150,19 @@ final class R02BankNative implements BankControls.Native {
 			Rectangle b = w == null || w.isHidden() ? null : w.getBounds();
 			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header) && b.width < header.width * 9 / 10) obstacles.add(b);
 		}
+		// The title widget can start right of the wrench (it is centred on the bar), which made the spot beside the
+		// wrench look "outside the header" and sent the buttons to the far right. The header row runs from the wrench on.
+		Rectangle row = header.union(s);
 		BankHeaderLayout.Placement p = BankHeaderLayout.place(
-			header, text, obstacles, s.x + s.width + GAP, s.y, s.height, ICON_WIDTH, GAP);
+			row, text, obstacles, s.x + s.width + GAP, s.y, s.height, ICON_WIDTH, GAP);
+		if (p.outfit != null && p.outfit.x != s.x + s.width + GAP && !"not-beside-wrench".equals(besideWrench)) {
+			besideWrench = "not-beside-wrench";
+			StringBuilder why = new StringBuilder("bank controls not beside the wrench: ");
+			Rectangle want = new Rectangle(s.x + s.width + GAP, s.y, ICON_WIDTH, s.height);
+			if (want.intersects(text)) why.append("title text ");
+			for (Rectangle o : obstacles) if (o != s && o.intersects(want)) why.append(o).append(' ');
+			record.accept(why.toString().trim());
+		} else if (p.outfit != null && p.outfit.x == s.x + s.width + GAP) besideWrench = "beside";
 		if (p.none()) { reject("no room in the bank header"); return null; }
 		String how = p.isCompact() ? "compact" : "placed";
 		if (!how.equals(placement)) { placement = how; record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)" : "bank controls placed in the bank header"); }
@@ -255,6 +268,8 @@ final class R02BankNative implements BankControls.Native {
 		final Widget originalTitleWidget;
 		final String originalTitle, displayTitle;
 		boolean bankTagClosed, copyRemoved, filterReleased;
+		/** Section headings for this view: first item ID to label (Pre-pot), drawn by R02BankIcons. */
+		volatile java.util.Map<Integer, String> sections = java.util.Map.of();
 
 		Owned(String base, String name, BankTagsPlugin plugin, TagManager tags, LayoutManager layouts, BankTagsConfig config,
 				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout, Widget titleWidget) {
@@ -317,6 +332,44 @@ final class R02BankNative implements BankControls.Native {
 		String current = title.getText();
 		if (current != null && (current.startsWith("Tag tab <col=ff0000>" + o.name + "</col>")
 				|| current.startsWith(o.displayTitle + " ("))) title.setText(o.displayTitle);
+	}
+
+	@Override public void viewSections(String base, java.util.Map<Integer, String> firstItemToLabel) {
+		Owned o = owned;
+		if (o != null && o.base.equals(base))
+			o.sections = firstItemToLabel == null ? java.util.Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(firstItemToLabel));
+	}
+
+	/** One heading to draw: its label, the row it labels (canvas) and the visible item area to clip to. */
+	static final class Heading {
+		final String label;
+		final Rectangle row, clip;
+		Heading(String label, Rectangle row, Rectangle clip) { this.label = label; this.row = row; this.clip = clip; }
+	}
+
+	/**
+	 * The headings of our open view in canvas coordinates: each sits in the empty row above its section's first item
+	 * (one bank row is 36 px), across the item area. Empty when no view of ours with headings is showing.
+	 */
+	java.util.List<Heading> headings() {
+		Owned o = owned;
+		if (o == null || o.sections.isEmpty() || !bankOpen() || !viewShown(o.base)) return java.util.List.of();
+		Widget items = client.getWidget(BANK_ITEMS);
+		Rectangle area = items == null || items.isHidden() ? null : items.getBounds();
+		Widget[] children = items == null ? null : items.getDynamicChildren();
+		if (area == null || children == null) return java.util.List.of();
+		java.util.List<Heading> out = new java.util.ArrayList<>();
+		for (java.util.Map.Entry<Integer, String> e : o.sections.entrySet()) {
+			for (Widget w : children) {
+				if (w == null || w.isHidden() || w.getItemId() != e.getKey()) continue;
+				Rectangle b = w.getBounds();
+				if (b == null || b.height <= 0) break;
+				Rectangle row = new Rectangle(area.x + 4, b.y - 36, area.width - 12, 32);
+				if (row.intersects(area)) out.add(new Heading(e.getValue(), row, area));
+				break;
+			}
+		}
+		return out;
 	}
 
 	@Override public boolean viewShown(String base) {
