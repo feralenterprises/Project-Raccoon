@@ -105,3 +105,4 @@ com.feralenterprises.raccoon.playtest.r02.combat.CombatLifecycleTest
 com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.SharedAccountConsistencyTest
 com.feralenterprises.raccoon.playtest.r02.panel.home.HomeAccountConsistencyTest
 com.feralenterprises.raccoon.playtest.r02.combat.PrePotPlanFoodTest
+com.feralenterprises.raccoon.playtest.r02.combat.CompactHeadlineTest
