@@ -122,7 +122,7 @@ public final class StubSignatureCheck {
 			"private final ItemContainer itemContainer;"},
 		// BIB-001.4 (PAR-05): the player's own bank preparation controls. Two client-only header text widgets (our own
 		// children, identity-checked), one temporary Bank Tags view through its public API (non-persisted membership).
-		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "Rectangle getBounds();", "Widget[] getChildren();",
+		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "Rectangle getBounds();", "Widget[] getChildren();", "Widget[] getDynamicChildren();", "int getItemId();",
 			"void setChildren(Widget[] children);", "int getIndex();", "Widget createChild(int index, @MagicConstant(valuesFromClass = WidgetType.class) int type);",
 			"String getText();", "FontTypeFace getFont();", "Widget setText(String text);", "Widget setTextColor(int textColor);", "Widget setName(String name);",
 			"Widget setHidden(boolean hidden);", "Widget setPos(int x, int y,", "Widget setSize(int width, int height,", "void setAction(int index, String option);",
@@ -139,7 +139,7 @@ public final class StubSignatureCheck {
 		{A + "widgets/WidgetSizeMode.java", "f468491d811b1316e926661d6c1e4af82d56b986", "public static final int ABSOLUTE = 0;"},
 		{A + "widgets/WidgetTextAlignment.java", "1b47301f0291227c46aea3cfcccbfd3df1619334", "public static final int CENTER = 1;"},
 		{A + "events/ScriptPostFired.java", "1337dcead17e8c07f45b8ac5625b3bedcb0407e6", "@Value", "private final int scriptId;"},
-		{A + "ScriptID.java", "0067ea2f568e1cd829056ea2e192388fbd0a1468", "public static final int BANKMAIN_FINISHBUILDING = 505;"},
+		{A + "ScriptID.java", "0067ea2f568e1cd829056ea2e192388fbd0a1468", "public static final int BANKMAIN_FINISHBUILDING = 505;", "public static final int BANKMAIN_SEARCH_REFRESH = 283;"},
 		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int TITLE = 0x000c_0003;",
 			"public static final int BANK_TUT = 0x000c_0004;", "public static final int MENU_BUTTON = 0x000c_006a;"},
 		{C + "plugins/Plugin.java", "1e17cbb4c9f2d2f19cba7ed06d0242ede952e5c7", "protected Injector injector;", "public final Injector getInjector()"},

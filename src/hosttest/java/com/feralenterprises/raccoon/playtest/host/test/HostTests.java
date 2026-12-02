@@ -533,7 +533,7 @@ public final class HostTests {
 		// BIB-001.4: the bank controls' exact native reach. Widgets: geometry reads and our own two children (create,
 		// style, client-only op listener, remove); no menu, no item or container widget write, nothing sent to the game.
 		T.that("scan: widgets only read for geometry and used for our own two header children", subset(glue.methods, "net/runelite/api/widgets/Widget.",
-			"isHidden", "getBounds", "getChildren", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
+			"isHidden", "getBounds", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate", "setFontId", "setTextShadowed", "setXTextAlignment", "setYTextAlignment"));
 		T.that("scan: Bank Tags only opens, reads and closes one temporary view", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",

@@ -266,6 +266,12 @@ tasks.register('bestInBankSlotsTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.outfit.BestInBankSlotsTests'
 	headless(it)
 }
+tasks.register('bankHeaderLayoutTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayoutTests'
+	headless(it)
+}
 tasks.register('r02ContractTests', JavaExec) {
 	group = 'verification'
 	description = 'R02 shared contract: routes, lanes, fixtures, scope safety, composition, Home -> Outfitter -> Back'
@@ -399,4 +405,4 @@ tasks.register('activityParityTests', JavaExec) {
 	headless(it)
 }
 
-tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
