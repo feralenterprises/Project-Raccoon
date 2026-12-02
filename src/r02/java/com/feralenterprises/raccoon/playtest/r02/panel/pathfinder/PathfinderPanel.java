@@ -29,6 +29,7 @@ import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import java.awt.event.KeyAdapter;
@@ -48,7 +49,6 @@ import javax.swing.border.EmptyBorder;
  * grouped route (compact or expanded) with milestone detail, goal progress and legend. A typed {@code MILESTONE}
  * payload opens a route milestone, or a quest milestone (catalogue slug, e.g. {@code the-ides-of-milk} from Boss
  * Chronicle) showing only that quest's shared evidence (C-03). Detail and quest context are local Back levels.
- * Functional build on shared components; the frozen pop-out full map is deferred.
  */
 final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware, Disposable {
 	static final String[] TABS = {"Map", "Reqs", "Paths", "Info"};
@@ -56,7 +56,8 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	private final RouteContext context;
 	private final UiContext uiContext;
 	private final PathfinderData data;
-	private final Runnable textScaleChanged = this::render;
+	private final Runnable textScaleChanged = this::refresh;
+	private PathfinderFullMap fullMap;
 	private PathfinderModel model;
 	private int tab;
 	private boolean expanded, npc;
@@ -77,13 +78,32 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
-	@Override public void dispose() { uiContext.removeChangeListener(textScaleChanged); }
+	@Override public void dispose() {
+		uiContext.removeChangeListener(textScaleChanged);
+		if (fullMap != null) {
+			fullMap.dispose();
+			fullMap = null;
+		}
+	}
 
 	PathfinderModel model() { return model; }
 
 	private void onSnapshot(FixtureSnapshot s) {
 		model = PathfinderModel.of(s, data);
+		refresh();
+	}
+
+	private void refresh() {
 		render();
+		if (fullMap != null && fullMap.isDisplayable()) fullMap.refresh(model);
+	}
+
+	private void openFullMap() {
+		if (GraphicsEnvironment.isHeadless()) return;
+		if (fullMap == null || !fullMap.isDisplayable()) {
+			fullMap = new PathfinderFullMap(SwingUtilities.getWindowAncestor(this), uiContext, model);
+		}
+		fullMap.showMap();
 	}
 
 	// ------------------------------------------------------------------ navigation contracts
@@ -170,6 +190,13 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	}
 
 	private void renderRoute() {
+		Card map = new Card(uiContext, null);
+		map.setName("pf-map-card");
+		StackPanel controls = new StackPanel(4);
+		controls.add(button("pf-open-full-map", "↗ Open Full Map", this::openFullMap));
+		controls.add(text("pf-map-caption", FontRole.SMALL, Tone.MUTED, "Branching route · focus next step"));
+		map.addAll(new PathfinderMapPreview(model, controls));
+		add(map);
 		List<PathfinderData.Node> visible = expanded ? data.nodes : model.compactRoute();
 		StackPanel route = new StackPanel(3);
 		route.setOpaque(false);
@@ -330,9 +357,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
 			g2.setColor(st == State.CURRENT ? new Color(0xe6ac38) : new Color(0x6f5b3b));
 			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			Color dot = st == State.COMPLETE ? new Color(0x789b42) : st == State.CURRENT ? new Color(0xe6ac38) : st == State.AVAILABLE
-				? new Color(0xe5cf99) : st == State.BLOCKED ? new Color(0x6e6651) : new Color(0xa99b7a);
-			g2.setColor(dot);
+			g2.setColor(PathfinderMapPreview.stateColor(st));
 			g2.fillOval(5, (h - 12) / 2, 12, 12);
 			g2.setColor(Color.BLACK);
 			g2.setFont(uiContext.font(FontRole.QUANTITY));
