@@ -41,7 +41,7 @@ public final class RuneLiteAccountObserver {
 	private static final Quest[] QUESTS = Quest.values();
 	private static final AccountType[] ACCOUNT_TYPES = AccountType.values();
 
-	private static final Set<WorldType> NONSTANDARD_WORLDS = EnumSet.of(WorldType.SEASONAL, WorldType.DEADMAN,
+	static final Set<WorldType> NONSTANDARD_WORLDS = EnumSet.of(WorldType.SEASONAL, WorldType.DEADMAN,
 		WorldType.BETA_WORLD, WorldType.NOSAVE_MODE, WorldType.TOURNAMENT_WORLD, WorldType.QUEST_SPEEDRUNNING,
 		WorldType.FRESH_START_WORLD, WorldType.PVP_ARENA, WorldType.LAST_MAN_STANDING);
 	private static final Set<Integer> SLAYER_VARPS = Set.of(VarPlayerID.SLAYER_COUNT, VarPlayerID.SLAYER_COUNT_ORIGINAL,

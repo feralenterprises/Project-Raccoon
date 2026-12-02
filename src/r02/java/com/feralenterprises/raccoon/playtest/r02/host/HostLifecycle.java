@@ -171,6 +171,7 @@ public final class HostLifecycle {
 
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
 	private Object nativeClient;
+	private Object nativeHiscoreClient;
 	private java.util.function.Consumer<Object> registerEvents = o -> { }, unregisterEvents = o -> { };
 	private AccountIntelligence intelligence;
 	private Object intelligenceEvents;
@@ -185,17 +186,20 @@ public final class HostLifecycle {
 		unregisterEvents = Objects.requireNonNull(unregister);
 	}
 
+	/** Optional injected RuneLite service; only PLAY account intelligence can use it. */
+	public void setNativeHiscores(Object client) { nativeHiscoreClient = client; }
+
 	/** Launcher/system property: {@code off} disables native account intelligence in PLAY. */
 	public static final String INTELLIGENCE = "raccoon.r02.intelligence";
 
 	/** The host JAR's native account intelligence, or null when absent (stub builds), disabled or failing to load. */
 	static AccountIntelligence accountIntelligence(ClassLoader loader, Object client, AccountStore store,
-			java.util.function.BiConsumer<String, String> record, Runnable refresh, Registry registry) {
+			java.util.function.BiConsumer<String, String> record, Runnable refresh, Registry registry, Object hiscoreClient) {
 		if (client == null || store == null) return null;
 		try {
 			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.intelligence.NativeAccountIntelligence", true, loader);
-			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class, Registry.class)
-				.newInstance(client, store, record, refresh, registry);
+			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class, Registry.class, Object.class)
+				.newInstance(client, store, record, refresh, registry, hiscoreClient);
 			record.accept("account-intelligence", "native account intelligence ready (quests, diaries, mode, Slayer, logs)");
 			return (AccountIntelligence) a;
 		} catch (ClassNotFoundException absent) {
@@ -360,7 +364,7 @@ public final class HostLifecycle {
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();
-				}, fixtures.registry());
+				}, fixtures.registry(), nativeHiscoreClient);
 				if (ai != null) {
 					try {
 						registerEvents.accept(ai);

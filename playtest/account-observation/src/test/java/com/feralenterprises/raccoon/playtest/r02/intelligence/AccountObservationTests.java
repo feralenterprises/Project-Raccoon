@@ -42,6 +42,7 @@ public final class AccountObservationTests {
 		slayerAssignment();
 		logPagesAndChat();
 		logProjection();
+		hiscoreCalibrationProjection();
 		registryDrivenKillIdentities();
 		publicationBridge();
 		publicationOverflowRegression();
@@ -387,6 +388,27 @@ public final class AccountObservationTests {
 			new EncounterDef("vorkath", "Vorkath", "Regular", null, "vorkath"),
 			new EncounterDef("other", "Vorkath", "Regular", null, "other")));
 		check(!NativeAccountIntelligence.reviewedKills(ambiguous).containsKey("kill:vorkath"), "ambiguous registry matches fail closed");
+	}
+
+	private static void hiscoreCalibrationProjection() {
+		Fixture f = new Fixture();
+		f.tick(5);
+		Map<String, String> reviewed = Map.of("boss:vorkath", "vorkath", "kill:vorkath", "vorkath",
+			"boss:zulrah", "zulrah");
+		Instant at = Instant.EPOCH.plusSeconds(20);
+		f.ledger.apply(new AccountObservation(f.scope, 20, Source.HISCORE_KC, State.INCOMPLETE, 1, at,
+			Map.of("boss:vorkath", Evidence.quantity(250L, at, "Official Hiscores"),
+				"boss:zulrah", Evidence.quantity(13L, at, "Official Hiscores")), Set.of()));
+		var builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, builder, reviewed, Map.of());
+		var s = builder.build();
+		check(s.officialKc("vorkath").hasValue() && s.officialKc("vorkath").value() == 250 &&
+			!s.officialKc("scurrius").hasValue(), "ranked calibration fills known counts only");
+		f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Vorkath kill count is: 251.");
+		builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, builder, reviewed, Map.of());
+		s = builder.build();
+		check(s.officialKc("vorkath").value() == 251, "native absolute count overrides delayed calibration");
 	}
 
 	private static void logProjection() {

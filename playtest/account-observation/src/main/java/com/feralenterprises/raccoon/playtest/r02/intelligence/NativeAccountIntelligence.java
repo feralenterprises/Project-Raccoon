@@ -13,6 +13,15 @@ import java.util.Set;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import net.runelite.api.Player;
+import net.runelite.client.hiscore.HiscoreClient;
+import net.runelite.client.hiscore.HiscoreEndpoint;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -38,7 +47,7 @@ import net.runelite.client.hiscore.HiscoreSkillType;
  * thread handlers below; signals reach the EDT coalesced (at most one pending refresh). A detached producer (hop, refused
  * delivery) is replaced for the same host scope with history restored from the store worker, which serializes the final
  * write before that read. The host ends a scope exactly once ({@link #end}): producer fenced, final history queued.
- * No new threads, no game input, nothing sent.
+ * No game input or new worker threads. Optional login calibration queries only the public official Hiscores by player name.
  */
 public final class NativeAccountIntelligence implements AccountIntelligence {
 	/** These Hiscores activities have separate chest/completion/subdue/harvest metrics, not literal boss kills.
@@ -91,6 +100,11 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	}
 
 	private final Map<String, String> reviewedKills;
+	private final Function<String, CompletableFuture<Map<String, Long>>> hiscores;
+	// Client-thread only. One attempt per authenticated host login scope, not per hop.
+	private AccountScope calibrationAttempted;
+	private Binding calibrationBinding;
+	private int calibrationTicks;
 	private final Client client;
 	private final AccountStore store;
 	private final BiConsumer<String, String> record;
@@ -108,6 +122,18 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	private boolean closed;
 
 	public NativeAccountIntelligence(Object client, AccountStore store, BiConsumer<String, String> record, Runnable refresh, Registry registry) {
+		this(client, store, record, refresh, registry, (Function<String, CompletableFuture<Map<String, Long>>>) null);
+	}
+
+	public NativeAccountIntelligence(Object client, AccountStore store, BiConsumer<String, String> record, Runnable refresh,
+			Registry registry, Object hiscoreClient) {
+		this(client, store, record, refresh, registry, hiscoreClient == null ? null :
+			player -> lookup((HiscoreClient) hiscoreClient, player));
+	}
+
+	NativeAccountIntelligence(Object client, AccountStore store, BiConsumer<String, String> record, Runnable refresh,
+			Registry registry, Function<String, CompletableFuture<Map<String, Long>>> hiscores) {
+		this.hiscores = hiscores;
 		this.reviewedKills = reviewedKills(Objects.requireNonNull(registry));
 		this.client = (Client) Objects.requireNonNull(client);
 		this.store = Objects.requireNonNull(store);
@@ -219,9 +245,61 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 			if (h != -1) SwingUtilities.invokeLater(this::bind);
 		}
 		Binding b = attach.get();
-		if (b != null && loggedIn && h == b.hash && attach.compareAndSet(b, null) && !events.attach(b.scope, b.hash, b.bridge))
-			if (!b.bridge.retired()) attach.compareAndSet(null, b); // the previous producer is still detaching; retried next tick
+		if (b != null && loggedIn && h == b.hash && attach.compareAndSet(b, null)) {
+			if (events.attach(b.scope, b.hash, b.bridge)) {
+				calibrationBinding = b;
+				calibrationTicks = 0;
+			} else if (!b.bridge.retired()) attach.compareAndSet(null, b);
+		}
 		events.tick(Instant.now());
+		calibrate();
+	}
+
+	/** Normal Hiscores includes ordinary and Ironman accounts. Nonstandard worlds are excluded by the
+	 * same policy as native account observations. Use the injected RuneLite asynchronous client. */
+	private static CompletableFuture<Map<String, Long>> lookup(HiscoreClient client, String player) {
+		return client.lookupAsync(player, HiscoreEndpoint.NORMAL).thenApply(result -> {
+			Map<String, Long> rows = new HashMap<>();
+			if (result == null || !player.equalsIgnoreCase(result.getPlayer())) return rows;
+			for (HiscoreSkill skill : HiscoreSkill.values()) {
+				if (skill.getType() != HiscoreSkillType.BOSS) continue;
+				net.runelite.client.hiscore.Skill entry = result.getSkill(skill);
+				if (entry != null && entry.getLevel() >= 0)
+					rows.put("boss:" + skill.getName().strip().toLowerCase(Locale.ROOT), (long) entry.getLevel());
+			}
+			return rows;
+		});
+	}
+
+	private void calibrate() {
+		Binding b = calibrationBinding;
+		if (hiscores == null || b == null || b.scope.equals(calibrationAttempted) ||
+				b.bridge.retired() || client.getGameState() != GameState.LOGGED_IN || hash != b.hash) return;
+		if (++calibrationTicks < 3) return;
+		try {
+			if (client.getAccountHash() != b.hash || client.getWorldType() == null ||
+					!Collections.disjoint(client.getWorldType(), RuneLiteAccountObserver.NONSTANDARD_WORLDS)) return;
+			Player local = client.getLocalPlayer();
+			String player = local == null ? null : local.getName();
+			if (player == null || player.isBlank()) return;
+			calibrationAttempted = b.scope;
+			Instant requested = Instant.now();
+			hiscores.apply(player).orTimeout(15, TimeUnit.SECONDS).whenComplete((counts, error) -> {
+				if (error != null || counts == null || b.bridge.retired() || hash != b.hash) return;
+				Map<String, Evidence<?>> rows = new HashMap<>();
+				counts.forEach((key, count) -> {
+					if (reviewedKills.containsKey(key) && count != null && count >= 0 && count <= Integer.MAX_VALUE)
+						rows.put(key, Evidence.quantity(count, requested, "Official Hiscores (may lag live game)"));
+				});
+				if (rows.isEmpty()) return; // unranked is not zero
+				AccountObservation observation = new AccountObservation(b.scope, b.hash, AccountObservation.Source.HISCORE_KC,
+					AccountObservation.State.INCOMPLETE, 1, requested, rows, Set.of());
+				if (b.bridge.offer(List.of(observation))) signal(b.scope);
+			});
+		} catch (RuntimeException unavailable) {
+			// No retries and no account identifier in diagnostics.
+			calibrationAttempted = b.scope;
+		}
 	}
 
 	@Subscribe
@@ -238,7 +316,10 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event) {
-		if (event != null && event.getGameState() != GameState.LOGGED_IN) hash = -1;
+		if (event != null && event.getGameState() != GameState.LOGGED_IN) {
+			hash = -1;
+			calibrationBinding = null;
+		}
 		events.onGameStateChanged(event);
 	}
 
