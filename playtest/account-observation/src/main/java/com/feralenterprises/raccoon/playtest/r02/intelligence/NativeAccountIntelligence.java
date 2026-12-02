@@ -33,6 +33,17 @@ import net.runelite.client.eventbus.Subscribe;
  * No new threads, no game input, nothing sent.
  */
 public final class NativeAccountIntelligence implements AccountIntelligence {
+	/** Exact game names -> existing official KC keys. Keep separate from chest, raid and Slayer counters.
+	 * Names and targets are witnessed by the native log fixtures and shared encounter registry.
+	 * Unreviewed aliases remain native evidence, not official boss KC. */
+	private static final Map<String, String> REVIEWED_KILLS = Map.ofEntries(
+		Map.entry("boss:scurrius", "scurrius"), Map.entry("kill:scurrius", "scurrius"),
+		Map.entry("boss:vorkath", "vorkath"), Map.entry("kill:vorkath", "vorkath"),
+		Map.entry("boss:zulrah", "zulrah"), Map.entry("kill:zulrah", "zulrah"),
+		Map.entry("boss:hespori", "hespori"), Map.entry("kill:hespori", "hespori"),
+		Map.entry("boss:dagannoth rex", "dagannoth-rex"), Map.entry("kill:dagannoth rex", "dagannoth-rex"),
+		Map.entry("boss:dagannoth prime", "dagannoth-prime"), Map.entry("kill:dagannoth prime", "dagannoth-prime"),
+		Map.entry("boss:dagannoth supreme", "dagannoth-supreme"), Map.entry("kill:dagannoth supreme", "dagannoth-supreme"));
 	private final Client client;
 	private final AccountStore store;
 	private final BiConsumer<String, String> record;
@@ -76,7 +87,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (closed || wantedScope == null || current != null) return;
 		long h = hash;
 		if (h == -1 || !LiveObservation.accountKey(h).equals(wantedScope.account())) return; // retried when the hash arrives
-		AccountPublication bridge = new AccountPublication(wantedScope, h, wantedGeneration, Map.of(), Map.of());
+		AccountPublication bridge = new AccountPublication(wantedScope, h, wantedGeneration, REVIEWED_KILLS, Map.of());
 		AccountHistoryWorker worker = new AccountHistoryWorker(store, bridge, wantedScope, wantedGeneration,
 			outcome -> record.accept("account-intelligence", outcome));
 		Binding b = new Binding(wantedScope, wantedGeneration, h, bridge, worker);
