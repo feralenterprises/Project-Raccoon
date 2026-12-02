@@ -43,6 +43,7 @@ public interface RouteContext {
 	default void setAppearance(Appearance appearance) { throw new UnsupportedOperationException("appearance is read-only here"); }
 
 	/** Self-reported KC fallback. The scope is captured before any modal input and checked again at submission. */
+	default boolean requestCollectionSync(AccountScope scope) { return false; }
 	default boolean canEnterManualKc(AccountScope scope, String key) { return false; }
 	default boolean enterManualKc(AccountScope scope, String key, int value) { return false; }
 

@@ -59,6 +59,7 @@ public final class RuneLiteAccountObserver {
 	private final Scan quests = new Scan();
 	private final Scan diaries = new Scan();
 	private final PageProbe collection = new PageProbe();
+	private final FullCollectionReader fullCollection = new FullCollectionReader();
 	private final PageProbe kills = new PageProbe();
 	private int settled;
 	private int lastTick = Integer.MIN_VALUE;
@@ -109,6 +110,8 @@ public final class RuneLiteAccountObserver {
 			if (ca != null) changes.add(delta(Source.COMBAT_ACHIEVEMENTS, ca.complete ? State.VERIFIED : State.INCOMPLETE,
 				now, "Game cache task ID and client/server CA varps", ca.rows, ca.unread));
 		}
+		Map<String,Object> wholeLog = fullCollection.tick(client,tick);
+		if (!wholeLog.isEmpty()) changes.add(delta(Source.COLLECTION_LOG_FULL,State.VERIFIED,now,"Personal Collection Log search and matching game totals",wholeLog,Set.of()));
 		if (!changes.isEmpty()) published = true;
 		return List.copyOf(changes);
 	}
@@ -124,6 +127,7 @@ public final class RuneLiteAccountObserver {
 		diaries.reset();
 		combatAchievements.reset();
 		collection.clear();
+		fullCollection.clear();
 		kills.clear();
 		if (!published) return List.of();
 		published = false;
@@ -157,6 +161,13 @@ public final class RuneLiteAccountObserver {
 			case InterfaceID.KILL_LOG: kills.arm(client.getTickCount()); break;
 			default: break;
 		}
+	}
+
+	boolean requestCollectionSync(AccountScope active) {
+		return eligible(active) && settled >= SETTLE_TICKS && fullCollection.begin(client,client.getTickCount());
+	}
+	void collectionScript(AccountScope active, net.runelite.api.events.ScriptPreFired e) {
+		if (eligible(active)) fullCollection.event(client,e,client.getTickCount());
 	}
 
 	public void scriptFinished(AccountScope active, int script) {
@@ -200,7 +211,8 @@ public final class RuneLiteAccountObserver {
 		}
 		published = true;
 		return List.of(delta(Source.COLLECTION_LOG, State.INCOMPLETE, now, "Game chat Collection Log notice",
-			Map.of("name:" + name.toLowerCase(java.util.Locale.ROOT), name), Set.of()));
+			Map.of("name:" + name.toLowerCase(java.util.Locale.ROOT), name), Set.of()),
+			delta(Source.COLLECTION_LOG_FULL, State.STALE, now, "New collection unlock", Map.of(), Set.of()));
 	}
 
 	private boolean onScope(AccountScope active) {

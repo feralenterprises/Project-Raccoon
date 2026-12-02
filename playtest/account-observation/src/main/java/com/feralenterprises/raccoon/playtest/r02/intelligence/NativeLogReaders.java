@@ -88,14 +88,16 @@ final class NativeLogReaders {
 		}
 		if (listed < 0 || obtained > listed) return null;
 		Set<Integer> ids = new HashSet<>();
+		int obtainedItems=0;
 		for (Widget slot : slots) {
 			if (slot == null || slot.getItemId() <= 0) continue;
 			int id = slot.getItemId();
 			int opacity = slot.getOpacity();
 			if (!ids.add(id) || opacity < 0 || opacity > 255) return null;
-			if (opacity == 0) result.rows.put("item:" + id, true);
+			result.rows.put(pageKey+":item:"+id,opacity==0);
+			if (opacity == 0) {result.rows.put("item:" + id, true);obtainedItems++;}
 		}
-		if (ids.size() != listed || result.rows.size() != obtained) return null;
+		if (ids.size() != listed || obtainedItems != obtained) return null;
 		result.rows.put(pageKey + ":obtained", obtained);
 		result.rows.put(pageKey + ":listed", listed);
 		if ("all pets".equals(key(page)) || "skilling pets".equals(key(page))) result.headerKc.clear();

@@ -189,6 +189,10 @@ public final class R02Composition implements Disposable {
 
 		@Override public void navigate(RouteId r) { nav.navigate(r.id()); }
 		@Override public void navigate(RouteId r, RouteRequest.Param p, String id) { nav.navigate(RouteRequest.of(r.id(), p, id)); }
+		@Override public boolean requestCollectionSync(AccountScope scope) {
+			FixtureSnapshot s=fixtures.current();
+			return !disposed&&accountIntelligence!=null&&s!=null&&s.scope().equals(scope)&&s.generation()==fixtures.generation()&&accountIntelligence.requestCollectionSync(scope);
+		}
 		@Override public boolean canEnterManualKc(AccountScope scope, String key) {
 			FixtureSnapshot current = fixtures.current();
 			return !disposed && accountIntelligence != null && current != null && current.scope().equals(scope)

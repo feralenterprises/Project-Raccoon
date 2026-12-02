@@ -42,6 +42,7 @@ public final class AccountObservationTests {
 		slayerAssignment();
 		logPagesAndChat();
 		combatAchievementEvidence();
+		fullCollectionEvidence();
 		logProjection();
 		hiscoreCalibrationProjection();
 		registryDrivenKillIdentities();
@@ -313,6 +314,13 @@ public final class AccountObservationTests {
 		check(f.ledger.state(Source.SLAYER) == State.STALE, "negative task count is unreadable");
 	}
 
+	private static void fullCollectionEvidence() {
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),1,2,true).get("item:2").equals(false),"complete log certifies missing only after exact totals");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),2,2,true).isEmpty(),"partial transmit cannot certify missing");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(3),1,2,true).isEmpty(),"foreign item rejected");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(),0,2,false).isEmpty(),"no script witness cannot certify empty");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),1,3,true).isEmpty(),"catalogue mismatch");
+	}
 	private static void combatAchievementEvidence() {
 		check(CombatAchievementReader.completion(0,1,1,true)==Boolean.TRUE,"agreed CA bit");
 		check(CombatAchievementReader.completion(1,1,1,true)==Boolean.FALSE,"agreed unset CA bit");
@@ -386,7 +394,7 @@ public final class AccountObservationTests {
 		String unlock = "New item added to your collection log: Tanzanite fang";
 		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).isEmpty(), "collection notice requires the native setting");
 		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
-		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 1 &&
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 2 &&
 			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
 	}
 

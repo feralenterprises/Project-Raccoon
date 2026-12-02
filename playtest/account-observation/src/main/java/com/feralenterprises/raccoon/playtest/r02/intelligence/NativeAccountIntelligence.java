@@ -115,6 +115,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	private volatile long hash = -1;
 	/** EDT offers, client thread attaches. */
 	private final AtomicReference<Binding> attach = new AtomicReference<>();
+	private final AtomicReference<Binding> collectionRequest = new AtomicReference<>();
 	private final AtomicBoolean refreshQueued = new AtomicBoolean();
 	// EDT only.
 	private Binding current;
@@ -183,6 +184,12 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (!b.bridge.project(builder, generation)) return false;
 		b.worker.checkpoint(Instant.now(), false);
 		return true;
+	}
+
+	@Override
+	public boolean requestCollectionSync(AccountScope scope) {
+		requireEdt();Binding b=current;
+		return !closed&&b!=null&&b.scope.equals(scope)&&b.hash==hash&&!b.bridge.retired()&&collectionRequest.compareAndSet(null,b);
 	}
 
 	@Override
@@ -278,6 +285,11 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 			} else if (!b.bridge.retired()) attach.compareAndSet(null, b);
 		}
 		events.tick(Instant.now());
+		Binding request=collectionRequest.getAndSet(null);
+		if(request!=null&&loggedIn&&request.hash==h&&!request.bridge.retired()) {
+			boolean started=events.requestCollectionSync(request.scope);
+			record.accept("collection-sync",started?"personal log search requested":"request refused; personal log or matching totals not ready");
+		}
 		calibrate();
 	}
 
@@ -336,6 +348,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 
 	@Subscribe
 	public void onScriptPostFired(ScriptPostFired event) { events.onScriptPostFired(event); }
+	@Subscribe public void onScriptPreFired(net.runelite.api.events.ScriptPreFired e) { events.onScriptPreFired(e); }
 
 	@Subscribe
 	public void onChatMessage(ChatMessage event) { events.onChatMessage(event); }
@@ -345,6 +358,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (event != null && event.getGameState() != GameState.LOGGED_IN) {
 			hash = -1;
 			calibrationBinding = null;
+			collectionRequest.set(null);
 		}
 		events.onGameStateChanged(event);
 	}
