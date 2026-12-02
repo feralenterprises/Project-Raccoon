@@ -69,6 +69,7 @@ public class R02PlaytestPlugin extends Plugin {
 	static final String BANK_CONTROLS = "raccoon.r02.bankControls";
 	/** ScriptID.BANKMAIN_FINISHBUILDING at the pinned RuneLite (StubSignatureCheck). */
 	static final int BANKMAIN_FINISHBUILDING = 505;
+	static final int BANKMAIN_SEARCH_REFRESH = 283;
 
 	private HostLifecycle host;
 	private NavigationButton shellButton;
@@ -106,6 +107,8 @@ public class R02PlaytestPlugin extends Plugin {
 	private int ticksLoggedIn;
 	private String ticksAccount;
 	static final int WORN_SETTLE_TICKS = 8;
+	static final int INVENTORY_ITEMS = 0x0095_0000;
+	static final int EMPTY_SLOT_ITEM = 6512;
 	/** RuneLite 1.13.8 gameval ids (pinned by StubSignatureCheck): bank root, bank items, bank PIN keypad, tab counts. */
 	static final int BANK_ROOT = 0x000c_0001, BANK_ITEMS = 0x000c_000c, BANK_PIN = 0x00d5_0000, BANK_TAB_1 = 4171, BANK_TABS = 9;
 	/** Prices refresh at most this often for the accepted bank (about ten minutes of game ticks). */
@@ -203,7 +206,7 @@ public class R02PlaytestPlugin extends Plugin {
 			activityAccount = null; activityXp.clear();
 			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;
 			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
-			ticksLoggedIn = 0; ticksAccount = null;
+			ticksLoggedIn = 0; ticksAccount = null; lastGrid = null;
 		}
 	}
 
@@ -396,7 +399,7 @@ public class R02PlaytestPlugin extends Plugin {
 		else if (ticksLoggedIn < Integer.MAX_VALUE) ticksLoggedIn++;
 		activityTick(h);
 		LiveObservation prior = lastReading;
-		boolean settleNow = prior != null && prior.equipment() == null && wornSettledEmpty();
+		boolean settleNow = prior != null && (prior.equipment() == null && wornSettledEmpty() || prior.inventory() == null && inventorySettledEmpty());
 		if (settleNow) readLive();
 		// While the bank is open, read it on each later tick until the newest read is accepted: an opening whose first
 		// read was rejected (not ready, populating, container not received) or that delivered no event at all is still
@@ -414,9 +417,9 @@ public class R02PlaytestPlugin extends Plugin {
 	}
 
 	/** BIB-001.4: after the bank interface is (re)built, keep our two buttons and any open view truthful. */
-	@Subscribe
+	@Subscribe(priority = -1)
 	public void onScriptPostFired(net.runelite.api.events.ScriptPostFired e) {
-		if (e.getScriptId() == BANKMAIN_FINISHBUILDING) bankControls();
+		if (e.getScriptId() == BANKMAIN_FINISHBUILDING || e.getScriptId() == BANKMAIN_SEARCH_REFRESH) bankControls();
 	}
 
 	/** Client thread: a failure here never disturbs the host's own readings. */
@@ -454,9 +457,55 @@ public class R02PlaytestPlugin extends Plugin {
 	private boolean wornSettledEmpty() {
 		if (ticksLoggedIn < WORN_SETTLE_TICKS || client.getGameState() != GameState.LOGGED_IN) return false;
 		try {
-			if (read(client.getItemContainer(InventoryID.WORN)) != null || read(client.getItemContainer(InventoryID.INV)) == null) return false;
+			if (read(client.getItemContainer(InventoryID.WORN)) != null) return false;
+			if (read(client.getItemContainer(InventoryID.INV)) == null && !inventorySettledEmpty()) return false;
 			return appearanceShowsNothingWorn(client);
 		} catch (RuntimeException e) { return false; }
+	}
+
+	/** Only a visible, fully built, empty 28-slot grid corroborates a missing inventory container. */
+	private boolean inventorySettledEmpty() {
+		if (ticksLoggedIn < WORN_SETTLE_TICKS || client.getGameState() != GameState.LOGGED_IN) return false;
+		try {
+			if (read(client.getItemContainer(InventoryID.INV)) != null) return false;
+			long hash = client.getAccountHash();
+			if (hash == -1 || !LiveObservation.accountKey(hash).equals(ticksAccount) || (invEvent != null && LiveObservation.accountKey(hash).equals(carriedAccount))) return false;
+			recordGrid();
+			return inventoryGridShowsNothing(client);
+		} catch (RuntimeException e) { return false; }
+	}
+	private String lastGrid;
+	private void recordGrid() {
+		String g = inventoryGridSummary(client);
+		if (g.equals(lastGrid)) return;
+		lastGrid = g;
+		HostLifecycle h = host;
+		SwingUtilities.invokeLater(() -> { if (h != null && h.record() != null) h.record().event("inventory-grid", g); });
+	}
+	static String inventoryGridSummary(Client client) {
+		net.runelite.api.widgets.Widget grid = client.getWidget(INVENTORY_ITEMS);
+		if (grid == null) return "absent";
+		net.runelite.api.widgets.Widget[] slots = grid.getDynamicChildren();
+		if (slots == null) return "shown=" + !grid.isHidden() + " slots=unbuilt";
+		int blank = 0, none = 0, other = 0, missing = 0;
+		for (net.runelite.api.widgets.Widget w : slots) {
+			if (w == null) { missing++; continue; }
+			int id = w.getItemId();
+			if (id == EMPTY_SLOT_ITEM) blank++; else if (id == -1) none++; else other++;
+		}
+		return "shown=" + !grid.isHidden() + " slots=" + slots.length + " blank6512=" + blank + " minus1=" + none + " item=" + other + (missing > 0 ? " null=" + missing : "");
+	}
+	static boolean inventoryGridShowsNothing(Client client) {
+		net.runelite.api.widgets.Widget grid = client.getWidget(INVENTORY_ITEMS);
+		if (grid == null || grid.isHidden()) return false;
+		net.runelite.api.widgets.Widget[] slots = grid.getDynamicChildren();
+		if (slots == null || slots.length != 28) return false;
+		for (net.runelite.api.widgets.Widget w : slots) {
+			if (w == null) return false;
+			int id = w.getItemId();
+			if (id != -1 && id != EMPTY_SLOT_ITEM) return false;
+		}
+		return true;
 	}
 
 	/** The local player's appearance has no item (only kits or nothing) in any equipment slot; unreadable: false. */
@@ -515,10 +564,11 @@ public class R02PlaytestPlugin extends Plugin {
 	private void readLive() {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
-		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), Instant.now());
+		boolean invEmpty = inventorySettledEmpty();
+		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), invEmpty, Instant.now());
 		if (o == null) return;
 		lastReading = o;
-		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + presence(client, InventoryID.INV, o.inventory());
+		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + (invEmpty && o.inventory() != null && o.inventory().isEmpty() ? "settled-empty" : presence(client, InventoryID.INV, o.inventory()));
 		if (!presence.equals(lastPresence)) {
 			lastPresence = presence;
 			// Which source supplied each container: counts and ids are never recorded, only presence.
@@ -570,6 +620,13 @@ public class R02PlaytestPlugin extends Plugin {
 			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
 			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
 			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, boolean wornEmpty, Instant now) {
+		return observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, describe, bankItems, wornEmpty, false, now);
+	}
+
+	static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount,
+			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
+			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
+			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, boolean wornEmpty, boolean invEmpty, Instant now) {
 		long hash = client.getAccountHash();
 		if (hash == -1) return null;
 		String key = LiveObservation.accountKey(hash);
@@ -585,6 +642,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (worn == null && mine) worn = wornEvent;
 		if (worn == null && wornEmpty) worn = java.util.Collections.emptyMap();
 		if (inv == null && mine) inv = invEvent;
+		if (inv == null && invEmpty) inv = java.util.Collections.emptyMap();
 		if (worn != null) b.equipment(worn);
 		if (inv != null) b.inventory(inv);
 		boolean bankMine = bank != null && key.equals(bankAccount);

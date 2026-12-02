@@ -52,6 +52,8 @@ final class R02BankNative implements BankControls.Native {
 	private final Consumer<String> record;
 	/** Our two header widgets, created in the bank root; null when not shown. */
 	private Widget root, outfit, prePot;
+	private boolean compact;
+	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
 	private String placement = "";
@@ -100,24 +102,26 @@ final class R02BankNative implements BankControls.Native {
 	@Override public void showButtons(BankControls.Label o, BankControls.Label p, Consumer<BankControls.Button> press) {
 		this.press = press;
 		Widget bank = client.getWidget(BANK_UNIVERSE);
-		Rectangle[] boxes = place(bank);
-		if (boxes == null) { removeButtons(); return; }
-		if (bank != root || !attached(outfit) || !attached(prePot)) {
+		com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement at = place(bank);
+		if (at == null || at.none()) { removeButtons(); return; }
+		boolean wantCompact = at.isCompact();
+		if (bank != root || wantCompact != compact || !attached(outfit) || (!wantCompact && !attached(prePot))) {
 			removeButtons();
 			root = bank;
+			compact = wantCompact;
 			outfit = create(bank, BankControls.Button.OUTFIT);
-			prePot = create(bank, BankControls.Button.PRE_POT);
+			prePot = wantCompact ? null : create(bank, BankControls.Button.PRE_POT);
 		}
 		Rectangle r = bank.getBounds();
-		style(outfit, boxes[0], r, o);
-		style(prePot, boxes[1], r, p);
+		if (wantCompact) styleCompact(outfit, at.compact, r, o, p);
+		else { style(outfit, at.outfit, r, o); style(prePot, at.prePot, r, p); }
 	}
 
 	/**
 	 * Two boxes beside the bank's own header buttons (settings, tutorial) inside the title bar, never over the title
 	 * text or those buttons; null when the measured header has no room (nothing is drawn then).
 	 */
-	private Rectangle[] place(Widget bank) {
+	private com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement place(Widget bank) {
 		Widget title = client.getWidget(BANK_TITLE);
 		Widget settings = client.getWidget(BANK_MENU_BUTTON);
 		Widget tutorial = client.getWidget(BANK_TUT);
@@ -129,18 +133,25 @@ final class R02BankNative implements BankControls.Native {
 		int width = title.getFont() == null || title.getText() == null ? header.width : title.getFont().getTextWidth(title.getText());
 		Rectangle text = new Rectangle(header.x + (header.width - width) / 2 - 4, header.y, width + 8, header.height);
 		int left = t == null ? s.x : Math.min(s.x, t.x), right = t == null ? s.x + s.width : Math.max(s.x + s.width, t.x + t.width);
-		for (int x : new int[] {left - GAP - 2 * BUTTON_WIDTH - GAP, right + GAP}) {
-			Rectangle a = new Rectangle(x, s.y, BUTTON_WIDTH, s.height), b = new Rectangle(x + BUTTON_WIDTH + GAP, s.y, BUTTON_WIDTH, s.height);
-			Rectangle both = a.union(b);
-			if (header.contains(both) && !both.intersects(text) && !both.intersects(s) && (t == null || !both.intersects(t))) {
-				if (!"placed".equals(placement)) { placement = "placed"; record.accept("bank controls placed in the bank header"); }
-				return new Rectangle[] {a, b};
-			}
+		java.util.List<Rectangle> obstacles = new java.util.ArrayList<>();
+		obstacles.add(s);
+		if (t != null) obstacles.add(t);
+		for (int i = 0; i <= BANK_CHILD_SCAN; i++) {
+			int id = 0x000c_0000 | i;
+			if (id == BANK_UNIVERSE || id == BANK_TITLE || id == BANK_MENU_BUTTON || id == BANK_TUT) continue;
+			Widget w = client.getWidget(id);
+			Rectangle b = w == null || w.isHidden() ? null : w.getBounds();
+			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header) && b.width < header.width * 9 / 10) obstacles.add(b);
 		}
-		return reject("no room in the bank header");
+		com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement p = com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.place(
+			header, text, obstacles, new int[] {left - GAP - 2 * BUTTON_WIDTH - GAP, right + GAP}, s.y, s.height, BUTTON_WIDTH, GAP);
+		if (p.none()) { reject("no room in the bank header"); return null; }
+		String how = p.isCompact() ? "compact" : "placed";
+		if (!how.equals(placement)) { placement = how; record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)" : "bank controls placed in the bank header"); }
+		return p;
 	}
 
-	private Rectangle[] reject(String why) {
+	private com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement reject(String why) {
 		if (!why.equals(placement)) { placement = why; record.accept("bank controls not shown: " + why); }
 		return null;
 	}
@@ -150,7 +161,11 @@ final class R02BankNative implements BankControls.Native {
 		int free = children == null ? 0 : children.length;
 		if (children != null) for (int i = 0; i < children.length; i++) if (children[i] == null) { free = i; break; }
 		Widget w = bank.createChild(free, WidgetType.TEXT);
-		w.setOnOpListener((JavaScriptCallback) e -> { if (e != null && e.getSource() == w && e.getOp() == 1) pressed(b); });
+		w.setOnOpListener((JavaScriptCallback) e -> {
+			if (e == null || e.getSource() != w || !attached(w)) return;
+			if (e.getOp() == 1) pressed(b);
+			else if (e.getOp() == 2 && compact && b == BankControls.Button.OUTFIT) pressed(BankControls.Button.PRE_POT);
+		});
 		w.setHasListener(true);
 		w.setClickMask(0); // client-only: never transmitted to the game
 		w.setNoClickThrough(true);
@@ -176,6 +191,22 @@ final class R02BankNative implements BankControls.Native {
 		w.setYTextAlignment(WidgetTextAlignment.CENTER);
 		w.setAction(0, l.open ? "Close" : l.enabled ? "Show" : "Info");
 		w.setName("<col=ff9040>" + l.tooltip + "</col>");
+		w.setHidden(false);
+		w.revalidate();
+	}
+
+	private static void styleCompact(Widget w, Rectangle box, Rectangle root, BankControls.Label o, BankControls.Label p) {
+		w.setPos(box.x - root.x, box.y - root.y, WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP);
+		w.setSize(box.width, box.height, WidgetSizeMode.ABSOLUTE, WidgetSizeMode.ABSOLUTE);
+		w.setText("Prep");
+		w.setFontId(494);
+		w.setTextColor(o.open || p.open ? OPEN : o.enabled || p.enabled ? ENABLED : DISABLED);
+		w.setTextShadowed(true);
+		w.setXTextAlignment(WidgetTextAlignment.CENTER);
+		w.setYTextAlignment(WidgetTextAlignment.CENTER);
+		w.setAction(0, (o.open ? "Close " : o.enabled ? "Show " : "Info ") + o.text);
+		w.setAction(1, (p.open ? "Close " : p.enabled ? "Show " : "Info ") + p.text);
+		w.setName("<col=ff9040>" + o.tooltip + " / " + p.tooltip + "</col>");
 		w.setHidden(false);
 		w.revalidate();
 	}

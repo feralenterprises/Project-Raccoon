@@ -4,6 +4,8 @@ public interface Widget {
 	/** BIB-001.4 bank controls: geometry reads and our own two header children only. */
 	default java.awt.Rectangle getBounds() { return null; }
 	default Widget[] getChildren() { return null; }
+	default Widget[] getDynamicChildren() { return null; }
+	default int getItemId() { return -1; }
 	default void setChildren(Widget[] children) { }
 	default int getIndex() { return -1; }
 	default Widget createChild(int index, int type) { return null; }
