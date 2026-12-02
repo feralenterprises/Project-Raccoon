@@ -42,7 +42,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.swing.AbstractAction;
-import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
@@ -272,11 +271,18 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 					prep.add(note(ui, risk.wilderness() ? "Use Wiki Recommended for reference gear." : WildernessWarnings.restriction(risk)));
 				} else if (plan == null) prep.add(note(ui, "An approved planner result is required before recommending owned gear."));
 				else {
-					if (plan.trust != null && !plan.trust.isEmpty()) prep.add(note(ui, plan.trust));
-					for (String b : plan.blockers) prep.add(note(ui, "Blocked: " + b));
-					for (String r : plan.readiness) prep.add(note(ui, "Prepare: " + r));
-					for (String c : plan.checks) prep.add(note(ui, "Check: " + c));
-					for (String m : plan.shortages) prep.add(note(ui, "Short: " + m));
+					PrepSections sections = PrepSections.of(plan);
+					for (String line : sections.visible) prep.add(note(ui, line));
+					if (!sections.folded.isEmpty()) {
+						StackPanel details = new StackPanel(4);
+						details.setOpaque(false);
+						for (String line : sections.folded) details.add(note(ui, line));
+						com.feralenterprises.raccoon.ui.component.Expandable more = new com.feralenterprises.raccoon.ui.component.Expandable(ui, sections.foldTitle(), details);
+						more.setName("outfit-plan-details");
+						more.setExpanded(planDetailsOpen);
+						more.addExpansionListener(open -> planDetailsOpen = open);
+						prep.add(more);
+					}
 				}
 				requestBankPlan(context.snapshot());
 				break;
@@ -613,7 +619,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private List<CombatAdvisor.Cell> kitCells(List<Slot> slots) {
 		List<CombatAdvisor.Cell> out = new ArrayList<>();
 		for (Slot s : slots) out.add(s.state == Slot.State.SUPPLIED
-			? new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, s.id, s.quantity, s.id, context.registry().itemName(s.id), "")
+			? new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, s.id, s.quantity, s.id, itemName(s.id), "")
 			: new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", ""));
 		return out;
 	}
@@ -695,7 +701,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private JComponent preparationCheck(Kit example) {
 		if (example.checkIcon.startsWith("i") && example.checkIcon.matches("i[0-9]+\\.png")) {
 			int id = Integer.parseInt(example.checkIcon.substring(1, example.checkIcon.length() - 4));
-			return new PictureRow(picture(ui, catalog.itemImage(context.assets(), id), context.registry().itemName(id), 17, 17),
+			return new PictureRow(livePicture(ui, () -> itemSprite(id), itemName(id), 17, 17),
 				note(ui, example.check), 17, 17, 5);
 		}
 		if (example.checkIcon.startsWith("s-") && example.checkIcon.endsWith(".png")) {
@@ -743,7 +749,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 						Slot item = other.gear.get(i);
 						if (item.state != Slot.State.SUPPLIED || item.id == kit.gear.get(i).id) continue;
 						String status = comparison ? "compare only" : kit.packed(item.id) ? "in example inventory" : "not in example inventory";
-						card.add(itemLine(item.id, SLOTS[i] + ": " + context.registry().itemName(item.id) + " · " + status));
+						card.add(itemLine(item.id, SLOTS[i] + ": " + itemName(item.id) + " · " + status));
 					}
 				}
 			}
@@ -756,7 +762,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (!selected.switchSupplies.isEmpty()) {
 			card.add(title(ui, "Archived switch supplies"));
 			for (CombatCatalog.SwitchSupplies supplies : selected.switchSupplies) {
-				String items = supplies.itemIds.stream().map(id -> context.registry().itemName(id) + (kit.packed(id) ? " (packed)" : " (not packed)"))
+				String items = supplies.itemIds.stream().map(id -> itemName(id) + (kit.packed(id) ? " (packed)" : " (not packed)"))
 					.collect(Collectors.joining(" · "));
 				card.add(note(ui, supplies.role + ": " + items));
 			}
@@ -765,10 +771,49 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private JComponent itemLine(int id, String text) {
-		String name = context.registry().itemName(id);
-		return new PictureRow(picture(ui, catalog.itemImage(context.assets(), id), name, 24, 24), note(ui, text), 24, 24, 5);
+		String name = itemName(id);
+		return new PictureRow(livePicture(ui, () -> itemSprite(id), name, 24, 24), note(ui, text), 24, 24, 5);
 	}
 
+	private String itemName(int id) { return itemName(context.snapshot(), context.registry(), id); }
+	static String itemName(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot s,
+			com.feralenterprises.raccoon.playtest.r02.fixture.Registry registry, int id) {
+		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem o = s != null && s.scope().live() ? s.observedItem(id) : null;
+		if (o != null && o.name() != null && !o.name().isEmpty() && !"null".equals(o.name())) return o.name();
+		return registry.itemName(id);
+	}
+	private final Runnable spriteLoaded = spriteRepaint(this);
+	private static Runnable spriteRepaint(OutfitPanel page) {
+		java.lang.ref.WeakReference<OutfitPanel> ref = new java.lang.ref.WeakReference<>(page);
+		return () -> {
+			OutfitPanel p = ref.get();
+			if (p != null && p.isShowing()) javax.swing.SwingUtilities.invokeLater(p::repaint);
+		};
+	}
+	private BufferedImage itemSprite(int id) { return itemSprite(ui.assets(), context.assets(), catalog, id, spriteLoaded); }
+	static BufferedImage itemSprite(com.feralenterprises.raccoon.ui.asset.AssetProvider live,
+			com.feralenterprises.raccoon.playtest.r02.shared.R02Assets frozen, CombatCatalog catalog, int id, Runnable onLoaded) {
+		if (id <= 0) return null;
+		BufferedImage n = live == null ? null : live.itemIcon(id, 1, onLoaded);
+		if (n != null) return n;
+		return catalog == null ? frozen.item(id) : catalog.itemImage(frozen, id);
+	}
+	private boolean planDetailsOpen;
+	static final class PrepSections {
+		final List<String> visible = new ArrayList<>(), folded = new ArrayList<>();
+		int checks;
+		static PrepSections of(CombatAdvisor.Plan plan) {
+			PrepSections s = new PrepSections();
+			java.util.Set<String> seen = new java.util.HashSet<>();
+			for (String b : plan.blockers) if (seen.add("B" + b)) s.visible.add("Blocked: " + b);
+			for (String r : plan.readiness) if (seen.add("P" + r)) s.visible.add("Prepare: " + r);
+			for (String m : plan.shortages) if (seen.add("S" + m)) s.visible.add("Short: " + m);
+			if (plan.trust != null && !plan.trust.isEmpty()) s.folded.add(plan.trust);
+			for (String c : plan.checks) if (seen.add("C" + c)) { s.folded.add("Check: " + c); s.checks++; }
+			return s;
+		}
+		String foldTitle() { return checks == 0 ? "Plan details" : "Plan details · " + checks + (checks == 1 ? " check" : " checks"); }
+	}
 	private JComponent prepNotes(Kit example, Kit kit) {
 		StackPanel details = new StackPanel(4);
 		if (source == Source.WIKI && example != null) {
@@ -849,19 +894,18 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		switch (slot.state) {
 			case EMPTY: return "Confirmed empty";
 			case UNKNOWN: return "Unknown · no source evidence";
-			default: return context.registry().itemName(slot.id) + (slot.quantity == 1 ? "" : " × " + quantity(slot.quantity));
+			default: return itemName(slot.id) + (slot.quantity == 1 ? "" : " × " + quantity(slot.quantity));
 		}
 	}
 
 	private RButton slotButton(String label, Slot slot) {
-		final BufferedImage sprite = slot.state == Slot.State.SUPPLIED ? catalog.itemImage(context.assets(), slot.id) : null;
-		final Icon image = sprite == null ? null : icon(sprite, 34, 30);
 		RButton control = new RButton(ui, "") {
 			@Override public int heightForWidth(int width) { return 32; }
 			@Override protected void paintComponent(Graphics g) {
 				super.paintComponent(g);
 				Graphics2D copy = Paints.prepare(g);
-				if (image != null) image.paintIcon(this, copy, (getWidth() - image.getIconWidth()) / 2, (getHeight() - image.getIconHeight()) / 2);
+				BufferedImage image = slot.state == Slot.State.SUPPLIED ? itemSprite(slot.id) : null;
+				if (image != null) drawFitted(copy, image, (getWidth() - 34) / 2, (getHeight() - 30) / 2, 34, 30);
 				else if (slot.state != Slot.State.EMPTY) {
 					String label = slot.state == Slot.State.UNKNOWN ? "?" : Integer.toString(slot.id);
 					copy.setFont(OutfitPanel.this.ui.font(FontRole.QUANTITY));

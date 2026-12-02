@@ -794,10 +794,26 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	static boolean engineOnly(String method) { return method != null && method.toLowerCase(Locale.ROOT).contains("engine-only"); }
 
+	static String compactHeadline(String status, String burrow) {
+		if (burrow == null || burrow.isEmpty()) return status;
+		java.util.List<String> out = new java.util.ArrayList<>();
+		out.add(status);
+		for (String part : burrow.split(" · ")) {
+			String p = part.trim();
+			if (p.equalsIgnoreCase(status)) continue;
+			java.util.regex.Matcher verify = java.util.regex.Pattern.compile("VERIFY (\\d+)").matcher(p);
+			if (verify.matches()) { int n = Integer.parseInt(verify.group(1)); out.add(n + (n == 1 ? " check" : " checks")); continue; }
+			if (p.equals("PROVISIONAL")) { out.add("Provisional"); continue; }
+			if (p.equals("KIT READY")) { out.add("Kit ready"); continue; }
+			if (p.equals("KIT SUPPLIES SHORT")) { out.add("Supplies short"); continue; }
+			out.add(p);
+		}
+		return String.join(" · ", out);
+	}
 	private static String headline(Plan.Status status, BestBankPlanner.Plan p, List<String> readiness, boolean show) {
 		switch (status) {
 			case RECOMMENDED: case VIABLE_ALTERNATIVE: case INSUFFICIENT_EVIDENCE:
-				return status.label + " · " + p.headline();
+				return compactHeadline(status.label, p.headline());
 			case NOT_READY:
 				return show ? "Not ready · best available owned equipment · " + readiness.size() + " to prepare"
 					: "Not ready · no usable owned equipment for this style";
