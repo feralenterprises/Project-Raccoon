@@ -19,14 +19,16 @@ import com.feralenterprises.raccoon.ui.component.SearchField;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.layout.ColumnsPanel;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
+import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.paint.Paints;
+import com.feralenterprises.raccoon.ui.r02.R02Look;
+import com.feralenterprises.raccoon.ui.r02.env.Environment;
+import com.feralenterprises.raccoon.ui.r02.env.HeaderHero;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
 import com.feralenterprises.raccoon.ui.shell.RouteAware;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
-import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -34,29 +36,24 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.Point;
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.swing.AbstractAction;
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
 import static com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.*;
 
-final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
+final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Disposable {
 	private static final List<String> STYLES = List.of("melee", "ranged", "magic");
 	private static final String[] SLOTS = {"Head", "Cape", "Neck", "Ammo", "Weapon", "Body", "Shield", "Legs", "Gloves", "Boots", "Ring"};
 	private static final int[][] DOLL = {{1,0},{0,1},{1,1},{2,1},{0,2},{1,2},{2,2},{1,3},{0,4},{1,4},{2,4}};
@@ -71,6 +68,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private final CombatCatalog catalog;
 	private final UiContext ui;
 	private final StackPanel hero = new StackPanel(0);
+	/** The approved animated header, created once while the R02 look is attached (see {@link #renderHero}). */
+	private HeaderHero heroView;
 	private final StackPanel body = new StackPanel(5);
 	private final StackPanel detail = new StackPanel(0);
 	private final List<Encounter> options;
@@ -80,9 +79,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private final Map<String, String> styles = new HashMap<>();
 	private final Set<String> copiedKits = new HashSet<>();
 	private Encounter selected;
-	private boolean riskOpen, planDetailsOpen;
+	private boolean riskOpen;
 	private TextBlock bankTitle;
-	private boolean showingUpdatingPlan;
 	private Source source = Source.WIKI;
 	private boolean showDifferences, notesOpen = true, dropsOpen;
 	private JComponent slotOpener;
@@ -145,13 +143,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 			if (pendingPlan != null && !java.util.Objects.equals(pendingPlan.evidence, evidence(s))) pendingPlan = null;
 			if (source != Source.BANK && source != Source.CUSTOM) return;
 			offerBankPreparation(); // a retired plan is withdrawn from the bank controls at once
-			if (dropped || showingUpdatingPlan && updatingBankPlan() == null) {
-				refreshBody();
-				restore(this, bodyControl("outfit-source"), null);
-			} else {
-				if (bankTitle != null) bankTitle.setText(bankStatus());
-				requestBankPlan(s);
-			}
+			if (dropped) { refreshBody(); restore(this, bodyControl("outfit-source"), null); }
+			else if (source == Source.BANK && bankTitle != null) { bankTitle.setText(bankStatus()); requestBankPlan(s); }
+			else if (source == Source.CUSTOM) requestBankPlan(s);
 		});
 		renderHero();
 		refreshBody();
@@ -172,6 +166,12 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 					super.paintComponent(g);
 					return;
 				}
+				Environment env = environment();
+				if (env != null) {
+					OutfitTheme.paintCard(g, this, env, look().skin, scene, headingComponent(),
+						catalog.art(selected.environment, scene), catalog.art(selected.environment, false));
+					return;
+				}
 				Graphics2D copy = Paints.prepare(g);
 				BufferedImage texture = catalog.art(selected.environment, scene);
 				if (texture != null) cover(copy, texture, getWidth(), getHeight());
@@ -179,7 +179,37 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				copy.fillRect(2, 2, getWidth() - 4, getHeight() - 4);
 				copy.dispose();
 			}
+
+			@Override protected void paintChildren(Graphics g) {
+				super.paintChildren(g);
+				Environment env = OutfitPanel.this.ui.themed() ? environment() : null;
+				if (env != null) OutfitTheme.paintCardEdge(g, this, env);
+			}
+
+			@Override protected java.awt.Color headingColor() {
+				Environment env = OutfitPanel.this.ui.themed() ? environment() : null;
+				return env == null ? null : env.light;
+			}
 		};
+	}
+
+	private R02Look look() { return R02Look.of(ui); }
+
+	/**
+	 * The approved environment for the selected encounter ({@code tokens/environments.json} outfitter_by_boss): colour
+	 * tokens, scenery, ambient effect and portrait. Null without the approved look, or for an encounter it does not
+	 * list (Wilderness Slayer), which keeps the previous painting.
+	 */
+	private Environment environment() {
+		R02Look look = look();
+		if (look == null || selected == null || activity()) return null;
+		return look.skin.environments.encounter(selected.key).orElse(null);
+	}
+
+	/** Stops the header's ambient animation and art listener when the shell disposes this cached page. */
+	@Override
+	public void dispose() {
+		if (heroView != null) { heroView.dispose(); heroView = null; }
 	}
 
 	private void filter(String query) {
@@ -193,7 +223,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	private void select(Encounter encounter) {
 		if (selected != encounter) {
 			riskOpen = false;
-			planDetailsOpen = false;
 			pendingPlan = null;
 		}
 		selected = encounter;
@@ -220,6 +249,18 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 
 	private void renderHero() {
 		hero.removeAll();
+		Environment env = ui.themed() ? environment() : null;
+		if (env != null) {
+			// The approved boss header: environment scenery, breathing glow, idle portrait and ambient particles.
+			if (heroView == null) heroView = new HeaderHero(look().skin);
+			heroView.setName("outfit-hero");
+			heroView.showEncounter(env, name(selected), selected.area);
+			heroView.setPortraitPlaceholder("vet-ion".equals(selected.key) ? "Portrait pending" : null);
+			hero.add(heroView);
+			hero.revalidate();
+			hero.repaint();
+			return;
+		}
 		StackPanel heading = new StackPanel(2);
 		heading.add(title(ui, name(selected)));
 		if (!selected.area.isEmpty()) heading.add(note(ui, selected.area));
@@ -253,10 +294,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		Card prep = card("Prepare your kit");
 		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
-			if (source != s) {
-				bankPlan.forgetPrevious(); // another gear source retires any Updating display
-				planDetailsOpen = false;
-			}
+			if (source != s) bankPlan.forgetPrevious(); // another gear source retires any Updating display
 			source = s;
 			showDifferences = false;
 			refreshBody();
@@ -271,10 +309,35 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 				prep.add(example == null ? note(ui, "No equipment or supply plan recovered.") : preparationCheck(example));
 				break;
 			case BANK:
+				bankTitle = title(ui, bankStatus());
+				prep.add(bankTitle);
 				JComponent objective = objectiveControl();
 				if (objective != null) prep.add(objective);
 				JComponent switchLimit = switchLimitControl();
 				if (switchLimit != null) prep.add(switchLimit);
+				CombatAdvisor.Plan plan = currentBankPlan();
+				CombatAdvisor.Plan updating = plan == null ? updatingBankPlan() : null;
+				if (updating != null) {
+					prep.add(note(ui, "Showing the result for your previous bank or inventory while Best in Bank updates. Saving waits for the new plan."));
+					plan = updating;
+				}
+				if (!bankPermitted()) {
+					prep.add(note(ui, risk.wilderness() ? "Use Wiki Recommended for reference gear." : WildernessWarnings.restriction(risk)));
+				} else if (plan == null) prep.add(note(ui, "An approved planner result is required before recommending owned gear."));
+				else {
+					PrepSections sections = PrepSections.of(plan);
+					for (String line : sections.visible) prep.add(note(ui, line));
+					if (!sections.folded.isEmpty()) {
+						StackPanel details = new StackPanel(4);
+						details.setOpaque(false);
+						for (String line : sections.folded) details.add(note(ui, line));
+						com.feralenterprises.raccoon.ui.component.Expandable more = new com.feralenterprises.raccoon.ui.component.Expandable(ui, sections.foldTitle(), details);
+						more.setName("outfit-plan-details");
+						more.setExpanded(planDetailsOpen);
+						more.addExpansionListener(open -> planDetailsOpen = open);
+						prep.add(more);
+					}
+				}
 				requestBankPlan(context.snapshot());
 				break;
 			case CUSTOM:
@@ -294,14 +357,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		body.add(prep);
 		offerBankPreparation();
 
-		CombatAdvisor.Plan plan = source == Source.BANK ? currentBankPlan() : null;
-		CombatAdvisor.Plan updating = source == Source.BANK && plan == null ? updatingBankPlan() : null;
-		showingUpdatingPlan = updating != null;
-		Card equipment = card(source == Source.BANK ? null : "Equipment", true);
-		Expandable planDetails = source == Source.BANK ? bankEquipmentHeader(equipment, plan, updating, risk) : null;
+		Card equipment = card("Equipment", true);
 		equipment.add(note(ui, kit == null ? "Unknown" : CombatCatalog.styleName(style())));
 		equipment.add(grid(kit == null ? Collections.nCopies(11, Slot.UNKNOWN) : kit.gear, true));
-		if (planDetails != null) equipment.add(planDetails);
 		equipment.add(note(ui, "? Unknown · blank = known empty · sprite = supplied"));
 		body.add(equipment);
 
@@ -314,69 +372,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (!activity()) body.add(rareDrops());
 		revalidate();
 		repaint();
-	}
-
-	private Expandable bankEquipmentHeader(Card equipment, CombatAdvisor.Plan plan, CombatAdvisor.Plan updating,
-			WildernessSafety.Result risk) {
-		JPanel header = new JPanel(new BorderLayout(6, 0));
-		header.setOpaque(false);
-		header.add(title(ui, "Equipment"), BorderLayout.CENTER);
-		if (plan != null) header.add(readinessBadge(plan.status), BorderLayout.LINE_END);
-		else if (updating != null) header.add(readinessBadge(null), BorderLayout.LINE_END);
-		equipment.add(header);
-
-		if (!bankPermitted()) {
-			equipment.add(note(ui, risk.wilderness() ? "Best in Bank is off. Use Wiki Recommended for reference gear."
-				: WildernessWarnings.restriction(risk)));
-			return null;
-		}
-		if (plan == null && updating == null) {
-			bankTitle = note(ui, bankStatus());
-			equipment.add(bankTitle);
-			return null;
-		}
-		if (updating != null) {
-			equipment.add(note(ui, "Showing the previous bank or inventory result while Best in Bank updates."));
-		}
-		PrepSections sections = PrepSections.of(plan == null ? updating : plan);
-		StackPanel details = new StackPanel(4);
-		for (String line : sections.folded) details.add(note(ui, line));
-		Expandable more = new Expandable(ui, sections.foldTitle(), details);
-		more.setName("outfit-plan-details");
-		more.setExpanded(planDetailsOpen);
-		more.addExpansionListener(open -> planDetailsOpen = open);
-		if (plan != null && sections.action != null) {
-			equipment.add(button(ui, sections.action, "outfit-readiness-action", () -> {
-				more.setExpanded(true);
-				SwingUtilities.invokeLater(() -> {
-					JComponent summary = more.summary();
-					summary.scrollRectToVisible(new Rectangle(0, 0, summary.getWidth(), summary.getHeight()));
-					summary.requestFocusInWindow();
-				});
-			}));
-		}
-		return more;
-	}
-
-	private JLabel readinessBadge(CombatAdvisor.Plan.Status status) {
-		String label = status == null ? "Updating" : status.label;
-		Color color = ui.palette().muted;
-		if (status == CombatAdvisor.Plan.Status.RECOMMENDED || status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE) {
-			label = status == CombatAdvisor.Plan.Status.RECOMMENDED ? "✓ Ready" : "✓ Viable alternative";
-			color = ui.palette().active;
-		} else if (status == CombatAdvisor.Plan.Status.NOT_READY || status == CombatAdvisor.Plan.Status.NOT_VIABLE) {
-			label = "× Not ready";
-			color = ui.palette().unavailable;
-		} else if (status == CombatAdvisor.Plan.Status.INSUFFICIENT_EVIDENCE) {
-			label = "Unverified";
-		}
-		JLabel badge = new JLabel(label);
-		badge.setName("outfit-readiness");
-		badge.setFont(ui.font(FontRole.SMALL));
-		badge.setForeground(color);
-		badge.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(color),
-			BorderFactory.createEmptyBorder(1, 4, 1, 4)));
-		return badge;
 	}
 
 	/**
@@ -414,6 +409,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private String bankStatus() {
+		if (!bankPermitted()) return "Best in Bank is off";
+		CombatAdvisor.Plan plan = currentBankPlan();
+		if (plan != null && plan.headline != null && !plan.headline.isEmpty()) return plan.headline;
+		CombatAdvisor.Plan updating = updatingBankPlan();
+		if (updating != null) return "Updating · " + (updating.headline == null ? "" : updating.headline);
 		ContainerState bank = context.snapshot().container(Container.BANK).state();
 		if (bank == ContainerState.UNAVAILABLE) return "Bank snapshot unavailable";
 		return context.combatAdvisor().supports(name(selected), style()) && context.snapshot().scope().live()
@@ -484,12 +484,12 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		pick.setName("outfit-objective");
 		pick.setEnabled(current != null);
 		if (current != null) pick.restore(current);
-		String detail = objectiveDetail(current);
-		pick.setToolTipText(detail);
-		pick.getAccessibleContext().setAccessibleDescription(detail);
+		TextBlock detail = note(ui, objectiveDetail(current));
+		detail.setName("outfit-objective-detail");
 		StackPanel box = new StackPanel(2);
 		box.add(note(ui, "Objective (this account and boss)"));
 		box.add(pick);
+		box.add(detail);
 		return box;
 	}
 
@@ -780,7 +780,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void chooseStyle(String style) {
-		if (!style.equals(style())) planDetailsOpen = false;
 		styles.put(selected.key, style);
 		showDifferences = false;
 		refreshBody();
@@ -853,33 +852,22 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware {
 		if (n != null) return n;
 		return catalog == null ? frozen.item(id) : catalog.itemImage(frozen, id);
 	}
+	private boolean planDetailsOpen;
 	static final class PrepSections {
-		final List<String> folded = new ArrayList<>();
-		String action;
+		final List<String> visible = new ArrayList<>(), folded = new ArrayList<>();
 		int checks;
-
 		static PrepSections of(CombatAdvisor.Plan plan) {
 			PrepSections s = new PrepSections();
-			if (plan.headline != null && !plan.headline.isEmpty()) s.folded.add(plan.headline);
+			java.util.Set<String> seen = new java.util.HashSet<>();
+			for (String b : plan.blockers) if (seen.add("B" + b)) s.visible.add("Blocked: " + b);
+			for (String r : plan.readiness) if (seen.add("P" + r)) s.visible.add("Prepare: " + r);
+			for (String m : plan.shortages) if (seen.add("S" + m)) s.visible.add("Short: " + m);
 			if (plan.trust != null && !plan.trust.isEmpty()) s.folded.add(plan.trust);
-			if (!plan.blockers.isEmpty()) s.action = "Review equipment blocker";
-			else if (!plan.readiness.isEmpty()) {
-				String first = plan.readiness.get(0);
-				int colon = first.indexOf(':');
-				s.action = colon > 0 && colon <= 26 ? "Check " + first.substring(0, colon).toLowerCase(Locale.ROOT)
-					: "Review preparation";
-			}
-			new LinkedHashSet<>(plan.blockers).forEach(b -> s.folded.add("Blocked: " + b));
-			new LinkedHashSet<>(plan.readiness).forEach(r -> s.folded.add("Prepare: " + r));
-			new LinkedHashSet<>(plan.shortages).forEach(m -> s.folded.add("Short: " + m));
-			Set<String> checks = new LinkedHashSet<>(plan.checks);
-			checks.forEach(c -> s.folded.add("Check: " + c));
-			s.checks = checks.size();
+			for (String c : plan.checks) if (seen.add("C" + c)) { s.folded.add("Check: " + c); s.checks++; }
 			return s;
 		}
 		String foldTitle() { return checks == 0 ? "Plan details" : "Plan details · " + checks + (checks == 1 ? " check" : " checks"); }
 	}
-
 	private JComponent prepNotes(Kit example, Kit kit) {
 		StackPanel details = new StackPanel(4);
 		if (source == Source.WIKI && example != null) {

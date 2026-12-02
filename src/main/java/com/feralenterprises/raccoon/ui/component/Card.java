@@ -33,6 +33,15 @@ public class Card extends StackPanel {
 		return this;
 	}
 
+	/**
+	 * R02 heading text colour; null keeps the approved default (#f1d7a5). Pages with a per-encounter environment
+	 * (Outfitter: {@code .of-card .sectionhead { color: var(--light) }}) override this.
+	 */
+	protected java.awt.Color headingColor() { return null; }
+
+	/** The heading component, or null for an unheaded card (pages that paint their own head band need its bounds). */
+	protected JComponent headingComponent() { return heading; }
+
 	/** R02: a headed card starts its timber head band 1 px below the border (4 px text padding). */
 	@Override
 	public Insets getInsets() {
@@ -116,9 +125,11 @@ public class Card extends StackPanel {
 			g2.setFont(f);
 			java.awt.FontMetrics fm = g2.getFontMetrics();
 			int lh = lineHeight(ctx), y = (lh - fm.getHeight()) / 2 + fm.getAscent();
+			java.awt.Color custom = getParent() instanceof Card ? ((Card) getParent()).headingColor() : null;
+			java.awt.Color face = custom != null ? custom : new java.awt.Color(241, 215, 165);
 			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
 				g2.setColor(new java.awt.Color(16, 10, 4, 220)); g2.drawString(l, 0, y + 1);
-				g2.setColor(new java.awt.Color(241, 215, 165)); g2.drawString(l, 0, y);
+				g2.setColor(face); g2.drawString(l, 0, y);
 				y += lh;
 			}
 			g2.dispose();
