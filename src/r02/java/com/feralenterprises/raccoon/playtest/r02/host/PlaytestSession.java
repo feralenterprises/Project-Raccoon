@@ -336,7 +336,7 @@ public final class PlaytestSession implements Disposable {
 	private LiveFrame frame() {
 		if (liveFrame == null) {
 			liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
-			liveFrame.setHistoryFeed(historyFeed);
+			liveFrame.setHistoryProjection(historyFeed::projectHistory);
 			if (liveScopeEnded != null) liveFrame.setScopeEnded(liveScopeEnded);
 			if (intelligence != null) liveFrame.setIntelligence(intelligence);
 		}
