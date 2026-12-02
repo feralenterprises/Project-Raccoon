@@ -375,13 +375,21 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			name.add(note(ui, (reward.unit.isEmpty() ? "Encounter reference" : reward.unit) + " · "
 				+ (reward.condition.isEmpty() ? "Eligibility unknown" : reward.condition)));
 			name.add(note(ui, reward.note.isEmpty() ? "Rate not established in this preview" : reward.note));
+			if (reward.id != null) {
+				Evidence<Boolean> entry = context.snapshot().obtainedCollectionItem(reward.id);
+				if (entry.hasValue() && Boolean.TRUE.equals(entry.value())) {
+					name.add(note(ui, entry.status() == EvidenceStatus.STALE
+						? "Collection Log: item recorded (saved observation)"
+						: "Collection Log: item recorded"));
+				}
+			}
 			addSource(name, ui, "Reward source", reward.source.isEmpty() ? e.rewardSource : reward.source);
 			BufferedImage sprite = reward.id == null ? null : catalog.itemImage(context.assets(), reward.id);
 			PictureRow row = new PictureRow(picture(ui, sprite, reward.name, 25, 27), name, 25, 27, 5);
 			row.setName("chronicle-reward");
 			reference.add(row);
 		}
-		reference.add(note(ui, "Archived reward reference. Current rates and collection status are unverified."));
+		reference.add(note(ui, "Archived reward reference. Log matches identify items, not boss-page ownership. Unmarked items and current rates are unverified."));
 		detailBody.add(reference);
 		if (!e.rewardGaps.isEmpty()) {
 			Card gaps = new Card(ui, "Conditional rewards / evidence gaps");
