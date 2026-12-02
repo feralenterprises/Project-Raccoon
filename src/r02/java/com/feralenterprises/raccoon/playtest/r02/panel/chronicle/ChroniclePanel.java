@@ -5,6 +5,8 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Encounter;
@@ -14,6 +16,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.component.Card;
+import com.feralenterprises.raccoon.ui.component.Expandable;
 import com.feralenterprises.raccoon.ui.component.RDropdown;
 import com.feralenterprises.raccoon.ui.component.SearchField;
 import com.feralenterprises.raccoon.ui.component.SegmentedSelector;
@@ -37,7 +40,10 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
@@ -291,7 +297,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private List<ArchiveRecord> records(Encounter e) {
-		return context.snapshot().archive().stream().filter(r -> e.key.equals(r.encounterKey())).collect(Collectors.toList());
+		return context.snapshot().archive().stream().filter(r -> e.key.equals(r.encounterKey())
+			|| r.bossKills().containsKey(e.key) || !sessionLoot(e, r).isEmpty()).collect(Collectors.toList());
 	}
 
 	private boolean archiveKnown() {
@@ -302,7 +309,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 	private String archiveStatus() {
 		if (!context.snapshot().scope().signedIn()) return "Logged out";
 		if (!archiveKnown()) return "Archive unavailable";
-		return context.snapshot().archive().isEmpty() ? "Verified empty archive" : "Saved observations";
+		return context.snapshot().archive().isEmpty() ? "No saved sessions" : "Saved observations";
 	}
 
 	private void renderDetailBody() {
@@ -354,11 +361,14 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			if (key != null) manualCount(own, key, name(e));
 		}
 		String kind = "barrows".equals(e.key) ? "chests" : "kills";
-		String count = archiveKnown() && !records.isEmpty() && records.stream().allMatch(r -> kind.equalsIgnoreCase(r.unitLabel()))
-			? quantity(records.stream().mapToLong(ArchiveRecord::units).sum()) : "Unknown";
-		own.add(text(ui, "Recorded trip " + kind + ": " + count));
-		own.add(note(ui, "Best time: Unknown · Average time: Unknown"));
-		own.add(note(ui, "Official KC is a separate account observation. Saved trip counts do not establish lifetime KC."));
+		List<Long> counts = records.stream().map(r -> sessionCount(e, r, kind)).filter(Objects::nonNull)
+			.collect(Collectors.toList());
+		own.add(text(ui, "Recorded trip " + kind + ": " + (counts.isEmpty() ? "Unknown" : quantity(counts.stream().mapToLong(Long::longValue).sum()))));
+		Evidence<Long> best = personalBest(e);
+		own.add(note(ui, "Personal best: " + (best.hasValue()
+			? String.format(Locale.ROOT, "%.2f s · %s", best.value() / 1000.0,
+				best.status() == EvidenceStatus.STALE ? "saved game log" : "game log")
+			: "Unknown")));
 		detailBody.add(own);
 		combatAchievements(e);
 		Card encounter = new Card(ui, "Encounter");
@@ -367,30 +377,29 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		encounter.add(text(ui, "Archived loadouts: " + (e.kits.isEmpty() ? "None archived" : styles(List.copyOf(e.kits.keySet())))));
 		if (!e.strategy.isEmpty()) encounter.add(note(ui, e.strategy));
 		if (!e.strategyQuality.isEmpty()) encounter.add(note(ui, e.strategyQuality));
-		addSource(encounter, ui, "Strategy source", e.strategySource);
+		addSource(encounter, ui, "Strategy source", e.strategySource, false);
 		encounter.add(text(ui, access(e)));
 		if (!e.accessReference.isEmpty()) encounter.add(note(ui, e.accessReference));
-		addSource(encounter, ui, "OSRS Wiki reference", e.wiki);
+		if (!e.wiki.equals(e.strategySource)) addSource(encounter, ui, "OSRS Wiki reference", e.wiki, false);
 		detailBody.add(encounter);
 	}
 
-	private static String caIdentity(String s) {
+	private static String identity(String s) {
 		return s.strip().toLowerCase(Locale.ROOT).replaceFirst("^the ", "").replaceAll("[^a-z0-9]", "");
 	}
 	private void combatAchievements(Encounter e) {
-		java.util.Set<String> names = new java.util.HashSet<>();
-		names.add(caIdentity(name(e))); names.add(caIdentity(e.key));
-		context.registry().encounter(e.key).ifPresent(def -> def.kcKeys().forEach(k -> names.add(caIdentity(k))));
-		List<com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.CombatAchievement> tasks =
+		List<FixtureSnapshot.CombatAchievement> tasks =
 			context.snapshot().combatAchievements().values().stream()
-			.filter(t -> names.contains(caIdentity(t.boss())))
-			.sorted(Comparator.comparingInt(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.CombatAchievement::tier)
+			.filter(t -> exactName(e, t.boss()) || (KINGS.equals(e.key)
+				&& context.registry().encounter(e.key).stream().flatMap(d -> d.kcKeys().stream())
+					.anyMatch(k -> identity(k).equals(identity(t.boss())))))
+			.sorted(Comparator.comparingInt(FixtureSnapshot.CombatAchievement::tier)
 				.thenComparing(t -> t.name())).collect(Collectors.toList());
 		Card card = new Card(ui, "Combat achievements");
 		if (tasks.isEmpty()) card.add(note(ui, "No matching game task observations yet."));
 		else {
-			long done=tasks.stream().filter(t->Boolean.TRUE.equals(t.completed().value())).count();
-			card.add(note(ui, done+" completed / "+tasks.size()+" observed tasks"));
+			long done = tasks.stream().filter(t -> t.completed().hasValue() && t.completed().value()).count();
+			card.add(note(ui, done + "/" + tasks.size() + " completed · observed tasks"));
 			for (var t : tasks) {
 				Evidence<Boolean> state=t.completed();
 				String label=!state.hasValue()?"Unknown":Boolean.TRUE.equals(state.value())?"Completed":"Incomplete";
@@ -430,87 +439,165 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 	private void drops(Encounter e, List<ArchiveRecord> records) {
 		collectionLog(e);
 		Card reference = new Card(ui, "Notable drop reference");
-		if (e.rewards.isEmpty()) reference.add(note(ui, "No sourced drop list in this preview."));
+		if (e.rewards.isEmpty()) reference.add(note(ui, "No sourced drop list."));
 		for (Reward reward : e.rewards) {
-			StackPanel name = new StackPanel(2);
-			name.add(title(ui, reward.name));
-			name.add(note(ui, (reward.unit.isEmpty() ? "Encounter reference" : reward.unit) + " · "
-				+ (reward.condition.isEmpty() ? "Eligibility unknown" : reward.condition)));
-			name.add(note(ui, reward.note.isEmpty() ? "Rate not established in this preview" : reward.note));
-			if(reward.id!=null){Evidence<Boolean> status=context.snapshot().collectionItemStatus(reward.id);
-				if(status.hasValue())name.add(note(ui, "Account collection: "+collectionLabel(status)));}
-			addSource(name, ui, "Reward source", reward.source.isEmpty() ? e.rewardSource : reward.source);
+			StackPanel label = new StackPanel(2);
+			label.add(title(ui, reward.name));
+			if (!reward.condition.isEmpty()) label.add(note(ui, reward.condition));
+			if (!reward.note.isEmpty()) label.add(note(ui, reward.note));
 			BufferedImage sprite = reward.id == null ? null : catalog.itemImage(context.assets(), reward.id);
-			PictureRow row = new PictureRow(picture(ui, sprite, reward.name, 25, 27), name, 25, 27, 5);
+			PictureRow row = new PictureRow(picture(ui, sprite, reward.name, 25, 27), label, 25, 27, 5);
 			row.setName("chronicle-reward");
 			reference.add(row);
 		}
-		reference.add(note(ui, "Archived reward reference. Item matches do not establish boss-page ownership. Collection status shown only where account evidence exists."));
+		String source = e.rewardSource.isEmpty() ? e.wiki : e.rewardSource;
+		addSource(reference, ui, "Drop reference", source, false);
+		if (!e.rewardGaps.isEmpty()) reference.add(new Expandable(ui, "Drop conditions",
+			note(ui, String.join(" · ", e.rewardGaps))));
 		detailBody.add(reference);
-		if (!e.rewardGaps.isEmpty()) {
-			Card gaps = new Card(ui, "Conditional rewards / evidence gaps");
-			for (String gap : e.rewardGaps) gaps.add(note(ui, gap));
-			detailBody.add(gaps);
+
+		Card observed = new Card(ui, "Recorded session loot");
+		Map<Integer, Long> totals = new TreeMap<>();
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (ArchiveRecord record : records) {
+			sessionLoot(e, record).forEach((id, count) -> {
+				totals.merge(id, count, Long::sum);
+				String name = record.itemNames().get(id);
+				if (name != null) names.putIfAbsent(id, name);
+			});
 		}
-		Card observed = new Card(ui, "Observed archived loot");
-		if (!archiveKnown()) observed.add(note(ui, "Incomplete or unavailable observations. Quantities unknown."));
-		else if (records.stream().allMatch(r -> r.loot().isEmpty()))
-			observed.add(note(ui, "No matching loot entries in the available archive."));
-		else {
-			for (ArchiveRecord record : records) {
-				record.loot().forEach((id, count) -> {
-					String name = context.registry().itemName(id);
-					observed.add(new PictureRow(picture(ui, catalog.itemImage(context.assets(), id), name, 25, 27),
-						text(ui, name + " × " + quantity(count)), 25, 27, 5));
-				});
-			}
-		}
+		totals.forEach((id, count) -> addItem(observed, id, names.getOrDefault(id, context.registry().itemName(id)), "× " + quantity(count)));
+		if (totals.isEmpty()) observed.add(note(ui, archiveKnown() ? "No matching loot in saved sessions." : "Session archive unavailable."));
 		detailBody.add(observed);
+		addImported(e, true);
 	}
 
-	private static String collectionLabel(Evidence<Boolean> e){
-		if(!e.hasValue())return "Unknown";
-		return (Boolean.TRUE.equals(e.value())?"Obtained":"Not obtained")+(e.status()==EvidenceStatus.STALE?" · saved":"");
+	private void addItem(Card card, int id, String name, String detail) {
+		card.add(new PictureRow(picture(ui, catalog.itemImage(context.assets(), id), name, 25, 27),
+			text(ui, name + " " + detail), 25, 27, 5));
 	}
-	private void collectionLog(Encounter encounter){
-		Card log=new Card(ui,"Collection Log");
-		var snapshot=context.snapshot();
-		java.util.Set<String> keys=new java.util.HashSet<>();
-		keys.add(caIdentity(name(encounter)));keys.add(caIdentity(encounter.key));
-		Map<Integer,Evidence<Boolean>> items=new LinkedHashMap<>();
-		snapshot.collectionPages().forEach((page,rows)->{if(keys.contains(caIdentity(page)))items.putAll(rows);});
-		if(items.isEmpty())log.add(note(ui,"Open this boss's personal log page to capture its full item list."));
-		else {
-			for(var row:items.entrySet()){
-				int id=row.getKey();Evidence<Boolean> status=snapshot.collectionItemStatus(id);
-				// A newer positive unlock supersedes a previously faded slot, but absence alone never does.
-				if(!status.hasValue()||(!Boolean.TRUE.equals(status.value())&&Boolean.TRUE.equals(row.getValue().value())))status=row.getValue();
-				else if(row.getValue().hasValue()&&java.util.Objects.equals(row.getValue().value(),status.value())&&row.getValue().observedAt().isAfter(status.observedAt()))status=row.getValue();
-				String itemName=context.registry().itemName(id);
-				log.add(new PictureRow(picture(ui,catalog.itemImage(context.assets(),id),itemName,25,27),
-					text(ui,itemName+" · "+collectionLabel(status)),25,27,5));
-			}
+
+	private boolean exactName(Encounter encounter, String candidate) {
+		String match = identity(candidate);
+		if (match.isEmpty() || !(match.equals(identity(name(encounter))) || match.equals(identity(encounter.key)))) return false;
+		return context.registry().encounters().stream().noneMatch(other -> !other.key().equals(encounter.key)
+			&& (match.equals(identity(other.name())) || match.equals(identity(other.key()))));
+	}
+
+	private boolean logPageMatches(Encounter e, String title) {
+		if (exactName(e, title)) return true;
+		switch (e.key) {
+			case "barrows": return "barrowschests".equals(identity(title));
+			case "callisto": case "artio": return "callistoandartio".equals(identity(title));
+			case "vetion": case "calvarion": return "vetionandcalvarion".equals(identity(title));
+			case "venenatis": case "spindel": return "venenatisandspindel".equals(identity(title));
+			default: return false;
 		}
-		Evidence<Integer> total=snapshot.collectionPageCounts().get("full:listed"),done=snapshot.collectionPageCounts().get("full:obtained");
-		if(total!=null&&done!=null&&total.hasValue()&&done.hasValue())log.add(note(ui,"Account sync: "+done.value()+"/"+total.value()+(done.status()==EvidenceStatus.STALE?" · saved":"")));
-		if(snapshot.scope().live()) {
-			AccountScope scope=snapshot.scope();
-			log.add(note(ui,"Open your personal in-game Collection Log first."));
-			log.add(button(ui,"Sync Collection Log","chronicle-sync-collection",()->{
-				boolean queued=context.requestCollectionSync(scope);
-				JOptionPane.showMessageDialog(this,queued?"Collection Log request queued. Keep your own log open; verified results appear when received.":"Collection Log sync unavailable for this account.");
-			}));
+	}
+
+	private Evidence<Long> personalBest(Encounter e) {
+		List<Evidence<Long>> matches = context.snapshot().nativeCounts().entrySet().stream()
+			.filter(row -> row.getKey().startsWith("page:") && row.getKey().endsWith(":pb-ms"))
+			.filter(row -> exactName(e, row.getKey().substring(5, row.getKey().length() - 6)))
+			.map(Map.Entry::getValue).collect(Collectors.toList());
+		return matches.size() == 1 ? matches.get(0) : Evidence.unknown();
+	}
+
+	static String collectionLabel(Evidence<Boolean> e) {
+		if (!e.hasValue() || (!e.value() && e.status() == EvidenceStatus.STALE)) return "Unknown";
+		return e.value() ? (e.status() == EvidenceStatus.STALE ? "Obtained · saved" : "Obtained") : "Missing";
+	}
+
+	private void collectionLog(Encounter e) {
+		Card log = new Card(ui, "Collection Log");
+		FixtureSnapshot snapshot = context.snapshot();
+		List<FixtureSnapshot.CollectionPage> pages = snapshot.cataloguedCollectionPages().values().stream()
+			.filter(p -> Set.of("Bosses", "Raids", "Minigames").contains(p.category()) && logPageMatches(e, p.title()))
+			.collect(Collectors.toList());
+		Map<Integer, Evidence<Boolean>> items = Map.of();
+		String pageTitle = null;
+		if (pages.size() == 1) {
+			pageTitle = pages.get(0).title();
+			items = pages.get(0).items();
+		} else if (pages.isEmpty()) {
+			List<Map.Entry<String, Map<Integer, Evidence<Boolean>>>> observed = snapshot.collectionPages().entrySet().stream()
+				.filter(p -> logPageMatches(e, p.getKey())).collect(Collectors.toList());
+			if (observed.size() == 1) items = observed.get(0).getValue();
+		}
+		if (items.isEmpty()) {
+			log.add(note(ui, pages.size() > 1 ? "More than one game page matches." : "Boss page evidence unavailable."));
+			if (snapshot.scope().live())
+				log.add(button(ui, "Account Capture", "chronicle-account-capture", () -> context.navigate(RouteId.CAPTURE)));
+		} else {
+			Map<Integer, Evidence<Boolean>> display = new TreeMap<>();
+			items.forEach((id, pageItem) -> display.put(id, collectionStatus(pageItem, snapshot.collectionItemStatus(id))));
+			long obtained = display.values().stream().filter(row -> row.hasValue() && row.value()).count();
+			boolean fullyKnown = display.values().stream().allMatch(row -> !collectionLabel(row).equals("Unknown"));
+			log.add(note(ui, (pageTitle == null ? "Game page" : pageTitle) + " · " + obtained + "/" + display.size()
+				+ (fullyKnown ? " obtained" : " confirmed obtained")));
+			display.forEach((id, status) -> {
+				String name = e.rewards.stream().filter(r -> r.id != null && r.id == id).map(r -> r.name)
+					.findFirst().orElseGet(() -> context.registry().itemName(id));
+				Evidence<Integer> amount = snapshot.collectionQuantity(id);
+				String count = status.hasValue() && status.value() && amount.hasValue()
+					? " × " + quantity(amount.value()) + (amount.status() == EvidenceStatus.STALE && status.status() != EvidenceStatus.STALE ? " saved" : "") : "";
+				addItem(log, id, name, "· " + collectionLabel(status) + count);
+			});
 		}
 		detailBody.add(log);
+	}
+
+	private static Evidence<Boolean> collectionStatus(Evidence<Boolean> page, Evidence<Boolean> item) {
+		if (!item.hasValue()) return page;
+		if (!page.hasValue()) return item;
+		if (!item.value() && page.value()) return page;
+		if (!page.value() && item.value()) return item;
+		if (page.status() != EvidenceStatus.STALE && item.status() == EvidenceStatus.STALE) return page;
+		return item.observedAt().isBefore(page.observedAt()) ? page : item;
+	}
+
+	private Long sessionCount(Encounter e, ArchiveRecord record, String kind) {
+		if ("kills".equals(kind) && record.bossKills().containsKey(e.key)) return record.bossKills().get(e.key);
+		if (e.key.equals(record.encounterKey()) && kind.equalsIgnoreCase(record.unitLabel()) && record.count().hasValue())
+			return record.count().value().longValue();
+		return null;
+	}
+
+	private Map<Integer, Long> sessionLoot(Encounter e, ArchiveRecord record) {
+		if (!context.snapshot().scope().live() && e.key.equals(record.encounterKey())) return record.loot();
+		Map<Integer, Long> loot = new TreeMap<>();
+		record.lootBySource().forEach((label, items) -> {
+			int split = label.indexOf(" / ");
+			if (split > 0 && lootSource(e, label.substring(0, split), label.substring(split + 3)))
+				items.forEach((id, amount) -> loot.merge(id, amount, Long::sum));
+		});
+		return loot;
+	}
+
+	private boolean lootSource(Encounter e, String type, String label) {
+		return ("NPC".equals(type) || "EVENT".equals(type)) && exactName(e, label);
+	}
+
+	private void addImported(Encounter e, boolean showItems) {
+		List<ImportedLoot> matches = context.snapshot().importedLoot().stream()
+			.filter(row -> lootSource(e, row.type(), row.name())).collect(Collectors.toList());
+		if (matches.isEmpty()) return;
+		Card tracker = new Card(ui, "Imported RuneLite aggregates");
+		for (ImportedLoot row : matches) {
+			tracker.add(note(ui, row.name() + " · " + quantity(row.encounters()) + " Loot Tracker encounters"));
+			if (showItems) row.items().forEach((id, amount) -> addItem(tracker, id, context.registry().itemName(id), "× " + quantity(amount)));
+		}
+		detailBody.add(tracker);
 	}
 
 	private void trips(Encounter e, List<ArchiveRecord> records) {
 		Card trips = new Card(ui, "Recorded sessions");
 		if (!archiveKnown()) trips.add(note(ui, "Archive unavailable."));
-		else if (records.isEmpty()) trips.add(note(ui, "No matching saved sessions in the available archive."));
+		else if (records.isEmpty()) trips.add(note(ui, "No matching saved sessions."));
 		else for (ArchiveRecord record : records) {
-			String metric = "barrows".equals(e.key) && !"chests".equalsIgnoreCase(record.unitLabel())
-				? "Count unavailable" : quantity(record.units()) + " " + record.unitLabel();
+			String kind = "barrows".equals(e.key) ? "chests" : "kills";
+			Long units = sessionCount(e, record, kind);
+			String metric = units == null ? "Count unknown" : quantity(units) + " " + kind;
 			StackPanel body = new StackPanel(2);
 			body.add(title(ui, name(e)));
 			body.add(note(ui, UTC_DATE.format(record.started()) + " · " + metric));
@@ -518,7 +605,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 				portraitRow(e, body, 35, 34), () -> context.navigate(RouteId.FILES, RouteRequest.Param.SESSION, record.id())));
 		}
 		detailBody.add(trips);
-		detailBody.add(new Card(ui, "Supply records").addAll(note(ui, "Open a recorded trip for observed supplies.")));
+		addImported(e, false);
 	}
 
 	/** A detail opened from the index is a local level; one opened by a typed entry is not, so Back returns to its sender. */
