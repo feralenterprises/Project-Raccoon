@@ -1,0 +1,30 @@
+# TPT engineering dispatch queue
+Owner direction: 2026-12-02. Initial focus: targeted UI repairs, not issue administration.
+Baseline: main cd59a8cea0430b87313aed0caccd29e7d11a2116 (PR #66); playtest at creation 53eb0dbc9adf274ecf16affe09746d64d61e0073. These are historical pins; refresh on dispatch.
+This is a dispatch index subordinate to [the canonical parity ledger](https://github.com/feralenterprises/Project-Raccoon/blob/test/r02-windows-playtest/docs/TPT-FUNCTIONAL-PARITY.md), not a competing product-status authority.
+
+## One-tap engineering protocol
+1. NEXT authorizes one bounded engineering assignment in the current turn. Read the current queue, canonical playtest head, relevant code, donor behavior and active PRs/ownership. Skip blocked or overlapping assignments. No GitHub issue required for each repair.
+2. Claim exactly one task before implementation. Maximum three scoped requirements per task; split extra findings into a new assignment, do not expand the active task. Record owner/agent, base SHA, candidate branch and state. Refresh before editing; do not overwrite concurrent claims.
+3. Repair actual code on an isolated branch from current test/r02-windows-playtest; reuse Burrow where practical. Preserve approved layouts, sprites, shared account intelligence and Java 11. No changes to main or unrelated features; no gameplay automation. Route work beyond current capabilities to the appropriate engineer with exact evidence; do not claim a handoff was accepted without confirmation.
+4. Produce a small reviewable commit/PR targeting playtest, focused verification and a receipt. State tests actually run, limitations, and native acceptance steps. A useful candidate is the objective, not a new research report or issue. Never label untested code as passing. Promotion is separate and subject to owner direction; preserve today's main baseline.
+5. Record the result and link in the queue, using current file SHA. Distinguish READY, CLAIMED, CANDIDATE, ON_PLAYTEST, NATIVE_ACCEPTED, BLOCKED. Reconcile with the canonical parity ledger via the designated ledger maintainer, with exact evidence. Reopen regressions under the same ID. One NEXT, one assignment; no background work or automatic main merges.
+
+## Active queue — Workstream A
+All initial rows are READY, unclaimed; dispatch still checks dependency and ownership. The three numbered items in each task define its maximum scope. Tests verify those requirements, not additional features.
+
+| ID | Target | Three requirements maximum | Acceptance | Status |
+|---|---|---|---|---|
+| UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | READY |
+| UI-A02 | Typography/scaling | 1. Restore Compact. 2. Restore Extra Large. 3. Correct typography clipping/overflow. | Exercise supported sizes and bold at 1440p, panel widths 225/263/280 px; preserve normal size and approved layout. Depends on A01 when touching persistence. | READY |
+| UI-A03 | Settings navigation | 1. Remove redundant Tools loop. 2. Provide Account Capture in Settings instead of redundant navigation section. 3. Remove redundant Open Outfitter shortcut. | Settings has meaningful controls, clear return path, reachable Capture; no circular navigation. | READY |
+| UI-A04 | Sidebar customization | 1. Restore individual icon reordering. 2. Persist order. 3. Restore default order on request. | Reorder Stored Supplies and Account Capture if present; restart; restore defaults; no lost routes. Coordinate A03. | READY |
+| UI-A05 | Layout | 1. Improve vertical spacing. 2. Reduce horizontal compression within approved widths. 3. Anchor Home footer with overflow scrolling. | Short Home content ends at viewport bottom; longer content remains scrollable; representative panels remain readable. Limit changes to shared primitives/Home; split panel-specific fixes separately. | READY |
+| UI-A06 | Glyph cleanup | 1. Identify missing-glyph rendering cause. 2. Correct affected shared controls (Pathfinder full map, Friends album/wishlist). 3. Preserve appropriate authentic sprites/supported icons. | No unintended square glyphs on named controls; verify normal and large/bold styles. | READY |
+| UI-A07 | Themes | 1. Replace ineffective Accents control with Themes. 2. Recover Ash and Burrow themes from donor. 3. Persist selection. | Distinct existing themes apply to panels and survive restart; no arbitrary redesign. Coordinate A01/A02. | READY |
+
+## Receipt format
+ID, state, exact base/candidate SHA and PR, requirements changed, actual verification, native steps, residual blocker, next eligible ID. If work was only planned, state that. No new ticket needed unless separately useful.
+
+## Scope boundaries
+Next workstreams are not dispatched here yet: activity/session accuracy, Home recurring/daily evidence, Chronicle/bounties/friends, custom loadout recovery, Pathfinder framework/lab, future Bandit/GIM. Add targeted tasks only with owner direction or clear agreed scope, reconcile with current code and canonical ledger first. Pathfinder cosmetic work is separate from its core missing planning engine. Owner reported smooth native playtest and no freezes during Dec 2 walkthrough; not blanket acceptance of all stability scenarios.
