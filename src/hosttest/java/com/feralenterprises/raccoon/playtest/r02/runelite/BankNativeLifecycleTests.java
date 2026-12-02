@@ -368,6 +368,19 @@ public final class BankNativeLifecycleTests {
 			clear && now.size() == 2 && now.get(0).bounds.x == 60 && now.get(1).bounds.x == 82);
 		t.accept("header: GE/HA title: the valuation text is not changed", title.text.endsWith("(GE: 180M) (HA: 39.3M)"));
 
+		// A visible bank control can occupy the wrench slot after a client rebuild.
+		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(60, 2, 42, 20)));
+		n.showButtons(o, p, pressed::add);
+		Rectangle movedChest = n.outfitIconBounds(), movedPot = n.prePotIconBounds();
+		t.accept("header: blocked wrench slot still displays Best in Bank and standalone Pre-pot",
+			ours(root).size() == 2 && movedChest != null && movedPot != null
+				&& movedChest.x >= textBox(title).getMaxX() && movedPot.getMaxX() <= close.bounds.x);
+		client.widgets.remove(R02BankNative.BANK_TUT);
+		n.showButtons(o, p, pressed::add);
+		Rectangle restoredChest = n.outfitIconBounds();
+		t.accept("header: controls return beside the wrench when space clears",
+			ours(root).size() == 2 && restoredChest != null && restoredChest.x == 60);
+
 		// Search: the game rewrites the title; the controls follow without leftovers.
 		for (String q : new String[] {"Showing items: a", "Showing items: abyssal", "Showing items: abyssal whip (GE: 3.1M) (HA: 72K)"}) {
 			title.text = q;
