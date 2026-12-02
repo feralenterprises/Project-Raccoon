@@ -496,6 +496,8 @@ public final class HostTests {
 			// Account intelligence (checkpoint 7): the glue only hands the host the event bus to (un)register the
 			// intelligence subscriber; native reads live in the intelligence module, not in this glue.
 			"net/runelite/client/eventbus/EventBus",
+			// Injected public Hiscores service is handed to native intelligence; glue must not call it directly.
+			"net/runelite/client/hiscore/HiscoreClient",
 			// Best in Bank (BIB-001): the world's MEMBERS flag decides members-equipment eligibility.
 			"net/runelite/api/WorldType",
 			// Session recovery reads native loot, item menu observations and the active RS profile.
@@ -515,6 +517,7 @@ public final class HostTests {
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
+		T.that("scan: Hiscores glue only injects the public service", subset(glue.methods, "net/runelite/client/hiscore/HiscoreClient."));
 		List<String> clientCalls = new ArrayList<>();
 		for (String m : glue.methods) if (m.startsWith("net/runelite/api/Client.")) clientCalls.add(m);
 		// Read-only calls only; which of them run in which launch is proven functionally by LiveTests (REVIEW: getGameState only).
