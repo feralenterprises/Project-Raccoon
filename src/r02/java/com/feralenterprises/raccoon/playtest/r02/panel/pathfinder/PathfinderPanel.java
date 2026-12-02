@@ -81,7 +81,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	@Override public void dispose() {
 		uiContext.removeChangeListener(textScaleChanged);
 		if (fullMap != null) {
-			fullMap.dispose();
+			fullMap.close();
 			fullMap = null;
 		}
 	}
@@ -101,9 +101,9 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	private void openFullMap() {
 		if (GraphicsEnvironment.isHeadless()) return;
 		if (fullMap == null || !fullMap.isDisplayable()) {
-			fullMap = new PathfinderFullMap(SwingUtilities.getWindowAncestor(this), uiContext, model);
+			fullMap = new PathfinderFullMap(uiContext, model, this::icon);
 		}
-		fullMap.showMap();
+		fullMap.showMap(SwingUtilities.getWindowAncestor(this));
 	}
 
 	// ------------------------------------------------------------------ navigation contracts
