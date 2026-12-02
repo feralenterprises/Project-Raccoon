@@ -3,7 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.host;
 import java.awt.Rectangle;
 import java.util.List;
 
-/** Keeps the bank preparation controls beside the settings wrench. */
+/** Prefers the settings wrench and falls back to free space in the same header. */
 public final class BankHeaderLayout {
 	private BankHeaderLayout() { }
 
@@ -23,9 +23,27 @@ public final class BankHeaderLayout {
 			int y, int height, int iconWidth, int gap) {
 		if (header == null || text == null || height <= 0) return new Placement(null, null);
 		Rectangle outfit = new Rectangle(nextToSettings, y, iconWidth, height);
-		if (!free(outfit, header, text, obstacles)) return new Placement(null, null);
-		Rectangle prePot = new Rectangle(nextToSettings + iconWidth + gap, y, iconWidth, height);
-		return new Placement(outfit, free(prePot, header, text, obstacles) ? prePot : null);
+		if (free(outfit, header, text, obstacles)) {
+			Rectangle prePot = new Rectangle(nextToSettings + iconWidth + gap, y, iconWidth, height);
+			return new Placement(outfit, free(prePot, header, text, obstacles) ? prePot : null);
+		}
+
+		Rectangle pair = find(header, text, obstacles, y, height, 2 * iconWidth + gap);
+		if (pair != null) {
+			return new Placement(new Rectangle(pair.x, y, iconWidth, height),
+				new Rectangle(pair.x + iconWidth + gap, y, iconWidth, height));
+		}
+		return new Placement(find(header, text, obstacles, y, height, iconWidth), null);
+	}
+
+	private static Rectangle find(Rectangle header, Rectangle text, List<Rectangle> obstacles,
+			int y, int height, int width) {
+		Rectangle candidate = new Rectangle(0, y, width, height);
+		for (int x = header.x + header.width - width; x >= header.x; x--) {
+			candidate.x = x;
+			if (free(candidate, header, text, obstacles)) return candidate;
+		}
+		return null;
 	}
 
 	private static boolean free(Rectangle box, Rectangle header, Rectangle text, List<Rectangle> obstacles) {
