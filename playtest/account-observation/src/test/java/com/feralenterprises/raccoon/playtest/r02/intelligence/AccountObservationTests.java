@@ -988,6 +988,15 @@ public final class AccountObservationTests {
 					|| d.current().officialKc("dagannoth-prime").hasValue())
 				failures.add("Dagannoth variant identity not preserved");
 
+			// A manual fallback is persisted separately and never becomes verified game KC.
+			onEdt(() -> {
+				if (!ai[0].enterManualKc(scopeA, "vorkath", 250)) failures.add("manual fallback refused");
+				if (ai[0].enterManualKc(scopeA, "unregistered", 5) || ai[0].enterManualKc(scopeA, "vorkath", -1))
+					failures.add("invalid manual count accepted");
+			});
+			if (!d.current().manualKc("vorkath").hasValue() || d.current().manualKc("vorkath").value() != 250 ||
+				d.current().officialKc("vorkath").hasValue()) failures.add("manual KC was not isolated from official KC");
+
 			// A same-account change (a quest completed: QP varp) reaches the snapshot after the resurvey.
 			f.varps.put(VarPlayerID.QP, 175);
 			net.runelite.api.events.VarbitChanged qpChanged = new net.runelite.api.events.VarbitChanged();
@@ -1018,6 +1027,8 @@ public final class AccountObservationTests {
 			onEdt(() -> frame[0].publish(LiveObservation.builder(b, Instant.EPOCH.plusSeconds(9)).build()));
 			s = d.current();
 			if (!b.equals(s.scope().account())) failures.add("B did not get its own scope");
+			if (s.manualKc("vorkath").hasValue()) failures.add("B inherited A manual count");
+			onEdt(() -> { if (ai[0].enterManualKc(scopeA, "vorkath", 999)) failures.add("retired scope accepted manual entry"); });
 			if (s.officialKc("scurrius").hasValue() || s.officialKc("dagannoth-rex").hasValue())
 				failures.add("B inherited A boss counts");
 			if (s.questPoints().status() == EvidenceStatus.VERIFIED || s.questPoints().status() == EvidenceStatus.STALE
@@ -1033,6 +1044,8 @@ public final class AccountObservationTests {
 				Thread.sleep(10);
 			AccountHistory savedA = AccountHistory.read(dir, a).orElse(null);
 			Evidence<?> qpA = savedA == null ? null : restoredRowFor(savedA, Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS, 20);
+			Evidence<?> manualA = savedA == null ? null : restoredRowFor(savedA, Source.MANUAL_KC, "vorkath", 20);
+			if (manualA == null || !Integer.valueOf(250).equals(manualA.value())) failures.add("manual KC was not persisted");
 			if (qpA == null || !Integer.valueOf(175).equals(qpA.value())) failures.add("A's final history missing its latest quest points (" + qpA + ")");
 			if (!java.nio.file.Files.exists(AccountHistory.file(dir, b))) failures.add("B's final history not written before close");
 			if (events.stream().noneMatch(e -> e.contains("scope ended; final history queued"))) failures.add("no terminal history receipt " + events);

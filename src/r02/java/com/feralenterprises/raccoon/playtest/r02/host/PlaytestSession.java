@@ -162,6 +162,7 @@ public final class PlaytestSession implements Disposable {
 		requireEdt();
 		if (liveFrame != null) throw new IllegalStateException("set the account intelligence before the first live reading");
 		intelligence = ai;
+		composition.setAccountIntelligence(ai);
 	}
 
 	/** PLAY, EDT: the intelligence has news for the shown live scope; a same-scope revision (pages kept). */

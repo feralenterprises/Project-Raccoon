@@ -67,6 +67,12 @@ public final class LogProjection {
 				: Evidence.count(value, row.observedAt(), row.source()));
 		}
 
+		// Manual entries are self-reported, never promoted to official KC.
+		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.MANUAL_KC).entrySet()) {
+			Evidence<Integer> row = QuestDiaryProjection.typed(entry.getValue(), Integer.class);
+			if (row.hasValue() && row.value() >= 0) builder.manualKc(entry.getKey(), row);
+		}
+
 		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.COLLECTION_LOG).entrySet()) {
 			String key = entry.getKey();
 			if (key.startsWith("item:")) {

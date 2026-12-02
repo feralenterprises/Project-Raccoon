@@ -100,6 +100,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	}
 
 	private final Map<String, String> reviewedKills;
+	private final Set<String> manualKeys;
 	private final Function<String, CompletableFuture<Map<String, Long>>> hiscores;
 	// Client-thread only. One attempt per authenticated host login scope, not per hop.
 	private AccountScope calibrationAttempted;
@@ -135,6 +136,9 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 			Registry registry, Function<String, CompletableFuture<Map<String, Long>>> hiscores) {
 		this.hiscores = hiscores;
 		this.reviewedKills = reviewedKills(Objects.requireNonNull(registry));
+		Set<String> keys = new HashSet<>();
+		for (EncounterDef encounter : registry.encounters()) keys.addAll(encounter.kcKeys());
+		this.manualKeys = Set.copyOf(keys);
 		this.client = (Client) Objects.requireNonNull(client);
 		this.store = Objects.requireNonNull(store);
 		Objects.requireNonNull(record);
@@ -178,6 +182,28 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (b == null || !b.scope.equals(scope) || b.generation != generation) return false;
 		if (!b.bridge.project(builder, generation)) return false;
 		b.worker.checkpoint(Instant.now(), false);
+		return true;
+	}
+
+	@Override
+	public boolean canEnterManualKc(AccountScope scope, String key) {
+		requireEdt();
+		Binding b = current;
+		return !closed && b != null && b.scope.equals(scope) && b.hash == hash && !b.bridge.retired()
+			&& manualKeys.contains(key);
+	}
+
+	@Override
+	public boolean enterManualKc(AccountScope scope, String key, int value) {
+		requireEdt();
+		if (value < 0 || !canEnterManualKc(scope, key)) return false;
+		Binding b = current;
+		Instant now = Instant.now();
+		AccountObservation row = new AccountObservation(b.scope, b.hash, AccountObservation.Source.MANUAL_KC,
+			AccountObservation.State.INCOMPLETE, ++b.manualSequence, now,
+			Map.of(key, Evidence.count(value, now, "Manual entry (unverified)")), Set.of());
+		if (!b.bridge.offer(List.of(row))) return false;
+		requestRefresh();
 		return true;
 	}
 
@@ -333,6 +359,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		final long hash;
 		final AccountPublication bridge;
 		final AccountHistoryWorker worker;
+		long manualSequence; // EDT only; independent manual source
 
 		Binding(AccountScope scope, int generation, long hash, AccountPublication bridge, AccountHistoryWorker worker) {
 			this.scope = scope;

@@ -1,6 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.assembly;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
@@ -42,6 +44,8 @@ import javax.swing.SwingUtilities;
 public final class R02Composition implements Disposable {
 	private final UiContext ui;
 	private final FixtureDispatcher fixtures;
+	private AccountIntelligence accountIntelligence;
+	public void setAccountIntelligence(AccountIntelligence value) { requireEdt(); accountIntelligence = value; }
 	/** PLAY: the host's combat planner (Burrow core); NONE otherwise. Set once, before pages are built. */
 	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor = com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE;
 
@@ -185,6 +189,17 @@ public final class R02Composition implements Disposable {
 
 		@Override public void navigate(RouteId r) { nav.navigate(r.id()); }
 		@Override public void navigate(RouteId r, RouteRequest.Param p, String id) { nav.navigate(RouteRequest.of(r.id(), p, id)); }
+		@Override public boolean canEnterManualKc(AccountScope scope, String key) {
+			FixtureSnapshot current = fixtures.current();
+			return !disposed && accountIntelligence != null && current != null && current.scope().equals(scope)
+				&& current.generation() == fixtures.generation() && !current.officialKc(key).hasValue()
+				&& accountIntelligence.canEnterManualKc(scope, key);
+		}
+
+		@Override public boolean enterManualKc(AccountScope scope, String key, int value) {
+			return canEnterManualKc(scope, key) && accountIntelligence.enterManualKc(scope, key, value);
+		}
+
 		@Override public void dispatch(FixtureAction a) { fixtures.dispatch(a); }
 		@Override public void setAppearance(Appearance a) { fixtures.setAppearance(a); }
 	}

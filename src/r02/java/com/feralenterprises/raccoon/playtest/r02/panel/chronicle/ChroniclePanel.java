@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.chronicle;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
@@ -40,6 +41,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JOptionPane;
 
 import static com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.*;
 
@@ -167,12 +169,18 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 	private static String kcValue(Evidence<Integer> e) {
 		if (e.status() == EvidenceStatus.NOT_APPLICABLE) return "Not applicable";
 		if (!e.hasValue()) return e.status() == EvidenceStatus.UNAVAILABLE ? "Unavailable" : "Unknown";
-		return quantity(e.value()) + (e.status() == EvidenceStatus.STALE ? " · saved observation" : "");
+		return quantity(e.value()) + (e.source() != null && e.source().startsWith("Official Hiscores") ? " · Hiscores" : "")
+			+ (e.status() == EvidenceStatus.STALE ? " · saved observation" : "");
 	}
 
 	private String kcLabel(Encounter encounter) {
 		if (KINGS.equals(encounter.key)) return "Individual KC · Rex, Prime, Supreme";
 		Evidence<Integer> value = kc(encounter);
+		String key = context.registry().encounter(encounter.key).map(EncounterDef::kcKey).orElse(null);
+		if (!value.hasValue() && key != null) {
+			Evidence<Integer> manual = context.snapshot().manualKc(key);
+			if (manual.hasValue()) return quantity(manual.value()) + " · manual";
+		}
 		return value.hasValue() ? quantity(value.value()) + " KC" + (current(value) ? "" : " · saved")
 			: "KC " + kcValue(value).toLowerCase(Locale.ROOT);
 	}
@@ -338,9 +346,12 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 				String exactKey = "dagannoth-" + king;
 				String key = context.registry().encounter(exactKey).map(EncounterDef::kcKey).orElse(exactKey);
 				own.add(text(ui, CombatCatalog.styleName(king) + " KC: " + kcValue(context.snapshot().officialKc(key))));
+				manualCount(own, key, CombatCatalog.styleName(king));
 			}
 		} else {
 			own.add(text(ui, "Official KC: " + kcValue(kc(e))));
+			String key = context.registry().encounter(e.key).map(EncounterDef::kcKey).orElse(null);
+			if (key != null) manualCount(own, key, name(e));
 		}
 		String kind = "barrows".equals(e.key) ? "chests" : "kills";
 		String count = archiveKnown() && !records.isEmpty() && records.stream().allMatch(r -> kind.equalsIgnoreCase(r.unitLabel()))
@@ -360,6 +371,27 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		if (!e.accessReference.isEmpty()) encounter.add(note(ui, e.accessReference));
 		addSource(encounter, ui, "OSRS Wiki reference", e.wiki);
 		detailBody.add(encounter);
+	}
+
+	private void manualCount(Card card, String key, String label) {
+		if (context.snapshot().officialKc(key).hasValue()) return;
+		Evidence<Integer> manual = context.snapshot().manualKc(key);
+		if (manual.hasValue()) card.add(note(ui, label + " manual count: " + quantity(manual.value()) + " (unverified)"));
+		AccountScope scope = context.snapshot().scope();
+		if (!context.canEnterManualKc(scope, key)) return;
+		card.add(button(ui, manual.hasValue() ? "Edit manual count" : "Enter manual count", "chronicle-manual-" + key, () -> {
+			String raw = JOptionPane.showInputDialog(this, "Enter " + label + " lifetime count (unverified):",
+				manual.hasValue() ? Integer.toString(manual.value()) : "");
+			if (raw == null) return;
+			try {
+				int value = Integer.parseInt(raw.strip());
+				if (value < 0) throw new NumberFormatException("negative count");
+				if (!context.enterManualKc(scope, key, value))
+					JOptionPane.showMessageDialog(this, "Account or official count changed. No manual count saved.");
+			} catch (NumberFormatException invalid) {
+				JOptionPane.showMessageDialog(this, "Enter a whole number from 0 to " + Integer.MAX_VALUE + ".");
+			}
+		}));
 	}
 
 	private static String styles(List<String> styles) {
