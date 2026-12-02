@@ -563,7 +563,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		preloader.setAssumptions(preloader.assumptions().withSwitchLimit(encounter, limit));
 		Mode planned = mode;
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
-			Plan plan = prepared.plan() == null ? null : labelled(convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names)), planned);
+			Plan plan = prepared.plan() == null ? null : labelled(convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names, prepared.plan())), planned);
 			if (plan == null) return;
 			SwingUtilities.invokeLater(() -> {
 				// Fenced: the same account, the same evidence generation and the mode the request was made for.
@@ -653,6 +653,52 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		Map<Integer, Integer> out = new LinkedHashMap<>();
 		m.forEach((k, v) -> out.put(k, (int) Math.min(Integer.MAX_VALUE, v)));
 		return out;
+	}
+
+	/**
+	 * NATIVE-AUDIT-002 F-10: the routine for a Best in Bank plan carries the plan's own food. Burrow's routine lists the
+	 * archived Wiki profile's food, so the owner saw Dark crab x15 in the plan and "Shark · Owned · Keep for the trip" in
+	 * the routine. Food steps not in the plan are replaced, in place, by the plan's owned food; potions, restores and
+	 * travel steps are unchanged. Without a plan (or a plan with no food) the routine is as Burrow made it.
+	 */
+	PrePot prePot(String encounter, String method, BankEvidence ev, AccountContext ctx, Map<Integer, String> names, BestBankPlanner.Plan plan) {
+		PrePot routine = prePot(encounter, method, ev, ctx, names);
+		return routine == null || plan == null ? routine : withPlanFood(routine, plan.inventory(), names);
+	}
+
+	/** Package-visible for PrePotPlanFoodTest. */
+	static PrePot withPlanFood(PrePot routine, List<BestBankPlanner.SupplyCell> inventory, Map<Integer, String> names) {
+		Map<Integer, Integer> food = new java.util.LinkedHashMap<>(); // family primary id -> carried units in the plan
+		Map<Integer, String> foodName = new java.util.HashMap<>();
+		for (BestBankPlanner.SupplyCell c : inventory) {
+			Item shown = c.shown();
+			boolean owned = c.status() == BestBankPlanner.SupplyStatus.STOCKED || c.status() == BestBankPlanner.SupplyStatus.LOWER_DOSE;
+			if (!owned || shown == null || shown.id() <= 0) continue;
+			gg.feral.burrow.inventory.SupplyCatalog.Family f = gg.feral.burrow.inventory.SupplyCatalog.family(shown.id()).orElse(null);
+			if (f == null || f.role() != gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD || f.potion()) continue;
+			food.merge(f.primary().id(), Math.max(1, shown.amount()), Integer::sum);
+			foodName.putIfAbsent(f.primary().id(), f.name());
+		}
+		if (food.isEmpty()) return routine;
+		List<PrePot.Step> out = new ArrayList<>();
+		boolean placed = false;
+		java.util.Set<Integer> listed = new java.util.HashSet<>();
+		for (PrePot.Step st : routine.steps) {
+			gg.feral.burrow.inventory.SupplyCatalog.Family f = st.itemId > 0 ? gg.feral.burrow.inventory.SupplyCatalog.family(st.itemId).orElse(null) : null;
+			boolean isFood = f != null && f.role() == gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD && !f.potion();
+			if (!isFood) { out.add(st); continue; }
+			if (food.containsKey(f.primary().id())) { out.add(st); listed.add(f.primary().id()); continue; }
+			if (!placed) {
+				placed = true;
+				for (Map.Entry<Integer, Integer> e : food.entrySet()) {
+					if (listed.contains(e.getKey())) continue;
+					listed.add(e.getKey());
+					String label = names.getOrDefault(e.getKey(), foodName.get(e.getKey()));
+					out.add(new PrePot.Step(st.order, label, "Owned", "Keep for the trip: " + e.getValue() + " in this plan's inventory.", e.getKey()));
+				}
+			}
+		}
+		return new PrePot(out, routine.warnings);
 	}
 
 	/** Burrow's pre-pot routine for the same evidence (unknown boosts, unknown account mode); null when it cannot be planned. */

@@ -52,6 +52,11 @@ public final class CombatUi {
 	}
 
 	/** A source link is an explicit user action. Only the pinned catalog's HTTPS OSRS Wiki targets are offered. */
+	/** " ↗" where the font draws it, else " ›" (lane-local; the shared glyph helper is Solis's). */
+	static String sourceMark(java.awt.Font font) {
+		return font != null && font.canDisplay('\u2197') ? " ↗" : " ›";
+	}
+
 	public static void addSource(JComponent parent, UiContext ui, String label, String url) {
 		if (url.isEmpty()) return;
 		URI uri;
@@ -60,7 +65,8 @@ public final class CombatUi {
 		if (!"https".equals(uri.getScheme()) || !"oldschool.runescape.wiki".equals(uri.getHost())) return;
 		TextBlock status = note(ui, "");
 		status.setVisible(false);
-		RButton link = button(ui, label + " ↗", "wiki-source", () -> {
+		// F-13 (Outfitter lane): the owner's R02 font has no "↗" (an empty box natively); use "›" unless the font draws it.
+		RButton link = button(ui, label + sourceMark(ui.font(com.feralenterprises.raccoon.ui.theme.FontRole.BODY)), "wiki-source", () -> {
 			try {
 				if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
 					throw new IOException("browser unavailable");
