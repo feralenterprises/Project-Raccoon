@@ -1,7 +1,9 @@
 # Review (START-R02.cmd): the isolated no-login fixture review. Play (PLAY-RACCOON.cmd): the same checked candidate in your
 # own RuneLite folder with your own settings, Plugin Hub plugins and saved sign-in (as Burrow's developer client), with
 # Raccoon showing your live account values.
-param([ValidateSet('Review', 'Play')][string]$Mode = 'Review')
+param([ValidateSet('Review', 'Play')][string]$Mode = 'Review',
+      # NATIVE-AUDIT-001 F-03: one diagnostic run with AWT mixing off; the default is the client as shipped.
+      [ValidateSet('Default', 'Disabled')][string]$AwtMixing = 'Default')
 $ErrorActionPreference = 'Stop'
 
 $Branch = 'test/r02-windows-playtest'
@@ -277,6 +279,7 @@ function Invoke-Playtest {
         Write-Host 'Close your normal RuneLite window and the Burrow developer client (they use the same RuneLite folder). The Jagex Launcher may stay open.'
         $official = Get-OfficialClientVersion
         $officialArgs = @(); if ($official) { $officialArgs = @('--official-client', $official) }
+        if ($AwtMixing -eq 'Disabled') { $officialArgs += @('--awt-mixing', 'disabled') }
         $report = @(& $launcher play-check --package $review --lane-inputs $lanes --art $art @officialArgs)
     } else {
         Write-Host 'Close every RuneLite window (including the Burrow developer client) and the Jagex Launcher before continuing.'
