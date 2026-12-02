@@ -282,7 +282,8 @@ final class SessionRecorder {
         java.util.Set<String> bossKeys = new java.util.LinkedHashSet<>(bossCounts.keySet());
         bossKeys.addAll(kills.keySet());
         long count = kills.values().stream().mapToLong(Long::longValue).sum();
-        String encounter = bossKeys.size() == 1 ? bossKeys.iterator().next() : null;
+        String encounter = chronicleEncounter(bossKeys, kills, sources);
+        String potentialTitle = bossKeys.size() == 1 ? bossKeys.iterator().next() : null;
         String note = summary.terminal().equals(CompletedSessionHistory.INTERRUPTED) ? "Ended when account identity changed." : null;
         if (!bossCounts.isEmpty()) {
             String witness = "Boss loot completions recorded by RuneLite Loot Tracker.";
@@ -291,18 +292,34 @@ final class SessionRecorder {
         if (activity == null && !summary.activity().recordedActivities().isEmpty())
             activity = summary.activity().recordedActivities().entrySet().stream()
                 .max(Map.Entry.comparingByValue()).orElseThrow().getKey();
-        String title = activity != null ? activity : encounter == null ? "Login session"
-            : encounterNames.getOrDefault(encounter, "Login session");
+        String title = activity != null ? activity : potentialTitle == null ? "Login session"
+            : encounterNames.getOrDefault(potentialTitle, "Login session");
         return new ArchiveRecord(summary.loginId(), null, encounter, title,
             !bossKeys.isEmpty() ? ArchiveRecord.Kind.COMBAT : summary.activity().recordedActivities().isEmpty()
                 ? ArchiveRecord.Kind.PROGRESS : ArchiveRecord.Kind.SKILLING, Instant.ofEpochMilli(summary.startMillis()),
             Evidence.unavailable(), Evidence.verified(Duration.ofMillis(summary.durationMillis()), at, SOURCE),
             count > 0 ? Evidence.count((int) Math.min(count, Integer.MAX_VALUE), at, "Game chat count increments") : Evidence.unavailable(),
-            Evidence.unavailable(), "Verified kills",
+            Evidence.unavailable(), encounter == null ? "Verified kills" : "Kills",
             summary.xpFeed() == FeedState.OBSERVED ? Evidence.verified(summary.totalXp(), at, SOURCE) : Evidence.unavailable(),
             loot.isEmpty() ? Evidence.unavailable() : Evidence.verified(loot, at, SOURCE),
             used.isEmpty() ? Evidence.unavailable() : Evidence.verified(used, at, SOURCE),
             note, summary.xpBySkill(), bossCounts, sources, names, kills, summary.activity().recordedActivities());
+    }
+
+    /**
+     * The existing Chronicle route reads the encounter's exact units and the entire record loot ledger.
+     * Mixed-login evidence remains available through the typed boss and source maps.
+     */
+    private String chronicleEncounter(java.util.Set<String> bosses, Map<String, Long> kills,
+            Map<String, Map<Integer, Long>> sources) {
+        if (bosses.size() != 1) return null;
+        String boss = bosses.iterator().next();
+        if (!kills.containsKey(boss)) return null;
+        for (String source : sources.keySet()) {
+            int split = source.indexOf(" / ");
+            if (split < 0 || !boss.equals(encounters.get(normalize(source.substring(split + 3))))) return null;
+        }
+        return boss;
     }
 
     private void note(String operation, Exception failure) {

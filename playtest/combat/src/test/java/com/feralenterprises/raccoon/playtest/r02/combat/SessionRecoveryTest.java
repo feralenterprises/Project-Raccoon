@@ -64,9 +64,35 @@ public final class SessionRecoveryTest {
                 check(record.bossKills().equals(Map.of("zulrah", 1L)), "only consecutive authenticated increments");
                 check(record.bossLootEncounters().equals(Map.of("zulrah", 2L)), "loot completions stay separate from kills");
                 check(record.loot().equals(Map.of(12934, 240L)), "identical live drops are separate events");
+                check("zulrah".equals(record.encounterKey()), "single boss with verified kills and scoped loot links to Chronicle");
                 check(record.suppliesLedger().value().equals(Map.of(385, 1L)), "bank movement is not a consumed supply");
             } finally { restarted.close(); }
         } finally { deleteTree(dir); }
+    }
+
+    @Test public void chronicleCompatibilityRequiresVerifiedCountAndScopedLoot() throws Exception {
+        Path dir = Files.createTempDirectory("r02-session-chronicle");
+        AccountStore store = new AccountStore(dir, (event, detail) -> { });
+        try {
+            SessionRecorder recorder = recorder(store, new AtomicLong(1000));
+            recorder.login(A);
+            recorder.loot("NPC", "Zulrah", 1, Map.of(12934, 120), Map.of());
+            recorder.tick("Zulrah");
+            ArchiveRecord lootOnly = snapshot(recorder, A).currentLogin().orElseThrow();
+            check(lootOnly.encounterKey() == null && !lootOnly.count().hasValue(), "unknown counts must not enter legacy Chronicle rows");
+            recorder.gameCounts(A, Map.of("zulrah", 10L));
+            recorder.gameCounts(A, Map.of("zulrah", 11L));
+            recorder.loot("NPC", "Goblin", 1, Map.of(995, 3), Map.of());
+            recorder.finish(CompletedSessionHistory.CLIENT_CLOSED).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            recorder.login(A);
+            store.flush();
+            ArchiveRecord mixed = snapshot(recorder, A).archive().get(0);
+            check(mixed.encounterKey() == null && mixed.bossKills().equals(Map.of("zulrah", 1L)),
+                "mixed loot remains queryable but cannot be attributed to just one boss");
+        } finally {
+            store.close();
+            deleteTree(dir);
+        }
     }
 
     @Test public void oneImportedAggregatePerSourceAcrossReimports() throws Exception {
