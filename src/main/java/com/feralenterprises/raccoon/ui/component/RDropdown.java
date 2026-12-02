@@ -59,7 +59,29 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 		addActionListener(e -> {
 			if (!quiet && onSelect != null && getSelectedIndex() >= 0) onSelect.accept(getItemAt(getSelectedIndex()));
 		});
+		installWheel(this);
 		restyle();
+	}
+
+	/**
+	 * Mouse wheel over a closed dropdown steps the selection one option per notch (down = next), reported like any
+	 * user selection. At the first or last option the wheel passes through so the page keeps scrolling; while the
+	 * popup is open its list scrolls as usual. Installed on every RDropdown; other combo boxes can opt in.
+	 */
+	public static void installWheel(JComboBox<?> box) {
+		box.addMouseWheelListener(e -> {
+			if (box.isPopupVisible()) return;
+			int n = box.getItemCount();
+			int step = e.getWheelRotation() > 0 ? 1 : (e.getWheelRotation() < 0 ? -1 : 0);
+			int next = box.getSelectedIndex() + step;
+			if (!box.isEnabled() || n == 0 || step == 0 || next < 0 || next >= n) {
+				java.awt.Container parent = box.getParent();
+				if (parent != null) parent.dispatchEvent(javax.swing.SwingUtilities.convertMouseEvent(box, e, parent));
+				return;
+			}
+			box.setSelectedIndex(next);
+			e.consume();
+		});
 	}
 
 	/** Replaces the options, keeping the current selection when it is still offered; never reports a selection. */

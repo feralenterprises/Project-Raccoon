@@ -26,6 +26,7 @@ public class R02Select<T> extends JComboBox<T> {
 	public R02Select(R02Skin skin, T[] items, String accessibleName) {
 		super(items);
 		install(this, skin);
+		com.feralenterprises.raccoon.ui.component.RDropdown.installWheel(this);
 		getAccessibleContext().setAccessibleName(accessibleName);
 	}
 
