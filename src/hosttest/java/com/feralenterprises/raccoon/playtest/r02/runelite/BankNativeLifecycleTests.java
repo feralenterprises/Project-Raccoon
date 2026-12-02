@@ -250,7 +250,7 @@ public final class BankNativeLifecycleTests {
 		title.text = "The Bank of Gielinor";
 		client.widgets.put(R02BankNative.BANK_UNIVERSE, root);
 		client.widgets.put(R02BankNative.BANK_TITLE, title);
-		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(440, 2, 20, 20)));
+		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
 		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(466, 2, 20, 20)));
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label l = label("Best in Bank");
 		n.showButtons(l, label("Pre-pot"), b -> { });
@@ -364,7 +364,8 @@ public final class BankNativeLifecycleTests {
 			clear &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && !w.bounds.intersects(count.bounds)
 				&& title.bounds.contains(w.bounds);
 		}
-		t.accept("header: GE/HA title: still shown, never over the title, count or close (child 0x98) " + now.size(), clear);
+		t.accept("header: GE/HA title: both icons stay at the wrench, clear of the title and close button",
+			clear && now.size() == 2 && now.get(0).bounds.x == 60 && now.get(1).bounds.x == 82);
 		t.accept("header: GE/HA title: the valuation text is not changed", title.text.endsWith("(GE: 180M) (HA: 39.3M)"));
 
 		// Search: the game rewrites the title; the controls follow without leftovers.
@@ -380,7 +381,7 @@ public final class BankNativeLifecycleTests {
 		}
 
 		// Compact control: option 1 Outfit, option 2 Pre-pot, both dispatched; the label names both.
-		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345,678,901)";
+		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345K)";
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
 		t.accept("compact: a long valuation title leaves one visible button", now.size() == 1);
@@ -389,7 +390,7 @@ public final class BankNativeLifecycleTests {
 			t.accept("compact: the chest has a left-click outfit and right-click Pre-pot",
 				c.text == null && "Show Best in Bank".equals(c.actions.get(0)) && "Show Pre-pot".equals(c.actions.get(1)));
 			t.accept("compact: the menu does not concatenate plan and shelf descriptions", "".equals(c.name));
-			t.accept("compact: stays clear of the close corner", c.bounds.getMaxX() <= close.bounds.x);
+			t.accept("compact: stays next to the settings wrench", c.bounds.x == 60 && c.bounds.getMaxX() <= textBox(title).x);
 			pressed.clear();
 			op(c, 1);
 			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }

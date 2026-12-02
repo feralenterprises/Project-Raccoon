@@ -1,7 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import java.awt.Rectangle;
-import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -13,9 +12,9 @@ import java.util.List;
  */
 public final class BankHeaderLayoutTests {
 	private static int checks;
-	static final int ICON_WIDTH = 22, GAP = 3;
+	static final int ICON_WIDTH = 20, GAP = 2;
 	static final Rectangle HEADER = new Rectangle(0, 0, 488, 24);
-	static final Rectangle COUNT = new Rectangle(4, 2, 30, 20), SETTINGS = new Rectangle(36, 2, 22, 20), CLOSE = new Rectangle(462, 2, 22, 20);
+	static final Rectangle COUNT = new Rectangle(4, 2, 26, 20), SETTINGS = new Rectangle(31, 2, 22, 20), CLOSE = new Rectangle(462, 2, 22, 20);
 
 	static Rectangle text(int width) { return new Rectangle(HEADER.x + (HEADER.width - width) / 2 - 4, HEADER.y, width + 8, HEADER.height); }
 	private static BankHeaderLayout.Placement place(Rectangle header, Rectangle text, List<Rectangle> obstacles) {
@@ -24,7 +23,7 @@ public final class BankHeaderLayoutTests {
 	}
 
 	public static void main(String[] args) {
-		List<Rectangle> obstacles = Arrays.asList(COUNT, SETTINGS, CLOSE);
+		List<Rectangle> obstacles = List.of(COUNT, SETTINGS, CLOSE);
 
 		// A short title: keep the position beside the settings button when both icons fit.
 		Rectangle bare = text(112);
@@ -33,25 +32,22 @@ public final class BankHeaderLayoutTests {
 			!p.isCompact() && p.outfit != null && p.outfit.x == SETTINGS.x + SETTINGS.width + GAP);
 		clean("bare title", p, bare, obstacles);
 
-		// Medium valuation title: the original spot overlaps the text; the right-most free span is used.
-		Rectangle medium = text(220);
-		p = place(HEADER, medium, obstacles);
-		check("valuation title: both controls still shown (right of the title, before the close button)", !p.none() && !p.isCompact() && p.outfit.width == ICON_WIDTH && p.prePot.getMaxX() <= CLOSE.x);
-		clean("valuation title", p, medium, obstacles);
+		// The owner's stretched bank header, measured in game-canvas units.
+		Rectangle valuation = text(281);
+		p = place(HEADER, valuation, obstacles);
+		check("GE/HA title: both icons are alongside the settings wrench",
+			!p.none() && !p.isCompact() && p.outfit.x == SETTINGS.getMaxX() + GAP
+				&& p.prePot.x == p.outfit.getMaxX() + GAP && p.prePot.getMaxX() <= valuation.x);
+		clean("GE/HA title", p, valuation, obstacles);
 
-		// The owner's long valuation title: no room for two, one compact control carries both options.
-		Rectangle owner = text(348);
+		// A longer valuation still keeps the chest beside the wrench, with both actions on it.
+		Rectangle owner = text(318);
 		p = place(HEADER, owner, obstacles);
-		check("owner's GE+HA title: one compact control instead of nothing", p.isCompact() && p.outfit.width == ICON_WIDTH);
-		clean("owner's GE+HA title", p, owner, obstacles);
+		check("long title: the compact control stays at the wrench", p.isCompact() && p.outfit.x == SETTINGS.getMaxX() + GAP);
+		clean("long title", p, owner, obstacles);
 
-		// Both icons fit on opposite sides of a long GE/HA title when the close corner crowds the right side.
-		Rectangle split = text(318);
-		List<Rectangle> splitObstacles = List.of(COUNT, SETTINGS, new Rectangle(450, 2, 34, 20));
-		p = place(HEADER, split, splitObstacles);
-		check("split header: both icons get a button",
-			!p.none() && !p.isCompact() && p.prePot.getMaxX() <= split.x && p.outfit.x >= split.getMaxX());
-		clean("split header", p, split, splitObstacles);
+		Rectangle blocked = new Rectangle(56, 2, 24, 20);
+		check("blocked wrench slot: no fallback beside the close button", place(HEADER, valuation, List.of(COUNT, SETTINGS, blocked, CLOSE)).none());
 
 		// A title that fills the bar: nothing is drawn, as before (never over the text).
 		Rectangle full = text(440);

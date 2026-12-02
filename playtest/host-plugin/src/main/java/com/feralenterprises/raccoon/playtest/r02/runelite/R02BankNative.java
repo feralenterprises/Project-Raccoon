@@ -41,7 +41,8 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
  * stays ours until all of them succeeded.
  */
 final class R02BankNative implements BankControls.Native {
-	private static final int ICON_WIDTH = 22, GAP = 3;
+	static final int ICON_WIDTH = 20;
+	private static final int GAP = 2;
 	private static final int CLOSE_CORNER_WIDTH = 26;
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */

@@ -2,12 +2,14 @@ package com.feralenterprises.raccoon.playtest.r02.runelite;
 
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import javax.imageio.ImageIO;
+import javax.swing.ImageIcon;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.client.ui.overlay.Overlay;
@@ -63,10 +65,26 @@ final class R02BankIcons extends Overlay {
 	private static BufferedImage load(String name) {
 		try (InputStream stream = R02BankIcons.class.getResourceAsStream("/bank-controls/" + name)) {
 			BufferedImage image = stream == null ? null : ImageIO.read(stream);
-			if (image != null) return image;
+			if (image != null) return atHeaderSize(image);
 			throw new IllegalStateException("Missing bank icon " + name);
 		} catch (IOException e) {
 			throw new IllegalStateException("Could not read bank icon " + name, e);
 		}
+	}
+
+	/** Average the original pixels once at bank-widget resolution before RuneLite stretches the game canvas. */
+	private static BufferedImage atHeaderSize(BufferedImage original) {
+		double scale = (double) R02BankNative.ICON_WIDTH / Math.max(original.getWidth(), original.getHeight());
+		int width = (int) Math.round(original.getWidth() * scale);
+		int height = (int) Math.round(original.getHeight() * scale);
+		ImageIcon icon = new ImageIcon(original.getScaledInstance(width, height, Image.SCALE_AREA_AVERAGING));
+		BufferedImage raster = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = raster.createGraphics();
+		try {
+			graphics.drawImage(icon.getImage(), 0, 0, null);
+		} finally {
+			graphics.dispose();
+		}
+		return raster;
 	}
 }
