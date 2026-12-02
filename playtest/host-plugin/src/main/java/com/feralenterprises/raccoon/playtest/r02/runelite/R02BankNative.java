@@ -13,7 +13,6 @@ import net.runelite.api.widgets.JavaScriptCallback;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetPositionMode;
 import net.runelite.api.widgets.WidgetSizeMode;
-import net.runelite.api.widgets.WidgetTextAlignment;
 import net.runelite.api.widgets.WidgetType;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
@@ -24,7 +23,7 @@ import net.runelite.client.plugins.banktags.tabs.Layout;
 import net.runelite.client.plugins.banktags.tabs.LayoutManager;
 
 /**
- * BIB-001.4 (PAR-05): the native half of {@link BankControls}, client thread only. Two text buttons beside the bank's
+ * BIB-001.4 (PAR-05): the native half of {@link BankControls}, client thread only. Two icon buttons beside the bank's
  * own header buttons, and one temporary Bank Tags view through Bank Tags' layout API (the donor Burrow approach): a
  * membership filter registered under a unique per-open name plus an explicit layout, both released by us.
  * <p>
@@ -32,7 +31,7 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
  * <ul>
  * <li>The widgets carry client-side options ({@code setAction}) with click mask 0. When only one widget fits, it
  * carries both options. No existing menu entry is added to, changed or consumed.</li>
- * <li>Writes outside our widgets: the temporary filter (registered, then unregistered); an exact persisted copy of OUR
+ * <li>Writes outside our widgets: our temporary view's display title; the temporary filter (registered, then unregistered); an exact persisted copy of OUR
  * temporary layout, if native dragging saved one, is removed; the player's remembered Bank Tags tab is written back
  * (same profile only) after closing ours. The player's own tags, tabs, layouts and items are never written.</li>
  * <li>Nothing is withdrawn, deposited, equipped or saved.</li>
@@ -42,9 +41,8 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
  * stays ours until all of them succeeded.
  */
 final class R02BankNative implements BankControls.Native {
-	private static final int OUTFIT_WIDTH = 76, SHORT_OUTFIT_WIDTH = 36, PRE_POT_WIDTH = 42, GAP = 3;
+	private static final int ICON_WIDTH = 22, GAP = 3;
 	private static final int CLOSE_CORNER_WIDTH = 26;
-	private static final int ENABLED = 0xff981f, DISABLED = 0x8f8265, OPEN = 0x57c98f;
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */
 	static final int BANK_UNIVERSE = 0x000c_0001, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
@@ -55,7 +53,7 @@ final class R02BankNative implements BankControls.Native {
 	private final Consumer<String> record;
 	/** Our two header widgets, created in the bank root; null when not shown. */
 	private Widget root, outfit, prePot;
-	private boolean compact;
+	private boolean compact, outfitEnabled;
 	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
@@ -104,8 +102,11 @@ final class R02BankNative implements BankControls.Native {
 
 	@Override public void showButtons(BankControls.Label o, BankControls.Label p, Consumer<BankControls.Button> press) {
 		this.press = press;
+		outfitEnabled = o.enabled;
 		Widget bank = client.getWidget(BANK_UNIVERSE);
-		BankHeaderLayout.Placement at = place(bank);
+		Widget title = client.getWidget(BANK_TITLE);
+		shortenTitle(title);
+		BankHeaderLayout.Placement at = place(bank, title);
 		if (at == null || at.none()) { removeButtons(); return; }
 		boolean wantCompact = at.isCompact();
 		if (bank != root || wantCompact != compact || !attached(outfit) || (!wantCompact && !attached(prePot))) {
@@ -116,21 +117,15 @@ final class R02BankNative implements BankControls.Native {
 			prePot = wantCompact ? null : create(bank, BankControls.Button.PRE_POT);
 		}
 		Rectangle r = bank.getBounds();
-		String outfitText = at.outfit.width < OUTFIT_WIDTH ? "BiB" : o.text;
-		style(outfit, at.outfit, r, o, outfitText);
-		if (wantCompact) {
-			outfit.setAction(1, action(p));
-			outfit.setName("");
-		} else {
-			style(prePot, at.prePot, r, p, p.text);
-		}
+		style(outfit, at.outfit, r, o);
+		if (wantCompact) outfit.setAction(1, action(p));
+		else style(prePot, at.prePot, r, p);
 	}
 
 	/**
 	 * Free space in the title bar, accounting for the title and the bank's own header controls.
 	 */
-	private BankHeaderLayout.Placement place(Widget bank) {
-		Widget title = client.getWidget(BANK_TITLE);
+	private BankHeaderLayout.Placement place(Widget bank, Widget title) {
 		Widget settings = client.getWidget(BANK_MENU_BUTTON);
 		Widget tutorial = client.getWidget(BANK_TUT);
 		if (bank == null || bank.isHidden() || title == null || title.isHidden() || settings == null || settings.isHidden())
@@ -153,7 +148,7 @@ final class R02BankNative implements BankControls.Native {
 			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header) && b.width < header.width * 9 / 10) obstacles.add(b);
 		}
 		BankHeaderLayout.Placement p = BankHeaderLayout.place(
-			header, text, obstacles, s.x + s.width + GAP, s.y, s.height, OUTFIT_WIDTH, SHORT_OUTFIT_WIDTH, PRE_POT_WIDTH, GAP);
+			header, text, obstacles, s.x + s.width + GAP, s.y, s.height, ICON_WIDTH, GAP);
 		if (p.none()) { reject("no room in the bank header"); return null; }
 		String how = p.isCompact() ? "compact" : "placed";
 		if (!how.equals(placement)) { placement = how; record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)" : "bank controls placed in the bank header"); }
@@ -189,19 +184,21 @@ final class R02BankNative implements BankControls.Native {
 		if (p != null) p.accept(b);
 	}
 
-	private static void style(Widget w, Rectangle box, Rectangle root, BankControls.Label l, String text) {
+	private static void style(Widget w, Rectangle box, Rectangle root, BankControls.Label label) {
 		w.setPos(box.x - root.x, box.y - root.y, WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP);
 		w.setSize(box.width, box.height, WidgetSizeMode.ABSOLUTE, WidgetSizeMode.ABSOLUTE);
-		w.setText(text);
-		w.setFontId(494); // the plain 11 font RuneLite uses for small bank controls
-		w.setTextColor(l.open ? OPEN : l.enabled ? ENABLED : DISABLED);
-		w.setTextShadowed(true);
-		w.setXTextAlignment(WidgetTextAlignment.CENTER);
-		w.setYTextAlignment(WidgetTextAlignment.CENTER);
-		w.setAction(0, action(l));
-		w.setName("<col=ff9040>" + l.tooltip + "</col>");
+		w.setAction(0, action(label));
+		w.setName(""); // RuneLite displays the action alone in both mouseover and right-click menus.
 		w.setHidden(false);
 		w.revalidate();
+	}
+
+	Rectangle outfitIconBounds() { return iconBounds(outfit); }
+	Rectangle prePotIconBounds() { return iconBounds(prePot); }
+	boolean outfitEnabled() { return outfitEnabled; }
+
+	private Rectangle iconBounds(Widget w) {
+		return root == client.getWidget(BANK_UNIVERSE) && bankOpen() && attached(w) && !w.isHidden() ? w.getBounds() : null;
 	}
 
 	private static String action(BankControls.Label label) {
@@ -254,12 +251,17 @@ final class R02BankNative implements BankControls.Native {
 		final Object profile;
 		final String previousTab;
 		final Layout layout;
+		final Widget originalTitleWidget;
+		final String originalTitle, displayTitle;
 		boolean bankTagClosed, copyRemoved, filterReleased;
 
 		Owned(String base, String name, BankTagsPlugin plugin, TagManager tags, LayoutManager layouts, BankTagsConfig config,
-				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout) {
+				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout, Widget titleWidget) {
 			this.base = base; this.name = name; this.plugin = plugin; this.tags = tags; this.layouts = layouts; this.config = config;
 			this.configManager = configManager; this.profile = profile; this.previousTab = previousTab; this.layout = layout;
+			originalTitleWidget = titleWidget;
+			originalTitle = titleWidget == null ? null : titleWidget.getText();
+			displayTitle = BankControls.PRE_POT_VIEW.equals(base) ? "TPT Pre-Pot" : "TPT Outfitter";
 		}
 	}
 
@@ -294,7 +296,7 @@ final class R02BankNative implements BankControls.Native {
 		for (int id : itemIds) if (id > 0) members.add(id);
 		Set<Integer> exact = java.util.Collections.unmodifiableSet(members);
 		Layout layout = new Layout(name, itemIds.clone());
-		Owned o = new Owned(base, name, plugin, tags, layouts, config, configManager, configManager.getProfile(), config.tab(), layout);
+		Owned o = new Owned(base, name, plugin, tags, layouts, config, configManager, configManager.getProfile(), config.tab(), layout, client.getWidget(BANK_TITLE));
 		tags.registerTag(name, exact::contains);
 		owned = o; // ours from the moment anything is registered
 		try {
@@ -305,6 +307,15 @@ final class R02BankNative implements BankControls.Native {
 		}
 		if (!name.equals(plugin.getActiveTag()) || plugin.getActiveLayout() != layout) { release(o); return false; }
 		return true;
+	}
+
+	/** Bank Tags writes its internal identity into the title on each rebuild. Only replace our own title. */
+	private void shortenTitle(Widget title) {
+		Owned o = owned;
+		if (o == null || title == null || title.isHidden() || !viewShown(o.base)) return;
+		String current = title.getText();
+		if (current != null && (current.startsWith("Tag tab <col=ff0000>" + o.name + "</col>")
+				|| current.startsWith(o.displayTitle + " ("))) title.setText(o.displayTitle);
 	}
 
 	@Override public boolean viewShown(String base) {
@@ -329,6 +340,9 @@ final class R02BankNative implements BankControls.Native {
 				if (o.configManager.getProfile() == o.profile && o.previousTab != null && !o.previousTab.isEmpty() && o.config.tab().isEmpty())
 					o.config.tab(o.previousTab);
 			}
+			Widget title = client.getWidget(BANK_TITLE);
+			if (o.plugin.getActiveTag() == null && title != null && title == o.originalTitleWidget && o.originalTitle != null
+					&& o.displayTitle.equals(title.getText())) title.setText(o.originalTitle);
 			o.bankTagClosed = true;
 		}
 		if (!o.copyRemoved) {

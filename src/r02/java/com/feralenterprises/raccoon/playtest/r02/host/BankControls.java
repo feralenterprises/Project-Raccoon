@@ -69,7 +69,8 @@ public final class BankControls {
 		@Override public String toString() { return text + (enabled ? "" : " (disabled)") + (open ? " [open]" : "") + " — " + tooltip; }
 	}
 
-	static final String OUTFIT_VIEW = "raccoon-outfitter", PRE_POT_VIEW = "raccoon-pre-pot";
+	static final String OUTFIT_VIEW = "raccoon-outfitter";
+	public static final String PRE_POT_VIEW = "raccoon-pre-pot";
 
 	private final BankPreparation.Board board;
 	private final Native host;

@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -267,6 +268,41 @@ public final class BankNativeLifecycleTests {
 		n.showButtons(l, label("Pre-pot"), b -> { });
 		t.accept("native: no room, nothing drawn", root.children.length == 1);
 		header(t, n, client, root, title);
+		viewTitles(t, n, bankTags, title, ids);
+	}
+
+	private static void viewTitles(BiConsumer<String, Boolean> t, R02BankNative n, BankTags tags, W title, int[] ids) {
+		var outfit = label("Best in Bank");
+		var prePot = label("Pre-pot");
+		String original = "The Bank of Gielinor (GE: 177M) (HA: 39.3M)";
+		title.text = original;
+		for (String base : List.of("raccoon-outfitter", "raccoon-pre-pot")) {
+			t.accept("title: opens " + base, n.openView(base, ids));
+			String ours = tags.active;
+			String expected = base.endsWith("pre-pot") ? "TPT Pre-Pot" : "TPT Outfitter";
+			title.text = "Tag tab <col=ff0000>" + ours + "</col> (GE: 6.93M) (HA: 787K)";
+			n.showButtons(outfit, prePot, b -> { });
+			t.accept("title: short display title leaves tag identity intact", expected.equals(title.text) && ours.equals(tags.active));
+			title.text += " (GE: 6.93M)";
+			n.showButtons(outfit, prePot, b -> { });
+			t.accept("title: valuation refresh keeps the title short", expected.equals(title.text));
+			n.closeView(base);
+			t.accept("title: closing restores the original bank title", original.equals(title.text));
+		}
+		n.openView("raccoon-pre-pot", ids);
+		tags.active = "player-tab";
+		title.text = "Tag tab <col=ff0000>player-tab</col> (GE: 4M)";
+		String playerTitle = title.text;
+		n.showButtons(outfit, prePot, b -> { });
+		n.closeView("raccoon-pre-pot");
+		t.accept("title: another bank tag keeps its own header", playerTitle.equals(title.text));
+	}
+
+	private static boolean painted(BufferedImage image, Rectangle box) {
+		for (int y = box.y; y < box.y + box.height; y++)
+			for (int x = box.x; x < box.x + box.width; x++)
+				if ((image.getRGB(x, y) >>> 24) != 0) return true;
+		return false;
 	}
 
 	/** Ours among the root's children (never the player's widget at index 0). */
@@ -311,6 +347,15 @@ public final class BankNativeLifecycleTests {
 		title.text = "The Bank of Gielinor"; // as the game built it, before the Bank plugin's valuation
 		n.showButtons(o, p, pressed::add);
 		t.accept("header: bare title: the pair is shown", ours(root).size() == 2);
+		Rectangle chestBox = n.outfitIconBounds(), potBox = n.prePotIconBounds();
+		BufferedImage rendered = new BufferedImage(488, 24, BufferedImage.TYPE_INT_ARGB);
+		var graphics = rendered.createGraphics();
+		try { new R02BankIcons(client, n).render(graphics); } finally { graphics.dispose(); }
+		t.accept("header: both approved images paint within their click targets",
+			chestBox != null && potBox != null && painted(rendered, chestBox) && painted(rendered, potBox));
+		t.accept("header: separate controls have concise menu actions",
+			ours(root).stream().allMatch(w -> "".equals(w.name))
+				&& ours(root).stream().anyMatch(w -> "Show Pre-pot".equals(w.actions.get(0))));
 		title.text = "The Bank of Gielinor (GE: 180M) (HA: 39.3M)"; // the valuation appended
 		n.showButtons(o, p, pressed::add);
 		List<W> now = ours(root);
@@ -341,8 +386,8 @@ public final class BankNativeLifecycleTests {
 		t.accept("compact: a long valuation title leaves one visible button", now.size() == 1);
 		if (now.size() == 1) {
 			W c = now.get(0);
-			t.accept("compact: BiB is the primary action and Pre-pot is available in its menu",
-				"BiB".equals(c.text) && "Show Best in Bank".equals(c.actions.get(0)) && "Show Pre-pot".equals(c.actions.get(1)));
+			t.accept("compact: the chest has a left-click outfit and right-click Pre-pot",
+				c.text == null && "Show Best in Bank".equals(c.actions.get(0)) && "Show Pre-pot".equals(c.actions.get(1)));
 			t.accept("compact: the menu does not concatenate plan and shelf descriptions", "".equals(c.name));
 			t.accept("compact: stays clear of the close corner", c.bounds.getMaxX() <= close.bounds.x);
 			pressed.clear();
@@ -357,11 +402,11 @@ public final class BankNativeLifecycleTests {
 		title.text = "The Bank of Gielinor";
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
-		t.accept("pair again: exactly two of ours, no compact leftover", now.size() == 2 && now.stream().anyMatch(w -> "Best in Bank".equals(w.text)));
+		t.accept("pair again: exactly two of ours, no compact leftover", now.size() == 2 && now.stream().anyMatch(w -> "Show Best in Bank".equals(w.actions.get(0))));
 		if (now.size() == 2) {
 			pressed.clear();
 			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-			W outfit = now.stream().filter(w -> "Best in Bank".equals(w.text)).findFirst().orElse(null), pre = now.stream().filter(w -> "Pre-pot".equals(w.text)).findFirst().orElse(null);
+			W outfit = now.stream().filter(w -> "Show Best in Bank".equals(w.actions.get(0))).findFirst().orElse(null), pre = now.stream().filter(w -> "Show Pre-pot".equals(w.actions.get(0))).findFirst().orElse(null);
 			op(outfit, 1);
 			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
 			op(pre, 1);

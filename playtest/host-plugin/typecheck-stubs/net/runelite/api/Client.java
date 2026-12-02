@@ -1,6 +1,8 @@
 package net.runelite.api;
 public interface Client {
 	GameState getGameState();
+	default Point getMouseCanvasPosition() { return null; }
+	default int getMouseCurrentButton() { return 0; }
 	default SpritePixels createItemSprite(int id, int quantity, int border, int shadowColor, int stackable, boolean noted, int scale) { return null; }
 	default boolean isClientThread() { return false; }
 	Player getLocalPlayer();

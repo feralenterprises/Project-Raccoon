@@ -505,11 +505,13 @@ public final class HostTests {
 			"net/runelite/client/events/ClientShutdown",
 			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
 			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
-			// BIB-001.4 (PAR-05, owner request): the player's own bank preparation controls. Two client-only header text
-			// widgets of our own and one temporary Bank Tags view through its public API; the method subsets are below.
-			"net/runelite/api/FontTypeFace", "net/runelite/api/ScriptEvent", "net/runelite/api/events/ScriptPostFired",
+			// BIB-001.4 (PAR-05, owner request): the player's own bank preparation controls. Two client-only header
+			// click targets, a drawing overlay and one temporary Bank Tags view through its public API; the method subsets are below.
+			"net/runelite/api/FontTypeFace", "net/runelite/api/Point",
+			"net/runelite/client/ui/overlay/Overlay", "net/runelite/client/ui/overlay/OverlayPosition",
+			"net/runelite/client/ui/overlay/OverlayLayer", "net/runelite/client/ui/overlay/OverlayManager", "net/runelite/api/ScriptEvent", "net/runelite/api/events/ScriptPostFired",
 			"net/runelite/api/widgets/JavaScriptCallback", "net/runelite/api/widgets/WidgetPositionMode", "net/runelite/api/widgets/WidgetSizeMode",
-			"net/runelite/api/widgets/WidgetTextAlignment", "net/runelite/api/widgets/WidgetType", "net/runelite/client/plugins/PluginManager",
+			"net/runelite/api/widgets/WidgetType", "net/runelite/client/plugins/PluginManager",
 			"net/runelite/client/config/ConfigManager", "net/runelite/client/config/ConfigProfile", "net/runelite/client/plugins/banktags/BankTag",
 			"net/runelite/client/plugins/banktags/BankTagsConfig", "net/runelite/client/plugins/banktags/BankTagsPlugin",
 			"net/runelite/client/plugins/banktags/TagManager", "net/runelite/client/plugins/banktags/tabs/Layout",
@@ -528,17 +530,19 @@ public final class HostTests {
 			// R02 Current Activity: map regions and the varps Burrow's rule adapters read (read-only).
 			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue",
 			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite",
-			"net/runelite/api/Client.getWorldType")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getWorldType", "net/runelite/api/Client.getMouseCanvasPosition",
+			"net/runelite/api/Client.getMouseCurrentButton")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
 		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
-		// BIB-001.4: the bank controls' exact native reach. Widgets: geometry reads and our own two children (create,
-		// style, client-only op listener, remove); no menu, no item or container widget write, nothing sent to the game.
-		T.that("scan: widgets only read for geometry and used for our own two header children", subset(glue.methods, "net/runelite/api/widgets/Widget.",
+		// Bank controls use two client-only click targets and shorten the title of their own selected view.
+		T.that("scan: widgets only used for bank geometry, click targets and the temporary title", subset(glue.methods, "net/runelite/api/widgets/Widget.",
 			"isHidden", "getBounds", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
-			"revalidate", "setFontId", "setTextShadowed", "setXTextAlignment", "setYTextAlignment"));
+			"revalidate"));
+		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
+			subset(glue.methods, "net/runelite/client/ui/overlay/OverlayManager.", "add", "remove"));
 		T.that("scan: Bank Tags only opens, reads and closes one temporary view", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",
 			"openTag", "closeBankTag", "getActiveTag", "getActiveLayout", "getInjector"));
 		T.that("scan: Bank Tags membership is only registered, unregistered and checked for a name clash", subset(glue.methods,

@@ -20,28 +20,16 @@ public final class BankHeaderLayout {
 	}
 
 	public static Placement place(Rectangle header, Rectangle text, List<Rectangle> obstacles, int preferredX,
-			int y, int height, int outfitWidth, int shortOutfitWidth, int prePotWidth, int gap) {
+			int y, int height, int iconWidth, int gap) {
 		if (header == null || text == null || height <= 0) return new Placement(null, null);
-		Rectangle pair = new Rectangle(preferredX, y, outfitWidth + gap + prePotWidth, height);
+		Rectangle pair = new Rectangle(preferredX, y, 2 * iconWidth + gap, height);
 		if (free(pair, header, text, obstacles)) {
-			return new Placement(new Rectangle(preferredX, y, outfitWidth, height),
-				new Rectangle(preferredX + outfitWidth + gap, y, prePotWidth, height));
+			return new Placement(new Rectangle(preferredX, y, iconWidth, height),
+				new Rectangle(preferredX + iconWidth + gap, y, iconWidth, height));
 		}
-		Rectangle outfit = find(header, text, obstacles, null, y, height, outfitWidth, gap);
-		Rectangle prePot = outfit == null ? null : find(header, text, obstacles, outfit, y, height, prePotWidth, gap);
-		if (prePot != null) return new Placement(outfit, prePot);
-
-		Rectangle shortOutfit = find(header, text, obstacles, null, y, height, shortOutfitWidth, gap);
-		prePot = shortOutfit == null ? null : find(header, text, obstacles, shortOutfit, y, height, prePotWidth, gap);
-		if (prePot != null) return new Placement(shortOutfit, prePot);
-
-		// A narrower outfit button can use the space on the other side of the title.
-		prePot = find(header, text, obstacles, null, y, height, prePotWidth, gap);
-		if (prePot != null) {
-			Rectangle separateOutfit = find(header, text, obstacles, prePot, y, height, shortOutfitWidth, gap);
-			if (separateOutfit != null) return new Placement(separateOutfit, prePot);
-		}
-		return new Placement(outfit != null ? outfit : shortOutfit, null);
+		Rectangle outfit = find(header, text, obstacles, null, y, height, iconWidth, gap);
+		Rectangle prePot = outfit == null ? null : find(header, text, obstacles, outfit, y, height, iconWidth, gap);
+		return new Placement(outfit, prePot);
 	}
 
 	private static Rectangle find(Rectangle header, Rectangle text, List<Rectangle> obstacles, Rectangle other,

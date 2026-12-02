@@ -39,6 +39,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
  * DEV-ONLY R02 native playtest host. Shows the R02 shell with simulated (frozen A/B) data in a real RuneLite sidebar,
@@ -58,6 +59,7 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private ClientThread clientThread;
 	@Inject private ItemManager itemManager;
 	@Inject private SpriteManager spriteManager;
+	@Inject private OverlayManager overlayManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
 	@Inject private net.runelite.client.hiscore.HiscoreClient hiscoreClient;
 	@Inject private net.runelite.client.config.ConfigManager configManager;
@@ -65,6 +67,7 @@ public class R02PlaytestPlugin extends Plugin {
 	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
 	private volatile com.feralenterprises.raccoon.playtest.r02.host.BankControls bankControls;
 	private volatile R02BankNative bankNative;
+	private R02BankIcons bankIcons;
 	/** Kill switch: -Draccoon.r02.bankControls=off keeps the bank interface untouched. */
 	static final String BANK_CONTROLS = "raccoon.r02.bankControls";
 	/** ScriptID.BANKMAIN_FINISHBUILDING at the pinned RuneLite (StubSignatureCheck). */
@@ -152,6 +155,10 @@ public class R02PlaytestPlugin extends Plugin {
 			HostLifecycle h = host;
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
 			bankNative = new R02BankNative(client, pluginManager, record);
+			if (overlayManager != null) {
+				bankIcons = new R02BankIcons(client, bankNative);
+				overlayManager.add(bankIcons);
+			}
 			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record, h.prePotShelf());
 		}
 		maybeAudit(client.getGameState());
@@ -163,6 +170,10 @@ public class R02PlaytestPlugin extends Plugin {
 		R02BankNative nat = bankNative;
 		bankControls = null;
 		bankNative = null;
+		if (bankIcons != null) {
+			overlayManager.remove(bankIcons);
+			bankIcons = null;
+		}
 		if (controls != null) clientThread.invokeLater(() -> {
 			try { controls.stop(); } finally { nat.removeButtons(); }
 		});
