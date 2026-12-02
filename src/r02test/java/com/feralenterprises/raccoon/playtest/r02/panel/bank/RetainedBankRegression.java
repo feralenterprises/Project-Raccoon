@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.panel.capture.CaptureRetainedChecks;
@@ -12,7 +13,9 @@ import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpRetainedChecks;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
 
@@ -49,6 +52,7 @@ public final class RetainedBankRegression {
 	/** Every check, for a host suite (for example {@code ContractTests}, as it runs {@code SharedGapTests.run}). */
 	public static void run(BiConsumer<String, Boolean> check) {
 		bank(check);
+		liveSorting(check);
 		CaptureRetainedChecks.run(check);
 		XpRetainedChecks.run(check);
 	}
@@ -94,6 +98,37 @@ public final class RetainedBankRegression {
 		st.put("empty", new String[] {"Verified empty · bank open", "Complete observation confirmed an empty bank."});
 		st.put("logout", new String[] {"Unavailable · logged out", "Log in and open your bank. No account bank data is exposed."});
 		return BankInputs.synthetic(c, st);
+	}
+
+	private static void liveSorting(BiConsumer<String, Boolean> check) {
+		BankInputs base = inputs();
+		BankInputs in = BankInputs.synthetic(base.catalog, base.states, Set.of(6333, 8782, 52, 385, 995));
+		Map<Integer, Long> quantities = items(6333, 4, 8782, 20, 52, 20, 385, 6, 995, 999, 99999, 1);
+		FixtureSnapshot snapshot = FixtureSnapshot.builder(AccountScope.of("live-test", 1)).generation(1).revision(1)
+			.container(new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, COMPLETE_AT, "test", quantities))
+			.observedItem(6333, new ObservedItem("teak logs", null, 100L))
+			.observedItem(8782, new ObservedItem("Mahogany plank", null, 30L))
+			.observedItem(52, new ObservedItem("Arrow shaft", null, null))
+			.observedItem(385, new ObservedItem("Shark", "Supplies", null))
+			.observedItem(99999, new ObservedItem("Unclassified item", null, null))
+			.build();
+		BankModel bank = BankModel.of(snapshot, TestFixtures.registry(), in);
+		check.accept("live saved bank: known recipe ingredients appear under Materials",
+			ids(bank, "Materials", "", BankModel.Sort.ID).equals(List.of(52, 6333, 8782)));
+		check.accept("live bank: explicit supply and currency categories take precedence",
+			ids(bank, "Supplies", "", BankModel.Sort.ID).equals(List.of(385))
+				&& ids(bank, "Other", "", BankModel.Sort.ID).equals(List.of(995, 99999)));
+		check.accept("Materials: name sort ignores case, and search still applies within the category",
+			ids(bank, "Materials", "", BankModel.Sort.NAME).equals(List.of(52, 8782, 6333))
+				&& ids(bank, "Materials", "LOG", BankModel.Sort.NAME).equals(List.of(6333)));
+		check.accept("Materials: quantity ties sort by item ID",
+			ids(bank, "Materials", "", BankModel.Sort.QUANTITY).equals(List.of(52, 8782, 6333)));
+		check.accept("Materials: estimated value uses the full stack, with unpriced items last",
+			ids(bank, "Materials", "", BankModel.Sort.VALUE).equals(List.of(8782, 6333, 52)));
+	}
+
+	private static List<Integer> ids(BankModel bank, String category, String query, BankModel.Sort sort) {
+		return bank.rows(category, query, sort).stream().map(row -> row.id).collect(Collectors.toList());
 	}
 
 	static void bank(BiConsumer<String, Boolean> check) {

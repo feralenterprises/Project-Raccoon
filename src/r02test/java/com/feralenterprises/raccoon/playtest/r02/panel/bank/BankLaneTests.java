@@ -108,6 +108,12 @@ public final class BankLaneTests {
 			&& full.rows("All", "385", BankModel.Sort.ID).get(0).name.equals("Shark") && full.rows("All", "38", BankModel.Sort.ID).isEmpty());
 		check("category filter uses the frozen grouping", full.rows("Gear", "", BankModel.Sort.ID).stream().allMatch(r -> r.category.equals("Gear"))
 			&& !full.rows("Gear", "", BankModel.Sort.ID).isEmpty() && full.rows("Supplies", "", BankModel.Sort.ID).stream().anyMatch(r -> r.id == 385));
+		BankModel liveMaterials = BankModel.of(bank("live-test", 1, ContainerState.HISTORICAL,
+			Map.of(52, 60L, 995, 1_000L, 1539, 500L, 6332, 12_558L, 6333, 3_481L, 8782, 25L)), reg, in);
+		check("live Materials includes arrow shafts, steel nails, mahogany and teak logs, and mahogany planks",
+			liveMaterials.rows("Materials", "", BankModel.Sort.ID).stream().map(r -> r.id).collect(Collectors.toList())
+				.equals(List.of(52, 1539, 6332, 6333, 8782))
+				&& liveMaterials.rows("Other", "", BankModel.Sort.ID).stream().anyMatch(r -> r.id == 995));
 		List<BankModel.Row> byQty = full.rows("All", "", BankModel.Sort.QUANTITY);
 		check("sort by quantity, ties by ID", byQty.get(0).id == 995 && byQty.get(byQty.size() - 1).quantity == 1);
 		check("result count text", full.resultCount(3).equals("3 of 37 types") && full.resultCount(37).equals("37 item types"));
