@@ -920,6 +920,22 @@ public final class AccountObservationTests {
 			if (s.quest("Daddy's Home").status() != EvidenceStatus.VERIFIED || s.quest("Daddy's Home").value() != QuestState.COMPLETE)
 				failures.add("quest state did not reach the snapshot (" + s.quest("Daddy's Home") + ")");
 			if (refreshes.get() == 0 || refreshes.get() > 400) failures.add("refreshes not coalesced per tick: " + refreshes.get());
+			// An authenticated absolute boss count must reach the same central snapshot used by Chronicle.
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Scurrius kill count is: 170.", "", f.tick));
+			onEdt(() -> { });
+			if (!d.current().officialKc("scurrius").hasValue() || d.current().officialKc("scurrius").value() != 170)
+				failures.add("live Scurrius count not projected (" + d.current().officialKc("scurrius") + ")");
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Scurrius kill count is: 171.", "", f.tick));
+			onEdt(() -> { });
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Scurrius kill count is: 171.", "", f.tick));
+			onEdt(() -> { });
+			if (!d.current().officialKc("scurrius").hasValue() || d.current().officialKc("scurrius").value() != 171)
+				failures.add("repeated absolute count was lost or added");
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Dagannoth Rex kill count is: 9.", "", f.tick));
+			onEdt(() -> { });
+			if (!d.current().officialKc("dagannoth-rex").hasValue() || d.current().officialKc("dagannoth-rex").value() != 9
+					|| d.current().officialKc("dagannoth-prime").hasValue())
+				failures.add("Dagannoth variant identity not preserved");
 
 			// A same-account change (a quest completed: QP varp) reaches the snapshot after the resurvey.
 			f.varps.put(VarPlayerID.QP, 175);
@@ -951,6 +967,8 @@ public final class AccountObservationTests {
 			onEdt(() -> frame[0].publish(LiveObservation.builder(b, Instant.EPOCH.plusSeconds(9)).build()));
 			s = d.current();
 			if (!b.equals(s.scope().account())) failures.add("B did not get its own scope");
+			if (s.officialKc("scurrius").hasValue() || s.officialKc("dagannoth-rex").hasValue())
+				failures.add("B inherited A boss counts");
 			if (s.questPoints().status() == EvidenceStatus.VERIFIED || s.questPoints().status() == EvidenceStatus.STALE
 					|| s.accountType().status() == EvidenceStatus.VERIFIED)
 				failures.add("B's first snapshot showed A's intelligence (" + s.questPoints() + ", " + s.accountType() + ")");
