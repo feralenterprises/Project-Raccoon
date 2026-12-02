@@ -32,7 +32,7 @@ public final class CaptureRetainedChecks {
 			.capture("skills", Evidence.stale(CaptureState.PARTIAL, RetainedBankRegression.COMPLETE_AT, "Earlier skill sample"))
 			.build();
 		CaptureModel mixed = CaptureModel.of(live, in);
-		check.accept("live calibration counts only current verified sources in its meter",
+		check.accept("live calibration excludes retained partial evidence from current completion",
 			mixed.count.equals("1 / 2") && mixed.incomplete == 1 && mixed.title.equals("Capture your account"));
 
 		CaptureModel.Row u = bank(CaptureModel.of(RetainedBankRegression.incompleteOnly(), in));

@@ -90,7 +90,7 @@ final class CapturePanel extends StackPanel implements Disposable {
 		removeAll();
 		Card intro = new Card(uiContext, model.title);
 		intro.setName("capture-intro");
-		String meterLabel = model.live ? "Verified now" : "Capture coverage";
+		String meterLabel = model.live ? "Complete this login" : "Capture coverage";
 		ProgressBar meter = new ProgressBar(uiContext, new ProgressView(meterLabel, model.account == null ? 0 : model.meterValue,
 			model.rows.size(), model.account == null ? DataState.UNAVAILABLE : DataState.ACTIVE, Evidence.NONE), ProgressBar.Variant.PROGRESS);
 		meter.setName("capture-meter");

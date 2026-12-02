@@ -69,13 +69,13 @@ final class CaptureModel {
 		live = s.scope().live();
 		int savedOnly = (int) rows.stream().filter(x -> x.state == State.HISTORICAL).count();
 		covered = verified + captured + (live ? savedOnly : saved);
-		meterValue = live ? verified : covered;
+		meterValue = live ? verified + captured : covered;
 		int total = rows.size();
 		title = account == null ? "Account unavailable" : verified == total ? "Capture complete" : covered == total ? "Saved observations" : "Capture your account";
 		intro = account == null ? "Log in to begin capture." : verified == total ? (live ? "All sources verified in this login." : "All ten sample sources observed.")
 			: covered == total ? "Saved evidence may be out of date." : "Play normally; supported observations are automatic.";
 		count = account == null ? "—" : meterValue + " / " + total;
-		meterText = account == null ? "Unavailable while logged out" : live ? verified + " of " + total + " sources verified now"
+		meterText = account == null ? "Unavailable while logged out" : live ? meterValue + " of " + total + " sources completed this login"
 			: covered + " of " + total + " sources have complete evidence";
 		pending = (int) rows.stream().filter(x -> x.state == State.WAITING).count();
 		incomplete = (int) rows.stream().filter(x -> x.state == State.INCOMPLETE).count();
