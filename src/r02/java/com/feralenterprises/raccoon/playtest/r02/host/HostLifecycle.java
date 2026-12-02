@@ -48,6 +48,7 @@ public final class HostLifecycle {
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
 	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
+	private TypographyPreferences typographyPreferences;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private int token;
 	private boolean running;
@@ -168,6 +169,12 @@ public final class HostLifecycle {
 	private volatile boolean loggedIn;
 	private volatile boolean liveRecorded;
 
+
+	/** Before {@link #start}: typography uses the active RuneLite configuration profile. */
+	public void setTypographyPreferences(java.util.function.Function<String, String> read,
+		java.util.function.BiConsumer<String, String> write) {
+		typographyPreferences = new TypographyPreferences(read, write);
+	}
 
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
 	private Object nativeClient;
@@ -346,6 +353,7 @@ public final class HostLifecycle {
 	private void mount(int mine, PlaytestSession.Package loaded, FixtureDispatcher fixtures, List<RouteRegistration> lanes,
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
+		if (typographyPreferences != null) typographyPreferences.bind(fixtures);
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);

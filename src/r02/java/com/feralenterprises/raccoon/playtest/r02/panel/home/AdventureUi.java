@@ -78,7 +78,8 @@ public final class AdventureUi {
 
 		public Font font(UiContext ui) {
 			Font f = ui.font(role);
-			return f.deriveFont(weight, f.getSize2D() * scale);
+			int style = ui.boldText() && (role == FontRole.BODY || role == FontRole.SMALL) ? weight | Font.BOLD : weight;
+			return f.deriveFont(style, f.getSize2D() * scale);
 		}
 	}
 

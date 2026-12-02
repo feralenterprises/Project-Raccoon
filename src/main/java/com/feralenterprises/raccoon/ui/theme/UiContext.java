@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.ui.theme;
 
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
+import com.feralenterprises.raccoon.ui.r02.type.TextSize;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.image.BufferedImage;
@@ -20,6 +21,7 @@ public final class UiContext {
 	private final BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
 	private volatile Skin skin = Skin.THEMED;
 	private volatile TextScale textScale = TextScale.DEFAULT;
+	private volatile boolean boldText;
 	private volatile com.feralenterprises.raccoon.ui.r02.R02Look look;
 
 	public UiContext(FontSource fonts, AssetProvider assets) {
@@ -37,9 +39,14 @@ public final class UiContext {
 	}
 	public boolean themed() { return skin == Skin.THEMED; }
 	public TextScale textScale() { return textScale; }
+	public boolean boldText() { return boldText; }
 	public AssetProvider assets() { return assets; }
 	public Palette palette() { return themed() ? (look != null ? Palette.R02 : Palette.THEMED) : Palette.STRUCTURAL; }
-	public Font font(FontRole role) { return fonts.font(role, textScale); }
+	public Font font(FontRole role) {
+		Font font = fonts.font(role, textScale);
+		return boldText && (role == FontRole.BODY || role == FontRole.SMALL) && !font.isBold()
+			? font.deriveFont(font.getStyle() | Font.BOLD) : font;
+	}
 
 	/** Font metrics usable before a component is displayable (layout runs offscreen in tests). */
 	public FontMetrics metrics(FontRole role) {
@@ -47,7 +54,19 @@ public final class UiContext {
 	}
 
 	public void setSkin(Skin s) { if (s != skin) { skin = s; fire(); } }
-	public void setTextScale(TextScale t) { if (t != textScale) { textScale = t; fire(); } }
+	public void setTextScale(TextScale t) { setTypography(t, boldText); }
+
+	/** Update shared and R02 fonts together before invalidating panel layout. */
+	public void setTypography(TextScale scale, boolean bold) {
+		if (scale == textScale && bold == boldText) return;
+		textScale = scale;
+		boldText = bold;
+		if (look != null) {
+			look.skin.type.setSize(scale == TextScale.LARGE ? TextSize.LARGE : TextSize.DEFAULT);
+			look.skin.type.setBoldText(bold);
+		}
+		fire();
+	}
 
 	/** Listener runs on the EDT after a skin or text change; shells revalidate and repaint their whole tree. */
 	public void addChangeListener(Runnable r) { listeners.add(r); }
