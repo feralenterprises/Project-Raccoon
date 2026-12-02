@@ -65,6 +65,8 @@ public final class FixtureSnapshot {
 	private final Map<String, Evidence<Integer>> manualKc;
 	private final Map<String, Evidence<Long>> nativeCounts;
 	private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems;
+	private final Map<Integer,Evidence<Boolean>> collectionItemStatus;
+	private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages;
 	private final Map<String, Evidence<String>> collectionUnlockNames;
 	private final Map<String, Evidence<Integer>> collectionPageCounts;
 	private final Map<String, SkillObservation> skills;
@@ -94,6 +96,10 @@ public final class FixtureSnapshot {
 		combatAchievements = Map.copyOf(b.combatAchievements);
 		nativeCounts = Map.copyOf(b.nativeCounts);
 		obtainedCollectionItems = Map.copyOf(b.obtainedCollectionItems);
+		collectionItemStatus=Map.copyOf(b.collectionItemStatus);
+		Map<String,Map<Integer,Evidence<Boolean>>> pages=new LinkedHashMap<>();
+		b.collectionPages.forEach((k,v)->pages.put(k,Map.copyOf(v)));
+		collectionPages=Map.copyOf(pages);
 		collectionUnlockNames = Map.copyOf(b.collectionUnlockNames);
 		collectionPageCounts = Map.copyOf(b.collectionPageCounts);
 		skills = Collections.unmodifiableMap(new LinkedHashMap<>(b.skills));
@@ -141,6 +147,11 @@ public final class FixtureSnapshot {
 	/** Official KC by registry kcKey; UNKNOWN when not observed, VERIFIED_ZERO when observed as 0. */
 	/** Absolute counts with original native metric namespace, not session deltas. */
 	public Map<String, Evidence<Long>> nativeCounts() { return nativeCounts; }
+	public Evidence<Boolean> collectionItemStatus(int itemId) {
+		Evidence<Boolean> positive=obtainedCollectionItem(itemId);
+		return positive.hasValue()&&Boolean.TRUE.equals(positive.value())?positive:collectionItemStatus.getOrDefault(itemId,Evidence.unknown());
+	}
+	public Map<String,Map<Integer,Evidence<Boolean>>> collectionPages(){return collectionPages;}
 	public Evidence<Boolean> obtainedCollectionItem(int itemId) { return obtainedCollectionItems.getOrDefault(itemId, Evidence.unknown()); }
 	public Map<String, Evidence<String>> collectionUnlockNames() { return collectionUnlockNames; }
 	public Map<String, Evidence<Integer>> collectionPageCounts() { return collectionPageCounts; }
@@ -204,6 +215,8 @@ public final class FixtureSnapshot {
 		private final Map<Integer,CombatAchievement> combatAchievements = new LinkedHashMap<>();
 		private final Map<String, Evidence<Long>> nativeCounts = new LinkedHashMap<>();
 		private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems = new LinkedHashMap<>();
+		private final Map<Integer,Evidence<Boolean>> collectionItemStatus=new LinkedHashMap<>();
+		private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages=new LinkedHashMap<>();
 		private final Map<String, Evidence<String>> collectionUnlockNames = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> collectionPageCounts = new LinkedHashMap<>();
 		private final Map<String, SkillObservation> skills = new LinkedHashMap<>();
@@ -234,6 +247,8 @@ public final class FixtureSnapshot {
 		public Builder quest(String name, Evidence<QuestState> e) { quests.put(name, e); return this; }
 		public Builder diary(String regionTier, Evidence<QuestState> e) { diaries.put(regionTier, e); return this; }
 		public Builder nativeCount(String key, Evidence<Long> e) { nativeCounts.put(key, e); return this; }
+		public Builder collectionItemStatus(int id,Evidence<Boolean> e){collectionItemStatus.put(id,e);return this;}
+		public Builder collectionPageItem(String page,int id,Evidence<Boolean> e){collectionPages.computeIfAbsent(page,k->new LinkedHashMap<>()).put(id,e);return this;}
 		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) { obtainedCollectionItems.put(id, e); return this; }
 		public Builder collectionUnlockName(String key, Evidence<String> e) { collectionUnlockNames.put(key, e); return this; }
 		public Builder collectionPageCount(String key, Evidence<Integer> e) { collectionPageCounts.put(key, e); return this; }

@@ -428,6 +428,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 	}
 
 	private void drops(Encounter e, List<ArchiveRecord> records) {
+		collectionLog(e);
 		Card reference = new Card(ui, "Notable drop reference");
 		if (e.rewards.isEmpty()) reference.add(note(ui, "No sourced drop list in this preview."));
 		for (Reward reward : e.rewards) {
@@ -436,13 +437,15 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			name.add(note(ui, (reward.unit.isEmpty() ? "Encounter reference" : reward.unit) + " · "
 				+ (reward.condition.isEmpty() ? "Eligibility unknown" : reward.condition)));
 			name.add(note(ui, reward.note.isEmpty() ? "Rate not established in this preview" : reward.note));
+			if(reward.id!=null){Evidence<Boolean> status=context.snapshot().collectionItemStatus(reward.id);
+				if(status.hasValue())name.add(note(ui, "Account collection: "+collectionLabel(status)));}
 			addSource(name, ui, "Reward source", reward.source.isEmpty() ? e.rewardSource : reward.source);
 			BufferedImage sprite = reward.id == null ? null : catalog.itemImage(context.assets(), reward.id);
 			PictureRow row = new PictureRow(picture(ui, sprite, reward.name, 25, 27), name, 25, 27, 5);
 			row.setName("chronicle-reward");
 			reference.add(row);
 		}
-		reference.add(note(ui, "Archived reward reference. Current rates and collection status are unverified."));
+		reference.add(note(ui, "Archived reward reference. Collection status shown only where account evidence exists."));
 		detailBody.add(reference);
 		if (!e.rewardGaps.isEmpty()) {
 			Card gaps = new Card(ui, "Conditional rewards / evidence gaps");
@@ -463,6 +466,42 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			}
 		}
 		detailBody.add(observed);
+	}
+
+	private static String collectionLabel(Evidence<Boolean> e){
+		if(!e.hasValue())return "Unknown";
+		return (Boolean.TRUE.equals(e.value())?"Obtained":"Not obtained")+(e.status()==EvidenceStatus.STALE?" · saved":"");
+	}
+	private void collectionLog(Encounter encounter){
+		Card log=new Card(ui,"Collection Log");
+		var snapshot=context.snapshot();
+		java.util.Set<String> keys=new java.util.HashSet<>();
+		keys.add(caIdentity(name(encounter)));keys.add(caIdentity(encounter.key));
+		Map<Integer,Evidence<Boolean>> items=new LinkedHashMap<>();
+		snapshot.collectionPages().forEach((page,rows)->{if(keys.contains(caIdentity(page)))items.putAll(rows);});
+		if(items.isEmpty())log.add(note(ui,"Open this boss's personal log page to capture its full item list."));
+		else {
+			for(var row:items.entrySet()){
+				int id=row.getKey();Evidence<Boolean> status=snapshot.collectionItemStatus(id);
+				// A newer positive unlock supersedes a previously faded slot, but absence alone never does.
+				if(!status.hasValue()||(!Boolean.TRUE.equals(status.value())&&Boolean.TRUE.equals(row.getValue().value())))status=row.getValue();
+				else if(row.getValue().hasValue()&&row.getValue().observedAt().isAfter(status.observedAt()))status=row.getValue();
+				String itemName=context.registry().itemName(id);
+				log.add(new PictureRow(picture(ui,catalog.itemImage(context.assets(),id),itemName,25,27),
+					text(ui,itemName+" · "+collectionLabel(status)),25,27,5));
+			}
+		}
+		Evidence<Integer> total=snapshot.collectionPageCounts().get("full:listed"),done=snapshot.collectionPageCounts().get("full:obtained");
+		if(total!=null&&done!=null&&total.hasValue()&&done.hasValue())log.add(note(ui,"Account sync: "+done.value()+"/"+total.value()+(done.status()==EvidenceStatus.STALE?" · saved":"")));
+		if(snapshot.scope().live()) {
+			AccountScope scope=snapshot.scope();
+			log.add(note(ui,"Open your personal in-game Collection Log first."));
+			log.add(button(ui,"Sync Collection Log","chronicle-sync-collection",()->{
+				boolean queued=context.requestCollectionSync(scope);
+				JOptionPane.showMessageDialog(this,queued?"Collection Log request queued. Keep your own log open; verified results appear when received.":"Collection Log sync unavailable for this account.");
+			}));
+		}
+		detailBody.add(log);
 	}
 
 	private void trips(Encounter e, List<ArchiveRecord> records) {
