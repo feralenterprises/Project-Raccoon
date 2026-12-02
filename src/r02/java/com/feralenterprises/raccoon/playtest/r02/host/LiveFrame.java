@@ -38,6 +38,11 @@ public final class LiveFrame {
 	/** PLAY: central account intelligence for each live scope (null: none, as in REVIEW and tests). */
 	private AccountIntelligence intelligence;
 	private int generation;
+	private BiConsumer<String, FixtureSnapshot.Builder> historyProjection = (account, builder) -> { };
+
+	void setHistoryProjection(BiConsumer<String, FixtureSnapshot.Builder> projection) {
+		historyProjection = Objects.requireNonNull(projection);
+	}
 
 	/** EDT, before the first reading: the intelligence that begins, projects into and ends with each live scope. */
 	public void setIntelligence(AccountIntelligence ai) {
@@ -49,7 +54,8 @@ public final class LiveFrame {
 	/** This scope's snapshot with its intelligence projected (base only when absent or refused). */
 	private FixtureSnapshot snapshot(LiveObservation o, AccountStore.Saved saved, AccountScope s, int g, long rev) {
 		AccountIntelligence ai = intelligence;
-		return ai == null ? LiveSnapshots.build(o, saved, s, g, rev) : LiveSnapshots.build(o, saved, s, g, rev, (b, gen) -> ai.project(s, gen, b));
+		return LiveSnapshots.build(o, saved, s, g, rev,
+			ai == null ? null : (b, gen) -> ai.project(s, gen, b), b -> historyProjection.accept(s.account(), b));
 	}
 
 	/**

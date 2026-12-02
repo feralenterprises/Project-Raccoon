@@ -23,6 +23,9 @@ import net.runelite.api.Skill;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.client.game.ItemStack;
+import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.events.GameStateChanged;
@@ -57,6 +60,7 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private SpriteManager spriteManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
 	@Inject private net.runelite.client.hiscore.HiscoreClient hiscoreClient;
+	@Inject private net.runelite.client.config.ConfigManager configManager;
 	@Inject private net.runelite.client.plugins.PluginManager pluginManager;
 	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
 	private volatile com.feralenterprises.raccoon.playtest.r02.host.BankControls bankControls;
@@ -115,6 +119,9 @@ public class R02PlaytestPlugin extends Plugin {
 	private String activityAccount;
 	private final Map<String, Integer> activityXp = new java.util.HashMap<>();
 	private int activityEventId;
+	private volatile long activityFence;
+	private com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityImportFeed;
+	private RuneLiteLootImport lootImport;
 
 	/** The last reading forwarded to the host (client thread; for the stub glue test). */
 	private volatile LiveObservation lastReading;
@@ -169,13 +176,23 @@ public class R02PlaytestPlugin extends Plugin {
 	}
 
 	@Subscribe
+	public void onClientShutdown(net.runelite.client.events.ClientShutdown event) {
+		HostLifecycle h = host;
+		if (h != null && h.play()) event.waitFor(h.activityFeed().finishForShutdown());
+	}
+
+	@Subscribe
 	public void onGameStateChanged(GameStateChanged e) {
 		HostLifecycle h = host;
 		if (h != null) h.gameState(e.getGameState().name());
 		maybeAudit(e.getGameState());
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
+		else {
+			activityFence++;
+			if (h != null && activityAccount != null) h.activityFeed().pause(tick);
+		}
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
-		if (e.getGameState() == GameState.LOGIN_SCREEN) {
+		if (e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.LOGIN_SCREEN_AUTHENTICATOR) {
 			R02BankNative nat = bankNative;
 			com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
 			if (nat != null) nat.loggedOut();
@@ -227,8 +244,17 @@ public class R02PlaytestPlugin extends Plugin {
 		if (h == null || client.getGameState() != GameState.LOGGED_IN) return false;
 		long hash = client.getAccountHash();
 		if (hash == -1) return false;
+		if (!RuneLiteLootImport.persistentWorld(client)) return false;
 		String key = LiveObservation.accountKey(hash);
+		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed feed = h.activityFeed();
+		if (feed != activityImportFeed) {
+			activityImportFeed = feed;
+			if (lootImport == null) lootImport = new RuneLiteLootImport(client, clientThread, configManager, () -> activityFence);
+			feed.setLootImportAction((account, parent) -> lootImport.request(feed, account, parent));
+			activityAccount = null;
+		}
 		if (!key.equals(activityAccount)) {
+			activityFence++;
 			activityAccount = key;
 			activityXp.clear();
 			h.activityFeed().login(key, tick);
@@ -237,7 +263,57 @@ public class R02PlaytestPlugin extends Plugin {
 			}
 			activityInventory(h);
 		}
+		h.activityFeed().resume(tick);
 		return true;
+	}
+
+	@Subscribe
+	public void onLootReceived(LootReceived event) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || event.getType() == null
+			|| (!"NPC".equals(event.getType().name()) && !"EVENT".equals(event.getType().name())) || event.getItems() == null || !activityBound()) return;
+		Map<Integer, Integer> items = new LinkedHashMap<>();
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (ItemStack item : event.getItems()) {
+			int id = item.getId();
+			if (id <= 0 || item.getQuantity() <= 0) continue;
+			items.merge(id, item.getQuantity(), (a, b) -> (int) Math.min(Integer.MAX_VALUE, (long) a + b));
+			com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem description = describe(id);
+			if (description != null && description.name() != null) names.put(id, description.name());
+		}
+		h.activityFeed().loot(tick, event.getType().name(), event.getName(), event.getAmount(), items, names);
+	}
+
+	@Subscribe
+	public void onMenuOptionClicked(MenuOptionClicked event) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || event.isConsumed() || !activityBound()) return;
+		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed feed = h.activityFeed();
+		String option = event.getMenuOption();
+		boolean eatOrDrink = "Eat".equalsIgnoreCase(option) || "Drink".equalsIgnoreCase(option);
+		if (!eatOrDrink && !feed.pendingSupplies()) return;
+		if (eatOrDrink && !event.isItemOp()) return;
+		if (bankOpen(client)) {
+			feed.observeSupplies(tick, Map.of(), true);
+			return;
+		}
+		Map<Integer, Integer> before = eatOrDrink ? supplyInventory() : Map.of();
+		if (before != null) feed.supplyAction(tick, option, event.getItemId(), before);
+	}
+
+	private Map<Integer, Integer> supplyInventory() {
+		Map<Integer, Long> inventory = read(client.getItemContainer(InventoryID.INV));
+		if (inventory == null) return null;
+		Map<Integer, Integer> counts = new LinkedHashMap<>();
+		inventory.forEach((id, quantity) -> counts.put(id, (int) Math.min(Integer.MAX_VALUE, quantity)));
+		return counts;
+	}
+
+	private void witnessSupplies(HostLifecycle h) {
+		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed feed = h.activityFeed();
+		if (!feed.pendingSupplies()) return;
+		Map<Integer, Integer> inventory = supplyInventory();
+		if (inventory != null) feed.observeSupplies(tick, inventory, bankOpen(client));
 	}
 
 	/** Client thread: the carried inventory, with game-cache names where known, to Current Activity. */
@@ -274,6 +350,7 @@ public class R02PlaytestPlugin extends Plugin {
 			try { vars.put(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.varKey(v[0], v[1]), v[0] == 1 ? client.getVarpValue(v[1]) : client.getVarbitValue(v[1])); }
 			catch (RuntimeException e) { /* unreadable this tick */ }
 		}
+		witnessSupplies(h);
 		f.tick(tick, bankOpen(client), regions, x, y, plane, animation, vars);
 		if (f.needsInventory()) activityInventory(h);
 	}
@@ -298,7 +375,10 @@ public class R02PlaytestPlugin extends Plugin {
 			else invEvent = items(e.getItemContainer());
 		}
 		readLive();
-		if (id == InventoryID.INV && activityBound()) activityInventory(h);
+		if (id == InventoryID.INV && activityBound()) {
+			witnessSupplies(h);
+			activityInventory(h);
+		}
 	}
 
 	/**

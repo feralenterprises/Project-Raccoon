@@ -24,6 +24,9 @@ public final class ArchiveRecord {
 	private final Evidence<Integer> count, deaths;
 	private final Evidence<Long> xp;
 	private final Evidence<Map<Integer, Long>> loot, supplies;
+	private final Map<String, Long> xpBySkill, bossLootEncounters, bossKills, activitySeconds;
+	private final Map<String, Map<Integer, Long>> lootBySource;
+	private final Map<Integer, String> itemNames;
 
 	/** Compact form for fully observed records (used by {@link TestFixtures}). */
 	public ArchiveRecord(String id, String activityKey, String encounterKey, Instant started, Duration active, int units,
@@ -38,6 +41,15 @@ public final class ArchiveRecord {
 	public ArchiveRecord(String id, String activityKey, String encounterKey, String title, Kind kind, Instant started,
 		Evidence<Duration> active, Evidence<Duration> elapsed, Evidence<Integer> count, Evidence<Integer> deaths, String unitLabel,
 		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes) {
+		this(id, activityKey, encounterKey, title, kind, started, active, elapsed, count, deaths, unitLabel,
+			xp, loot, supplies, notes, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+	}
+
+	public ArchiveRecord(String id, String activityKey, String encounterKey, String title, Kind kind, Instant started,
+		Evidence<Duration> active, Evidence<Duration> elapsed, Evidence<Integer> count, Evidence<Integer> deaths, String unitLabel,
+		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
+		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
+		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds) {
 		this.id = Objects.requireNonNull(id);
 		this.activityKey = activityKey;
 		this.encounterKey = encounterKey;
@@ -53,6 +65,14 @@ public final class ArchiveRecord {
 		this.loot = immutable(loot);
 		this.supplies = immutable(supplies);
 		this.notes = notes;
+		this.xpBySkill = Map.copyOf(xpBySkill);
+		this.bossLootEncounters = Map.copyOf(bossLootEncounters);
+		Map<String, Map<Integer, Long>> sources = new LinkedHashMap<>();
+		lootBySource.forEach((source, items) -> sources.put(source, Map.copyOf(items)));
+		this.lootBySource = Collections.unmodifiableMap(sources);
+		this.itemNames = Map.copyOf(itemNames);
+		this.bossKills = Map.copyOf(bossKills);
+		this.activitySeconds = Map.copyOf(activitySeconds);
 	}
 
 	private static Evidence<Map<Integer, Long>> immutable(Evidence<Map<Integer, Long>> e) {
@@ -82,6 +102,14 @@ public final class ArchiveRecord {
 	public Evidence<Map<Integer, Long>> suppliesLedger() { return supplies; }
 	/** Frozen record note, or null. */
 	public String notes() { return notes; }
+	public Map<String, Long> xpBySkill() { return xpBySkill; }
+	/** Registry encounter key to witnessed Loot Tracker completions during this login. */
+	public Map<String, Long> bossLootEncounters() { return bossLootEncounters; }
+	/** Exact Loot Tracker source names, including sources outside the encounter registry. */
+	public Map<String, Map<Integer, Long>> lootBySource() { return lootBySource; }
+	public Map<Integer, String> itemNames() { return itemNames; }
+	public Map<String, Long> bossKills() { return bossKills; }
+	public Map<String, Long> activitySeconds() { return activitySeconds; }
 
 	/**
 	 * Active time, or null when it was not observed (never an invented zero). Legacy readers already treat null as

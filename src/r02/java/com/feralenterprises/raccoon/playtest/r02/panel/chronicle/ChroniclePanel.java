@@ -445,7 +445,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			row.setName("chronicle-reward");
 			reference.add(row);
 		}
-		reference.add(note(ui, "Archived reward reference. Collection status shown only where account evidence exists."));
+		reference.add(note(ui, "Archived reward reference. Item matches do not establish boss-page ownership. Collection status shown only where account evidence exists."));
 		detailBody.add(reference);
 		if (!e.rewardGaps.isEmpty()) {
 			Card gaps = new Card(ui, "Conditional rewards / evidence gaps");
@@ -485,7 +485,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 				int id=row.getKey();Evidence<Boolean> status=snapshot.collectionItemStatus(id);
 				// A newer positive unlock supersedes a previously faded slot, but absence alone never does.
 				if(!status.hasValue()||(!Boolean.TRUE.equals(status.value())&&Boolean.TRUE.equals(row.getValue().value())))status=row.getValue();
-				else if(row.getValue().hasValue()&&row.getValue().observedAt().isAfter(status.observedAt()))status=row.getValue();
+				else if(row.getValue().hasValue()&&java.util.Objects.equals(row.getValue().value(),status.value())&&row.getValue().observedAt().isAfter(status.observedAt()))status=row.getValue();
 				String itemName=context.registry().itemName(id);
 				log.add(new PictureRow(picture(ui,catalog.itemImage(context.assets(),id),itemName,25,27),
 					text(ui,itemName+" · "+collectionLabel(status)),25,27,5));

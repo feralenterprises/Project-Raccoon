@@ -353,6 +353,10 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	@Subscribe
 	public void onChatMessage(ChatMessage event) { events.onChatMessage(event); }
 
+	@Override public void setSessionCounts(BiConsumer<String, java.util.Map<String, Long>> listener) {
+		events.setSessionCounts(listener);
+	}
+
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event) {
 		if (event != null && event.getGameState() != GameState.LOGGED_IN) {
