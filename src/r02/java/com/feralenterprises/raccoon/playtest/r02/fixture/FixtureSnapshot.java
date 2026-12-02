@@ -61,6 +61,8 @@ public final class FixtureSnapshot {
 	private final Map<String, Evidence<CaptureState>> captures;
 	private final Map<String, Evidence<Ownership>> collection;
 	private final List<ArchiveRecord> archive;
+	private final ArchiveRecord currentLogin;
+	private final List<ImportedLoot> importedLoot;
 	private final ActivityObservation activity;
 	private final Evidence<Boolean> archiveAvailable;
 	private final Evidence<Boolean> membersWorld;
@@ -88,6 +90,8 @@ public final class FixtureSnapshot {
 		captures = Collections.unmodifiableMap(new LinkedHashMap<>(b.captures));
 		collection = Collections.unmodifiableMap(new LinkedHashMap<>(b.collection));
 		archive = Collections.unmodifiableList(new ArrayList<>(b.archive));
+		currentLogin = b.currentLogin;
+		importedLoot = List.copyOf(b.importedLoot);
 		activity = b.activity;
 		archiveAvailable = b.archiveAvailable;
 		membersWorld = b.membersWorld;
@@ -171,6 +175,9 @@ public final class FixtureSnapshot {
 	/** The world this live scope is on: true members, false free-to-play; unknown when not observed (never assumed). */
 	public Evidence<Boolean> membersWorld() { return membersWorld; }
 	public List<ArchiveRecord> archive() { return archive; }
+	public Optional<ArchiveRecord> currentLogin() { return Optional.ofNullable(currentLogin); }
+	/** Retained external aggregates. They can overlap Raccoon-observed loot and remain a separate view. */
+	public List<ImportedLoot> importedLoot() { return importedLoot; }
 	public Optional<ArchiveRecord> record(String id) { return archive.stream().filter(r -> r.id().equals(id)).findFirst(); }
 	public ActivityObservation activity() { return activity; }
 	/** Observed milestone progress for a goal (for example {@code bowfa}: completed milestones); UNKNOWN when unobserved. */
@@ -193,6 +200,8 @@ public final class FixtureSnapshot {
 		private final Map<String, Evidence<CaptureState>> captures = new LinkedHashMap<>();
 		private final Map<String, Evidence<Ownership>> collection = new LinkedHashMap<>();
 		private final List<ArchiveRecord> archive = new ArrayList<>();
+		private ArchiveRecord currentLogin;
+		private List<ImportedLoot> importedLoot = List.of();
 		private ActivityObservation activity = ActivityObservation.none();
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
 		private Evidence<Boolean> membersWorld = Evidence.unknown();
@@ -224,6 +233,9 @@ public final class FixtureSnapshot {
 		public Builder skill(String skill, SkillObservation o) { skills.put(skill, o); return this; }
 		public Builder capture(String sourceId, Evidence<CaptureState> e) { captures.put(sourceId, e); return this; }
 		public Builder ownership(String petKey, Evidence<Ownership> e) { collection.put(petKey, e); return this; }
+		public Builder currentLogin(ArchiveRecord record) { currentLogin = record; return this; }
+		public Builder importedLoot(List<ImportedLoot> rows) { importedLoot = List.copyOf(rows); return this; }
+
 		public Builder archive(Evidence<Boolean> available, List<ArchiveRecord> records) {
 			archiveAvailable = Objects.requireNonNull(available);
 			if (!available.hasValue() && !records.isEmpty()) throw new IllegalArgumentException("records need an observed archive");

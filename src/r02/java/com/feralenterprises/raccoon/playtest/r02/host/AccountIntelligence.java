@@ -23,4 +23,7 @@ public interface AccountIntelligence {
 
 	/** The run ends, after every scope ended and before the account store closes. Idempotent. */
 	void close();
+
+	/** Optional recipient of admitted, live game-chat KC observations on the client thread. */
+	default void setSessionCounts(java.util.function.BiConsumer<String, java.util.Map<String, Long>> listener) { }
 }

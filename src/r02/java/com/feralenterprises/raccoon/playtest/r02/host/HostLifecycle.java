@@ -355,6 +355,9 @@ public final class HostLifecycle {
 			if (advisor != null) s.setCombatAdvisor(advisor);
 			s.setBankPreparation(bankPreparation);
 			combatAdvisor = advisor;
+			activityFeed.attachHistory(accountStore, fixtures.registry(), () -> {
+				if (running && session == s) s.refreshLive();
+			});
 			s.setActivityFeed(activityFeed);
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
@@ -362,6 +365,7 @@ public final class HostLifecycle {
 				});
 				if (ai != null) {
 					try {
+						ai.setSessionCounts(activityFeed::sessionCounts);
 						registerEvents.accept(ai);
 						intelligence = ai;
 						intelligenceEvents = ai;

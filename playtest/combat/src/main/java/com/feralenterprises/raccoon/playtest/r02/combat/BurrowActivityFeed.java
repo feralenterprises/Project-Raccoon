@@ -1,6 +1,10 @@
 package com.feralenterprises.raccoon.playtest.r02.combat;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import gg.feral.burrow.core.CompletedSessionHistory;
 import gg.feral.burrow.core.activity.Activities;
 import gg.feral.burrow.core.activity.ActivityAdapter;
 import gg.feral.burrow.core.activity.ActivityEngine;
@@ -110,6 +114,8 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	/** Client thread. */
 	private Object scope;
 	private String account;
+	private volatile SessionRecorder sessions;
+	private volatile BiConsumer<String, java.awt.Component> lootImport;
 	private CurrentActivityText.View lastText;
 	/**
 	 * Publication epoch: advanced at every login, logout and close (client thread or EDT). A view queued for the EDT is
@@ -135,13 +141,48 @@ public final class BurrowActivityFeed implements ActivityFeed {
 
 	// ---------------------------------------------------------------- client thread
 
+	@Override public synchronized void attachHistory(AccountStore store, Registry registry, Runnable refresh) {
+		sessions = new SessionRecorder(store, registry, refresh, record, System::currentTimeMillis);
+		if (!closed && account != null) sessions.login(account);
+	}
+
+	@Override public void projectHistory(String accountKey, FixtureSnapshot.Builder snapshot) {
+		SessionRecorder recorder = sessions;
+		if (recorder != null) recorder.project(accountKey, snapshot);
+	}
+
+	@Override public void setLootImportAction(BiConsumer<String, java.awt.Component> action) { lootImport = action; }
+
+	@Override public void importLoot(String account, java.awt.Component parent) {
+		BiConsumer<String, java.awt.Component> action = lootImport;
+		if (!closed && action != null) action.accept(account, parent);
+	}
+
+	@Override public void previewLoot(String account, Map<String, String> raw,
+			java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview> result) {
+		SessionRecorder recorder = sessions;
+		if (recorder == null) result.accept(null);
+		else recorder.preview(account, raw, result);
+	}
+
+	@Override public void saveLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview,
+			java.util.function.BooleanSupplier current, java.util.function.Consumer<Boolean> result) {
+		SessionRecorder recorder = sessions;
+		if (recorder == null) result.accept(false);
+		else recorder.importLoot(account, preview, current, result);
+	}
+
 	@Override public synchronized void login(String accountKey, long tick) {
 		if (closed) return;
 		if (accountKey == null) { logout(); return; }
 		if (accountKey.equals(account) && scope != null) return;
-		if (scope != null) engine.clear(scope);
+		if (scope != null) {
+			List<CurrentActivitySnapshot> ended = engine.clear(scope);
+			if (sessions != null) sessions.activities(ended);
+		}
 		scope = new Object();
 		account = accountKey;
+		if (sessions != null) sessions.login(accountKey);
 		lastText = null;
 		epoch.incrementAndGet();
 		engine.bind(scope, tick);
@@ -151,8 +192,16 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		record.accept("activity", "bound to the signed-in account");
 	}
 
-	@Override public synchronized void logout() {
-		if (scope != null) engine.clear(scope);
+	@Override public synchronized void logout() { finish(CompletedSessionHistory.CONFIRMED_LOGOUT); }
+
+	private java.util.concurrent.Future<?> terminalWrite = java.util.concurrent.CompletableFuture.completedFuture(null);
+
+	private void finish(String terminal) {
+		List<CurrentActivitySnapshot> ended = scope == null ? List.of() : engine.clear(scope);
+		if (sessions != null) {
+			sessions.activities(ended);
+			terminalWrite = sessions.finish(terminal);
+		}
 		scope = null;
 		account = null;
 		lastText = null;
@@ -160,9 +209,14 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		publish(null);
 	}
 
+	@Override public synchronized java.util.concurrent.Future<?> finishForShutdown() {
+		close();
+		return terminalWrite;
+	}
+
 	@Override public synchronized void close() {
 		if (closed) return;
-		logout();
+		finish(CompletedSessionHistory.CLIENT_CLOSED);
 		closed = true;
 		epoch.incrementAndGet();
 		listeners.clear();
@@ -172,7 +226,37 @@ public final class BurrowActivityFeed implements ActivityFeed {
 
 	@Override public synchronized void xp(long tick, String eventId, String skill, long delta, long total) {
 		if (scope == null || eventId == null || skill == null || delta <= 0) return;
+		if (sessions != null) sessions.xp(skill, delta);
 		engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total)));
+	}
+
+	@Override public synchronized void sessionCounts(String account, Map<String, Long> counts) {
+		if (sessions != null) sessions.gameCounts(account, counts);
+	}
+
+	@Override public synchronized void pause(long tick) {
+		if (scope != null) engine.pause(scope, tick);
+		if (sessions != null) sessions.pause();
+	}
+
+	@Override public synchronized void resume(long tick) { if (scope != null) engine.resume(scope, tick); }
+
+	@Override public synchronized void supplyAction(long tick, String option, int itemId, Map<Integer, Integer> before) {
+		if (sessions != null) sessions.supplyAction(tick, option, itemId, before);
+	}
+
+	@Override public synchronized void observeSupplies(long tick, Map<Integer, Integer> after, boolean bankOpen) {
+		if (sessions != null) sessions.observeSupplies(tick, after, bankOpen);
+	}
+
+	@Override public synchronized boolean pendingSupplies() { return sessions != null && sessions.pendingSupplies(); }
+
+	@Override public synchronized void loot(long tick, String type, String name, int amount,
+			Map<Integer, Integer> items, Map<Integer, String> names) {
+		if (scope == null) return;
+		if (sessions != null) sessions.loot(type, name, amount, items, names);
+		if ("EVENT".equals(type) && "Guardians of the Rift".equalsIgnoreCase(name))
+			engine.observe(scope, new Observation.Loot(tick, name, items, names));
 	}
 
 	@Override public synchronized void chat(long tick, String eventId, String message) {
@@ -199,6 +283,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			engine.observe(scope, new Observation.Animation(tick, animation));
 		engine.observe(scope, new Observation.Tick(tick));
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
+		if (sessions != null) sessions.tick(snap == null ? null : snap.displayName());
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
 		if (text.equals(lastText)) return;
 		lastText = text;
