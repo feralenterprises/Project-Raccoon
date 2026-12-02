@@ -29,7 +29,19 @@ public final class CombatEvidence {
 			bank.state(), bank.items(), bank.observedAt(), bank.source(),
 			inv.state(), inv.state() == ContainerState.CURRENT ? inv.items() : null,
 			worn.state(), worn.state() == ContainerState.CURRENT ? worn.items() : null,
-			levels(s), s.verifiedQuests()));
+			levels(s), s.verifiedQuests(), s.membersWorld().status(),
+			s.membersWorld().status() == EvidenceStatus.VERIFIED ? s.membersWorld().value() : null));
+	}
+
+	/**
+	 * Solis review of #32: the part of {@link #key} that decides eligibility and authority: the account and login, the
+	 * container states and bank source, verified levels and quests, and the world. Only item contents and the bank's
+	 * observation time are left out. A previous plan may be shown (as updating, never used) only while this is equal.
+	 */
+	public static List<Object> authority(Object key) {
+		if (!(key instanceof List) || ((List<?>) key).size() != 13) return null;
+		List<?> k = (List<?>) key;
+		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12)));
 	}
 
 	/** Verified real levels only, by skill key. */

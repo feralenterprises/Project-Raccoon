@@ -187,6 +187,9 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 		Hero() {
 			setName("activity-hero");
+			// Polish layer: the glow breathes, the portrait idles and the environment's weather drifts (rp-breathe,
+			// rp-idle, .rp-fx). Registered on the shared clock only while this hero is displayed.
+			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ActivityPanel.this.ui, null);
 			R02Assets a = context.assets();
 			portrait = model.portraitBoss != null ? a.portrait(model.portraitBoss) : model.portraitArt != null ? in.activityArt.get(model.portraitArt)
 				: model.portraitItem != null ? a.item(model.portraitItem) : model.portraitSkill != null ? a.skillIcon(model.portraitSkill) : null;
@@ -221,15 +224,42 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			g2.fillRect(0, 0, w, h);
 			g2.setColor(env.edge);
 			g2.fillRect(0, h - 1, w, 1);
+			double t = com.feralenterprises.raccoon.ui.r02.env.Motion.seconds(ActivityPanel.this.ui);
+			boolean still = com.feralenterprises.raccoon.ui.r02.env.Motion.still(ActivityPanel.this.ui);
+			// .of-hero::after glow (radial glint at 26% 55%), breathing .75 -> 1 over 5 s (rp-breathe)
+			double breathe = still ? 1 : 0.75 + 0.25 * com.feralenterprises.raccoon.ui.r02.env.Motion.wave(t, 5, 0);
+			paintGlow(g2, w, h, breathe);
 			if (hasPortrait()) {
-				if (model.itemPortrait()) AdventureUi.contain(g2, portrait, 20, h - 24 - 48, 48, 48);
-				else AdventureUi.contain(g2, portrait, 6, h - 5 - 88, 78, 88);
+				// rp-idle: up 2 px and scale 1.015 about the portrait box, 4.6 s
+				double k = still ? 0 : com.feralenterprises.raccoon.ui.r02.env.Motion.wave(t, 4.6, 0), sc = 1 + 0.015 * k;
+				int[] box = model.itemPortrait() ? new int[] {20, h - 24 - 48, 48, 48} : new int[] {6, h - 5 - 88, 78, 88};
+				Graphics2D pg = (Graphics2D) g2.create();
+				pg.translate(box[0] + box[2] / 2.0, box[1] + box[3] / 2.0 - 2 * k);
+				pg.scale(sc, sc);
+				pg.translate(-(box[0] + box[2] / 2.0), -(box[1] + box[3] / 2.0));
+				AdventureUi.contain(pg, portrait, box[0], box[1], box[2], box[3]);
+				pg.dispose();
 			}
+			if (!still) com.feralenterprises.raccoon.ui.r02.env.Ambient.paint(g2, com.feralenterprises.raccoon.ui.r02.env.Motion.fxFor(env.name),
+				new java.awt.geom.Rectangle2D.Double(0, 0, w, h - 1), t, env.glint);
 			int x = copyX(), cw = Math.max(1, w - x - 6), y = h - 11 - copyHeight(w);
 			y = text(g2, model.kind.toUpperCase(Locale.ROOT), font(Style.TINY), env.light, x, y, cw) + 5;
 			y = text(g2, model.title, font(titleStyle()), env.light, x, y, cw) + 4;
 			if (model.subtitle != null) text(g2, model.subtitle, font(Style.SMALL), env.text, x, y, cw);
 			g2.dispose();
+		}
+
+		private void paintGlow(Graphics2D g2, int w, int h, double opacity) {
+			double cx = w * 0.26, cy = h * 0.55, rx = w * 0.62, ry = h * 0.80;
+			if (rx <= 0 || ry <= 0) return;
+			java.awt.geom.AffineTransform at = new java.awt.geom.AffineTransform();
+			at.translate(cx, cy);
+			at.scale(rx, ry);
+			Color inner = alpha(env.glint, (float) (0.48 * opacity));
+			g2.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(0, 0), 1f, new java.awt.geom.Point2D.Double(0, 0),
+				new float[] {0f, 0.72f}, new Color[] {inner, alpha(env.glint, 0f)}, java.awt.MultipleGradientPaint.CycleMethod.NO_CYCLE,
+				java.awt.MultipleGradientPaint.ColorSpaceType.SRGB, at));
+			g2.fillRect(0, 0, w, h);
 		}
 
 		private int text(Graphics2D g2, String s, Font f, Color c, int x, int y, int width) {

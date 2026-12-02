@@ -52,6 +52,11 @@ public final class CombatUi {
 	}
 
 	/** A source link is an explicit user action. Only the pinned catalog's HTTPS OSRS Wiki targets are offered. */
+	/** " ↗" where the font draws it, else " ›" (lane-local; the shared glyph helper is Solis's). */
+	static String sourceMark(java.awt.Font font) {
+		return font != null && font.canDisplay('\u2197') ? " ↗" : " ›";
+	}
+
 	public static void addSource(JComponent parent, UiContext ui, String label, String url) {
 		if (url.isEmpty()) return;
 		URI uri;
@@ -60,7 +65,8 @@ public final class CombatUi {
 		if (!"https".equals(uri.getScheme()) || !"oldschool.runescape.wiki".equals(uri.getHost())) return;
 		TextBlock status = note(ui, "");
 		status.setVisible(false);
-		RButton link = button(ui, label + " ↗", "wiki-source", () -> {
+		// F-13 (Outfitter lane): the owner's R02 font has no "↗" (an empty box natively); use "›" unless the font draws it.
+		RButton link = button(ui, label + sourceMark(ui.font(com.feralenterprises.raccoon.ui.theme.FontRole.BODY)), "wiki-source", () -> {
 			try {
 				if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
 					throw new IOException("browser unavailable");
@@ -86,6 +92,35 @@ public final class CombatUi {
 		return label;
 	}
 
+	public static JComponent livePicture(UiContext ui, java.util.function.Supplier<BufferedImage> image, String description, int width, int height) {
+		final java.awt.Color muted = ui.palette().muted;
+		JLabel c = new JLabel("", SwingConstants.CENTER) {
+			@Override protected void paintComponent(java.awt.Graphics g) {
+				BufferedImage img = image.get();
+				java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+				try {
+					if (img != null) drawFitted(g2, img, 0, 0, getWidth(), getHeight());
+					else {
+						g2.setColor(muted);
+						java.awt.FontMetrics m = g2.getFontMetrics();
+						g2.drawString("·", (getWidth() - m.stringWidth("·")) / 2, (getHeight() + m.getAscent()) / 2);
+					}
+				} finally { g2.dispose(); }
+			}
+		};
+		c.getAccessibleContext().setAccessibleName(description == null || description.isEmpty() ? R02Assets.fallbackLabel(description) : description);
+		c.setToolTipText(description);
+		c.setPreferredSize(new Dimension(width, height));
+		return c;
+	}
+	public static void drawFitted(java.awt.Graphics2D g, java.awt.Image image, int x, int y, int width, int height) {
+		int iw = image.getWidth(null), ih = image.getHeight(null);
+		if (iw <= 0 || ih <= 0 || width <= 0 || height <= 0) return;
+		double scale = Math.min(width / (double) iw, height / (double) ih);
+		int w = Math.max(1, (int) Math.round(iw * scale)), h = Math.max(1, (int) Math.round(ih * scale));
+		g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+		g.drawImage(image, x + (width - w) / 2, y + (height - h) / 2, w, h, null);
+	}
 	public static Icon icon(BufferedImage image, int width, int height) {
 		double scale = Math.min(width / (double) image.getWidth(), height / (double) image.getHeight());
 		int w = Math.max(1, (int) Math.round(image.getWidth() * scale));

@@ -42,6 +42,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 	private final UiContext ctx;
 	private final Function<? super T, String> label;
 	private boolean quiet;
+	private String closedLabel;
 
 	public RDropdown(UiContext ctx, String accessibleName, List<? extends T> options, Function<? super T, String> label,
 		Consumer<? super T> onSelect) {
@@ -59,7 +60,29 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 		addActionListener(e -> {
 			if (!quiet && onSelect != null && getSelectedIndex() >= 0) onSelect.accept(getItemAt(getSelectedIndex()));
 		});
+		installWheel(this);
 		restyle();
+	}
+
+	/**
+	 * Mouse wheel over a closed dropdown steps the selection one option per notch (down = next), reported like any
+	 * user selection. At the first or last option the wheel passes through so the page keeps scrolling; while the
+	 * popup is open its list scrolls as usual. Installed on every RDropdown; other combo boxes can opt in.
+	 */
+	public static void installWheel(JComboBox<?> box) {
+		box.addMouseWheelListener(e -> {
+			if (box.isPopupVisible()) return;
+			int n = box.getItemCount();
+			int step = e.getWheelRotation() > 0 ? 1 : (e.getWheelRotation() < 0 ? -1 : 0);
+			int next = box.getSelectedIndex() + step;
+			if (!box.isEnabled() || n == 0 || step == 0 || next < 0 || next >= n) {
+				java.awt.Container parent = box.getParent();
+				if (parent != null) parent.dispatchEvent(javax.swing.SwingUtilities.convertMouseEvent(box, e, parent));
+				return;
+			}
+			box.setSelectedIndex(next);
+			e.consume();
+		});
 	}
 
 	/** Replaces the options, keeping the current selection when it is still offered; never reports a selection. */
@@ -94,6 +117,15 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 
 	public String labelOf(T option) { return label.apply(option); }
 
+	/** Optional caption for the closed control. Popup options retain their own labels. */
+	public void setClosedLabel(String caption) {
+		closedLabel = caption;
+		revalidate();
+		repaint();
+	}
+
+	private String selectedLabel(T option) { return closedLabel == null ? label.apply(option) : closedLabel; }
+
 	private int indexOf(T option) {
 		for (int i = 0; i < getItemCount(); i++) if (getItemAt(i).equals(option)) return i;
 		return -1;
@@ -123,9 +155,10 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 
 	@Override
 	public Dimension getPreferredSize() {
-		int w = 0;
 		java.awt.FontMetrics fm = ctx.metrics(FontRole.BODY);
-		for (int i = 0; i < getItemCount(); i++) w = Math.max(w, fm.stringWidth(label.apply(getItemAt(i))));
+		int w = closedLabel == null ? 0 : fm.stringWidth(closedLabel);
+		if (closedLabel == null)
+			for (int i = 0; i < getItemCount(); i++) w = Math.max(w, fm.stringWidth(label.apply(getItemAt(i))));
 		return new Dimension(w + 12 + ARROW_W, heightForWidth(0));
 	}
 
@@ -133,7 +166,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 	@Override
 	public int requiredTextWidth() {
 		T sel = selected();
-		return (sel == null ? 0 : ctx.metrics(FontRole.BODY).stringWidth(label.apply(sel))) + 12 + ARROW_W;
+		return (sel == null ? 0 : ctx.metrics(FontRole.BODY).stringWidth(selectedLabel(sel))) + 12 + ARROW_W;
 	}
 
 	@Override
@@ -211,7 +244,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 					g2.setFont(ctx.font(FontRole.BODY));
 					java.awt.FontMetrics fm = g2.getFontMetrics();
 					Rectangle r = rectangleForCurrentValue();
-					String s = clip(label.apply(sel), fm, r.width - 8);
+					String s = clip(selectedLabel(sel), fm, r.width - 8);
 					g2.setColor(comboBox.isEnabled() ? new java.awt.Color(0xf3e5c9) : p.muted);
 					g2.drawString(s, 7, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 				}
@@ -227,7 +260,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 				g2.setFont(ctx.font(FontRole.BODY));
 				java.awt.FontMetrics fm = g2.getFontMetrics();
 				Rectangle r = rectangleForCurrentValue();
-				String s = clip(label.apply(sel), fm, r.width - 8);
+				String s = clip(selectedLabel(sel), fm, r.width - 8);
 				g2.setColor(comboBox.isEnabled() ? p.text : p.muted);
 				g2.drawString(s, 6, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 			}

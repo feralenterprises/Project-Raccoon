@@ -1,5 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.shared;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -19,10 +22,29 @@ public interface ActivityFeed {
 
 	/** Bind to a signed-in account (opaque key); anything from an earlier account is cleared. */
 	default void login(String accountKey, long tick) { }
+	/** Install shared account persistence and the same-scope publication callback before accepting live data. */
+	default void attachHistory(AccountStore store, Registry registry, Runnable refresh) { }
+	default void projectHistory(String accountKey, FixtureSnapshot.Builder snapshot) { }
+	default void setLootImportAction(java.util.function.BiConsumer<String, java.awt.Component> action) { }
+	default void importLoot(String account, java.awt.Component parent) { }
+	default void previewLoot(String account, Map<String, String> raw,
+			java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview> result) { result.accept(null); }
+	default void saveLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview,
+			java.util.function.BooleanSupplier current, java.util.function.Consumer<Boolean> result) { result.accept(false); }
+	default void sessionCounts(String account, Map<String, Long> gameCounts) { }
+	default void pause(long tick) { }
+	default void resume(long tick) { }
+	default void supplyAction(long tick, String option, int itemId, Map<Integer, Integer> before) { }
+	default void observeSupplies(long tick, Map<Integer, Integer> after, boolean bankOpen) { }
+	default boolean pendingSupplies() { return false; }
+	default void loot(long tick, String type, String name, int amount, Map<Integer, Integer> items, Map<Integer, String> names) { }
+
 	/** Signed out or the account changed: the view is withdrawn. */
 	default void logout() { }
 	/** Host stop: withdraws the view, retires queued publications and listeners; afterwards nothing is published. */
 	default void close() { }
+	/** Future that RuneLite can await on its shutdown thread without blocking the EDT. */
+	default java.util.concurrent.Future<?> finishForShutdown() { return java.util.concurrent.CompletableFuture.completedFuture(null); }
 	/** An XP gain (delta > 0) with the skill's new total; skill is RuneLite's display name ("Woodcutting"). */
 	default void xp(long tick, String eventId, String skill, long delta, long total) { }
 	/** A game message (game, spam or message-box channel only). */

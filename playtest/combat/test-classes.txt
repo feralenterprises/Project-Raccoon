@@ -43,6 +43,7 @@ gg.feral.burrow.core.OutfitterSweepR01JUnitTest
 gg.feral.burrow.core.OwnedDragonfireShieldUpgradeJUnitTest
 gg.feral.burrow.core.OwnerQaGearLogicJUnitTest
 gg.feral.burrow.core.PrePotFeroxRoutineJUnitTest
+gg.feral.burrow.core.PrePotShelfJUnitTest
 gg.feral.burrow.core.R02AInventoryJUnitTest
 gg.feral.burrow.core.R02BInventoryJUnitTest
 gg.feral.burrow.core.R07CombatStylesJUnitTest
@@ -53,6 +54,7 @@ gg.feral.burrow.core.SharedItemOwnershipJUnitTest
 gg.feral.burrow.core.ShellbaneRequirementsJUnitTest
 gg.feral.burrow.core.SpecialSwitchDpsJUnitTest
 gg.feral.burrow.core.StrategyGearLockJUnitTest
+gg.feral.burrow.core.SwitchCountingFixturesJUnitTest
 gg.feral.burrow.core.TierAwareBankResolverJUnitTest
 gg.feral.burrow.core.W04CarriedEvidenceJUnitTest
 gg.feral.burrow.core.W07StylesInventoryJUnitTest
@@ -79,6 +81,13 @@ gg.feral.burrow.pathfinder.Cp2PathfinderJUnitTest
 gg.feral.burrow.pathfinder.PathfinderLogicJUnitTest
 gg.feral.burrow.pathfinder.SuggestionEngineLegacyJUnitTest
 com.feralenterprises.raccoon.playtest.r02.combat.BurrowCombatAdvisorTest
+com.feralenterprises.raccoon.playtest.r02.combat.BestInBankRecoveryTest
+com.feralenterprises.raccoon.playtest.r02.combat.BestInBankSchedulingTest
+com.feralenterprises.raccoon.playtest.r02.combat.BestInBankModesTest
+com.feralenterprises.raccoon.playtest.r02.combat.BestInBankSwitchLimitTest
+com.feralenterprises.raccoon.playtest.r02.combat.NeverRiskTest
+com.feralenterprises.raccoon.playtest.r02.combat.WildernessLossTest
+com.feralenterprises.raccoon.playtest.r02.combat.BestInBankMatrixTest
 com.feralenterprises.raccoon.playtest.r02.combat.CustomSetupStoreTest
 com.feralenterprises.raccoon.playtest.r02.host.CombatAdvisorLoadTest
 gg.feral.burrow.core.activity.ActivityEngineJUnitTest
@@ -91,6 +100,9 @@ gg.feral.burrow.core.activity.MoreActivitiesJUnitTest
 gg.feral.burrow.core.activity.ProductionAdapterJUnitTest
 gg.feral.burrow.core.activity.WoodcuttingActivityJUnitTest
 com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeedTest
+com.feralenterprises.raccoon.playtest.r02.combat.SessionRecoveryTest
 com.feralenterprises.raccoon.playtest.r02.combat.CombatLifecycleTest
 com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.SharedAccountConsistencyTest
 com.feralenterprises.raccoon.playtest.r02.panel.home.HomeAccountConsistencyTest
+com.feralenterprises.raccoon.playtest.r02.combat.PrePotPlanFoodTest
+com.feralenterprises.raccoon.playtest.r02.combat.CompactHeadlineTest

@@ -126,8 +126,17 @@ public final class PlaytestSession implements Disposable {
 	public RaccoonShell shell() { return composition.shell(); }
 
 	/** PLAY: the host's combat planner for pages (Best in Bank). EDT. */
-	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { requireEdt(); composition.setActivityFeed(f); }
+	private com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed historyFeed =
+		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE;
+
+	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) {
+		requireEdt();
+		historyFeed = f;
+		composition.setActivityFeed(f);
+	}
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { requireEdt(); composition.setCombatAdvisor(a); }
+	/** PLAY (BIB-001.4): the board the host's bank controls read. EDT. */
+	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { requireEdt(); composition.setBankPreparation(b); }
 	public R02Composition composition() { return composition; }
 	public FixtureDispatcher fixtures() { return fixtures; }
 	public FrozenDataset data() { return pkg.data; }
@@ -160,6 +169,7 @@ public final class PlaytestSession implements Disposable {
 		requireEdt();
 		if (liveFrame != null) throw new IllegalStateException("set the account intelligence before the first live reading");
 		intelligence = ai;
+		composition.setAccountIntelligence(ai);
 	}
 
 	/** PLAY, EDT: the intelligence has news for the shown live scope; a same-scope revision (pages kept). */
@@ -327,6 +337,7 @@ public final class PlaytestSession implements Disposable {
 	private LiveFrame frame() {
 		if (liveFrame == null) {
 			liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
+			liveFrame.setHistoryProjection(historyFeed::projectHistory);
 			if (liveScopeEnded != null) liveFrame.setScopeEnded(liveScopeEnded);
 			if (intelligence != null) liveFrame.setIntelligence(intelligence);
 		}

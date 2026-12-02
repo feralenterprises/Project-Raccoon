@@ -63,7 +63,8 @@ public final class AccountPublication {
 		for (AccountObservation row : batch) ledger.apply(row);
 		boolean accepted = QuestDiaryProjection.project(ledger, builder)
 			&& ModeSlayerProjection.project(ledger, builder)
-			&& LogProjection.project(ledger, builder, reviewedKills, reviewedPets);
+			&& LogProjection.project(ledger, builder, reviewedKills, reviewedPets)
+			&& CombatAchievementProjection.project(ledger, builder);
 		synchronized (this) { return accepted && !retired; }
 	}
 

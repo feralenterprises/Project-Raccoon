@@ -74,6 +74,7 @@ public final class HostTests {
 		assetIds();
 		forbiddenApis();
 		artifacts();
+		bankControls();
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -90,6 +91,218 @@ public final class HostTests {
 	}
 
 	// ------------------------------------------------------------------ package independent
+
+	/**
+	 * BIB-001.4 (PAR-05) and Solis review of #34: the bank controls show only the signed-in account's current offer, bound
+	 * to the login it was first seen in and to the kind of world it was made for; open one temporary view per press; check
+	 * the offer again after opening; close whenever it stops being true; and keep a view theirs until its close succeeds.
+	 */
+	private static void bankControls() {
+		final class Fake implements com.feralenterprises.raccoon.playtest.r02.host.BankControls.Native {
+			boolean bank = true, tags = true, refuse, failClose;
+			Boolean members = true;
+			long logouts;
+			String account = "live-aaaaaaaaaaaa", active;
+			int[] activeIds;
+			Runnable duringOpen;
+			java.util.Map<Integer, Long> bankItems = new java.util.HashMap<>();
+			final List<String> log = new ArrayList<>();
+			com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label outfit, prePot;
+			java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> press;
+			@Override public boolean bankOpen() { return bank; }
+			@Override public String account() { return account; }
+			@Override public Boolean membersWorld() { return members; }
+			@Override public long logouts() { return logouts; }
+			@Override public boolean bankTagsAvailable() { return tags; }
+			@Override public void showButtons(com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label o,
+					com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label p,
+					java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> pr) { outfit = o; prePot = p; press = pr; }
+			@Override public boolean openView(String name, int[] ids) {
+				log.add("open " + name);
+				if (refuse) return false;
+				active = name; activeIds = ids;
+				if (duringOpen != null) { Runnable r = duringOpen; duringOpen = null; r.run(); }
+				return true;
+			}
+			@Override public boolean viewShown(String name) { return name.equals(active); }
+			@Override public java.util.Map<Integer, Long> bankItems() { return bank ? bankItems : java.util.Map.of(); }
+			@Override public void closeView(String name) {
+				log.add("close " + name);
+				if (failClose) throw new IllegalStateException("simulated release failure");
+				if (name.equals(active)) { active = null; activeIds = null; }
+			}
+		}
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button OUTFIT = com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT,
+			PRE_POT = com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT;
+		com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live board = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
+		Fake n = new Fake();
+		List<String> records = new ArrayList<>();
+		// BIB-003.3: the standalone Pre-pot shelf comes from the central planner for the open bank's own items. This double
+		// puts a super combat potion (12695) after one heading row; the real layout is PrePotShelf (combat module).
+		List<java.util.Map<Integer, Long>> shelfAsked = new ArrayList<>();
+		java.util.function.Function<java.util.Map<Integer, Long>, int[]> shelf = bank -> {
+			shelfAsked.add(bank);
+			if (!bank.containsKey(12695)) return null;
+			int[] ids = new int[56];
+			java.util.Arrays.fill(ids, -1);
+			ids[8] = 12695;
+			return ids;
+		};
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(board, n, records::add, shelf);
+		c.refresh();
+		T.that("bank controls: buttons are shown disabled with nothing offered", n.outfit != null && !n.outfit.enabled && !n.prePot.enabled);
+		if (n.press == null) return; // no controls at all: nothing further can be checked
+		T.that("bank controls: nothing opens without a press", n.log.isEmpty());
+		n.press.accept(OUTFIT);
+		T.that("bank controls: a press with nothing offered opens nothing", n.log.isEmpty());
+		n.press.accept(PRE_POT);
+		T.that("bank controls: Pre-pot with no supplies in the bank opens nothing", n.log.isEmpty() && n.prePot.tooltip.contains("No potions"));
+
+		// Standalone Pre-pot: the bank's own supplies, with no Outfitter offer, boss or Pathfinder involved.
+		n.bankItems.put(12695, 3L);
+		n.bankItems.put(4151, 1L);
+		c.refresh();
+		T.that("bank controls: Pre-pot is enabled by the bank's own supplies without any offer", n.prePot.enabled && !n.outfit.enabled
+			&& n.prePot.tooltip.contains("withdraw the items yourself"));
+		n.press.accept(PRE_POT);
+		T.that("bank controls: Pre-pot opens the bank's own shelf", "raccoon-pre-pot".equals(n.active) && n.activeIds[8] == 12695);
+		int asked = shelfAsked.size();
+		c.refresh();
+		c.refresh();
+		T.that("bank controls: an unchanged bank is not laid out again each tick", shelfAsked.size() == asked);
+		n.press.accept(PRE_POT);
+		T.that("bank controls: a second Pre-pot press closes it", n.active == null);
+
+		List<com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell> gear = new ArrayList<>(), inv = new ArrayList<>();
+		for (int i = 0; i < 11; i++) gear.add(cell(i == 4 ? 4151 : 0));
+		for (int i = 0; i < 28; i++) inv.add(cell(i == 0 ? 385 : 0));
+		com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.PrePot routine = new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.PrePot(
+			List.of(new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.PrePot.Step(1, "Super combat", "Owned", "", 12695)), List.of());
+		java.util.function.BiFunction<String, Boolean, com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation> offer = (label, world) ->
+			com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.of("live-aaaaaaaaaaaa", 1, world, label, gear, inv, routine);
+		board.offer(offer.apply("Vorkath · Melee · Best in Bank (DPS)", true));
+		c.refresh();
+		T.that("bank controls: the offer enables Outfit", n.outfit.enabled && n.prePot.enabled && n.outfit.tooltip.contains("Vorkath"));
+		T.that("bank controls: the player withdraws by hand", n.outfit.tooltip.contains("withdraw the items yourself"));
+		n.press.accept(OUTFIT);
+		T.that("bank controls: a press opens the outfit view", "raccoon-outfitter".equals(n.active) && n.activeIds.length == 56
+			&& n.activeIds[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.GEAR_POSITIONS.get(4)] == 4151 && n.activeIds[4] == 385);
+		T.that("bank controls: the open button says it closes", n.outfit.open && n.outfit.tooltip.startsWith("Close"));
+		n.press.accept(PRE_POT);
+		T.that("bank controls: one view at a time", "raccoon-pre-pot".equals(n.active) && n.log.contains("close raccoon-outfitter") && n.activeIds[8] == 12695);
+		board.retract(); // the Outfitter's plan changed or closed
+		c.refresh();
+		T.that("bank controls: Pre-pot is independent of the Outfitter's offer", "raccoon-pre-pot".equals(n.active) && n.prePot.enabled);
+		board.offer(offer.apply("Vorkath · Melee · Best in Bank (DPS)", true));
+		c.refresh();
+		n.press.accept(PRE_POT);
+		T.that("bank controls: a second press closes the view", n.active == null);
+
+		n.press.accept(OUTFIT);
+		board.retract(); // the plan updated, the mode changed or the Outfitter closed
+		c.refresh();
+		T.that("bank controls: a withdrawn offer closes the view at once", n.active == null && !n.outfit.enabled);
+
+		board.offer(offer.apply("Vorkath", true));
+		c.refresh();
+		n.press.accept(OUTFIT);
+		n.account = "live-bbbbbbbbbbbb";
+		c.refresh();
+		T.that("bank controls: another account closes the view and sees no other account's offer", n.active == null && !n.outfit.enabled);
+		n.account = "live-aaaaaaaaaaaa";
+		c.refresh();
+		n.press.accept(OUTFIT);
+		n.bank = false;
+		c.refresh();
+		T.that("bank controls: closing the bank closes the view", n.active == null);
+		n.bank = true;
+		c.refresh();
+		T.that("bank controls: reopening the bank does not reopen a view by itself", n.active == null);
+
+		// Logout and a new login of the same account: the earlier offer is never shown until the Outfitter offers again.
+		n.press.accept(OUTFIT);
+		n.logouts++;
+		c.loggedOut();
+		T.that("bank controls: logging out releases the view", n.active == null);
+		c.refresh();
+		T.that("bank controls: an offer from before a logout is refused after the new login", !n.outfit.enabled);
+		T.that("bank controls: Pre-pot reads the bank open now, so it stays available after a new login", n.prePot.enabled);
+		n.press.accept(PRE_POT);
+		n.logouts++;
+		c.refresh();
+		T.that("bank controls: a Pre-pot view closes at a new login", n.active == null);
+		n.press.accept(OUTFIT);
+		T.that("bank controls: and cannot be opened", n.active == null);
+		board.offer(offer.apply("Vorkath (new login)", true));
+		c.refresh();
+		T.that("bank controls: the Outfitter's next offer is usable", n.outfit.enabled);
+
+		// A hop to the other kind of world: a members plan is refused on a free world (and a view open on it closes).
+		n.press.accept(OUTFIT);
+		n.members = false;
+		c.refresh();
+		T.that("bank controls: a members plan closes and is refused after a hop to a free world", n.active == null && !n.outfit.enabled);
+		n.members = true;
+		c.refresh();
+		T.that("bank controls: usable again on a members world", n.outfit.enabled);
+		board.offer(offer.apply("Saved setup", null));
+		n.members = false;
+		c.refresh();
+		T.that("bank controls: a saved setup has no world requirement", n.outfit.enabled);
+		n.members = true;
+		board.offer(offer.apply("Vorkath", true));
+		c.refresh();
+
+		// The offer changes while the view opens: the view is closed, never left showing the old plan.
+		n.duringOpen = () -> board.offer(offer.apply("Vorkath · Updated", true));
+		n.press.accept(OUTFIT);
+		T.that("bank controls: an offer changed during opening closes the view", n.active == null && c != null && n.log.get(n.log.size() - 1).startsWith("close"));
+		c.refresh();
+		n.press.accept(OUTFIT);
+		T.that("bank controls: the new offer opens normally", "raccoon-outfitter".equals(n.active));
+
+		// A failed release keeps the view ours, is retried on every refresh, and is released once it can be.
+		n.failClose = true;
+		board.retract();
+		c.refresh();
+		T.that("bank controls: a failed close keeps ownership", "raccoon-outfitter".equals(n.active) && records.stream().anyMatch(r -> r.contains("kept and retried")));
+		int tries = (int) n.log.stream().filter(l -> l.startsWith("close")).count();
+		c.refresh();
+		T.that("bank controls: the release is retried", n.log.stream().filter(l -> l.startsWith("close")).count() == tries + 1);
+		board.offer(offer.apply("Vorkath", true));
+		c.refresh();
+		long opensBefore = n.log.stream().filter(l -> l.startsWith("open")).count();
+		n.press.accept(PRE_POT);
+		T.that("bank controls: nothing new opens while a release is pending", n.log.stream().filter(l -> l.startsWith("open")).count() == opensBefore
+			&& "raccoon-outfitter".equals(n.active));
+		n.failClose = false;
+		c.refresh();
+		T.that("bank controls: released once it can be", n.active == null && records.stream().anyMatch(r -> r.contains("retrying a failed close")));
+
+		c.refresh();
+		n.press.accept(OUTFIT);
+		n.active = "player-tag"; // the player opened their own tag or setup
+		int closes = (int) n.log.stream().filter(l -> l.startsWith("close")).count();
+		c.refresh();
+		T.that("bank controls: another view chosen by the player is never closed", "player-tag".equals(n.active)
+			&& n.log.stream().filter(l -> l.startsWith("close")).count() == closes + 1);
+		n.active = null;
+		n.tags = false;
+		int opens = (int) n.log.stream().filter(l -> l.startsWith("open")).count();
+		n.press.accept(OUTFIT);
+		T.that("bank controls: Bank Tags off opens nothing and says why", n.log.stream().filter(l -> l.startsWith("open")).count() == opens
+			&& n.outfit.tooltip.contains("Bank Tags"));
+		n.tags = true;
+		n.refuse = true;
+		n.press.accept(OUTFIT);
+		T.that("bank controls: a refused view is reported, not assumed", n.active == null && !n.outfit.open && n.outfit.tooltip.contains("try again"));
+		com.feralenterprises.raccoon.playtest.r02.runelite.BankNativeLifecycleTests.run(T::that);
+	}
+
+	private static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell cell(int id) {
+		return id > 0 ? new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell.Kind.OWNED, id, 1, id, "item " + id, "")
+			: new com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell.Kind.EMPTY, 0, 0, 0, "", "");
+	}
 
 	private static void phaseMapping() {
 		Set<String> open = new HashSet<>(Arrays.asList("STARTING", "LOGIN_SCREEN", "LOGIN_SCREEN_AUTHENTICATOR"));
@@ -282,10 +495,31 @@ public final class HostTests {
 			"net/runelite/api/coords/WorldPoint",
 			// Account intelligence (checkpoint 7): the glue only hands the host the event bus to (un)register the
 			// intelligence subscriber; native reads live in the intelligence module, not in this glue.
-			"net/runelite/client/eventbus/EventBus"));
+			"net/runelite/client/eventbus/EventBus",
+			// Injected public Hiscores service is handed to native intelligence; glue must not call it directly.
+			"net/runelite/client/hiscore/HiscoreClient",
+			// Best in Bank (BIB-001): the world's MEMBERS flag decides members-equipment eligibility.
+			"net/runelite/api/WorldType",
+			// Session recovery reads native loot, item menu observations and the active RS profile.
+			"net/runelite/api/events/MenuOptionClicked", "net/runelite/client/game/ItemStack",
+			"net/runelite/client/events/ClientShutdown",
+			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
+			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
+			// BIB-001.4 (PAR-05, owner request): the player's own bank preparation controls. Two client-only header
+			// click targets, a drawing overlay and one temporary Bank Tags view through its public API; the method subsets are below.
+			"net/runelite/api/FontTypeFace", "net/runelite/api/Point",
+			"net/runelite/client/ui/overlay/Overlay", "net/runelite/client/ui/overlay/OverlayPosition",
+			"net/runelite/client/ui/overlay/OverlayLayer", "net/runelite/client/ui/overlay/OverlayManager", "net/runelite/api/ScriptEvent", "net/runelite/api/events/ScriptPostFired",
+			"net/runelite/api/widgets/JavaScriptCallback", "net/runelite/api/widgets/WidgetPositionMode", "net/runelite/api/widgets/WidgetSizeMode",
+			"net/runelite/api/widgets/WidgetType", "net/runelite/client/plugins/PluginManager",
+			"net/runelite/client/config/ConfigManager", "net/runelite/client/config/ConfigProfile", "net/runelite/client/plugins/banktags/BankTag",
+			"net/runelite/client/plugins/banktags/BankTagsConfig", "net/runelite/client/plugins/banktags/BankTagsPlugin",
+			"net/runelite/client/plugins/banktags/TagManager", "net/runelite/client/plugins/banktags/tabs/Layout",
+			"net/runelite/client/plugins/banktags/tabs/LayoutManager"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
+		T.that("scan: Hiscores glue only injects the public service", subset(glue.methods, "net/runelite/client/hiscore/HiscoreClient."));
 		List<String> clientCalls = new ArrayList<>();
 		for (String m : glue.methods) if (m.startsWith("net/runelite/api/Client.")) clientCalls.add(m);
 		// Read-only calls only; which of them run in which launch is proven functionally by LiveTests (REVIEW: getGameState only).
@@ -295,11 +529,35 @@ public final class HostTests {
 			"net/runelite/api/Client.getWidget", "net/runelite/api/Client.getVarbitValue",
 			// R02 Current Activity: map regions and the varps Burrow's rule adapters read (read-only).
 			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue",
-			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite",
+			"net/runelite/api/Client.getWorldType", "net/runelite/api/Client.getMouseCanvasPosition",
+			"net/runelite/api/Client.getMouseCurrentButton")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
 		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
+		// Bank controls use two client-only click targets and shorten the title of their own selected view.
+		T.that("scan: widgets only used for bank geometry, click targets and the temporary title", subset(glue.methods, "net/runelite/api/widgets/Widget.",
+			"isHidden", "getBounds", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
+			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
+			"revalidate"));
+		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
+			subset(glue.methods, "net/runelite/client/ui/overlay/OverlayManager.", "add", "remove"));
+		T.that("scan: Bank Tags only opens, reads and closes one temporary view", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",
+			"openTag", "closeBankTag", "getActiveTag", "getActiveLayout", "getInjector"));
+		T.that("scan: Bank Tags membership is only registered, unregistered and checked for a name clash", subset(glue.methods,
+			"net/runelite/client/plugins/banktags/TagManager.", "registerTag", "unregisterTag", "getItemsForTag"));
+		T.that("scan: Bank Tags layouts are only read, and only our exact copy removed", subset(glue.methods,
+			"net/runelite/client/plugins/banktags/tabs/LayoutManager.", "loadLayout", "removeLayout"));
+		T.that("scan: plugins are only listed and checked for enabled", subset(glue.methods, "net/runelite/client/plugins/PluginManager.", "getPlugins", "isPluginEnabled"));
+		T.that("scan: Bank Tags config only reads and restores the remembered tab", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsConfig.", "tab"));
+		T.that("scan: config only reads the selected profile and import sources", subset(glue.methods,
+			"net/runelite/client/config/ConfigManager.", "getProfile", "getRSProfileKey", "getRSProfiles",
+			"getRSProfileConfigurationKeys", "getConfiguration"));
+		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
+			"net/runelite/client/events/ClientShutdown.", "waitFor"));
+		T.that("scan: item menu observations are read-only", subset(glue.methods,
+			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 

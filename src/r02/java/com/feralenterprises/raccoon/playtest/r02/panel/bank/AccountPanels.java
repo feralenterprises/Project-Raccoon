@@ -20,7 +20,8 @@ public final class AccountPanels {
 
 	public static List<RouteRegistration> registrations(Path laneInputsZip, Path frozenReview) throws IOException {
 		LaneInputs lane = LaneInputs.open(laneInputsZip);
-		return List.of(BankPanels.registration(BankInputs.load(lane)), CapturePanels.registration(CaptureInputs.load(lane, frozenReview)),
-			XpStashPanels.registration(XpData.load(lane)));
+		XpData xp = XpData.load(lane);
+		return List.of(BankPanels.registration(BankInputs.load(lane, xp)), CapturePanels.registration(CaptureInputs.load(lane, frozenReview)),
+			XpStashPanels.registration(xp));
 	}
 }

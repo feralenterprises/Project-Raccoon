@@ -44,6 +44,15 @@ public final class FixtureSnapshot {
 		public Evidence<String> target() { return target; }
 		public Evidence<String> area() { return area; }
 	}
+	public static final class CombatAchievement {
+		private final int id, tier; private final String name, boss; private final Evidence<Boolean> completed;
+		public CombatAchievement(int id,String name,String boss,int tier,Evidence<Boolean> completed) {
+			this.id=id;this.name=Objects.requireNonNull(name);this.boss=Objects.requireNonNull(boss);this.tier=tier;this.completed=Objects.requireNonNull(completed);
+		}
+		public int id(){return id;} public int tier(){return tier;} public String name(){return name;}
+		public String boss(){return boss;} public Evidence<Boolean> completed(){return completed;}
+	}
+	private final Map<Integer,CombatAchievement> combatAchievements;
 	private final Evidence<AccountType> accountType;
 	private final SlayerAssignment slayer;
 	private final AccountScope scope;
@@ -53,16 +62,22 @@ public final class FixtureSnapshot {
 	private final Map<String, Evidence<QuestState>> quests;
 	private final Map<String, Evidence<QuestState>> diaries;
 	private final Map<String, Evidence<Integer>> officialKc;
+	private final Map<String, Evidence<Integer>> manualKc;
 	private final Map<String, Evidence<Long>> nativeCounts;
 	private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems;
+	private final Map<Integer,Evidence<Boolean>> collectionItemStatus;
+	private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages;
 	private final Map<String, Evidence<String>> collectionUnlockNames;
 	private final Map<String, Evidence<Integer>> collectionPageCounts;
 	private final Map<String, SkillObservation> skills;
 	private final Map<String, Evidence<CaptureState>> captures;
 	private final Map<String, Evidence<Ownership>> collection;
 	private final List<ArchiveRecord> archive;
+	private final ArchiveRecord currentLogin;
+	private final List<ImportedLoot> importedLoot;
 	private final ActivityObservation activity;
 	private final Evidence<Boolean> archiveAvailable;
+	private final Evidence<Boolean> membersWorld;
 	private final Map<String, Evidence<Integer>> goalProgress;
 	private final Map<Integer, ObservedItem> observedItems;
 	private final Evidence<Integer> questPoints;
@@ -79,16 +94,25 @@ public final class FixtureSnapshot {
 		quests = Collections.unmodifiableMap(new LinkedHashMap<>(b.quests));
 		diaries = Collections.unmodifiableMap(new LinkedHashMap<>(b.diaries));
 		officialKc = Collections.unmodifiableMap(new LinkedHashMap<>(b.officialKc));
+		manualKc = Map.copyOf(b.manualKc);
+		combatAchievements = Map.copyOf(b.combatAchievements);
 		nativeCounts = Map.copyOf(b.nativeCounts);
 		obtainedCollectionItems = Map.copyOf(b.obtainedCollectionItems);
+		collectionItemStatus=Map.copyOf(b.collectionItemStatus);
+		Map<String,Map<Integer,Evidence<Boolean>>> pages=new LinkedHashMap<>();
+		b.collectionPages.forEach((k,v)->pages.put(k,Map.copyOf(v)));
+		collectionPages=Map.copyOf(pages);
 		collectionUnlockNames = Map.copyOf(b.collectionUnlockNames);
 		collectionPageCounts = Map.copyOf(b.collectionPageCounts);
 		skills = Collections.unmodifiableMap(new LinkedHashMap<>(b.skills));
 		captures = Collections.unmodifiableMap(new LinkedHashMap<>(b.captures));
 		collection = Collections.unmodifiableMap(new LinkedHashMap<>(b.collection));
 		archive = Collections.unmodifiableList(new ArrayList<>(b.archive));
+		currentLogin = b.currentLogin;
+		importedLoot = List.copyOf(b.importedLoot);
 		activity = b.activity;
 		archiveAvailable = b.archiveAvailable;
+		membersWorld = b.membersWorld;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
 		accountType = b.accountType;
@@ -127,10 +151,18 @@ public final class FixtureSnapshot {
 	/** Official KC by registry kcKey; UNKNOWN when not observed, VERIFIED_ZERO when observed as 0. */
 	/** Absolute counts with original native metric namespace, not session deltas. */
 	public Map<String, Evidence<Long>> nativeCounts() { return nativeCounts; }
+	public Evidence<Boolean> collectionItemStatus(int itemId) {
+		Evidence<Boolean> positive=obtainedCollectionItem(itemId);
+		return positive.hasValue()&&Boolean.TRUE.equals(positive.value())?positive:collectionItemStatus.getOrDefault(itemId,Evidence.unknown());
+	}
+	public Map<String,Map<Integer,Evidence<Boolean>>> collectionPages(){return collectionPages;}
 	public Evidence<Boolean> obtainedCollectionItem(int itemId) { return obtainedCollectionItems.getOrDefault(itemId, Evidence.unknown()); }
 	public Map<String, Evidence<String>> collectionUnlockNames() { return collectionUnlockNames; }
 	public Map<String, Evidence<Integer>> collectionPageCounts() { return collectionPageCounts; }
 	public Evidence<Integer> officialKc(String kcKey) { return officialKc.getOrDefault(kcKey, Evidence.unknown()); }
+	/** Recorded user input, not game-verified KC. Consumers must keep the distinction. */
+	public Map<Integer,CombatAchievement> combatAchievements() { return combatAchievements; }
+	public Evidence<Integer> manualKc(String kcKey) { return manualKc.getOrDefault(kcKey, Evidence.unknown()); }
 	public SkillObservation skill(String skill) { return skills.getOrDefault(skill, SkillObservation.unobserved()); }
 	/**
 	 * Capture evidence by source. {@code "bank"} is derived from the BANK container so the two can never disagree (Lane C):
@@ -166,7 +198,12 @@ public final class FixtureSnapshot {
 	public Evidence<Ownership> ownership(String petKey) { return collection.getOrDefault(petKey, Evidence.unknown()); }
 	/** Whether the archive was observed at all; when not, an empty {@link #archive()} means unknown, not "no sessions". */
 	public Evidence<Boolean> archiveAvailable() { return archiveAvailable; }
+	/** The world this live scope is on: true members, false free-to-play; unknown when not observed (never assumed). */
+	public Evidence<Boolean> membersWorld() { return membersWorld; }
 	public List<ArchiveRecord> archive() { return archive; }
+	public Optional<ArchiveRecord> currentLogin() { return Optional.ofNullable(currentLogin); }
+	/** Retained external aggregates. They can overlap Raccoon-observed loot and remain a separate view. */
+	public List<ImportedLoot> importedLoot() { return importedLoot; }
 	public Optional<ArchiveRecord> record(String id) { return archive.stream().filter(r -> r.id().equals(id)).findFirst(); }
 	public ActivityObservation activity() { return activity; }
 	/** Observed milestone progress for a goal (for example {@code bowfa}: completed milestones); UNKNOWN when unobserved. */
@@ -181,16 +218,24 @@ public final class FixtureSnapshot {
 		private final Map<String, Evidence<QuestState>> quests = new LinkedHashMap<>();
 		private final Map<String, Evidence<QuestState>> diaries = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> officialKc = new LinkedHashMap<>();
+		private final Map<String, Evidence<Integer>> manualKc = new LinkedHashMap<>();
+		private final Map<Integer,CombatAchievement> combatAchievements = new LinkedHashMap<>();
 		private final Map<String, Evidence<Long>> nativeCounts = new LinkedHashMap<>();
 		private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems = new LinkedHashMap<>();
+		private final Map<Integer,Evidence<Boolean>> collectionItemStatus=new LinkedHashMap<>();
+		private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages=new LinkedHashMap<>();
 		private final Map<String, Evidence<String>> collectionUnlockNames = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> collectionPageCounts = new LinkedHashMap<>();
 		private final Map<String, SkillObservation> skills = new LinkedHashMap<>();
 		private final Map<String, Evidence<CaptureState>> captures = new LinkedHashMap<>();
 		private final Map<String, Evidence<Ownership>> collection = new LinkedHashMap<>();
 		private final List<ArchiveRecord> archive = new ArrayList<>();
+		private ArchiveRecord currentLogin;
+		private List<ImportedLoot> importedLoot = List.of();
 		private ActivityObservation activity = ActivityObservation.none();
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
+		private Evidence<Boolean> membersWorld = Evidence.unknown();
+		public Builder membersWorld(Evidence<Boolean> e) { membersWorld = Objects.requireNonNull(e); return this; }
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
 		private Evidence<AccountType> accountType = Evidence.unknown();
@@ -211,13 +256,20 @@ public final class FixtureSnapshot {
 		public Builder quest(String name, Evidence<QuestState> e) { quests.put(name, e); return this; }
 		public Builder diary(String regionTier, Evidence<QuestState> e) { diaries.put(regionTier, e); return this; }
 		public Builder nativeCount(String key, Evidence<Long> e) { nativeCounts.put(key, e); return this; }
+		public Builder collectionItemStatus(int id,Evidence<Boolean> e){collectionItemStatus.put(id,e);return this;}
+		public Builder collectionPageItem(String page,int id,Evidence<Boolean> e){collectionPages.computeIfAbsent(page,k->new LinkedHashMap<>()).put(id,e);return this;}
 		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) { obtainedCollectionItems.put(id, e); return this; }
 		public Builder collectionUnlockName(String key, Evidence<String> e) { collectionUnlockNames.put(key, e); return this; }
 		public Builder collectionPageCount(String key, Evidence<Integer> e) { collectionPageCounts.put(key, e); return this; }
 		public Builder officialKc(String kcKey, Evidence<Integer> e) { officialKc.put(kcKey, e); return this; }
+		public Builder combatAchievement(CombatAchievement task) { combatAchievements.put(task.id(), task); return this; }
+		public Builder manualKc(String kcKey, Evidence<Integer> e) { manualKc.put(kcKey, e); return this; }
 		public Builder skill(String skill, SkillObservation o) { skills.put(skill, o); return this; }
 		public Builder capture(String sourceId, Evidence<CaptureState> e) { captures.put(sourceId, e); return this; }
 		public Builder ownership(String petKey, Evidence<Ownership> e) { collection.put(petKey, e); return this; }
+		public Builder currentLogin(ArchiveRecord record) { currentLogin = record; return this; }
+		public Builder importedLoot(List<ImportedLoot> rows) { importedLoot = List.copyOf(rows); return this; }
+
 		public Builder archive(Evidence<Boolean> available, List<ArchiveRecord> records) {
 			archiveAvailable = Objects.requireNonNull(available);
 			if (!available.hasValue() && !records.isEmpty()) throw new IllegalArgumentException("records need an observed archive");

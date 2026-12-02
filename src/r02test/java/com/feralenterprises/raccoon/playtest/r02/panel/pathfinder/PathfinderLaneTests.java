@@ -158,6 +158,9 @@ public final class PathfinderLaneTests {
 					&& ((RButton) named("pf-next")).getText().equals("Enhanced crystal weapon seed ›") && text("pf-overall-text").equals("9/13 · 69%"));
 				check("compact route: show 6 earlier milestones, seed current", ((RButton) named("pf-expand")).getText().equals("Show 6 earlier milestones")
 					&& accessible("pf-node-seed").equals("Enhanced crystal weapon seed, Current") && accessible("pf-node-bow").equals("Create Bow of Faerdhinen, Blocked"));
+				check("Map tab shows the mini map and action directly before the compact route",
+					named("pf-mini-map") != null && named("pf-map-card").getY() < named("pf-route").getY()
+						&& ((RButton) named("pf-open-full-map")).getText().equals("↗ Open Full Map"));
 				shot("01-pathfinder.png");
 				click("pf-expand");
 				check("expanded route lists all thirteen milestones", named("pf-node-plague") != null && ((RButton) named("pf-expand")).getText().equals("Compact route"));
@@ -170,6 +173,7 @@ public final class PathfinderLaneTests {
 				check("header Back returns to the route", named("pf-detail") == null && named("pf-route") != null && comp.navigator().current().equals("pathfinder"));
 				((SegmentedSelector) named("pf-tabs")).setSelected(1);
 				size(225);
+				check("Map action is confined to the Map tab", named("pf-open-full-map") == null);
 				check("Reqs tab: skill evidence unknown here, never demo-met", text("pf-req-agility").equals("Agility: 70 · Unknown")
 					&& text("pf-req-seed").equals("Enhanced seed: Current"));
 				((SegmentedSelector) named("pf-tabs")).setSelected(2);

@@ -41,7 +41,7 @@ public final class RuneLiteAccountObserver {
 	private static final Quest[] QUESTS = Quest.values();
 	private static final AccountType[] ACCOUNT_TYPES = AccountType.values();
 
-	private static final Set<WorldType> NONSTANDARD_WORLDS = EnumSet.of(WorldType.SEASONAL, WorldType.DEADMAN,
+	static final Set<WorldType> NONSTANDARD_WORLDS = EnumSet.of(WorldType.SEASONAL, WorldType.DEADMAN,
 		WorldType.BETA_WORLD, WorldType.NOSAVE_MODE, WorldType.TOURNAMENT_WORLD, WorldType.QUEST_SPEEDRUNNING,
 		WorldType.FRESH_START_WORLD, WorldType.PVP_ARENA, WorldType.LAST_MAN_STANDING);
 	private static final Set<Integer> SLAYER_VARPS = Set.of(VarPlayerID.SLAYER_COUNT, VarPlayerID.SLAYER_COUNT_ORIGINAL,
@@ -55,9 +55,11 @@ public final class RuneLiteAccountObserver {
 	private final Client client;
 	private final AccountScope scope;
 	private final long accountHash;
+	private final CombatAchievementReader combatAchievements = new CombatAchievementReader();
 	private final Scan quests = new Scan();
 	private final Scan diaries = new Scan();
 	private final PageProbe collection = new PageProbe();
+	private final FullCollectionReader fullCollection = new FullCollectionReader();
 	private final PageProbe kills = new PageProbe();
 	private int settled;
 	private int lastTick = Integer.MIN_VALUE;
@@ -103,6 +105,13 @@ public final class RuneLiteAccountObserver {
 		} else if (kills.due(tick)) {
 			capturePage(kills, false, tick, now, changes);
 		}
+		if (settled >= SETTLE_TICKS && tick >= 0) {
+			CombatAchievementReader.Reading ca = combatAchievements.tick(client, tick);
+			if (ca != null) changes.add(delta(Source.COMBAT_ACHIEVEMENTS, ca.complete ? State.VERIFIED : State.INCOMPLETE,
+				now, "Game cache task ID and client/server CA varps", ca.rows, ca.unread));
+		}
+		Map<String,Object> wholeLog = fullCollection.tick(client,tick);
+		if (!wholeLog.isEmpty()) changes.add(delta(Source.COLLECTION_LOG_FULL,State.VERIFIED,now,"Personal Collection Log search and matching game totals",wholeLog,Set.of()));
 		if (!changes.isEmpty()) published = true;
 		return List.copyOf(changes);
 	}
@@ -116,7 +125,9 @@ public final class RuneLiteAccountObserver {
 		slayerDirty = true;
 		quests.reset();
 		diaries.reset();
+		combatAchievements.reset();
 		collection.clear();
+		fullCollection.clear();
 		kills.clear();
 		if (!published) return List.of();
 		published = false;
@@ -126,6 +137,7 @@ public final class RuneLiteAccountObserver {
 	}
 
 	public void varChanged(AccountScope active, int varp, int varbit) {
+		if (CombatAchievementReader.watches(varp) && eligible(active)) combatAchievements.dirty();
 		boolean accountTypeChanged = varbit == VarbitID.IRONMAN;
 		boolean questChanged = varp == VarPlayerID.QP;
 		boolean diaryChanged = DiaryTiers.changed(varbit) || varp == VarPlayerID.DESERT_ACHIEVEMENT_DIARY
@@ -139,6 +151,7 @@ public final class RuneLiteAccountObserver {
 	}
 
 	public void widgetLoaded(AccountScope active, int group) {
+		if ((group == InterfaceID.CA_TASKS || group == InterfaceID.CA_OVERVIEW || group == InterfaceID.CA_BOSSES || group == InterfaceID.CA_BOSS) && eligible(active)) combatAchievements.dirty();
 		if (!WATCHED_WIDGETS.contains(group) || !eligible(active)) return;
 		switch (group) {
 			case InterfaceID.QUESTLIST: quests.reset(); diaries.reset(); break;
@@ -148,6 +161,13 @@ public final class RuneLiteAccountObserver {
 			case InterfaceID.KILL_LOG: kills.arm(client.getTickCount()); break;
 			default: break;
 		}
+	}
+
+	boolean requestCollectionSync(AccountScope active) {
+		return eligible(active) && settled >= SETTLE_TICKS && fullCollection.begin(client,client.getTickCount());
+	}
+	void collectionScript(AccountScope active, net.runelite.api.events.ScriptPreFired e) {
+		if (eligible(active)) fullCollection.event(client,e,client.getTickCount());
 	}
 
 	public void scriptFinished(AccountScope active, int script) {
@@ -175,6 +195,7 @@ public final class RuneLiteAccountObserver {
 			|| (event.getName() != null && !event.getName().isBlank()) || !eligible(active) || settled < SETTLE_TICKS) {
 			return List.of();
 		}
+		if (event.getMessage() != null && event.getMessage().contains("combat task:")) combatAchievements.dirty();
 		Map<String, Object> counts = NativeLogReaders.chatKc(event.getMessage());
 		if (!counts.isEmpty()) {
 			published = true;
@@ -190,7 +211,8 @@ public final class RuneLiteAccountObserver {
 		}
 		published = true;
 		return List.of(delta(Source.COLLECTION_LOG, State.INCOMPLETE, now, "Game chat Collection Log notice",
-			Map.of("name:" + name.toLowerCase(java.util.Locale.ROOT), name), Set.of()));
+			Map.of("name:" + name.toLowerCase(java.util.Locale.ROOT), name), Set.of()),
+			delta(Source.COLLECTION_LOG_FULL, State.STALE, now, "New collection unlock", Map.of(), Set.of()));
 	}
 
 	private boolean onScope(AccountScope active) {

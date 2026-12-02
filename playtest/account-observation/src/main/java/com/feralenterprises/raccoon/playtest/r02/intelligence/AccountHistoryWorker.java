@@ -63,6 +63,8 @@ public final class AccountHistoryWorker {
 	 * not the worker capacity. BUSY is explicit: caller retains responsibility for a later attempt or disposition.
 	 * A failed write keeps the interval (no retry on every checkpoint); after {@value #MAX_ROUTINE_FAILURES} consecutive
 	 * failures routine writes stop for this login with an explicit receipt, and the saved file is left untouched. */
+	static final String WRITE_FAILED = "history write failed";
+
 	public Result checkpoint(Instant now, boolean finalCheckpoint) {
 		requireEdt();
 		Objects.requireNonNull(now);
@@ -76,19 +78,26 @@ public final class AccountHistoryWorker {
 		if (!scope.account().equals(history.account())) return Result.RETIRED;
 		boolean accepted = store.submitIntelligenceWork(dir -> {
 			String outcome;
+			String cause = null;
 			try {
 				// write() is a locked read-merge-replace: prior rows survive even before a load callback reaches the EDT.
 				outcome = history.write(dir) ? "history saved" : "history unchanged";
-			} catch (IOException | RuntimeException failure) { outcome = "history write failed"; }
-			String result = outcome;
+			} catch (IOException | RuntimeException failure) {
+				// STABILITY-002B: the receipt stays exactly "history write failed"; the privacy-safe cause (class name,
+				// replace retries; never a path) follows on its own line.
+				outcome = WRITE_FAILED;
+				cause = AccountHistory.diagnostic(failure);
+			}
+			String result = outcome, why = cause;
 			SwingUtilities.invokeLater(() -> {
 				writing = false;
-				boolean failed = "history write failed".equals(result);
+				boolean failed = WRITE_FAILED.equals(result);
 				failures = failed ? failures + 1 : 0;
 				boolean disposition = failed && failures >= MAX_ROUTINE_FAILURES && !disabled;
 				if (disposition) disabled = true;
 				if (!retired && store.intelligenceOpen() && !bridge.retired()) {
 					receipt.accept(result);
+					if (why != null) receipt.accept("history write failure cause (" + why + ")");
 					if (disposition) receipt.accept("history disabled for this login after " + failures + " failed writes; saved file left unchanged");
 				}
 			});
@@ -117,12 +126,14 @@ public final class AccountHistoryWorker {
 		}
 		boolean accepted = store.submitFinalIntelligenceWork(dir -> {
 			boolean success = false;
+			String cause = null;
 			try {
 				history.write(dir);
 				success = true;
 			} catch (IOException | RuntimeException failure) {
 				// Explicit terminal receipt; do not overwrite a damaged record or retry indefinitely.
-			} finally { store.intelligenceFinalReceipt(success); }
+				cause = AccountHistory.diagnostic(failure);
+			} finally { store.intelligenceFinalReceipt(success, cause); }
 		});
 		if (!accepted) {
 			store.intelligenceFinalReceipt(false);

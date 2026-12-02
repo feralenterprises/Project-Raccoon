@@ -541,8 +541,15 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			if (!b.isPresent()) b = look.skin.backdrops.route("home");
 			g2.setColor(new java.awt.Color(0x29251d));
 			g2.fillRect(0, 0, w, h);
-			if (b.isPresent()) b.get().paintCached(g2, w, h, 0, h, look.skin.images());
+			if (b.isPresent()) b.get().paintCached(g2, w, h, 0, h, look.skin.images(), pageEnvironment(id));
 			g2.dispose();
+		}
+
+		/** The environment the current template page published (see RouteBackdrops.ENVIRONMENT_PROPERTY), or null. */
+		private com.feralenterprises.raccoon.ui.r02.env.Environment pageEnvironment(String id) {
+			PageHost h = id == null ? null : hosts.get(id);
+			Object e = h == null ? null : h.content().getClientProperty(com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops.ENVIRONMENT_PROPERTY);
+			return e instanceof com.feralenterprises.raccoon.ui.r02.env.Environment ? (com.feralenterprises.raccoon.ui.r02.env.Environment) e : null;
 		}
 
 		/** Header drop shadow over the page (0 1px 0 #000, 0 3px 8px rgba(0,0,0,.6)). */

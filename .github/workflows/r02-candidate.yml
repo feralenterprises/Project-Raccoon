@@ -6,7 +6,7 @@ name: r02-candidate
 
 on:
   push:
-    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch', 'recovery/solis/**', 'recovery/par04-wilderness']
+    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch', 'recovery/solis/**', 'recovery/par04-wilderness', 'recovery/sessions-feral-files']
   workflow_dispatch:
 
 permissions:

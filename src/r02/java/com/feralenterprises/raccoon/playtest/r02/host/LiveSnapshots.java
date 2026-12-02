@@ -53,9 +53,16 @@ public final class LiveSnapshots {
 	 * Existing callers use the unchanged base-only overload; activation is a separate gated change. */
 	public static FixtureSnapshot build(LiveObservation o, AccountStore.Saved saved, AccountScope scope, int generation,
 			long revision, java.util.function.BiPredicate<FixtureSnapshot.Builder, Integer> projection) {
+		return build(o, saved, scope, generation, revision, projection, b -> { });
+	}
+
+	static FixtureSnapshot build(LiveObservation o, AccountStore.Saved saved, AccountScope scope, int generation,
+			long revision, java.util.function.BiPredicate<FixtureSnapshot.Builder, Integer> projection,
+			java.util.function.Consumer<FixtureSnapshot.Builder> history) {
 		if (!scope.signedIn() || !scope.account().equals(o.accountKey()))
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
+		if (o.membersWorld() != null) b.membersWorld(Evidence.verified(o.membersWorld(), o.observedAt(), "Game client world type"));
 		int known = 0, missing = 0;
 		boolean useSaved = saved != null && AccountStore.skillsConsistent(saved, o);
 		// Only the pinned client's exact skill set counts. A skill absent from the reading (a sparse map) or not yet sent
@@ -97,7 +104,9 @@ public final class LiveSnapshots {
 		else if (saved != null && saved.bank != null) b.container(container(Container.BANK, ContainerState.HISTORICAL, saved.bankAt, AccountStore.SAVED_SOURCE, saved.bank));
 		if (saved != null) saved.items.forEach((id, d) -> { if (!o.items().containsKey(id)) b.observedItem(id, d); });
 		o.items().forEach(b::observedItem);
-		if (projection != null && !projection.test(b, generation)) return build(o, saved, scope, generation, revision);
+		if (projection != null && !projection.test(b, generation))
+			return build(o, saved, scope, generation, revision, null, history);
+		history.accept(b);
 		return b.build();
 	}
 

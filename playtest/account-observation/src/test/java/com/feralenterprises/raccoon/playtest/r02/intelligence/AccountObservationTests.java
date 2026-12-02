@@ -1,6 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.intelligence;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
@@ -39,13 +41,18 @@ public final class AccountObservationTests {
 		modeSlayerProjection();
 		slayerAssignment();
 		logPagesAndChat();
+		combatAchievementEvidence();
+		fullCollectionEvidence();
 		logProjection();
+		hiscoreCalibrationProjection();
+		registryDrivenKillIdentities();
 		publicationBridge();
 		publicationOverflowRegression();
 		historyRoundTrip();
 		historyWorker();
 		finalHistoryLifecycle();
 		persistenceIntegrityRegression();
+		persistenceFailureDiagnostics();
 		freshnessRegression();
 		liveConnectionEndToEnd();
 		intelligenceFailingReceipts();
@@ -307,6 +314,38 @@ public final class AccountObservationTests {
 		check(f.ledger.state(Source.SLAYER) == State.STALE, "negative task count is unreadable");
 	}
 
+	private static void fullCollectionEvidence() {
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),1,2,true).get("item:2").equals(false),"complete log certifies missing only after exact totals");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),2,2,true).isEmpty(),"partial transmit cannot certify missing");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(3),1,2,true).isEmpty(),"foreign item rejected");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(),0,2,false).isEmpty(),"no script witness cannot certify empty");
+		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),1,3,true).isEmpty(),"catalogue mismatch");
+	}
+	private static void combatAchievementEvidence() {
+		check(CombatAchievementReader.completion(0,1,1,true)==Boolean.TRUE,"agreed CA bit");
+		check(CombatAchievementReader.completion(1,1,1,true)==Boolean.FALSE,"agreed unset CA bit");
+		check(CombatAchievementReader.completion(0,1,0,true)==null,"disagreement unknown");
+		check(CombatAchievementReader.completion(0,0,0,false)==null,"all-zero readiness unknown");
+		check(CombatAchievementReader.completion(671,Integer.MIN_VALUE,Integer.MIN_VALUE,true)==Boolean.TRUE,"last pinned CA word");
+		Fixture f=new Fixture(); Instant now=Instant.EPOCH.plusSeconds(30);
+		f.ledger.apply(new AccountObservation(f.scope,20,Source.COMBAT_ACHIEVEMENTS,State.INCOMPLETE,1,now,
+			Map.of("task:12:name",Evidence.verified("Example task",now,"Game cache"),
+			"task:12:boss",Evidence.verified("Vorkath",now,"Game cache"),
+			"task:12:tier",Evidence.count(3,now,"Game cache"),
+			"task:12:done",Evidence.verified(true,now,"Game varps")),Set.of()));
+		var b=com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(CombatAchievementProjection.project(f.ledger,b),"CA shared scope projection");
+		var t=b.build().combatAchievements().get(12);
+		check(t!=null&&t.boss().equals("Vorkath")&&t.tier()==3&&Boolean.TRUE.equals(t.completed().value()),"CA task identity and status");
+		var next=AccountScope.of(f.scope.account(),2);
+		check(!CombatAchievementProjection.project(f.ledger,com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next)),"CA foreign epoch refused");
+		AccountHistory saved=AccountHistory.capture(f.ledger);
+		AccountObservationLedger restored=new AccountObservationLedger(next,20);
+		check(saved.restore(restored,20),"CA history restore");
+		b=com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+		CombatAchievementProjection.project(restored,b);
+		check(b.build().combatAchievements().get(12).completed().status()==EvidenceStatus.STALE,"CA history remains saved");
+	}
 	private static void logPagesAndChat() {
 		Fixture f = new Fixture();
 		f.tick(5);
@@ -355,8 +394,55 @@ public final class AccountObservationTests {
 		String unlock = "New item added to your collection log: Tanzanite fang";
 		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).isEmpty(), "collection notice requires the native setting");
 		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
-		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 1 &&
+		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 2 &&
 			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
+	}
+
+	private static void registryDrivenKillIdentities() {
+		Registry registry = new Registry(List.of(), List.of(
+			new EncounterDef("grotesque-guardians", "Grotesque Guardians", "Regular", null, "grotesque-guardians"),
+			new EncounterDef("royal-titans", "Royal Titans", "Regular", null, "royal-titans"),
+			new EncounterDef("dagannoth-kings", "Dagannoth Kings", "Regular", null,
+				List.of("dagannoth-rex", "dagannoth-prime", "dagannoth-supreme")),
+			new EncounterDef("barrows", "Barrows", "Regular", null, "barrows"),
+			new EncounterDef("chambers-of-xeric", "Chambers of Xeric", "Raid", null, "chambers-of-xeric"),
+			new EncounterDef("fictional", "Fictional", "Regular", null, "fictional")));
+		Map<String, String> mapped = NativeAccountIntelligence.reviewedKills(registry);
+		check("grotesque-guardians".equals(mapped.get("kill:grotesque guardians")), "registry maps boss beyond the original seven");
+		check("royal-titans".equals(mapped.get("boss:the royal titans")) &&
+			"royal-titans".equals(mapped.get("kill:royal titans")), "native leading article alias");
+		check("dagannoth-rex".equals(mapped.get("kill:dagannoth rex")) &&
+			"dagannoth-prime".equals(mapped.get("boss:dagannoth prime")) &&
+			"dagannoth-supreme".equals(mapped.get("boss:dagannoth supreme")) &&
+			!mapped.containsKey("boss:dagannoth kings"), "separate variant keys, never a group count");
+		check(!mapped.containsKey("boss:barrows") && !mapped.containsKey("boss:barrows chests") &&
+			!mapped.containsKey("boss:chambers of xeric"), "chest and raid units are not literal kills");
+		check(!mapped.containsKey("kill:fictional"), "unknown identities remain unprojected");
+		Registry ambiguous = new Registry(List.of(), List.of(
+			new EncounterDef("vorkath", "Vorkath", "Regular", null, "vorkath"),
+			new EncounterDef("other", "Vorkath", "Regular", null, "other")));
+		check(!NativeAccountIntelligence.reviewedKills(ambiguous).containsKey("kill:vorkath"), "ambiguous registry matches fail closed");
+	}
+
+	private static void hiscoreCalibrationProjection() {
+		Fixture f = new Fixture();
+		f.tick(5);
+		Map<String, String> reviewed = Map.of("boss:vorkath", "vorkath", "kill:vorkath", "vorkath",
+			"boss:zulrah", "zulrah");
+		Instant at = Instant.EPOCH.plusSeconds(20);
+		f.ledger.apply(new AccountObservation(f.scope, 20, Source.HISCORE_KC, State.INCOMPLETE, 1, at,
+			Map.of("boss:vorkath", Evidence.quantity(250L, at, "Official Hiscores"),
+				"boss:zulrah", Evidence.quantity(13L, at, "Official Hiscores")), Set.of()));
+		var builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, builder, reviewed, Map.of());
+		var s = builder.build();
+		check(s.officialKc("vorkath").hasValue() && s.officialKc("vorkath").value() == 250 &&
+			!s.officialKc("scurrius").hasValue(), "ranked calibration fills known counts only");
+		f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Vorkath kill count is: 251.");
+		builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, builder, reviewed, Map.of());
+		s = builder.build();
+		check(s.officialKc("vorkath").value() == 251, "native absolute count overrides delayed calibration");
 	}
 
 	private static void logProjection() {
@@ -746,25 +832,28 @@ public final class AccountObservationTests {
 			com.feralenterprises.raccoon.playtest.r02.host.AccountStore sy =
 				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
 			java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
-			java.util.concurrent.atomic.AtomicInteger errors = new java.util.concurrent.atomic.AtomicInteger();
+			PersistenceFailures errors = new PersistenceFailures();
+			int rejected = 0;
 			for (int round = 0; round < 8; round++) {
 				for (Object[] job : new Object[][] {{sx, hx}, {sy, hy}}) {
 					AccountHistory h = (AccountHistory) job[1];
-					((com.feralenterprises.raccoon.playtest.r02.host.AccountStore) job[0]).submitIntelligenceWork(path -> {
+					// STABILITY-002: a rejected submission is accounted, never a silently skipped write.
+					if (!((com.feralenterprises.raccoon.playtest.r02.host.AccountStore) job[0]).submitIntelligenceWork(path -> {
 						try {
-							go.await(10, java.util.concurrent.TimeUnit.SECONDS);
+							if (!go.await(10, java.util.concurrent.TimeUnit.SECONDS)) errors.record(new java.util.concurrent.TimeoutException("start signal not given within 10 s"));
 							AccountHistory.read(path, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(path);
-						} catch (Exception failure) { errors.incrementAndGet(); }
-					});
+						} catch (Exception failure) { errors.record(failure); }
+					})) rejected++;
 				}
 			}
+			if (rejected != 0) failures.add("concurrent store writes: " + rejected + " worker submissions rejected");
 			go.countDown();
 			sx.flush();
 			sy.flush();
 			sx.close();
 			sy.close();
 			AccountHistory union = AccountHistory.read(dir, account).orElseThrow();
-			if (errors.get() != 0) failures.add("concurrent store writes failed " + errors.get() + " times");
+			if (errors.count() != 0) failures.add("concurrent store writes failed " + errors.summary());
 			if (restoredRow(union, Source.ACCOUNT_TYPE, "type") == null || restoredRow(union, Source.QUESTS, qp) == null)
 				failures.add("concurrent store instances lost an update");
 			java.nio.file.Files.deleteIfExists(AccountHistory.file(dir, x.scope.account()));
@@ -893,7 +982,7 @@ public final class AccountObservationTests {
 		java.util.concurrent.atomic.AtomicInteger refreshes = new java.util.concurrent.atomic.AtomicInteger();
 		onEdt(() -> {
 			frame[0] = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame(d, () -> ++epoch[0], (e, x) -> events.add(e + " " + x), store);
-			ai[0] = new NativeAccountIntelligence(f.client, store, (e, x) -> events.add(e + " " + x), () -> { refreshes.incrementAndGet(); frame[0].refresh(); });
+			ai[0] = new NativeAccountIntelligence(f.client, store, (e, x) -> events.add(e + " " + x), () -> { refreshes.incrementAndGet(); frame[0].refresh(); }, d.registry());
 			frame[0].setIntelligence(ai[0]);
 		});
 		String a = LiveObservation.accountKey(20), b = LiveObservation.accountKey(21);
@@ -916,6 +1005,31 @@ public final class AccountObservationTests {
 			if (s.quest("Daddy's Home").status() != EvidenceStatus.VERIFIED || s.quest("Daddy's Home").value() != QuestState.COMPLETE)
 				failures.add("quest state did not reach the snapshot (" + s.quest("Daddy's Home") + ")");
 			if (refreshes.get() == 0 || refreshes.get() > 400) failures.add("refreshes not coalesced per tick: " + refreshes.get());
+			// An authenticated absolute boss count must reach the same central snapshot used by Chronicle.
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Scurrius kill count is: 170.", "", f.tick));
+			onEdt(() -> { });
+			if (!d.current().officialKc("scurrius").hasValue() || d.current().officialKc("scurrius").value() != 170)
+				failures.add("live Scurrius count not projected (" + d.current().officialKc("scurrius") + ")");
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Scurrius kill count is: 171.", "", f.tick));
+			onEdt(() -> { });
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Scurrius kill count is: 171.", "", f.tick));
+			onEdt(() -> { });
+			if (!d.current().officialKc("scurrius").hasValue() || d.current().officialKc("scurrius").value() != 171)
+				failures.add("repeated absolute count was lost or added");
+			ai[0].onChatMessage(new ChatMessage(null, ChatMessageType.GAMEMESSAGE, "", "Your Dagannoth Rex kill count is: 9.", "", f.tick));
+			onEdt(() -> { });
+			if (!d.current().officialKc("dagannoth-rex").hasValue() || d.current().officialKc("dagannoth-rex").value() != 9
+					|| d.current().officialKc("dagannoth-prime").hasValue())
+				failures.add("Dagannoth variant identity not preserved");
+
+			// A manual fallback is persisted separately and never becomes verified game KC.
+			onEdt(() -> {
+				if (!ai[0].enterManualKc(scopeA, "vorkath", 250)) failures.add("manual fallback refused");
+				if (ai[0].enterManualKc(scopeA, "unregistered", 5) || ai[0].enterManualKc(scopeA, "vorkath", -1))
+					failures.add("invalid manual count accepted");
+			});
+			if (!d.current().manualKc("vorkath").hasValue() || d.current().manualKc("vorkath").value() != 250 ||
+				d.current().officialKc("vorkath").hasValue()) failures.add("manual KC was not isolated from official KC");
 
 			// A same-account change (a quest completed: QP varp) reaches the snapshot after the resurvey.
 			f.varps.put(VarPlayerID.QP, 175);
@@ -947,6 +1061,10 @@ public final class AccountObservationTests {
 			onEdt(() -> frame[0].publish(LiveObservation.builder(b, Instant.EPOCH.plusSeconds(9)).build()));
 			s = d.current();
 			if (!b.equals(s.scope().account())) failures.add("B did not get its own scope");
+			if (s.manualKc("vorkath").hasValue()) failures.add("B inherited A manual count");
+			onEdt(() -> { if (ai[0].enterManualKc(scopeA, "vorkath", 999)) failures.add("retired scope accepted manual entry"); });
+			if (s.officialKc("scurrius").hasValue() || s.officialKc("dagannoth-rex").hasValue())
+				failures.add("B inherited A boss counts");
 			if (s.questPoints().status() == EvidenceStatus.VERIFIED || s.questPoints().status() == EvidenceStatus.STALE
 					|| s.accountType().status() == EvidenceStatus.VERIFIED)
 				failures.add("B's first snapshot showed A's intelligence (" + s.questPoints() + ", " + s.accountType() + ")");
@@ -960,6 +1078,8 @@ public final class AccountObservationTests {
 				Thread.sleep(10);
 			AccountHistory savedA = AccountHistory.read(dir, a).orElse(null);
 			Evidence<?> qpA = savedA == null ? null : restoredRowFor(savedA, Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS, 20);
+			Evidence<?> manualA = savedA == null ? null : restoredRowFor(savedA, Source.MANUAL_KC, "vorkath", 20);
+			if (manualA == null || !Integer.valueOf(250).equals(manualA.value())) failures.add("manual KC was not persisted");
 			if (qpA == null || !Integer.valueOf(175).equals(qpA.value())) failures.add("A's final history missing its latest quest points (" + qpA + ")");
 			if (!java.nio.file.Files.exists(AccountHistory.file(dir, b))) failures.add("B's final history not written before close");
 			if (events.stream().noneMatch(e -> e.contains("scope ended; final history queued"))) failures.add("no terminal history receipt " + events);
@@ -992,7 +1112,7 @@ public final class AccountObservationTests {
 		NativeAccountIntelligence[] ai = new NativeAccountIntelligence[1];
 		AccountScope scope = AccountScope.of(LiveObservation.accountKey(20), 1);
 		try {
-			onEdt(() -> ai[0] = new NativeAccountIntelligence(f.client, store, throwing, () -> { }));
+			onEdt(() -> ai[0] = new NativeAccountIntelligence(f.client, store, throwing, () -> { }, com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.registry()));
 			f.tick++;
 			ai[0].onGameTick(new net.runelite.api.events.GameTick());
 			onEdt(() -> ai[0].begin(scope, 7));
@@ -1048,6 +1168,47 @@ public final class AccountObservationTests {
 		AccountObservationLedger ledger = new AccountObservationLedger(next, 20);
 		if (!history.restore(ledger, 20)) throw new AssertionError("history restore refused");
 		return ledger.rows(source).get(key);
+	}
+
+	/**
+	 * STABILITY-002: a failed concurrent persistence operation is reported with its cause (exception type and first
+	 * message), so an intermittent failure such as run 46431227240's explains itself. One job is made to fail
+	 * deterministically: its account directory is a regular file.
+	 */
+	private static void persistenceFailureDiagnostics() {
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-persistence-diagnostics"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		try {
+			String account = LiveObservation.accountKey(21);
+			AccountHistory h = encodedHistory(account, new Object[] {Source.QUESTS, RuneLiteAccountObserver.QUEST_POINTS, 100L, 173});
+			java.nio.file.Path notADirectory = java.nio.file.Files.createFile(dir.resolve("not-a-directory"));
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore sx =
+				new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (event, detail) -> { });
+			PersistenceFailures errors = new PersistenceFailures();
+			java.util.concurrent.CountDownLatch done = new java.util.concurrent.CountDownLatch(2);
+			for (java.nio.file.Path target : List.of(dir, notADirectory)) {
+				check(sx.submitIntelligenceWork(path -> {
+					try { AccountHistory.read(target, h.account()).map(saved -> saved.mergeNewer(h)).orElse(h).write(target); }
+					catch (Exception failure) { errors.record(failure); }
+					finally { done.countDown(); }
+				}), "diagnostic write accepted by the store worker");
+			}
+			check(done.await(10, java.util.concurrent.TimeUnit.SECONDS), "diagnostic writes finished");
+			sx.flush();
+			sx.close();
+			String summary = errors.summary();
+			check(errors.count() == 1, "exactly the injected write failed (" + summary + ")");
+			check(summary.contains("FileAlreadyExistsException") || summary.contains("FileSystemException") || summary.contains("IOException"),
+				"a failed persistence operation names its exception type: " + summary);
+			check(summary.contains("not-a-directory"), "a failed persistence operation keeps its first message: " + summary);
+		} catch (java.io.IOException | InterruptedException e) { throw new AssertionError(e); }
+		finally {
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
 	}
 
 	private static void nativeEventBinding() {
@@ -1237,6 +1398,7 @@ public final class AccountObservationTests {
 				case "getAccountHash": return hash;
 				case "getWorldType": return worlds;
 				case "getTickCount": return tick;
+				case "getEnum": return null; // no CA cache in unrelated fixture
 				case "getServerVarbitValue":
 				case "getVarbitValue":
 					nativeReads++;

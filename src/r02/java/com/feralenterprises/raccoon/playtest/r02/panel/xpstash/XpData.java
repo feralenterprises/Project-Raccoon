@@ -111,6 +111,17 @@ public final class XpData {
 
 	public static XpData load(LaneInputs lane) throws IOException { return new XpData(lane); }
 
+	/** Exact item IDs used as primary or secondary skilling ingredients across all skills. */
+	public Set<Integer> materialItemIds() {
+		Set<Integer> ids = new HashSet<>();
+		for (Recipe recipe : recipes) {
+			for (int id : recipe.ids) if (id > 0) ids.add(id);
+			for (Secondary ingredient : recipe.secondaries)
+				if (ingredient.id > 0 && ingredient.qty > 0) ids.add(ingredient.id);
+		}
+		return Set.copyOf(ids);
+	}
+
 	private static Set<String> set(List<Object> l) {
 		Set<String> s = new HashSet<>();
 		for (Object o : l) s.add(String.valueOf(o));

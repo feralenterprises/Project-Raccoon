@@ -86,7 +86,30 @@ public final class LiveTests {
 		/** Bank gate doubles: visible components by id, and the nine bank-tab count varbits (4171..4179). */
 		public final java.util.Set<Integer> visible = new java.util.HashSet<>();
 		public final Map<Integer, Integer> varbits = new HashMap<>();
-		@Override public net.runelite.api.widgets.Widget getWidget(int id) { calls.add("getWidget"); return visible.contains(id) ? () -> false : null; }
+		/** NATIVE-AUDIT-001 F-01: the inventory grid (149:0) slot item ids, or null when the grid is not built. */
+		public int[] inventoryGrid;
+		public boolean inventoryGridHidden;
+		/** NATIVE-AUDIT-002: slot index whose child widget is null (unreadable), or -1. */
+		public int inventoryGridNullSlot = -1;
+		@Override public net.runelite.api.widgets.Widget getWidget(int id) {
+			calls.add("getWidget");
+			if (id == 0x0095_0000 && inventoryGrid != null) {
+				int[] ids = inventoryGrid;
+				boolean hidden = inventoryGridHidden;
+				int nullSlot = inventoryGridNullSlot;
+				return new net.runelite.api.widgets.Widget() {
+					public boolean isHidden() { return hidden; }
+					public net.runelite.api.widgets.Widget[] getDynamicChildren() {
+						net.runelite.api.widgets.Widget[] out = new net.runelite.api.widgets.Widget[ids.length];
+						for (int i = 0; i < ids.length; i++) { int item = ids[i]; if (i == nullSlot) continue; out[i] = new net.runelite.api.widgets.Widget() {
+							public boolean isHidden() { return false; }
+							public int getItemId() { return item; } }; }
+						return out;
+					}
+				};
+			}
+			return visible.contains(id) ? () -> false : null;
+		}
 		@Override public int getVarbitValue(int v) { calls.add("getVarbitValue"); return varbits.getOrDefault(v, 0); }
 	}
 
@@ -604,10 +627,10 @@ public final class LiveTests {
 		c.containers.put(94, container(94, new Item(4151, 1)));
 		c.containers.put(93, container(93, new Item(385, 4)));
 		Method observe = pc.getDeclaredMethod("observe", net.runelite.api.Client.class, Map.class, Instant.class, String.class, Map.class, Map.class, String.class,
-			java.util.function.IntFunction.class, Map.class, boolean.class, Instant.class);
+			java.util.function.IntFunction.class, Map.class, boolean.class, boolean.class, Instant.class);
 		observe.setAccessible(true);
 		java.util.function.IntFunction<Object> f = id -> { try { return d.invoke(plugin, id); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } };
-		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, null, false, NOW);
+		LiveObservation o = (LiveObservation) observe.invoke(null, c, Collections.singletonMap(6570, 1L), NOW, LiveObservation.accountKey(9L), null, null, null, f, null, false, false, NOW);
 		T.that("observe: worn, inventory and bank IDs are described in the reading " + o.items().keySet(),
 			o.items().keySet().containsAll(Arrays.asList(4151, 385, 6570)) && o.items().size() == 3);
 	}
@@ -886,6 +909,187 @@ public final class LiveTests {
 		inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
 		for (int i = 0; i < 12; i++) tick.invoke(plugin, new net.runelite.api.events.GameTick());
 		T.that("nothing worn but the inventory has not arrived either (login sync not done): still unknown", last.apply(plugin).equipment() == null);
+		emptyLogin();
+	}
+
+	/**
+	 * NATIVE-AUDIT-001 F-01, owner native at 8a14db6 (run-20261201-232409): a login with nothing worn and nothing carried
+	 * receives neither container, so Raccoon reported both unknown for 30+ minutes; a populated login received both in
+	 * 256 ms. After the settle ticks, a missing inventory whose shown 28-slot grid holds no item is verified empty, which
+	 * then lets the existing appearance rule settle worn items. Hidden, unbuilt or occupied grids stay unknown.
+	 */
+	private static void emptyLogin() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		java.util.function.Function<Object, LiveObservation> last = pl -> {
+			try { Method m = pc.getDeclaredMethod("lastReading"); m.setAccessible(true); return (LiveObservation) m.invoke(pl); }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+		int[] kitsOnly = {0, 0, 0, 0, 256 + 18, 0, 256 + 26, 256 + 36, 256 + 0, 256 + 33, 256 + 42, 256 + 10};
+		int[] emptyGrid = new int[28];
+		java.util.Arrays.fill(emptyGrid, 6512);
+		int[] minusOnes = new int[28];
+		java.util.Arrays.fill(minusOnes, -1);
+		int[] oneShark = emptyGrid.clone();
+		oneShark[0] = 385;
+		// variant: 0 empty grid (6512), 1 empty grid (-1), 2 grid hidden, 3 grid not built, 4 grid shows an item, 5 27 slots
+		for (int variant = 0; variant < 6; variant++) {
+			FakeClient c = new FakeClient(() -> GameState.LOGGED_IN);
+			c.hash = 5L;
+			c.appearance = kitsOnly;
+			c.inventoryGrid = variant == 1 ? minusOnes : variant == 3 ? null : variant == 4 ? oneShark : variant == 5 ? java.util.Arrays.copyOf(emptyGrid, 27) : emptyGrid;
+			c.inventoryGridHidden = variant == 2;
+			Object plugin = pc.getDeclaredConstructor().newInstance();
+			inject(plugin, "client", c);
+			inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+			inject(plugin, "itemManager", new net.runelite.client.game.ItemManager());
+			inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+			for (int i = 0; i < 3; i++) tick.invoke(plugin, new net.runelite.api.events.GameTick());
+			LiveObservation early = last.apply(plugin);
+			T.that("empty login v" + variant + ": unknown before the settle ticks", early.inventory() == null && early.equipment() == null);
+			for (int i = 0; i < 10; i++) tick.invoke(plugin, new net.runelite.api.events.GameTick());
+			LiveObservation o = last.apply(plugin);
+			if (variant <= 1) {
+				T.that("empty login v" + variant + ": inventory verified empty from the shown empty grid", o.inventory() != null && o.inventory().isEmpty());
+				T.that("empty login v" + variant + ": worn then verified empty from the appearance", o.equipment() != null && o.equipment().isEmpty());
+			} else {
+				T.that("empty login v" + variant + ": no positive grid evidence: inventory still unknown, never empty", o.inventory() == null);
+				T.that("empty login v" + variant + ": worn stays unknown without an inventory", o.equipment() == null);
+			}
+			if (variant == 0) {
+				c.containers.put(93, container(93, new Item(385, 1)));
+				pc.getMethod("onItemContainerChanged", net.runelite.api.events.ItemContainerChanged.class)
+					.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(93, c.containers.get(93)));
+				T.that("empty login: a withdrawal is then read from the real container", Collections.singletonMap(385, 1L).equals(last.apply(plugin).inventory()));
+			}
+		}
+		emptyLoginHardening();
+	}
+
+	/**
+	 * NATIVE-AUDIT-002 F-01 (Solis review): an empty inventory never proves empty equipment on its own; worn items keep
+	 * their own evidence (the container, else the appearance). Unreadable grids stay unknown; a relog never inherits a
+	 * settled-empty reading.
+	 */
+	private static void emptyLoginHardening() throws Exception {
+		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
+		java.util.function.Function<Object, LiveObservation> last = pl -> {
+			try { Method m = pc.getDeclaredMethod("lastReading"); m.setAccessible(true); return (LiveObservation) m.invoke(pl); }
+			catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+		};
+		Properties p = new Properties();
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_PLAY);
+		Method tick = pc.getMethod("onGameTick", net.runelite.api.events.GameTick.class);
+		Method state = pc.getMethod("onGameStateChanged", net.runelite.api.events.GameStateChanged.class);
+		int[] kitsOnly = {0, 0, 0, 0, 256 + 18, 0, 256 + 26, 256 + 36, 256 + 0, 256 + 33, 256 + 42, 256 + 10};
+		int[] wearingWhip = kitsOnly.clone();
+		wearingWhip[3] = 2048 + 4151;
+		int[] emptyGrid = new int[28];
+		java.util.Arrays.fill(emptyGrid, 6512);
+		java.util.function.Supplier<Object[]> fresh = () -> {
+			try {
+				AtomicReference<GameState> st = new AtomicReference<>(GameState.LOGGED_IN);
+				FakeClient c = new FakeClient(st::get);
+				c.hash = 5L;
+				Object plugin = pc.getDeclaredConstructor().newInstance();
+				inject(plugin, "client", c);
+				inject(plugin, "clientThread", new net.runelite.client.callback.ClientThread());
+				inject(plugin, "itemManager", new net.runelite.client.game.ItemManager());
+				inject(plugin, "host", new HostLifecycle(p, new DefaultFontSource(), null, LiveTests.class.getClassLoader(), new JPanel(), new JPanel()));
+				return new Object[] {c, plugin, st};
+			} catch (Exception e) { throw new IllegalStateException(e); }
+		};
+		// Worn gear, empty inventory: worn from its own container; the inventory settles empty from the grid.
+		Object[] a = fresh.get();
+		FakeClient c = (FakeClient) a[0];
+		c.appearance = wearingWhip;
+		c.containers.put(94, container(94, new Item(4151, 1)));
+		c.inventoryGrid = emptyGrid;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		LiveObservation o = last.apply(a[1]);
+		T.that("worn gear + empty inventory: worn read from its container", Collections.singletonMap(4151, 1L).equals(o.equipment()));
+		T.that("worn gear + empty inventory: inventory verified empty", o.inventory() != null && o.inventory().isEmpty());
+		// Worn container missing but the appearance shows a weapon: the empty grid settles the inventory only.
+		a = fresh.get();
+		c = (FakeClient) a[0];
+		c.appearance = wearingWhip;
+		c.inventoryGrid = emptyGrid;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		o = last.apply(a[1]);
+		T.that("empty grid never proves empty equipment: appearance shows a weapon, worn stays unknown", o.equipment() == null);
+		T.that("... while the inventory is verified empty", o.inventory() != null && o.inventory().isEmpty());
+		// Appearance unreadable with an empty grid: inventory empty, worn unknown.
+		a = fresh.get();
+		c = (FakeClient) a[0];
+		c.appearance = null;
+		c.name = "Feralologist";
+		c.inventoryGrid = emptyGrid;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		o = last.apply(a[1]);
+		T.that("appearance unreadable + empty grid: worn unknown", o.equipment() == null);
+		// A grid with an unreadable (null) slot: unknown.
+		a = fresh.get();
+		c = (FakeClient) a[0];
+		c.appearance = kitsOnly;
+		c.inventoryGrid = emptyGrid;
+		c.inventoryGridNullSlot = 5;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		o = last.apply(a[1]);
+		T.that("grid with an unreadable slot: inventory and worn stay unknown", o.inventory() == null && o.equipment() == null);
+		// Relog: settled empty, log out, log back in populated: the new login never shows the old empty reading.
+		a = fresh.get();
+		c = (FakeClient) a[0];
+		@SuppressWarnings("unchecked") AtomicReference<GameState> st = (AtomicReference<GameState>) a[2];
+		c.appearance = kitsOnly;
+		c.inventoryGrid = emptyGrid;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		T.that("relog: first login settled empty", last.apply(a[1]).inventory() != null && last.apply(a[1]).inventory().isEmpty());
+		st.set(GameState.LOGIN_SCREEN);
+		net.runelite.api.events.GameStateChanged out = new net.runelite.api.events.GameStateChanged();
+		out.setGameState(GameState.LOGIN_SCREEN);
+		state.invoke(a[1], out);
+		st.set(GameState.LOGGED_IN);
+		c.inventoryGrid = null; // the grid is rebuilt after login
+		for (int i = 0; i < 3; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		o = last.apply(a[1]);
+		T.that("relog: the earlier empty reading is not inherited before the new login settles", o == null || o.inventory() == null);
+		c.containers.put(93, container(93, new Item(385, 2)));
+		c.inventoryGrid = emptyGrid.clone();
+		c.inventoryGrid[0] = 385;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		T.that("relog: the populated login is read from its container", Collections.singletonMap(385, 2L).equals(last.apply(a[1]).inventory()));
+		// Workstream A (PR #59's account guard): a different account on the same client, without a login screen, never
+		// inherits the earlier account's settled-empty inventory before its own settle ticks.
+		a = fresh.get();
+		c = (FakeClient) a[0];
+		c.appearance = kitsOnly;
+		c.inventoryGrid = emptyGrid;
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		T.that("account switch: first account settled empty", last.apply(a[1]).inventory() != null && last.apply(a[1]).inventory().isEmpty());
+		c.hash = 6L;
+		for (int i = 0; i < 3; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		Method read = pc.getDeclaredMethod("readLive");
+		read.setAccessible(true);
+		read.invoke(a[1]); // any new reading (an event would trigger the same read)
+		LiveObservation sw = last.apply(a[1]);
+		T.that("account switch: the new reading is the new account's", sw != null && sw.accountKey().equals(LiveObservation.accountKey(6L)));
+		T.that("account switch: no inherited empty inventory before the new account settles", sw.inventory() == null);
+		for (int i = 0; i < 13; i++) tick.invoke(a[1], new net.runelite.api.events.GameTick());
+		T.that("account switch: the new account then settles from its own grid", last.apply(a[1]).inventory() != null && last.apply(a[1]).inventory().isEmpty()
+			&& last.apply(a[1]).accountKey().equals(LiveObservation.accountKey(6L)));
+		// The native evidence line: counts only.
+		Method summary = pc.getDeclaredMethod("inventoryGridSummary", net.runelite.api.Client.class);
+		summary.setAccessible(true);
+		c.inventoryGrid = emptyGrid;
+		c.inventoryGridNullSlot = -1;
+		String g = (String) summary.invoke(null, c);
+		T.that("grid summary records counts only " + g, g.equals("shown=true slots=28 blank6512=28 minus1=0 item=0"));
+		c.inventoryGrid = emptyGrid.clone();
+		c.inventoryGrid[3] = 4151;
+		g = (String) summary.invoke(null, c);
+		T.that("grid summary never records an item id " + g, !g.contains("4151") && g.contains("item=1"));
 	}
 
 	private static void itemImages() throws Exception {

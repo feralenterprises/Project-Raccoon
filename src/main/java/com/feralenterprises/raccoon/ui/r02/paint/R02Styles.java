@@ -103,7 +103,7 @@ public final class R02Styles {
 		.background("linear-gradient(rgba(175, 138, 85, 0.23), rgba(42, 25, 14, 0.55)), asset:PR-032_rough_timber", "auto, 130px 130px", "0% 0%, 50% 50%", "repeat, repeat", null)
 		.border("0px 0px 1px 0px none rgb(234, 220, 196) / bottom rgb(154, 121, 80)").shadow("rgb(0, 0, 0) 0px 1px 0px 0px, rgba(0, 0, 0, 0.6) 0px 3px 8px 0px")
 		.text("rgb(241, 215, 165)", "rgba(0, 0, 0, 0.85) 0px -1px 0px, rgba(255, 225, 160, 0.18) 0px 1px 0px, rgba(242, 213, 142, 0.18) 0px 0px 10px")
-		.after(new BoxStyle.Pseudo(28, 0, A, 0, A, 1, BoxStyle.of("header-rule")
+		.after(new BoxStyle.Pseudo(A, 0, 0, 0, A, 1, BoxStyle.of("header-rule")
 			.background("linear-gradient(90deg, rgba(201, 162, 90, 0), rgb(201, 162, 90) 18%, rgb(242, 213, 142) 50%, rgb(201, 162, 90) 82%, rgba(201, 162, 90, 0))").build()))
 		.build();
 

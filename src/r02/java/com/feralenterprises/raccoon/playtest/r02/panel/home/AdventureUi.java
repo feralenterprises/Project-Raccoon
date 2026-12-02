@@ -219,10 +219,20 @@ public final class AdventureUi {
 		private final Art art;
 		private final boolean feature;
 		private boolean plain;
+		private final com.feralenterprises.raccoon.ui.r02.env.Motion.Rise rise;
+
+		@Override public void paint(Graphics g) {
+			Graphics2D r = rise.begin(g);
+			if (r == null) { super.paint(g); return; }
+			try { super.paint(r); } finally { r.dispose(); }
+		}
 
 		Section(UiContext ui, Art art, String title, BufferedImage icon, boolean feature, boolean collapsible) {
 			super(new StackLayout(0));
 			this.ui = ui;
+			// Polish layer: Home's cards settle in when the destination opens (rp-rise), staggered by position.
+			rise = new com.feralenterprises.raccoon.ui.r02.env.Motion.Rise(this, ui,
+				() -> com.feralenterprises.raccoon.ui.r02.env.Motion.siblingIndex(this, Section.class));
 			this.art = art;
 			this.feature = feature;
 			setOpaque(false);
@@ -239,6 +249,14 @@ public final class AdventureUi {
 			s.plain = true;
 			return s;
 		}
+
+		private BufferedImage corner;
+
+		/**
+		 * Bronze corner brackets (PR-064) in both top corners, drawn above the heading band (Feral Files journal cards,
+		 * owner choice 2 Dec 2026). Null removes them.
+		 */
+		public Section corners(BufferedImage bracket) { corner = bracket; repaint(); return this; }
 
 		public boolean expanded() { return body.isVisible(); }
 
@@ -289,6 +307,11 @@ public final class AdventureUi {
 			if (lk == null) return;
 			Graphics2D g2 = prepare(g);
 			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.CARD.paintDecorations(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), lk.skin.images());
+			if (corner != null) {
+				int c = 14, w = getWidth();
+				g2.drawImage(corner, 2, 2, c, c, null);
+				g2.drawImage(corner, w - 2, 2, -c, c, null);
+			}
 			g2.dispose();
 		}
 
@@ -690,7 +713,12 @@ public final class AdventureUi {
 		public Meter() { this(null); }
 
 		/** With the context, the approved meter (round brass track, green gloss fill) is drawn when the look is attached. */
-		public Meter(UiContext ui) { this.ui = ui; setOpaque(false); }
+		public Meter(UiContext ui) {
+			this.ui = ui;
+			setOpaque(false);
+			// Polish layer: the fill catches the light (rp-shimmer) while the approved look is attached.
+			if (ui != null) com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ui, () -> new java.awt.Rectangle(0, 4, getWidth(), 10));
+		}
 
 		public void set(double fraction, Integer value, int max, String valueText) {
 			this.fraction = Math.max(0, Math.min(1, fraction));
@@ -713,7 +741,13 @@ public final class AdventureUi {
 			if (lk != null) {
 				com.feralenterprises.raccoon.ui.r02.paint.R02Styles.METER_TRACK.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 4, w, 10), lk.skin.images());
 				int fill = (int) Math.round((w - 2) * fraction);
-				if (fill > 0) com.feralenterprises.raccoon.ui.r02.paint.R02Styles.METER_FILL.paint(g2, new java.awt.geom.Rectangle2D.Double(1, 5, Math.max(8, fill), 8), lk.skin.images());
+				if (fill > 0) {
+					com.feralenterprises.raccoon.ui.r02.paint.R02Styles.METER_FILL.paint(g2, new java.awt.geom.Rectangle2D.Double(1, 5, Math.max(8, fill), 8), lk.skin.images());
+					Graphics2D sg = (Graphics2D) g2.create();
+					sg.clip(new java.awt.geom.RoundRectangle2D.Double(1, 5, Math.max(8, fill), 8, 8, 8));
+					com.feralenterprises.raccoon.ui.r02.env.Motion.shimmer(sg, 1, 5, Math.max(8, fill), 8, lk.skin.clock.seconds());
+					sg.dispose();
+				}
 				g2.dispose();
 				return;
 			}

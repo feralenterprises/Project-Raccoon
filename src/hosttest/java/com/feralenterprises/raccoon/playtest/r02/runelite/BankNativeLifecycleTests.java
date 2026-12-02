@@ -1,0 +1,467 @@
+package com.feralenterprises.raccoon.playtest.r02.runelite;
+
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.Player;
+import net.runelite.api.Skill;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.ConfigProfile;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.banktags.BankTag;
+import net.runelite.client.plugins.banktags.BankTagsConfig;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
+import net.runelite.client.plugins.banktags.TagManager;
+import net.runelite.client.plugins.banktags.tabs.Layout;
+import net.runelite.client.plugins.banktags.tabs.LayoutManager;
+
+/**
+ * Solis review of #34: the native bank view's ownership, driven through the real {@link R02BankNative} against Bank
+ * Tags doubles that keep the pinned behavior (openTag sets the active tag and layout; closeBankTag clears them and the
+ * remembered tab; the managers hold registered filters and saved layouts). Lifecycle: open and close, Bank Tags
+ * disabled and re-enabled, a failing open, a persisted copy of our layout next to the player's own, a profile change,
+ * a name in use, the player's own view, and a failing release.
+ */
+public final class BankNativeLifecycleTests {
+	private BankNativeLifecycleTests() { }
+
+	static final class Tags extends TagManager {
+		final Map<String, BankTag> registered = new HashMap<>();
+		boolean failUnregister;
+		@Override public void registerTag(String name, BankTag tag) { registered.put(name, tag); }
+		@Override public void unregisterTag(String name) {
+			if (failUnregister) throw new IllegalStateException("simulated");
+			registered.remove(name);
+		}
+		@Override public List<Integer> getItemsForTag(String tag) { return List.of(); }
+	}
+
+	static final class Layouts extends LayoutManager {
+		final Map<String, Layout> saved = new HashMap<>();
+		boolean everyNameTaken;
+		@Override public Layout loadLayout(String tag) { return everyNameTaken ? new Layout(tag, new int[0]) : saved.get(tag); }
+		@Override public void removeLayout(String tag) { saved.remove(tag); }
+	}
+
+	static final class Config implements BankTagsConfig {
+		String tab = "";
+		@Override public String tab() { return tab; }
+		@Override public void tab(String t) { tab = t; }
+	}
+
+	static final class Profiles extends ConfigManager {
+		ConfigProfile profile = new ConfigProfile();
+		@Override public ConfigProfile getProfile() { return profile; }
+	}
+
+	static final class BankTags extends BankTagsPlugin {
+		String active;
+		Layout layout;
+		boolean throwOnOpen;
+		int closes;
+		final Config config;
+		BankTags(Tags t, Layouts l, Config c, Profiles p) {
+			config = c;
+			Map<Class<?>, Object> in = new HashMap<>();
+			in.put(TagManager.class, t); in.put(LayoutManager.class, l); in.put(BankTagsConfig.class, c); in.put(ConfigManager.class, p);
+			injector = new com.google.inject.Injector() {
+				@Override public <T> T getInstance(Class<T> type) { return type.cast(in.get(type)); }
+			};
+		}
+		@Override public void openTag(String tag, Layout l, int options) {
+			active = tag; layout = l; config.tab(tag);
+			if (throwOnOpen) throw new IllegalStateException("simulated partial open");
+		}
+		@Override public void closeBankTag() { closes++; active = null; layout = null; config.tab(""); }
+		@Override public String getActiveTag() { return active; }
+		@Override public Layout getActiveLayout() { return layout; }
+	}
+
+	static final class Plugins extends PluginManager {
+		final List<Plugin> all = new ArrayList<>();
+		boolean enabled = true;
+		@Override public boolean isPluginEnabled(Plugin plugin) { return enabled; }
+		@Override public java.util.Collection<Plugin> getPlugins() { return all; }
+	}
+
+	static final class W implements Widget {
+		Rectangle bounds;
+		Widget[] children;
+		int index = -1;
+		boolean hidden;
+		String text, name;
+		/** NATIVE-AUDIT-002 F-08: our client-side op listener and options, captured to drive them as the client would. */
+		Object[] listener;
+		final Map<Integer, String> actions = new HashMap<>();
+		W(Rectangle b) { bounds = b; }
+		@Override public void setOnOpListener(Object... args) { listener = args; }
+		@Override public void setAction(int i, String option) { actions.put(i, option); }
+		@Override public void clearActions() { actions.clear(); }
+		@Override public Widget setName(String value) { name = value; return this; }
+		@Override public Widget setText(String t) { text = t; return this; }
+		@Override public boolean isHidden() { return hidden; }
+		@Override public Rectangle getBounds() { return bounds; }
+		@Override public Widget[] getChildren() { return children; }
+		@Override public void setChildren(Widget[] c) { children = c; }
+		@Override public int getIndex() { return index; }
+		@Override public String getText() { return text; }
+		@Override public net.runelite.api.FontTypeFace getFont() { return s -> s.length() * 6; }
+		@Override public Widget setHidden(boolean h) { hidden = h; return this; }
+		@Override public Widget setPos(int x, int y, int xm, int ym) { bounds = new Rectangle(x, y, bounds == null ? 0 : bounds.width, bounds == null ? 0 : bounds.height); return this; }
+		@Override public Widget setSize(int w, int h, int wm, int hm) { bounds = new Rectangle(bounds.x, bounds.y, w, h); return this; }
+		@Override public Widget createChild(int i, int type) {
+			int n = children == null ? 0 : children.length;
+			Widget[] next = java.util.Arrays.copyOf(children == null ? new Widget[0] : children, Math.max(n, i + 1));
+			W w = new W(new Rectangle());
+			w.index = i;
+			next[i] = w;
+			children = next;
+			return w;
+		}
+	}
+
+	static final class FakeClient implements Client {
+		final Map<Integer, Widget> widgets = new HashMap<>();
+		@Override public GameState getGameState() { return GameState.LOGGED_IN; }
+		@Override public Player getLocalPlayer() { return null; }
+		@Override public int getRealSkillLevel(Skill skill) { return 1; }
+		@Override public int getSkillExperience(Skill skill) { return 0; }
+		@Override public ItemContainer getItemContainer(int id) { return null; }
+		@Override public long getAccountHash() { return 42; }
+		@Override public Widget getWidget(int id) { return widgets.get(id); }
+	}
+
+	public static void run(BiConsumer<String, Boolean> t) {
+		Tags tags = new Tags();
+		Layouts layouts = new Layouts();
+		Config config = new Config();
+		Profiles profiles = new Profiles();
+		BankTags bankTags = new BankTags(tags, layouts, config, profiles);
+		Plugins plugins = new Plugins();
+		plugins.all.add(bankTags);
+		FakeClient client = new FakeClient();
+		R02BankNative n = new R02BankNative(client, plugins, m -> { });
+		int[] ids = new int[56];
+		java.util.Arrays.fill(ids, -1);
+		ids[16] = 4151;
+
+		config.tab = "player-tab";
+		t.accept("native: opens one temporary view", n.openView("raccoon-outfitter", ids) && bankTags.active != null
+			&& bankTags.active.startsWith("raccoon-outfitter-") && tags.registered.containsKey(bankTags.active));
+		String first = bankTags.active;
+		t.accept("native: the membership is exact", tags.registered.get(first).contains(4151) && !tags.registered.get(first).contains(995));
+		t.accept("native: shown while ours is active", n.viewShown("raccoon-outfitter"));
+		n.closeView("raccoon-outfitter");
+		t.accept("native: close releases everything and gives the player's tab back", bankTags.active == null && tags.registered.isEmpty()
+			&& "player-tab".equals(config.tab) && !n.viewShown("raccoon-outfitter"));
+
+		// Bank Tags disabled while our view is open: the captured manager still releases our filter.
+		n.openView("raccoon-outfitter", ids);
+		plugins.enabled = false;
+		int closes = bankTags.closes;
+		n.closeView("raccoon-outfitter");
+		t.accept("native: disabled Bank Tags: our filter is still released", tags.registered.isEmpty());
+		t.accept("native: disabled Bank Tags: the stopped plugin is not driven", bankTags.closes == closes);
+		bankTags.active = null; bankTags.layout = null; // the real plugin's shutDown clears its state
+		plugins.enabled = true;
+		t.accept("native: re-enabled: a new open works with a new name", n.openView("raccoon-outfitter", ids) && !first.equals(bankTags.active));
+		n.closeView("raccoon-outfitter");
+
+		// A failing open after the filter was registered: everything is released and the next open works.
+		bankTags.throwOnOpen = true;
+		boolean threw = false;
+		try { n.openView("raccoon-outfitter", ids); } catch (IllegalStateException expected) { threw = true; }
+		bankTags.throwOnOpen = false;
+		t.accept("native: a failing open is reported", threw);
+		t.accept("native: a failing open leaves nothing behind", bankTags.active == null && tags.registered.isEmpty() && layouts.saved.isEmpty());
+		t.accept("native: and is not left owned", n.openView("raccoon-outfitter", ids));
+		n.closeView("raccoon-outfitter");
+
+		// Native dragging persisted our temporary layout; the player's own layouts stay.
+		layouts.saved.put("player-layout", new Layout("player-layout", new int[] {1, 2, 3}));
+		n.openView("raccoon-outfitter", ids);
+		String ours = bankTags.active;
+		layouts.saved.put(ours, new Layout(ours, ids.clone()));
+		n.closeView("raccoon-outfitter");
+		t.accept("native: an exact persisted copy of ours is removed", !layouts.saved.containsKey(ours));
+		t.accept("native: the player's own layout is never touched", layouts.saved.containsKey("player-layout"));
+		n.openView("raccoon-outfitter", ids);
+		ours = bankTags.active;
+		int[] edited = ids.clone();
+		edited[0] = 995;
+		layouts.saved.put(ours, new Layout(ours, edited));
+		n.closeView("raccoon-outfitter");
+		t.accept("native: a layout that is not an exact copy of ours is kept", layouts.saved.containsKey(ours));
+		layouts.saved.remove(ours);
+
+		// A profile change while open: nothing is written into the other profile; our filter is still released.
+		config.tab = "player-tab";
+		n.openView("raccoon-outfitter", ids);
+		ours = bankTags.active;
+		layouts.saved.put(ours, new Layout(ours, ids.clone()));
+		profiles.profile = new ConfigProfile();
+		n.closeView("raccoon-outfitter");
+		t.accept("native: another profile's tab is not written", "".equals(config.tab));
+		t.accept("native: another profile's layouts are not touched", layouts.saved.containsKey(ours));
+		t.accept("native: the filter is released under any profile", tags.registered.isEmpty());
+		layouts.saved.remove(ours);
+
+		// A name in use, or the player's own view open: nothing is changed.
+		layouts.everyNameTaken = true;
+		t.accept("native: a name in use refuses with nothing changed", !n.openView("raccoon-outfitter", ids) && tags.registered.isEmpty() && bankTags.active == null);
+		layouts.everyNameTaken = false;
+		bankTags.active = "player-tag";
+		t.accept("native: the player's open tag is never replaced", !n.openView("raccoon-outfitter", ids) && "player-tag".equals(bankTags.active) && tags.registered.isEmpty());
+		bankTags.active = null;
+		n.openView("raccoon-outfitter", ids);
+		bankTags.active = "player-tag"; // the player switched to their own tag
+		closes = bankTags.closes;
+		n.closeView("raccoon-outfitter");
+		t.accept("native: the player's own tag is never closed", "player-tag".equals(bankTags.active) && bankTags.closes == closes && tags.registered.isEmpty());
+		bankTags.active = null;
+
+		// A failing release keeps the view ours; a retry completes it without repeating finished steps.
+		n.openView("raccoon-outfitter", ids);
+		tags.failUnregister = true;
+		threw = false;
+		try { n.closeView("raccoon-outfitter"); } catch (IllegalStateException expected) { threw = true; }
+		t.accept("native: a failing release is reported and kept", threw && !tags.registered.isEmpty() && !n.openView("raccoon-outfitter", ids));
+		tags.failUnregister = false;
+		closes = bankTags.closes;
+		n.closeView("raccoon-outfitter");
+		t.accept("native: the retry completes the release once", tags.registered.isEmpty() && bankTags.closes == closes && n.openView("raccoon-outfitter", ids));
+		n.closeView("raccoon-outfitter");
+
+		// Header buttons: placed beside the native buttons without covering the title; only ours are removed.
+		W root = new W(new Rectangle(0, 0, 500, 300));
+		W player = new W(new Rectangle(5, 5, 10, 10));
+		player.index = 0;
+		root.children = new Widget[] {player};
+		W title = new W(new Rectangle(0, 0, 500, 24));
+		title.text = "The Bank of Gielinor";
+		client.widgets.put(R02BankNative.BANK_UNIVERSE, root);
+		client.widgets.put(R02BankNative.BANK_TITLE, title);
+		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
+		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(466, 2, 20, 20)));
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label l = label("Best in Bank");
+		n.showButtons(l, label("Pre-pot"), b -> { });
+		t.accept("native: two buttons of our own are created", root.children.length == 3 && root.children[1] != null && root.children[2] != null);
+		Rectangle text = new Rectangle(250 - 60 - 4, 0, 128, 24);
+		boolean clear = true;
+		for (int i = 1; i < 3; i++) {
+			Rectangle r = ((W) root.children[i]).bounds;
+			clear &= !r.intersects(text) && r.x + r.width <= 440;
+		}
+		t.accept("native: never over the title text or the native buttons", clear);
+		n.removeButtons();
+		t.accept("native: only our buttons are removed", root.children.length == 1 && root.children[0] == player);
+		title.text = "A very long title that leaves no room at all in this header bar for anything else ok";
+		n.showButtons(l, label("Pre-pot"), b -> { });
+		t.accept("native: no room, nothing drawn", root.children.length == 1);
+		header(t, n, client, root, title);
+		viewTitles(t, n, bankTags, title, ids);
+	}
+
+	private static void viewTitles(BiConsumer<String, Boolean> t, R02BankNative n, BankTags tags, W title, int[] ids) {
+		var outfit = label("Best in Bank");
+		var prePot = label("Pre-pot");
+		String original = "The Bank of Gielinor (GE: 177M) (HA: 39.3M)";
+		title.text = original;
+		for (String base : List.of("raccoon-outfitter", "raccoon-pre-pot")) {
+			t.accept("title: opens " + base, n.openView(base, ids));
+			String ours = tags.active;
+			String expected = base.endsWith("pre-pot") ? "TPT Pre-Pot" : "TPT Outfitter";
+			title.text = "Tag tab <col=ff0000>" + ours + "</col> (GE: 6.93M) (HA: 787K)";
+			n.showButtons(outfit, prePot, b -> { });
+			t.accept("title: short display title leaves tag identity intact", expected.equals(title.text) && ours.equals(tags.active));
+			title.text += " (GE: 6.93M)";
+			n.showButtons(outfit, prePot, b -> { });
+			t.accept("title: valuation refresh keeps the title short", expected.equals(title.text));
+			n.closeView(base);
+			t.accept("title: closing restores the original bank title", original.equals(title.text));
+		}
+		n.openView("raccoon-pre-pot", ids);
+		tags.active = "player-tab";
+		title.text = "Tag tab <col=ff0000>player-tab</col> (GE: 4M)";
+		String playerTitle = title.text;
+		n.showButtons(outfit, prePot, b -> { });
+		n.closeView("raccoon-pre-pot");
+		t.accept("title: another bank tag keeps its own header", playerTitle.equals(title.text));
+	}
+
+	private static boolean painted(BufferedImage image, Rectangle box) {
+		for (int y = box.y; y < box.y + box.height; y++)
+			for (int x = box.x; x < box.x + box.width; x++)
+				if ((image.getRGB(x, y) >>> 24) != 0) return true;
+		return false;
+	}
+
+	/** Ours among the root's children (never the player's widget at index 0). */
+	private static List<W> ours(W root) {
+		List<W> out = new ArrayList<>();
+		if (root.children != null) for (int i = 1; i < root.children.length; i++) if (root.children[i] != null && !((W) root.children[i]).hidden) out.add((W) root.children[i]);
+		return out;
+	}
+
+	private static void op(W w, int op) {
+		net.runelite.api.widgets.JavaScriptCallback cb = (net.runelite.api.widgets.JavaScriptCallback) w.listener[0];
+		cb.run(new net.runelite.api.ScriptEvent() {
+			public Widget getSource() { return w; }
+			public int getOp() { return op; }
+		});
+	}
+
+	private static Rectangle textBox(W title) {
+		int width = title.getFont().getTextWidth(title.text);
+		return new Rectangle(title.bounds.x + (title.bounds.width - width) / 2 - 4, title.bounds.y, width + 8, title.bounds.height);
+	}
+
+	/**
+	 * NATIVE-AUDIT-002 F-08: the owner's video showed Outfit and Pre-pot over the GE/HA title and intermittently gone.
+	 * The title grows after placement (valuation appended, search text), the bank is rebuilt and resized; at every step
+	 * our controls must be re-placed clear of the finished title and every header widget, switch between the pair and
+	 * the compact control without leftovers, and each option must dispatch the action it names (standalone Pre-pot too).
+	 */
+	private static void header(BiConsumer<String, Boolean> t, R02BankNative n, FakeClient client, W root, W title) throws RuntimeException {
+		try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+		List<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> pressed = new ArrayList<>();
+		// A realistic header: count box at the left, settings beside it, close at the right, no tutorial.
+		root.bounds = new Rectangle(0, 0, 488, 300);
+		title.bounds = new Rectangle(0, 0, 488, 24);
+		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
+		client.widgets.remove(R02BankNative.BANK_TUT);
+		W count = new W(new Rectangle(4, 2, 30, 20)), close = new W(new Rectangle(462, 2, 22, 20));
+		client.widgets.put(0x000c_0005, count);
+		client.widgets.put(0x000c_0098, close); // above child 127: must still be an obstacle
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label o = label("Best in Bank"), p = label("Pre-pot");
+
+		title.text = "The Bank of Gielinor"; // as the game built it, before the Bank plugin's valuation
+		n.showButtons(o, p, pressed::add);
+		t.accept("header: bare title: the pair is shown", ours(root).size() == 2);
+		Rectangle chestBox = n.outfitIconBounds(), potBox = n.prePotIconBounds();
+		BufferedImage rendered = new BufferedImage(488, 24, BufferedImage.TYPE_INT_ARGB);
+		var graphics = rendered.createGraphics();
+		try { new R02BankIcons(client, n).render(graphics); } finally { graphics.dispose(); }
+		t.accept("header: both approved images paint within their click targets",
+			chestBox != null && potBox != null && painted(rendered, chestBox) && painted(rendered, potBox));
+		t.accept("header: separate controls have concise menu actions",
+			ours(root).stream().allMatch(w -> "".equals(w.name))
+				&& ours(root).stream().anyMatch(w -> "Show Pre-pot".equals(w.actions.get(0))));
+		title.text = "The Bank of Gielinor (GE: 180M) (HA: 39.3M)"; // the valuation appended
+		n.showButtons(o, p, pressed::add);
+		List<W> now = ours(root);
+		boolean clear = !now.isEmpty();
+		for (W w : now) {
+			clear &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && !w.bounds.intersects(count.bounds)
+				&& title.bounds.contains(w.bounds);
+		}
+		t.accept("header: GE/HA title: both icons stay at the wrench, clear of the title and close button",
+			clear && now.size() == 2 && now.get(0).bounds.x == 60 && now.get(1).bounds.x == 82);
+		t.accept("header: GE/HA title: the valuation text is not changed", title.text.endsWith("(GE: 180M) (HA: 39.3M)"));
+
+		// A visible bank control can occupy the wrench slot after a client rebuild.
+		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(60, 2, 42, 20)));
+		n.showButtons(o, p, pressed::add);
+		Rectangle movedChest = n.outfitIconBounds(), movedPot = n.prePotIconBounds();
+		t.accept("header: blocked wrench slot still displays Best in Bank and standalone Pre-pot",
+			ours(root).size() == 2 && movedChest != null && movedPot != null
+				&& movedChest.x >= textBox(title).getMaxX() && movedPot.getMaxX() <= close.bounds.x);
+		client.widgets.remove(R02BankNative.BANK_TUT);
+		n.showButtons(o, p, pressed::add);
+		Rectangle restoredChest = n.outfitIconBounds();
+		t.accept("header: controls return beside the wrench when space clears",
+			ours(root).size() == 2 && restoredChest != null && restoredChest.x == 60);
+
+		// Search: the game rewrites the title; the controls follow without leftovers.
+		for (String q : new String[] {"Showing items: a", "Showing items: abyssal", "Showing items: abyssal whip (GE: 3.1M) (HA: 72K)"}) {
+			title.text = q;
+			n.showButtons(o, p, pressed::add);
+			boolean ok = true;
+			for (W w : ours(root)) ok &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && title.bounds.contains(w.bounds);
+			t.accept("header: search \"" + q + "\": clear of the title and widgets", ok);
+			int live = 0;
+			for (int i = 1; i < root.children.length; i++) if (root.children[i] != null) live++;
+			t.accept("header: search \"" + q + "\": no leftover widgets (" + live + ")", live == ours(root).size() && live <= 2);
+		}
+
+		// Compact control: option 1 Outfit, option 2 Pre-pot, both dispatched; the label names both.
+		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345K)";
+		n.showButtons(o, p, pressed::add);
+		now = ours(root);
+		t.accept("compact: a long valuation title leaves one visible button", now.size() == 1);
+		if (now.size() == 1) {
+			W c = now.get(0);
+			t.accept("compact: the chest has a left-click outfit and right-click Pre-pot",
+				c.text == null && "Show Best in Bank".equals(c.actions.get(0)) && "Show Pre-pot".equals(c.actions.get(1)));
+			t.accept("compact: the menu does not concatenate plan and shelf descriptions", "".equals(c.name));
+			t.accept("compact: stays next to the settings wrench", c.bounds.x == 60 && c.bounds.getMaxX() <= textBox(title).x);
+			pressed.clear();
+			op(c, 1);
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			op(c, 2);
+			t.accept("compact: option 1 opens Outfit, option 2 opens Pre-pot " + pressed, pressed.equals(java.util.Arrays.asList(
+				com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT, com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT)));
+		}
+
+		// Back to a short title: the pair returns, the compact control is gone, each button dispatches its own action.
+		title.text = "The Bank of Gielinor";
+		n.showButtons(o, p, pressed::add);
+		now = ours(root);
+		t.accept("pair again: exactly two of ours, no compact leftover", now.size() == 2 && now.stream().anyMatch(w -> "Show Best in Bank".equals(w.actions.get(0))));
+		if (now.size() == 2) {
+			pressed.clear();
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			W outfit = now.stream().filter(w -> "Show Best in Bank".equals(w.actions.get(0))).findFirst().orElse(null), pre = now.stream().filter(w -> "Show Pre-pot".equals(w.actions.get(0))).findFirst().orElse(null);
+			op(outfit, 1);
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			op(pre, 1);
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			op(outfit, 2); // a pair button has one option: a stale second op does nothing
+			t.accept("pair: Outfit opens Outfit, standalone Pre-pot opens Pre-pot, no stale second option " + pressed, pressed.equals(java.util.Arrays.asList(
+				com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT, com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT)));
+		}
+
+		// Bank resized narrower: re-placed inside the new header, or withdrawn, never outside it.
+		root.bounds = new Rectangle(0, 0, 300, 300);
+		title.bounds = new Rectangle(0, 0, 300, 24);
+		close.bounds = new Rectangle(274, 2, 22, 20);
+		title.text = "The Bank of Gielinor (GE: 180M) (HA: 39.3M)";
+		n.showButtons(o, p, pressed::add);
+		boolean inside = true;
+		for (W w : ours(root)) inside &= title.bounds.contains(w.bounds) && !w.bounds.intersects(textBox(title));
+		t.accept("resize: narrower bank: inside the header and clear of the title (" + ours(root).size() + ")", inside);
+
+		// Title hidden or the header not ready: nothing of ours is drawn.
+		title.hidden = true;
+		n.showButtons(o, p, pressed::add);
+		t.accept("header not ready: nothing of ours remains", ours(root).isEmpty());
+		title.hidden = false;
+		n.removeButtons();
+
+		// The plugin re-places after the Bank plugin appended its valuation (priority below 0) and after a search refresh.
+		try {
+			java.lang.reflect.Method m = R02PlaytestPlugin.class.getMethod("onScriptPostFired", net.runelite.api.events.ScriptPostFired.class);
+			net.runelite.client.eventbus.Subscribe sub = m.getAnnotation(net.runelite.client.eventbus.Subscribe.class);
+			t.accept("plugin: bank rebuild handled after RuneLite's Bank plugin (priority < 0)", sub != null && sub.priority() < 0);
+		} catch (NoSuchMethodException e) { t.accept("plugin: onScriptPostFired exists", false); }
+		t.accept("plugin: the search refresh script is handled (ScriptID 283)", R02PlaytestPlugin.BANKMAIN_SEARCH_REFRESH == 283);
+	}
+
+	private static com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label label(String text) {
+		try {
+			java.lang.reflect.Constructor<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label> c =
+				com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label.class.getDeclaredConstructor(String.class, String.class, boolean.class, boolean.class);
+			c.setAccessible(true);
+			return c.newInstance(text, "tip", true, false);
+		} catch (ReflectiveOperationException e) { throw new AssertionError(e); }
+	}
+}

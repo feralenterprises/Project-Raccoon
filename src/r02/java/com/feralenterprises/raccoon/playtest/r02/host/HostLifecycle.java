@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.theme.FontSource;
@@ -170,6 +171,7 @@ public final class HostLifecycle {
 
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
 	private Object nativeClient;
+	private Object nativeHiscoreClient;
 	private java.util.function.Consumer<Object> registerEvents = o -> { }, unregisterEvents = o -> { };
 	private AccountIntelligence intelligence;
 	private Object intelligenceEvents;
@@ -184,17 +186,20 @@ public final class HostLifecycle {
 		unregisterEvents = Objects.requireNonNull(unregister);
 	}
 
+	/** Optional injected RuneLite service; only PLAY account intelligence can use it. */
+	public void setNativeHiscores(Object client) { nativeHiscoreClient = client; }
+
 	/** Launcher/system property: {@code off} disables native account intelligence in PLAY. */
 	public static final String INTELLIGENCE = "raccoon.r02.intelligence";
 
 	/** The host JAR's native account intelligence, or null when absent (stub builds), disabled or failing to load. */
 	static AccountIntelligence accountIntelligence(ClassLoader loader, Object client, AccountStore store,
-			java.util.function.BiConsumer<String, String> record, Runnable refresh) {
+			java.util.function.BiConsumer<String, String> record, Runnable refresh, Registry registry, Object hiscoreClient) {
 		if (client == null || store == null) return null;
 		try {
 			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.intelligence.NativeAccountIntelligence", true, loader);
-			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class)
-				.newInstance(client, store, record, refresh);
+			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class, Registry.class, Object.class)
+				.newInstance(client, store, record, refresh, registry, hiscoreClient);
 			record.accept("account-intelligence", "native account intelligence ready (quests, diaries, mode, Slayer, logs)");
 			return (AccountIntelligence) a;
 		} catch (ClassNotFoundException absent) {
@@ -223,7 +228,23 @@ public final class HostLifecycle {
 	}
 
 	/** PLAY: the mounted run's combat planner, closed at stop. */
-	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor;
+	private volatile com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor;
+	/** BIB-001.4 (PAR-05): the Outfitter's offer to the player's own bank controls; one per host, retracted on stop. */
+	private final com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live bankPreparation = new com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Live();
+
+	/** Read on the RuneLite client thread by the bank controls; only ever the signed-in account's offer. */
+	public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
+
+	/**
+	 * BIB-003.3: the standalone Pre-pot shelf for the open bank's items, from the mounted run's central planner (null
+	 * before a run is mounted or after stop). Read on the RuneLite client thread; independent of the Outfitter.
+	 */
+	public java.util.function.Function<java.util.Map<Integer, Long>, int[]> prePotShelf() {
+		return bank -> {
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a = combatAdvisor;
+			return a == null ? null : a.prePotShelf(bank);
+		};
+	}
 	/** PLAY: Current Activity's engine; the plugin glue feeds it on the client thread (read by any thread). */
 	private volatile ActivityFeed activityFeed = ActivityFeed.NONE;
 
@@ -266,6 +287,7 @@ public final class HostLifecycle {
 		if (watchdog != null) { watchdog.stop(); watchdog = null; }
 		// Solis review of #17: the planner's two workers and Current Activity's publications end with the run; queued
 		// deliveries are retired, nothing waits on the EDT.
+		bankPreparation.retract();
 		if (combatAdvisor != null) { combatAdvisor.close(); combatAdvisor = null; }
 		ActivityFeed feed = activityFeed;
 		activityFeed = ActivityFeed.NONE;
@@ -336,15 +358,20 @@ public final class HostLifecycle {
 			// The combat planner (Burrow core, Java 11 port) ships only in the real host JAR: loaded by name, absent in stubs.
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor advisor = combatAdvisor(laneLoader, diagnostics, playHome.resolve(".raccoon-r02-playtest").resolve("loadouts"));
 			if (advisor != null) s.setCombatAdvisor(advisor);
+			s.setBankPreparation(bankPreparation);
 			combatAdvisor = advisor;
+			activityFeed.attachHistory(accountStore, fixtures.registry(), () -> {
+				if (running && session == s) s.refreshLive();
+			});
 			s.setActivityFeed(activityFeed);
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();
-				});
+				}, fixtures.registry(), nativeHiscoreClient);
 				if (ai != null) {
 					try {
-						registerEvents.accept(ai);
+						ai.setSessionCounts(activityFeed::sessionCounts);
+					registerEvents.accept(ai);
 						intelligence = ai;
 						intelligenceEvents = ai;
 						s.setAccountIntelligence(ai);

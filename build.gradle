@@ -233,6 +233,13 @@ tasks.register('bankPerformanceTests', JavaExec) {
 	jvmArgs '-Xmx1g'
 	headless(it)
 }
+tasks.register('filesReturnTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.files.FilesReturnTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'filesReturnTests' }
 tasks.register('bankNavigationRegression', JavaExec) {
 	group = 'verification'
 	classpath = sourceSets.r02test.runtimeClasspath
@@ -257,6 +264,32 @@ tasks.register('bestInBankSlotsTests', JavaExec) {
 	description = 'R02 combat recovery: Best in Bank slots show owned items only; not-owned and unknown stay unknown; recommendable plans only'
 	classpath = sourceSets.r02test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.outfit.BestInBankSlotsTests'
+	headless(it)
+}
+tasks.register('bankHeaderLayoutTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayoutTests'
+	headless(it)
+}
+tasks.register('outfitGlyphTests', JavaExec) {
+	group = 'verification'
+	description = 'NATIVE-AUDIT-002 F-13 (Outfitter lane): wiki-source mark falls back when the font lacks the arrow'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.outfit.OutfitGlyphTests'
+	headless(it)
+}
+tasks.register('outfitCompactTests', JavaExec) {
+	group = 'verification'
+	description = 'NATIVE-AUDIT-002 F-09: Best in Bank preparation shows blockers at once and folds evidence and checks'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.outfit.OutfitCompactTests'
+	headless(it)
+}
+tasks.register('outfitNativeSpriteTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.outfit.OutfitNativeSpriteTests'
 	headless(it)
 }
 tasks.register('r02ContractTests', JavaExec) {
@@ -392,4 +425,4 @@ tasks.register('activityParityTests', JavaExec) {
 	headless(it)
 }
 
-tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

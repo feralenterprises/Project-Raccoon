@@ -1,6 +1,8 @@
 package net.runelite.api;
 public interface Client {
 	GameState getGameState();
+	default Point getMouseCanvasPosition() { return null; }
+	default int getMouseCurrentButton() { return 0; }
 	default SpritePixels createItemSprite(int id, int quantity, int border, int shadowColor, int stackable, boolean noted, int scale) { return null; }
 	default boolean isClientThread() { return false; }
 	Player getLocalPlayer();
@@ -15,4 +17,6 @@ public interface Client {
 	/** Current Activity (Burrow's engine): the loaded map regions and the varps its rule adapters read; read-only. */
 	default int[] getMapRegions() { return null; }
 	default int getVarpValue(int varpId) { return 0; }
+	/** Best in Bank (BIB-001): the current world's type set; only the MEMBERS flag is read. */
+	default java.util.EnumSet<WorldType> getWorldType() { return java.util.EnumSet.noneOf(WorldType.class); }
 }

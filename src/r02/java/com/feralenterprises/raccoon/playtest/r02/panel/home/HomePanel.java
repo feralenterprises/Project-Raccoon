@@ -123,10 +123,15 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 			@Override protected void paintChildren(Graphics g) {
 				super.paintChildren(g);
 				Graphics2D g2 = AdventureUi.prepare(g);
-				AdventureUi.contain(g2, in.ivyLeft, getWidth() - 43, -7, 45, 43);
+				// rp-sway: the ivy stirs about its top (transform-origin 70% 0), 6 s
+				int x = getWidth() - 43;
+				g2.rotate(com.feralenterprises.raccoon.ui.r02.env.Motion.sway(com.feralenterprises.raccoon.ui.r02.env.Motion.seconds(ui), 6, 0), x + 45 * 0.7, -7);
+				AdventureUi.contain(g2, in.ivyLeft, x, -7, 45, 43);
 				g2.dispose();
 			}
 		};
+		if (in.ivyLeft != null)
+			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(next, ui, () -> new java.awt.Rectangle(next.getWidth() - 50, 0, 50, 40));
 		next.setName("home-next");
 		next.body.add(lead);
 		next.body.add(dismissedArea);
@@ -178,7 +183,8 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		profileAction = new ProfileAction(ui, inputs.wood, "View account profile ›");
 		profileAction.setName("home-profile-action");
 		profileAction.addActionListener(e -> openProfile());
-		footer = new ActionBar(profileAction);
+		// The approved burrow-entrance footer scene around the action (scenery, motion, fireflies) when the look is attached.
+		footer = BurrowFooter.available(ui) ? new BurrowFooter(ui, new ActionBar(profileAction)) : new ActionBar(profileAction);
 		footer.setName("home-footer");
 		buildProfile();
 

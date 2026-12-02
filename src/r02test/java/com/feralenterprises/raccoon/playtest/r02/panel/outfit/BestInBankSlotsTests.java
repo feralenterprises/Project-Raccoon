@@ -46,6 +46,7 @@ public final class BestInBankSlotsTests {
 		try { new Plan(Plan.Validity.VERIFIED, "", "", "", List.of(), List.of(), List.of(), List.of(), List.of()); } catch (IllegalArgumentException e) { threw = true; }
 		check("a plan has 11 gear and 28 inventory cells", threw);
 		check("the default advisor supports nothing", !CombatAdvisor.NONE.supports("Vorkath", "ranged"));
+		statuses();
 		fence();
 		System.out.println("BestInBankSlotsTests: " + checks + " passed, 0 failed");
 	}
@@ -72,6 +73,41 @@ public final class BestInBankSlotsTests {
 		for (int i = 0; i < 28; i++) inv.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
 		CombatAdvisor.PrePot pp = new CombatAdvisor.PrePot(List.of(new CombatAdvisor.PrePot.Step(1, "Ranging potion", "Owned", prePotDetail, 2444)), List.of());
 		return new Plan(Plan.Validity.PROVISIONAL, "PROVISIONAL", trust, "Ranged", g, inv, List.of(), List.of("check"), List.of(), pp);
+	}
+
+	/** BIB-001: equipment quality and readiness are separate; the Wiki kit is not a style ceiling. */
+	private static void statuses() {
+		List<Cell> g = new ArrayList<>(), inv = new ArrayList<>();
+		for (int i = 0; i < 11; i++) g.add(i == 4 ? new Cell(Cell.Kind.OWNED, 4151, 1, 4151, "Abyssal whip", "") : new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", ""));
+		for (Plan.Status s : Plan.Status.values()) {
+			Plan readinessOnly = new Plan(Plan.Validity.INVALID, s, "", "", "", g, inv, List.of(), List.of("Switch Ring of recoil not observed"), List.of(), List.of(), null);
+			Plan equipmentProblem = new Plan(Plan.Validity.INVALID, s, "", "", "", g, inv, List.of("CORE Weapon: no owned setup computed"), List.of(), List.of(), List.of(), null);
+			boolean shows = s == Plan.Status.RECOMMENDED || s == Plan.Status.VIABLE_ALTERNATIVE || s == Plan.Status.NOT_READY;
+			check(s + ": readiness alone " + (shows ? "keeps" : "never shows") + " the owned equipment", readinessOnly.showsEquipment() == shows);
+			check(s + ": an equipment problem shows no kit unless recommended", equipmentProblem.showsEquipment() == (s == Plan.Status.RECOMMENDED || s == Plan.Status.VIABLE_ALTERNATIVE));
+		}
+		check("legacy plans keep their meaning: INVALID is not ready", new Plan(Plan.Validity.INVALID, "", "", "", g, inv, List.of(), List.of(), List.of()).status == Plan.Status.NOT_READY);
+		check("legacy plans: UNKNOWN is insufficient evidence", new Plan(Plan.Validity.UNKNOWN, "", "", "", g, inv, List.of(), List.of(), List.of()).status == Plan.Status.INSUFFICIENT_EVIDENCE);
+		check("a style with an archived Wiki kit is offered", OutfitPanel.styleEnabled(true, false));
+		check("Best in Bank offers a style the planner supports without a Wiki kit", OutfitPanel.styleEnabled(false, true));
+		check("a style with neither stays disabled", !OutfitPanel.styleEnabled(false, false));
+		Map<Integer, Long> bank = new java.util.LinkedHashMap<>(); bank.put(4151, 1L);
+		Object unknown = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(world("live-aaaaaaaaaaaa", bank, null));
+		Object members = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(world("live-aaaaaaaaaaaa", bank, true));
+		Object free = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(world("live-aaaaaaaaaaaa", bank, false));
+		check("evidence: the world's membership is a relevant change (members vs free)", !members.equals(free));
+		check("evidence: an unobserved world differs from an observed one", !unknown.equals(members) && !unknown.equals(free));
+		check("the snapshot never assumes membership", world("live-aaaaaaaaaaaa", bank, null).membersWorld().status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.UNKNOWN);
+	}
+
+	static com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot world(String key, Map<Integer, Long> bank, Boolean members) {
+		com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.Builder b =
+			com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(key, T).displayName("Feralologist");
+		for (String k : com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL) b.skill(k.toUpperCase(java.util.Locale.ROOT), 70, 737_627L);
+		b.equipment(new java.util.LinkedHashMap<>()).inventory(new java.util.LinkedHashMap<>()).bank(bank, T).membersWorld(members);
+		return com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(b.build(),
+			com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of(key, 1), 1, 1);
 	}
 
 	private static void fence() {

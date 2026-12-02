@@ -120,6 +120,9 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			addFocusListener(new java.awt.event.FocusAdapter() {
 				@Override public void focusGained(java.awt.event.FocusEvent e) { scrollRectToVisible(new java.awt.Rectangle(0, 0, getWidth(), getHeight())); }
 			});
+			// Polish layer: the active socket breathes (rp-pulse, 3.6 s). Only the current button repaints.
+			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ctx,
+				() -> isCurrent() ? new java.awt.Rectangle(0, 0, getWidth(), getHeight()) : new java.awt.Rectangle());
 		}
 
 		public Destination destination() { return d; }
@@ -167,12 +170,38 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			g2.dispose();
 		}
 
+		/**
+		 * rp-pulse above the resting frame: the inset ring warms from --rp-brass (#c9a25a) to --rp-brass-hi (#f2d58e),
+		 * the top highlight from .35 to .45 and the glow from 6 px at .25 to 12 px at .5 (k: 0 at rest, 1 at the peak).
+		 */
+		private void paintPulse(Graphics2D g, int w, int h, double k) {
+			if (k <= 0.01) return;
+			java.awt.Composite oc = g.getComposite();
+			g.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+			for (int i = 1; i <= 4; i++) { // the widening outer glow, as far as the rail lets the button paint
+				g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) (k * 0.10 * (5 - i) / 4)));
+				g.setColor(new java.awt.Color(242, 213, 142));
+				g.setStroke(new BasicStroke(1f));
+				g.draw(new java.awt.geom.RoundRectangle2D.Double(0.5 - i + 1, 0.5 - i + 1, w - 1 + 2 * (i - 1), h - 1 + 2 * (i - 1), 16 + 2 * i, 16 + 2 * i));
+			}
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) k));
+			g.setColor(new java.awt.Color(0xf2d58e));
+			g.draw(new java.awt.geom.RoundRectangle2D.Double(1.5, 1.5, w - 3, h - 3, 14, 14));
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, (float) (k * 0.10)));
+			g.setColor(new java.awt.Color(255, 240, 200));
+			g.drawLine(5, 2, w - 6, 2);
+			g.setComposite(oc);
+		}
+
 		private void paintR02(Graphics2D g0, R02Look look) {
 			Graphics2D g2 = Paints.prepare(g0);
 			int w = getWidth(), h = getHeight();
 			java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
 			boolean on = isCurrent();
-			if (on) R02Look.RAIL_ACTIVE.paint(g2, box, look.skin.images());
+			if (on) {
+				R02Look.RAIL_ACTIVE.paint(g2, box, look.skin.images());
+				paintPulse(g2, w, h, com.feralenterprises.raccoon.ui.r02.env.Motion.wave(look.skin.clock.seconds(), 3.6, 0));
+			}
 			else if (getModel().isRollover() || getModel().isPressed()) R02Look.RAIL_HOVER.paint(g2, box, look.skin.images());
 			java.awt.image.BufferedImage icon = iconName() == null ? null : look.skin.image(iconName());
 			int ix = (w - R02Look.RAIL_ICON) / 2, iy = (h - R02Look.RAIL_ICON) / 2;

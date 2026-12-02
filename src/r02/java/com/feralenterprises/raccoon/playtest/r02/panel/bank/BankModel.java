@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ItemDef;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
@@ -140,18 +141,24 @@ final class BankModel {
 		BankInputs.CatalogItem c = in.catalog.get(id);
 		ItemDef d = registry.item(id).orElse(null);
 		boolean live = s.scope().live();
-		com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem o = live ? s.observedItem(id) : null;
+		ObservedItem o = live ? s.observedItem(id) : null;
 		String name = o != null && o.name() != null ? o.name() : c != null ? c.name : d != null ? d.name() : "Item " + id;
-		String cat = c != null ? c.category : d != null && d.category() != null ? d.category() : o != null && o.group() != null ? o.group() : "Other";
+		String recordedCategory = c != null ? c.category : d != null ? d.category() : null;
+		String category = group(recordedCategory);
+		if (live) {
+			if (o != null && o.group() != null) category = o.group();
+			else if ("Other".equals(category) && !"Other".equals(recordedCategory) && in.materialItemIds.contains(id))
+				category = "Materials";
+		}
 		Long price = live ? (o == null ? null : o.unitPrice()) : c == null ? null : c.unitPrice;
-		return new Row(id, name, group(cat), quantity, price);
+		return new Row(id, name, category, quantity, price);
 	}
 
 	/** Frozen {@code bankCategory}. */
 	static String group(String category) {
-		if (category.equals("Equipment") || category.equals("Weapons") || category.equals("Gear")) return "Gear";
-		if (category.equals("Materials") || category.equals("Resources")) return "Materials";
-		if (category.equals("Supplies")) return "Supplies";
+		if ("Equipment".equals(category) || "Weapons".equals(category) || "Gear".equals(category)) return "Gear";
+		if ("Materials".equals(category) || "Resources".equals(category)) return "Materials";
+		if ("Supplies".equals(category)) return "Supplies";
 		return "Other";
 	}
 
@@ -199,9 +206,9 @@ final class BankModel {
 		Comparator<Row> byId = Comparator.comparingInt(r -> r.id);
 		Comparator<Row> order;
 		switch (sort) {
-			case NAME: order = Comparator.comparing((Row r) -> r.name).thenComparing(byId); break;
-			case QUANTITY: order = Comparator.comparingLong((Row r) -> -r.quantity).thenComparing(byId); break;
-			case VALUE: order = Comparator.comparingLong((Row r) -> r.stackValue() == null ? 1 : -r.stackValue()).thenComparing(byId); break;
+			case NAME: order = Comparator.comparing((Row r) -> r.name, String.CASE_INSENSITIVE_ORDER).thenComparing(byId); break;
+			case QUANTITY: order = Comparator.comparingLong((Row r) -> r.quantity).reversed().thenComparing(byId); break;
+			case VALUE: order = Comparator.comparing(Row::stackValue, Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(byId); break;
 			default: order = byId;
 		}
 		return items.stream().filter(r -> (category.equals("All") || r.category.equals(category))

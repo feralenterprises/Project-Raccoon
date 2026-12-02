@@ -10,12 +10,14 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
+import gg.feral.burrow.core.NeverRisk;
 import gg.feral.burrow.core.BestBankPlanner;
 import gg.feral.burrow.core.BestBankPreloader;
 import gg.feral.burrow.core.BossRegistry;
 import gg.feral.burrow.core.CustomLoadout;
 import gg.feral.burrow.core.CustomLoadoutStore;
 import gg.feral.burrow.core.ItemFacts;
+import gg.feral.burrow.core.OwnedGearStats;
 import gg.feral.burrow.core.PrePotPlanner;
 import gg.feral.burrow.core.PrePotRoutine;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
@@ -155,7 +157,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	private Path file(String storeKey) {
-		if (!storeKey.matches("custom_loadouts_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
+		// BIB-003: objectives are stored per account (one line per boss); the retired account-wide mode file is never opened.
+		if (!storeKey.matches("(custom_loadouts|best_in_bank_objectives|wilderness_risk)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
 		return loadoutDir.resolve(storeKey + ".txt");
 	}
 
@@ -209,13 +212,322 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	// ------------------------------------------------------------------ Best in Bank
 
 	@Override
-	public boolean supports(String encounter, String style) { return method(encounter, style) != null; }
+	public boolean supports(String encounter, String style) { return method(encounter, style) != null || notViable(encounter, style) != null; }
+
+	/**
+	 * BIB-001.2: why the engine refuses this style at this boss (its own immunity and reach rules, against the phase
+	 * target it plans for), or null. Wilderness and unregistered bosses keep their existing Off/guide-only handling.
+	 */
+	static String notViable(String encounter, String style) {
+		if (encounter == null || style == null || method(encounter, style) != null || !BossRegistry.bestBankAllowed(encounter)) return null;
+		gg.feral.burrow.core.CombatStyle cs;
+		try { cs = gg.feral.burrow.core.CombatStyle.valueOf(style.toUpperCase(Locale.ROOT)); } catch (IllegalArgumentException e) { return null; }
+		String reason = gg.feral.burrow.core.EngineStyleMethods.unavailableReason(encounter, cs);
+		if (reason == null || !reason.contains("immune to")) return null;
+		String target = gg.feral.burrow.core.FeralGearLabBestBank.target(encounter, gg.feral.burrow.gearlab.data.CombatClass.valueOf(cs.name()));
+		return target == null || target.equalsIgnoreCase(encounter) ? reason : reason + " (planned against " + target + ")";
+	}
+
+	// ------------------------------------------------------------------ objectives (BIB-003: per account and boss)
+
+	/**
+	 * Read objectives per opaque account key, then per boss (EDT only). An absent account = not yet read; an absent boss =
+	 * Balanced (the owner's default for every new boss). Never shared between accounts or bosses. There is no
+	 * account-wide objective: the BIB-001 per-account file ({@code best_in_bank_mode_*}) is not read, so it can never act
+	 * as a global override (migration of those values is an owner decision; see the BIB-003 decision package).
+	 */
+	private final Map<String, Map<String, Mode>> objectives = new java.util.HashMap<>();
+	/** BIB-003.2: switch limits per account, then per boss (EDT only); absent = no limit. Read and saved with objectives. */
+	private final Map<String, Map<String, Integer>> limits = new java.util.HashMap<>();
+	private final java.util.Set<String> objectiveReads = new java.util.HashSet<>();
+
+	@Override public boolean storesSettings() { return io != null && !closed; }
+
+	@Override public Mode objective(String account, String encounter) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (io == null) return Mode.BALANCED;
+		Map<String, Mode> mine = objectives.get(account);
+		return mine == null ? null : mine.getOrDefault(encounter, Mode.BALANCED);
+	}
+
+	@Override public void loadObjectives(FixtureSnapshot s, Runnable loaded) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live()) return;
+		String key = s.scope().account();
+		if (objectives.containsKey(key) || !objectiveReads.add(key)) return;
+		String store = objectiveStore(key);
+		try { io.execute(() -> {
+			Map<String, Mode> read;
+			Map<String, Integer> readLimits;
+			try { String text = readFile(store); read = parseObjectives(text); readLimits = parseSwitchLimits(text); }
+			catch (RuntimeException e) {
+				record.accept("combat", "Best in Bank objectives unreadable (" + e.getClass().getSimpleName() + "); Balanced, no switch limit");
+				read = new java.util.HashMap<>(); readLimits = new java.util.HashMap<>();
+			}
+			Map<String, Mode> m = read;
+			Map<String, Integer> l = readLimits;
+			SwingUtilities.invokeLater(() -> {
+				objectiveReads.remove(key);
+				if (closed) return;
+				Map<String, Mode> mine = objectives.computeIfAbsent(key, k -> new java.util.HashMap<>());
+				m.forEach(mine::putIfAbsent); // a choice made while reading wins
+				Map<String, Integer> myLimits = limits.computeIfAbsent(key, k -> new java.util.HashMap<>());
+				l.forEach(myLimits::putIfAbsent);
+				loaded.run();
+			});
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { objectiveReads.remove(key); }
+	}
+
+	@Override public void setObjective(FixtureSnapshot s, String encounter, Mode mode, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || encounter == null || encounter.isEmpty() || mode == null) return;
+		String key = s.scope().account(), store = objectiveStore(key);
+		objectives.computeIfAbsent(key, k -> new java.util.HashMap<>()).put(encounter, mode);
+		record.accept("combat", "Best in Bank objective: " + mode.label);
+		save(key, store, done);
+	}
+
+	// ------------------------------------------------------------------ WILD-001: Never Risk and GP-loss budget
+
+	/** Per opaque account key (EDT only): Never Risk item IDs and the GP-loss budget. Absent = not yet read. */
+	private final Map<String, java.util.Set<Integer>> neverRisk = new java.util.HashMap<>();
+	private final Map<String, Long> riskBudgets = new java.util.HashMap<>();
+	private final java.util.Set<String> wildernessReads = new java.util.HashSet<>();
+
+	@Override public java.util.Set<Integer> neverRisk(String account) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (io == null) return java.util.Set.of();
+		java.util.Set<Integer> mine = neverRisk.get(account);
+		return mine == null ? null : java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(mine));
+	}
+
+	@Override public Long riskBudget(String account) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		return riskBudgets.get(account);
+	}
+
+	@Override public void loadWilderness(FixtureSnapshot s, Runnable loaded) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live()) return;
+		String key = s.scope().account();
+		if (neverRisk.containsKey(key) || !wildernessReads.add(key)) return;
+		String store = wildernessStore(key);
+		try { io.execute(() -> {
+			java.util.Set<Integer> items;
+			Long budget;
+			boolean unreadable = false;
+			try { String text = readFile(store); items = parseNeverRisk(text); budget = parseRiskBudget(text); }
+			catch (RuntimeException e) { items = new java.util.TreeSet<>(); budget = null; unreadable = true; }
+			java.util.Set<Integer> i = items;
+			Long b = budget;
+			boolean bad = unreadable;
+			SwingUtilities.invokeLater(() -> {
+				wildernessReads.remove(key);
+				if (closed) return;
+				if (bad) {
+					// Unreadable saved Never Risk items are not "none": nothing is known to be excluded, so every setup
+					// reads as unknown until the player saves the list again (see wildernessCheck).
+					record.accept("combat", "Wilderness settings unreadable; Never Risk unknown");
+					neverRiskUnreadable.add(key);
+				}
+				neverRisk.putIfAbsent(key, new java.util.TreeSet<>(i));
+				if (b != null) riskBudgets.putIfAbsent(key, b);
+				loaded.run();
+			});
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { wildernessReads.remove(key); }
+	}
+	private final java.util.Set<String> neverRiskUnreadable = new java.util.HashSet<>();
+
+	@Override public void setNeverRisk(FixtureSnapshot s, java.util.Set<Integer> items, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || items == null) return;
+		String key = s.scope().account();
+		java.util.Set<Integer> clean = new java.util.TreeSet<>();
+		for (Integer id : items) if (id != null && id > 0) clean.add(id);
+		neverRisk.put(key, clean);
+		neverRiskUnreadable.remove(key);
+		record.accept("combat", "Never Risk items: " + clean.size());
+		saveWilderness(key, done);
+	}
+
+	@Override public void setRiskBudget(FixtureSnapshot s, Long budget, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || (budget != null && budget < 0)) return;
+		String key = s.scope().account();
+		if (budget == null) riskBudgets.remove(key); else riskBudgets.put(key, budget);
+		record.accept("combat", "Wilderness GP-loss budget " + (budget == null ? "cleared" : "set"));
+		saveWilderness(key, done);
+	}
+
+	private void saveWilderness(String key, Runnable done) {
+		String text = formatWilderness(neverRisk.getOrDefault(key, java.util.Set.of()), riskBudgets.get(key));
+		String store = wildernessStore(key);
+		try { io.execute(() -> {
+			try { writeFile(store, text); }
+			catch (RuntimeException e) { record.accept("combat", "Wilderness settings not saved (" + e.getClass().getSimpleName() + ")"); }
+			SwingUtilities.invokeLater(() -> { if (!closed) done.run(); });
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
+	}
+
+	/** Lines {@code never<TAB>itemId} and {@code budget<TAB>gp}; anything else is ignored. */
+	static java.util.Set<Integer> parseNeverRisk(String saved) {
+		java.util.Set<Integer> out = new java.util.TreeSet<>();
+		if (saved == null) return out;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length != 2 || !f[0].equals("never")) continue;
+			try { int id = Integer.parseInt(f[1].trim()); if (id > 0) out.add(id); }
+			catch (NumberFormatException e) { throw new IllegalArgumentException("Never Risk line"); } // never silently dropped
+		}
+		return out;
+	}
+
+	static Long parseRiskBudget(String saved) {
+		if (saved == null) return null;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length == 2 && f[0].equals("budget")) {
+				try { long gp = Long.parseLong(f[1].trim()); return gp >= 0 ? gp : null; }
+				catch (NumberFormatException e) { return null; }
+			}
+		}
+		return null;
+	}
+
+	static String formatWilderness(java.util.Set<Integer> items, Long budget) {
+		StringBuilder out = new StringBuilder();
+		for (int id : new java.util.TreeSet<>(items)) out.append("never\t").append(id).append('\n');
+		if (budget != null) out.append("budget\t").append(budget).append('\n');
+		return out.toString();
+	}
+
+	private static String wildernessStore(String account) { return "wilderness_risk_" + Long.toHexString(accountNumber(account)); }
+
+	/** WILD-001: the account's Never Risk exclusion for planning and checks; null while unknown (not read or unreadable). */
+	NeverRisk neverRiskOf(String account) {
+		java.util.Set<Integer> mine = neverRisk.get(account);
+		return mine == null || neverRiskUnreadable.contains(account) ? null : NeverRisk.of(mine);
+	}
+
+	/** WILD-001: planning input for a Wilderness plan: the account's Never Risk items removed from every container. */
+	static BankEvidence wildernessPlanningEvidence(BankEvidence evidence, NeverRisk never) {
+		if (never == null) throw new IllegalStateException("Never Risk unknown: no Wilderness plan");
+		return never.exclude(evidence);
+	}
+
+	@Override public com.feralenterprises.raccoon.playtest.r02.shared.WildernessCheck wildernessCheck(FixtureSnapshot s, List<Cell> gear, List<Cell> inventory) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (s == null || !s.scope().live() || gear == null || inventory == null) return null;
+		String account = s.scope().account();
+		if (!neverRisk.containsKey(account)) return null;
+		return WildernessChecks.check(s, gear, inventory, neverRiskOf(account), riskBudgets.get(account));
+	}
+
+	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */
+	@Override public int[] prePotShelf(Map<Integer, ? extends Number> bank) {
+		return bank == null ? null : gg.feral.burrow.core.PrePotShelf.shelf(bank);
+	}
+
+	@Override public boolean switchesStyles(String encounter, String style) {
+		String method = method(encounter, style);
+		var roster = method == null ? null : gg.feral.burrow.core.HybridRosters.find(encounter, method);
+		return roster != null && roster.stages().size() > 1;
+	}
+
+	@Override public int switchLimit(String account, String encounter) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		Map<String, Integer> mine = limits.get(account);
+		return mine == null ? 0 : mine.getOrDefault(encounter, 0);
+	}
+
+	@Override public void setSwitchLimit(FixtureSnapshot s, String encounter, int limit, Runnable done) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (closed || io == null || s == null || !s.scope().live() || encounter == null || encounter.isEmpty() || limit < 0) return;
+		String key = s.scope().account();
+		Map<String, Integer> mine = limits.computeIfAbsent(key, k -> new java.util.HashMap<>());
+		if (limit == 0) mine.remove(encounter); else mine.put(encounter, limit);
+		record.accept("combat", "Best in Bank switch limit: " + (limit == 0 ? "none" : Integer.toString(limit)));
+		save(key, objectiveStore(key), done);
+	}
+
+	/** Writes this account's objectives and switch limits (one line per boss) on the IO worker. */
+	private void save(String key, String store, Runnable done) {
+		String text = formatObjectives(objectives.getOrDefault(key, Map.of()), limits.getOrDefault(key, Map.of()));
+		try { io.execute(() -> {
+			try { writeFile(store, text); }
+			catch (RuntimeException e) { record.accept("combat", "Best in Bank objective not saved (" + e.getClass().getSimpleName() + ")"); }
+			SwingUtilities.invokeLater(() -> { if (!closed) done.run(); });
+		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed meanwhile */ }
+	}
+
+	/**
+	 * One line per boss: {@code encounter<TAB>OBJECTIVE[<TAB>SWITCH_LIMIT]}. Unknown lines and values are ignored (that
+	 * boss is Balanced with no switch limit).
+	 */
+	static Map<String, Mode> parseObjectives(String saved) {
+		Map<String, Mode> out = new java.util.HashMap<>();
+		if (saved == null) return out;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length < 2 || f[0].trim().isEmpty()) continue;
+			try { out.put(f[0].trim(), Mode.valueOf(f[1].trim())); }
+			catch (IllegalArgumentException unknown) { /* that boss stays Balanced */ }
+		}
+		return out;
+	}
+
+	static Map<String, Integer> parseSwitchLimits(String saved) {
+		Map<String, Integer> out = new java.util.HashMap<>();
+		if (saved == null) return out;
+		for (String line : saved.split("\n")) {
+			String[] f = line.split("\t", -1);
+			if (f.length < 3 || f[0].trim().isEmpty()) continue;
+			try { int n = Integer.parseInt(f[2].trim()); if (n > 0 && n <= 20) out.put(f[0].trim(), n); }
+			catch (NumberFormatException unknown) { /* no limit */ }
+		}
+		return out;
+	}
+
+	static String formatObjectives(Map<String, Mode> objectives) { return formatObjectives(objectives, Map.of()); }
+
+	static String formatObjectives(Map<String, Mode> objectives, Map<String, Integer> switchLimits) {
+		java.util.TreeSet<String> bosses = new java.util.TreeSet<>(objectives.keySet());
+		bosses.addAll(switchLimits.keySet());
+		StringBuilder out = new StringBuilder();
+		for (String boss : bosses) {
+			if (boss.indexOf('\n') >= 0 || boss.indexOf('\t') >= 0) continue;
+			out.append(boss).append('\t').append(objectives.getOrDefault(boss, Mode.BALANCED).name());
+			Integer n = switchLimits.get(boss);
+			if (n != null && n > 0) out.append('\t').append(n);
+			out.append('\n');
+		}
+		return out.toString();
+	}
+
+	private static String objectiveStore(String account) { return "best_in_bank_objectives_" + Long.toHexString(accountNumber(account)); }
+
+	static OwnedGearStats.Focus focus(Mode mode) {
+		return mode == Mode.DPS ? OwnedGearStats.Focus.DPS : mode == Mode.DEFENSIVE ? OwnedGearStats.Focus.DEFENSIVE : OwnedGearStats.Focus.BALANCED;
+	}
 
 	@Override
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		Mode m = s == null ? null : objective(s.scope().account(), encounter);
+		bestInBank(s, encounter, style, m == null ? Mode.BALANCED : m, ready);
+	}
+
+	@Override
+	public void bestInBank(FixtureSnapshot s, String encounter, String style, Mode mode, Consumer<Plan> ready) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (mode == null) mode = Mode.BALANCED;
 		String method = method(encounter, style);
-		if (closed || method == null || s == null || !s.scope().live()) return;
+		if (closed || s == null || !s.scope().live()) return;
+		if (method == null) {
+			String reason = notViable(encounter, style);
+			if (reason != null) ready.accept(notViablePlan(encounter, style, reason));
+			return;
+		}
 		// The donor switch is process-wide. Raccoon requires account-scoped evidence before lifting this gate.
 		String category = BossRegistry.find(encounter).map(entry -> {
 			switch (entry.risk()) {
@@ -229,6 +541,12 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			ready.accept(convert(BestBankPlanner.wildernessBlocked(encounter, method, Tier.RECOMMENDED), Collections.emptyMap()));
 			return;
 		}
+		// Solis review of #30: live eligibility never assumes membership for any boss. Until the world is observed
+		// (normally the first live reading), there is no plan, only insufficient evidence.
+		if (worldAccess(s) == gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN) {
+			ready.accept(worldUnknown(convert(BestBankPlanner.unknown(encounter, method, Tier.RECOMMENDED), Collections.emptyMap())));
+			return;
+		}
 		long generation = observe(s);
 		com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope account = s.scope();
 		Map<Integer, String> names = names(s);
@@ -238,12 +556,19 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		}
 		BankEvidence ev = evidence;
 		AccountContext ctx = context;
+		OwnedGearStats.Focus focus = focus(mode);
+		preloader.setFocus(focus); // a change re-plans the same evidence (new generation)
+		// BIB-003.2: this boss's switch limit is a search input; a change re-plans (assumptions are part of the generation).
+		int limit = switchLimit(account.account(), encounter);
+		preloader.setAssumptions(preloader.assumptions().withSwitchLimit(encounter, limit));
+		Mode planned = mode;
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
-			Plan plan = prepared.plan() == null ? null : convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names));
+			Plan plan = prepared.plan() == null ? null : labelled(convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names, prepared.plan())), planned);
 			if (plan == null) return;
 			SwingUtilities.invokeLater(() -> {
-				// Fenced: the same account and the same evidence generation the request was made for.
-				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()) ready.accept(plan);
+				// Fenced: the same account, the same evidence generation and the mode the request was made for.
+				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()
+						&& preloader.focus() == focus && preloader.assumptions().switchLimit(encounter) == limit) ready.accept(plan);
 			});
 		});
 	}
@@ -293,7 +618,16 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		Map<String, String> quests = new LinkedHashMap<>();
 		s.verifiedQuests().forEach((name, state) -> quests.put(name,
 			state == com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE ? "FINISHED" : state.name()));
-		return new AccountContext(levels(s), quests);
+		return new AccountContext(levels(s), quests, gg.feral.burrow.core.RunePouchEvidence.UNKNOWN,
+			AccountContext.Spellbook.UNKNOWN, worldAccess(s));
+	}
+
+	/** BIB-001: the observed world decides members equipment (Burrow's own rule); unobserved stays UNKNOWN, never assumed. */
+	static gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess worldAccess(FixtureSnapshot s) {
+		com.feralenterprises.raccoon.playtest.r02.fixture.Evidence<Boolean> w = s.membersWorld();
+		if (w.status() != com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED || w.value() == null)
+			return gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN;
+		return w.value() ? gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.MEMBERS : gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.FREE;
 	}
 
 	/** Verified real levels only, by Burrow's skill names ("Attack", ...). */
@@ -321,12 +655,58 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return out;
 	}
 
+	/**
+	 * NATIVE-AUDIT-002 F-10: the routine for a Best in Bank plan carries the plan's own food. Burrow's routine lists the
+	 * archived Wiki profile's food, so the owner saw Dark crab x15 in the plan and "Shark · Owned · Keep for the trip" in
+	 * the routine. Food steps not in the plan are replaced, in place, by the plan's owned food; potions, restores and
+	 * travel steps are unchanged. Without a plan (or a plan with no food) the routine is as Burrow made it.
+	 */
+	PrePot prePot(String encounter, String method, BankEvidence ev, AccountContext ctx, Map<Integer, String> names, BestBankPlanner.Plan plan) {
+		PrePot routine = prePot(encounter, method, ev, ctx, names);
+		return routine == null || plan == null ? routine : withPlanFood(routine, plan.inventory(), names);
+	}
+
+	/** Package-visible for PrePotPlanFoodTest. */
+	static PrePot withPlanFood(PrePot routine, List<BestBankPlanner.SupplyCell> inventory, Map<Integer, String> names) {
+		Map<Integer, Integer> food = new java.util.LinkedHashMap<>(); // family primary id -> carried units in the plan
+		Map<Integer, String> foodName = new java.util.HashMap<>();
+		for (BestBankPlanner.SupplyCell c : inventory) {
+			Item shown = c.shown();
+			boolean owned = c.status() == BestBankPlanner.SupplyStatus.STOCKED || c.status() == BestBankPlanner.SupplyStatus.LOWER_DOSE;
+			if (!owned || shown == null || shown.id() <= 0) continue;
+			gg.feral.burrow.inventory.SupplyCatalog.Family f = gg.feral.burrow.inventory.SupplyCatalog.family(shown.id()).orElse(null);
+			if (f == null || f.role() != gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD || f.potion()) continue;
+			food.merge(f.primary().id(), Math.max(1, shown.amount()), Integer::sum);
+			foodName.putIfAbsent(f.primary().id(), f.name());
+		}
+		if (food.isEmpty()) return routine;
+		List<PrePot.Step> out = new ArrayList<>();
+		boolean placed = false;
+		java.util.Set<Integer> listed = new java.util.HashSet<>();
+		for (PrePot.Step st : routine.steps) {
+			gg.feral.burrow.inventory.SupplyCatalog.Family f = st.itemId > 0 ? gg.feral.burrow.inventory.SupplyCatalog.family(st.itemId).orElse(null) : null;
+			boolean isFood = f != null && f.role() == gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD && !f.potion();
+			if (!isFood) { out.add(st); continue; }
+			if (food.containsKey(f.primary().id())) { out.add(st); listed.add(f.primary().id()); continue; }
+			if (!placed) {
+				placed = true;
+				for (Map.Entry<Integer, Integer> e : food.entrySet()) {
+					if (listed.contains(e.getKey())) continue;
+					listed.add(e.getKey());
+					String label = names.getOrDefault(e.getKey(), foodName.get(e.getKey()));
+					out.add(new PrePot.Step(st.order, label, "Owned", "Keep for the trip: " + e.getValue() + " in this plan's inventory.", e.getKey()));
+				}
+			}
+		}
+		return new PrePot(out, routine.warnings);
+	}
+
 	/** Burrow's pre-pot routine for the same evidence (unknown boosts, unknown account mode); null when it cannot be planned. */
 	PrePot prePot(String encounter, String method, BankEvidence ev, AccountContext ctx, Map<Integer, String> names) {
 		if (ev == null || !BossRegistry.bestBankAllowed(encounter)) return null;
 		try {
 			PrePotRoutine.Routine r = PrePotRoutine.plan(encounter, method, Tier.RECOMMENDED, ev, PrePotPlanner.ActiveBoosts.unknown(),
-				PrePotPlanner.Account.UNKNOWN, ctx == null ? AccountContext.UNKNOWN : ctx, gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN);
+				PrePotPlanner.Account.UNKNOWN, ctx == null ? AccountContext.UNKNOWN : ctx, ctx == null ? gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.UNKNOWN : ctx.worldAccess());
 			List<PrePot.Step> steps = new ArrayList<>();
 			for (PrePotRoutine.Step st : r.steps()) {
 				String label = st.itemId() > 0 && names.containsKey(st.itemId()) && st.label().isEmpty() ? names.get(st.itemId()) : st.label();
@@ -353,14 +733,139 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names) { return convert(p, names, null); }
 
-	/** Burrow's plan as R02 cells. Only verified-owned items are OWNED; an unowned planned item is never shown as owned. */
+	/**
+	 * Burrow's plan as R02 cells. Only verified-owned items are OWNED; an unowned planned item is never shown as owned.
+	 * BIB-001: equipment quality and readiness are separate. Burrow's "CORE" blockers (no usable owned setup) are
+	 * equipment problems; every other blocker (a switch, an essential supply, a strategy or finisher item, access) is
+	 * readiness, and the owned best-available equipment is still shown with it.
+	 */
 	static Plan convert(BestBankPlanner.Plan p, Map<Integer, String> names, PrePot prePot) {
 		Plan.Validity v = Plan.Validity.valueOf(p.validity().name());
-		boolean show = v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL;
+		List<String> equipment = new ArrayList<>(), readiness = new ArrayList<>(), checks = new ArrayList<>();
+		for (String b : p.blockers()) (readinessBlocker(b) ? readiness : equipment).add(b);
+		// The dragonfire witness (Vorkath) is a check in Burrow: the worn setup carries no verified protection, so the
+		// trip needs super antifire + Protect from Magic. Never Recommended without it; listed to prepare.
+		for (String c : p.checks()) (dragonfireWitness(c) ? readiness : checks).add(c);
+		boolean ownedGear = false;
+		for (BestBankPlanner.GearCell c : p.gear()) if (ownedStatus(c.status()) && c.shown() != null && c.shown().id() > 0) { ownedGear = true; break; }
+		Plan.Status status = status(p, v, equipment, readiness);
+		if (status == Plan.Status.NOT_READY && equipment.isEmpty() && !ownedGear) equipment.add("No usable owned equipment for this style");
+		boolean show = status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE
+			|| status == Plan.Status.NOT_READY && equipment.isEmpty();
 		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
 		for (BestBankPlanner.GearCell c : p.gear()) gear.add(gearCell(c, show, names));
 		for (BestBankPlanner.SupplyCell c : p.inventory()) inv.add(supplyCell(c, show, names));
-		return new Plan(v, p.headline(), p.trust(), p.method(), gear, inv, p.blockers(), p.checks(), p.shortages(), show ? prePot : null);
+		boolean ready = (status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE)
+			&& (v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL);
+		return new Plan(v, status, headline(status, p, readiness, show), p.trust(), p.method(), gear, inv,
+			equipment, readiness, checks, p.shortages(), ready ? prePot : null);
+	}
+
+	/**
+	 * Solis review of #30: a conservative explicit gate. Only these planner blockers are trip readiness (something to
+	 * pack, buy or unlock while the worn equipment stays valid); every other blocker, including any text not listed here,
+	 * is an equipment problem (CORE, worn requirements, two-handed with a shield, strategy locks, required protection,
+	 * method and spellbook conflicts, set completeness, stock overruns) and no kit is shown for it.
+	 */
+	static boolean readinessBlocker(String blocker) {
+		if (blocker == null) return false;
+		String b = blocker.trim();
+		if (b.contains("CORE ")) return false;
+		String composite = "No complete usable hybrid candidate: ";
+		if (b.startsWith(composite)) {
+			// Reasons are "Label: ..." joined by "; "; a segment without its own label continues the previous reason
+			// (Burrow's Dusk finisher text itself contains "; ").
+			List<String> reasons = new ArrayList<>();
+			for (String part : b.substring(composite.length()).split("; ")) {
+				if (reasons.isEmpty() || part.matches("[A-Z][^:]{0,60}:.*")) reasons.add(part);
+				else reasons.set(reasons.size() - 1, reasons.get(reasons.size() - 1) + "; " + part);
+			}
+			for (String reason : reasons) if (!readinessBlocker(reason)) return false;
+			return !reasons.isEmpty();
+		}
+		for (String prefix : READINESS_PREFIXES) if (b.startsWith(prefix)) return true;
+		// LoadoutInventory's protection supplies (antifire, anti-venom families): potions to pack, never worn gear.
+		return b.matches("[A-Z][A-Za-z ]{0,40}: no usable owned .+ or stronger protection observed")
+			|| b.matches("[A-Z][A-Za-z ]{0,40}: no inventory slot; remove optional supplies before leaving")
+			|| b.matches(".* needs \\d+ free inventory slot\\(s\\).*")
+			|| b.matches(".*: \\d+ casts covered by packed runes / \\d+ minimum")
+			|| b.matches(".*: \\d+ packed / \\d+ minimum ammunition");
+	}
+
+	private static final String[] READINESS_PREFIXES = {
+		"Switch ", "Essential supply:", "Dusk finisher:", "Encounter access:", "Access:", "Mole entry:",
+		"Venom management:", "Inventory capacity:", "Selected spell:"};
+
+	static boolean dragonfireWitness(String check) { return check != null && check.contains("dragonfire protection is not verified"); }
+
+	private static boolean ownedStatus(BestBankPlanner.GearStatus s) {
+		switch (s) {
+			case OWNED: case OWNED_VARIANT: case OWNED_SUBSTITUTE: case LOW_STOCK: case PARTIAL_STACK: return true;
+			default: return false;
+		}
+	}
+
+	static Plan.Status status(BestBankPlanner.Plan p, Plan.Validity v, List<String> equipment, List<String> readiness) {
+		if (p.verdict() == BestBankPlanner.Verdict.NOT_AVAILABLE_WILDERNESS || v == Plan.Validity.OFF) return Plan.Status.OFF;
+		if (p.verdict() == BestBankPlanner.Verdict.UNKNOWN || v == Plan.Validity.UNKNOWN) return Plan.Status.INSUFFICIENT_EVIDENCE;
+		if (!equipment.isEmpty() || !readiness.isEmpty() || p.verdict() == BestBankPlanner.Verdict.NOT_READY) return Plan.Status.NOT_READY;
+		// A method the Wiki does not recommend (Burrow's engine-only methods) is a viable alternative, never hidden.
+		return engineOnly(p.method()) ? Plan.Status.VIABLE_ALTERNATIVE : Plan.Status.RECOMMENDED;
+	}
+
+	/** BIB-003: Balanced and Defensive plans are labelled with their rule (equipment bonuses only, never a survival prediction). */
+	static Plan labelled(Plan p, Mode mode) {
+		if (mode == null || mode == Mode.DPS || p.status == Plan.Status.OFF || p.status == Plan.Status.INSUFFICIENT_EVIDENCE) return p;
+		String note = mode == Mode.DEFENSIVE ? gg.feral.burrow.core.FeralGearLabBestBank.DEFENSIVE_NOTE : gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE;
+		List<String> checks = new ArrayList<>(p.checks);
+		if (!checks.contains(note)) checks.add(0, note);
+		String trust = mode == Mode.DEFENSIVE ? " · Defensive (defence first; healing and supplies not counted)"
+			: " · Balanced (damage first; healing and supplies not counted)";
+		return new Plan(p.validity, p.status, p.headline, p.trust + trust, p.method, p.gear,
+			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot);
+	}
+
+	static Plan notViablePlan(String encounter, String style, String reason) {
+		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
+		for (int i = 0; i < 11; i++) gear.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
+		for (int i = 0; i < 28; i++) inv.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
+		return new Plan(Plan.Validity.INVALID, Plan.Status.NOT_VIABLE, "Mechanically not viable · " + reason, "Feral Gear Lab encounter rules",
+			capital(style), gear, inv, List.of(reason), Collections.emptyList(), Collections.emptyList(), Collections.emptyList(), null);
+	}
+
+	static Plan worldUnknown(Plan p) {
+		return new Plan(p.validity, Plan.Status.INSUFFICIENT_EVIDENCE, "Insufficient evidence · world type not yet observed (members equipment is never assumed)",
+			p.trust, p.method, p.gear, p.inventory, Collections.emptyList(), Collections.emptyList(), p.checks, p.shortages, null);
+	}
+
+	static boolean engineOnly(String method) { return method != null && method.toLowerCase(Locale.ROOT).contains("engine-only"); }
+
+	static String compactHeadline(String status, String burrow) {
+		if (burrow == null || burrow.isEmpty()) return status;
+		java.util.List<String> out = new java.util.ArrayList<>();
+		out.add(status);
+		for (String part : burrow.split(" · ")) {
+			String p = part.trim();
+			if (p.equalsIgnoreCase(status)) continue;
+			java.util.regex.Matcher verify = java.util.regex.Pattern.compile("VERIFY (\\d+)").matcher(p);
+			if (verify.matches()) { int n = Integer.parseInt(verify.group(1)); out.add(n + (n == 1 ? " check" : " checks")); continue; }
+			if (p.equals("PROVISIONAL")) { out.add("Provisional"); continue; }
+			if (p.equals("KIT READY")) { out.add("Kit ready"); continue; }
+			if (p.equals("KIT SUPPLIES SHORT")) { out.add("Supplies short"); continue; }
+			out.add(p);
+		}
+		return String.join(" · ", out);
+	}
+	private static String headline(Plan.Status status, BestBankPlanner.Plan p, List<String> readiness, boolean show) {
+		switch (status) {
+			case RECOMMENDED: case VIABLE_ALTERNATIVE: case INSUFFICIENT_EVIDENCE:
+				return compactHeadline(status.label, p.headline());
+			case NOT_READY:
+				return show ? "Not ready · best available owned equipment · " + readiness.size() + " to prepare"
+					: "Not ready · no usable owned equipment for this style";
+			default:
+				return p.headline();
+		}
 	}
 
 	private static Cell gearCell(BestBankPlanner.GearCell c, boolean show, Map<Integer, String> names) {

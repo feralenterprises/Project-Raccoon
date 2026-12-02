@@ -157,6 +157,10 @@ public final class ContractTests {
 		check("routes: frozen titles", "Quests & Diaries".equals(RouteId.QUESTS.label()) && "Quests".equals(RouteId.QUESTS.railName())
 			&& "Bandit’s Bounties".equals(RouteId.BOUNTIES.label()));
 		check("routes: lookup by id", RouteId.of("xpstash") == RouteId.XPSTASH && throwsIt(() -> RouteId.of("profile")));
+		String supplies = "Spoons' Stored Supplies";
+		check("routes: Stored Supplies display name", supplies.equals(RouteId.XPSTASH.label())
+			&& supplies.equals(RouteId.XPSTASH.railName()) && supplies.equals(RouteId.XPSTASH.destination().label()));
+		check("routes: Stored Supplies retains its XP monogram", "XP".equals(RouteId.XPSTASH.monogram()));
 		Set<RouteId> owned = EnumSet.noneOf(RouteId.class);
 		int total = 0;
 		for (Lane l : Lane.values()) { owned.addAll(l.routes()); total += l.routes().size(); }

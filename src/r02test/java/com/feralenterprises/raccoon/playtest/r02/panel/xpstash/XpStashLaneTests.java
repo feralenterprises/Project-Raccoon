@@ -37,6 +37,7 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JToggleButton;
 import javax.swing.SwingUtilities;
 
 /**
@@ -105,14 +106,27 @@ public final class XpStashLaneTests {
 					&& accessible("xp-line-projected-level").equals("Projected level: Unavailable"));
 				check("frozen notes: partial sources and no level filter", text("xp-warning").equals("Estimate covers observed sources only.")
 					&& text("xp-level-note").startsWith("Skill-level evidence unavailable."));
+				check("calculator shows both resource tiles and one detail card",
+					named("xp-resource-grid") != null && named("xp-tile-Fletching|F_ARROW_SHAFT") instanceof JToggleButton
+						&& named("xp-tile-Fletching|F_LOGS") instanceof JToggleButton);
+				((JToggleButton) named("xp-tile-Fletching|F_ARROW_SHAFT")).doClick();
+				size(225);
 				check("frozen Arrow shaft: 0 + 19,350 linked, 19,350 XP, ingredients missing", text("xp-entry-qty-Fletching|F_ARROW_SHAFT").equals("0 + 19,350 linked")
 					&& accessible("xp-estimate-Fletching|F_ARROW_SHAFT").equals("Estimated XP: 19,350") && named("xp-missing-Fletching|F_ARROW_SHAFT") != null);
+				((JToggleButton) named("xp-tile-Fletching|F_LOGS")).doClick();
+				size(225);
+				check("selecting Logs replaces the previous item details",
+					((JToggleButton) named("xp-tile-Fletching|F_LOGS")).isSelected()
+						&& named("xp-entry-Fletching|F_ARROW_SHAFT") == null);
 				check("frozen Logs: 1,290 for 6,450 XP via arrow shafts", text("xp-entry-qty-Fletching|F_LOGS").equals("1,290")
 					&& accessible("xp-estimate-Fletching|F_LOGS").equals("Estimated XP: 6,450"));
 				shot("01-xpstash-calculator.png");
 
 				@SuppressWarnings("unchecked")
 				RDropdown<XpData.Recipe> method = (RDropdown<XpData.Recipe>) named("xp-method-Fletching|F_LOGS");
+				check("the full method description has room above the control",
+					text("xp-method-label-Fletching|F_LOGS").contains("Arrow shaft")
+						&& method.requiredTextWidth() <= method.getWidth());
 				method.select(p.result().entries.stream().filter(e -> e.key.equals("Fletching|F_LOGS")).findFirst().get().all.stream()
 					.filter(r -> r.key.equals("F_LONGBOW_U")).findFirst().get());
 				size(225);

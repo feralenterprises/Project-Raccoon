@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.shared;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
@@ -41,9 +42,17 @@ public interface RouteContext {
 	 */
 	default void setAppearance(Appearance appearance) { throw new UnsupportedOperationException("appearance is read-only here"); }
 
+	/** Self-reported KC fallback. The scope is captured before any modal input and checked again at submission. */
+	default boolean requestCollectionSync(AccountScope scope) { return false; }
+	default boolean canEnterManualKc(AccountScope scope, String key) { return false; }
+	default boolean enterManualKc(AccountScope scope, String key, int value) { return false; }
+
 	/** PLAY: account-aware combat planning (Best in Bank); {@link CombatAdvisor#NONE} in REVIEW, demo and tests. */
 	default CombatAdvisor combatAdvisor() { return CombatAdvisor.NONE; }
 
 	/** PLAY: Current Activity from the account's own game signals; {@link ActivityFeed#NONE} in REVIEW, demo and tests. */
 	default ActivityFeed activityFeed() { return ActivityFeed.NONE; }
+
+	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
+	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }
 }

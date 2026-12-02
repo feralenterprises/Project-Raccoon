@@ -68,6 +68,9 @@ final class FilesModel {
 		final String id, title, kind, icon, date, encounterKey, activityKey, countLabel, rowMetric, rowTime, note;
 		/** Count in the record's own unit; null when unknown or contradicted. */
 		final Long count, activeMinutes, xp;
+		final java.time.Duration elapsed;
+		final Map<String, Long> bosses, activities;
+		final List<Item> supplies;
 		/** Observed loot; empty means not observed (the shared record cannot distinguish an empty verified ledger). */
 		final List<Item> loot;
 		final Item notable;
@@ -97,11 +100,18 @@ final class FilesModel {
 			activeMinutes = r.active() == null ? null : r.active().toMinutes();
 			rowTime = activeMinutes == null ? "Time unknown" : activeMinutes + "m active";
 			xp = r.xp().hasValue() ? r.xp().value() : null;
+			elapsed = r.elapsedTime().hasValue() ? r.elapsedTime().value() : null;
+			bosses = r.bossLootEncounters();
+			activities = r.activitySeconds();
+			List<Item> used = new ArrayList<>();
+			if (r.suppliesLedger().hasValue()) r.suppliesLedger().value().forEach((item, quantity) ->
+				used.add(new Item(item, r.itemNames().getOrDefault(item, registry.itemName(item)), quantity)));
+			supplies = List.copyOf(used);
 			List<Item> items = new ArrayList<>();
-			for (Map.Entry<Integer, Long> e : r.loot().entrySet()) items.add(new Item(e.getKey(), registry.itemName(e.getKey()), e.getValue()));
+			for (Map.Entry<Integer, Long> e : r.loot().entrySet()) items.add(new Item(e.getKey(), r.itemNames().getOrDefault(e.getKey(), registry.itemName(e.getKey())), e.getValue()));
 			loot = Collections.unmodifiableList(items);
 			boolean agrees = p != null && count != null && agrees(p, count, unit);
-			note = agrees ? MiniJson.str(p, "notes") : null;
+			note = live ? r.notes() : agrees ? MiniJson.str(p, "notes") : null;
 			Item n = null;
 			if (agrees && p.get("notable") instanceof Number) {
 				int nid = ((Number) p.get("notable")).intValue();
@@ -137,13 +147,15 @@ final class FilesModel {
 	static final class CurrentLogin {
 		final String activity, countLabel;
 		final Long xp, count, activeMinutes;
+		final java.time.Duration elapsed;
 
-		CurrentLogin(String activity, String countLabel, Long xp, Long count, Long activeMinutes) {
+		CurrentLogin(String activity, String countLabel, Long xp, Long count, Long activeMinutes, java.time.Duration elapsed) {
 			this.activity = activity;
 			this.countLabel = countLabel;
 			this.xp = xp;
 			this.count = count;
 			this.activeMinutes = activeMinutes;
+			this.elapsed = elapsed;
 		}
 	}
 
@@ -177,11 +189,18 @@ final class FilesModel {
 	static FilesModel of(FixtureSnapshot s, Registry registry, Presentation p) { return new FilesModel(s, registry, p); }
 
 	private static CurrentLogin current(FixtureSnapshot s, List<Rec> records) {
+		if (s.currentLogin().isPresent()) {
+			ArchiveRecord live = s.currentLogin().get();
+			return new CurrentLogin(live.title(), live.unitLabel(), live.xp().hasValue() ? live.xp().value() : null,
+				live.count().hasValue() ? live.count().value().longValue() : null,
+				live.active() == null ? null : live.active().toMinutes(),
+				live.elapsedTime().hasValue() ? live.elapsedTime().value() : null);
+		}
 		ActivityObservation a = s.activity();
 		if (a.mode() != ActivityObservation.Mode.REPLAY || a.replayRecordId() == null) return null;
 		Rec r = records.stream().filter(x -> x.id.equals(a.replayRecordId())).findFirst().orElse(null);
 		if (r == null) return null;
-		return new CurrentLogin(r.title + " (saved replay)", r.countLabel, r.xp, r.count, r.activeMinutes);
+		return new CurrentLogin(r.title + " (saved replay)", r.countLabel, r.xp, r.count, r.activeMinutes, null);
 	}
 
 	/** Account-wide KC from the shared kill log, never from trip counts (C-10). */
@@ -202,6 +221,20 @@ final class FilesModel {
 	}
 
 	static String number(Long n) { return n == null ? "Unavailable" : String.format(Locale.US, "%,d", n); }
+
+	/** A short tile value: 80,434,259 -> 80.4M, 12,345 -> 12.3K, below 10,000 in full. */
+	static String compact(long n) {
+		long a = Math.abs(n);
+		if (a >= 1_000_000_000L) return trim(n / 1e9) + "B";
+		if (a >= 1_000_000L) return trim(n / 1e6) + "M";
+		if (a >= 10_000L) return trim(n / 1e3) + "K";
+		return String.format(Locale.US, "%,d", n);
+	}
+
+	private static String trim(double v) {
+		String s = String.format(Locale.US, "%.1f", Math.floor(v * 10) / 10);
+		return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+	}
 
 	static String sentence(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 

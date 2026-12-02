@@ -169,8 +169,17 @@ public final class CombatLaneTests {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				CombatLaneTests l = t[0];
-				check("Best in Bank renders the planner's headline, evidence, blockers and checks", l.hasText("Best in Bank · test plan")
-					&& l.hasText("Bank: test evidence") && l.hasText("Blocked: test blocker") && l.hasText("Check: test check"));
+				com.feralenterprises.raccoon.ui.component.Expandable details = l.get("outfit-plan-details", com.feralenterprises.raccoon.ui.component.Expandable.class);
+				JComponent grid = l.get("outfit-paperdoll", JComponent.class);
+				check("Plan details starts collapsed below the equipment grid", !details.expanded()
+					&& details.getParent() == grid.getParent()
+					&& details.getParent().getComponentZOrder(details) > details.getParent().getComponentZOrder(grid)
+					&& !l.hasText("Best in Bank · test plan") && !l.hasText("Blocked: test blocker"));
+				l.click("outfit-readiness-action");
+				check("The readiness action reveals headline, blocker, evidence and checks", details.expanded()
+					&& l.hasText("Best in Bank · test plan") && l.hasText("Blocked: test blocker")
+					&& l.hasText("Bank: test evidence") && l.hasText("Check: test check"));
+				details.setExpanded(false);
 				check("an owned planned item is a sprite slot", !l.unknown("gear-4")
 					&& l.get("gear-4", JComponent.class).getAccessibleContext().getAccessibleName().contains(registry.itemName(9185)));
 				check("an unowned planned item is never shown as owned", l.unknown("gear-0") && l.unknown("gear-5"));
@@ -456,7 +465,12 @@ public final class CombatLaneTests {
 		screenshot("04-chronicle-barrows-trips.png");
 		ArchiveRecord mislabeled = new ArchiveRecord("a2", "barrows", "barrows", TestFixtures.T0,
 			Duration.ofMinutes(47), 8, "kills", Evidence.unavailable(), Map.of());
+		List<Integer> logIds = catalog.encounter("vorkath").rewards.stream().map(reward -> reward.id)
+			.filter(java.util.Objects::nonNull).distinct().limit(2).collect(java.util.stream.Collectors.toList());
+		check("Vorkath fixture has two distinct reward IDs", logIds.size() == 2);
 		FixtureSnapshot partial = FixtureSnapshot.builder(AccountScope.of("A", 1)).generation(generation).revision(3)
+			.obtainedCollectionItem(logIds.get(0), Evidence.verified(true, TestFixtures.T0, "Collection Log test"))
+			.obtainedCollectionItem(logIds.get(1), Evidence.stale(true, TestFixtures.T0, "Collection Log saved test"))
 			.archive(Evidence.verified(true, TestFixtures.T0, "Barrows invalid unit test"), List.of(mislabeled)).build();
 		check("C-11 Barrows refuses a mislabeled kill count without changing the open tab", fixtures.publish(partial)
 			&& get("chronicle-tabs", SegmentedSelector.class).selected() == 2
@@ -464,6 +478,11 @@ public final class CombatLaneTests {
 		tabs(0);
 		check("C-11 conflicting record does not establish chest count or KC",
 			hasText("Recorded trip chests: Unknown") && hasText("Official KC: Unknown"));
+		navigate(RouteId.CHRONICLE, "vorkath");
+		tabs(1);
+		check("Chronicle displays exact-ID current Collection Log evidence", texts(page()).contains("Account collection: Obtained"));
+		check("Chronicle distinguishes saved Collection Log evidence", texts(page()).contains("Account collection: Obtained · saved"));
+		check("Chronicle does not infer boss-page ownership or unobserved missing items", hasText("Item matches do not establish boss-page ownership") && !hasText("Account collection: Not obtained"));
 		navigate(RouteId.OUTFIT, "scurrius");
 		get("outfit-source", JComboBox.class).setSelectedIndex(2);
 		check("A scoped copy survives within A", !unknown("gear-4"));
@@ -479,6 +498,8 @@ public final class CombatLaneTests {
 			&& hasText("Locked · Dragon Slayer II unmet") && !hasText("48"));
 		tabs(2);
 		check("B has no A record", find(page(), "chronicle-trip-a1") == null);
+		tabs(1);
+		check("B has no A Collection Log evidence", !hasText("Account collection: Obtained"));
 		navigate(RouteId.CHRONICLE, "brutus");
 		check("C-03 unknown quest stays unverified", hasText("Access unverified") && find(page(), "chronicle-plan") == null);
 		navigate(RouteId.CHRONICLE, "scurrius");

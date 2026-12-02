@@ -18,9 +18,17 @@ public interface AccountIntelligence {
 	/** Adds this scope's account intelligence to its snapshot; false refuses the projection (base snapshot only). */
 	boolean project(AccountScope scope, int generation, FixtureSnapshot.Builder builder);
 
+	/** Optional self-reported fallback; implementations reject stale/foreign scopes and invalid keys. */
+	default boolean requestCollectionSync(AccountScope scope) { return false; }
+	default boolean canEnterManualKc(AccountScope scope, String key) { return false; }
+	default boolean enterManualKc(AccountScope scope, String key, int value) { return false; }
+
 	/** The scope ended (logout, relog, another account, session end): fence producers and hand off final history. */
 	void end(AccountScope scope);
 
 	/** The run ends, after every scope ended and before the account store closes. Idempotent. */
 	void close();
+
+	/** Optional recipient of admitted, live game-chat KC observations on the client thread. */
+	default void setSessionCounts(java.util.function.BiConsumer<String, java.util.Map<String, Long>> listener) { }
 }

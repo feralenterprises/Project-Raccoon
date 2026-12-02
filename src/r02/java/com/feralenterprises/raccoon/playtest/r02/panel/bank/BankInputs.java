@@ -1,10 +1,12 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.bank;
 
+import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpData;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Bank Memory's verified presentation inputs ({@code shared/bank-and-capture.json}): the frozen item catalog (name,
@@ -27,12 +29,14 @@ public final class BankInputs {
 	}
 
 	final Map<Integer, CatalogItem> catalog;
+	final Set<Integer> materialItemIds;
 	/** Frozen {@code bankStateInfo}: state id to {label, note}. */
 	final Map<String, String[]> states;
 	final LaneInputs lane;
 
-	private BankInputs(LaneInputs lane) throws IOException {
+	private BankInputs(LaneInputs lane, Set<Integer> materialItemIds) throws IOException {
 		this.lane = lane;
+		this.materialItemIds = materialItemIds;
 		Object data = lane.json("shared/bank-and-capture.json");
 		Map<Integer, CatalogItem> c = new HashMap<>();
 		for (Object o : MiniJson.list(data, "bankCatalog")) {
@@ -51,16 +55,25 @@ public final class BankInputs {
 		states = Collections.unmodifiableMap(s);
 	}
 
-	public static BankInputs load(LaneInputs lane) throws IOException { return new BankInputs(lane); }
+	public static BankInputs load(LaneInputs lane) throws IOException { return load(lane, XpData.load(lane)); }
+
+	static BankInputs load(LaneInputs lane, XpData xp) throws IOException { return new BankInputs(lane, xp.materialItemIds()); }
 
 	/** Test seam: synthetic catalog and state copy, no lane inputs (no sprites). Never used by the host. */
-	private BankInputs(Map<Integer, CatalogItem> catalog, Map<String, String[]> states) {
+	private BankInputs(Map<Integer, CatalogItem> catalog, Map<String, String[]> states, Set<Integer> materialItemIds) {
 		this.lane = null;
+		this.materialItemIds = Set.copyOf(materialItemIds);
 		this.catalog = Collections.unmodifiableMap(new HashMap<>(catalog));
 		this.states = Collections.unmodifiableMap(new HashMap<>(states));
 	}
 
-	static BankInputs synthetic(Map<Integer, CatalogItem> catalog, Map<String, String[]> states) { return new BankInputs(catalog, states); }
+	static BankInputs synthetic(Map<Integer, CatalogItem> catalog, Map<String, String[]> states) {
+		return synthetic(catalog, states, Set.of());
+	}
+
+	static BankInputs synthetic(Map<Integer, CatalogItem> catalog, Map<String, String[]> states, Set<Integer> materialItemIds) {
+		return new BankInputs(catalog, states, materialItemIds);
+	}
 
 	static CatalogItem item(int id, String name, String category, Long unitPrice) { return new CatalogItem(id, name, category, unitPrice); }
 

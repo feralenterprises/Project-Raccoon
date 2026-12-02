@@ -15,11 +15,15 @@ import javax.swing.JComponent;
 public class Card extends StackPanel {
 	private final UiContext ctx;
 	private TextBlock heading;
+	private final com.feralenterprises.raccoon.ui.r02.env.Motion.Rise rise;
 
 	public Card(UiContext ctx, String heading) {
 		super(Tokens.GAP);
 		this.ctx = ctx;
 		setBorder(new FrameBorder(ctx, 0));
+		// Polish layer: top-level cards settle in when their destination opens (rp-rise), staggered by position.
+		rise = new com.feralenterprises.raccoon.ui.r02.env.Motion.Rise(this, ctx,
+			() -> com.feralenterprises.raccoon.ui.r02.env.Motion.siblingIndex(this, Card.class));
 		if (heading != null) {
 			TextBlock h = new CardHeading(ctx, heading);
 			h.setName("card-heading");
@@ -33,12 +37,29 @@ public class Card extends StackPanel {
 		return this;
 	}
 
+	/**
+	 * R02 heading text colour; null keeps the approved default (#f1d7a5). Pages with a per-encounter environment
+	 * (Outfitter: {@code .of-card .sectionhead { color: var(--light) }}) override this.
+	 */
+	protected java.awt.Color headingColor() { return null; }
+
+	/** The heading component, or null for an unheaded card (pages that paint their own head band need its bounds). */
+	protected JComponent headingComponent() { return heading; }
+
 	/** R02: a headed card starts its timber head band 1 px below the border (4 px text padding). */
 	@Override
 	public Insets getInsets() {
 		Insets in = super.getInsets();
 		if (heading != null && heading.isVisible() && com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) return new Insets(5, in.left, in.bottom, in.right);
 		return in;
+	}
+
+	/** Nested cards ride with their parent card; only top-level cards rise on their own. */
+	@Override
+	public void paint(Graphics g) {
+		Graphics2D r = javax.swing.SwingUtilities.getAncestorOfClass(Card.class, this) == null ? rise.begin(g) : null;
+		if (r == null) { super.paint(g); return; }
+		try { super.paint(r); } finally { r.dispose(); }
 	}
 
 	@Override
@@ -116,9 +137,11 @@ public class Card extends StackPanel {
 			g2.setFont(f);
 			java.awt.FontMetrics fm = g2.getFontMetrics();
 			int lh = lineHeight(ctx), y = (lh - fm.getHeight()) / 2 + fm.getAscent();
+			java.awt.Color custom = getParent() instanceof Card ? ((Card) getParent()).headingColor() : null;
+			java.awt.Color face = custom != null ? custom : new java.awt.Color(241, 215, 165);
 			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
 				g2.setColor(new java.awt.Color(16, 10, 4, 220)); g2.drawString(l, 0, y + 1);
-				g2.setColor(new java.awt.Color(241, 215, 165)); g2.drawString(l, 0, y);
+				g2.setColor(face); g2.drawString(l, 0, y);
 				y += lh;
 			}
 			g2.dispose();

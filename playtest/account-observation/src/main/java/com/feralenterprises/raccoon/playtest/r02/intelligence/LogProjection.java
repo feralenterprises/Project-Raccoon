@@ -41,15 +41,53 @@ public final class LogProjection {
 				kills.computeIfAbsent(mapped, ignored -> new ArrayList<>()).add(row);
 			}
 		}
-		kills.forEach((key, candidates) -> {
-			Evidence<Long> row = newestCount(candidates);
-			if (!row.hasValue()) return;
+		// Hiscores is a separate, potentially delayed source: it never replaces a current in-game observation
+		// or a higher saved absolute count. A conflict among current native observations stays unknown.
+		Map<String, List<Evidence<Long>>> calibration = new HashMap<>();
+		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.HISCORE_KC).entrySet()) {
+			String mapped = reviewedKills.get(entry.getKey());
+			Evidence<Long> row = longCount(entry.getValue());
+			if (mapped == null || !entry.getKey().startsWith("boss:") || !row.hasValue() || row.value() > Integer.MAX_VALUE) continue;
+			calibration.computeIfAbsent(mapped, ignored -> new ArrayList<>()).add(row);
+			counts.put("hiscore:" + entry.getKey(), row);
+		}
+		Set<String> all = new java.util.HashSet<>(kills.keySet());
+		all.addAll(calibration.keySet());
+		for (String key : all) {
+			Evidence<Long> nativeRow = kills.containsKey(key) ? newestCount(kills.get(key)) : Evidence.unknown();
+			Evidence<Long> baseline = calibration.containsKey(key) ? newestCount(calibration.get(key)) : Evidence.unknown();
+			if (kills.containsKey(key) && !nativeRow.hasValue()) continue;
+			Evidence<Long> row = nativeRow;
+			if (baseline.hasValue() && (!row.hasValue() || (row.status() == EvidenceStatus.STALE
+					&& baseline.value() >= row.value()))) row = baseline;
+			if (!row.hasValue()) continue;
 			int value = row.value().intValue();
 			builder.officialKc(key, row.status() == EvidenceStatus.STALE
 				? Evidence.stale(value, row.observedAt(), row.source())
 				: Evidence.count(value, row.observedAt(), row.source()));
-		});
+		}
 
+		// Manual entries are self-reported, never promoted to official KC.
+		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.MANUAL_KC).entrySet()) {
+			Evidence<Integer> row = QuestDiaryProjection.typed(entry.getValue(), Integer.class);
+			if (row.hasValue() && row.value() >= 0) builder.manualKc(entry.getKey(), row);
+		}
+
+		Map<String,Evidence<?>> full=ledger.rows(Source.COLLECTION_LOG_FULL);
+		for (Map.Entry<String,Evidence<?>> entry:full.entrySet()) {
+			String key=entry.getKey();
+			if(key.startsWith("item:")) {
+				int id;
+				try{id=Integer.parseInt(key.substring(5));}catch(NumberFormatException bad){continue;}
+				Evidence<Boolean> row=QuestDiaryProjection.typed(entry.getValue(),Boolean.class);
+				if(id<=0||!row.hasValue())continue;
+				builder.collectionItemStatus(id,row);collection.put("full:"+key,row);
+				if(Boolean.TRUE.equals(row.value()))builder.obtainedCollectionItem(id,row);
+			} else if(key.equals("full:obtained")||key.equals("full:listed")) {
+				Evidence<Integer> row=QuestDiaryProjection.typed(entry.getValue(),Integer.class);
+				if(row.hasValue())builder.collectionPageCount(key,row);
+			}
+		}
 		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.COLLECTION_LOG).entrySet()) {
 			String key = entry.getKey();
 			if (key.startsWith("item:")) {
@@ -66,6 +104,12 @@ public final class LogProjection {
 				if (!row.hasValue() || row.value().isBlank()) continue;
 				builder.collectionUnlockName(key, row);
 				collection.put(key, row);
+			} else if(key.startsWith("page:")&&key.contains(":item:")) {
+				int split=key.lastIndexOf(":item:");
+				int id;
+				try{id=Integer.parseInt(key.substring(split+6));}catch(NumberFormatException bad){continue;}
+				Evidence<Boolean> row=QuestDiaryProjection.typed(entry.getValue(),Boolean.class);
+				if(id>0&&row.hasValue())builder.collectionPageItem(key.substring(5,split),id,row);
 			} else if (key.startsWith("page:") && (key.endsWith(":obtained") || key.endsWith(":listed"))) {
 				Evidence<Integer> row = QuestDiaryProjection.typed(entry.getValue(), Integer.class);
 				if (!row.hasValue() || row.value() < 0) continue;
@@ -79,7 +123,12 @@ public final class LogProjection {
 				: Evidence.verified(Ownership.OBTAINED, row.observedAt(), row.source()));
 		});
 		builder.capture("kills", capture(counts));
-		builder.capture("collection", capture(collection));
+		Evidence<Integer> fullCount=QuestDiaryProjection.typed(full.get("full:obtained"),Integer.class);
+		Evidence<Integer> fullTotal=QuestDiaryProjection.typed(full.get("full:listed"),Integer.class);
+		if(ledger.state(Source.COLLECTION_LOG_FULL)==AccountObservation.State.VERIFIED&&fullCount.hasValue()&&fullTotal.hasValue()
+			&&fullCount.status()!=EvidenceStatus.STALE&&fullTotal.status()!=EvidenceStatus.STALE)
+			builder.capture("collection",Evidence.verified(CaptureState.VERIFIED,fullCount.observedAt(),fullCount.source()));
+		else builder.capture("collection", capture(collection));
 		return true;
 	}
 

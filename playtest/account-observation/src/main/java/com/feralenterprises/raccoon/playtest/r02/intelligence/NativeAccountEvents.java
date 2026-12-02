@@ -25,6 +25,11 @@ public final class NativeAccountEvents {
 	private final Consumer<AccountScope> signal;
 	private final Consumer<AccountScope> detached;
 	private final AtomicReference<Binding> active = new AtomicReference<>();
+	private volatile java.util.function.BiConsumer<String, java.util.Map<String, Long>> sessionCounts = (account, rows) -> { };
+
+	void setSessionCounts(java.util.function.BiConsumer<String, java.util.Map<String, Long>> listener) {
+		sessionCounts = Objects.requireNonNull(listener);
+	}
 
 	public NativeAccountEvents(Client client, boolean enabled, Consumer<AccountScope> signal,
 			Consumer<AccountScope> detached) {
@@ -98,6 +103,13 @@ public final class NativeAccountEvents {
 		if (binding != null) binding.observer.widgetLoaded(binding.scope, group);
 	}
 
+	boolean requestCollectionSync(AccountScope scope) {
+		Binding b=current();return b!=null&&b.scope.equals(scope)&&b.observer.requestCollectionSync(scope);
+	}
+	@Subscribe public void onScriptPreFired(net.runelite.api.events.ScriptPreFired e) {
+		Binding b=current();if(b!=null)b.observer.collectionScript(b.scope,e);
+	}
+
 	@Subscribe public void onScriptPostFired(ScriptPostFired event) {
 		if (event != null) scriptFinished(event.getScriptId());
 	}
@@ -109,7 +121,19 @@ public final class NativeAccountEvents {
 
 	@Subscribe public void onChatMessage(ChatMessage event) {
 		Binding binding = current();
-		if (binding != null) deliver(binding, binding.observer.chat(binding.scope, event, Instant.now()));
+		if (binding == null) return;
+		List<AccountObservation> batch = binding.observer.chat(binding.scope, event, Instant.now());
+		deliver(binding, batch);
+		if (active.get() != binding || binding.bridge.retired()) return;
+		for (AccountObservation observation : batch) {
+			if (observation.source() != AccountObservation.Source.OFFICIAL_KC) continue;
+			java.util.Map<String, Long> counts = new java.util.LinkedHashMap<>();
+			observation.rows().forEach((key, row) -> {
+				if (key.startsWith("kill:") && row.hasValue() && row.value() instanceof Long)
+					counts.put(key.substring("kill:".length()), (Long) row.value());
+			});
+			if (!counts.isEmpty()) sessionCounts.accept(binding.scope.account(), counts);
+		}
 	}
 
 	@Subscribe public void onGameStateChanged(GameStateChanged event) {
