@@ -143,6 +143,8 @@ public final class PlaytestLauncher {
 		/** The private approved-art pack ZIP (null: prototype painting, refused by check). */
 		Path art;
 		String scale = "java";
+		/** NATIVE-AUDIT-001 F-03 diagnostic only: "default" (the client as shipped) or "disabled" (AWT mixing off). */
+		String awtMixing = "default";
 		/** PLAY launch in the owner's own RuneLite folder; false is the isolated no-login review. */
 		boolean play;
 		/**
@@ -228,6 +230,7 @@ public final class PlaytestLauncher {
 		if (st.play) st.profile = playProfile(st.realHome);
 		if (prof != null) st.profile = Paths.get(prof).toAbsolutePath().normalize();
 		st.scale = take(args, "--scale", "java");
+		st.awtMixing = take(args, "--awt-mixing", "default");
 		// The package folder may also be given on its own (what the wrapper scripts pass through).
 		if (st.packageDir == null && args.size() == 1 && !args.get(0).startsWith("--")) st.packageDir = Paths.get(args.remove(0)).toAbsolutePath().normalize();
 		if (!args.isEmpty()) { System.err.println("Unknown arguments: " + args); usage(); System.exit(2); }
@@ -254,7 +257,7 @@ public final class PlaytestLauncher {
 
 	private static void usage() {
 		System.err.println("usage: PlaytestLauncher check|launch|record-lock|wipe|play-check|play|play-wipe [--repo DIR] [--package DIR] [--lane-inputs ZIP] [--art ZIP] [--profile DIR]"
-			+ " [--scale java|launcher-default|<factor>]");
+			+ " [--scale java|launcher-default|<factor>] [--awt-mixing default|disabled]");
 	}
 
 	private static String take(List<String> args, String name, String def) {
@@ -303,6 +306,7 @@ public final class PlaytestLauncher {
 			checkProtectedLocations();
 		}
 		checkScale();
+		checkAwtMixing();
 		for (String r : report) s.out.println(r);
 		s.out.println(failed ? "RESULT: REFUSED (nothing was started)" : "RESULT: READY");
 		return !failed;
@@ -814,6 +818,25 @@ public final class PlaytestLauncher {
 		else info("scaling mode " + s.scale + " " + scaleProperties());
 	}
 
+	/**
+	 * NATIVE-AUDIT-001 F-03: a one-run A/B of the EDT stall signature (Component.applyCurrentShape, AWT heavyweight and
+	 * lightweight mixing). "disabled" is a diagnostic launch only, named in the run record; it is never a default and
+	 * nothing is persisted, so the next start without the option is the client as shipped.
+	 */
+	private void checkAwtMixing() {
+		List<String> p = awtMixingProperties();
+		if (p == null) fail("--awt-mixing must be default or disabled");
+		else if (p.isEmpty()) info("AWT mixing default");
+		else warn("DIAGNOSTIC: AWT mixing disabled for this run only " + p + " (NATIVE-AUDIT-001 F-03 A/B; not a fix)");
+	}
+
+	/** JVM properties for the AWT mixing A/B, or null when invalid. */
+	List<String> awtMixingProperties() {
+		if ("default".equals(s.awtMixing)) return Collections.emptyList();
+		if ("disabled".equals(s.awtMixing)) return Collections.singletonList("-Dsun.awt.disableMixing=true");
+		return null;
+	}
+
 	/** JVM properties for the scaling mode (NATIVE-VERIFICATION-PLAN-R2 L-modes), or null when invalid. */
 	List<String> scaleProperties() {
 		if ("java".equals(s.scale)) return Collections.emptyList();
@@ -1278,6 +1301,8 @@ public final class PlaytestLauncher {
 		c.add("-Draccoon.r02.host.sha256=" + hostSha);
 		c.add("-Draccoon.r02.lock.sha256=" + lockDigest);
 		c.addAll(scaleProperties());
+		List<String> mixing = awtMixingProperties();
+		if (mixing != null) c.addAll(mixing);
 		StringBuilder cp = new StringBuilder(s.isolationJar.toString()).append(File.pathSeparatorChar).append(host.path);
 		for (Entry e : jars) cp.append(File.pathSeparatorChar).append(e.path);
 		c.add("-cp");
