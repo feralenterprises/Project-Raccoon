@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.theme.FontSource;
@@ -189,12 +190,12 @@ public final class HostLifecycle {
 
 	/** The host JAR's native account intelligence, or null when absent (stub builds), disabled or failing to load. */
 	static AccountIntelligence accountIntelligence(ClassLoader loader, Object client, AccountStore store,
-			java.util.function.BiConsumer<String, String> record, Runnable refresh) {
+			java.util.function.BiConsumer<String, String> record, Runnable refresh, Registry registry) {
 		if (client == null || store == null) return null;
 		try {
 			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.intelligence.NativeAccountIntelligence", true, loader);
-			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class)
-				.newInstance(client, store, record, refresh);
+			Object a = c.getConstructor(Object.class, AccountStore.class, java.util.function.BiConsumer.class, Runnable.class, Registry.class)
+				.newInstance(client, store, record, refresh, registry);
 			record.accept("account-intelligence", "native account intelligence ready (quests, diaries, mode, Slayer, logs)");
 			return (AccountIntelligence) a;
 		} catch (ClassNotFoundException absent) {
@@ -359,7 +360,7 @@ public final class HostLifecycle {
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();
-				});
+				}, fixtures.registry());
 				if (ai != null) {
 					try {
 						registerEvents.accept(ai);

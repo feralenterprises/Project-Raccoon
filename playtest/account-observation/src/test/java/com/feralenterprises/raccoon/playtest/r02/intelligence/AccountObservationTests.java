@@ -1,6 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.intelligence;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
@@ -40,6 +42,7 @@ public final class AccountObservationTests {
 		slayerAssignment();
 		logPagesAndChat();
 		logProjection();
+		registryDrivenKillIdentities();
 		publicationBridge();
 		publicationOverflowRegression();
 		historyRoundTrip();
@@ -358,6 +361,32 @@ public final class AccountObservationTests {
 		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
 		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 1 &&
 			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
+	}
+
+	private static void registryDrivenKillIdentities() {
+		Registry registry = new Registry(List.of(), List.of(
+			new EncounterDef("grotesque-guardians", "Grotesque Guardians", "Regular", null, "grotesque-guardians"),
+			new EncounterDef("royal-titans", "Royal Titans", "Regular", null, "royal-titans"),
+			new EncounterDef("dagannoth-kings", "Dagannoth Kings", "Regular", null,
+				List.of("dagannoth-rex", "dagannoth-prime", "dagannoth-supreme")),
+			new EncounterDef("barrows", "Barrows", "Regular", null, "barrows"),
+			new EncounterDef("chambers-of-xeric", "Chambers of Xeric", "Raid", null, "chambers-of-xeric"),
+			new EncounterDef("fictional", "Fictional", "Regular", null, "fictional")));
+		Map<String, String> mapped = NativeAccountIntelligence.reviewedKills(registry);
+		check("grotesque-guardians".equals(mapped.get("kill:grotesque guardians")), "registry maps boss beyond the original seven");
+		check("royal-titans".equals(mapped.get("boss:the royal titans")) &&
+			"royal-titans".equals(mapped.get("kill:royal titans")), "native leading article alias");
+		check("dagannoth-rex".equals(mapped.get("kill:dagannoth rex")) &&
+			"dagannoth-prime".equals(mapped.get("boss:dagannoth prime")) &&
+			"dagannoth-supreme".equals(mapped.get("boss:dagannoth supreme")) &&
+			!mapped.containsKey("boss:dagannoth kings"), "separate variant keys, never a group count");
+		check(!mapped.containsKey("boss:barrows") && !mapped.containsKey("boss:barrows chests") &&
+			!mapped.containsKey("boss:chambers of xeric"), "chest and raid units are not literal kills");
+		check(!mapped.containsKey("kill:fictional"), "unknown identities remain unprojected");
+		Registry ambiguous = new Registry(List.of(), List.of(
+			new EncounterDef("vorkath", "Vorkath", "Regular", null, "vorkath"),
+			new EncounterDef("other", "Vorkath", "Regular", null, "other")));
+		check(!NativeAccountIntelligence.reviewedKills(ambiguous).containsKey("kill:vorkath"), "ambiguous registry matches fail closed");
 	}
 
 	private static void logProjection() {
@@ -897,7 +926,7 @@ public final class AccountObservationTests {
 		java.util.concurrent.atomic.AtomicInteger refreshes = new java.util.concurrent.atomic.AtomicInteger();
 		onEdt(() -> {
 			frame[0] = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame(d, () -> ++epoch[0], (e, x) -> events.add(e + " " + x), store);
-			ai[0] = new NativeAccountIntelligence(f.client, store, (e, x) -> events.add(e + " " + x), () -> { refreshes.incrementAndGet(); frame[0].refresh(); });
+			ai[0] = new NativeAccountIntelligence(f.client, store, (e, x) -> events.add(e + " " + x), () -> { refreshes.incrementAndGet(); frame[0].refresh(); }, d.registry());
 			frame[0].setIntelligence(ai[0]);
 		});
 		String a = LiveObservation.accountKey(20), b = LiveObservation.accountKey(21);
@@ -1014,7 +1043,7 @@ public final class AccountObservationTests {
 		NativeAccountIntelligence[] ai = new NativeAccountIntelligence[1];
 		AccountScope scope = AccountScope.of(LiveObservation.accountKey(20), 1);
 		try {
-			onEdt(() -> ai[0] = new NativeAccountIntelligence(f.client, store, throwing, () -> { }));
+			onEdt(() -> ai[0] = new NativeAccountIntelligence(f.client, store, throwing, () -> { }, com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.registry()));
 			f.tick++;
 			ai[0].onGameTick(new net.runelite.api.events.GameTick());
 			onEdt(() -> ai[0].begin(scope, 7));
