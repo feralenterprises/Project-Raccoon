@@ -197,9 +197,9 @@ public final class BankControls {
 		}
 		BankPreparation p = o == null ? null : o.preparation;
 		int[] ids = p == null ? null : p.outfit();
-		String text = "Outfit";
+		String text = "Best in Bank";
 		String tooltip;
-		if (open) tooltip = "Close the outfit view";
+		if (open) tooltip = "Close the Best in Bank view";
 		else if (ids == null) tooltip = p == null ? "Open a Best in Bank plan or saved setup in Raccoon's Outfitter"
 			: "No owned equipment in the Outfitter's plan";
 		else tooltip = "Show " + p.label + (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";

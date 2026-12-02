@@ -97,7 +97,7 @@ public final class BankNativeLifecycleTests {
 		Widget[] children;
 		int index = -1;
 		boolean hidden;
-		String text;
+		String text, name;
 		/** NATIVE-AUDIT-002 F-08: our client-side op listener and options, captured to drive them as the client would. */
 		Object[] listener;
 		final Map<Integer, String> actions = new HashMap<>();
@@ -105,6 +105,7 @@ public final class BankNativeLifecycleTests {
 		@Override public void setOnOpListener(Object... args) { listener = args; }
 		@Override public void setAction(int i, String option) { actions.put(i, option); }
 		@Override public void clearActions() { actions.clear(); }
+		@Override public Widget setName(String value) { name = value; return this; }
 		@Override public Widget setText(String t) { text = t; return this; }
 		@Override public boolean isHidden() { return hidden; }
 		@Override public Rectangle getBounds() { return bounds; }
@@ -250,7 +251,7 @@ public final class BankNativeLifecycleTests {
 		client.widgets.put(R02BankNative.BANK_TITLE, title);
 		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(440, 2, 20, 20)));
 		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(466, 2, 20, 20)));
-		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label l = label("Outfit");
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label l = label("Best in Bank");
 		n.showButtons(l, label("Pre-pot"), b -> { });
 		t.accept("native: two buttons of our own are created", root.children.length == 3 && root.children[1] != null && root.children[2] != null);
 		Rectangle text = new Rectangle(250 - 60 - 4, 0, 128, 24);
@@ -305,7 +306,7 @@ public final class BankNativeLifecycleTests {
 		W count = new W(new Rectangle(4, 2, 30, 20)), close = new W(new Rectangle(462, 2, 22, 20));
 		client.widgets.put(0x000c_0005, count);
 		client.widgets.put(0x000c_0098, close); // above child 127: must still be an obstacle
-		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label o = label("Outfit"), p = label("Pre-pot");
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label o = label("Best in Bank"), p = label("Pre-pot");
 
 		title.text = "The Bank of Gielinor"; // as the game built it, before the Bank plugin's valuation
 		n.showButtons(o, p, pressed::add);
@@ -335,31 +336,32 @@ public final class BankNativeLifecycleTests {
 
 		// Compact control: option 1 Outfit, option 2 Pre-pot, both dispatched; the label names both.
 		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345,678,901)";
-		int wide = title.getFont().getTextWidth(title.text);
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
+		t.accept("compact: a long valuation title leaves one visible button", now.size() == 1);
 		if (now.size() == 1) {
 			W c = now.get(0);
-			t.accept("compact: one control named Prep with both options", "Prep".equals(c.text) && c.actions.get(0).contains("Outfit") && c.actions.get(1).contains("Pre-pot"));
+			t.accept("compact: BiB is the primary action and Pre-pot is available in its menu",
+				"BiB".equals(c.text) && "Show Best in Bank".equals(c.actions.get(0)) && "Show Pre-pot".equals(c.actions.get(1)));
+			t.accept("compact: the menu does not concatenate plan and shelf descriptions", "".equals(c.name));
+			t.accept("compact: stays clear of the close corner", c.bounds.getMaxX() <= close.bounds.x);
 			pressed.clear();
 			op(c, 1);
 			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
 			op(c, 2);
 			t.accept("compact: option 1 opens Outfit, option 2 opens Pre-pot " + pressed, pressed.equals(java.util.Arrays.asList(
 				com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT, com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT)));
-		} else {
-			t.accept("compact: a very long valuation title (" + wide + " px) leaves room for none or one control, got " + now.size(), now.isEmpty());
 		}
 
 		// Back to a short title: the pair returns, the compact control is gone, each button dispatches its own action.
 		title.text = "The Bank of Gielinor";
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
-		t.accept("pair again: exactly two of ours, no compact leftover", now.size() == 2 && now.stream().noneMatch(w -> "Prep".equals(w.text)));
+		t.accept("pair again: exactly two of ours, no compact leftover", now.size() == 2 && now.stream().anyMatch(w -> "Best in Bank".equals(w.text)));
 		if (now.size() == 2) {
 			pressed.clear();
 			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-			W outfit = now.stream().filter(w -> "Outfit".equals(w.text)).findFirst().orElse(null), pre = now.stream().filter(w -> "Pre-pot".equals(w.text)).findFirst().orElse(null);
+			W outfit = now.stream().filter(w -> "Best in Bank".equals(w.text)).findFirst().orElse(null), pre = now.stream().filter(w -> "Pre-pot".equals(w.text)).findFirst().orElse(null);
 			op(outfit, 1);
 			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
 			op(pre, 1);

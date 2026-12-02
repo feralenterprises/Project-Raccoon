@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
 import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
+import com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import java.awt.Rectangle;
 import java.util.HashSet;
@@ -29,8 +30,8 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
  * <p>
  * Boundaries, stated exactly (Solis review of #34):
  * <ul>
- * <li>Our two widgets carry one client-side option each ({@code setAction}) with click mask 0: the option exists only on
- * our own widgets and nothing is sent to the game. No existing menu entry is added to, changed or consumed.</li>
+ * <li>The widgets carry client-side options ({@code setAction}) with click mask 0. When only one widget fits, it
+ * carries both options. No existing menu entry is added to, changed or consumed.</li>
  * <li>Writes outside our widgets: the temporary filter (registered, then unregistered); an exact persisted copy of OUR
  * temporary layout, if native dragging saved one, is removed; the player's remembered Bank Tags tab is written back
  * (same profile only) after closing ours. The player's own tags, tabs, layouts and items are never written.</li>
@@ -41,7 +42,9 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
  * stays ours until all of them succeeded.
  */
 final class R02BankNative implements BankControls.Native {
-	private static final int BUTTON_WIDTH = 46, GAP = 3, ENABLED = 0xff981f, DISABLED = 0x8f8265, OPEN = 0x57c98f;
+	private static final int OUTFIT_WIDTH = 76, SHORT_OUTFIT_WIDTH = 36, PRE_POT_WIDTH = 42, GAP = 3;
+	private static final int CLOSE_CORNER_WIDTH = 26;
+	private static final int ENABLED = 0xff981f, DISABLED = 0x8f8265, OPEN = 0x57c98f;
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */
 	static final int BANK_UNIVERSE = 0x000c_0001, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
@@ -102,7 +105,7 @@ final class R02BankNative implements BankControls.Native {
 	@Override public void showButtons(BankControls.Label o, BankControls.Label p, Consumer<BankControls.Button> press) {
 		this.press = press;
 		Widget bank = client.getWidget(BANK_UNIVERSE);
-		com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement at = place(bank);
+		BankHeaderLayout.Placement at = place(bank);
 		if (at == null || at.none()) { removeButtons(); return; }
 		boolean wantCompact = at.isCompact();
 		if (bank != root || wantCompact != compact || !attached(outfit) || (!wantCompact && !attached(prePot))) {
@@ -113,15 +116,20 @@ final class R02BankNative implements BankControls.Native {
 			prePot = wantCompact ? null : create(bank, BankControls.Button.PRE_POT);
 		}
 		Rectangle r = bank.getBounds();
-		if (wantCompact) styleCompact(outfit, at.compact, r, o, p);
-		else { style(outfit, at.outfit, r, o); style(prePot, at.prePot, r, p); }
+		String outfitText = at.outfit.width < OUTFIT_WIDTH ? "BiB" : o.text;
+		style(outfit, at.outfit, r, o, outfitText);
+		if (wantCompact) {
+			outfit.setAction(1, action(p));
+			outfit.setName("");
+		} else {
+			style(prePot, at.prePot, r, p, p.text);
+		}
 	}
 
 	/**
-	 * Two boxes beside the bank's own header buttons (settings, tutorial) inside the title bar, never over the title
-	 * text or those buttons; null when the measured header has no room (nothing is drawn then).
+	 * Free space in the title bar, accounting for the title and the bank's own header controls.
 	 */
-	private com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement place(Widget bank) {
+	private BankHeaderLayout.Placement place(Widget bank) {
 		Widget title = client.getWidget(BANK_TITLE);
 		Widget settings = client.getWidget(BANK_MENU_BUTTON);
 		Widget tutorial = client.getWidget(BANK_TUT);
@@ -132,8 +140,9 @@ final class R02BankNative implements BankControls.Native {
 		Rectangle t = tutorial != null && !tutorial.isHidden() ? tutorial.getBounds() : null;
 		int width = title.getFont() == null || title.getText() == null ? header.width : title.getFont().getTextWidth(title.getText());
 		Rectangle text = new Rectangle(header.x + (header.width - width) / 2 - 4, header.y, width + 8, header.height);
-		int left = t == null ? s.x : Math.min(s.x, t.x), right = t == null ? s.x + s.width : Math.max(s.x + s.width, t.x + t.width);
 		java.util.List<Rectangle> obstacles = new java.util.ArrayList<>();
+		// Reserve the close corner even when the frame control is absent from the static component scan.
+		obstacles.add(new Rectangle(r.x + r.width - CLOSE_CORNER_WIDTH, header.y, CLOSE_CORNER_WIDTH, header.height));
 		obstacles.add(s);
 		if (t != null) obstacles.add(t);
 		for (int i = 0; i <= BANK_CHILD_SCAN; i++) {
@@ -143,15 +152,15 @@ final class R02BankNative implements BankControls.Native {
 			Rectangle b = w == null || w.isHidden() ? null : w.getBounds();
 			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header) && b.width < header.width * 9 / 10) obstacles.add(b);
 		}
-		com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement p = com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.place(
-			header, text, obstacles, new int[] {left - GAP - 2 * BUTTON_WIDTH - GAP, right + GAP}, s.y, s.height, BUTTON_WIDTH, GAP);
+		BankHeaderLayout.Placement p = BankHeaderLayout.place(
+			header, text, obstacles, s.x + s.width + GAP, s.y, s.height, OUTFIT_WIDTH, SHORT_OUTFIT_WIDTH, PRE_POT_WIDTH, GAP);
 		if (p.none()) { reject("no room in the bank header"); return null; }
 		String how = p.isCompact() ? "compact" : "placed";
 		if (!how.equals(placement)) { placement = how; record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)" : "bank controls placed in the bank header"); }
 		return p;
 	}
 
-	private com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout.Placement reject(String why) {
+	private BankHeaderLayout.Placement reject(String why) {
 		if (!why.equals(placement)) { placement = why; record.accept("bank controls not shown: " + why); }
 		return null;
 	}
@@ -180,35 +189,23 @@ final class R02BankNative implements BankControls.Native {
 		if (p != null) p.accept(b);
 	}
 
-	private static void style(Widget w, Rectangle box, Rectangle root, BankControls.Label l) {
+	private static void style(Widget w, Rectangle box, Rectangle root, BankControls.Label l, String text) {
 		w.setPos(box.x - root.x, box.y - root.y, WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP);
 		w.setSize(box.width, box.height, WidgetSizeMode.ABSOLUTE, WidgetSizeMode.ABSOLUTE);
-		w.setText(l.text);
+		w.setText(text);
 		w.setFontId(494); // the plain 11 font RuneLite uses for small bank controls
 		w.setTextColor(l.open ? OPEN : l.enabled ? ENABLED : DISABLED);
 		w.setTextShadowed(true);
 		w.setXTextAlignment(WidgetTextAlignment.CENTER);
 		w.setYTextAlignment(WidgetTextAlignment.CENTER);
-		w.setAction(0, l.open ? "Close" : l.enabled ? "Show" : "Info");
+		w.setAction(0, action(l));
 		w.setName("<col=ff9040>" + l.tooltip + "</col>");
 		w.setHidden(false);
 		w.revalidate();
 	}
 
-	private static void styleCompact(Widget w, Rectangle box, Rectangle root, BankControls.Label o, BankControls.Label p) {
-		w.setPos(box.x - root.x, box.y - root.y, WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP);
-		w.setSize(box.width, box.height, WidgetSizeMode.ABSOLUTE, WidgetSizeMode.ABSOLUTE);
-		w.setText("Prep");
-		w.setFontId(494);
-		w.setTextColor(o.open || p.open ? OPEN : o.enabled || p.enabled ? ENABLED : DISABLED);
-		w.setTextShadowed(true);
-		w.setXTextAlignment(WidgetTextAlignment.CENTER);
-		w.setYTextAlignment(WidgetTextAlignment.CENTER);
-		w.setAction(0, (o.open ? "Close " : o.enabled ? "Show " : "Info ") + o.text);
-		w.setAction(1, (p.open ? "Close " : p.enabled ? "Show " : "Info ") + p.text);
-		w.setName("<col=ff9040>" + o.tooltip + " / " + p.tooltip + "</col>");
-		w.setHidden(false);
-		w.revalidate();
+	private static String action(BankControls.Label label) {
+		return (label.open ? "Close " : label.enabled ? "Show " : "Info ") + label.text;
 	}
 
 	private boolean attached(Widget w) {
