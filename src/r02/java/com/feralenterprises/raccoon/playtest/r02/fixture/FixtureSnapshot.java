@@ -44,6 +44,15 @@ public final class FixtureSnapshot {
 		public Evidence<String> target() { return target; }
 		public Evidence<String> area() { return area; }
 	}
+	public static final class CombatAchievement {
+		private final int id, tier; private final String name, boss; private final Evidence<Boolean> completed;
+		public CombatAchievement(int id,String name,String boss,int tier,Evidence<Boolean> completed) {
+			this.id=id;this.name=Objects.requireNonNull(name);this.boss=Objects.requireNonNull(boss);this.tier=tier;this.completed=Objects.requireNonNull(completed);
+		}
+		public int id(){return id;} public int tier(){return tier;} public String name(){return name;}
+		public String boss(){return boss;} public Evidence<Boolean> completed(){return completed;}
+	}
+	private final Map<Integer,CombatAchievement> combatAchievements;
 	private final Evidence<AccountType> accountType;
 	private final SlayerAssignment slayer;
 	private final AccountScope scope;
@@ -82,6 +91,7 @@ public final class FixtureSnapshot {
 		diaries = Collections.unmodifiableMap(new LinkedHashMap<>(b.diaries));
 		officialKc = Collections.unmodifiableMap(new LinkedHashMap<>(b.officialKc));
 		manualKc = Map.copyOf(b.manualKc);
+		combatAchievements = Map.copyOf(b.combatAchievements);
 		nativeCounts = Map.copyOf(b.nativeCounts);
 		obtainedCollectionItems = Map.copyOf(b.obtainedCollectionItems);
 		collectionUnlockNames = Map.copyOf(b.collectionUnlockNames);
@@ -136,6 +146,7 @@ public final class FixtureSnapshot {
 	public Map<String, Evidence<Integer>> collectionPageCounts() { return collectionPageCounts; }
 	public Evidence<Integer> officialKc(String kcKey) { return officialKc.getOrDefault(kcKey, Evidence.unknown()); }
 	/** Recorded user input, not game-verified KC. Consumers must keep the distinction. */
+	public Map<Integer,CombatAchievement> combatAchievements() { return combatAchievements; }
 	public Evidence<Integer> manualKc(String kcKey) { return manualKc.getOrDefault(kcKey, Evidence.unknown()); }
 	public SkillObservation skill(String skill) { return skills.getOrDefault(skill, SkillObservation.unobserved()); }
 	/**
@@ -190,6 +201,7 @@ public final class FixtureSnapshot {
 		private final Map<String, Evidence<QuestState>> diaries = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> officialKc = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> manualKc = new LinkedHashMap<>();
+		private final Map<Integer,CombatAchievement> combatAchievements = new LinkedHashMap<>();
 		private final Map<String, Evidence<Long>> nativeCounts = new LinkedHashMap<>();
 		private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems = new LinkedHashMap<>();
 		private final Map<String, Evidence<String>> collectionUnlockNames = new LinkedHashMap<>();
@@ -226,6 +238,7 @@ public final class FixtureSnapshot {
 		public Builder collectionUnlockName(String key, Evidence<String> e) { collectionUnlockNames.put(key, e); return this; }
 		public Builder collectionPageCount(String key, Evidence<Integer> e) { collectionPageCounts.put(key, e); return this; }
 		public Builder officialKc(String kcKey, Evidence<Integer> e) { officialKc.put(kcKey, e); return this; }
+		public Builder combatAchievement(CombatAchievement task) { combatAchievements.put(task.id(), task); return this; }
 		public Builder manualKc(String kcKey, Evidence<Integer> e) { manualKc.put(kcKey, e); return this; }
 		public Builder skill(String skill, SkillObservation o) { skills.put(skill, o); return this; }
 		public Builder capture(String sourceId, Evidence<CaptureState> e) { captures.put(sourceId, e); return this; }

@@ -41,6 +41,7 @@ public final class AccountObservationTests {
 		modeSlayerProjection();
 		slayerAssignment();
 		logPagesAndChat();
+		combatAchievementEvidence();
 		logProjection();
 		hiscoreCalibrationProjection();
 		registryDrivenKillIdentities();
@@ -312,6 +313,31 @@ public final class AccountObservationTests {
 		check(f.ledger.state(Source.SLAYER) == State.STALE, "negative task count is unreadable");
 	}
 
+	private static void combatAchievementEvidence() {
+		check(CombatAchievementReader.completion(0,1,1,true)==Boolean.TRUE,"agreed CA bit");
+		check(CombatAchievementReader.completion(1,1,1,true)==Boolean.FALSE,"agreed unset CA bit");
+		check(CombatAchievementReader.completion(0,1,0,true)==null,"disagreement unknown");
+		check(CombatAchievementReader.completion(0,0,0,false)==null,"all-zero readiness unknown");
+		check(CombatAchievementReader.completion(671,Integer.MIN_VALUE,Integer.MIN_VALUE,true)==Boolean.TRUE,"last pinned CA word");
+		Fixture f=new Fixture(); Instant now=Instant.EPOCH.plusSeconds(30);
+		f.ledger.apply(new AccountObservation(f.scope,20,Source.COMBAT_ACHIEVEMENTS,State.INCOMPLETE,1,now,
+			Map.of("task:12:name",Evidence.verified("Example task",now,"Game cache"),
+			"task:12:boss",Evidence.verified("Vorkath",now,"Game cache"),
+			"task:12:tier",Evidence.count(3,now,"Game cache"),
+			"task:12:done",Evidence.verified(true,now,"Game varps")),Set.of()));
+		var b=com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
+		check(CombatAchievementProjection.project(f.ledger,b),"CA shared scope projection");
+		var t=b.build().combatAchievements().get(12);
+		check(t!=null&&t.boss().equals("Vorkath")&&t.tier()==3&&Boolean.TRUE.equals(t.completed().value()),"CA task identity and status");
+		var next=AccountScope.of(f.scope.account(),2);
+		check(!CombatAchievementProjection.project(f.ledger,com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next)),"CA foreign epoch refused");
+		AccountHistory saved=AccountHistory.capture(f.ledger);
+		AccountObservationLedger restored=new AccountObservationLedger(next,20);
+		check(saved.restore(restored,20),"CA history restore");
+		b=com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(next);
+		CombatAchievementProjection.project(restored,b);
+		check(b.build().combatAchievements().get(12).completed().status()==EvidenceStatus.STALE,"CA history remains saved");
+	}
 	private static void logPagesAndChat() {
 		Fixture f = new Fixture();
 		f.tick(5);
@@ -1364,6 +1390,7 @@ public final class AccountObservationTests {
 				case "getAccountHash": return hash;
 				case "getWorldType": return worlds;
 				case "getTickCount": return tick;
+				case "getEnum": return null; // no CA cache in unrelated fixture
 				case "getServerVarbitValue":
 				case "getVarbitValue":
 					nativeReads++;

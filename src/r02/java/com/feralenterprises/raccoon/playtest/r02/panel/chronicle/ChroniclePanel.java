@@ -360,6 +360,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		own.add(note(ui, "Best time: Unknown · Average time: Unknown"));
 		own.add(note(ui, "Official KC is a separate account observation. Saved trip counts do not establish lifetime KC."));
 		detailBody.add(own);
+		combatAchievements(e);
 		Card encounter = new Card(ui, "Encounter");
 		encounter.add(text(ui, "Difficulty: " + e.difficulty));
 		encounter.add(text(ui, "Documented approaches: " + styles(e.approaches)));
@@ -371,6 +372,34 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		if (!e.accessReference.isEmpty()) encounter.add(note(ui, e.accessReference));
 		addSource(encounter, ui, "OSRS Wiki reference", e.wiki);
 		detailBody.add(encounter);
+	}
+
+	private static String caIdentity(String s) {
+		return s.strip().toLowerCase(Locale.ROOT).replaceFirst("^the ", "").replaceAll("[^a-z0-9]", "");
+	}
+	private void combatAchievements(Encounter e) {
+		java.util.Set<String> names = new java.util.HashSet<>();
+		names.add(caIdentity(name(e))); names.add(caIdentity(e.key));
+		context.registry().encounter(e.key).ifPresent(def -> def.kcKeys().forEach(k -> names.add(caIdentity(k))));
+		List<com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.CombatAchievement> tasks =
+			context.snapshot().combatAchievements().values().stream()
+			.filter(t -> names.contains(caIdentity(t.boss())))
+			.sorted(Comparator.comparingInt(com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.CombatAchievement::tier)
+				.thenComparing(t -> t.name())).collect(Collectors.toList());
+		Card card = new Card(ui, "Combat achievements");
+		if (tasks.isEmpty()) card.add(note(ui, "No matching game task observations yet."));
+		else {
+			long done=tasks.stream().filter(t->Boolean.TRUE.equals(t.completed().value())).count();
+			card.add(note(ui, done+" completed / "+tasks.size()+" observed tasks"));
+			for (var t : tasks) {
+				Evidence<Boolean> state=t.completed();
+				String label=!state.hasValue()?"Unknown":Boolean.TRUE.equals(state.value())?"Completed":"Incomplete";
+				if(state.status()==EvidenceStatus.STALE)label+=" · saved";
+				card.add(text(ui, t.name()));
+				card.add(note(ui, List.of("Easy","Medium","Hard","Elite","Master","Grandmaster").get(t.tier()-1)+" · "+label));
+			}
+		}
+		detailBody.add(card);
 	}
 
 	private void manualCount(Card card, String key, String label) {
