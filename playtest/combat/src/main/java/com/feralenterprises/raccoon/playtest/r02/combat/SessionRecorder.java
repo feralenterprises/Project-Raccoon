@@ -1,0 +1,337 @@
+package com.feralenterprises.raccoon.playtest.r02.combat;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive;
+import gg.feral.burrow.core.CompletedSessionHistory;
+import gg.feral.burrow.core.CompletedSessionHistory.Drop;
+import gg.feral.burrow.core.CompletedSessionHistory.FeedState;
+import gg.feral.burrow.core.CompletedSessionHistory.Summary;
+import gg.feral.burrow.core.SupplyUseTracker;
+import gg.feral.burrow.core.activity.CurrentActivitySnapshot;
+import java.io.IOException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BiConsumer;
+import java.util.function.LongSupplier;
+import java.util.function.Consumer;
+import javax.swing.SwingUtilities;
+
+/** Burrow login ledger adapted to the existing account worker and immutable R02 snapshot. */
+final class SessionRecorder {
+    private static final String SOURCE = "Raccoon session ledger";
+    private static final int ROW_LIMIT = 2048;
+    private final AccountStore store;
+    private final Runnable refresh;
+    private final BiConsumer<String, String> diagnostics;
+    private final LongSupplier clock;
+    private final Map<String, String> encounters = new LinkedHashMap<>();
+    private final Map<String, String> encounterNames = new LinkedHashMap<>();
+    private final AtomicBoolean posted = new AtomicBoolean();
+    private final SupplyUseTracker supplies = new SupplyUseTracker();
+    private volatile Login active;
+    private CompletableFuture<Void> lastWrite = CompletableFuture.completedFuture(null);
+
+    SessionRecorder(AccountStore store, Registry registry, Runnable refresh, BiConsumer<String, String> diagnostics,
+            LongSupplier clock) {
+        this.store = store;
+        this.refresh = refresh;
+        this.diagnostics = diagnostics;
+        this.clock = clock;
+        for (EncounterDef encounter : registry.encounters()) {
+            // Chest, raid and minigame quantities carry their own units.
+            if (encounter.key().equals("barrows")) continue;
+            encounterNames.put(encounter.key(), encounter.name());
+            encounters.put(normalize(encounter.name()), encounter.key());
+            for (String key : encounter.kcKeys()) encounters.put(normalize(key), encounter.key());
+        }
+    }
+
+    void login(String account) {
+        if (!account.matches("live-[0-9a-f]{12}")) return;
+        Login current = active;
+        if (current != null && current.account.equals(account)) return;
+        finish(CompletedSessionHistory.INTERRUPTED);
+        Login opened = new Login(account, clock.getAsLong());
+        active = opened;
+        publish(opened);
+        load(opened);
+    }
+
+    private void load(Login login) {
+        if (login.loading || login.records != null) return;
+        login.loading = store.submitIntelligenceWork(dir -> {
+            try {
+                CompletedSessionHistory history = CompletedSessionHistory.open(dir.resolve("sessions"), login.account);
+                if (history.loadState() != CompletedSessionHistory.LoadState.RECOVERED_EMPTY) {
+                    login.records = project(history.newestFirst());
+                }
+            } catch (IOException | RuntimeException failure) {
+                note("read", failure);
+            }
+            try {
+                login.imported = RuneLiteLootArchive.load(dir.resolve("sessions"), login.account);
+            } catch (IOException | RuntimeException failure) {
+                note("loot import read", failure);
+            }
+            notifyRefresh();
+        });
+    }
+
+    void preview(String account, Map<String, String> raw, Consumer<RuneLiteLootArchive.Preview> callback) {
+        Login login = active;
+        if (login == null || !login.account.equals(account) || !store.submitIntelligenceWork(dir -> {
+            RuneLiteLootArchive.Preview preview;
+            try { preview = RuneLiteLootArchive.inspect(raw); }
+            catch (IllegalArgumentException invalid) { preview = null; }
+            RuneLiteLootArchive.Preview captured = preview;
+            SwingUtilities.invokeLater(() -> callback.accept(active == login ? captured : null));
+        })) SwingUtilities.invokeLater(() -> callback.accept(null));
+    }
+
+    void importLoot(String account, RuneLiteLootArchive.Preview preview, java.util.function.BooleanSupplier current, Consumer<Boolean> callback) {
+        Login login = active;
+        if (login == null || !login.account.equals(account) || !store.submitIntelligenceWork(dir -> {
+            boolean saved = false;
+            if (active == login && current.getAsBoolean()) {
+                try {
+                    RuneLiteLootArchive.save(dir.resolve("sessions"), account, preview);
+                    login.imported = preview.rows();
+                    saved = true;
+                    notifyRefresh();
+                } catch (IOException | RuntimeException failure) {
+                    note("loot import write", failure);
+                }
+            }
+            boolean result = saved;
+            SwingUtilities.invokeLater(() -> callback.accept(active == login && result));
+        })) SwingUtilities.invokeLater(() -> callback.accept(false));
+    }
+
+    CompletableFuture<Void> finish(String terminal) {
+        Login ended = active;
+        active = null;
+        supplies.clear();
+        if (ended == null) return lastWrite;
+        notifyRefresh();
+        if (ended.ticks == 0 && ended.xp.isEmpty() && ended.drops.isEmpty() && ended.supplies.isEmpty()
+                && ended.verifiedKills.isEmpty() && ended.encounters.isEmpty()) return lastWrite;
+        Summary summary = summary(ended, terminal);
+        CompletableFuture<Void> receipt = new CompletableFuture<>();
+        Consumer<java.nio.file.Path> write = dir -> {
+            try {
+                CompletedSessionHistory.open(dir.resolve("sessions"), ended.account).commit(summary);
+            } catch (IOException | RuntimeException failure) {
+                note("write", failure);
+            } finally {
+                receipt.complete(null);
+            }
+        };
+        if (store.submitFinalIntelligenceWork(write) || store.submitIntelligenceWork(write)) lastWrite = receipt;
+        else diagnostics.accept("sessions", "terminal write declined");
+        return lastWrite;
+    }
+
+    void xp(String skill, long delta) {
+        Login login = active;
+        if (login != null && delta > 0) login.xp.merge(skill, delta, Long::sum);
+    }
+
+    void tick(String activity) {
+        Login login = active;
+        if (login == null) return;
+        login.ticks++;
+        login.lastObserved = Math.max(login.lastObserved, clock.getAsLong());
+        login.activity = activity;
+        if (login.ticks % 10 == 1) {
+            load(login);
+            publish(login);
+        }
+    }
+
+    void pause() {
+        supplies.clear();
+        Login login = active;
+        if (login != null) login.countBaselines.clear();
+    }
+
+    void activities(List<CurrentActivitySnapshot> records) {
+        Login login = active;
+        if (login == null) return;
+        for (CurrentActivitySnapshot activity : records) {
+            if (activity.activeSeconds() > 0)
+                login.activities.merge(activity.displayName(), activity.activeSeconds(), Long::sum);
+        }
+    }
+
+    void gameCounts(String account, Map<String, Long> rows) {
+        Login login = active;
+        if (login == null || !login.account.equals(account)) return;
+        rows.forEach((source, value) -> {
+            String name = normalize(source), boss = encounters.get(name);
+            if (boss == null || value < 0) return;
+            Long before = login.countBaselines.get(name);
+            if (before != null && value <= before) return;
+            login.countBaselines.put(name, value);
+            if (before != null && value == before + 1) login.verifiedKills.merge(boss, 1L, Long::sum);
+        });
+    }
+
+    void supplyAction(long tick, String option, int itemId, Map<Integer, Integer> before) {
+        Login login = active;
+        if (login != null) supplies.action(login, option, itemId, before, tick);
+    }
+
+    boolean pendingSupplies() { return supplies.pending(); }
+
+    void observeSupplies(long tick, Map<Integer, Integer> after, boolean bankOpen) {
+        Login login = active;
+        if (login == null) return;
+        for (SupplyUseTracker.Use use : supplies.observe(login, after, tick, bankOpen)) {
+            add(login.supplies, use.itemId(), use.name(), null, 1);
+        }
+    }
+
+    void loot(String type, String source, int amount, Map<Integer, Integer> items, Map<Integer, String> names) {
+        Login login = active;
+        if (login == null || source == null || source.isBlank() || source.length() > 250 || amount <= 0) return;
+        String boss = encounters.get(normalize(source));
+        if (boss != null && ("NPC".equals(type) || "EVENT".equals(type))) {
+            login.encounters.merge(boss, (long) amount, Long::sum);
+        }
+        String label = type + " / " + source;
+        items.forEach((id, quantity) -> {
+            if (id > 0 && quantity > 0) add(login.drops, id, names.getOrDefault(id, "Item " + id), label, quantity);
+        });
+    }
+
+    private static void add(Map<String, Drop> ledger, int id, String name, String source, long quantity) {
+        String key = id + "/" + source;
+        Drop previous = ledger.get(key);
+        if (ledger.size() >= ROW_LIMIT && previous == null) return;
+        ledger.put(key, new Drop(id, name, source, previous == null ? quantity : previous.quantity() + quantity));
+    }
+
+    void project(String account, FixtureSnapshot.Builder builder) {
+        Login login = active;
+        if (login == null || !login.account.equals(account)) return;
+        builder.currentLogin(login.current).importedLoot(login.imported);
+        List<ArchiveRecord> records = login.records;
+        if (records != null) builder.archive(Evidence.verified(true, Instant.ofEpochMilli(login.started), SOURCE), records);
+    }
+
+    private void publish(Login login) {
+        login.current = project(summary(login, "LIVE"), login.activity);
+        notifyRefresh();
+    }
+
+    private void notifyRefresh() {
+        if (!posted.compareAndSet(false, true)) return;
+        SwingUtilities.invokeLater(() -> {
+            posted.set(false);
+            refresh.run();
+        });
+    }
+
+    private Summary summary(Login login, String terminal) {
+        long end = terminal.equals("LIVE") || terminal.equals(CompletedSessionHistory.INTERRUPTED)
+            ? login.lastObserved : Math.max(login.lastObserved, clock.getAsLong());
+        return new Summary(CompletedSessionHistory.SCHEMA, login.id, login.started, end, terminal,
+            login.xp.isEmpty() ? FeedState.UNAVAILABLE : FeedState.OBSERVED, login.xp,
+            login.verifiedKills.isEmpty() ? FeedState.UNAVAILABLE : FeedState.OBSERVED,
+            login.verifiedKills, login.encounters, List.copyOf(login.drops.values()),
+            login.supplies.isEmpty() ? FeedState.UNAVAILABLE : FeedState.OBSERVED, List.copyOf(login.supplies.values()),
+            List.of(), new CompletedSessionHistory.Activity(true, login.ticks, Map.of(), Map.of(), List.of(), List.of(), login.activities));
+    }
+
+    private List<ArchiveRecord> project(List<Summary> summaries) {
+        List<ArchiveRecord> records = new ArrayList<>(summaries.size());
+        for (Summary summary : summaries) records.add(project(summary, null));
+        return List.copyOf(records);
+    }
+
+    private ArchiveRecord project(Summary summary, String activity) {
+        Instant at = Instant.ofEpochMilli(summary.endMillis());
+        Map<Integer, Long> loot = new LinkedHashMap<>(), used = new LinkedHashMap<>();
+        Map<Integer, String> names = new LinkedHashMap<>();
+        Map<String, Map<Integer, Long>> sources = new LinkedHashMap<>();
+        for (Drop drop : summary.drops()) {
+            loot.merge(drop.itemId(), drop.quantity(), Long::sum);
+            names.put(drop.itemId(), drop.itemName());
+            if (drop.boss() != null) sources.computeIfAbsent(drop.boss(), key -> new LinkedHashMap<>())
+                .merge(drop.itemId(), drop.quantity(), Long::sum);
+        }
+        for (Drop use : summary.supplies()) {
+            used.merge(use.itemId(), use.quantity(), Long::sum);
+            names.putIfAbsent(use.itemId(), use.itemName());
+        }
+        Map<String, Long> bossCounts = summary.estimatedLootEncounters(), kills = summary.verifiedKcByBoss();
+        java.util.Set<String> bossKeys = new java.util.LinkedHashSet<>(bossCounts.keySet());
+        bossKeys.addAll(kills.keySet());
+        long count = kills.values().stream().mapToLong(Long::longValue).sum();
+        String encounter = bossKeys.size() == 1 ? bossKeys.iterator().next() : null;
+        String note = summary.terminal().equals(CompletedSessionHistory.INTERRUPTED) ? "Ended when account identity changed." : null;
+        if (!bossCounts.isEmpty()) {
+            String witness = "Boss loot completions recorded by RuneLite Loot Tracker.";
+            note = note == null ? witness : note + " " + witness;
+        }
+        if (activity == null && !summary.activity().recordedActivities().isEmpty())
+            activity = summary.activity().recordedActivities().entrySet().stream()
+                .max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+        String title = activity != null ? activity : encounter == null ? "Login session"
+            : encounterNames.getOrDefault(encounter, "Login session");
+        return new ArchiveRecord(summary.loginId(), null, encounter, title,
+            !bossKeys.isEmpty() ? ArchiveRecord.Kind.COMBAT : summary.activity().recordedActivities().isEmpty()
+                ? ArchiveRecord.Kind.PROGRESS : ArchiveRecord.Kind.SKILLING, Instant.ofEpochMilli(summary.startMillis()),
+            Evidence.unavailable(), Evidence.verified(Duration.ofMillis(summary.durationMillis()), at, SOURCE),
+            count > 0 ? Evidence.count((int) Math.min(count, Integer.MAX_VALUE), at, "Game chat count increments") : Evidence.unavailable(),
+            Evidence.unavailable(), "Verified kills",
+            summary.xpFeed() == FeedState.OBSERVED ? Evidence.verified(summary.totalXp(), at, SOURCE) : Evidence.unavailable(),
+            loot.isEmpty() ? Evidence.unavailable() : Evidence.verified(loot, at, SOURCE),
+            used.isEmpty() ? Evidence.unavailable() : Evidence.verified(used, at, SOURCE),
+            note, summary.xpBySkill(), bossCounts, sources, names, kills, summary.activity().recordedActivities());
+    }
+
+    private void note(String operation, Exception failure) {
+        diagnostics.accept("sessions", operation + " failed (" + failure.getClass().getSimpleName() + ")");
+    }
+
+    private static String normalize(String name) {
+        return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    private static final class Login {
+        final String id = UUID.randomUUID().toString();
+        final String account;
+        final long started;
+        final Map<String, Long> xp = new LinkedHashMap<>(), encounters = new LinkedHashMap<>();
+        final Map<String, Long> verifiedKills = new LinkedHashMap<>(), countBaselines = new LinkedHashMap<>();
+        final Map<String, Long> activities = new LinkedHashMap<>();
+        final Map<String, Drop> drops = new LinkedHashMap<>(), supplies = new LinkedHashMap<>();
+        long ticks, lastObserved;
+        String activity;
+        boolean loading;
+        volatile ArchiveRecord current;
+        volatile List<ArchiveRecord> records;
+        volatile List<ImportedLoot> imported = List.of();
+
+        Login(String account, long started) {
+            this.account = account;
+            this.started = started;
+            this.lastObserved = started;
+        }
+    }
+}

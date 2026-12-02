@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.files;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
 import com.feralenterprises.raccoon.playtest.r02.panel.files.FilesModel.Item;
 import com.feralenterprises.raccoon.playtest.r02.panel.files.FilesModel.Rec;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi;
@@ -33,6 +34,7 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -72,6 +74,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private String query = "", category = "All", detailId, detailTab = "loot";
 	private ListReturn listReturn;
 	private long transition;
+	private int lootPage, lootItemsPage;
+	private String lootSource;
 	private Runnable onBackChanged = () -> { };
 
 	FilesPanel(RouteContext context, FilesModel.Presentation presentation, BufferedImage stone, BufferedImage wood) {
@@ -214,7 +218,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			filter.restore("All");
 			render();
 		}, "files-mode"));
-		if (model.records == null) {
+		if (model.records == null && model.current == null) {
 			boolean signedIn = model.account != null;
 			add(card(signedIn ? "Archive not verified" : "Log in to view your journal", empty(signedIn
 				? "No complete archive observation is available. History and counts are unknown." : "No active account. Saved records are hidden.")));
@@ -225,7 +229,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			add(card("Latest spoils", spoil == null ? empty("No notable loot in the available records.")
 				: new RecordRow(itemImage(spoil.notable.id), spoil.notable.name, "×" + FilesModel.number(spoil.notable.quantity) + " · " + spoil.title,
 					spoil.date + " · View loot", true, spoil.id, "files-spoil")));
-			if (model.records.isEmpty()) add(card("Recent sessions", empty("No completed sessions in this verified archive.")));
+			if (model.records == null) add(card("Recent sessions", empty("Saved session history is unavailable.")));
+			else if (model.records.isEmpty()) add(card("Recent sessions", empty("No completed sessions in this verified archive.")));
 			else {
 				Section recent = card("Recent sessions");
 				recent.setName("files-recent");
@@ -236,21 +241,30 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				}));
 				add(recent);
 			}
-			add(history());
+			if (model.records != null) add(history());
 			return;
 		}
 		Section current = card("Current login");
 		current.setName("files-current");
-		if (model.current == null) current.body.add(empty("No account-bound current-login observation in this fixture."));
+		if (model.current == null) current.body.add(empty(context.snapshot().scope().live() ? "Waiting for a current login observation."
+			: "No account-bound current-login observation in this fixture."));
 		else {
 			current.body.add(line("Activity", model.current.activity));
 			current.body.add(line("Observed XP", FilesModel.number(model.current.xp)));
 			current.body.add(line(model.current.countLabel, FilesModel.number(model.current.count)));
-			current.body.add(line("Active time", model.current.activeMinutes == null ? "Unavailable" : model.current.activeMinutes + " min"));
-			current.body.add(note("Current Activity observation or labeled replay"));
+			if (model.current.elapsed != null) current.body.add(line("Elapsed time", duration(model.current.elapsed)));
+			else {
+				current.body.add(line("Active time", model.current.activeMinutes == null ? "Unavailable" : model.current.activeMinutes + " min"));
+				current.body.add(note("Current Activity observation or labeled replay"));
+			}
 			current.body.add(action("Open Current Activity ›", "files-open-activity", () -> context.navigate(RouteId.ACTIVITY)));
 		}
 		add(current);
+		if (context.snapshot().scope().live()) add(importedLoot());
+		if (model.records == null) {
+			add(card("Session history", empty("Saved session history is unavailable.")));
+			return;
+		}
 		add(new FilterRow());
 		add(sessionList);
 		renderSessionList();
@@ -297,6 +311,50 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		return fold;
 	}
 
+	private Section importedLoot() {
+		Section section = card("RuneLite Loot Tracker");
+		FixtureSnapshot snapshot = context.snapshot();
+		section.body.add(action("Import retained loot…", "files-import-loot",
+			() -> context.activityFeed().importLoot(snapshot.scope().account(), this)));
+		List<ImportedLoot> rows = snapshot.importedLoot();
+		if (rows.isEmpty()) return section;
+		section.body.add(note("Imported source totals can overlap recorded sessions."));
+		int from = Math.min(lootPage * 5, ((rows.size() - 1) / 5) * 5);
+		int to = Math.min(rows.size(), from + 5);
+		for (int i = from; i < to; i++) {
+			ImportedLoot row = rows.get(i);
+			boolean selected = row.key().equals(lootSource);
+			section.body.add(action(row.name() + " · " + row.type(), "files-import-source-" + i, () -> {
+				lootSource = selected ? null : row.key();
+				lootItemsPage = 0;
+				render();
+			}));
+			if (!selected) continue;
+			section.body.add(line("Tracked completions", FilesModel.number(row.encounters())));
+			List<Item> items = new ArrayList<>();
+			row.items().forEach((id, quantity) -> items.add(new Item(id, context.registry().itemName(id), quantity)));
+			if (items.isEmpty()) continue;
+			int start = Math.min(lootItemsPage * 20, ((items.size() - 1) / 20) * 20);
+			int end = Math.min(items.size(), start + 20);
+			section.body.add(new Items(items.subList(start, end)));
+			if (items.size() > 20) section.body.add(action("More items ›", "files-import-more-items", () -> {
+				lootItemsPage = end == items.size() ? 0 : lootItemsPage + 1;
+				render();
+			}));
+		}
+		if (rows.size() > 5) section.body.add(action("More sources ›", "files-import-more-sources", () -> {
+			lootPage = to == rows.size() ? 0 : to / 5;
+			lootSource = null;
+			render();
+		}));
+		return section;
+	}
+
+	private static String duration(java.time.Duration elapsed) {
+		long seconds = elapsed.getSeconds();
+		return seconds / 60 + "m " + seconds % 60 + "s";
+	}
+
 	private void renderDetail(Rec r) {
 		add(status());
 		add(hero(icon(r.icon), r.title, r.date + " · Completed record", "files-detail-hero"));
@@ -306,7 +364,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		summary.setName("files-summary");
 		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp), "XP observed"));
 		summary.body.add(line("Active time", r.activeMinutes == null ? "Unavailable" : r.activeMinutes + " min"));
-		summary.body.add(line("Elapsed time", "Unavailable"));
+		summary.body.add(line("Elapsed time", r.elapsed == null ? "Unavailable" : duration(r.elapsed)));
 		if (r.combat()) summary.body.add(line("Deaths", "Unavailable"));
 		add(summary);
 		if (detailTab.equals("loot")) {
@@ -319,7 +377,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		} else if (detailTab.equals("supplies")) {
 			Section sup = card("Observed supplies used");
 			sup.setName("files-supplies");
-			sup.body.add(empty("Not observed. Quantities are unknown."));
+			sup.body.add(r.supplies.isEmpty() ? empty("Not observed. Quantities are unknown.") : new Items(r.supplies));
 			sup.body.add(note("Only witnessed supply changes. Not inferred from Bank Memory; unknown is not zero."));
 			add(sup);
 		} else {
@@ -332,7 +390,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				d.body.add(line("Account-wide KC", kc == null ? "Unavailable" : kc));
 				d.body.add(line("Trip " + r.countLabel.toLowerCase(Locale.ROOT), FilesModel.number(r.count)));
 			}
-			d.body.add(line("Source", "Sample session ledger"));
+			r.bosses.forEach((boss, count) -> d.body.add(line(
+				context.registry().encounter(boss).map(e -> e.name()).orElse(boss), FilesModel.number(count) + " loot completions")));
+			r.activities.forEach((name, seconds) -> d.body.add(line(name, duration(java.time.Duration.ofSeconds(seconds)))));
+			d.body.add(line("Source", context.snapshot().scope().live() ? "Raccoon session ledger" : "Sample session ledger"));
 			if (r.note != null) d.body.add(note(r.note));
 			if (r.combat() && r.encounterKey != null)
 				d.body.add(action("Open in Boss Chronicle ›", "files-open-chronicle",

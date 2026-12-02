@@ -12,8 +12,8 @@ import java.util.*;
  * The History view shows the last {@value #CAPACITY}. Chronicle also retains current-week records and a pinned source.
  *
  * <ul>
- *   <li>Only a summary explicitly committed with {@link Summary#terminal()} = {@code CONFIRMED_LOGOUT} enters
- *       the history. Account switch, identity loss, plugin stop and crash never manufacture a completed login.</li>
+ *   <li>Only explicitly terminal login summaries enter history. Interrupted account transitions and graceful
+ *       client closure carry their own terminal codes. Live summaries and abrupt exits remain uncommitted.</li>
  *   <li>Exactly once: a summary's {@code loginId} (the opaque per-login UUID) is unique per account; duplicate
  *       terminal callbacks are no-ops.</li>
  *   <li>Atomic: written to a temp file, fsync'd, then moved over the old file (ATOMIC_MOVE where supported).
@@ -31,6 +31,8 @@ public final class CompletedSessionHistory {
     public static final int SCHEMA = 3;
     private static final long WEEK_RETENTION_MILLIS = java.time.Duration.ofDays(8).toMillis();
     public static final String CONFIRMED_LOGOUT = "CONFIRMED_LOGOUT";
+    public static final String CLIENT_CLOSED = "CLIENT_CLOSED";
+    public static final String INTERRUPTED = "INTERRUPTED";
 
     public enum FeedState { OBSERVED, UNAVAILABLE }
     public enum LoadState { EMPTY_NEW, LOADED, RECOVERED_FROM_BACKUP, RECOVERED_EMPTY }
@@ -66,12 +68,14 @@ public final class CompletedSessionHistory {
 	private final boolean observed;
 	private final long gameTicks;
 	private final Map<String,Long> bossTicks;
+	private final Map<String,Long> recordedActivities;
 	private final Map<String,Long> deaths;
 	private final List<String> milestones;
 	private final List<ChronicleWins.Win> wins;
 	public boolean observed() { return observed; }
 	public long gameTicks() { return gameTicks; }
 	public Map<String,Long> bossTicks() { return bossTicks; }
+	public Map<String,Long> recordedActivities() { return recordedActivities; }
 	public Map<String,Long> deaths() { return deaths; }
 	public List<String> milestones() { return milestones; }
 	public List<ChronicleWins.Win> wins() { return wins; }
@@ -79,13 +83,20 @@ public final class CompletedSessionHistory {
 		if (this == other) return true;
 		if (!(other instanceof Activity)) return false;
 		Activity o = (Activity) other;
-		return observed == o.observed && gameTicks == o.gameTicks && java.util.Objects.equals(bossTicks, o.bossTicks) && java.util.Objects.equals(deaths, o.deaths) && java.util.Objects.equals(milestones, o.milestones) && java.util.Objects.equals(wins, o.wins);
+		return observed == o.observed && gameTicks == o.gameTicks && java.util.Objects.equals(bossTicks, o.bossTicks) && java.util.Objects.equals(deaths, o.deaths) && java.util.Objects.equals(milestones, o.milestones) && java.util.Objects.equals(wins, o.wins) && recordedActivities.equals(o.recordedActivities);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(observed, gameTicks, bossTicks, deaths, milestones, wins); }
+	@Override public int hashCode() { return java.util.Objects.hash(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities); }
 	@Override public String toString() { return "Activity[" + "observed=" + observed + ", " + "gameTicks=" + gameTicks + ", " + "bossTicks=" + bossTicks + ", " + "deaths=" + deaths + ", " + "milestones=" + milestones + ", " + "wins=" + wins + "]"; }
 
         public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths, List<String> milestones, List<ChronicleWins.Win> wins) {
+            this(observed, gameTicks, bossTicks, deaths, milestones, wins, Map.of());
+        }
+
+        public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths,
+                List<String> milestones, List<ChronicleWins.Win> wins, Map<String,Long> recordedActivities) {
             if(gameTicks<0)throw new IllegalArgumentException("ticks");
+            this.recordedActivities = Summary.positive(recordedActivities);
+            if (!observed && !this.recordedActivities.isEmpty()) throw new IllegalArgumentException("activities without coverage");
             bossTicks=Summary.positive(bossTicks);deaths=Summary.positive(deaths);
             milestones=List.copyOf(milestones);
             wins=List.copyOf(wins);
@@ -259,7 +270,8 @@ public final class CompletedSessionHistory {
     /** Commit one completed login. Returns false (and writes nothing) for duplicates or non-terminal summaries. */
     public boolean commit(Summary s) throws IOException {
         Objects.requireNonNull(s);
-        if (!CONFIRMED_LOGOUT.equals(s.terminal())) return false;
+        if (!CONFIRMED_LOGOUT.equals(s.terminal()) && !CLIENT_CLOSED.equals(s.terminal())
+            && !INTERRUPTED.equals(s.terminal())) return false;
         for (Summary x : newestFirst) if (x.loginId().equals(s.loginId())) return false;
         List<Summary> next = new ArrayList<>(newestFirst);
         next.add(0, s);
@@ -366,6 +378,10 @@ public final class CompletedSessionHistory {
                 b.append(','); str(b, "wins"); b.append(':');
                 writeWinRows(b, s.activity().wins());
             }
+            if (!s.activity().recordedActivities().isEmpty()) {
+                b.append(',');
+                map(b, "recordedActivities", s.activity().recordedActivities());
+            }
             b.append('}');
         }
         b.append('}');
@@ -433,7 +449,8 @@ default: { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.app
         if(!(value instanceof Map<?,?>))return Activity.unknown();
         Map<?,?> m = (Map<?,?>) value;
         return new Activity(num(m,"observed").intValue()==1,num(m,"gameTicks").longValue(),
-            longs(m.get("bossTicks")),longs(m.get("deaths")),strings(m.get("milestones")), readWinRows(m.get("wins"), login));
+            longs(m.get("bossTicks")),longs(m.get("deaths")),strings(m.get("milestones")), readWinRows(m.get("wins"), login),
+            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of());
     }
     static List<ChronicleWins.Win> readWinRows(Object value, String login) {
         List<ChronicleWins.Win> wins = new ArrayList<>();

@@ -498,6 +498,11 @@ public final class HostTests {
 			"net/runelite/client/eventbus/EventBus",
 			// Best in Bank (BIB-001): the world's MEMBERS flag decides members-equipment eligibility.
 			"net/runelite/api/WorldType",
+			// Session recovery reads native loot, item menu observations and the active RS profile.
+			"net/runelite/api/events/MenuOptionClicked", "net/runelite/client/game/ItemStack",
+			"net/runelite/client/events/ClientShutdown",
+			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
+			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
 			// BIB-001.4 (PAR-05, owner request): the player's own bank preparation controls. Two client-only header text
 			// widgets of our own and one temporary Bank Tags view through its public API; the method subsets are below.
 			"net/runelite/api/FontTypeFace", "net/runelite/api/ScriptEvent", "net/runelite/api/events/ScriptPostFired",
@@ -539,7 +544,13 @@ public final class HostTests {
 			"net/runelite/client/plugins/banktags/tabs/LayoutManager.", "loadLayout", "removeLayout"));
 		T.that("scan: plugins are only listed and checked for enabled", subset(glue.methods, "net/runelite/client/plugins/PluginManager.", "getPlugins", "isPluginEnabled"));
 		T.that("scan: Bank Tags config only reads and restores the remembered tab", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsConfig.", "tab"));
-		T.that("scan: config only identifies the profile", subset(glue.methods, "net/runelite/client/config/ConfigManager.", "getProfile"));
+		T.that("scan: config only reads the selected profile and import sources", subset(glue.methods,
+			"net/runelite/client/config/ConfigManager.", "getProfile", "getRSProfileKey", "getRSProfiles",
+			"getRSProfileConfigurationKeys", "getConfiguration"));
+		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
+			"net/runelite/client/events/ClientShutdown.", "waitFor"));
+		T.that("scan: item menu observations are read-only", subset(glue.methods,
+			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 
