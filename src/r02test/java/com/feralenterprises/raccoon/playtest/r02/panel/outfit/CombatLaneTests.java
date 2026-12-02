@@ -169,8 +169,12 @@ public final class CombatLaneTests {
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				CombatLaneTests l = t[0];
-				check("Best in Bank renders the planner's headline, evidence, blockers and checks", l.hasText("Best in Bank · test plan")
-					&& l.hasText("Bank: test evidence") && l.hasText("Blocked: test blocker") && l.hasText("Check: test check"));
+				check("Best in Bank renders headline and blockers at once", l.hasText("Best in Bank · test plan")
+					&& l.hasText("Blocked: test blocker") && !l.hasText("Check: test check"));
+				com.feralenterprises.raccoon.ui.component.Expandable details = l.get("outfit-plan-details", com.feralenterprises.raccoon.ui.component.Expandable.class);
+				details.setExpanded(true);
+				check("Expanded details hold evidence and checks", l.hasText("Bank: test evidence") && l.hasText("Check: test check"));
+				details.setExpanded(false);
 				check("an owned planned item is a sprite slot", !l.unknown("gear-4")
 					&& l.get("gear-4", JComponent.class).getAccessibleContext().getAccessibleName().contains(registry.itemName(9185)));
 				check("an unowned planned item is never shown as owned", l.unknown("gear-0") && l.unknown("gear-5"));
