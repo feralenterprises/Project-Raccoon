@@ -103,6 +103,13 @@ public final class NativeAccountEvents {
 		if (binding != null) binding.observer.widgetLoaded(binding.scope, group);
 	}
 
+	boolean requestCollectionSync(AccountScope scope) {
+		Binding b=current();return b!=null&&b.scope.equals(scope)&&b.observer.requestCollectionSync(scope);
+	}
+	@Subscribe public void onScriptPreFired(net.runelite.api.events.ScriptPreFired e) {
+		Binding b=current();if(b!=null)b.observer.collectionScript(b.scope,e);
+	}
+
 	@Subscribe public void onScriptPostFired(ScriptPostFired event) {
 		if (event != null) scriptFinished(event.getScriptId());
 	}

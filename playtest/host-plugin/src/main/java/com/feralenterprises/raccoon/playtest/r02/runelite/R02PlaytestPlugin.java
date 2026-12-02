@@ -46,7 +46,7 @@ import net.runelite.client.ui.PluginPanel;
  * client: the GameState, to hide every simulated value while an account may be signed in. In the PLAY launch (the
  * owner signs in through the developer client's own Jagex Accounts panel) it also reads, on the client thread and
  * only while LOGGED_IN, the signed-in account's own levels, experience, worn items, inventory and (when the bank is
- * open) bank, and shows only those as live values ({@link #observe}). Nothing is written, sent or logged by name. It reads item names and images from the game cache
+ * open) bank, and shows only those as live values ({@link #observe}). Only the optional public Hiscores lookup sends a player name to Jagex; it is not logged by Raccoon. It reads item names and images from the game cache
  * (ItemManager / SpriteManager), never account state. It starts only inside a launcher-made isolated profile.
  * Never part of the framework, the foundation build or a Plugin Hub package.
  */
@@ -59,6 +59,7 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private ItemManager itemManager;
 	@Inject private SpriteManager spriteManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
+	@Inject private net.runelite.client.hiscore.HiscoreClient hiscoreClient;
 	@Inject private net.runelite.client.config.ConfigManager configManager;
 	@Inject private net.runelite.client.plugins.PluginManager pluginManager;
 	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
@@ -136,6 +137,7 @@ public class R02PlaytestPlugin extends Plugin {
 		// PLAY: central account intelligence subscribes to the same event bus when the session mounts (EDT) and is
 		// unregistered at stop; its native reads run only in its own client-thread handlers.
 		if (eventBus != null) host.setNativeIntelligence(client, eventBus::register, eventBus::unregister);
+		host.setNativeHiscores(hiscoreClient);
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();

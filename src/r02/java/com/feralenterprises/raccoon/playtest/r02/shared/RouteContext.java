@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.shared;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
@@ -40,6 +41,11 @@ public interface RouteContext {
 	 * whose Settings page previously needed the whole dispatcher. Implementations that cannot change it refuse.
 	 */
 	default void setAppearance(Appearance appearance) { throw new UnsupportedOperationException("appearance is read-only here"); }
+
+	/** Self-reported KC fallback. The scope is captured before any modal input and checked again at submission. */
+	default boolean requestCollectionSync(AccountScope scope) { return false; }
+	default boolean canEnterManualKc(AccountScope scope, String key) { return false; }
+	default boolean enterManualKc(AccountScope scope, String key, int value) { return false; }
 
 	/** PLAY: account-aware combat planning (Best in Bank); {@link CombatAdvisor#NONE} in REVIEW, demo and tests. */
 	default CombatAdvisor combatAdvisor() { return CombatAdvisor.NONE; }
