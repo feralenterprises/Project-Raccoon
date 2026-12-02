@@ -456,7 +456,12 @@ public final class CombatLaneTests {
 		screenshot("04-chronicle-barrows-trips.png");
 		ArchiveRecord mislabeled = new ArchiveRecord("a2", "barrows", "barrows", TestFixtures.T0,
 			Duration.ofMinutes(47), 8, "kills", Evidence.unavailable(), Map.of());
+		List<Integer> logIds = catalog.encounter("vorkath").rewards.stream().map(reward -> reward.id)
+			.filter(java.util.Objects::nonNull).distinct().limit(2).collect(java.util.stream.Collectors.toList());
+		check("Vorkath fixture has two distinct reward IDs", logIds.size() == 2);
 		FixtureSnapshot partial = FixtureSnapshot.builder(AccountScope.of("A", 1)).generation(generation).revision(3)
+			.obtainedCollectionItem(logIds.get(0), Evidence.verified(true, TestFixtures.T0, "Collection Log test"))
+			.obtainedCollectionItem(logIds.get(1), Evidence.stale(true, TestFixtures.T0, "Collection Log saved test"))
 			.archive(Evidence.verified(true, TestFixtures.T0, "Barrows invalid unit test"), List.of(mislabeled)).build();
 		check("C-11 Barrows refuses a mislabeled kill count without changing the open tab", fixtures.publish(partial)
 			&& get("chronicle-tabs", SegmentedSelector.class).selected() == 2
@@ -464,6 +469,11 @@ public final class CombatLaneTests {
 		tabs(0);
 		check("C-11 conflicting record does not establish chest count or KC",
 			hasText("Recorded trip chests: Unknown") && hasText("Official KC: Unknown"));
+		navigate(RouteId.CHRONICLE, "vorkath");
+		tabs(1);
+		check("Chronicle displays exact-ID current Collection Log evidence", texts(page()).contains("Collection Log: item recorded"));
+		check("Chronicle distinguishes saved Collection Log evidence", texts(page()).contains("Collection Log: item recorded (saved observation)"));
+		check("Chronicle does not infer boss-page ownership or unobserved missing items", hasText("Log matches identify items, not boss-page ownership") && hasText("Unmarked items and current rates are unverified."));
 		navigate(RouteId.OUTFIT, "scurrius");
 		get("outfit-source", JComboBox.class).setSelectedIndex(2);
 		check("A scoped copy survives within A", !unknown("gear-4"));
@@ -479,6 +489,8 @@ public final class CombatLaneTests {
 			&& hasText("Locked · Dragon Slayer II unmet") && !hasText("48"));
 		tabs(2);
 		check("B has no A record", find(page(), "chronicle-trip-a1") == null);
+		tabs(1);
+		check("B has no A Collection Log evidence", !hasText("Collection Log: item recorded"));
 		navigate(RouteId.CHRONICLE, "brutus");
 		check("C-03 unknown quest stays unverified", hasText("Access unverified") && find(page(), "chronicle-plan") == null);
 		navigate(RouteId.CHRONICLE, "scurrius");
