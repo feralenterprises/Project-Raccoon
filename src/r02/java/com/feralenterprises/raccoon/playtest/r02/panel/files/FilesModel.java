@@ -222,6 +222,20 @@ final class FilesModel {
 
 	static String number(Long n) { return n == null ? "Unavailable" : String.format(Locale.US, "%,d", n); }
 
+	/** A short tile value: 80,434,259 -> 80.4M, 12,345 -> 12.3K, below 10,000 in full. */
+	static String compact(long n) {
+		long a = Math.abs(n);
+		if (a >= 1_000_000_000L) return trim(n / 1e9) + "B";
+		if (a >= 1_000_000L) return trim(n / 1e6) + "M";
+		if (a >= 10_000L) return trim(n / 1e3) + "K";
+		return String.format(Locale.US, "%,d", n);
+	}
+
+	private static String trim(double v) {
+		String s = String.format(Locale.US, "%.1f", Math.floor(v * 10) / 10);
+		return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+	}
+
 	static String sentence(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
 
 	static String titleCase(String key) {

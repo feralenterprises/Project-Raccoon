@@ -250,6 +250,14 @@ public final class AdventureUi {
 			return s;
 		}
 
+		private BufferedImage corner;
+
+		/**
+		 * Bronze corner brackets (PR-064) in both top corners, drawn above the heading band (Feral Files journal cards,
+		 * owner choice 2 Dec 2026). Null removes them.
+		 */
+		public Section corners(BufferedImage bracket) { corner = bracket; repaint(); return this; }
+
 		public boolean expanded() { return body.isVisible(); }
 
 		void setExpanded(boolean open) {
@@ -299,6 +307,11 @@ public final class AdventureUi {
 			if (lk == null) return;
 			Graphics2D g2 = prepare(g);
 			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.CARD.paintDecorations(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), lk.skin.images());
+			if (corner != null) {
+				int c = 14, w = getWidth();
+				g2.drawImage(corner, 2, 2, c, c, null);
+				g2.drawImage(corner, w - 2, 2, -c, c, null);
+			}
 			g2.dispose();
 		}
 

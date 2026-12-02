@@ -328,7 +328,7 @@ public final class FilesLaneTests {
 				size(225);
 				FilesPanel page = page();
 				check("composition mounts Lane A Feral Files", page != null && comp.navigator().current().equals("files"));
-				check("journal: hero, status with account, latest spoils, four recent sessions", accessible("files-hero").startsWith("Adventurer’s journal")
+				check("journal: no banner, status with account, latest spoils, four recent sessions", named("files-hero") == null
 					&& accessible("files-status").equals("Saved observations · Demo A") && accessible("files-spoil").startsWith("Guthan's platebody, ×1 · Barrows")
 					&& named("files-row-a1") != null && named("files-row-a4") != null && named("files-row-a5") == null);
 				check("frozen row text: Barrows 8 chests · 47m active", accessible("files-row-a2").startsWith("Barrows, 8 chests · 47m active"));
@@ -338,7 +338,7 @@ public final class FilesLaneTests {
 				click("files-earlier-toggle");
 				click("files-view-all");
 				check("View all opens Sessions with the current-login card and every record", named("files-current") != null
-					&& accessible("files-line-activity").equals("Activity: Vorkath (saved replay)") && named("files-row-a10") != null
+					&& accessible("files-current-lead").startsWith("Vorkath (saved replay)") && named("files-tiles") != null && named("files-row-a10") != null
 					&& texts(comp.shell()).contains("8 shown · 8 archived"));
 				shot("02-files-sessions.png");
 				SearchField search = (SearchField) named("files-search");

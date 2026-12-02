@@ -207,8 +207,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	}
 
 	private void renderJournal() {
-		BufferedImage lectern = context.assets().art("PR-075");
-		add(hero(lectern, "Adventurer’s journal", "Remember the trip, not every click.", "files-hero"));
+		// Owner decision (2 Dec 2026): no "Adventurer's journal" banner; the page opens on the status line and tabs.
 		add(status());
 		add(tabs(new String[] {"Journal", "Sessions"}, sessions ? 1 : 0, i -> {
 			sessions = i == 1;
@@ -249,14 +248,20 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		if (model.current == null) current.body.add(empty(context.snapshot().scope().live() ? "Waiting for a current login observation."
 			: "No account-bound current-login observation in this fixture."));
 		else {
-			current.body.add(line("Activity", model.current.activity));
-			current.body.add(line("Observed XP", FilesModel.number(model.current.xp)));
-			current.body.add(line(model.current.countLabel, FilesModel.number(model.current.count)));
-			if (model.current.elapsed != null) current.body.add(line("Elapsed time", duration(model.current.elapsed)));
-			else {
-				current.body.add(line("Active time", model.current.activeMinutes == null ? "Unavailable" : model.current.activeMinutes + " min"));
-				current.body.add(note("Current Activity observation or labeled replay"));
-			}
+			// Journal-card layout (owner choice A, 2 Dec 2026): what you are doing beside an icon well, then the
+			// numbers as tiles. Unobserved values read as "Not tracked yet" rather than a bare "Unavailable".
+			String activity = model.current.activity == null || model.current.activity.trim().isEmpty() || model.current.activity.trim().equals("-")
+				? "No activity yet" : model.current.activity;
+			String time = model.current.elapsed != null ? duration(model.current.elapsed)
+				: model.current.activeMinutes != null ? model.current.activeMinutes + " min" : null;
+			current.body.add(new Lead(null, activity, time == null ? "Current login" : "Logged in " + time, "files-current-lead"));
+			List<Tile> tiles = new ArrayList<>();
+			Long xp = model.current.xp, count = model.current.count;
+			tiles.add(new Tile("Observed XP", xp == null ? null : FilesModel.compact(xp), xp == null ? null : FilesModel.number(xp)));
+			tiles.add(new Tile(model.current.elapsed != null ? "Elapsed" : "Active time", time, time));
+			tiles.add(new Tile(model.current.countLabel, count == null ? null : FilesModel.number(count), count == null ? null : FilesModel.number(count)));
+			current.body.add(new Tiles(tiles));
+			if (model.current.elapsed == null) current.body.add(note("Current Activity observation or labeled replay"));
 			current.body.add(action("Open Current Activity ›", "files-open-activity", () -> context.navigate(RouteId.ACTIVITY)));
 		}
 		add(current);
@@ -312,8 +317,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	}
 
 	private Section importedLoot() {
-		Section section = card("RuneLite Loot Tracker");
+		Section section = card("Loot tracker");
 		FixtureSnapshot snapshot = context.snapshot();
+		section.body.add(new Lead(art("PR-069_open_treasure_chest", null), null, "Bring in loot RuneLite already recorded.", "files-loot-lead"));
 		section.body.add(action("Import retained loot…", "files-import-loot",
 			() -> context.activityFeed().importLoot(snapshot.scope().account(), this)));
 		List<ImportedLoot> rows = snapshot.importedLoot();
@@ -407,6 +413,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private Section card(String title) {
 		Section s = Section.plain(uiContext, stone, wood, title == null ? "" : title);
 		if (title == null) s.getComponent(0).setVisible(false);
+		else s.corners(art("PR-064_bronze_corner_bracket", null));
 		return s;
 	}
 
@@ -769,6 +776,152 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	}
 
 	/** Frozen {@code .ff-line}: label left, bold value right (max 58%), bottom rule. */
+	/** Approved art by name when the R02 look is attached, else the frozen asset key (or null). */
+	private BufferedImage art(String name, String fallbackKey) {
+		com.feralenterprises.raccoon.ui.r02.R02Look look = com.feralenterprises.raccoon.ui.r02.R02Look.of(uiContext);
+		BufferedImage b = look == null ? null : look.skin.image(name);
+		return b != null || fallbackKey == null ? b : context.assets().art(fallbackKey);
+	}
+
+	/** An icon in a framed well beside a bold title and a muted line (journal-card lead). */
+	private final class Lead extends JComponent implements HeightForWidth {
+		private static final int WELL = 34;
+		private final BufferedImage icon;
+		private final String title, line;
+
+		Lead(BufferedImage icon, String title, String line, String name) {
+			this.icon = icon;
+			this.title = title;
+			this.line = line;
+			setName(name);
+		}
+
+		/** Without an icon the lead is text only (Current login, owner choice 2 Dec 2026). */
+		private int textX() { return icon == null ? 2 : 2 + WELL + 8; }
+		private int textW(int w) { return Math.max(1, w - textX() - 4); }
+
+		@Override public int heightForWidth(int width) {
+			FontMetrics t = getFontMetrics(Style.ROW.font(uiContext)), l = getFontMetrics(Style.SMALL.font(uiContext));
+			int h = (title == null ? 0 : TextWrap.wrap(title, t, textW(width)).size() * t.getHeight())
+				+ (line == null ? 0 : TextWrap.wrap(line, l, textW(width)).size() * l.getHeight());
+			return (icon == null ? h : Math.max(WELL, h)) + 8;
+		}
+
+		@Override public Dimension getPreferredSize() { return new Dimension(209, heightForWidth(209)); }
+
+		@Override protected void paintComponent(Graphics g) {
+			Graphics2D g2 = AdventureUi.prepare(g);
+			int w = getWidth(), top = 4;
+			if (icon != null) { // the well: brass edge, dark radial centre
+				g2.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(2 + WELL / 2.0, top + WELL / 2.0), WELL / 2f,
+					new float[] {0f, 1f}, new Color[] {new Color(0x3a3226), new Color(0x15120d)}));
+				g2.fillRoundRect(2, top, WELL, WELL, 8, 8);
+				g2.setColor(new Color(0x8a7555));
+				g2.drawRoundRect(2, top, WELL - 1, WELL - 1, 8, 8);
+				AdventureUi.contain(g2, icon, 5, top + 3, WELL - 6, WELL - 6);
+			}
+			FontMetrics t = g2.getFontMetrics(Style.ROW.font(uiContext)), l = g2.getFontMetrics(Style.SMALL.font(uiContext));
+			int x = textX(), tw = textW(w);
+			int h = (title == null ? 0 : TextWrap.wrap(title, t, tw).size() * t.getHeight()) + (line == null ? 0 : TextWrap.wrap(line, l, tw).size() * l.getHeight());
+			int y = top + (icon == null ? 0 : Math.max(0, (WELL - h) / 2));
+			if (title != null) {
+				g2.setFont(Style.ROW.font(uiContext));
+				for (String s : TextWrap.wrap(title, t, tw)) { g2.setColor(new Color(0, 0, 0, 170)); g2.drawString(s, x, y + t.getAscent() + 1); g2.setColor(LINE_VALUE); g2.drawString(s, x, y + t.getAscent()); y += t.getHeight(); }
+			}
+			if (line != null) {
+				g2.setFont(Style.SMALL.font(uiContext));
+				g2.setColor(LINE_LABEL);
+				for (String s : TextWrap.wrap(line, l, tw)) { g2.drawString(s, x, y + l.getAscent()); y += l.getHeight(); }
+			}
+			g2.dispose();
+		}
+
+		@Override public AccessibleContext getAccessibleContext() {
+			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
+				@Override public AccessibleRole getAccessibleRole() { return AccessibleRole.LABEL; }
+				@Override public String getAccessibleName() { return (title == null ? "" : title + (line == null ? "" : ", ")) + (line == null ? "" : line); }
+			};
+			return accessibleContext;
+		}
+	}
+
+	/** One number tile: label, a short display value (null: not tracked yet) and the full value for assistive tech. */
+	private static final class Tile {
+		final String label, shown, full;
+		Tile(String label, String shown, String full) { this.label = label; this.shown = shown; this.full = full == null ? "Not tracked yet" : full; }
+	}
+
+	/** Number tiles, two per row; an odd last tile spans the row. Uppercase label over a large value. */
+	private final class Tiles extends JComponent implements HeightForWidth {
+		private static final int GAP = 5;
+		private final List<Tile> tiles;
+
+		Tiles(List<Tile> tiles) {
+			this.tiles = tiles;
+			setName("files-tiles");
+			StringBuilder tip = new StringBuilder("<html>");
+			for (Tile t : tiles) tip.append(t.label).append(": ").append(t.full).append("<br>");
+			setToolTipText(tip.append("</html>").toString());
+		}
+
+		private Font valueFont() { return Style.GOAL.font(uiContext); }
+		private Font dimFont() { return Style.SMALL.font(uiContext).deriveFont(Font.ITALIC); }
+		private int tileH() {
+			return 5 + getFontMetrics(Style.TINY.font(uiContext)).getHeight() + getFontMetrics(valueFont()).getHeight() + 5;
+		}
+
+		@Override public int heightForWidth(int width) { int rows = (tiles.size() + 1) / 2; return 2 + rows * tileH() + (rows - 1) * GAP + 4; }
+		@Override public Dimension getPreferredSize() { return new Dimension(209, heightForWidth(209)); }
+
+		@Override protected void paintComponent(Graphics g) {
+			Graphics2D g2 = AdventureUi.prepare(g);
+			int w = getWidth(), cw = (w - GAP) / 2, th = tileH();
+			FontMetrics lm = g2.getFontMetrics(Style.TINY.font(uiContext)), vm = g2.getFontMetrics(valueFont()), dm = g2.getFontMetrics(dimFont());
+			for (int i = 0; i < tiles.size(); i++) {
+				Tile t = tiles.get(i);
+				boolean span = i == tiles.size() - 1 && tiles.size() % 2 == 1;
+				int x = span || i % 2 == 0 ? 0 : cw + GAP, y = 2 + (i / 2) * (th + GAP), tw = span ? w : cw;
+				g2.setColor(new Color(0, 0, 0, 72));
+				g2.fillRoundRect(x, y, tw, th, 7, 7);
+				g2.setColor(new Color(176, 140, 83, 90));
+				g2.drawRoundRect(x, y, tw - 1, th - 1, 7, 7);
+				g2.setFont(Style.TINY.font(uiContext));
+				g2.setColor(new Color(0xb8a988));
+				g2.drawString(clip(t.label.toUpperCase(Locale.ROOT), lm, tw - 12), x + 6, y + 5 + lm.getAscent());
+				int vy = y + 5 + lm.getHeight();
+				if (t.shown == null) {
+					g2.setFont(dimFont());
+					g2.setColor(new Color(0x9d927c));
+					g2.drawString("Not tracked yet", x + 6, vy + (vm.getHeight() - dm.getHeight()) / 2 + dm.getAscent());
+				} else {
+					g2.setFont(valueFont());
+					g2.setColor(new Color(0xf3e5c9));
+					g2.drawString(clip(t.shown, vm, tw - 12), x + 6, vy + vm.getAscent());
+				}
+			}
+			g2.dispose();
+		}
+
+		private String clip(String s, FontMetrics fm, int width) {
+			if (fm.stringWidth(s) <= width) return s;
+			int n = s.length();
+			while (n > 0 && fm.stringWidth(s.substring(0, n) + "…") > width) n--;
+			return s.substring(0, n) + "…";
+		}
+
+		@Override public AccessibleContext getAccessibleContext() {
+			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
+				@Override public AccessibleRole getAccessibleRole() { return AccessibleRole.LABEL; }
+				@Override public String getAccessibleName() {
+					StringBuilder b = new StringBuilder();
+					for (Tile t : tiles) b.append(b.length() == 0 ? "" : ", ").append(t.label).append(": ").append(t.full);
+					return b.toString();
+				}
+			};
+			return accessibleContext;
+		}
+	}
+
 	private final class Line extends JComponent implements HeightForWidth {
 		private final String label, value;
 
