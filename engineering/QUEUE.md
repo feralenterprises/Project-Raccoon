@@ -15,7 +15,7 @@ All initial rows are READY, unclaimed; dispatch still checks dependency and owne
 
 | ID | Target | Three requirements maximum | Acceptance | Status |
 |---|---|---|---|---|
-| UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | CLAIMED — Codex · base `53eb0dbc9adf274ecf16affe09746d64d61e0073` · `engineering/ui-a01-typography-persistence` |
+| UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | CLAIMED — Codex · base `53eb0dbc9adf274ecf16affe09746d64d61e0073` · `recovery/solis/ui-a01-typography-persistence` |
 | UI-A02 | Typography/scaling | 1. Restore Compact. 2. Restore Extra Large. 3. Correct typography clipping/overflow. | Exercise supported sizes and bold at 1440p, panel widths 225/263/280 px; preserve normal size and approved layout. Depends on A01 when touching persistence. | READY |
 | UI-A03 | Settings navigation | 1. Remove redundant Tools loop. 2. Provide Account Capture in Settings instead of redundant navigation section. 3. Remove redundant Open Outfitter shortcut. | Settings has meaningful controls, clear return path, reachable Capture; no circular navigation. | READY |
 | UI-A04 | Sidebar customization | 1. Restore individual icon reordering. 2. Persist order. 3. Restore default order on request. | Reorder Stored Supplies and Account Capture if present; restart; restore defaults; no lost routes. Coordinate A03. | READY |
