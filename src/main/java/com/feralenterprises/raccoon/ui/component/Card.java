@@ -15,11 +15,15 @@ import javax.swing.JComponent;
 public class Card extends StackPanel {
 	private final UiContext ctx;
 	private TextBlock heading;
+	private final com.feralenterprises.raccoon.ui.r02.env.Motion.Rise rise;
 
 	public Card(UiContext ctx, String heading) {
 		super(Tokens.GAP);
 		this.ctx = ctx;
 		setBorder(new FrameBorder(ctx, 0));
+		// Polish layer: top-level cards settle in when their destination opens (rp-rise), staggered by position.
+		rise = new com.feralenterprises.raccoon.ui.r02.env.Motion.Rise(this, ctx,
+			() -> com.feralenterprises.raccoon.ui.r02.env.Motion.siblingIndex(this, Card.class));
 		if (heading != null) {
 			TextBlock h = new CardHeading(ctx, heading);
 			h.setName("card-heading");
@@ -48,6 +52,14 @@ public class Card extends StackPanel {
 		Insets in = super.getInsets();
 		if (heading != null && heading.isVisible() && com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) return new Insets(5, in.left, in.bottom, in.right);
 		return in;
+	}
+
+	/** Nested cards ride with their parent card; only top-level cards rise on their own. */
+	@Override
+	public void paint(Graphics g) {
+		Graphics2D r = javax.swing.SwingUtilities.getAncestorOfClass(Card.class, this) == null ? rise.begin(g) : null;
+		if (r == null) { super.paint(g); return; }
+		try { super.paint(r); } finally { r.dispose(); }
 	}
 
 	@Override

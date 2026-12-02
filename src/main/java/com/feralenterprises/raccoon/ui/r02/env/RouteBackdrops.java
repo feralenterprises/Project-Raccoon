@@ -24,6 +24,13 @@ import java.util.function.Function;
  */
 public final class RouteBackdrops {
 	/**
+	 * Client property a template route's page sets to its current {@link Environment} (Outfitter: the selected
+	 * encounter's), so the shell rebuilds the route root from it instead of the recorded default. Change it with
+	 * {@code putClientProperty}; the shell repaints on the change.
+	 */
+	public static final String ENVIRONMENT_PROPERTY = "raccoon.r02.environment";
+
+	/**
 	 * Route roots whose background is an environment template in the master stylesheet ({@code #route} for the
 	 * Outfitter, {@code #activity} for Current Activity): the route root is rebuilt from the selected environment.
 	 */

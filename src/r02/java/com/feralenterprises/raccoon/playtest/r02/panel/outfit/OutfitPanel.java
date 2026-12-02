@@ -247,8 +247,30 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return risk().ownedPlanning == WildernessSafety.OwnedPlanning.STANDARD_RULES;
 	}
 
+	/**
+	 * Publishes the selected encounter's environment to the shell, which repaints the Outfitter panel backdrop from it
+	 * (side shading, tint wash and surface: the approved {@code #route} template) instead of the recorded default.
+	 */
+	private void publishEnvironment() {
+		Environment env = ui.themed() ? environment() : null;
+		com.feralenterprises.raccoon.ui.shell.PageHost host = (com.feralenterprises.raccoon.ui.shell.PageHost)
+			SwingUtilities.getAncestorOfClass(com.feralenterprises.raccoon.ui.shell.PageHost.class, this);
+		JComponent page = host == null ? this : host.content();
+		if (page.getClientProperty(com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops.ENVIRONMENT_PROPERTY) == env) return;
+		page.putClientProperty(com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops.ENVIRONMENT_PROPERTY, env);
+		java.awt.Component shell = SwingUtilities.getAncestorOfClass(com.feralenterprises.raccoon.ui.shell.RaccoonShell.class, this);
+		if (shell != null) shell.repaint();
+	}
+
+	@Override
+	public void addNotify() {
+		super.addNotify();
+		publishEnvironment();
+	}
+
 	private void renderHero() {
 		hero.removeAll();
+		publishEnvironment();
 		Environment env = ui.themed() ? environment() : null;
 		if (env != null) {
 			// The approved boss header: environment scenery, breathing glow, idle portrait and ambient particles.

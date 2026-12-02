@@ -31,6 +31,8 @@ public class ProgressBar extends RComponent implements com.feralenterprises.racc
 		super(ctx);
 		this.variant = variant;
 		setModel(model);
+		// Polish layer: the fill catches the light (rp-shimmer) while the approved look is attached.
+		com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ctx, this::trough);
 	}
 
 	public ProgressView model() { return model; }
@@ -127,6 +129,8 @@ public class ProgressBar extends RComponent implements com.feralenterprises.racc
 				g2.setColor(Paints.alpha(Color.WHITE, 40));
 				g2.drawLine(t.x + 1, t.y + 1, t.x + fw, t.y + 1);
 			}
+			if (model.state() != DataState.STALE)
+				com.feralenterprises.raccoon.ui.r02.env.Motion.shimmer(g2, t.x + 1, t.y + 1, fw, t.height - 2, com.feralenterprises.raccoon.ui.r02.env.Motion.seconds(ctx));
 		}
 		if (model.state() == DataState.LOADING) {
 			g2.setColor(Paints.alpha(p.loading, 120));

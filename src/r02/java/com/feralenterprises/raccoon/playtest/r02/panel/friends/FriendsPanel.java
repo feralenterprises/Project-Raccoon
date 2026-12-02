@@ -186,6 +186,8 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		shortcuts.add(shortcut("friends-arrivals", "New arrivals", "Acquisition history unavailable", "chompy_chick", View.ARRIVALS));
 		shortcuts.add(shortcut("friends-companions", "Cats & dogs", "Companion observations", "cat", View.COMPANIONS));
 		body.add(shortcuts);
+		// The approved burrow clearing closes the sanctuary home: pets idling on the ground, fireflies in the air.
+		if (BurrowScene.available(ui)) body.add(new BurrowScene(ui));
 	}
 
 	private JComponent shortcut(String id, String title, String line, String key, View destination) {
