@@ -67,6 +67,9 @@ public final class FixtureSnapshot {
 	private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems;
 	private final Map<Integer,Evidence<Boolean>> collectionItemStatus;
 	private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages;
+	private final Map<String, CollectionPage> cataloguedCollectionPages;
+	private final Evidence<String> collectionSync;
+	private final Map<Integer, Evidence<Integer>> collectionQuantities;
 	private final Map<String, Evidence<String>> collectionUnlockNames;
 	private final Map<String, Evidence<Integer>> collectionPageCounts;
 	private final Map<String, SkillObservation> skills;
@@ -101,7 +104,10 @@ public final class FixtureSnapshot {
 		collectionItemStatus=Map.copyOf(b.collectionItemStatus);
 		Map<String,Map<Integer,Evidence<Boolean>>> pages=new LinkedHashMap<>();
 		b.collectionPages.forEach((k,v)->pages.put(k,Map.copyOf(v)));
-		collectionPages=Map.copyOf(pages);
+		collectionPages = Map.copyOf(pages);
+		cataloguedCollectionPages = Map.copyOf(b.cataloguedCollectionPages);
+		collectionSync = b.collectionSync;
+		collectionQuantities = Map.copyOf(b.collectionQuantities);
 		collectionUnlockNames = Map.copyOf(b.collectionUnlockNames);
 		collectionPageCounts = Map.copyOf(b.collectionPageCounts);
 		skills = Collections.unmodifiableMap(new LinkedHashMap<>(b.skills));
@@ -155,7 +161,26 @@ public final class FixtureSnapshot {
 		Evidence<Boolean> positive=obtainedCollectionItem(itemId);
 		return positive.hasValue()&&Boolean.TRUE.equals(positive.value())?positive:collectionItemStatus.getOrDefault(itemId,Evidence.unknown());
 	}
-	public Map<String,Map<Integer,Evidence<Boolean>>> collectionPages(){return collectionPages;}
+	public Map<String, Map<Integer, Evidence<Boolean>>> collectionPages() { return collectionPages; }
+	public Map<String, CollectionPage> cataloguedCollectionPages() { return cataloguedCollectionPages; }
+	public Evidence<String> collectionSync() { return collectionSync; }
+	public Evidence<Integer> collectionQuantity(int id) { return collectionQuantities.getOrDefault(id, Evidence.unknown()); }
+
+	/** A cache page retains its group and struct identity even when item IDs overlap other pages. */
+	public static final class CollectionPage {
+		private final String category, title;
+		private final Map<Integer, Evidence<Boolean>> items;
+
+		public CollectionPage(String category, String title, Map<Integer, Evidence<Boolean>> items) {
+			this.category = category;
+			this.title = title;
+			this.items = Map.copyOf(items);
+		}
+
+		public String category() { return category; }
+		public String title() { return title; }
+		public Map<Integer, Evidence<Boolean>> items() { return items; }
+	}
 	public Evidence<Boolean> obtainedCollectionItem(int itemId) { return obtainedCollectionItems.getOrDefault(itemId, Evidence.unknown()); }
 	public Map<String, Evidence<String>> collectionUnlockNames() { return collectionUnlockNames; }
 	public Map<String, Evidence<Integer>> collectionPageCounts() { return collectionPageCounts; }
@@ -224,6 +249,9 @@ public final class FixtureSnapshot {
 		private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems = new LinkedHashMap<>();
 		private final Map<Integer,Evidence<Boolean>> collectionItemStatus=new LinkedHashMap<>();
 		private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages=new LinkedHashMap<>();
+		private final Map<String, CollectionPage> cataloguedCollectionPages = new LinkedHashMap<>();
+		private Evidence<String> collectionSync = Evidence.unknown();
+		private final Map<Integer, Evidence<Integer>> collectionQuantities = new LinkedHashMap<>();
 		private final Map<String, Evidence<String>> collectionUnlockNames = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> collectionPageCounts = new LinkedHashMap<>();
 		private final Map<String, SkillObservation> skills = new LinkedHashMap<>();
@@ -257,8 +285,24 @@ public final class FixtureSnapshot {
 		public Builder diary(String regionTier, Evidence<QuestState> e) { diaries.put(regionTier, e); return this; }
 		public Builder nativeCount(String key, Evidence<Long> e) { nativeCounts.put(key, e); return this; }
 		public Builder collectionItemStatus(int id,Evidence<Boolean> e){collectionItemStatus.put(id,e);return this;}
+		public Builder cataloguedCollectionPage(String key, CollectionPage page) {
+			cataloguedCollectionPages.put(key, page);
+			return this;
+		}
+		public Builder collectionSync(Evidence<String> evidence) { collectionSync = evidence; return this; }
+		public Builder collectionQuantity(int id, Evidence<Integer> row) {
+			collectionQuantities.merge(id, row, (old, next) -> next.observedAt().isBefore(old.observedAt()) ? old : next);
+			return this;
+		}
 		public Builder collectionPageItem(String page,int id,Evidence<Boolean> e){collectionPages.computeIfAbsent(page,k->new LinkedHashMap<>()).put(id,e);return this;}
-		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) { obtainedCollectionItems.put(id, e); return this; }
+		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) {
+			obtainedCollectionItems.merge(id, e, (old, next) -> {
+				if (old.observedAt() == null || next.observedAt() == null) return next;
+				if (old.status() != EvidenceStatus.STALE && next.status() == EvidenceStatus.STALE) return old;
+				return next.observedAt().isBefore(old.observedAt()) ? old : next;
+			});
+			return this;
+		}
 		public Builder collectionUnlockName(String key, Evidence<String> e) { collectionUnlockNames.put(key, e); return this; }
 		public Builder collectionPageCount(String key, Evidence<Integer> e) { collectionPageCounts.put(key, e); return this; }
 		public Builder officialKc(String kcKey, Evidence<Integer> e) { officialKc.put(kcKey, e); return this; }

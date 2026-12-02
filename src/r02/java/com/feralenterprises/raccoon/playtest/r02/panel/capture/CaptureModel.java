@@ -53,6 +53,7 @@ final class CaptureModel {
 
 	final String account, title, intro, count, summary, legend, identity, nextTitle, nextCopy, nextButton, nextId, meterText;
 	final int verified, saved, covered, pending, incomplete, unavailable;
+	final int meterValue;
 	/** A live game account (PLAY): no demo or offline-preview wording. */
 	final boolean live;
 	final List<Row> rows;
@@ -65,18 +66,20 @@ final class CaptureModel {
 		verified = (int) rows.stream().filter(x -> x.state == State.VERIFIED).count();
 		saved = (int) rows.stream().filter(x -> x.state == State.HISTORICAL || (x.state == State.INCOMPLETE && x.at != null)).count();
 		int captured = (int) rows.stream().filter(x -> x.state == State.CAPTURED).count();
-		covered = verified + captured + saved;
+		live = s.scope().live();
+		int savedOnly = (int) rows.stream().filter(x -> x.state == State.HISTORICAL).count();
+		covered = verified + captured + (live ? savedOnly : saved);
+		meterValue = live ? verified : covered;
 		int total = rows.size();
 		title = account == null ? "Account unavailable" : verified == total ? "Capture complete" : covered == total ? "Saved observations" : "Capture your account";
-		live = s.scope().live();
-		intro = account == null ? "Log in to begin capture." : verified == total ? (live ? "All ten sources observed." : "All ten sample sources observed.")
+		intro = account == null ? "Log in to begin capture." : verified == total ? (live ? "All sources verified in this login." : "All ten sample sources observed.")
 			: covered == total ? "Saved evidence may be out of date." : "Play normally; supported observations are automatic.";
-		count = account == null ? "—" : covered + " / " + total;
-		meterText = account == null ? "Unavailable while logged out" : covered + " of " + total + " sources have complete evidence";
+		count = account == null ? "—" : meterValue + " / " + total;
+		meterText = account == null ? "Unavailable while logged out" : live ? verified + " of " + total + " sources verified now"
+			: covered + " of " + total + " sources have complete evidence";
 		pending = (int) rows.stream().filter(x -> x.state == State.WAITING).count();
 		incomplete = (int) rows.stream().filter(x -> x.state == State.INCOMPLETE).count();
 		unavailable = (int) rows.stream().filter(x -> x.state == State.UNAVAILABLE).count();
-		int savedOnly = (int) rows.stream().filter(x -> x.state == State.HISTORICAL).count();
 		// Each state is counted once under its own name: unsupported sources are Unavailable and partial ones Incomplete,
 		// never Pending (pending promises an observation that will arrive automatically). Zero extras are omitted, so the
 		// approved demo summary ("V verified now · S saved · P pending") is unchanged.

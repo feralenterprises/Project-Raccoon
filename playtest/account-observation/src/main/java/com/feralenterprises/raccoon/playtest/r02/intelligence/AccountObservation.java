@@ -8,7 +8,7 @@ import java.util.Set;
 
 /** An immutable delta for one authenticated account, login epoch and source. */
 public final class AccountObservation {
-	public enum Source { ACCOUNT_TYPE, QUESTS, DIARIES, SLAYER, COLLECTION_LOG, OFFICIAL_KC, HISCORE_KC, MANUAL_KC, COMBAT_ACHIEVEMENTS, COLLECTION_LOG_FULL }
+	public enum Source { ACCOUNT_TYPE, QUESTS, DIARIES, SLAYER, COLLECTION_LOG, OFFICIAL_KC, HISCORE_KC, MANUAL_KC, COMBAT_ACHIEVEMENTS, COLLECTION_LOG_FULL, COLLECTION_LOG_SYNC }
 	public enum State { VERIFIED, INCOMPLETE, STALE, UNAVAILABLE }
 
 	private final AccountScope scope;

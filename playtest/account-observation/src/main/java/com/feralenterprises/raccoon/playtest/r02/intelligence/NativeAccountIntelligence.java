@@ -286,10 +286,8 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		}
 		events.tick(Instant.now());
 		Binding request=collectionRequest.getAndSet(null);
-		if(request!=null&&loggedIn&&request.hash==h&&!request.bridge.retired()) {
-			boolean started=events.requestCollectionSync(request.scope);
-			record.accept("collection-sync",started?"personal log search requested":"request refused; personal log or matching totals not ready");
-		}
+		if (request != null && loggedIn && request.hash == h && !request.bridge.retired())
+			events.requestCollectionSync(request.scope, Instant.now());
 		calibrate();
 	}
 

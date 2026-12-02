@@ -53,6 +53,10 @@ public final class CombatUi {
 
 	/** A source link is an explicit user action. Only the pinned catalog's HTTPS OSRS Wiki targets are offered. */
 	public static void addSource(JComponent parent, UiContext ui, String label, String url) {
+		addSource(parent, ui, label, url, true);
+	}
+
+	public static void addSource(JComponent parent, UiContext ui, String label, String url, boolean icon) {
 		if (url.isEmpty()) return;
 		URI uri;
 		try { uri = URI.create(url); }
@@ -60,7 +64,7 @@ public final class CombatUi {
 		if (!"https".equals(uri.getScheme()) || !"oldschool.runescape.wiki".equals(uri.getHost())) return;
 		TextBlock status = note(ui, "");
 		status.setVisible(false);
-		RButton link = button(ui, label + " ↗", "wiki-source", () -> {
+		RButton link = button(ui, icon ? label + " ↗" : label, "wiki-source", () -> {
 			try {
 				if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
 					throw new IOException("browser unavailable");

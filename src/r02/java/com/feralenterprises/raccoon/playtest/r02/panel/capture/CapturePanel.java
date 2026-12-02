@@ -1,5 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.capture;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -16,9 +19,12 @@ import com.feralenterprises.raccoon.ui.model.ProgressView;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.HashSet;
 import java.util.Set;
 import javax.swing.JComponent;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -27,9 +33,9 @@ import javax.swing.border.EmptyBorder;
  * Guidance and open rows are page state, reset on a scope change and kept across same-scope revisions.
  */
 final class CapturePanel extends StackPanel implements Disposable {
-	static final String HOW = "Capture is read-only and automatic: Project Raccoon observes supported game signals while you play. "
-		+ "Nothing is requested from you and nothing is written to the game. Each source records when it was last complete; "
-		+ "incomplete or unobserved sources never become verified results.";
+	static final String HOW = "Raccoon reads supported game signals while you play. Collection Log sync runs when you request it. "
+		+ "Each source records when it was last complete.";
+	private static final DateTimeFormatter UTC_TIME = DateTimeFormatter.ofPattern("d MMM HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
 	private final RouteContext context;
 	private final UiContext uiContext;
@@ -38,6 +44,12 @@ final class CapturePanel extends StackPanel implements Disposable {
 	private final Set<String> open = new HashSet<>();
 	private boolean guideOpen;
 	private CaptureModel model;
+	private FixtureSnapshot snapshot;
+	private String syncRequest;
+	private final Timer syncWait = new Timer(12_000, e -> {
+		syncRequest = "Account capture did not respond. Reopen your personal log and retry.";
+		render();
+	});
 
 	CapturePanel(RouteContext context, CaptureInputs in) {
 		super(7);
@@ -47,17 +59,27 @@ final class CapturePanel extends StackPanel implements Disposable {
 		setName("capture");
 		setOpaque(false);
 		setBorder(new EmptyBorder(0, 0, 6, 0));
-		model = CaptureModel.of(context.snapshot(), in);
+		snapshot = context.snapshot();
+		model = CaptureModel.of(snapshot, in);
+		syncWait.setRepeats(false);
 		render();
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
-	@Override public void dispose() { uiContext.removeChangeListener(textScaleChanged); }
+	@Override public void dispose() {
+		syncWait.stop();
+		uiContext.removeChangeListener(textScaleChanged);
+	}
 
 	CaptureModel model() { return model; }
 
 	private void onSnapshot(FixtureSnapshot s) {
+		if (!snapshot.scope().equals(s.scope()) || !snapshot.collectionSync().equals(s.collectionSync())) {
+			syncRequest = null;
+			syncWait.stop();
+		}
+		snapshot = s;
 		String before = model.nextId;
 		model = CaptureModel.of(s, in);
 		if (before == null || !before.equals(model.nextId)) guideOpen = false;
@@ -68,15 +90,17 @@ final class CapturePanel extends StackPanel implements Disposable {
 		removeAll();
 		Card intro = new Card(uiContext, model.title);
 		intro.setName("capture-intro");
-		ProgressBar meter = new ProgressBar(uiContext, new ProgressView("Capture coverage", model.account == null ? 0 : model.covered,
+		String meterLabel = model.live ? "Verified now" : "Capture coverage";
+		ProgressBar meter = new ProgressBar(uiContext, new ProgressView(meterLabel, model.account == null ? 0 : model.meterValue,
 			model.rows.size(), model.account == null ? DataState.UNAVAILABLE : DataState.ACTIVE, Evidence.NONE), ProgressBar.Variant.PROGRESS);
 		meter.setName("capture-meter");
-		meter.getAccessibleContext().setAccessibleName("Capture coverage");
+		meter.getAccessibleContext().setAccessibleName(meterLabel);
 		meter.getAccessibleContext().setAccessibleDescription(model.meterText);
 		intro.addAll(text("capture-intro-copy", FontRole.SMALL, Tone.TEXT, model.intro),
-			text("capture-count", FontRole.VALUE, Tone.ACCENT, "Capture coverage " + model.count), meter,
+			text("capture-count", FontRole.VALUE, Tone.ACCENT, meterLabel + " " + model.count), meter,
 			text("capture-summary", FontRole.SMALL, Tone.MUTED, model.summary));
 		add(intro);
+		if (model.live && snapshot.scope().signedIn()) add(collectionCalibration());
 
 		Card next = new Card(uiContext, "Next step");
 		next.setName("capture-next");
@@ -105,6 +129,49 @@ final class CapturePanel extends StackPanel implements Disposable {
 		add(text("capture-footer", FontRole.SMALL, Tone.MUTED, model.live ? "Read-only observations · Live" : "Read-only observations · Offline preview"));
 		revalidate();
 		repaint();
+	}
+
+	private JComponent collectionCalibration() {
+		Card card = new Card(uiContext, "Account calibration");
+		var receipt = snapshot.collectionSync();
+		var obtained = snapshot.collectionPageCounts().get("full:obtained");
+		var listed = snapshot.collectionPageCounts().get("full:listed");
+		String status = syncRequest;
+		if (status == null && receipt.hasValue() && !"Verified".equals(receipt.value())) status = receipt.value();
+		if (status != null) card.add(text("capture-collection-status", FontRole.SMALL, Tone.TEXT, status));
+		if (obtained != null && listed != null && obtained.hasValue() && listed.hasValue()) {
+			String state = obtained.status() == EvidenceStatus.STALE ? "Saved" : "Verified";
+			card.add(text("capture-collection-result", FontRole.SMALL, Tone.TEXT,
+				state + " · " + obtained.value() + "/" + listed.value() + " obtained · " + UTC_TIME.format(obtained.observedAt())));
+			card.add(text("capture-collection-source", FontRole.SMALL, Tone.MUTED, obtained.source()));
+		} else if (status == null) {
+			card.add(text("capture-collection-status", FontRole.SMALL, Tone.TEXT, "Open your personal in-game Collection Log to sync all pages."));
+		}
+		RButton button = new RButton(uiContext, "Sync Collection Log");
+		button.setName("capture-collection-sync");
+		button.setEnabled(!syncWait.isRunning() && !(receipt.hasValue() && "Reading your personal log…".equals(receipt.value())));
+		AccountScope scope = snapshot.scope();
+		button.addActionListener(e -> {
+			if (context.requestCollectionSync(scope)) {
+				syncRequest = "Waiting for the game client…";
+				syncWait.start();
+			} else {
+				syncRequest = "Sync is unavailable for this login. Try again when account capture is ready.";
+			}
+			render();
+		});
+		card.add(button);
+		var tasks = snapshot.combatAchievements().values();
+		if (!tasks.isEmpty()) {
+			long done = tasks.stream().filter(t -> t.completed().hasValue() && t.completed().value()).count();
+			var evidence = snapshot.capture("combat-achievements");
+			String state = !evidence.hasValue() || evidence.value()
+				!= CaptureState.VERIFIED
+				? "observed · incomplete" : evidence.status() == EvidenceStatus.STALE ? "saved" : "verified";
+			card.add(text("capture-combat-baseline", FontRole.SMALL, Tone.MUTED,
+				"Combat tasks · " + done + "/" + tasks.size() + " " + state));
+		}
+		return card;
 	}
 
 	private JComponent row(CaptureModel.Row r) {
