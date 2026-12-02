@@ -98,7 +98,14 @@ public final class BankNativeLifecycleTests {
 		int index = -1;
 		boolean hidden;
 		String text;
+		/** NATIVE-AUDIT-002 F-08: our client-side op listener and options, captured to drive them as the client would. */
+		Object[] listener;
+		final Map<Integer, String> actions = new HashMap<>();
 		W(Rectangle b) { bounds = b; }
+		@Override public void setOnOpListener(Object... args) { listener = args; }
+		@Override public void setAction(int i, String option) { actions.put(i, option); }
+		@Override public void clearActions() { actions.clear(); }
+		@Override public Widget setText(String t) { text = t; return this; }
 		@Override public boolean isHidden() { return hidden; }
 		@Override public Rectangle getBounds() { return bounds; }
 		@Override public Widget[] getChildren() { return children; }
@@ -258,6 +265,134 @@ public final class BankNativeLifecycleTests {
 		title.text = "A very long title that leaves no room at all in this header bar for anything else ok";
 		n.showButtons(l, label("Pre-pot"), b -> { });
 		t.accept("native: no room, nothing drawn", root.children.length == 1);
+		header(t, n, client, root, title);
+	}
+
+	/** Ours among the root's children (never the player's widget at index 0). */
+	private static List<W> ours(W root) {
+		List<W> out = new ArrayList<>();
+		if (root.children != null) for (int i = 1; i < root.children.length; i++) if (root.children[i] != null && !((W) root.children[i]).hidden) out.add((W) root.children[i]);
+		return out;
+	}
+
+	private static void op(W w, int op) {
+		net.runelite.api.widgets.JavaScriptCallback cb = (net.runelite.api.widgets.JavaScriptCallback) w.listener[0];
+		cb.run(new net.runelite.api.ScriptEvent() {
+			public Widget getSource() { return w; }
+			public int getOp() { return op; }
+		});
+	}
+
+	private static Rectangle textBox(W title) {
+		int width = title.getFont().getTextWidth(title.text);
+		return new Rectangle(title.bounds.x + (title.bounds.width - width) / 2 - 4, title.bounds.y, width + 8, title.bounds.height);
+	}
+
+	/**
+	 * NATIVE-AUDIT-002 F-08: the owner's video showed Outfit and Pre-pot over the GE/HA title and intermittently gone.
+	 * The title grows after placement (valuation appended, search text), the bank is rebuilt and resized; at every step
+	 * our controls must be re-placed clear of the finished title and every header widget, switch between the pair and
+	 * the compact control without leftovers, and each option must dispatch the action it names (standalone Pre-pot too).
+	 */
+	private static void header(BiConsumer<String, Boolean> t, R02BankNative n, FakeClient client, W root, W title) throws RuntimeException {
+		try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+		List<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> pressed = new ArrayList<>();
+		// A realistic header: count box at the left, settings beside it, close at the right, no tutorial.
+		root.bounds = new Rectangle(0, 0, 488, 300);
+		title.bounds = new Rectangle(0, 0, 488, 24);
+		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
+		client.widgets.remove(R02BankNative.BANK_TUT);
+		W count = new W(new Rectangle(4, 2, 30, 20)), close = new W(new Rectangle(462, 2, 22, 20));
+		client.widgets.put(0x000c_0005, count);
+		client.widgets.put(0x000c_0098, close); // above child 127: must still be an obstacle
+		com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label o = label("Outfit"), p = label("Pre-pot");
+
+		title.text = "The Bank of Gielinor"; // as the game built it, before the Bank plugin's valuation
+		n.showButtons(o, p, pressed::add);
+		t.accept("header: bare title: the pair is shown", ours(root).size() == 2);
+		title.text = "The Bank of Gielinor (GE: 180M) (HA: 39.3M)"; // the valuation appended
+		n.showButtons(o, p, pressed::add);
+		List<W> now = ours(root);
+		boolean clear = !now.isEmpty();
+		for (W w : now) {
+			clear &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && !w.bounds.intersects(count.bounds)
+				&& title.bounds.contains(w.bounds);
+		}
+		t.accept("header: GE/HA title: still shown, never over the title, count or close (child 0x98) " + now.size(), clear);
+		t.accept("header: GE/HA title: the valuation text is not changed", title.text.endsWith("(GE: 180M) (HA: 39.3M)"));
+
+		// Search: the game rewrites the title; the controls follow without leftovers.
+		for (String q : new String[] {"Showing items: a", "Showing items: abyssal", "Showing items: abyssal whip (GE: 3.1M) (HA: 72K)"}) {
+			title.text = q;
+			n.showButtons(o, p, pressed::add);
+			boolean ok = true;
+			for (W w : ours(root)) ok &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && title.bounds.contains(w.bounds);
+			t.accept("header: search \"" + q + "\": clear of the title and widgets", ok);
+			int live = 0;
+			for (int i = 1; i < root.children.length; i++) if (root.children[i] != null) live++;
+			t.accept("header: search \"" + q + "\": no leftover widgets (" + live + ")", live == ours(root).size() && live <= 2);
+		}
+
+		// Compact control: option 1 Outfit, option 2 Pre-pot, both dispatched; the label names both.
+		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345,678,901)";
+		int wide = title.getFont().getTextWidth(title.text);
+		n.showButtons(o, p, pressed::add);
+		now = ours(root);
+		if (now.size() == 1) {
+			W c = now.get(0);
+			t.accept("compact: one control named Prep with both options", "Prep".equals(c.text) && c.actions.get(0).contains("Outfit") && c.actions.get(1).contains("Pre-pot"));
+			pressed.clear();
+			op(c, 1);
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			op(c, 2);
+			t.accept("compact: option 1 opens Outfit, option 2 opens Pre-pot " + pressed, pressed.equals(java.util.Arrays.asList(
+				com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT, com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT)));
+		} else {
+			t.accept("compact: a very long valuation title (" + wide + " px) leaves room for none or one control, got " + now.size(), now.isEmpty());
+		}
+
+		// Back to a short title: the pair returns, the compact control is gone, each button dispatches its own action.
+		title.text = "The Bank of Gielinor";
+		n.showButtons(o, p, pressed::add);
+		now = ours(root);
+		t.accept("pair again: exactly two of ours, no compact leftover", now.size() == 2 && now.stream().noneMatch(w -> "Prep".equals(w.text)));
+		if (now.size() == 2) {
+			pressed.clear();
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			W outfit = now.stream().filter(w -> "Outfit".equals(w.text)).findFirst().orElse(null), pre = now.stream().filter(w -> "Pre-pot".equals(w.text)).findFirst().orElse(null);
+			op(outfit, 1);
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			op(pre, 1);
+			try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+			op(outfit, 2); // a pair button has one option: a stale second op does nothing
+			t.accept("pair: Outfit opens Outfit, standalone Pre-pot opens Pre-pot, no stale second option " + pressed, pressed.equals(java.util.Arrays.asList(
+				com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.OUTFIT, com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button.PRE_POT)));
+		}
+
+		// Bank resized narrower: re-placed inside the new header, or withdrawn, never outside it.
+		root.bounds = new Rectangle(0, 0, 300, 300);
+		title.bounds = new Rectangle(0, 0, 300, 24);
+		close.bounds = new Rectangle(274, 2, 22, 20);
+		title.text = "The Bank of Gielinor (GE: 180M) (HA: 39.3M)";
+		n.showButtons(o, p, pressed::add);
+		boolean inside = true;
+		for (W w : ours(root)) inside &= title.bounds.contains(w.bounds) && !w.bounds.intersects(textBox(title));
+		t.accept("resize: narrower bank: inside the header and clear of the title (" + ours(root).size() + ")", inside);
+
+		// Title hidden or the header not ready: nothing of ours is drawn.
+		title.hidden = true;
+		n.showButtons(o, p, pressed::add);
+		t.accept("header not ready: nothing of ours remains", ours(root).isEmpty());
+		title.hidden = false;
+		n.removeButtons();
+
+		// The plugin re-places after the Bank plugin appended its valuation (priority below 0) and after a search refresh.
+		try {
+			java.lang.reflect.Method m = R02PlaytestPlugin.class.getMethod("onScriptPostFired", net.runelite.api.events.ScriptPostFired.class);
+			net.runelite.client.eventbus.Subscribe sub = m.getAnnotation(net.runelite.client.eventbus.Subscribe.class);
+			t.accept("plugin: bank rebuild handled after RuneLite's Bank plugin (priority < 0)", sub != null && sub.priority() < 0);
+		} catch (NoSuchMethodException e) { t.accept("plugin: onScriptPostFired exists", false); }
+		t.accept("plugin: the search refresh script is handled (ScriptID 283)", R02PlaytestPlugin.BANKMAIN_SEARCH_REFRESH == 283);
 	}
 
 	private static com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label label(String text) {
