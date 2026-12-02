@@ -70,7 +70,7 @@ public interface CombatAdvisor {
 	 * protection, restoration, teleports and special preparation in 8-column rows (-1 = empty), independent of any boss,
 	 * Outfitter selection or Pathfinder; null when the bank holds none. Pure and thread-safe (read on the client thread).
 	 */
-	default int[] prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
+	default BankShelf prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
 
 	/**
 	 * WILD-001: the account's Never Risk item IDs (EDT): an absolute exclusion from every Wilderness activity, objective,
