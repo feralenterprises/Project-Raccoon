@@ -160,6 +160,7 @@ public final class FeralGearLabBestBank {
             updated,s.notes(),s.spellName(),s.damagePerSecond());
         TptOptimizerBridge.Request request = REQUESTS.get(s);
         if (request != null) REQUESTS.put(relabelled,request);
+        relabelled.ammoSwitch = s.ammoSwitch;
         return trace(relabelled);
     }
 
@@ -344,6 +345,8 @@ public final class FeralGearLabBestBank {
 
     /** Engine output translated to Outfitter slots. {@code notes} are informational (no verdict effect). */
     public static final class Selection {
+        private EncounterAmmoSwitch ammoSwitch;
+        EncounterAmmoSwitch ammoSwitch() { return ammoSwitch; }
 	private final boolean ok;
 	private final String failure;
 	private final CombatClass combatClass;
@@ -745,6 +748,12 @@ public final class FeralGearLabBestBank {
 
         SetupResult res = out.result;
         Loadout l = res.getLoadout();
+        EncounterAmmoSwitch ammoSwitch = phaseTarget == null
+            ? EncounterAmmoSwitch.select(boss, assumptions.switchLimit(boss), request, out, trusted) : null;
+        if (ammoSwitch != null) {
+            l = l.copy();
+            l.set(Slot.AMMO, ammoSwitch.starting);
+        }
         if (request.ammoCount > 0)
             notes.addAll(ammoRejections(trusted, names, ammoFloor, l.getWeapon() == null ? -1 : l.getWeapon().getId()));
         Map<Integer,Integer> remaining = new HashMap<>(trusted);
@@ -784,15 +793,17 @@ public final class FeralGearLabBestBank {
             checks.add("Weapon: Feral Gear Lab assumes " + l.getLoadedAmmo().getName() + " loaded in " + (l.getWeapon() == null ? "the weapon" : l.getWeapon().getName()));
         if (l.getSpell() != null)
             checks.add("Spell: Feral Gear Lab assumes autocasting " + l.getSpell().getName() + "; confirm spellbook, unlock and runes");
-        var shown = CombatResult.shownDps(res);
+        var shown = ammoSwitch == null ? CombatResult.shownDps(res)
+            : gg.feral.burrow.gearlab.calc.DpsCalculator.calculate(l, out.combatContext());
         String dps = String.format(Locale.ROOT, "%.2f DPS, max hit %d, %s", shown.getDps(), shown.getMaxHit(),
             res.getAttackType() == null ? "" : res.getAttackType().name().toLowerCase(Locale.ROOT));
-        notes.add(CombatResult.of(res, target).line());
+        if (ammoSwitch == null) notes.add(CombatResult.of(res, target).line());
         String summary = "Feral Gear Lab: " + cls.getDisplayName() + " vs " + target + " · " + dps;
         Selection selection = new Selection(true, null, cls, target, Collections.unmodifiableList(worn), checks, summary,
             new Trace(boss, method, tier, style, cls.name(), target, evidenceLine, trusted, excluded, levelsUsed, prayerLine,
                 out.boostedLevels, request.onSlayerTask, request.fillMode.name(), lockTrace, TptOptimizerBridge.ENGINE, catalogue, physical, dps, null, out.replay),
             List.copyOf(notes), l.getSpell()==null?null:l.getSpell().getName(),shown.getDps());
+        selection.ammoSwitch = ammoSwitch;
         REQUESTS.put(selection, request);
         return trace(selection);
     }

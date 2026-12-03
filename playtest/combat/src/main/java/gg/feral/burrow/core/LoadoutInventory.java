@@ -109,8 +109,17 @@ default: return false;
         boolean immune=worn.stream().anyMatch(SupplyCatalog.POISON_IMMUNE_WORN::containsKey);
         if(poison && !immune && plan.boss().equals("Zulrah"))
             ZulrahVenomManagement.prepare(plan,context,evidence,cells,remaining,blockers,checks,shortages);
-        else if(poison && !immune)ensureProtection(cells,remaining,venom?SupplyCatalog.ANTI_VENOM:SupplyCatalog.ANTIPOISON,
-            venom?"Venom protection":"Poison protection",blockers,shortages);
+        else if(poison && !immune) {
+            Family target=venom?SupplyCatalog.ANTI_VENOM:SupplyCatalog.ANTIPOISON;
+            boolean potion=hasProtection(cells,target) || SupplySubstitutes.bestOwned(target.primary().id(),remaining,freeToPlay).isPresent();
+            if(venom && !potion && !freeToPlay) {
+                releaseMissingProtection(cells,Role.ANTIPOISON);
+                if(!ZulrahVenomManagement.packSacs(cells,remaining,blockers,checks,shortages))
+                    ensureProtection(cells,remaining,target,"Venom protection",blockers,shortages);
+                else for(Family family:SupplyCatalog.families())if(family.role()==Role.ANTIPOISON)
+                    for(var item:family.items())retireShortage(item.name(),shortages,blockers);
+            } else ensureProtection(cells,remaining,target,venom?"Venom protection":"Poison protection",blockers,shortages);
+        }
         else if(poison)checks.add("Poison/venom protection covered only while the selected serpentine helm is worn; verify its charges");
         // Match the protection strength of the selected reference rather than treating all dragonfire setups alike.
         var selected=TieredOutfitterCatalog.find(plan.boss(),plan.method(),plan.shownTier());
@@ -125,8 +134,11 @@ default: return false;
                 boolean ordinary=SupplySubstitutes.bestOwned(SupplyCatalog.ANTIFIRE.primary().id(),remaining).isPresent()
                     || cells.stream().anyMatch(c->packed(c) && SupplyCatalog.family(c.shown().id()).map(x->x.role()==Role.ANTIFIRE).orElse(false));
                 if(!stronger && ordinary && shield!=null) {
+                    releaseMissingProtection(cells,Role.ANTIFIRE);
+                    for(Family family:SupplyCatalog.families())if(family.role()==Role.ANTIFIRE)
+                        for(var item:family.items())retireShortage(item.name(),shortages,blockers);
                     ensureProtection(cells,remaining,SupplyCatalog.ANTIFIRE,"Dragonfire protection",blockers,shortages);
-                    checks.add("Dragonfire: ordinary antifire is complete only while "+shield+" stays equipped; no super antifire observed");
+                    checks.add("Dragonfire: keep "+shield+" equipped with ordinary antifire. Verify your method's prayer and potion duration.");
                 } else ensureProtection(cells,remaining,f,"Dragonfire protection",blockers,shortages);
                 break;
             }
@@ -144,8 +156,9 @@ default: return false;
             cells.set(at,new SupplyCell(null,null,SupplyStatus.EMPTY,"Reserved for the equipment switch"));
         }
         int filled=0;
-        while(empties(cells)>reserve) {
-            int at=empty(cells);if(at<0)break;
+        while(true) {
+            int at=empties(cells)>reserve?empty(cells):unfilledOptional(cells);
+            if(at<0)break;
             var food=SupplySubstitutes.bestFood(remaining,freeToPlay);if(food.isEmpty())break;
             var f=food.get();Item one=new Item(f.id(),f.name(),1);take(remaining,f.id(),1);
             cells.set(at,new SupplyCell(one,one,SupplyStatus.STOCKED,"TPT food fill: best remaining owned food; fixed healing preferred"));filled++;
@@ -208,13 +221,24 @@ default: return false;
         }
         return name;
     }
+    private static void releaseMissingProtection(List<SupplyCell> cells,Role role) {
+        for(int i=0;i<cells.size();i++) {
+            SupplyCell cell=cells.get(i);
+            if(!packed(cell) && cell.planned()!=null
+                && SupplyCatalog.family(cell.planned().id()).map(f->f.role()==role).orElse(false))
+                cells.set(i,new SupplyCell(null,null,SupplyStatus.EMPTY,""));
+        }
+    }
+
+    private static boolean hasProtection(List<SupplyCell> cells,Family required) {
+        return cells.stream().anyMatch(c->packed(c)
+            && SupplySubstitutes.bestOwned(required.primary().id(),Map.of(c.shown().id(),1)).isPresent());
+    }
+
     private static void ensureProtection(List<SupplyCell> cells,Map<Integer,Integer> remaining,Family required,String label,
                                          List<String> blockers,List<String> shortages) {
         // Only protection that is at least the required family is accepted. A poison cure is not venom immunity.
-        for(var c:cells)if(packed(c)) {
-            var one=SupplySubstitutes.bestOwned(required.primary().id(),Map.of(c.shown().id(),1));
-            if(one.isPresent())return;
-        }
+        if(hasProtection(cells,required))return;
         var best=SupplySubstitutes.bestOwned(required.primary().id(),remaining);
         int at=empty(cells);
         if(at<0 && best.isPresent())for(int i=27;i>=0;i--) {
@@ -237,6 +261,17 @@ default: return false;
             blockers.add(label+": no usable owned "+required.name()+" or stronger protection observed");shortages.add(label+" not observed");
         }
     }
+    /** The shortage remains visible in plan details when food uses a missing optional supply's cell. */
+    static int unfilledOptional(List<SupplyCell> cells) {
+        for(int i=0;i<cells.size();i++) {
+            SupplyCell cell=cells.get(i);
+            if(cell.status()!=SupplyStatus.NOT_OBSERVED || cell.planned()==null)continue;
+            Family family=SupplyCatalog.family(cell.planned().id()).orElse(null);
+            if(family!=null && (family.role()==Role.FOOD || family.role()==Role.BOOST))return i;
+        }
+        return -1;
+    }
+
     private static int empty(List<SupplyCell> cells){for(int i=0;i<cells.size();i++)if(cells.get(i).status()==SupplyStatus.EMPTY)return i;return -1;}
     private static int empties(List<SupplyCell> cells){int n=0;for(var c:cells)if(c.status()==SupplyStatus.EMPTY)n++;return n;}
     private static int layoutOrder(SupplyCell c,Map<Integer,Integer> switches){

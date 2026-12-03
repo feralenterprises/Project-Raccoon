@@ -105,6 +105,12 @@ public final class DpsCalculator
 		return ruby ? new int[]{500} : sun ? new int[]{m.getHitpoints() / 4} : new int[0];
 	}
 
+	/** Ordinary attacks at a specific remaining HP, using the same accuracy and bolt proc model as the optimizer. */
+	public static DpsResult atRemainingHp(Loadout loadout, CombatContext context, int hp)
+	{
+		return snapshot(loadout, context.atTargetHp(hp));
+	}
+
 	static DpsResult snapshot(Loadout loadout, CombatContext ctx)
 	{
 		GearItem weapon = loadout.getWeapon();

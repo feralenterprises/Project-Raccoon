@@ -197,6 +197,11 @@ public final class SupplyCatalog {
     public static final Family ANTI_VENOM_PLUS=potion("antivenom+","Anti-venom+",Role.ANTIPOISON,new int[]{12913,12915,12917,12919},false,
         "Poison immunity 15 minutes; venom immunity 3 minutes","Anti-venom%2B",15.0);
 
+    public static final Family ARAXYTE_VENOM_SAC=single("araxytevenomsac",29784,"Araxyte venom sac",
+        Role.ANTIPOISON,true,true,"Each sac cures venom and poison, grants 18 seconds of venom immunity "
+        +"and 11.7 minutes of poison immunity, and deals 4 damage. Eating one uses a food action.",
+        "Araxyte_venom_sac");
+
     // Dragonfire protection (TPT-INVENTORY-W07). IDs carried from the Wiki plans where seen, the rest by dose order.
     public static final Family EXT_SUPER_ANTIFIRE=potion("extsuperantifire","Extended super antifire",Role.ANTIFIRE,new int[]{22209,22212,22215,22218},false,
         "Full dragonfire immunity for 6 minutes","Extended_super_antifire",4.0);
@@ -326,6 +331,17 @@ case "bastion": case "divinebastion": return Set.of('R','D');
 case "magic": case "divinemagic": return Set.of('M');
 default: return Set.of();
 } });
+    }
+
+    public static Optional<Item> consumableReference(String name) {
+        if(name==null)return Optional.empty();
+        for(Family family:FAMILIES.values()) {
+            if(!Set.of(Role.FOOD,Role.PRAYER,Role.BOOST,Role.ANTIFIRE,Role.ANTIPOISON).contains(family.role())
+                && family!=STAMINA)continue;
+            if(family.name().equalsIgnoreCase(name))return Optional.of(family.primary());
+            for(Item item:family.items())if(item.name().equalsIgnoreCase(name))return Optional.of(item);
+        }
+        return Optional.empty();
     }
 
     public static Optional<Family> family(int itemId) { return Optional.ofNullable(BY_ID.get(itemId)); }

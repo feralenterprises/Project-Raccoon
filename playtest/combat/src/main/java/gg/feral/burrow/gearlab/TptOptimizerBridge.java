@@ -142,6 +142,11 @@ public final class TptOptimizerBridge
 		public String assumptions = "";
 		/** TPT-BGS-W06: the exact request as one JSON line, replayable against the reference engine. */
 		public String replay = "";
+		private CombatContext combatContext;
+		private Set<Integer> excludedItems = Set.of();
+
+		public CombatContext combatContext() { return combatContext; }
+		public Set<Integer> excludedItems() { return excludedItems; }
 
 		Outcome(SetupResult result, String failure, PlayerLevels levels, Map<CombatClass, OffensivePrayer> prayers,
 			Map<String, Integer> boostedLevels, String monster, Set<AttackStyle.Type> styles)
@@ -563,6 +568,8 @@ public final class TptOptimizerBridge
 		}
 		Outcome outcome = new Outcome(best, best == null ? "Feral Gear Lab found no usable " + searched(r.combatClass, styles)
 			+ " setup among the trusted owned items" : null, levels, prayers, boosted, r.monster, styles);
+		outcome.combatContext = ctx;
+		outcome.excludedItems = settings.getExcluded();
 		outcome.assumptions = assumptions(r);
 		outcome.replay = replayJson(r, owned);
 		return outcome;
