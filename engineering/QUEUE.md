@@ -16,15 +16,15 @@ All initial rows are READY, unclaimed; dispatch still checks dependency and owne
 | ID | Target | Three requirements maximum | Acceptance | Status |
 |---|---|---|---|---|
 | UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | ON_PLAYTEST — [PR #67](https://github.com/feralenterprises/Project-Raccoon/pull/67) · merge `02646b4` · native acceptance pending |
-| UI-A02 | Typography/scaling | 1. Restore Compact. 2. Restore Extra Large. 3. Correct typography clipping/overflow. | Exercise supported sizes and bold at 1440p, panel widths 225/263/280 px; preserve normal size and approved layout. Depends on A01 when touching persistence. | CANDIDATE — Codex · [PR #68](https://github.com/feralenterprises/Project-Raccoon/pull/68) · native acceptance pending |
+| UI-A02 | Typography/scaling | 1. Restore Compact. 2. Restore Extra Large. 3. Correct typography clipping/overflow. | Exercise supported sizes and bold at 1440p, panel widths 225/263/280 px; preserve normal size and approved layout. Depends on A01 when touching persistence. | ON_PLAYTEST — [PR #68](https://github.com/feralenterprises/Project-Raccoon/pull/68) · merge `ef7c31d` · native acceptance pending |
 | UI-A03 | Settings navigation | 1. Remove redundant Tools loop. 2. Provide Account Capture in Settings instead of redundant navigation section. 3. Remove redundant Open Outfitter shortcut. | Settings has meaningful controls, clear return path, reachable Capture; no circular navigation. | CANDIDATE — Codex · [PR #71](https://github.com/feralenterprises/Project-Raccoon/pull/71) · native acceptance pending |
 | UI-A04 | Sidebar customization | 1. Restore individual icon reordering. 2. Persist order. 3. Restore default order on request. | Reorder Stored Supplies and Account Capture if present; restart; restore defaults; no lost routes. Coordinate A03. | READY |
 | UI-A05 | Layout | 1. Improve vertical spacing. 2. Reduce horizontal compression within approved widths. 3. Anchor Home footer with overflow scrolling. | Short Home content ends at viewport bottom; longer content remains scrollable; representative panels remain readable. Limit changes to shared primitives/Home; split panel-specific fixes separately. | READY |
-| UI-A06 | Glyph cleanup | 1. Identify missing-glyph rendering cause. 2. Correct affected shared controls (Pathfinder full map, Friends album/wishlist). 3. Preserve appropriate authentic sprites/supported icons. | No unintended square glyphs on named controls; verify normal and large/bold styles. | CANDIDATE — Codex (Solis) · [PR #70](https://github.com/feralenterprises/Project-Raccoon/pull/70) · native acceptance pending |
+| UI-A06 | Glyph cleanup | 1. Identify missing-glyph rendering cause. 2. Correct affected shared controls (Pathfinder full map, Friends album/wishlist). 3. Preserve appropriate authentic sprites/supported icons. | No unintended square glyphs on named controls; verify normal and large/bold styles. | ON_PLAYTEST — [PR #70](https://github.com/feralenterprises/Project-Raccoon/pull/70) · merge `2468311` · native acceptance pending |
 | UI-A07 | Themes | 1. Replace ineffective Accents control with Themes. 2. Recover Ash and Burrow themes from donor. 3. Persist selection. | Distinct existing themes apply to panels and survive restart; no arbitrary redesign. Coordinate A01/A02. | READY |
 
 ## Parallel repair batch P01 — owner requested 2026-12-02
-Three independent READY assignments, not claimed or running. Each engineer refreshes playtest head, active PRs and queue before claiming. No simultaneous writes to queue or parity ledger; coordinate claims/receipts with the dispatcher. Do not merge main or auto-promote candidates. UI-A02 (PR #68) is still a candidate; UI-A03 must integrate its Settings changes before promotion.
+Three independent READY assignments, not claimed or running. Each engineer refreshes playtest head, active PRs and queue before claiming. No simultaneous writes to queue or parity ledger; coordinate claims/receipts with the dispatcher. Do not merge main or auto-promote candidates. UI-A02 (PR #68) is on playtest; UI-A03 must integrate its Settings changes and rerun focused verification before promotion.
 
 | ID | Target | Three requirements maximum | Acceptance | Status |
 |---|---|---|---|---|
@@ -53,16 +53,20 @@ ID, state, exact base/candidate SHA and PR, requirements changed, actual verific
 - Owner explicitly authorized promotion on Dec 2 Pacific time. PR #67 merged into Windows playtest at `02646b4aa93125f088965facc9ca51e4deb7c686`; main untouched. Existing CI compilation blocker and native acceptance remain open.
 - Next eligible ID is UI-A02, building on the merged persistence implementation. UI-A02 remains unclaimed; consolidate native typography acceptance where practical.
 
-### UI-A02 — CANDIDATE
+### UI-A02 — ON_PLAYTEST
+
+- Owner authorized conditional playtest promotion Dec 3 Pacific; merged PR #68 at `ef7c31d6486f3929786ce45adc4fc8d5e404a883`. Full CI blocker remains; native acceptance pending.
 
 - Base `b1ec4f0baaf6b686a2c6ec7aa1f975b879a08390`. Candidate `6344c397d5b7c7ea42c2e1ac39da3296ccc651ca` on `recovery/solis/ui-a02-typography-scaling`. [PR #68 against Windows playtest](https://github.com/feralenterprises/Project-Raccoon/pull/68).
 - Restored the approved Compact and Extra Large presets using the existing profile keys. Shared dropdowns, popup rows, search placeholders and tabs can grow vertically for longer text. Action buttons reserve space for their chevrons, and Bank Memory places wide exact amounts below the item name.
 - Pinned Temurin 11.0.33+10 and Gradle 8.10 passed 16,270 assertions across Host, Live, Component, Route, Hardening and Adaptive suites, with five private art assertions skipped. The matrix covered four sizes and both weights at 225, 263 and 280 logical pixels, including 150% rendering on a 1440-pixel surface. Fresh JVMs verified Large, Compact and Extra Large restoration. Isolated R02 Contract, Look, P0 Live and Bank Navigation checks passed, along with the 1,400-item Bank Memory interaction checks.
 - [CI run 187](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47004431582) passed Windows quick launch and both platform classpath/lock jobs. Both full gates stopped during R02 test compilation because the existing `OutfitCompactTests` references the missing `PrepSections.action` field.
 - Native acceptance pending. At 2560×1440 in Windows RuneLite, exercise all presets with Regular and Bold at all three widths. Check Large + Bold closely in Settings, Home, Outfitter and Bank Memory, including open dropdowns, long labels and exact amounts. Fully exit and relaunch the same profile to confirm both selections.
-- UI-A03 is in [PR #71](https://github.com/feralenterprises/Project-Raccoon/pull/71). Rebase it after UI-A02 lands and rerun Settings verification before promotion.
+- UI-A03 is in [PR #71](https://github.com/feralenterprises/Project-Raccoon/pull/71). Rebase it onto the updated playtest (`24683116265c6ab83845befff6d56e825fefd9ad` at promotion) and rerun Settings verification before promotion.
 
-### UI-A06 — CANDIDATE
+### UI-A06 — ON_PLAYTEST
+
+- Owner authorized conditional playtest promotion Dec 3 Pacific; merged PR #70 at `24683116265c6ab83845befff6d56e825fefd9ad`. Full CI blocker remains; native acceptance pending.
 
 - Base `c65be0f76455830196a058e365ae53accbfdb31f`. Candidate `81434f73ed46d479d125d28134777a28831c6c4e` on `recovery/solis/ui-a06-glyph-cleanup`. [PR #70 against Windows playtest](https://github.com/feralenterprises/Project-Raccoon/pull/70).
 - Removed the missing-font arrow from Open Full Map and stars from the Friends album, wishlist and detail actions. Verified the missing glyphs using the checksum-matched RuneLite 1.13.8 fonts and Liberation Sans Bold. Retained Burrow's text-only control pattern and the existing sprite and icon providers.
