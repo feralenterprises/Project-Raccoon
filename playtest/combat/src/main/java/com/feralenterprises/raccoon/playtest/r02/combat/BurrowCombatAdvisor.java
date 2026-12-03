@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountContext;
@@ -424,16 +425,15 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */
-	@Override public int[] prePotShelf(Map<Integer, ? extends Number> bank) {
-		return bank == null ? null : gg.feral.burrow.core.PrePotShelf.shelf(bank);
-	}
-
-	/** The shelf's section headings: first item ID to label, in shelf order (same bank, same layout as above). */
-	@Override public Map<Integer, String> prePotSections(Map<Integer, ? extends Number> bank) {
-		if (bank == null) return Map.of();
-		Map<Integer, String> out = new java.util.LinkedHashMap<>();
-		for (gg.feral.burrow.core.PrePotShelf.Section s : gg.feral.burrow.core.PrePotShelf.prepare(bank, null).sections) out.put(s.itemId, s.label);
-		return out;
+	@Override public BankShelf prePotShelf(Map<Integer, ? extends Number> bank) {
+		var prepared = gg.feral.burrow.core.PrePotShelf.prepare(bank, null);
+		if (prepared.empty()) return null;
+		List<BankShelf.Heading> headings = new ArrayList<>();
+		for (var section : prepared.sections) {
+			int headingRow = section.firstItemPosition / gg.feral.burrow.core.PrePotShelf.COLUMNS - 1;
+			headings.add(new BankShelf.Heading(section.label, headingRow));
+		}
+		return new BankShelf(prepared.ids(), headings);
 	}
 
 	@Override public boolean switchesStyles(String encounter, String style) {

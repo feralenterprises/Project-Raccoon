@@ -31,7 +31,7 @@ class PrePotShelfJUnitTest {
 		assertEquals(shown.size(), shown.stream().distinct().count(), "each item once");
 		List<String> labels = new ArrayList<>();
 		for (PrePotShelf.Section s : p.sections) labels.add(s.label);
-		assertEquals(List.of("Teleports", "Food & overheal", "Melee boosts", "Restoration"), labels, "the donor order, empty sections omitted");
+		assertEquals(List.of("Teleports", "Food & Overheal", "Melee Boosts", "Restoration"), labels, "the donor order, empty sections omitted");
 		for (PrePotShelf.Section s : p.sections) {
 			assertEquals(0, s.firstItemPosition % PrePotShelf.COLUMNS, s.label + " starts a row");
 			for (int c = 1; c <= PrePotShelf.COLUMNS; c++) assertEquals(-1, ids[s.firstItemPosition - c], s.label + ": an empty heading row above");

@@ -27,9 +27,9 @@ public final class PrePotShelf {
     private PrePotShelf() {}
     public static final int COLUMNS=8;
     static final int TRAVEL=0, FOOD=1, MELEE=2, RANGED=3, MAGIC=4, PROTECTION=5, RESTORE=6, SPECIAL=7;
-    public static final List<String> LABELS=List.of("Teleports", "Food & overheal",
-        "Melee boosts", "Ranged boosts", "Magic boosts", "Protection",
-        "Restoration", "Special preparation");
+    public static final List<String> LABELS=List.of("Teleports", "Food & Overheal",
+        "Melee Boosts", "Ranged Boosts", "Magic Boosts", "Protection",
+        "Restoration", "Special Preparation");
 
     /** One shown section: its label and the bank position of its first item. */
     public static final class Section {

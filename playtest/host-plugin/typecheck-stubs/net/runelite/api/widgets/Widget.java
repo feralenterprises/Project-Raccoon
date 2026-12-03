@@ -3,6 +3,7 @@ public interface Widget {
 	boolean isHidden();
 	/** BIB-001.4 bank controls: geometry reads and our own two header children only. */
 	default java.awt.Rectangle getBounds() { return null; }
+	default int getScrollY() { return 0; }
 	default Widget[] getChildren() { return null; }
 	default Widget[] getDynamicChildren() { return null; }
 	default int getItemId() { return -1; }
