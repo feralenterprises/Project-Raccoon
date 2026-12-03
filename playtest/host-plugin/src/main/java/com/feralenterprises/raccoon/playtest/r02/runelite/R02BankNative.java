@@ -136,7 +136,9 @@ final class R02BankNative implements BankControls.Native {
 		Rectangle header = title.getBounds(), s = settings.getBounds(), r = bank.getBounds();
 		if (header == null || s == null || r == null || header.width <= 0 || s.width <= 0 || !r.contains(header)) return reject("header geometry");
 		Rectangle t = tutorial != null && !tutorial.isHidden() ? tutorial.getBounds() : null;
-		int width = title.getFont() == null || title.getText() == null ? header.width : title.getFont().getTextWidth(title.getText());
+		// Measure what is shown: colour tags (bank value plugins add <col=...>) are not drawn and take no width.
+		String shown = title.getText() == null ? null : title.getText().replaceAll("<[^>]*>", "");
+		int width = title.getFont() == null || shown == null ? header.width : title.getFont().getTextWidth(shown);
 		Rectangle text = new Rectangle(header.x + (header.width - width) / 2 - 4, header.y, width + 8, header.height);
 		java.util.List<Rectangle> obstacles = new java.util.ArrayList<>();
 		// Reserve the close corner even when the frame control is absent from the static component scan.
@@ -148,7 +150,10 @@ final class R02BankNative implements BankControls.Native {
 			if (id == BANK_UNIVERSE || id == BANK_TITLE || id == BANK_MENU_BUTTON || id == BANK_TUT) continue;
 			Widget w = client.getWidget(id);
 			Rectangle b = w == null || w.isHidden() ? null : w.getBounds();
-			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header) && b.width < header.width * 9 / 10) obstacles.add(b);
+			// Only icon-sized controls are obstacles (item count, tutorial, other plugins' buttons). The bar's frame and
+			// background pieces are wide and only decorate; counting them kept the space beside the wrench "taken".
+			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header)
+				&& b.width <= 3 * ICON_WIDTH && b.height <= 2 * header.height) obstacles.add(b);
 		}
 		// The title widget can start right of the wrench (it is centred on the bar), which made the spot beside the
 		// wrench look "outside the header" and sent the buttons to the far right. The header row runs from the wrench on.
