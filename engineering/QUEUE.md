@@ -23,6 +23,21 @@ All initial rows are READY, unclaimed; dispatch still checks dependency and owne
 | UI-A06 | Glyph cleanup | 1. Identify missing-glyph rendering cause. 2. Correct affected shared controls (Pathfinder full map, Friends album/wishlist). 3. Preserve appropriate authentic sprites/supported icons. | No unintended square glyphs on named controls; verify normal and large/bold styles. | READY |
 | UI-A07 | Themes | 1. Replace ineffective Accents control with Themes. 2. Recover Ash and Burrow themes from donor. 3. Persist selection. | Distinct existing themes apply to panels and survive restart; no arbitrary redesign. Coordinate A01/A02. | READY |
 
+## Parallel repair batch P01 — owner requested 2026-12-02
+Three independent READY assignments, not claimed or running. Each engineer refreshes playtest head, active PRs and queue before claiming. No simultaneous writes to queue or parity ledger; coordinate claims/receipts with the dispatcher. Do not merge main or auto-promote candidates. UI-A02 (PR #68) is still a candidate; UI-A03 must integrate its Settings changes before promotion.
+
+| ID | Target | Three requirements maximum | Acceptance | Status |
+|---|---|---|---|---|
+| CI-01 | Restore pinned test gates | 1. Repair stale OutfitCompactTests references to missing PrepSections.action using current intended behavior. 2. Preserve meaningful assertions; no test exclusions or disabled gates. 3. Verify full Windows and Linux pinned gates at candidate SHA. | Full gates compile and run; report any remaining failures without masking them. Restrict to test repair, no Outfitter feature changes. | READY |
+| ACT-01 | Live boss activity recognition (PAR-09) | 1. Recover evidence-backed native Spindel encounter detection, reuse donor/shared intelligence. 2. Show boss identity and active elapsed time in Current Activity. 3. Display observed session kill progress, without treating lifetime KC as session KC. | Reproduce signed-in Spindel fight, live KC increments, idle/end and account/hop isolation; unknown evidence stays unknown. No history persistence or Chronicle changes. | READY |
+
+### Batch dispatch instructions
+- CI-01: isolated test-only branch, based on current Windows playtest. CI run 187 confirms the blocker at lines 24, 34, 39 of OutfitCompactTests on both OSes. Verify production contract before adjusting tests. Stop if intended behavior requires production changes and report separately.
+- UI-A03: existing READY row, Settings navigation only. Avoid shared typography primitives and UI-A02 preference changes; rebase onto accepted playtest A02 before promotion and rerun Settings tests. Keep Account Capture reachable and preserve approved layouts.
+- ACT-01: isolated activity/observation branch; verify active Chronicle PR ownership before any shared seam change. Keep shared account intelligence, native client-thread safety and read-only observation. No session archive, boss access changes or loot history. Evidence: owner observed Spindel combat with Current Activity unknown; lifetime KC advanced 46 to 50 while session history absent (history repair is separate).
+- Each task delivers actual code, focused regression tests, candidate PR to `test/r02-windows-playtest`, exact base/head SHA, CI evidence, native acceptance steps and queue receipt. No additional assignment. Preserve Java 11 and existing UI. No broad audit.
+- Follow-up (not in this batch): custom per-account/per-boss live gear and inventory capture; Best in Bank source-switch regression; boss trip persistence; keep separately scoped. 
+
 ## Receipt format
 ID, state, exact base/candidate SHA and PR, requirements changed, actual verification, native steps, residual blocker, next eligible ID. If work was only planned, state that. No new ticket needed unless separately useful.
 
