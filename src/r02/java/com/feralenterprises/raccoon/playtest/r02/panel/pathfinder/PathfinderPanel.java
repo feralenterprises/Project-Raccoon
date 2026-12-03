@@ -193,7 +193,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		Card map = new Card(uiContext, null);
 		map.setName("pf-map-card");
 		StackPanel controls = new StackPanel(4);
-		controls.add(button("pf-open-full-map", "↗ Open Full Map", this::openFullMap));
+		controls.add(button("pf-open-full-map", "Open Full Map", this::openFullMap));
 		controls.add(text("pf-map-caption", FontRole.SMALL, Tone.MUTED, "Branching route · focus next step"));
 		map.addAll(new PathfinderMapPreview(model, controls));
 		add(map);
