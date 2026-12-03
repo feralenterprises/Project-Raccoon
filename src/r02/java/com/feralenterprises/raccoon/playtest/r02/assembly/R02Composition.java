@@ -146,7 +146,7 @@ public final class R02Composition implements Disposable {
 	}
 
 	private void applyTypography(Appearance a) {
-		ui.setTypography(a.size() == Appearance.Size.LARGE ? TextScale.LARGE : TextScale.DEFAULT,
+		ui.setTypography(TextScale.valueOf(a.size().name()),
 			a.weight() == Appearance.Weight.BOLD);
 	}
 

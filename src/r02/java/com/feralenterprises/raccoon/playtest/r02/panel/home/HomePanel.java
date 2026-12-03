@@ -15,6 +15,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
+import com.feralenterprises.raccoon.ui.layout.TextWrap;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
@@ -473,7 +474,10 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 
 		@Override public int minimumContentWidth() { return getFontMetrics(Style.BUTTON.font(ui)).stringWidth(getText()) + 12; }
 
-		@Override public int heightForWidth(int width) { return Math.max(29, getFontMetrics(Style.BUTTON.font(ui)).getHeight() + 10); }
+		@Override public int heightForWidth(int width) {
+			FontMetrics fm = getFontMetrics(Style.BUTTON.font(ui));
+			return Math.max(29, TextWrap.wrap(getText(), fm, width - 12).size() * fm.getHeight() + 10);
+		}
 
 		@Override public Dimension getPreferredSize() { return new Dimension(159, heightForWidth(159)); }
 
@@ -490,13 +494,17 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 			g2.setColor(new Color(0xd5ad6c));
 			g2.draw(r);
 			g2.setFont(Style.BUTTON.font(ui));
-			FontMetrics fm = g2.getFontMetrics();
-			String t = getText();
-			int x = (w - fm.stringWidth(t)) / 2, y = (h + fm.getAscent()) / 2 - 2;
-			g2.setColor(new Color(0x1b, 0x0d, 0x04, 0xc0));
-			g2.drawString(t, x, y + 1);
-			g2.setColor(new Color(0xffe4ac));
-			g2.drawString(t, x, y);
+			FontMetrics fm = getFontMetrics(Style.BUTTON.font(ui));
+			List<String> lines = TextWrap.wrap(getText(), fm, w - 12);
+			int y = (h - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
+			for (String line : lines) {
+				int x = (w - fm.stringWidth(line)) / 2;
+				g2.setColor(new Color(0x1b, 0x0d, 0x04, 0xc0));
+				g2.drawString(line, x, y + 1);
+				g2.setColor(new Color(0xffe4ac));
+				g2.drawString(line, x, y);
+				y += fm.getHeight();
+			}
 			if (isFocusOwner()) {
 				g2.setColor(AdventureUi.FOCUS);
 				g2.setStroke(new java.awt.BasicStroke(2f));

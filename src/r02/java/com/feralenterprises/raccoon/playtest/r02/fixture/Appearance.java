@@ -7,7 +7,13 @@ import java.util.Objects;
  * not account observations: a preference reset never touches observations, and the reverse.
  */
 public final class Appearance {
-	public enum Size { DEFAULT, LARGE }
+	public enum Size {
+		COMPACT("Compact"), DEFAULT("Default"), LARGE("Large"), EXTRA_LARGE("Extra Large");
+
+		private final String label;
+		Size(String label) { this.label = label; }
+		public String label() { return label; }
+	}
 	public enum Accent { BRONZE, CRIMSON, VERDIGRIS, SAPPHIRE }
 	public enum Weight { REGULAR, BOLD }
 	public enum Surface { STONE, TIMBER, CANVAS }
