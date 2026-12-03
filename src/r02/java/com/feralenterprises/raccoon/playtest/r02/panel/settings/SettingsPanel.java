@@ -97,7 +97,6 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		interfacePage.add(notice);
 
 		combat = new Card(ui, "Combat");
-		combat.add(button("settings-outfit", "Open Outfitter", () -> navigate(RouteId.OUTFIT)));
 		StackPanel bestInBank = new StackPanel(3);
 		CombatAdvisor advisor = context.combatAdvisor();
 		// BIB-003: no account-wide objective. DPS, Balanced and Defensive are chosen per boss in the Outfitter.
@@ -177,7 +176,6 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			body.add(experimental);
 		} else {
 			body.add(interfacePage);
-			body.add(new Card(ui, "Navigation").addAll(button("settings-tools", "Tools", () -> navigate(RouteId.TOOLS))));
 		}
 		revalidate();
 		repaint();

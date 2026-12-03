@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
+import com.feralenterprises.raccoon.playtest.r02.panel.capture.CaptureAccess;
 import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -46,21 +47,28 @@ public final class SettingsLaneTests {
 	private final int generation = fixtures.bind();
 	private final List<FixtureAction> actions = new ArrayList<>();
 	private final R02Composition comp = new R02Composition(ui, fixtures, R02Assets.none(), List.of(
-		SettingsPanels.registration(fixtures), new RouteRegistration(RouteId.TOOLS, Lane.ADVENTURE.name(), context -> {
+		SettingsPanels.registration(fixtures), CaptureAccess.registration(), new RouteRegistration(RouteId.ACTIVITY, Lane.ADVENTURE.name(), context -> {
 			JLabel label = new JLabel(context.appearance().size().name());
 			context.onAppearance(a -> label.setText(a.size().name()));
 			return label;
 		})));
 
 	public static void main(String[] args) throws Exception {
-		if (args.length != 1) throw new IllegalArgumentException("Provide verified Lane Inputs ZIP");
-		Path input = Path.of(args[0]);
+		if (args.length > 1) throw new IllegalArgumentException("Optional argument: verified Lane Inputs ZIP");
+		if (args.length == 1) verifyInputs(Path.of(args[0]));
+		runHeadless();
+	}
+
+	private static void verifyInputs(Path input) throws Exception {
 		byte[] digest = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(input));
 		check("exact Lane Inputs archive", new java.math.BigInteger(1, digest).toString(16)
 			.equals("1f6a821d37705b7c7acdca9d598c2c5e7f74f7462536c9bf0f9039086545cece"));
 		try (ZipFile zip = new ZipFile(input.toFile())) {
 			check("frozen Settings input included", zip.getEntry("R02-Lane-Inputs/E/settings.json").getSize() > 0);
 		}
+	}
+
+	public static void runHeadless() throws Exception {
 		SwingUtilities.invokeAndWait(() -> {
 			SettingsLaneTests t = new SettingsLaneTests();
 			try { t.run(); } finally { t.comp.dispose(); }
@@ -76,15 +84,21 @@ public final class SettingsLaneTests {
 				fixtures.publish(FixtureSnapshot.builder(a.scope()).generation(generation).revision(2).build());
 		});
 		comp.start(a);
+		check("Account Capture is absent from the sidebar", comp.shell().rail().button(RouteId.CAPTURE.id()) == null);
+		comp.shell().rail().button(RouteId.ACTIVITY.id()).doClick(0);
+		JLabel observer = (JLabel) page();
 		comp.shell().header().settings().doClick(0);
 		check("real header opens Settings", route(RouteId.SETTINGS));
+		check("Interface has no Tools shortcut", find(page(), "settings-tools") == null);
+		comp.shell().header().back().doClick(0);
+		check("Settings Back returns to the originating panel", route(RouteId.ACTIVITY));
+		comp.shell().header().settings().doClick(0);
 		check("frozen tabs and default controls", get("settings-interface", AbstractButton.class).isSelected()
 			&& pick("size").getSelectedItem().equals("Default") && pick("surface").getSelectedItem().equals("Stone"));
 		check("frozen appearance option counts", pick("size").getItemCount() == 4 && pick("accent").getItemCount() == 4
 			&& pick("weight").getItemCount() == 2 && pick("surface").getItemCount() == 2);
-		click("settings-tools");
-		JLabel observer = (JLabel) page();
-		check("D-14 Tools route opens", route(RouteId.TOOLS));
+		comp.navigator().navigate(RouteId.CAPTURE.id());
+		check("Account Capture remains reachable by its route", route(RouteId.CAPTURE));
 		comp.shell().header().back().doClick(0);
 		check("Back returns Settings", route(RouteId.SETTINGS));
 		pick("size").setSelectedItem("Large");
@@ -111,10 +125,15 @@ public final class SettingsLaneTests {
 		Expandable details = get("settings-best-in-bank", Expandable.class);
 		check("native options start collapsed", !details.expanded());
 		details.setExpanded(true);
-		check("native options are display-only", details.expanded() && find(page(), "settings-outfit") != null);
-		for (RouteId target : List.of(RouteId.OUTFIT, RouteId.CAPTURE, RouteId.BANK)) {
+		check("combat guidance remains available without an Outfitter shortcut", details.expanded()
+			&& find(page(), "settings-best-in-bank-objective-note") != null && find(page(), "settings-outfit") == null);
+		for (RouteId target : List.of(RouteId.CAPTURE, RouteId.BANK)) {
 			click("settings-" + target.id());
 			check("settings opens " + target, route(target));
+			if (target == RouteId.CAPTURE) {
+				check("Account Capture mounts its coverage and observations", find(page(), "capture-count") != null
+					&& find(page(), "capture-rows") != null);
+			}
 			comp.shell().header().back().doClick(0);
 			check("Back preserves Combat & Tracking from " + target, route(RouteId.SETTINGS)
 				&& get("settings-tracking", AbstractButton.class).isSelected() && details.expanded());
@@ -140,7 +159,7 @@ public final class SettingsLaneTests {
 			&& actions.size() == 1 && fixtures.appearance().equals(Appearance.DEFAULTS) && ui.textScale() == TextScale.DEFAULT);
 		check("preference reset returns Interface", get("settings-interface", AbstractButton.class).isSelected());
 
-		for (int width : new int[]{200, 225}) for (Appearance.Size size : Appearance.Size.values()) {
+		for (int width : new int[]{225, 263, 280}) for (Appearance.Size size : Appearance.Size.values()) {
 			fixtures.setAppearance(Appearance.DEFAULTS.withSize(size));
 			click("settings-interface");
 			audit(width, "Interface " + size);
@@ -150,6 +169,7 @@ public final class SettingsLaneTests {
 			audit(width, "Confirmation " + size);
 			click("settings-cancel");
 		}
+		fixtures.setAppearance(custom);
 		click("settings-reset-observations");
 		AbstractButton retiredConfirm = get("settings-confirm", AbstractButton.class);
 		JComponent retired = page();
