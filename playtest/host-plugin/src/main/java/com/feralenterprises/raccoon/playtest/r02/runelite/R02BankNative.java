@@ -60,7 +60,7 @@ final class R02BankNative implements BankControls.Native {
 	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
-	private String placement = "", besideWrench = "";
+	private String placement = "", besideWrench = "", lastGeometry = "";
 
 	R02BankNative(Client client, PluginManager plugins, Consumer<String> record) {
 		this.client = client;
@@ -145,6 +145,8 @@ final class R02BankNative implements BankControls.Native {
 		obstacles.add(new Rectangle(r.x + r.width - CLOSE_CORNER_WIDTH, header.y, CLOSE_CORNER_WIDTH, header.height));
 		obstacles.add(s);
 		if (t != null) obstacles.add(t);
+		// The whole title-bar row of the bank: the counter and wrench can sit outside the (centred) title widget's box.
+		Rectangle band = new Rectangle(r.x, Math.min(header.y, s.y), r.width, Math.max(header.y + header.height, s.y + s.height) - Math.min(header.y, s.y));
 		for (int i = 0; i <= BANK_CHILD_SCAN; i++) {
 			int id = 0x000c_0000 | i;
 			if (id == BANK_UNIVERSE || id == BANK_TITLE || id == BANK_MENU_BUTTON || id == BANK_TUT) continue;
@@ -152,22 +154,33 @@ final class R02BankNative implements BankControls.Native {
 			Rectangle b = w == null || w.isHidden() ? null : w.getBounds();
 			// Only icon-sized controls are obstacles (item count, tutorial, other plugins' buttons). The bar's frame and
 			// background pieces are wide and only decorate; counting them kept the space beside the wrench "taken".
-			if (b != null && b.width > 0 && b.height > 0 && b.intersects(header) && !b.contains(header)
-				&& b.width <= 3 * ICON_WIDTH && b.height <= 2 * header.height) obstacles.add(b);
+			if (b != null && b.width > 0 && b.height > 0 && b.intersects(band) && !b.contains(header)
+				&& b.width <= 3 * ICON_WIDTH && b.height <= 2 * band.height) obstacles.add(b);
 		}
 		// The title widget can start right of the wrench (it is centred on the bar), which made the spot beside the
 		// wrench look "outside the header" and sent the buttons to the far right. The header row runs from the wrench on.
-		Rectangle row = header.union(s);
+		// The wrench is the rightmost control left of the title (after the item counter). BANK_MENU_BUTTON is the menu
+		// button by the close corner in the current bank, so anchoring to it put the buttons beside the X.
+		Rectangle wrench = null;
+		for (Rectangle o : obstacles)
+			if (o.x + o.width <= text.x && o.x < r.x + r.width / 2 && o.y < band.y + band.height && o.y + o.height > band.y
+				&& (wrench == null || o.x + o.width > wrench.x + wrench.width)) wrench = o;
+		if (s.x + s.width <= text.x && (wrench == null || s.x + s.width > wrench.x + wrench.width)) wrench = s;
+		Rectangle anchor = wrench != null ? wrench : s;
+		int startX = anchor.x + anchor.width + GAP;
+		Rectangle row = band;
 		BankHeaderLayout.Placement p = BankHeaderLayout.place(
-			row, text, obstacles, s.x + s.width + GAP, s.y, s.height, ICON_WIDTH, GAP);
-		if (p.outfit != null && p.outfit.x != s.x + s.width + GAP && !"not-beside-wrench".equals(besideWrench)) {
+			row, text, obstacles, startX, s.y, s.height, ICON_WIDTH, GAP);
+		String geometry = "header " + header + ", title text " + text + ", menu button " + s + ", wrench " + anchor;
+		if (!geometry.equals(lastGeometry)) { lastGeometry = geometry; record.accept("bank header geometry: " + geometry); }
+		if (p.outfit != null && p.outfit.x != startX && !"not-beside-wrench".equals(besideWrench)) {
 			besideWrench = "not-beside-wrench";
 			StringBuilder why = new StringBuilder("bank controls not beside the wrench: ");
-			Rectangle want = new Rectangle(s.x + s.width + GAP, s.y, ICON_WIDTH, s.height);
+			Rectangle want = new Rectangle(startX, s.y, ICON_WIDTH, s.height);
 			if (want.intersects(text)) why.append("title text ");
 			for (Rectangle o : obstacles) if (o != s && o.intersects(want)) why.append(o).append(' ');
 			record.accept(why.toString().trim());
-		} else if (p.outfit != null && p.outfit.x == s.x + s.width + GAP) besideWrench = "beside";
+		} else if (p.outfit != null && p.outfit.x == startX) besideWrench = "beside";
 		if (p.none()) { reject("no room in the bank header"); return null; }
 		String how = p.isCompact() ? "compact" : "placed";
 		if (!how.equals(placement)) { placement = how; record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)" : "bank controls placed in the bank header"); }
