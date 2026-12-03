@@ -102,3 +102,8 @@ Next workstreams are not dispatched here yet: activity/session accuracy, Home re
 - Draft [PR #72](https://github.com/feralenterprises/Project-Raccoon/pull/72) targets `test/r02-windows-playtest`. Candidate `0bf5c0bf0ac3b5c63432801e4699e153ccced00f`, based on `24683116265c6ab83845befff6d56e825fefd9ad`. No merge.
 - CI-01: `OutfitCompactTests` keeps the original readiness assertions. Keep the test-only alternative in #69 separate. WildernessParity checks the current inline objective explanation and adds the themed layout matrix. CombatLane uses new bank evidence to request Unknown and Off plans while retaining its ownership assertions.
 - [Pinned Windows and Linux workflow](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47097529920) and final candidate verification are in progress.
+
+### OUT-02 — CLAIMED
+
+- Codex · owner-dispatched supply capability and trip packing, encounter ammunition switches, and native Pre-Pot headings. Playtest base `24683116265c6ab83845befff6d56e825fefd9ad`. Planner branch `recovery/codex/out-02-bank-intelligence`.
+- PR #72 owns the Equipment readiness layout. PR #65 owns the existing Pre-Pot headings candidate. Keep planner work outside those UI files and verify #65 against current playtest using its existing implementation.
