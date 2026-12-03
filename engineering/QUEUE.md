@@ -28,7 +28,7 @@ Three independent READY assignments, not claimed or running. Each engineer refre
 
 | ID | Target | Three requirements maximum | Acceptance | Status |
 |---|---|---|---|---|
-| CI-01 | Restore pinned test gates | 1. Repair stale OutfitCompactTests references to missing PrepSections.action using current intended behavior. 2. Preserve meaningful assertions; no test exclusions or disabled gates. 3. Verify full Windows and Linux pinned gates at candidate SHA. | Full gates compile and run; report any remaining failures without masking them. Restrict to test repair, no Outfitter feature changes. | READY |
+| CI-01 | Restore pinned test gates | 1. Repair stale OutfitCompactTests references to missing PrepSections.action using current intended behavior. 2. Preserve meaningful assertions; no test exclusions or disabled gates. 3. Verify full Windows and Linux pinned gates at candidate SHA. | Full gates compile and run; report any remaining failures without masking them. Restrict to test repair, no Outfitter feature changes. | CLAIMED — Claude · base `c65be0f76455830196a058e365ae53accbfdb31f` · `recovery/claude/ci-01-test-gates` |
 | ACT-01 | Live boss activity recognition (PAR-09) | 1. Recover evidence-backed native Spindel encounter detection, reuse donor/shared intelligence. 2. Show boss identity and active elapsed time in Current Activity. 3. Display observed session kill progress, without treating lifetime KC as session KC. | Reproduce signed-in Spindel fight, live KC increments, idle/end and account/hop isolation; unknown evidence stays unknown. No history persistence or Chronicle changes. | READY |
 
 ### Batch dispatch instructions
