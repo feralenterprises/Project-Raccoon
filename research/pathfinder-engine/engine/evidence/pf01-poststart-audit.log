@@ -1,0 +1,7 @@
+unique requests 1441
+ENGINE-003 c166175 (baseline) statuses Counter({'NEEDS_EVIDENCE': 1371, 'READY': 70})
+PF-01 statuses Counter({'NEEDS_EVIDENCE': 702, 'CHECKPOINT': 442, 'READY': 297})
+PF-01 feasibility Counter({'NEEDS_EVIDENCE': 1277, 'FEASIBLE': 164})
+offers {('IMMEDIATE', 'CHECKPOINT', 'ds1:melzar'): 195, ('IMMEDIATE', 'READY', 'ds1:thalzar'): 89, ('IMMEDIATE', 'READY', 'ds1:ship'): 11, ('ROUTE', 'READY', 'ds1:ship'): 76, ('ROUTE', 'READY', 'ds1:finish'): 70, ('IMMEDIATE', 'CHECKPOINT', 'quest:dorics-quest'): 47, ('IMMEDIATE', 'CHECKPOINT', 'quest:sheep-shearer'): 12, ('IMMEDIATE', 'READY', 'opt:lozar-pay'): 49, ('IMMEDIATE', 'CHECKPOINT', 'quest:x-marks-the-spot'): 6, ('ROUTE', 'READY', 'opt:lozar-pay'): 2, ('ROUTE', 'CHECKPOINT', 'quest:sheep-shearer'): 1, ('IMMEDIATE', 'CHECKPOINT', 'quest:black-knights-fortress'): 60, ('ROUTE', 'CHECKPOINT', 'quest:black-knights-fortress'): 10, ('IMMEDIATE', 'CHECKPOINT', 'quest:pirates-treasure'): 52, ('IMMEDIATE', 'CHECKPOINT', 'quest:prince-ali-rescue'): 48, ('ROUTE', 'CHECKPOINT', 'quest:prince-ali-rescue'): 3, ('IMMEDIATE', 'CHECKPOINT', 'quest:ernest-the-chicken'): 6, ('ROUTE', 'CHECKPOINT', 'quest:ernest-the-chicken'): 1, ('ROUTE', 'CHECKPOINT', 'quest:pirates-treasure'): 1}
+regression vs ENGINE-003 c166175 (baseline) offers {'ENGINE-003 c166175 (baseline) offer preserved': 70}
+legality problems none {}

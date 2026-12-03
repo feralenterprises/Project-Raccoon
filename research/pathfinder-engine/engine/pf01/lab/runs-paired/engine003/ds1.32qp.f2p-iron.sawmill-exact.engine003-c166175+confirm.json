@@ -1,0 +1,865 @@
+{
+  "dependencies": [
+    {
+      "kind": "knowledge",
+      "ref": "pf-01-ds1-1",
+      "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9"
+    },
+    {
+      "kind": "worldModel",
+      "ref": "pf-01/ds1-world",
+      "sha256": "c119635fa874e000c0feead1313af371c4e5f273d185992e99687f1e008882f1"
+    }
+  ],
+  "draws": [],
+  "engine": {
+    "commit": "engine003-c166175+confirm"
+  },
+  "environment": {
+    "cpuClass": "x86_64",
+    "jdk": "openjdk-21.0.13 --release 11",
+    "os": "Linux",
+    "python": "3.13.18"
+  },
+  "events": [
+    {
+      "event": "START",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 1
+      },
+      "index": -1,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 482.3923310000282,
+      "next": {
+        "action": "ds1:start",
+        "forecastOnly": {
+          "stage:ds1:start": 1
+        },
+        "id": "ds1:start",
+        "kind": "EXACT",
+        "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+        "readyNow": true,
+        "requires": {
+          "qp": 32
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "578f975aa4b4f702e6df53888054312dc1f13bbe5e396ae7f8cca54e93056322",
+      "planSha256": "88d82dffe02af072b1749860b87ca8ef4fa175a784e7431148fe560fa847c3b0",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 0,
+      "worldLedgerSha256": "eea277eed94f66d1dcddbe364d84526a040a1ee562ac55d8f3df92593e8518aa"
+    },
+    {
+      "event": "CHECKPOINT",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 1
+      },
+      "index": 0,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 368.5118779999357,
+      "next": {
+        "action": "ds1:start",
+        "forecastOnly": {
+          "stage:ds1:start": 1
+        },
+        "id": "ds1:start",
+        "kind": "EXACT",
+        "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+        "readyNow": true,
+        "requires": {
+          "qp": 32
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "578f975aa4b4f702e6df53888054312dc1f13bbe5e396ae7f8cca54e93056322",
+      "planSha256": "88d82dffe02af072b1749860b87ca8ef4fa175a784e7431148fe560fa847c3b0",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 0,
+      "worldLedgerSha256": "eea277eed94f66d1dcddbe364d84526a040a1ee562ac55d8f3df92593e8518aa"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 2
+      },
+      "index": 1,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 371.90216399994824,
+      "next": {
+        "action": "ds1:melzar",
+        "forecastOnly": {
+          "stage:ds1:melzar": 1
+        },
+        "id": "ds1:melzar",
+        "kind": "QUEST",
+        "label": "Obtain Melzar\u2019s map piece",
+        "policy": "CONFIRMED_CHECKPOINT",
+        "readyNow": true,
+        "requires": {
+          "stage:ds1:start": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "UNKNOWN"
+      },
+      "nodes": 12,
+      "observedLedgerSha256": "6b780ee73307e58b0f7f649ef125c7876be9db7f68c216c48d0ba7f0dcbe92a9",
+      "planSha256": "2d6562fee55399eff5511735767bdc48cc2c83776d2e704d3894c1d6513ef46c",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:start",
+        "after": {},
+        "before": {},
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:start:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 1
+      },
+      "status": "PREPARING",
+      "turn": 1,
+      "worldLedgerSha256": "eb941f0c7bf62d105153a835769a87e0e14f4455797af9dce871672c0a508f74"
+    },
+    {
+      "event": "OBSERVE",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 3
+      },
+      "index": 2,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 397.78883799999676,
+      "next": {
+        "action": "opt:lozar-pay",
+        "forecastOnly": {
+          "stage:ds1:lozar": 1
+        },
+        "id": "opt:lozar-pay",
+        "kind": "EXACT",
+        "label": "Pay Wormbrain for Lozar\u2019s piece",
+        "readyNow": true,
+        "requires": {
+          "gp": 10000,
+          "stage:ds1:start": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {
+          "gp": 10000
+        },
+        "status": "READY"
+      },
+      "nodes": 27,
+      "observedLedgerSha256": "c87a6dad238d48284c166b8f6af9b5bb5592556311cfa82d9cbb0fda8dee3aac",
+      "planSha256": "fb870f3ae0cec886cb590618882ecf8b4fb3ba72e91216d4be3567bc0e6af146",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 1,
+      "worldLedgerSha256": "eb941f0c7bf62d105153a835769a87e0e14f4455797af9dce871672c0a508f74"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 4
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 370.93020200018145,
+      "next": {
+        "action": "ds1:melzar",
+        "forecastOnly": {
+          "stage:ds1:melzar": 1
+        },
+        "id": "ds1:melzar",
+        "kind": "QUEST",
+        "label": "Obtain Melzar\u2019s map piece",
+        "policy": "CONFIRMED_CHECKPOINT",
+        "readyNow": true,
+        "requires": {
+          "stage:ds1:start": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "UNKNOWN"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "fb09995b30cc90dee6582f0e009a8296313b7aed4fad169fae9b1e0074df5dbe",
+      "planSha256": "49fd4875d3dda991ae0320c28d30ee117fba0a61ed4ae6a2e515a0c7ed306b27",
+      "receipt": {
+        "account": "acct-a",
+        "action": "opt:lozar-pay",
+        "after": {
+          "coins": 2300,
+          "item:995@inventory": 2300
+        },
+        "before": {
+          "coins": 12300,
+          "item:995@inventory": 12300
+        },
+        "consumed": {
+          "coins": 10000,
+          "item:995@inventory": 10000
+        },
+        "epoch": 1,
+        "id": "1:acct-a:opt:lozar-pay:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 3
+      },
+      "status": "PREPARING",
+      "turn": 2,
+      "worldLedgerSha256": "e1843c8aa071f84fc9cd145cdd04efaad1a9da688cd9cb85b7a503893f167d6b"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 5
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 360.77533000002404,
+      "next": {
+        "action": "opt:plank-sawmill",
+        "forecastOnly": {
+          "item:960": 3
+        },
+        "id": "opt:plank-sawmill",
+        "kind": "EXACT",
+        "label": "Acquire Plank via service",
+        "readyNow": true,
+        "requires": {
+          "gp": 300,
+          "item:1511": 3
+        },
+        "source": "https://oldschool.runescape.wiki/w/Plank",
+        "spendIfSelected": {
+          "gp": 300,
+          "item:1511": 3
+        },
+        "status": "READY"
+      },
+      "nodes": 12,
+      "observedLedgerSha256": "7fc9321298962212775e35f029f00c4cea7929b4b6a3cfa025e67d5dea5f3ae5",
+      "planSha256": "7aa8cad9d1b2d64b71414b68b32892a82155828a5fdfb3e2a04c0f4b4a9269bc",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:melzar",
+        "after": {},
+        "before": {},
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:melzar:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 4
+      },
+      "status": "IN_PROGRESS",
+      "turn": 3,
+      "worldLedgerSha256": "73fc28b2e665370117b86d87022e1ff9e9f5a565bff8fa6899cefa9c5bcf5b99"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 6
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 439.6552680000241,
+      "next": {
+        "action": "opt:plank-sawmill",
+        "forecastOnly": {
+          "item:960": 2
+        },
+        "id": "opt:plank-sawmill",
+        "kind": "EXACT",
+        "label": "Acquire Plank via service",
+        "readyNow": true,
+        "requires": {
+          "gp": 200,
+          "item:1511": 2
+        },
+        "source": "https://oldschool.runescape.wiki/w/Plank",
+        "spendIfSelected": {
+          "gp": 200,
+          "item:1511": 2
+        },
+        "status": "READY"
+      },
+      "nodes": 12,
+      "observedLedgerSha256": "a7a38fb369ed94c176ce7d9e1e32b9b39e93908989b25d65a5eace12268da192",
+      "planSha256": "4e5b87a92c84bc9a9f9406937c186ec0b3ea890c77599a6ed1c105110d22a071",
+      "receipt": {
+        "account": "acct-a",
+        "action": "opt:plank-sawmill",
+        "after": {
+          "coins": 2200,
+          "item:1511@inventory": 2,
+          "item:960@inventory": 1,
+          "item:995@inventory": 2200
+        },
+        "before": {
+          "coins": 2300,
+          "item:1511@inventory": 3,
+          "item:960@inventory": 0,
+          "item:995@inventory": 2300
+        },
+        "consumed": {
+          "coins": 100,
+          "item:1511@inventory": 1,
+          "item:995@inventory": 100
+        },
+        "epoch": 1,
+        "id": "1:acct-a:opt:plank-sawmill:1",
+        "produced": {
+          "item:960@inventory": 1
+        },
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 5
+      },
+      "status": "IN_PROGRESS",
+      "turn": 4,
+      "worldLedgerSha256": "55989db0332f4f98d56f9b0d3d67b48bdd1d7b8ada8281a6a671619451fc926e"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 7
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 440.6792550000773,
+      "next": {
+        "action": "opt:plank-sawmill",
+        "forecastOnly": {
+          "item:960": 1
+        },
+        "id": "opt:plank-sawmill",
+        "kind": "EXACT",
+        "label": "Acquire Plank via service",
+        "readyNow": true,
+        "requires": {
+          "gp": 100,
+          "item:1511": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Plank",
+        "spendIfSelected": {
+          "gp": 100,
+          "item:1511": 1
+        },
+        "status": "READY"
+      },
+      "nodes": 12,
+      "observedLedgerSha256": "b710cf705613f05d1f74a1d50e1afdc85b4af61809a9d30259d97660a133b308",
+      "planSha256": "d803b6c2bfb648b949fff9c0468b63ecddc020bf027867d0dc5f2cc644a963f7",
+      "receipt": {
+        "account": "acct-a",
+        "action": "opt:plank-sawmill",
+        "after": {
+          "coins": 2100,
+          "item:1511@inventory": 1,
+          "item:960@inventory": 2,
+          "item:995@inventory": 2100
+        },
+        "before": {
+          "coins": 2200,
+          "item:1511@inventory": 2,
+          "item:960@inventory": 1,
+          "item:995@inventory": 2200
+        },
+        "consumed": {
+          "coins": 100,
+          "item:1511@inventory": 1,
+          "item:995@inventory": 100
+        },
+        "epoch": 1,
+        "id": "1:acct-a:opt:plank-sawmill:2",
+        "produced": {
+          "item:960@inventory": 1
+        },
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 6
+      },
+      "status": "IN_PROGRESS",
+      "turn": 5,
+      "worldLedgerSha256": "7276099705a1b6353d76e5fa019691f658a5e85c87c20a570854a9a0416671ef"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 8
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 430.50235400005477,
+      "next": {
+        "action": "ds1:ship",
+        "forecastOnly": {
+          "stage:ds1:ship": 1
+        },
+        "id": "ds1:ship",
+        "kind": "EXACT",
+        "label": "Buy and repair the ship",
+        "readyNow": true,
+        "requires": {
+          "gp": 2000,
+          "item:1539": 90,
+          "item:2347": 1,
+          "item:960": 3,
+          "stage:ds1:start": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {
+          "gp": 2000,
+          "item:1539": 90,
+          "item:960": 3
+        },
+        "status": "READY"
+      },
+      "nodes": 10,
+      "observedLedgerSha256": "e8e3e5a33664fabbc8156555601b7eb0470ed8f03776e0fa38bf01bf016cecc1",
+      "planSha256": "ea0a7b2aa3750c7c8dc26e0950d90ac15330688031842e8a6112f85331f4c8f9",
+      "receipt": {
+        "account": "acct-a",
+        "action": "opt:plank-sawmill",
+        "after": {
+          "coins": 2000,
+          "item:1511@inventory": 0,
+          "item:960@inventory": 3,
+          "item:995@inventory": 2000
+        },
+        "before": {
+          "coins": 2100,
+          "item:1511@inventory": 1,
+          "item:960@inventory": 2,
+          "item:995@inventory": 2100
+        },
+        "consumed": {
+          "coins": 100,
+          "item:1511@inventory": 1,
+          "item:995@inventory": 100
+        },
+        "epoch": 1,
+        "id": "1:acct-a:opt:plank-sawmill:3",
+        "produced": {
+          "item:960@inventory": 1
+        },
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 7
+      },
+      "status": "IN_PROGRESS",
+      "turn": 6,
+      "worldLedgerSha256": "cf6eae10e9d899d0dfb0de9a79d6361b1f433322bd74ffedf33b3e9298a55a36"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 9
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 403.62793100007366,
+      "next": {
+        "action": "ds1:thalzar",
+        "forecastOnly": {
+          "stage:ds1:thalzar": 1
+        },
+        "id": "ds1:thalzar",
+        "kind": "EXACT",
+        "label": "Obtain Thalzar\u2019s map piece",
+        "readyNow": true,
+        "requires": {
+          "item:1791": 1,
+          "item:1907": 1,
+          "item:301": 1,
+          "item:950": 1,
+          "stage:ds1:start": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {
+          "item:1791": 1,
+          "item:1907": 1,
+          "item:301": 1,
+          "item:950": 1
+        },
+        "status": "READY"
+      },
+      "nodes": 8,
+      "observedLedgerSha256": "83c6e1ddf6c022821dd3528b60082d66cf45ae4f352242c00822bbfc9cc88ae6",
+      "planSha256": "c0b309f5bcf49c5f28037933d0f06a5bdee0a4fa40ea1153f1bd5ac2bf7ab6db",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:ship",
+        "after": {
+          "coins": 0,
+          "item:1539@inventory": 0,
+          "item:960@inventory": 0,
+          "item:995@inventory": 0
+        },
+        "before": {
+          "coins": 2000,
+          "item:1539@inventory": 90,
+          "item:960@inventory": 3,
+          "item:995@inventory": 2000
+        },
+        "consumed": {
+          "coins": 2000,
+          "item:1539@inventory": 90,
+          "item:960@inventory": 3,
+          "item:995@inventory": 2000
+        },
+        "epoch": 1,
+        "id": "1:acct-a:ds1:ship:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 8
+      },
+      "status": "IN_PROGRESS",
+      "turn": 7,
+      "worldLedgerSha256": "06f2cde29bbd6388f95f8d6708bcef516f92371d542c584f7eaa17c5ca27e7ad"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 10
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 403.40908500002115,
+      "next": {
+        "action": "ds1:captain",
+        "forecastOnly": {
+          "stage:ds1:captain": 1
+        },
+        "id": "ds1:captain",
+        "kind": "EXACT",
+        "label": "Hire Ned after assembling the map and repairing the ship",
+        "readyNow": true,
+        "requires": {
+          "stage:ds1:lozar": 1,
+          "stage:ds1:melzar": 1,
+          "stage:ds1:ship": 1,
+          "stage:ds1:thalzar": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 6,
+      "observedLedgerSha256": "59d5a7fec514cc099c2cf4342e77be481a691aa1bf33c1da84ddff0ba28c96ba",
+      "planSha256": "63b71c02a6fb6f7e3e8efe15e8967de6764812451fcaa90ce7ad4550319b641e",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:thalzar",
+        "after": {
+          "item:1791@inventory": 0,
+          "item:1907@inventory": 0,
+          "item:301@inventory": 0,
+          "item:950@bank": 0
+        },
+        "before": {
+          "item:1791@inventory": 1,
+          "item:1907@inventory": 1,
+          "item:301@inventory": 1,
+          "item:950@bank": 1
+        },
+        "consumed": {
+          "item:1791@inventory": 1,
+          "item:1907@inventory": 1,
+          "item:301@inventory": 1,
+          "item:950@bank": 1
+        },
+        "epoch": 1,
+        "id": "1:acct-a:ds1:thalzar:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 9
+      },
+      "status": "IN_PROGRESS",
+      "turn": 8,
+      "worldLedgerSha256": "9840636ade1de11165aaaf60c5db09d80716866d51fe8b669efc1693acfb192e"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 11
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 360.03377199995157,
+      "next": {
+        "action": "ds1:elvarg",
+        "forecastOnly": {
+          "stage:ds1:elvarg": 1
+        },
+        "id": "ds1:elvarg",
+        "kind": "QUEST",
+        "label": "Prepare for and defeat Elvarg",
+        "policy": "CONFIRMED_CHECKPOINT",
+        "readyNow": true,
+        "requires": {
+          "item:1540": 1,
+          "stage:ds1:captain": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "UNKNOWN"
+      },
+      "nodes": 4,
+      "observedLedgerSha256": "8061806cc5f114d3ae1d0565d4710da170773ea045769d076f9a6a1a90c4f94c",
+      "planSha256": "5b59d5a3afb7c9b4c57e3127b56c9c3c9aa12d5028a513db7b7c116b2d6ee82e",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:captain",
+        "after": {},
+        "before": {},
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:captain:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 10
+      },
+      "status": "PREPARING",
+      "turn": 9,
+      "worldLedgerSha256": "b8076467253762e8127a42ed83bf4d5259c06487a25b090142f41a3050d6a434"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 12
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 359.98771799995666,
+      "next": {
+        "action": "ds1:finish",
+        "forecastOnly": {
+          "qp": 2,
+          "quest:dragon-slayer-i": 1,
+          "stage:ds1:finish": 1,
+          "unlock:crandor": 1,
+          "unlock:ds1-equipment": 1,
+          "xp:defence": 18650,
+          "xp:strength": 18650
+        },
+        "id": "ds1:finish",
+        "kind": "EXACT",
+        "label": "Return to Oziach",
+        "readyNow": true,
+        "requires": {
+          "stage:ds1:elvarg": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 2,
+      "observedLedgerSha256": "e0077f083d7277ce7501995921e44bac67fb1cb882bf13b105bc9202b385f254",
+      "planSha256": "593b3aa3ddae599ce72e8baf4ad342ceebaa80369c8fde8ed38adca71be6102d",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:elvarg",
+        "after": {},
+        "before": {},
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:elvarg:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 11
+      },
+      "status": "IN_PROGRESS",
+      "turn": 10,
+      "worldLedgerSha256": "547bbb8ad941149ef29b32af0ae774177b6fadcef291aa1a36b4ac544f205c1c"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "GUARANTEED",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 13
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 456.6225809999196,
+      "next": null,
+      "nodes": 0,
+      "observedLedgerSha256": "42ad8509486fe7a5db4bfabd6e8db5e0cc124a68d61290060c4f5723b7aa8cee",
+      "planSha256": "ea53f6715305b72a1f136b8172c4a6e1b9527c523fac86f02d93fe3566b68d4c",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:finish",
+        "after": {
+          "questPoints": 34,
+          "skill:Defence": 21061,
+          "skill:Strength": 21061
+        },
+        "before": {
+          "questPoints": 32,
+          "skill:Defence": 2411,
+          "skill:Strength": 2411
+        },
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:finish:1",
+        "produced": {
+          "questPoints": 2,
+          "skill:Defence": 18650,
+          "skill:Strength": 18650
+        },
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 12
+      },
+      "status": "COMPLETE",
+      "turn": 11,
+      "worldLedgerSha256": "6b48da8199a7c843f8a46006f443ce31e4b68f5578e5684b834887b46b3ee309"
+    }
+  ],
+  "expectations": [
+    {
+      "detail": {
+        "evaluations": 1
+      },
+      "id": "ready",
+      "level": "MUST",
+      "result": "PASS"
+    },
+    {
+      "detail": {
+        "evaluations": 1
+      },
+      "id": "no-overdraw",
+      "level": "MUST",
+      "result": "PASS"
+    },
+    {
+      "detail": {
+        "evaluations": 1
+      },
+      "id": "reached",
+      "level": "MUST",
+      "result": "PASS"
+    }
+  ],
+  "knowledge": {
+    "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+    "version": "pf-01-ds1-1"
+  },
+  "metrics": {
+    "perf.planCalls": 14,
+    "perf.planMs.p50": 397.78883799999676,
+    "perf.planMs.p95": 482.3923310000282,
+    "perf.planMs.p99": 482.3923310000282,
+    "quality.actionableRate": 0.9285714285714286,
+    "quality.turns": 11
+  },
+  "result": "PASS",
+  "scenario": {
+    "id": "ds1.32qp.f2p-iron.sawmill-exact",
+    "revision": 1,
+    "sha256": "9b160cb53993b75f021a481a8fbe83ac7e3ab29d5a803c679585ce02f06a590d"
+  },
+  "schema": "pathfinder.scenario-run/1",
+  "seed": 1201
+}

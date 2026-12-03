@@ -1,0 +1,71 @@
+ok   CAT-01 free-to-play pool: 24 quests + DS1 = 25 quests, 47 QP (Quests/List 2026-11-28)
+ok   CAT-02 every quest and item cites the OSRS Wiki
+ok   CAT-03 DS1 rewards and gates match the Wiki
+ok   CAT-04 item ids are the native ids
+ok   CAT-05 every money method states basis, date source and accounts
+ok   ACC-01 F2P main: no members quests, market routes allowed, GE money methods
+ok   ACC-02 F2P Ironman: never a market route; nails smithed; earning only direct coins
+ok   ACC-03 members main: members quests and members-only routes available
+ok   ACC-04 members Ironman: no market; telegrab route brings Monk's Friend law runes into the plan
+ok   ACC-05 Hardcore / Group Ironman are planned with Ironman restrictions
+ok   PRG-01 partially progressed: completed quests are never re-recommended and QP math holds
+ok   PRG-02 quest-point gates respected in order (BKF 12, Below Ice Mountain 16)
+ok   PRG-03 in-progress quest is preferred over a fresh one of equal value
+ok   GP-01 sufficient GP: funding DONE, no earning recommended
+ok   GP-02 insufficient GP: exact shortfall = required - coins - planned quest income
+ok   GP-03 planned quest coin rewards cover the cost: no separate earning
+ok   GP-04 unpriced market purchase makes the requirement a lower bound, never a guess
+ok   GP-05 supplied price is used exactly (price x remaining quantity)
+ok   GP-06 unknown coins: OBSERVE, not an invented balance
+ok   SUP-01 owned supplies are DONE and remove their route skills
+ok   SUP-02 partial stack: only the remainder is acquired
+ok   SUP-03 owned steel bars skip the Mining requirement for nails
+ok   SUP-04 Crandor planks are never used (circular)
+ok   SUP-05 Wilderness planks are never the default unless the player allows it
+ok   UNK-01 nothing observed: NEEDS_OBSERVATION, first step is to check quest points
+ok   UNK-02 unknown account type: market options are never the default
+ok   UNK-03 partial bank: missing listing is UNKNOWN, not absent
+ok   UNK-04 stale 40 QP: ready to start, flagged stale
+ok   UNK-05 stale membership=true is treated as unknown (it may have lapsed)
+ok   UNK-06 STALE evidence without a timestamp is rejected
+ok   UNK-07 unknown skill on a route: OBSERVE step, no invented gap
+ok   MEM-01 F2P never chooses members-only options; they are shown with the reason
+ok   MEM-02 unknown membership: members quests listed as unavailable alternatives
+ok   PRE-01 32+ QP: no quest-point quests, start is ready
+ok   PRE-02 QP derived from a complete quest list when the total was not read
+ok   PRE-03 DS1 in progress without stage evidence: stages UNKNOWN, not re-planned from scratch
+ok   PRE-04 observed stage progress: used items are not re-acquired
+ok   ALT-01 player preference wins over the default route
+ok   ALT-02 an ineligible preference is ignored (Ironman cannot pick GE)
+ok   ALT-03 partner quests can be excluded; Shield of Arrav only planned if needed
+ok   ALT-04 every step with options lists alternatives (player choice preserved)
+ok   ALT-05 recommendations are never mandatory
+ok   XP-01 experience table matches the Wiki values
+ok   XP-02 F2P Ironman reaches 8 Crafting from quest rewards alone
+ok   XP-03 Smithing gap after quest XP is exact (Knight's Sword + Prince Ali)
+ok   XP-05 Ironman item-skill gates: Knight's Sword and Doric's Quest blocked until levels, mains unaffected (defect found 2026-11-28)
+ok   XP-04 lamps are offered, never silently spent
+ok   DONE-01 completed DS1: COMPLETE, one DONE step, nothing to do
+ok   DONE-02 stale completion still counts (completion cannot be undone)
+ok   REP-f2p-main-fresh journey completes without loops or endless earning
+ok   REP-f2p-ironman-fresh journey completes without loops or endless earning
+ok   REP-members-main-fresh journey completes without loops or endless earning
+ok   REP-members-ironman-fresh journey completes without loops or endless earning
+ok   REP-unknown journey needs hidden truth; without it the replay stops instead of guessing
+ok   REP-reward items feed later routes: members Ironman uses Monk's Friend law runes and never earns (defect found 2026-11-28)
+ok   REP-funded journey never earns
+
+catalog 1.0.0 sha256 cb87e150099e89105fcf85882da4a0b362fc08b531005a84508ce13a646e00e4
+56 tests, 56 passed, 0 failed
+Original preferred plank route opt:plank-members-spawn
+Exception in thread "main" java.lang.AssertionError: MEM-UNKNOWN-PREFERRED: unverified membership selected the member-only plank method
+	at pf.MembershipGuard.verify(MembershipGuard.java:11)
+	at MembershipRed.main(MembershipRed.java:18)
+Expected red witnessed. Green is in EngineTests.
+fixture,original_status,original_next,original_plank,engine_status,engine_next,engine_steps,engine_forecast,engine_plank,engine_lozar
+f2p-ironman-fresh,PREPARING,quest:goblin-diplomacy,opt:plank-sawmill,CHECKPOINT,quest:ernest-the-chicken,56,True,opt:plank-sawmill,opt:lozar-pay
+f2p-main-fresh,PREPARING,quest:goblin-diplomacy,opt:plank-sawmill,CHECKPOINT,quest:dorics-quest,27,True,opt:plank-ge,opt:lozar-pay
+members-ironman-fresh,PREPARING,quest:monks-friend,opt:plank-members-spawn,CHECKPOINT,quest:ernest-the-chicken,29,True,opt:plank-members-spawn,opt:lozar-pay
+members-main-fresh,PREPARING,quest:goblin-diplomacy,opt:plank-members-spawn,CHECKPOINT,quest:ernest-the-chicken,26,True,opt:plank-ge,opt:lozar-pay
+unknown-everything,NEEDS_OBSERVATION,observe:quest-points,opt:plank-sawmill,NEEDS_EVIDENCE,,0,False,,
+unknown-membership-preferred,READY_TO_START,ds1:start,opt:plank-members-spawn,READY,ds1:start,9,True,opt:plank-sawmill,opt:lozar-pay

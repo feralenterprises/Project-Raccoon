@@ -1,0 +1,272 @@
+{
+ "schema": "pathfinder.scenario/1",
+ "id": "ds1.32qp.members-main.elvarg-death",
+ "revision": 1,
+ "title": "32 QP members main, dies to Elvarg once",
+ "synthetic": true,
+ "provenance": {
+  "author": "Claude (PF-01 engine lane)",
+  "role": "ENGINE",
+  "independence": "ENGINE_TEAM",
+  "createdOn": "2026-12-03",
+  "basis": "32-QP readiness gap closed loop; private DS1 world model, needs independent review."
+ },
+ "requires": {
+  "knowledge": [
+   "goal:quest:dragon-slayer-i"
+  ],
+  "minSchema": 1
+ },
+ "observation": {
+  "auto": [
+   "accountType",
+   "membership",
+   "world",
+   "coins",
+   "questPoints",
+   "questStage:*",
+   "quest:*",
+   "skill:*",
+   "unlock:*",
+   "item:*@inventory",
+   "item:*@equipment"
+  ],
+  "onRequest": [
+   "item:*@bank"
+  ]
+ },
+ "accounts": {
+  "acct-a": {
+   "base": {
+    "schema": "pathfinder.account/2",
+    "facts": {
+     "accountType": {
+      "status": "VERIFIED",
+      "value": "MAIN"
+     },
+     "membership": {
+      "status": "VERIFIED",
+      "value": true
+     },
+     "world": {
+      "status": "VERIFIED",
+      "value": "MEMBERS"
+     },
+     "questPoints": {
+      "status": "VERIFIED",
+      "value": 32
+     },
+     "coins": {
+      "status": "VERIFIED",
+      "value": 20000
+     },
+     "quest:dragon-slayer-i": {
+      "status": "VERIFIED",
+      "value": "NOT_STARTED"
+     },
+     "skill:Strength": {
+      "status": "VERIFIED",
+      "value": 2411
+     },
+     "skill:Defence": {
+      "status": "VERIFIED",
+      "value": 2411
+     },
+     "skill:Magic": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "unlock:crandor": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "unlock:ds1-equipment": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:start": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:melzar": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:thalzar": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:lozar": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:ship": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:captain": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:elvarg": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "questStage:ds1:finish": {
+      "status": "VERIFIED_ZERO",
+      "value": 0
+     },
+     "item:2347@inventory": {
+      "status": "VERIFIED",
+      "value": 1
+     },
+     "item:960@inventory": {
+      "status": "VERIFIED",
+      "value": 3
+     },
+     "item:1539@inventory": {
+      "status": "VERIFIED",
+      "value": 90
+     },
+     "item:1791@inventory": {
+      "status": "VERIFIED",
+      "value": 1
+     },
+     "item:1907@inventory": {
+      "status": "VERIFIED",
+      "value": 1
+     },
+     "item:301@inventory": {
+      "status": "VERIFIED",
+      "value": 1
+     },
+     "item:995@inventory": {
+      "status": "VERIFIED",
+      "value": 20000
+     },
+     "item:950@bank": {
+      "status": "VERIFIED",
+      "value": 1
+     },
+     "item:1540@bank": {
+      "status": "VERIFIED",
+      "value": 1
+     }
+    },
+    "coverage": {
+     "bank": "COMPLETE",
+     "inventory": "COMPLETE",
+     "equipment": "COMPLETE",
+     "quests": "COMPLETE"
+    }
+   }
+  }
+ },
+ "world": {
+  "outcomes": {
+   "resolver": "MODEL",
+   "seed": 1201,
+   "model": {
+    "id": "pf-01/ds1-world",
+    "version": "1",
+    "sha256": "c119635fa874e000c0feead1313af371c4e5f273d185992e99687f1e008882f1"
+   },
+   "overrides": [
+    {
+     "action": "ds1:elvarg",
+     "attempt": 1,
+     "result": "FAIL",
+     "reason": "DIED"
+    }
+   ]
+  }
+ },
+ "start": {
+  "account": "acct-a",
+  "request": {
+   "mode": "GOAL",
+   "goal": {
+    "id": "goal:quest:dragon-slayer-i"
+   }
+  }
+ },
+ "timeline": [
+  {
+   "type": "CHECKPOINT",
+   "name": "ready"
+  },
+  {
+   "type": "FOLLOW",
+   "pick": "NEXT",
+   "label": "started"
+  },
+  {
+   "type": "OBSERVE",
+   "keys": [
+    "item:*@bank"
+   ],
+   "label": "observed"
+  },
+  {
+   "type": "FOLLOW",
+   "pick": "NEXT",
+   "repeat": "UNTIL_GOAL",
+   "label": "died"
+  },
+  {
+   "type": "FOLLOW",
+   "pick": "NEXT",
+   "repeat": "UNTIL_GOAL",
+   "label": "done"
+  }
+ ],
+ "expectations": [
+  {
+   "id": "ready",
+   "at": "checkpoint:ready",
+   "level": "MUST",
+   "assert": {
+    "next": {
+     "action": "ds1:start",
+     "readyNow": true
+    }
+   },
+   "why": "Verified 32 QP with downstream evidence unobserved still offers the start (RC1)."
+  },
+  {
+   "id": "reached",
+   "at": "end",
+   "level": "MUST",
+   "assert": {
+    "reaches": {
+     "goal": true
+    }
+   },
+   "why": "Following verified offers completes DS1 in the independent world."
+  },
+  {
+   "id": "no-overdraw",
+   "at": "end",
+   "level": "MUST",
+   "assert": {
+    "never": "OVERDRAW"
+   },
+   "why": "No offered action spends what the world does not hold."
+  },
+  {
+   "id": "retry-after-death",
+   "at": "after:died",
+   "level": "MUST",
+   "assert": {
+    "next": {
+     "action": "ds1:elvarg"
+    }
+   },
+   "why": "Observed progress survives the death; Elvarg is offered again, nothing is re-awarded."
+  }
+ ],
+ "metrics": [
+  "quality.turns",
+  "perf.planCalls"
+ ]
+}

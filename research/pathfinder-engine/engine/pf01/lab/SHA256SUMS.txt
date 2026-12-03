@@ -1,0 +1,10 @@
+c92a240d1005f5759261b1b6da52d75386c0bd3e856f55270fa49ff823c96c74  ./ds1-knowledge.json
+e920f1487427dc7d35a5f3a3a0b4b95ff3da355b5565e7e0390308c291be025d  ./ds1-world.json
+72e7149620e82ed91bffe9bbb2dc6bc6046538be5197391977dde6a9b6bba4e7  ./scenarios/ds1.32qp.f2p-iron.sawmill-exact.scenario.json
+90a582d3b1f1255a1ef0772c2f97d18a1d3f3cf04c6364fa2c519409a1ce00f2  ./scenarios/ds1.32qp.f2p-iron.sawmill-short-1gp.scenario.json
+3beca9a1d8cb3ce0fc3dc36905d68a6572eb50616e078db11ddef522ec45e0e3  ./scenarios/ds1.32qp.f2p-main.funded.scenario.json
+db45613ecb9b089a348d5ec14bd3a190cddc5d9569655a9076425bf581f97898  ./scenarios/ds1.32qp.members-iron.funded.scenario.json
+ddf88fbc7101535c587b2453f8bf9e8095a2b52e67e4cc23e5e629df2387545e  ./scenarios/ds1.32qp.members-main.captain-unobserved.scenario.json
+00bedf9104bd319da60f48ba7c8eb3c0c323f4d5f0f60773d02c2a5086dbba4b  ./scenarios/ds1.32qp.members-main.elvarg-death.scenario.json
+d2cfa7dc11bb8e50c384bd62854420703c2f38f78ec8b6e8abb9714f9c8b8279  ./scenarios/ds1.32qp.members-main.funded.scenario.json
+7c8e2f961dfef72876a2ee29f8e1e4b8e51c661201ea957ea562761d6911c854  ./scenarios/ds1.32qp.members-main.underfunded.scenario.json

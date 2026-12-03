@@ -1,0 +1,215 @@
+{
+  "dependencies": [
+    {
+      "kind": "knowledge",
+      "ref": "pf-01-ds1-1",
+      "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9"
+    },
+    {
+      "kind": "worldModel",
+      "ref": "pf-01/ds1-world",
+      "sha256": "c119635fa874e000c0feead1313af371c4e5f273d185992e99687f1e008882f1"
+    }
+  ],
+  "draws": [],
+  "engine": {
+    "commit": "engine003-c166175+confirm"
+  },
+  "environment": {
+    "cpuClass": "x86_64",
+    "jdk": "openjdk-21.0.13 --release 11",
+    "os": "Linux",
+    "python": "3.13.18"
+  },
+  "events": [
+    {
+      "event": "START",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 1
+      },
+      "index": -1,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 425.6299849998868,
+      "next": {
+        "action": "ds1:start",
+        "forecastOnly": {
+          "stage:ds1:start": 1
+        },
+        "id": "ds1:start",
+        "kind": "EXACT",
+        "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+        "readyNow": true,
+        "requires": {
+          "qp": 32
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "6cd88abd7ba553e8e1aa0ad963e0f4800917d4fd0dc4318f0e55b99d16a5ab7c",
+      "planSha256": "88d82dffe02af072b1749860b87ca8ef4fa175a784e7431148fe560fa847c3b0",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 0,
+      "worldLedgerSha256": "1e3e8530c354c469741a36cc0f22acbbfc12e5cdf6a2cd0e32542ae6dcacc51c"
+    },
+    {
+      "event": "CHECKPOINT",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 1
+      },
+      "index": 0,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 519.870881000088,
+      "next": {
+        "action": "ds1:start",
+        "forecastOnly": {
+          "stage:ds1:start": 1
+        },
+        "id": "ds1:start",
+        "kind": "EXACT",
+        "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+        "readyNow": true,
+        "requires": {
+          "qp": 32
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "6cd88abd7ba553e8e1aa0ad963e0f4800917d4fd0dc4318f0e55b99d16a5ab7c",
+      "planSha256": "88d82dffe02af072b1749860b87ca8ef4fa175a784e7431148fe560fa847c3b0",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 0,
+      "worldLedgerSha256": "1e3e8530c354c469741a36cc0f22acbbfc12e5cdf6a2cd0e32542ae6dcacc51c"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 2
+      },
+      "index": 1,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 414.17525499991825,
+      "next": null,
+      "nodes": 8,
+      "observedLedgerSha256": "401d6ad58a10e7d3deda24c51fa4ee4d344c08c943b13e6910b96252a75dd964",
+      "planSha256": "3314f49e642a6dbdac1e520a16c3bd3e25464526a8ea230202d8bf306f50e1bb",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:start",
+        "after": {},
+        "before": {},
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:start:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 1
+      },
+      "status": "NEEDS_OBSERVATION",
+      "turn": 1,
+      "worldLedgerSha256": "8ee01c8b3e98f02fe8ff4f8eebd8b21b0978c1f6ec05a6b31c460e13c72392b7"
+    },
+    {
+      "event": "OBSERVE",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 3
+      },
+      "index": 2,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 413.4239570000773,
+      "next": null,
+      "nodes": 8,
+      "observedLedgerSha256": "e8dd76f14d42d115893f815a10a827ca1b82c0f1c0e77c087c35f33a06b1c9d5",
+      "planSha256": "1bd16897aef9bc117034c7fedb96118f450f8808393f7bb50c5c8cc62307183c",
+      "receipt": null,
+      "status": "NEEDS_OBSERVATION",
+      "turn": 1,
+      "worldLedgerSha256": "8ee01c8b3e98f02fe8ff4f8eebd8b21b0978c1f6ec05a6b31c460e13c72392b7"
+    }
+  ],
+  "expectations": [
+    {
+      "detail": {
+        "evaluations": 1
+      },
+      "id": "ready",
+      "level": "MUST",
+      "result": "PASS"
+    },
+    {
+      "detail": {
+        "evaluations": 0
+      },
+      "id": "reached",
+      "level": "MUST",
+      "result": "NOT_REACHED"
+    },
+    {
+      "detail": {
+        "evaluations": 0
+      },
+      "id": "no-overdraw",
+      "level": "MUST",
+      "result": "NOT_REACHED"
+    },
+    {
+      "detail": {
+        "evaluations": 0
+      },
+      "id": "progress-without-captain",
+      "level": "MUST",
+      "result": "NOT_REACHED"
+    }
+  ],
+  "knowledge": {
+    "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+    "version": "pf-01-ds1-1"
+  },
+  "metrics": {
+    "error": "FOLLOW_NOT_READY: NEXT has no executable action",
+    "perf.planCalls": 4,
+    "perf.planMs.p50": 414.17525499991825,
+    "perf.planMs.p95": 519.870881000088,
+    "perf.planMs.p99": 519.870881000088,
+    "quality.actionableRate": 0.5,
+    "quality.turns": 1
+  },
+  "result": "ERROR",
+  "scenario": {
+    "id": "ds1.32qp.members-main.captain-unobserved",
+    "revision": 1,
+    "sha256": "80b5fa98e51819f4855dba8a3820dc003a6b5fa248c7fee101e274565fe2b61b"
+  },
+  "schema": "pathfinder.scenario-run/1",
+  "seed": 1201
+}

@@ -1,0 +1,98 @@
+{
+ "scenario": "ds1.32qp.members-main.elvarg-death",
+ "reached": true,
+ "turns": 9,
+ "rows": [
+  {
+   "turn": 0,
+   "action": "ds1:start",
+   "readiness": "READY",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 1,
+   "action": "ds1:melzar",
+   "readiness": "CHECKPOINT",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 2,
+   "action": "ds1:ship",
+   "readiness": "READY",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 3,
+   "action": "opt:lozar-pay",
+   "readiness": "READY",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 5,
+   "action": "ds1:thalzar",
+   "readiness": "READY",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 6,
+   "action": "ds1:captain",
+   "readiness": "READY",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 7,
+   "action": "ds1:elvarg",
+   "readiness": "CHECKPOINT",
+   "world": "FAIL",
+   "reason": "DIED",
+   "ledger": "ACCEPTED",
+   "ledgerReason": "failure recorded; consumption applied; no reward"
+  },
+  {
+   "turn": 8,
+   "action": "ds1:elvarg",
+   "readiness": "CHECKPOINT",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  },
+  {
+   "turn": 9,
+   "action": "ds1:finish",
+   "readiness": "READY",
+   "world": "SUCCESS",
+   "reason": null,
+   "ledger": "ACCEPTED",
+   "ledgerReason": "applied"
+  }
+ ],
+ "problems": [
+  {
+   "check": "V2",
+   "turn": 5,
+   "action": "ds1:thalzar",
+   "key": "item:950",
+   "ledger": 0,
+   "world": 1
+  }
+ ]
+}

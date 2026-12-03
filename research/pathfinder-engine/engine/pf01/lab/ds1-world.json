@@ -1,0 +1,150 @@
+{
+ "id": "pf-01/ds1-world",
+ "version": "1",
+ "note": "PRIVATE. Action-level Dragon Slayer I outcome rules for the Laboratory oracle. Authored by the engine team (ENGINE_TEAM, not independent); needs independent review before it can qualify results. Carried supplies are in the inventory; the anti-dragon shield and silk are banked.",
+ "goals": {
+  "goal:quest:dragon-slayer-i": {
+   "equals": {
+    "quest:dragon-slayer-i": "COMPLETE"
+   }
+  }
+ },
+ "actions": {
+  "ds1:start": {
+   "equals": {
+    "questStage:ds1:start": 0
+   },
+   "atLeast": {
+    "questPoints": 32
+   },
+   "assigned": {
+    "questStage:ds1:start": 1
+   }
+  },
+  "ds1:melzar": {
+   "equals": {
+    "questStage:ds1:start": 1,
+    "questStage:ds1:melzar": 0
+   },
+   "assigned": {
+    "questStage:ds1:melzar": 1
+   }
+  },
+  "ds1:thalzar": {
+   "equals": {
+    "questStage:ds1:start": 1,
+    "questStage:ds1:thalzar": 0
+   },
+   "atLeast": {
+    "item:1791@inventory": 1,
+    "item:1907@inventory": 1,
+    "item:950@bank": 1,
+    "item:301@inventory": 1
+   },
+   "consumed": {
+    "item:1791@inventory": 1,
+    "item:1907@inventory": 1,
+    "item:950@bank": 1,
+    "item:301@inventory": 1
+   },
+   "assigned": {
+    "questStage:ds1:thalzar": 1
+   }
+  },
+  "opt:lozar-pay": {
+   "equals": {
+    "questStage:ds1:start": 1,
+    "questStage:ds1:lozar": 0
+   },
+   "atLeast": {
+    "coins": 10000,
+    "item:995@inventory": 10000
+   },
+   "consumed": {
+    "coins": 10000,
+    "item:995@inventory": 10000
+   },
+   "assigned": {
+    "questStage:ds1:lozar": 1
+   }
+  },
+  "ds1:ship": {
+   "equals": {
+    "questStage:ds1:start": 1,
+    "questStage:ds1:ship": 0
+   },
+   "atLeast": {
+    "item:2347@inventory": 1,
+    "coins": 2000,
+    "item:960@inventory": 3,
+    "item:1539@inventory": 90,
+    "item:995@inventory": 2000
+   },
+   "consumed": {
+    "coins": 2000,
+    "item:960@inventory": 3,
+    "item:1539@inventory": 90,
+    "item:995@inventory": 2000
+   },
+   "assigned": {
+    "questStage:ds1:ship": 1
+   }
+  },
+  "ds1:captain": {
+   "equals": {
+    "questStage:ds1:melzar": 1,
+    "questStage:ds1:thalzar": 1,
+    "questStage:ds1:lozar": 1,
+    "questStage:ds1:ship": 1,
+    "questStage:ds1:captain": 0
+   },
+   "assigned": {
+    "questStage:ds1:captain": 1
+   }
+  },
+  "ds1:elvarg": {
+   "equals": {
+    "questStage:ds1:captain": 1,
+    "questStage:ds1:elvarg": 0
+   },
+   "atLeast": {
+    "item:1540@bank": 1
+   },
+   "assigned": {
+    "questStage:ds1:elvarg": 1
+   }
+  },
+  "ds1:finish": {
+   "equals": {
+    "questStage:ds1:elvarg": 1,
+    "questStage:ds1:finish": 0
+   },
+   "produced": {
+    "questPoints": 2,
+    "skill:Strength": 18650,
+    "skill:Defence": 18650
+   },
+   "assigned": {
+    "questStage:ds1:finish": 1,
+    "quest:dragon-slayer-i": "COMPLETE",
+    "unlock:crandor": 1,
+    "unlock:ds1-equipment": 1
+   }
+  },
+  "opt:plank-sawmill": {
+   "atLeast": {
+    "item:1511@inventory": 1,
+    "coins": 100,
+    "item:995@inventory": 100
+   },
+   "consumed": {
+    "item:1511@inventory": 1,
+    "coins": 100,
+    "item:995@inventory": 100
+   },
+   "produced": {
+    "item:960@inventory": 1
+   }
+  }
+ }
+}

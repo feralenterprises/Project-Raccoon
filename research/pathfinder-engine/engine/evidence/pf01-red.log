@@ -1,0 +1,11 @@
+FAIL PF01-P01 post-start frozen shape: unobserved captain settled from verified-incomplete stages :: []
+FAIL PF01-P02 post-start frozen shape: captain is no longer a route blocker :: {status=NEEDS_EVIDENCE, reasons=[observe item:1540 (need 1, verified lower bound 0), observe stage:ds1:captain (need 1, verified lower bound 0)]}
+FAIL PF01-P03 funded post-start: full route FEASIBLE with a first step :: [{status=NONE, basis=NONE, action=null}, {status=NEEDS_EVIDENCE, reasons=[observe stage:ds1:captain (need 1, verified lower bound 0)]}]
+PASS PF01-G01 every captain prerequisite complete: captain stays unknown and is requested
+PASS PF01-G02 an observed milestone is never derived or overwritten
+PASS PF01-G03 a prerequisite of only one producer does not settle the milestone
+FAIL PF01-G03b a prerequisite shared by every producer settles it :: {}
+PASS PF01-G04 a milestone that can arise outside the catalog (external) is never derived
+PASS PF01-G05 a fact granted by a repeatable (non one-time) action is never derived
+PASS PF01-G06 quantity needs (coins, XP, items) never imply progression
+6 PF-01 progression checks passed, 4 failed.
