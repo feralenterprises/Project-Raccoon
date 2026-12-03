@@ -3,8 +3,11 @@ package com.feralenterprises.raccoon.playtest.r02.runelite;
 import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
 import com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import java.awt.Rectangle;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.runelite.api.Client;
@@ -46,10 +49,8 @@ final class R02BankNative implements BankControls.Native {
 	private static final int CLOSE_CORNER_WIDTH = 26;
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */
-	/** gameval Bankmain.ITEMS: the scrolling bank item container (layout items are its dynamic children). */
-	static final int BANK_ITEMS = 0x000c_000d;
 	static final int BANK_UNIVERSE = 0x000c_0001, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
-		BANKPIN_UNIVERSE = 0x00d5_0000;
+		BANK_ITEMS = 0x000c_000c, BANKPIN_UNIVERSE = 0x00d5_0000;
 
 	private final Client client;
 	private final PluginManager plugins;
@@ -283,16 +284,17 @@ final class R02BankNative implements BankControls.Native {
 		final Object profile;
 		final String previousTab;
 		final Layout layout;
+		final List<BankShelf.Heading> headings;
 		final Widget originalTitleWidget;
 		final String originalTitle, displayTitle;
 		boolean bankTagClosed, copyRemoved, filterReleased;
-		/** Section headings for this view: first item ID to label (Pre-pot), drawn by R02BankIcons. */
-		volatile java.util.Map<Integer, String> sections = java.util.Map.of();
 
 		Owned(String base, String name, BankTagsPlugin plugin, TagManager tags, LayoutManager layouts, BankTagsConfig config,
-				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout, Widget titleWidget) {
+				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout, Widget titleWidget,
+				List<BankShelf.Heading> headings) {
 			this.base = base; this.name = name; this.plugin = plugin; this.tags = tags; this.layouts = layouts; this.config = config;
 			this.configManager = configManager; this.profile = profile; this.previousTab = previousTab; this.layout = layout;
+			this.headings = headings;
 			originalTitleWidget = titleWidget;
 			originalTitle = titleWidget == null ? null : titleWidget.getText();
 			displayTitle = BankControls.PRE_POT_VIEW.equals(base) ? "TPT Pre-Pot" : "TPT Outfitter";
@@ -314,6 +316,14 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	@Override public boolean openView(String base, int[] itemIds) {
+		return openView(base, itemIds, List.of());
+	}
+
+	@Override public boolean openPrePot(BankShelf shelf) {
+		return openView(BankControls.PRE_POT_VIEW, shelf.items(), shelf.headings);
+	}
+
+	private boolean openView(String base, int[] itemIds, List<BankShelf.Heading> headings) {
 		BankTagsPlugin plugin = bankTags();
 		if (plugin == null || owned != null) return false;
 		if (plugin.getActiveTag() != null) return false; // the player has a tag or setup open: never replace theirs
@@ -330,7 +340,7 @@ final class R02BankNative implements BankControls.Native {
 		for (int id : itemIds) if (id > 0) members.add(id);
 		Set<Integer> exact = java.util.Collections.unmodifiableSet(members);
 		Layout layout = new Layout(name, itemIds.clone());
-		Owned o = new Owned(base, name, plugin, tags, layouts, config, configManager, configManager.getProfile(), config.tab(), layout, client.getWidget(BANK_TITLE));
+		Owned o = new Owned(base, name, plugin, tags, layouts, config, configManager, configManager.getProfile(), config.tab(), layout, client.getWidget(BANK_TITLE), headings);
 		tags.registerTag(name, exact::contains);
 		owned = o; // ours from the moment anything is registered
 		try {
@@ -352,48 +362,26 @@ final class R02BankNative implements BankControls.Native {
 				|| current.startsWith(o.displayTitle + " ("))) title.setText(o.displayTitle);
 	}
 
-	@Override public void viewSections(String base, java.util.Map<Integer, String> firstItemToLabel) {
-		Owned o = owned;
-		if (o != null && o.base.equals(base))
-			o.sections = firstItemToLabel == null ? java.util.Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(firstItemToLabel));
-	}
-
-	/** One heading to draw: its label, the row it labels (canvas) and the visible item area to clip to. */
-	static final class Heading {
-		final String label;
-		final Rectangle row, clip;
-		Heading(String label, Rectangle row, Rectangle clip) { this.label = label; this.row = row; this.clip = clip; }
-	}
-
-	/**
-	 * The headings of our open view in canvas coordinates: each sits in the empty row above its section's first item
-	 * (one bank row is 36 px), across the item area. Empty when no view of ours with headings is showing.
-	 */
-	java.util.List<Heading> headings() {
-		Owned o = owned;
-		if (o == null || o.sections.isEmpty() || !bankOpen() || !viewShown(o.base)) return java.util.List.of();
-		Widget items = client.getWidget(BANK_ITEMS);
-		Rectangle area = items == null || items.isHidden() ? null : items.getBounds();
-		Widget[] children = items == null ? null : items.getDynamicChildren();
-		if (area == null || children == null) return java.util.List.of();
-		java.util.List<Heading> out = new java.util.ArrayList<>();
-		for (java.util.Map.Entry<Integer, String> e : o.sections.entrySet()) {
-			for (Widget w : children) {
-				if (w == null || w.isHidden() || w.getItemId() != e.getKey()) continue;
-				Rectangle b = w.getBounds();
-				if (b == null || b.height <= 0) break;
-				Rectangle row = new Rectangle(area.x + 4, b.y - 36, area.width - 12, 32);
-				if (row.intersects(area)) out.add(new Heading(e.getValue(), row, area));
-				break;
-			}
-		}
-		return out;
-	}
-
 	@Override public boolean viewShown(String base) {
 		Owned o = owned;
 		BankTagsPlugin plugin = bankTags();
 		return o != null && o.base.equals(base) && plugin == o.plugin && o.name.equals(plugin.getActiveTag()) && plugin.getActiveLayout() == o.layout;
+	}
+
+	List<BankShelf.Heading> prePotHeadings() {
+		Owned o = owned;
+		if (o == null || o.headings.isEmpty() || !bankOpen() || !viewShown(BankControls.PRE_POT_VIEW)) return List.of();
+		int[] slots = o.layout.getLayout();
+		int columns = BankTagsPlugin.BANK_ITEMS_PER_ROW;
+		List<BankShelf.Heading> visible = new ArrayList<>(o.headings.size());
+		for (BankShelf.Heading heading : o.headings) {
+			int start = heading.row * columns;
+			// Bank Tags can fill slots during a rebuild. Draw only where the reserved row is still empty.
+			int slot = start;
+			while (slot >= 0 && slot < slots.length && slot - start < columns && slots[slot] == -1) slot++;
+			if (slot - start == columns) visible.add(heading);
+		}
+		return visible;
 	}
 
 	@Override public void closeView(String base) {

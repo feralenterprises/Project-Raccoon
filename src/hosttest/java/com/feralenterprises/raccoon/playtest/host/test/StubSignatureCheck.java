@@ -130,7 +130,7 @@ public final class StubSignatureCheck {
 			"private final ItemContainer itemContainer;"},
 		// BIB-001.4 (PAR-05): the player's own bank preparation controls. Two client-only header text widgets (our own
 		// children, identity-checked), one temporary Bank Tags view through its public API (non-persisted membership).
-		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "Rectangle getBounds();", "Widget[] getChildren();", "Widget[] getDynamicChildren();", "int getItemId();",
+		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "Rectangle getBounds();", "int getScrollY();", "Widget[] getChildren();", "Widget[] getDynamicChildren();", "int getItemId();",
 			"void setChildren(Widget[] children);", "int getIndex();", "Widget createChild(int index, @MagicConstant(valuesFromClass = WidgetType.class) int type);",
 			"String getText();", "FontTypeFace getFont();", "Widget setText(String text);", "Widget setTextColor(int textColor);", "Widget setName(String name);",
 			"Widget setHidden(boolean hidden);", "Widget setPos(int x, int y,", "Widget setSize(int width, int height,", "void setAction(int index, String option);",
@@ -159,6 +159,8 @@ public final class StubSignatureCheck {
 		{C + "plugins/banktags/TagManager.java", "5afa4bb2708985acfcc06202ab936e79dde611cf", "public List<Integer> getItemsForTag(String tag)",
 			"public void registerTag(String name, BankTag tag)", "public void unregisterTag(String name)"},
 		{C + "plugins/banktags/BankTagsPlugin.java", "73892c06b8ec2b7becf0039670440e2fa79a4bfd", "public class BankTagsPlugin extends Plugin implements BankTagsService",
+			"public static final int BANK_ITEM_HEIGHT = 32;", "public static final int BANK_ITEM_Y_PADDING = 4;",
+			"public static final int BANK_ITEMS_PER_ROW = 8;", "public static final int BANK_ITEM_START_X = 51;",
 			"private String activeTag;", "private Layout activeLayout;", "public void openTag(String tag, Layout layout, int options)", "public void closeBankTag()"},
 		{C + "plugins/banktags/BankTagsService.java", "cca7f39509d9a88948d4fbac8e2746d961a25a0a", "int OPTION_HIDE_TAG_NAME = 0x2;"},
 		{C + "plugins/banktags/tabs/Layout.java", "98912df77f2a1c10cb530e277ffd273fe49af624", "private final String tag;", "public Layout(String tag, @NonNull int[] layout)",
