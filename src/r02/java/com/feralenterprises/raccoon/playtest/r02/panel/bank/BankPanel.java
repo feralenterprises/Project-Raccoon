@@ -560,8 +560,7 @@ final class BankPanel extends StackPanel implements Disposable {
 				FontMetrics quantity = getFontMetrics(uiContext.font(FontRole.VALUE));
 				for (int i = 0; i < rows.size(); i++) {
 					BankModel.Row row = rows.get(i);
-					int nameWidth = listNameWidth(width, quantity.stringWidth(row.exactQuantity()));
-					listOffsets[i + 1] = listOffsets[i] + listRowHeight(row, body, nameWidth);
+					listOffsets[i + 1] = listOffsets[i] + listRowHeight(row, width, body, quantity);
 				}
 				measuredAt = width;
 			}
@@ -679,12 +678,20 @@ final class BankPanel extends StackPanel implements Disposable {
 		}
 	}
 
-	private static int listNameWidth(int width, int quantityWidth) {
-		return Math.max(1, width - 60 - Math.min(quantityWidth, Math.max(0, (width - 60) / 2)));
+	private static int listTextWidth(int width) { return Math.max(1, width - 60); }
+
+	private static boolean stackQuantity(String text, int width, FontMetrics quantity) {
+		return quantity.stringWidth(text) > listTextWidth(width) / 2;
 	}
 
-	private static int listRowHeight(BankModel.Row row, FontMetrics nameMetrics, int nameWidth) {
-		return Math.max(34, 8 + TextWrap.wrap(row.name, nameMetrics, nameWidth).size() * nameMetrics.getHeight());
+	private static int listRowHeight(BankModel.Row row, int width, FontMetrics name, FontMetrics quantity) {
+		int content = listTextWidth(width);
+		String amount = row.exactQuantity();
+		boolean stacked = stackQuantity(amount, width, quantity);
+		int nameWidth = stacked ? content : content - quantity.stringWidth(amount);
+		int height = TextWrap.wrap(row.name, name, nameWidth).size() * name.getHeight();
+		if (stacked) height += TextWrap.wrap(amount, quantity, content).size() * quantity.getHeight() + 2;
+		return Math.max(34, 8 + height);
 	}
 
 	/** List mode: sprite, name and full quantity. */
@@ -702,20 +709,26 @@ final class BankPanel extends StackPanel implements Disposable {
 			int w = getWidth(), h = getHeight();
 			BufferedImage img = sprite(r.id, r.quantity, true);
 			if (img != null) contain(g2, img, 2, (h - 32) / 2, 36, 32);
-			g2.setFont(uiContext.font(FontRole.BODY));
-			FontMetrics fm = g2.getFontMetrics();
-			g2.setColor(new Color(0xf0dfbd));
+			Font nameFont = uiContext.font(FontRole.BODY);
 			Font quantity = uiContext.font(FontRole.VALUE);
-			int qtyWidth = g2.getFontMetrics(quantity).stringWidth(r.exactQuantity());
-			int nameWidth = listNameWidth(w, qtyWidth);
-			List<String> lines = TextWrap.wrap(r.name, fm, nameWidth);
-			int y = (h - lines.size() * fm.getHeight()) / 2;
-			for (String l : lines) { g2.drawString(l, 42, y + fm.getAscent()); y += fm.getHeight(); }
-			g2.setFont(fittedFont(g2, quantity, r.exactQuantity(), w - nameWidth - 60));
-			g2.setColor(new Color(0xf2ce79));
-			g2.drawString(r.exactQuantity(), w - 14 - g2.getFontMetrics().stringWidth(r.exactQuantity()),
-				(h + g2.getFontMetrics().getAscent()) / 2 - 2);
+			FontMetrics fm = getFontMetrics(nameFont), qm = getFontMetrics(quantity);
+			String amount = r.exactQuantity();
+			int content = listTextWidth(w);
+			boolean stacked = stackQuantity(amount, w, qm);
+			List<String> lines = TextWrap.wrap(r.name, fm, stacked ? content : content - qm.stringWidth(amount));
+			List<String> amounts = stacked ? TextWrap.wrap(amount, qm, content) : List.of(amount);
+			int extra = stacked ? 2 + amounts.size() * qm.getHeight() : 0;
+			int y = (h - lines.size() * fm.getHeight() - extra) / 2;
+			g2.setFont(nameFont);
+			g2.setColor(new Color(0xf0dfbd));
+			for (String line : lines) { g2.drawString(line, 42, y + fm.getAscent()); y += fm.getHeight(); }
 			g2.setFont(quantity);
+			g2.setColor(new Color(0xf2ce79));
+			int amountY = stacked ? y + 2 : (h - qm.getHeight()) / 2;
+			for (String line : amounts) {
+				g2.drawString(line, w - 14 - qm.stringWidth(line), amountY + qm.getAscent());
+				amountY += qm.getHeight();
+			}
 			g2.setColor(new Color(0xd3b681));
 			g2.drawString(selected != null && selected == r.id ? "⌄" : "›", w - 9, (h + g2.getFontMetrics().getAscent()) / 2 - 2);
 			g2.setColor(new Color(0x7c, 0x69, 0x43, 0x40));

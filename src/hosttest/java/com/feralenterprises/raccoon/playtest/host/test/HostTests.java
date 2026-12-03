@@ -76,6 +76,7 @@ public final class HostTests {
 		artifacts();
 		bankControls();
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
+		com.feralenterprises.raccoon.playtest.r02.host.TypographyLayoutTests.run(T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);

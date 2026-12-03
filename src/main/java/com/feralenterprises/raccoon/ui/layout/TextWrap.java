@@ -19,11 +19,17 @@ public final class TextWrap {
 				String candidate = line.length() == 0 ? word : line + " " + word;
 				if (fm.stringWidth(candidate) <= w) { line.setLength(0); line.append(candidate); continue; }
 				if (line.length() > 0) { out.add(line.toString()); line.setLength(0); }
-				while (fm.stringWidth(word) > w && word.length() > 1) {
-					int k = word.length() - 1;
-					while (k > 1 && fm.stringWidth(word.substring(0, k)) > w) k--;
-					out.add(word.substring(0, k));
-					word = word.substring(k);
+				while (fm.stringWidth(word) > w) {
+					int first = Character.charCount(word.codePointAt(0));
+					if (first == word.length()) break;
+					int end = first;
+					while (end < word.length()) {
+						int next = end + Character.charCount(word.codePointAt(end));
+						if (fm.stringWidth(word.substring(0, next)) > w) break;
+						end = next;
+					}
+					out.add(word.substring(0, end));
+					word = word.substring(end);
 				}
 				line.append(word);
 			}

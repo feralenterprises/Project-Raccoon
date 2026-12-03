@@ -74,7 +74,7 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 	/** The text wraps, so it is cut only when its longest word does not fit on one line. */
 	@Override
 	public int requiredTextWidth() {
-		FontMetrics fm = ctx.metrics(FontRole.BODY);
+		FontMetrics fm = look() == null ? ctx.metrics(FontRole.BODY) : getFontMetrics(r02Font());
 		int longest = 0;
 		for (String word : String.valueOf(getText()).split("\\s+")) longest = Math.max(longest, fm.stringWidth(word));
 		return longest + 2 * Tokens.PAD_X + 2;
@@ -133,7 +133,7 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 			y += ICON_H + 2;
 		}
 		g2.setFont(ctx.font(FontRole.BODY));
-		FontMetrics fm = g2.getFontMetrics();
+		FontMetrics fm = ctx.metrics(FontRole.BODY);
 		g2.setColor(isEnabled() ? p.text : p.muted);
 		List<String> lines = TextWrap.wrap(getText(), fm, w - 2 * Tokens.PAD_X);
 		y += fm.getAscent();
@@ -162,10 +162,11 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 			y += ICON_H + 2;
 		}
 		g2.setFont(r02Font());
-		FontMetrics fm = g2.getFontMetrics();
+		FontMetrics fm = getFontMetrics(r02Font());
 		List<String> lines = TextWrap.wrap(getText(), fm, w - 2 * Tokens.PAD_X);
 		// Full-width single-line actions read as the master's action rows: text left, brass chevron right.
-		boolean row = !hasIcon() && w >= 150 && lines.size() == 1 && !getText().trim().endsWith("›");
+		boolean row = !hasIcon() && w >= 150 && lines.size() == 1 && !getText().trim().endsWith("›")
+			&& fm.stringWidth(lines.get(0)) + 18 + g2.getFontMetrics(r02Font().deriveFont(16f)).stringWidth("›") <= w;
 		y += (h - y - 8 - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
 		if (row) {
 			java.awt.Font cf = r02Font().deriveFont(16f);

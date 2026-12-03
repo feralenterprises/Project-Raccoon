@@ -1,7 +1,6 @@
 package com.feralenterprises.raccoon.ui.theme;
 
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
-import com.feralenterprises.raccoon.ui.r02.type.TextSize;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.image.BufferedImage;
@@ -62,7 +61,7 @@ public final class UiContext {
 		textScale = scale;
 		boldText = bold;
 		if (look != null) {
-			look.skin.type.setSize(scale == TextScale.LARGE ? TextSize.LARGE : TextSize.DEFAULT);
+			look.skin.type.setSize(scale.r02Size());
 			look.skin.type.setBoldText(bold);
 		}
 		fire();
