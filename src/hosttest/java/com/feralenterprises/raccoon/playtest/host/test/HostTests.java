@@ -75,6 +75,7 @@ public final class HostTests {
 		forbiddenApis();
 		artifacts();
 		bankControls();
+		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -551,9 +552,9 @@ public final class HostTests {
 			"net/runelite/client/plugins/banktags/tabs/LayoutManager.", "loadLayout", "removeLayout"));
 		T.that("scan: plugins are only listed and checked for enabled", subset(glue.methods, "net/runelite/client/plugins/PluginManager.", "getPlugins", "isPluginEnabled"));
 		T.that("scan: Bank Tags config only reads and restores the remembered tab", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsConfig.", "tab"));
-		T.that("scan: config only reads the selected profile and import sources", subset(glue.methods,
+		T.that("scan: config reads profile/import sources and stores typography", subset(glue.methods,
 			"net/runelite/client/config/ConfigManager.", "getProfile", "getRSProfileKey", "getRSProfiles",
-			"getRSProfileConfigurationKeys", "getConfiguration"));
+			"getRSProfileConfigurationKeys", "getConfiguration", "setConfiguration"));
 		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
 			"net/runelite/client/events/ClientShutdown.", "waitFor"));
 		T.that("scan: item menu observations are read-only", subset(glue.methods,

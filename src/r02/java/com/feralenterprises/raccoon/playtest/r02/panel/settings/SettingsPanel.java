@@ -16,7 +16,6 @@ import com.feralenterprises.raccoon.ui.layout.ColumnsPanel;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
-import com.feralenterprises.raccoon.ui.theme.TextScale;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.event.ActionEvent;
 import java.util.List;
@@ -92,8 +91,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		field(interfacePage, "accent", "Accent", accent);
 		field(interfacePage, "weight", "Text weight", weight);
 		field(interfacePage, "surface", "Surface", surface);
-		notice = note(live ? "Accent and weight are shared settings. This framework renders the selected text size."
-			: "Accent and weight are shared preview settings. This framework renders the selected text size.");
+		notice = note(live ? "Text size and weight apply across TPT."
+			: "Text size and weight apply across this preview.");
 		notice.setName("settings-appearance-status");
 		interfacePage.add(notice);
 
@@ -192,7 +191,6 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		surface.setOptions(value.surface() == Appearance.Surface.STONE ? List.of("Stone", "Bronze")
 			: List.of("Stone", "Bronze", current));
 		surface.restore(current);
-		ui.setTextScale(value.size() == Appearance.Size.LARGE ? TextScale.LARGE : TextScale.DEFAULT);
 	}
 
 	private static boolean isSizeAvailable(String value) { return value.equals("Default") || value.equals("Large"); }
