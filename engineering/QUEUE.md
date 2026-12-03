@@ -15,7 +15,7 @@ All initial rows are READY, unclaimed; dispatch still checks dependency and owne
 
 | ID | Target | Three requirements maximum | Acceptance | Status |
 |---|---|---|---|---|
-| UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | CANDIDATE — Codex · [PR #67](https://github.com/feralenterprises/Project-Raccoon/pull/67) · native acceptance pending |
+| UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | ON_PLAYTEST — [PR #67](https://github.com/feralenterprises/Project-Raccoon/pull/67) · merge `02646b4` · native acceptance pending |
 | UI-A02 | Typography/scaling | 1. Restore Compact. 2. Restore Extra Large. 3. Correct typography clipping/overflow. | Exercise supported sizes and bold at 1440p, panel widths 225/263/280 px; preserve normal size and approved layout. Depends on A01 when touching persistence. | READY |
 | UI-A03 | Settings navigation | 1. Remove redundant Tools loop. 2. Provide Account Capture in Settings instead of redundant navigation section. 3. Remove redundant Open Outfitter shortcut. | Settings has meaningful controls, clear return path, reachable Capture; no circular navigation. | READY |
 | UI-A04 | Sidebar customization | 1. Restore individual icon reordering. 2. Persist order. 3. Restore default order on request. | Reorder Stored Supplies and Account Capture if present; restart; restore defaults; no lost routes. Coordinate A03. | READY |
@@ -26,14 +26,15 @@ All initial rows are READY, unclaimed; dispatch still checks dependency and owne
 ## Receipt format
 ID, state, exact base/candidate SHA and PR, requirements changed, actual verification, native steps, residual blocker, next eligible ID. If work was only planned, state that. No new ticket needed unless separately useful.
 
-### UI-A01 — CANDIDATE
+### UI-A01 — ON_PLAYTEST
 
 - Base `53eb0dbc9adf274ecf16affe09746d64d61e0073`. Candidate `e1d17b3ebcdead2f28825d666048097f0803ded2` on `recovery/solis/ui-a01-typography-persistence`. [PR #67 against Windows playtest](https://github.com/feralenterprises/Project-Raccoon/pull/67).
 - Text size and weight use the active RuneLite profile and restore before the first panel mounts. The shared UI context applies both preferences. PLAY can inherit supported values from Burrow when the corresponding Raccoon key is unset.
 - Verification on Temurin 11.0.33+10 and Gradle 8.10 passed 8,368 assertions across Host, Live, Component, Route, Hardening and Adaptive suites, with five private review-art assertions skipped. A committed two-JVM Settings and route test restored Large + Bold. A separate two-process probe verified restoration through RuneLite 1.13.8 ConfigManager after a shutdown save against the checksum-verified runtime.
 - [CI run 186](https://github.com/feralenterprises/Project-Raccoon/actions/runs/46996181870) passed Windows quick launch and both platform classpath/lock jobs. Both pinned gates stopped at the base branch’s `OutfitCompactTests` compile error for the missing `PrepSections.action` field.
 - Native acceptance pending. Select Large + Bold on Windows, navigate through representative TPT panels, fully exit RuneLite, then relaunch the same profile and verify text and Settings before changing a selection. Repeat with Default + Regular.
-- Next eligible ID is UI-A02 once the persistence dependency is cleared. UI-A02 remains unclaimed.
+- Owner explicitly authorized promotion on Dec 2 Pacific time. PR #67 merged into Windows playtest at `02646b4aa93125f088965facc9ca51e4deb7c686`; main untouched. Existing CI compilation blocker and native acceptance remain open.
+- Next eligible ID is UI-A02, building on the merged persistence implementation. UI-A02 remains unclaimed; consolidate native typography acceptance where practical.
 
 ## Scope boundaries
 Next workstreams are not dispatched here yet: activity/session accuracy, Home recurring/daily evidence, Chronicle/bounties/friends, custom loadout recovery, Pathfinder framework/lab, future Bandit/GIM. Add targeted tasks only with owner direction or clear agreed scope, reconcile with current code and canonical ledger first. Pathfinder cosmetic work is separate from its core missing planning engine. Owner reported smooth native playtest and no freezes during Dec 2 walkthrough; not blanket acceptance of all stability scenarios.
