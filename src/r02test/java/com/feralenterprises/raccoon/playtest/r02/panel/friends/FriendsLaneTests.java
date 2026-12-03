@@ -17,11 +17,13 @@ import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
 import com.feralenterprises.raccoon.ui.component.Expandable;
+import com.feralenterprises.raccoon.ui.component.RButton;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
+import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.TextScale;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Component;
@@ -155,13 +157,20 @@ public final class FriendsLaneTests {
 		check("album search has empty result state", has("No friends match"));
 		search("rocky");
 		check("album search renders Rocky", count(page(), "friends-open-") == 1);
+		wishlistLabel("friends-pin-rocky", "Save");
 		click("friends-pin-rocky");
+		wishlistLabel("friends-pin-rocky", "Remove");
 		check("pin updates wishlist count while preserving filters", get("friends-album-wishlist", AbstractButton.class).getText().contains("(1)")
 			&& get("friends-search", JTextField.class).getText().equals("rocky"));
 		click("friends-album-wishlist");
 		check("wishlist lists only the saved pet", count(page(), "friends-open-") == 1 && find(page(), "friends-open-rocky") != null);
+		wishlistLabel("friends-pin-rocky", "Remove");
 		back();
 		click("friends-open-rocky");
+		wishlistLabel("friends-detail-pin", "Remove from wishlist");
+		click("friends-detail-pin");
+		wishlistLabel("friends-detail-pin", "Save to wishlist");
+		click("friends-detail-pin");
 		check("intent never fabricates ownership or actions", has("No individual collection observation") && has("Observed actions · Unavailable"));
 		click("friends-start");
 		check("only one active hunt is local intent", has("Active hunt") && fixtures.current() == a
@@ -329,6 +338,22 @@ public final class FriendsLaneTests {
 			if (child instanceof Container) count += count((Container) child, prefix);
 		}
 		return count;
+	}
+
+	private void wishlistLabel(String id, String expected) {
+		for (TextScale scale : List.of(TextScale.DEFAULT, TextScale.LARGE)) {
+			boolean bold = scale == TextScale.LARGE;
+			ui.setTypography(scale, bold);
+			comp.shell().setContentWidth(225);
+			comp.shell().setSize(comp.shell().getPreferredSize().width, 900);
+			for (int pass = 0; pass < 3; pass++) layout(comp.shell());
+			RButton button = get(id, RButton.class);
+			check(expected + " renders at " + scale + (bold ? " + Bold" : ""),
+				expected.equals(button.getText()) && button.isEnabled()
+				&& ui.font(FontRole.BODY).deriveFont(java.awt.Font.BOLD).canDisplayUpTo(button.getText()) == -1
+				&& button.getHeight() >= button.heightForWidth(button.getWidth()));
+		}
+		ui.setTypography(TextScale.DEFAULT, false);
 	}
 
 	private void audit(String state) {

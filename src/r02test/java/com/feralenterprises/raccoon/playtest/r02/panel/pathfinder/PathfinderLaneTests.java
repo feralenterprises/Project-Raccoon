@@ -24,6 +24,7 @@ import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
+import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.TextScale;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Component;
@@ -160,7 +161,8 @@ public final class PathfinderLaneTests {
 					&& accessible("pf-node-seed").equals("Enhanced crystal weapon seed, Current") && accessible("pf-node-bow").equals("Create Bow of Faerdhinen, Blocked"));
 				check("Map tab shows the mini map and action directly before the compact route",
 					named("pf-mini-map") != null && named("pf-map-card").getY() < named("pf-route").getY()
-						&& ((RButton) named("pf-open-full-map")).getText().equals("↗ Open Full Map"));
+						&& ((RButton) named("pf-open-full-map")).getText().equals("Open Full Map"));
+				fullMapLabel();
 				shot("01-pathfinder.png");
 				click("pf-expand");
 				check("expanded route lists all thirteen milestones", named("pf-node-plague") != null && ((RButton) named("pf-expand")).getText().equals("Compact route"));
@@ -229,6 +231,21 @@ public final class PathfinderLaneTests {
 				size(225);
 				check("demo A: Song of the Elves in progress, 8/13", text("pf-overall-text").equals("8/13 · 62%"));
 			} finally { comp.dispose(); }
+		}
+
+		private void fullMapLabel() {
+			for (TextScale scale : List.of(TextScale.DEFAULT, TextScale.LARGE)) {
+				boolean bold = scale == TextScale.LARGE;
+				ui.setTypography(scale, bold);
+				size(225);
+				RButton action = (RButton) named("pf-open-full-map");
+				check("Full Map label renders at " + scale + (bold ? " + Bold" : ""),
+					"Open Full Map".equals(action.getText()) && action.isEnabled()
+					&& ui.font(FontRole.BODY).deriveFont(java.awt.Font.BOLD).canDisplayUpTo(action.getText()) == -1
+					&& action.getHeight() >= action.heightForWidth(action.getWidth()));
+			}
+			ui.setTypography(TextScale.DEFAULT, false);
+			size(225);
 		}
 
 		private void layout() {

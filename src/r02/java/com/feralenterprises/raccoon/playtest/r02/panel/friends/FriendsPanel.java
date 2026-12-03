@@ -292,7 +292,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 			open.getAccessibleContext().setAccessibleDescription(pet.type + " · " + statusLabel(evidence(pet.key)));
 			tile.addAll(sprite(pet.key, 35), open, note(pet.type), note(statusLabel(evidence(pet.key))));
 			if (pet.key.equals(hunt)) tile.add(note("Active hunt"));
-			RButton pin = button("friends-pin-" + pet.key, wishlist.contains(pet.key) ? "★ Remove" : "☆ Save",
+			RButton pin = button("friends-pin-" + pet.key, wishlist.contains(pet.key) ? "Remove" : "Save",
 				() -> togglePin(pet, "friends-pin-" + pet.key));
 			pin.getAccessibleContext().setAccessibleName(wishlist.contains(pet.key) ? "Remove " + pet.name + " from wishlist" : "Save " + pet.name + " to wishlist");
 			pin.setEnabled(scope.signedIn());
@@ -348,7 +348,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		else collection.add(note(status(result) == Status.UNMAPPED ? "Individual row unavailable" : "No individual collection observation"));
 		if (result.status() == EvidenceStatus.STALE)
 			collection.add(note("Last observed " + result.observedAt()));
-		RButton pin = button("friends-detail-pin", wishlist.contains(pet.key) ? "★ Remove from wishlist" : "☆ Save to wishlist",
+		RButton pin = button("friends-detail-pin", wishlist.contains(pet.key) ? "Remove from wishlist" : "Save to wishlist",
 			() -> togglePin(pet, "friends-detail-pin"));
 		pin.setEnabled(scope.signedIn());
 		collection.add(pin);
