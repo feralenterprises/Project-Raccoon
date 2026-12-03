@@ -63,6 +63,7 @@ public final class WildernessParityTests {
 		bankPreparation(catalog);
 		bib002Integration(catalog);
 		switchLimits(catalog);
+		combatStyleSelection(catalog);
 		wildernessChecks(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
@@ -74,7 +75,7 @@ public final class WildernessParityTests {
 		row.setAccessible(true);
 		Map<String, CombatCatalog.Encounter> entries = new LinkedHashMap<>();
 		for (String[] e : new String[][] {
-			{"vorkath", "Vorkath", "Regular"},
+			{"vorkath", "Vorkath", "Regular"}, {"zulrah", "Zulrah", "Regular"},
 			{"king-black-dragon", "King Black Dragon", "Wilderness access"},
 			{"artio", "Artio", "Wilderness"}, {"callisto", "Callisto", "Wilderness"},
 			{"spindel", "Spindel", "Wilderness"}, {"venenatis", "Venenatis", "Wilderness"},
@@ -83,7 +84,7 @@ public final class WildernessParityTests {
 			{"scorpia", "Scorpia", "Wilderness"}, {"crazy-archaeologist", "Crazy archaeologist", "Wilderness"}
 		}) {
 			entries.put(e[0], row.newInstance(Map.of("key", e[0], "name", e[1], "group", e[2], "kitStyle", "ranged", "kits", Map.of()),
-				Map.of("strategyReference", Map.of()), List.of("Unrated")));
+				Map.of("strategyReference", e[0].equals("zulrah") ? Map.of("approaches", List.of("ranged", "magic")) : Map.of()), List.of("Unrated")));
 		}
 		Constructor<CombatCatalog> constructor = CombatCatalog.class.getDeclaredConstructor(Map.class, Map.class, FrozenCombatArt.class);
 		constructor.setAccessible(true);
@@ -131,7 +132,7 @@ public final class WildernessParityTests {
 		composition.start(BestInBankSlotsTests.live("live-aaaaaaaaaaaa", Map.of(9185, 1L), Map.of(), 70, 1000));
 		try {
 			for (CombatCatalog.Encounter encounter : catalog.encounters()) {
-				boolean wild = !encounter.key.equals("vorkath");
+				boolean wild = !"Regular".equals(encounter.category);
 				boolean travel = encounter.key.equals("king-black-dragon");
 				composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, encounter.key));
 				Component page = composition.shell();
@@ -328,6 +329,62 @@ public final class WildernessParityTests {
 			});
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static void combatStyleSelection(CombatCatalog catalog) throws Exception {
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<List<String>> requests = new ArrayList<>();
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				R02Composition c = composition(catalog, dispatcher);
+				holder[0] = c;
+				c.setCombatAdvisor(new CombatAdvisor() {
+					@Override public boolean supports(String encounter, String style) { return true; }
+					@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
+						bestInBank(s, encounter, List.of(style), Mode.BALANCED, ready);
+					}
+					@Override public List<List<String>> switchStyleCombinations(String encounter) {
+						return "Zulrah".equals(encounter) ? List.of(List.of("magic", "ranged")) : List.of();
+					}
+					@Override public void bestInBank(FixtureSnapshot s, String encounter, List<String> styles, Mode mode, Consumer<Plan> ready) {
+						requests.add(styles);
+						callbacks.add(ready);
+					}
+				});
+				dispatcher.bind();
+				c.start(BestInBankSlotsTests.live("live-aaaaaaaaaaaa", Map.of(11907, 1L), Map.of(), 70, 1000));
+				c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "zulrah"));
+				chooseSource(c.shell(), 1);
+				AbstractButton ranged = (AbstractButton) find(c.shell(), "outfit-style-ranged");
+				AbstractButton magic = (AbstractButton) find(c.shell(), "outfit-style-magic");
+				AbstractButton melee = (AbstractButton) find(c.shell(), "outfit-style-melee");
+				check("style sprites use accessible names and Chronicle approaches", "Ranged".equals(ranged.getAccessibleContext().getAccessibleName())
+					&& magic.getToolTipText() != null && magic.getToolTipText().contains("Boss Chronicle")
+					&& (melee.getToolTipText() == null || !melee.getToolTipText().contains("Boss Chronicle")));
+				magic.doClick();
+				check("magic adds to ranged and requests one combined plan", requests.get(requests.size() - 1).equals(List.of("ranged", "magic"))
+					&& ((AbstractButton) find(c.shell(), "outfit-style-ranged")).isSelected()
+					&& ((AbstractButton) find(c.shell(), "outfit-style-magic")).isSelected());
+				CombatAdvisor.Plan base = renderPlan("magic");
+				CombatAdvisor.Plan combined = new CombatAdvisor.Plan(base.validity, base.status, base.headline, base.trust, base.method,
+					base.gear, base.inventory, base.blockers, base.readiness, base.checks, base.shortages, null, List.of("Magic → Ranged"));
+				callbacks.get(callbacks.size() - 1).accept(combined);
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				Component shell = holder[0].shell();
+				check("the combined plan displays its gear swap instructions", find(shell, "outfit-gear-swaps") != null);
+				((AbstractButton) find(shell, "outfit-style-magic")).doClick();
+				check("clicking a selected style returns to the solo plan", requests.get(requests.size() - 1).equals(List.of("ranged"))
+					&& !((AbstractButton) find(shell, "outfit-style-magic")).isSelected()
+					&& find(shell, "outfit-gear-swaps") == null);
+				((AbstractButton) find(shell, "outfit-style-melee")).doClick();
+				check("an incompatible style opens its solo plan", requests.get(requests.size() - 1).equals(List.of("melee")));
+			});
+		} finally {
+			if (holder[0] != null) SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
 	}
 

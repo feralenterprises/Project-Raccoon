@@ -84,7 +84,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private final RDropdown<Encounter> picker;
 	private final SearchField search;
 	private final JComponent noMatches;
-	private final Map<String, String> styles = new HashMap<>();
+	private final Map<String, List<String>> styles = new HashMap<>();
 	private final Set<String> copiedKits = new HashSet<>();
 	private Encounter selected;
 	private boolean riskOpen, planDetailsOpen;
@@ -323,7 +323,39 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		hero.repaint();
 	}
 
-	private String style() { return styles.getOrDefault(selected.key, selected.defaultStyle); }
+	private List<String> selectedStyles() {
+		List<String> chosen = styles.getOrDefault(selected.key, List.of(selected.defaultStyle));
+		if (chosen.size() > 1 && switchStyleCombinations().stream().noneMatch(combo -> combo.containsAll(chosen)))
+			return List.of(chosen.get(0));
+		return chosen;
+	}
+
+	private String style() {
+		List<String> chosen = selectedStyles();
+		return source == Source.WIKI && chosen.size() > 1 ? selected.switchPrimary : chosen.get(0);
+	}
+
+	private List<List<String>> switchStyleCombinations() {
+		if (source == Source.BANK) return bankPermitted() ? context.combatAdvisor().switchStyleCombinations(name(selected)) : List.of();
+		if (source != Source.WIKI || "compare-only".equals(selected.switchMode)
+				|| !selected.kits.containsKey(selected.switchPrimary)) return List.of();
+		List<String> combined = new ArrayList<>();
+		combined.add(selected.switchPrimary);
+		for (String target : selected.switchTargets) {
+			if (selected.kits.containsKey(target) && !combined.contains(target)) combined.add(target);
+		}
+		return combined.size() > 1 ? List.of(List.copyOf(combined)) : List.of();
+	}
+
+	private boolean bankSupportsSelectedStyles() {
+		List<String> chosen = selectedStyles();
+		return chosen.size() == 1 ? context.combatAdvisor().supports(name(selected), chosen.get(0))
+			: switchStyleCombinations().stream().anyMatch(combo -> combo.size() == chosen.size() && combo.containsAll(chosen));
+	}
+
+	private String styleLabel() {
+		return selectedStyles().stream().map(CombatCatalog::styleName).collect(Collectors.joining(" + "));
+	}
 	private String kitKey() { return selected.key + "|" + style(); }
 
 	private Kit shownKit() {
@@ -394,7 +426,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		JLabel badge = plan != null || showingUpdatingPlan ? readinessBadge(plan == null ? null : plan.status) : null;
 		Card equipment = card("Equipment", true, badge);
 		Expandable details = source == Source.BANK ? bankEquipmentDetails(equipment, plan, updating, risk) : null;
-		equipment.add(note(ui, kit == null ? "Unknown" : CombatCatalog.styleName(style())));
+		equipment.add(note(ui, kit == null ? "Unknown" : styleLabel()));
 		equipment.add(grid(kit == null ? Collections.nCopies(11, Slot.UNKNOWN) : kit.gear, true));
 		if (details != null) equipment.add(details);
 		equipment.add(note(ui, "? Unknown · blank = known empty · sprite = supplied"));
@@ -405,6 +437,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		inventory.add(note(ui, kit == null ? "Unknown" : supplied + " / 28"));
 		inventory.add(grid(kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory, false));
 		body.add(inventory);
+		if (kit != null && plan != null && !plan.switches.isEmpty()) {
+			StackPanel switches = new StackPanel(4);
+			for (String instruction : plan.switches) switches.add(note(ui, instruction));
+			Expandable swapDetails = new Expandable(ui, "Gear swaps", switches);
+			swapDetails.setName("outfit-gear-swaps");
+			body.add(card(null).addAll(swapDetails));
+		}
 		body.add(prepNotes(example, kit));
 		if (!activity()) body.add(rareDrops());
 		revalidate();
@@ -490,7 +529,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		FixtureSnapshot s = context.snapshot();
 		BankPreparation p = null;
 		if (s.scope().live() && !activity() && bankPermitted()) {
-			String account = s.scope().account(), where = name(selected) + " · " + CombatCatalog.styleName(style());
+			String account = s.scope().account(), where = name(selected) + " · " + styleLabel();
 			if (source == Source.BANK) {
 				CombatAdvisor.Plan plan = currentBankPlan();
 				CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
@@ -516,12 +555,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (!bankPermitted()) return "Best in Bank is off";
 		ContainerState bank = context.snapshot().container(Container.BANK).state();
 		if (bank == ContainerState.UNAVAILABLE) return "Bank snapshot unavailable";
-		return context.combatAdvisor().supports(name(selected), style()) && context.snapshot().scope().live()
+		if (selectedStyles().size() > 1 && !bankSupportsSelectedStyles())
+			return "Select the remaining style for this swap";
+		return bankSupportsSelectedStyles() && context.snapshot().scope().live()
 			? "Preparing Best in Bank…" : "No account-aware plan available";
 	}
 
 	/** BIB-003: the plan key includes this boss's objective, so a change of objective retires the shown plan. */
-	private String bankKey() { return selected.key + "|" + style() + "|" + bankMode() + "|" + switchLimit(); }
+	private String bankKey() { return selected.key + "|" + String.join("+", selectedStyles()) + "|" + bankMode() + "|" + switchLimit(); }
 
 	/** BIB-003.2: this boss's switch limit for the live account (0 = no limit); part of the plan key. */
 	private int switchLimit() {
@@ -538,7 +579,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		CombatAdvisor advisor = context.combatAdvisor();
 		FixtureSnapshot s = context.snapshot();
 		String boss = name(selected);
-		if (!s.scope().live() || !advisor.storesSettings() || !bankPermitted() || !advisor.switchesStyles(boss, style())) return null;
+		if (!s.scope().live() || !advisor.storesSettings() || !bankPermitted()
+				|| (selectedStyles().size() == 1 ? !advisor.switchesStyles(boss, style()) : !bankSupportsSelectedStyles())) return null;
 		if (advisor.objective(s.scope().account(), boss) == null) return null; // shown once the account's choices are read
 		int current = advisor.switchLimit(s.scope().account(), boss);
 		RDropdown<Integer> pick = new RDropdown<>(ui, "Switch limit", CombatAdvisor.SWITCH_LIMITS,
@@ -798,8 +840,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private void requestBankPlan(FixtureSnapshot s) {
 		if (!bankPermitted()) return;
 		CombatAdvisor advisor = context.combatAdvisor();
-		String boss = name(selected), style = style(), key = bankKey();
-		if (!advisor.supports(boss, style)) return;
+		String boss = name(selected), key = bankKey();
+		List<String> styles = selectedStyles();
+		if (!bankSupportsSelectedStyles()) return;
 		CombatAdvisor.Mode mode = advisor.objective(s.scope().account(), boss);
 		if (mode == null) { // read once, then plan for the saved objective (never a guessed one)
 			advisor.loadObjectives(s, () -> { if (bankPermitted()) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
@@ -812,7 +855,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		pendingPlan = r;
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
 		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
-		advisor.bestInBank(s, boss, style, mode, plan -> SwingUtilities.invokeLater(() -> {
+		advisor.bestInBank(s, boss, styles, mode, plan -> SwingUtilities.invokeLater(() -> {
 			if (pendingPlan != r) return;
 			pendingPlan = null;
 			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()
@@ -868,23 +911,99 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private ColumnsPanel styleButtons() {
 		ColumnsPanel row = new ColumnsPanel(3, 3);
-		for (String s : STYLES) {
-			RButton button = button(ui, CombatCatalog.styleName(s), "outfit-style-" + s, () -> chooseStyle(s));
-			button.setSelected(s.equals(style()));
-			boolean supported = source == Source.BANK && bankPermitted() && context.combatAdvisor().supports(name(selected), s);
-			button.setEnabled(styleEnabled(selected.kits.containsKey(s), supported));
-			if (!button.isEnabled()) button.setToolTipText(source == Source.BANK ? "No Best in Bank method for this style" : "No archived fixture for this style");
+		List<String> chosen = selectedStyles();
+		List<List<String>> combinations = switchStyleCombinations();
+		for (String style : STYLES) {
+			String label = CombatCatalog.styleName(style);
+			boolean documented = selected.approaches.contains(style);
+			Color accent = documented ? styleAccent(style) : null;
+			int spriteId = styleSpriteId(style);
+			BufferedImage fallback = styleIcon(context.assets(), style);
+			boolean showIcon = context.snapshot().scope().live() || fallback != null;
+			RButton button = new RButton(ui, showIcon ? "" : label) {
+				@Override public int heightForWidth(int width) { return showIcon ? 32 : super.heightForWidth(width); }
+				@Override protected void paintComponent(Graphics g) {
+					super.paintComponent(g);
+					Graphics2D copy = Paints.prepare(g);
+					BufferedImage nativeIcon = showIcon ? itemSprite(spriteId) : null;
+					BufferedImage icon = nativeIcon == null ? fallback : nativeIcon;
+					if (icon != null) {
+						if (!isEnabled()) copy.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.45f));
+						drawFitted(copy, icon, (getWidth() - 26) / 2, (getHeight() - 26) / 2, 26, 26);
+						copy.setComposite(java.awt.AlphaComposite.SrcOver);
+					} else if (showIcon) {
+						copy.setFont(OutfitPanel.this.ui.font(FontRole.SMALL));
+						copy.setColor(OutfitPanel.this.ui.palette().muted);
+						java.awt.FontMetrics metrics = copy.getFontMetrics();
+						copy.drawString(label, (getWidth() - metrics.stringWidth(label)) / 2, (getHeight() + metrics.getAscent() - metrics.getDescent()) / 2);
+					}
+					if (accent != null) {
+						copy.setColor(accent);
+						copy.fillRoundRect(5, getHeight() - 5, Math.max(0, getWidth() - 10), 2, 2, 2);
+					}
+					copy.dispose();
+				}
+			};
+			button.setName("outfit-style-" + style);
+			button.setSelected(chosen.contains(style));
+			boolean bank = source == Source.BANK && bankPermitted();
+			boolean supported = bank && context.combatAdvisor().supports(name(selected), style);
+			boolean swapStyle = combinations.stream().anyMatch(combo -> combo.contains(style));
+			button.setEnabled(styleEnabled(selected.kits.containsKey(style), supported || swapStyle));
+			button.getAccessibleContext().setAccessibleName(label);
+			String hint = label + (documented ? " · documented in Boss Chronicle" : "");
+			if (!button.isEnabled()) hint += bank ? " · no Best in Bank method" : " · no archived kit";
+			else if (nextStyles(chosen, style, combinations).size() > 1 || chosen.size() > 1 && chosen.contains(style))
+				hint += chosen.contains(style) ? " · remove from swap" : " · add to swap";
+			button.setToolTipText(hint);
+			button.addActionListener(event -> chooseStyles(nextStyles(chosen, style, combinations), style));
+			button.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "chooseStyle");
+			button.getActionMap().put("chooseStyle", new AbstractAction() {
+				@Override public void actionPerformed(java.awt.event.ActionEvent e) { button.doClick(); }
+			});
 			row.add(button);
 		}
 		return row;
 	}
 
+	/** The scimitar, magic shortbow and mage's book used by Burrow's style controls. */
+	private static int styleSpriteId(String style) {
+		switch (style) {
+			case "melee": return 4587;
+			case "ranged": return 861;
+			default: return 6889;
+		}
+	}
+
+	private static Color styleAccent(String style) {
+		switch (style) {
+			case "melee": return new Color(0xD85A50);
+			case "ranged": return new Color(0x53B87A);
+			default: return new Color(0x5B9EE5);
+		}
+	}
+
+	private static List<String> nextStyles(List<String> chosen, String style, List<List<String>> combinations) {
+		List<String> next = new ArrayList<>(chosen);
+		if (next.remove(style)) return next.isEmpty() ? chosen : List.copyOf(next);
+		next.add(style);
+		return combinations.stream().anyMatch(combo -> combo.containsAll(next)) ? List.copyOf(next) : List.of(style);
+	}
+
 	private void chooseStyle(String style) {
-		if (!style.equals(style())) planDetailsOpen = false;
-		styles.put(selected.key, style);
+		chooseStyles(List.of(style), style);
+	}
+
+	private void chooseStyles(List<String> chosen, String focus) {
+		if (!chosen.equals(selectedStyles())) {
+			pendingPlan = null;
+			planDetailsOpen = false;
+			bankPlan.forgetPrevious();
+		}
+		styles.put(selected.key, chosen);
 		showDifferences = false;
 		refreshBody();
-		restore(this, bodyControl("outfit-style-" + style), null);
+		restore(this, bodyControl("outfit-style-" + focus), null);
 	}
 
 	private void addSwitches(Card card, Kit kit) {
