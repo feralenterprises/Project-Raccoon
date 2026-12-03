@@ -1,5 +1,7 @@
 package net.runelite.client.config;
 public class ConfigManager {
+    public String getConfiguration(String groupName, String key) { return null; }
+    public void setConfiguration(String groupName, String key, String value) { }
     public ConfigProfile getProfile() { return null; }
     public String getRSProfileKey() { return null; }
     public java.util.List<RuneScapeProfile> getRSProfiles() { return java.util.List.of(); }

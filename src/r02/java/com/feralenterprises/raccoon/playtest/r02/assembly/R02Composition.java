@@ -79,13 +79,12 @@ public final class R02Composition implements Disposable {
 		List<Destination> all = new ArrayList<>();
 		for (RouteId r : RouteId.values()) all.add(r.destination());
 		nav = new Navigator(all);
+		applyTypography(fixtures.appearance());
 		shell = new RaccoonShell(ui, nav);
 		for (RouteId r : RouteId.values()) shell.register(r.id(), R02Environment.of(r).frameworkEnvironment(), () -> page(r));
 		shell.addClearListener(onClear);
 		shell.attachAccountSource(source, this::shellDisposed);
-		// Shared appearance changes -> shared text scale, whoever makes them (Settings, host). The initial scale is left
-		// as the caller set it. Closed with the shell.
-		appearanceSubscription = fixtures.onAppearance(this::applyTextScale);
+		appearanceSubscription = fixtures.onAppearance(this::applyTypography);
 		fixtures.setOnScopeChange(this::scopeChanged);
 	}
 
@@ -146,8 +145,9 @@ public final class R02Composition implements Disposable {
 		shellDisposed();
 	}
 
-	private void applyTextScale(Appearance a) {
-		ui.setTextScale(a.size() == Appearance.Size.LARGE ? TextScale.LARGE : TextScale.DEFAULT);
+	private void applyTypography(Appearance a) {
+		ui.setTypography(a.size() == Appearance.Size.LARGE ? TextScale.LARGE : TextScale.DEFAULT,
+			a.weight() == Appearance.Weight.BOLD);
 	}
 
 	private void shellDisposed() {

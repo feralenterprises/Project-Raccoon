@@ -865,7 +865,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		}
 
 		private Font valueFont() { return Style.GOAL.font(uiContext); }
-		private Font dimFont() { return Style.SMALL.font(uiContext).deriveFont(Font.ITALIC); }
+		private Font dimFont() {
+		Font font = Style.SMALL.font(uiContext);
+		return font.deriveFont(font.getStyle() | Font.ITALIC);
+	}
 		private int tileH() {
 			return 5 + getFontMetrics(Style.TINY.font(uiContext)).getHeight() + getFontMetrics(valueFont()).getHeight() + 5;
 		}

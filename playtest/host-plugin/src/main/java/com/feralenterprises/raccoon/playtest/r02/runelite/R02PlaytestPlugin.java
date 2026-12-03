@@ -74,6 +74,8 @@ public class R02PlaytestPlugin extends Plugin {
 	static final int BANKMAIN_FINISHBUILDING = 505;
 	static final int BANKMAIN_SEARCH_REFRESH = 283;
 
+	private static final String TYPOGRAPHY_GROUP = "raccoon-r02-appearance", BURROW_APPEARANCE_GROUP = "trashpanda-appearance";
+
 	private HostLifecycle host;
 	private NavigationButton shellButton;
 	private NavigationButton controlsButton;
@@ -140,6 +142,11 @@ public class R02PlaytestPlugin extends Plugin {
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
+		boolean inheritBurrow = host.play();
+		if (configManager != null) host.setTypographyPreferences(key -> {
+			String saved = configManager.getConfiguration(TYPOGRAPHY_GROUP, key);
+			return saved != null || !inheritBurrow ? saved : configManager.getConfiguration(BURROW_APPEARANCE_GROUP, key);
+		}, (key, value) -> configManager.setConfiguration(TYPOGRAPHY_GROUP, key, value));
 		// PLAY: central account intelligence subscribes to the same event bus when the session mounts (EDT) and is
 		// unregistered at stop; its native reads run only in its own client-thread handlers.
 		if (eventBus != null) host.setNativeIntelligence(client, eventBus::register, eventBus::unregister);
