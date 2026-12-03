@@ -60,6 +60,8 @@ public final class Catalog {
     final Map<String, List<Action>> producers;
     final Set<String> external;
     private final Map<String, Set<String>> progressionRequires;
+    /** PF-01: progressionRequires plus producer-implied rules; used only to derive "exactly incomplete". */
+    private final Map<String, Set<String>> inferenceRules;
 
     public Catalog(Map<String, Object> doc) {
         if (!"pathfinder.engine.catalog/1".equals(doc.get("schema"))) throw new IllegalArgumentException("catalog schema");
@@ -92,8 +94,37 @@ public final class Catalog {
         index.replaceAll((k, v) -> List.copyOf(v));
         producers = Collections.unmodifiableMap(index);
         progressionRequires = readProgression(doc.get("progressionRequires"));
+        inferenceRules = inferenceRules();
         validate();
     }
+
+    /**
+     * PF-01 (PF01-F1). A one-time milestone that only the catalog can produce is complete only if one of its producers
+     * ran, and each producer needed its milestone prerequisites at that time. So a stage/quest prerequisite that
+     * EVERY producer needs is implied by the milestone, exactly like a progressionRequires entry, and its contrapositive
+     * is sound. Restricted to stage:/quest: facts on both sides (monotonic milestones) and to milestones whose every
+     * producer is the one-time action for that milestone; a milestone without a catalog producer is never derived. Quantity needs (coins, XP, items, QP) are never used. Used
+     * only by {@link #derivedIncomplete}; conflict detection keeps the explicit rules.
+     */
+    private Map<String, Set<String>> inferenceRules() {
+        Map<String, Set<String>> rules = new TreeMap<>();
+        progressionRequires.forEach((fact, required) -> rules.put(fact, new TreeSet<>(required)));
+        producers.forEach((fact, makers) -> {
+            if (!milestone(fact)) return;
+            Set<String> shared = null;
+            for (Action maker : makers) {
+                if (!maker.once.equals(fact)) return;
+                Set<String> required = new TreeSet<>();
+                maker.needs.forEach((need, amount) -> { if (milestone(need) && amount >= 1 && !need.equals(fact)) required.add(need); });
+                if (shared == null) shared = required; else shared.retainAll(required);
+            }
+            if (shared != null && !shared.isEmpty()) rules.computeIfAbsent(fact, k -> new TreeSet<>()).addAll(shared);
+        });
+        rules.replaceAll((k, v) -> Collections.unmodifiableSet(v));
+        return Collections.unmodifiableMap(rules);
+    }
+
+    private static boolean milestone(String fact) { return fact.startsWith("stage:") || fact.startsWith("quest:"); }
 
     // These are permanent observation implications, independent of action costs and temporary gates.
     private Map<String, Set<String>> readProgression(Object input) {
@@ -142,13 +173,14 @@ public final class Catalog {
      * ENGINE-003 RC2. A progression rule states "X observed complete implies each prerequisite complete". Its
      * contrapositive is sound: when a prerequisite is exactly incomplete, X is exactly incomplete. Only facts that are
      * not exactly observed are derived; observed values are never overwritten. Runs after conflict checks.
+     * PF-01: also applies the producer-implied rules from {@link #inferenceRules()}.
      */
     Map<String, Snapshot.Quantity> derivedIncomplete(Snapshot snapshot) {
         Map<String, Snapshot.Quantity> derived = new TreeMap<>();
         boolean changed = true;
         while (changed) {
             changed = false;
-            for (Map.Entry<String, Set<String>> rule : progressionRequires.entrySet()) {
+            for (Map.Entry<String, Set<String>> rule : inferenceRules.entrySet()) {
                 String fact = rule.getKey();
                 if (derived.containsKey(fact) || snapshot.read(fact).exact || snapshot.read(fact).lower > 0) continue;
                 for (String prerequisite : rule.getValue()) {

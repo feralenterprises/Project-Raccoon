@@ -64,10 +64,14 @@ public final class Pf01ProgressionTests {
     }
 
     private static Catalog catalog(List<Map<String, Object>> actions, List<String> external) {
+        return catalog(actions, external, "stage:m");
+    }
+
+    private static Catalog catalog(List<Map<String, Object>> actions, List<String> external, String goal) {
         List<String> facts = new ArrayList<>(List.of("stage:x", "stage:y", "stage:z", "gp"));
         facts.addAll(external);
         return new Catalog(Map.of("schema", "pathfinder.engine.catalog/1", "version", "pf01-test",
-                "goals", Map.of("fixture:goal", List.of("stage:m")), "actions", actions, "questNames", Map.of(),
+                "goals", Map.of("fixture:goal", List.of(goal)), "actions", actions, "questNames", Map.of(),
                 "external", facts));
     }
 
@@ -121,9 +125,14 @@ public final class Pf01ProgressionTests {
                 split.derivedIncomplete(frame(Map.of("stage:z", 0))).containsKey("stage:m"),
                 split.derivedIncomplete(frame(Map.of("stage:z", 0))));
 
-        Catalog external = catalog(List.of(action("a", "stage:m", Map.of("stage:x", 1), Map.of("stage:m", 1))), List.of("stage:m"));
-        check("PF01-G04 a milestone that can arise outside the catalog (external) is never derived",
-                !external.derivedIncomplete(frame(Map.of("stage:x", 0))).containsKey("stage:m"), "external");
+        Catalog observedOnly = catalog(List.of(action("a", "stage:n", Map.of("stage:x", 1), Map.of("stage:n", 1)),
+                action("b", "stage:m2", Map.of("stage:n", 1), Map.of("stage:m2", 1))), List.of("stage:m"), "stage:m2");
+        check("PF01-G04 a milestone with no catalog producer is never derived",
+                !observedOnly.derivedIncomplete(frame(Map.of("stage:x", 0))).containsKey("stage:m"),
+                observedOnly.derivedIncomplete(frame(Map.of("stage:x", 0))));
+        check("PF01-G04b derivation chains through producer-implied rules",
+                observedOnly.derivedIncomplete(frame(Map.of("stage:x", 0))).keySet().containsAll(List.of("stage:n", "stage:m2")),
+                observedOnly.derivedIncomplete(frame(Map.of("stage:x", 0))));
 
         Catalog repeatable = catalog(List.of(action("a", "", Map.of("stage:x", 1), Map.of("stage:m", 1))), List.of());
         check("PF01-G05 a fact granted by a repeatable (non one-time) action is never derived",
@@ -132,6 +141,12 @@ public final class Pf01ProgressionTests {
         Catalog quantity = catalog(List.of(action("a", "stage:m", Map.of("gp", 10, "stage:x", 1), Map.of("stage:m", 1))), List.of());
         check("PF01-G06 quantity needs (coins, XP, items) never imply progression",
                 !quantity.derivedIncomplete(frame(Map.of("gp", 0, "stage:x", 1))).containsKey("stage:m"), "quantity");
+
+        Catalog unlock = catalog(List.of(action("a", "unlock:m", Map.of("stage:x", 1), Map.of("unlock:m", 1))),
+                List.of(), "unlock:m");
+        check("PF01-G07 a one-time unlock (not a monotonic milestone) is never derived",
+                !unlock.derivedIncomplete(frame(Map.of("stage:x", 0))).containsKey("unlock:m"),
+                unlock.derivedIncomplete(frame(Map.of("stage:x", 0))));
 
         System.out.println(passed + " PF-01 progression checks passed, " + failed + " failed.");
         if (failed > 0) System.exit(1);

@@ -98,11 +98,20 @@ public final class Engine003PlannerTests {
         Map<String, Object> derived = json(sim006StartFrame("MEMBERS", 32), EngineTests.DS1);
         check("E3-P06 derived incompleteness is reported", String.valueOf(derived.get("derived")).contains("stage:ds1:captain"), derived);
         // E3-P07: no derivation when the predecessor itself is unknown.
+        // PF-01 migration (meaning unchanged): every captain prerequisite is unknown here. The original frame kept
+        // Melzar/Thalzar/Lozar/ship verified incomplete, which since PF-01 soundly settles captain; see E3-P07b.
         Map<String, Object> unknownStart = sim006StartFrame("MEMBERS", 32);
-        EngineTests.facts(unknownStart).remove("stage:ds1:start");
+        for (String s : List.of("start", "melzar", "thalzar", "lozar", "ship")) EngineTests.facts(unknownStart).remove("stage:ds1:" + s);
         Map<String, Object> p7 = json(unknownStart, EngineTests.DS1);
         check("E3-P07 unknown predecessor derives nothing", !String.valueOf(p7.get("derived")).contains("stage:ds1:captain")
                 && !"READY".equals(p7.get("status")), p7);
+        // E3-P07b (PF-01): the original E3-P07 frame. Start unknown, but a verified-incomplete captain prerequisite
+        // (Melzar) settles captain; nothing becomes READY from the unknown start.
+        Map<String, Object> originalP7 = sim006StartFrame("MEMBERS", 32);
+        EngineTests.facts(originalP7).remove("stage:ds1:start");
+        Map<String, Object> p7b = json(originalP7, EngineTests.DS1);
+        check("E3-P07b verified-incomplete Melzar settles captain; unknown start offers nothing READY",
+                String.valueOf(p7b.get("derived")).contains("stage:ds1:captain") && !"READY".equals(p7b.get("status")), p7b);
         // E3-P08 (RC2 on a complete route): removing only the unobserved captain stage gives the same full route.
         Map<String, Object> full = EngineTests.read("unknown-membership-preferred");
         Map<String, Object> withCaptain = json(full, EngineTests.DS1);
