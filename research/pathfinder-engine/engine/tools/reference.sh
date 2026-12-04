@@ -16,7 +16,7 @@ cmp reference/Ds1Tests.java "$(find "$upstream/src/test" -name Ds1Tests.java -pr
 (cd "$upstream" && sh build.sh)
 ref="$upstream/build/pathfinder-ds1.jar"
 mkdir -p build/reference
-"${jdk}javac" --release 11 -cp "$ref" -d build/reference src/test/java/pf/MembershipGuard.java tools/MembershipRed.java
+"${jdk}javac" --release 11 -encoding UTF-8 -cp "$ref" -d build/reference src/test/java/pf/MembershipGuard.java tools/MembershipRed.java
 set +e
 "${jdk}java" -cp "build/reference:$ref" MembershipRed "$root/fixtures/unknown-membership-preferred.json" > build/reference/red.log 2>&1
 red=$?
