@@ -1,0 +1,8 @@
+Validated 251 records, 284 resources and 192 pinned Wiki sources.
+firemaking 74
+herblore 115
+construction 49
+thieving 13
+Outcome types {'CONDITIONAL_ON_STALL_STATE': 4, 'CONDITIONAL_ROUND_WIN': 1, 'CONDITIONAL_SETUP': 2, 'FIXED_ON_ELIGIBLE_KILL_AND_PICKUP': 4, 'FIXED_ON_OBSERVED_PATCH_CLEAR': 1, 'FIXED_ON_SUCCESS': 121, 'FIXED_PER_SUCCESSFUL_CHOP': 18, 'FIXED_PER_SUCCESSFUL_PICK': 1, 'OBSERVED_MARKET_FILL': 78, 'OBSERVED_SHOP_PURCHASE': 10, 'PARTIAL_FIXED_AWARD': 2, 'QUEST_CHECKPOINT': 1, 'UNMODELED_ENCOUNTER': 1, 'VARIABLE_CONTRACT': 1, 'VARIABLE_DROP': 1, 'VARIABLE_NAIL_DEBIT': 1, 'VARIABLE_SUCCESS': 4}
+Re-fetched and verified 192 unique pinned Wiki revisions.
+Compared 16 base burns and 37 recipes directly against pinned source fields.

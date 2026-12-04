@@ -1,0 +1,40 @@
+{
+  "implementation": "shipped PF-01 Java bytecode with a probe-only catalog resource",
+  "jarSha256": "0e9b4ff4ef226ab88fedcf71e85497470c3773106d48bb9c9cbd7faeb80babc8",
+  "javaVersion": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "checks": {
+    "whole-XP fixed row parsed and offered": {
+      "status": "READY",
+      "basis": "ROUTE",
+      "action": "fm:logs"
+    },
+    "missing tool and tile prevent READY": {
+      "status": "UNSUPPORTED",
+      "reasons": [
+        "no supported producer for access:fire-tile",
+        "no supported producer for item:590"
+      ]
+    },
+    "funded members sawmill row offered": {
+      "status": "READY",
+      "basis": "ROUTE",
+      "action": "con:sawmill:960"
+    },
+    "ordinary bulk sawmill gated off in F2P": {
+      "status": "UNSUPPORTED",
+      "reasons": [
+        "members access unavailable: con:sawmill:960",
+        "no supported producer for item:960"
+      ]
+    },
+    "whole-XP receipt accepts one log and 40 XP": "ACCEPTED",
+    "duplicate receipt grants nothing": "DUPLICATE",
+    "raw XP tenths are incompatible": "REJECTED",
+    "numeric target unsupported: existing one-XP predicate reports complete": "COMPLETE",
+    "actual numeric skill goal rejected": "unknown goal goal:skill:firemaking",
+    "fractional observed XP rejected": "expected integer",
+    "fractional catalog XP rejected": "expected integer"
+  },
+  "numericGoalCompatibility": "BLOCKED",
+  "independence": "Producer compatibility check only. This is neither OSRS outcome validation nor a Laboratory scenario."
+}
