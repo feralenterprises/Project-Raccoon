@@ -8,6 +8,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Ownership;
 import com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsCatalog.EncounterLink;
 import com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsCatalog.Method;
 import com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsCatalog.Pet;
+import com.feralenterprises.raccoon.playtest.r02.shared.DropOdds;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -40,11 +41,14 @@ import java.text.NumberFormat;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Supplier;
 import javax.swing.AbstractAction;
 import javax.swing.ImageIcon;
 import javax.swing.JComponent;
@@ -71,6 +75,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 	private final Set<String> wishlist = new LinkedHashSet<>();
 	private final Deque<Location> history = new ArrayDeque<>();
 	private final StackPanel body = new StackPanel(5);
+	private final Map<TextBlock, Supplier<String>> petOdds = new LinkedHashMap<>();
 	private final RButton homeTab, huntTab, albumTab;
 	private View view = View.HOME;
 	private String petKey, hunt, query = "", category = "";
@@ -111,6 +116,10 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		} else if (view == View.HOME || view == View.PET || view == View.WISHLIST) {
 			refresh();
 		}
+		petOdds.forEach((label, value) -> {
+			String updated = value.get();
+			if (!label.text().equals(updated)) label.setText(updated);
+		});
 	}
 
 	private Evidence<Ownership> evidence(String key) {
@@ -137,6 +146,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 
 	private void render() {
 		body.removeAll();
+		petOdds.clear();
 		totals = null;
 		results = null;
 		View primary = primary(view) ? view : view == View.METHODS ? View.HUNT : history.stream()
@@ -374,13 +384,13 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 
 	private Card huntEvidence() {
 		return new Card(ui, "Hunt evidence").addAll(note("Observed actions · Unavailable"),
-			note("Estimated opportunities · Unavailable"), note("Verified eligible rolls · Unavailable"),
+			note("Estimated opportunities · Unavailable"),
 			button("friends-help", "About hunt evidence", () -> open(View.HELP)));
 	}
 
 	private void help() {
 		body.add(new Card(ui, "Hunt evidence").addAll(
-			note("Observed actions, estimated opportunities and verified eligible rolls are separate evidence. This account fixture contains no verified roll observations."),
+			note("Boss pet odds use verified eligible kill counts for supported encounters. Skilling pet odds need verified eligible rolls."),
 			button("friends-close-help", "Close", this::localBack)));
 	}
 
@@ -397,6 +407,12 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 			for (EncounterLink link : pet.links) {
 				StackPanel details = new StackPanel(3);
 				details.add(note(link.condition.isEmpty() ? "Roll conditions unavailable." : link.condition));
+				int itemId = catalog.spriteId(pet.key);
+				Supplier<String> odds = () -> "Cumulative pet chance · " + DropOdds.forAccount(context, link.key, itemId)
+					.map(result -> result.byKc).orElse("Unknown");
+				TextBlock label = note(odds.get());
+				petOdds.put(label, odds);
+				details.add(label);
 				details.add(button("friends-chronicle-" + link.key, "Open Boss Chronicle",
 					() -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, link.key)));
 				Expandable e = new Expandable(ui, link.name, details);
@@ -418,7 +434,8 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 				where.add(e);
 			}
 		}
-		where.add(note("Eligible opportunities, verified roll history and account odds are unavailable."));
+		if (pet.methods != null || pet.links.isEmpty())
+			where.add(note("Verified eligible rolls and account odds are unavailable."));
 		return where;
 	}
 

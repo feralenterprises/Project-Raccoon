@@ -28,6 +28,8 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
+	default DropOdds dropOdds() { return DropOdds.NONE; }
+
 	/**
 	 * BIB-003 (owner decision 2026-11-30): the three Best in Bank objectives of the one shared optimizer. Each is a fixed
 	 * order of priorities, never a weighted sum: no scoring weights are approved.
