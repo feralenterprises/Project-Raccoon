@@ -1,0 +1,36 @@
+package com.feralenterprises.raccoon.playtest.r02.shared;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import java.util.List;
+import java.util.Optional;
+
+/** Account-scoped cumulative odds backed by the playtest combat model. */
+@FunctionalInterface
+public interface DropOdds {
+	DropOdds NONE = (encounter, itemId, kills) -> Optional.empty();
+
+	/** A null item selects the modeled rare-drop set for the encounter. */
+	Optional<Result> byKills(String encounter, Integer itemId, long kills);
+
+	static Optional<Result> forAccount(RouteContext context, String encounter, Integer itemId) {
+		var snapshot = context.snapshot();
+		if (!snapshot.scope().signedIn()) return Optional.empty();
+		String key = context.registry().encounter(encounter).map(EncounterDef::kcKey).orElse(null);
+		if (key == null) return Optional.empty();
+		var count = snapshot.officialKc(key);
+		if (count.status() != EvidenceStatus.VERIFIED && count.status() != EvidenceStatus.VERIFIED_ZERO)
+			return Optional.empty();
+		return context.combatAdvisor().dropOdds().byKills(encounter, itemId, count.value());
+	}
+
+	final class Result {
+		public final String byKc;
+		public final List<String> includedDrops;
+
+		public Result(String byKc, List<String> includedDrops) {
+			this.byKc = byKc;
+			this.includedDrops = List.copyOf(includedDrops);
+		}
+	}
+}
