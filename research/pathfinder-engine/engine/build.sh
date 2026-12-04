@@ -6,6 +6,7 @@ rm -rf build/classes
 mkdir -p build/classes
 "${jdk}javac" --release 11 -Xlint:all -Werror -d build/classes src/main/java/pf/*.java
 cp data/catalog.json build/classes/catalog.json
+cp data/action-model.json build/classes/action-model.json
 "${jdk}jar" --create --file build/pathfinder-engine.jar --main-class pf.Main -C build/classes .
 if [[ "${1:-}" == "test" ]]; then
   rm -rf build/test
@@ -16,4 +17,6 @@ if [[ "${1:-}" == "test" ]]; then
   "${jdk}java" -cp build/classes:build/test pf.Engine003PlannerTests
   "${jdk}java" -cp build/classes:build/test pf.LedgerTests
   "${jdk}java" -cp build/classes:build/test pf.Pf01ProgressionTests
+  "${jdk}java" -cp build/classes:build/test pf.Pf01dInterfaceTests
+  "${jdk}java" -cp build/classes:build/test pf.Pf01dRouteMatrixTests
 fi

@@ -1,0 +1,3 @@
+FAIL PF1D-R03 price spike (PF01D-F1): no 450k market nails funded by dozens of earning sessions when 270 GP sawmill nails exist :: 2400 expansions [opt:shield-ge, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coins, earn:varrock-coin
+     outcomes {f2p-ironman-fresh complete=120, f2p-main-fresh complete=120, members-ironman-fresh complete=120, members-main-fresh complete=120}
+19 PF-01d route checks passed, 1 failed.

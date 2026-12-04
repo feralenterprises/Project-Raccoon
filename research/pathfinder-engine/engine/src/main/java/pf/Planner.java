@@ -12,7 +12,8 @@ import java.util.TreeMap;
 /** Goal-directed construction, followed by bounded exploration of alternative producers and orderings. */
 public final class Planner {
     private static final int MAX_TRIALS = 10;
-    private static final int MAX_EXPANSIONS = 2400;
+    /** Default node cap; {@link Limits} may only lower it. */
+    public static final int MAX_EXPANSIONS = 2400;
     private static final int MAX_STEPS = 96;
     private static final int MAX_DEPTH = 28;
 
@@ -57,6 +58,9 @@ public final class Planner {
         public final Map<String, List<String>> alternatives;
         public final int expansions;
         public final boolean forecastGoal, capped;
+        /** PF-01d: first bound that stopped the search (NONE, EXPANSIONS, DEPTH, STEPS, DEADLINE, INTERRUPTED). Not in plan/2. */
+        public final String cutoff;
+        public final int expansionLimit;
         private final Snapshot input;
 
         Result(String goal, Status status, Basis basis, String feasibility, Snapshot input, List<Step> steps, Search search,
@@ -69,6 +73,8 @@ public final class Planner {
             this.steps = List.copyOf(steps);
             expansions = search.expansions;
             capped = search.capped;
+            cutoff = search.cutoff;
+            expansionLimit = search.maxExpansions;
             forecastGoal = reached;
             this.reasons = List.copyOf(reasons);
             this.feasibilityReasons = List.copyOf(feasibilityReasons);
@@ -155,18 +161,52 @@ public final class Planner {
     private static final class Search {
         int expansions;
         boolean capped;
+        String cutoff = "NONE";
+        final int maxExpansions;
+        final long deadline;
+        final boolean timed;
         final Set<String> blockers = new LinkedHashSet<>();
         final Map<String, List<String>> alternatives = new TreeMap<>();
 
+        Search(Limits limits) {
+            maxExpansions = limits.maxExpansions;
+            timed = limits.deadlineMillis > 0;
+            deadline = timed ? System.nanoTime() + limits.deadlineMillis * 1_000_000L : 0;
+        }
+
         void issue(String message) { if (blockers.size() < 48) blockers.add(message); }
 
+        void cut(String reason) {
+            capped = true;
+            if ("NONE".equals(cutoff)) cutoff = reason;
+        }
+
         boolean spend(int depth) {
-            if (expansions >= MAX_EXPANSIONS || depth >= MAX_DEPTH || Thread.currentThread().isInterrupted()) {
-                capped = true;
-                return false;
-            }
+            if (expansions >= maxExpansions) { cut("EXPANSIONS"); return false; }
+            if (depth >= MAX_DEPTH) { cut("DEPTH"); return false; }
+            if (Thread.currentThread().isInterrupted()) { cut("INTERRUPTED"); return false; }
+            if (timed && System.nanoTime() - deadline > 0) { cut("DEADLINE"); return false; }
             expansions++;
             return true;
+        }
+    }
+
+    /**
+     * PF-01d. Caller-supplied search bounds. The node cap is deterministic and may only be lowered from
+     * {@link #MAX_EXPANSIONS}; an optional wall-clock deadline is a safety stop and makes the cut-off point
+     * timing-dependent, so it is reported separately as cutoff DEADLINE.
+     */
+    public static final class Limits {
+        public static final Limits DEFAULT = new Limits(MAX_EXPANSIONS, 0);
+        public final int maxExpansions;
+        public final long deadlineMillis;
+
+        public Limits(int maxExpansions, long deadlineMillis) {
+            if (maxExpansions < 1 || maxExpansions > MAX_EXPANSIONS)
+                throw new IllegalArgumentException("maxExpansions must be 1.." + MAX_EXPANSIONS);
+            if (deadlineMillis < 0 || deadlineMillis > 60_000) throw new IllegalArgumentException("deadlineMillis must be 0..60000");
+            this.maxExpansions = maxExpansions;
+            this.deadlineMillis = deadlineMillis;
         }
     }
 
@@ -174,10 +214,12 @@ public final class Planner {
 
     public Planner(Catalog catalog) { this.catalog = catalog; }
 
-    public Result plan(Snapshot observed, String goal) {
+    public Result plan(Snapshot observed, String goal) { return plan(observed, goal, Limits.DEFAULT); }
+
+    public Result plan(Snapshot observed, String goal, Limits limits) {
         List<String> targets = catalog.goals.get(goal);
         if (targets == null) throw new IllegalArgumentException("unknown goal " + goal);
-        Search search = new Search();
+        Search search = new Search(limits);
         if (!observed.conflicts.isEmpty())
             return stop(goal, Status.CONFLICT, observed, search, new ArrayList<>(new java.util.TreeSet<>(observed.conflicts)), Map.of(), List.of());
         List<String> progressionConflicts = catalog.progressionConflicts(observed);
@@ -194,7 +236,7 @@ public final class Planner {
         Snapshot input = observed.withDerived(implied);
         State initial = new State(input);
         State winner = solve(initial, targets, search, Map.of(), false);
-        if (winner == null && search.expansions < MAX_EXPANSIONS)
+        if (winner == null && search.expansions < search.maxExpansions)
             winner = solve(initial, targets, search, Map.of(), true);
         // Keep an incumbent when available. Also explore branch deviations after
         // an initial dead end, such as a cheap input consuming a later fee.
@@ -206,11 +248,11 @@ public final class Planner {
         for (String key : visited) {
             for (String id : frontier.getOrDefault(key, List.of())) {
                 if (id.equals(decisions.get(key))) continue;
-                if (trials++ >= MAX_TRIALS || search.expansions >= MAX_EXPANSIONS) break;
+                if (trials++ >= MAX_TRIALS || search.expansions >= search.maxExpansions) break;
                 State candidate = solve(initial, targets, search, Map.of(key, id), false);
                 if (candidate != null && candidate.betterThan(winner)) winner = candidate;
             }
-            if (trials >= MAX_TRIALS || search.expansions >= MAX_EXPANSIONS) break;
+            if (trials >= MAX_TRIALS || search.expansions >= search.maxExpansions) break;
         }
         if (winner == null) {
             boolean unknown = search.blockers.stream().anyMatch(x -> x.startsWith("observe "));
@@ -336,7 +378,7 @@ public final class Planner {
                 search.issue("observe " + target + " (need " + amount + ", verified lower bound " + state.get(target).lower + ")");
                 return null;
             }
-            if (state.steps.size() >= MAX_STEPS) { search.capped = true; return null; }
+            if (state.steps.size() >= MAX_STEPS) { search.cut("STEPS"); return null; }
             if (stack.contains(target) || !search.spend(depth)) return null;
             Set<String> path = new LinkedHashSet<>(stack);
             path.add(target);

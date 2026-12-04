@@ -1,0 +1,1532 @@
+{
+ "actions": {
+  "attempt:corrupted-gauntlet": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Gauntlet"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "note": "One Corrupted Gauntlet run; seed drop is random.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    420,
+    600,
+    1200
+   ]
+  },
+  "attempt:crystal-shards": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Crystal_shard"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "note": "Shard source yield varies per activity.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "attempt:regular-gauntlet": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Gauntlet"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "note": "One Gauntlet run; seed drop is random (paired seeds belong to the simulator).",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    600,
+    900,
+    1800
+   ]
+  },
+  "bowfa:sing-elf": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+   ],
+   "note": "Ilfeen/elf singer service.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    360,
+    720
+   ]
+  },
+  "bowfa:sing-self": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+   ],
+   "note": "Singing bowl; 70 Crafting and Smithing.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    120,
+    240,
+    480
+   ]
+  },
+  "cash:stronghold": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Stronghold_of_Security"
+   ],
+   "note": "Stronghold of Security floors 1-4 rewards, once per account.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    1800,
+    2700,
+    5400
+   ]
+  },
+  "ds1:captain": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Combine the map and hire Ned in Draynor.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    300,
+    600,
+    1200
+   ]
+  },
+  "ds1:elvarg": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "Fight on Crandor; dragonfire with the anti-dragon shield. Death keeps quest progress; food, potions and runes used are lost. Mandatory fight: Elvarg.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    480,
+    900,
+    2400
+   ]
+  },
+  "ds1:finish": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Return Elvarg's head to Oziach.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    120,
+    240,
+    480
+   ]
+  },
+  "ds1:melzar": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "Maze key, colour keys and the lesser demon; death returns you outside with keys kept per stage. Mandatory fight: Melzar's Maze monsters (rat, ghost, skeleton, zombie, Melzar, lesser demon).",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    600,
+    1200,
+    2400
+   ]
+  },
+  "ds1:ship": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Buy the Lady Lumbridge from Klarense (2,000 coins) and repair with 3 planks and 90 steel nails.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "ds1:start": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Talk to the Guildmaster, then Oziach; 32 QP gate checked by the game.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    120,
+    240,
+    480
+   ]
+  },
+  "ds1:thalzar": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Oracle riddle and the dwarven-mine door; four items consumed exactly once.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "earn:varrock-coins": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Money_making_guide/Taking_from_the_infinite_money_bag_while_picking_up_coin_spawns_in_Varrock_West_bank"
+   ],
+   "note": "Coin-spawn route; rate depends on competition.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     1800,
+     2700,
+     5400
+    ],
+    "target": "gp"
+   }
+  },
+  "gather:clay": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Clay"
+   ],
+   "note": "Mine clay.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    30,
+    60,
+    120
+   ]
+  },
+  "gather:logs": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Logs"
+   ],
+   "note": "Cut regular trees; three logs per unit.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    60,
+    120,
+    240
+   ]
+  },
+  "make:soft-clay": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Soft_clay"
+   ],
+   "note": "Use clay with a water source or container.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    12,
+    30,
+    60
+   ]
+  },
+  "market:1761": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Grand_Exchange"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    3,
+    6,
+    30
+   ]
+  },
+  "market:2353": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Grand_Exchange"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    3,
+    6,
+    30
+   ]
+  },
+  "market:556": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Grand_Exchange"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    3,
+    6,
+    30
+   ]
+  },
+  "market:563": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Grand_Exchange"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    3,
+    6,
+    30
+   ]
+  },
+  "market:enhanced-seed": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    300,
+    900
+   ]
+  },
+  "market:inactive-bowfa": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    300,
+    900
+   ]
+  },
+  "mine:coal": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Coal"
+   ],
+   "note": "30 Mining; two coal per unit.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    36,
+    72,
+    180
+   ]
+  },
+  "mine:iron": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Iron_ore"
+   ],
+   "note": "15 Mining; ore success per swing is random, so time varies.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    18,
+    36,
+    90
+   ]
+  },
+  "opt:bowl-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Unfired_bowl"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    240,
+    600
+   ]
+  },
+  "opt:bowl-make": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Unfired_bowl"
+   ],
+   "note": "Pottery wheel; 8 Crafting.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    360,
+    720
+   ]
+  },
+  "opt:hammer-store": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+   ],
+   "note": "General store hammer.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    120,
+    240,
+    480
+   ]
+  },
+  "opt:lozar-pay": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Pay Wormbrain 10,000 coins in Port Sarim jail.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    300,
+    480,
+    900
+   ]
+  },
+  "opt:lozar-telegrab": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Kill Wormbrain at range, Telekinetic Grab the piece; one law and one air rune per cast, recast if the grab misses the tick.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    300,
+    600,
+    1200
+   ]
+  },
+  "opt:mindbomb-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    240,
+    600
+   ]
+  },
+  "opt:mindbomb-rising-sun": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"
+   ],
+   "note": "Rising Sun Inn, Falador.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    120,
+    240,
+    480
+   ]
+  },
+  "opt:nails-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Steel_nails"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase, per nail.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    1,
+    3,
+    12
+   ]
+  },
+  "opt:nails-sawmill": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Steel_nails"
+   ],
+   "note": "Varrock sawmill shop stock, per nail; stock and travel dominate time.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    3,
+    6,
+    12
+   ]
+  },
+  "opt:nails-smith": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Steel_nails"
+   ],
+   "note": "Anvil: one steel bar makes 15 steel nails at 34 Smithing (per batch unit).",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    60,
+    60,
+    120
+   ]
+  },
+  "opt:plank-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Plank"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase, per plank.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    12,
+    30,
+    90
+   ]
+  },
+  "opt:plank-graveyard": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Plank"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "note": "Wilderness plank spawns (risk: player killers); three planks per trip.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    300,
+    600,
+    1500
+   ]
+  },
+  "opt:plank-members-spawn": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Plank"
+   ],
+   "note": "Members plank spawns; three planks per trip.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "opt:plank-sawmill": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Plank"
+   ],
+   "note": "Sawmill operator, logs plus 100 coins per plank.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    30,
+    60,
+    120
+   ]
+  },
+  "opt:pot-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Lobster_pot"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    240,
+    600
+   ]
+  },
+  "opt:pot-gerrant": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Lobster_pot"
+   ],
+   "note": "Gerrant's Fishy Business, Port Sarim.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    300,
+    600
+   ]
+  },
+  "opt:shield-duke": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Duke Horacio, Lumbridge, after the quest is started.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    360,
+    720
+   ]
+  },
+  "opt:shield-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase; fill time and price depend on the market.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    240,
+    600
+   ]
+  },
+  "opt:silk-alkharid": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Silk"
+   ],
+   "note": "Al Kharid silk trader plus 10-coin toll.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    360,
+    720
+   ]
+  },
+  "opt:silk-alkharid:no-toll": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Silk"
+   ],
+   "note": "Al Kharid silk trader, toll waived after Prince Ali Rescue.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    360,
+    720
+   ]
+  },
+  "opt:silk-ge": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Silk"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "note": "Grand Exchange purchase.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    240,
+    600
+   ]
+  },
+  "opt:silk-steal": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Silk"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "note": "Ardougne silk stall, 20 Thieving; guards can catch the player.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    120,
+    300,
+    900
+   ]
+  },
+  "opt:silk-thessalia": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Silk"
+   ],
+   "note": "Thessalia, Varrock (shop sell price).",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    300,
+    600
+   ]
+  },
+  "quest:below-ice-mountain": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Below_Ice_Mountain"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:big-chompy-bird-hunting": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:biohazard": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:black-knights-fortress": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:clock-tower": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Clock_Tower"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:cooks-assistant": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Cook%27s_Assistant"
+   ],
+   "note": "OSRS Wiki quest length band: very-short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "quest:demon-slayer": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Demon_Slayer"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: Delrith.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:dorics-quest": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Doric%27s_Quest"
+   ],
+   "note": "OSRS Wiki quest length band: very-short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "quest:dorics-quest:iron": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Doric%27s_Quest"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:druidic-ritual": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Druidic_Ritual"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:ernest-the-chicken": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Ernest_the_Chicken"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:fight-arena": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Fight_Arena"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: arena fights.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:goblin-diplomacy": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Goblin_Diplomacy"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:imp-catcher": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Imp_Catcher"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:learning-the-ropes": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Learning_the_Ropes"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:making-history": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:misthalin-mystery": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Misthalin_Mystery"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:monks-friend": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Monk%27s_Friend"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:mournings-end-part-i": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "note": "OSRS Wiki quest length band: long.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    1800,
+    3600,
+    7200
+   ]
+  },
+  "quest:mournings-end-part-ii": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: long. Mandatory fight: shadow and light puzzles with hostile mobs.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    1800,
+    3600,
+    7200
+   ]
+  },
+  "quest:mudfoots-big-adventure": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure"
+   ],
+   "note": "OSRS Wiki quest length band: very-short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "quest:pirates-treasure": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Pirate%27s_Treasure"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:plague-city": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Plague_City"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:priest-in-peril": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:prince-ali-rescue": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Prince_Ali_Rescue"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:regicide": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: very-long. Mandatory fight: Tyras guards.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    3600,
+    9000,
+    18000
+   ]
+  },
+  "quest:romeo-and-juliet": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:roving-elves": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: moss giant guardian.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:rune-mysteries": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Rune_Mysteries"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:sheep-herder": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:sheep-shearer": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Sheep_Shearer"
+   ],
+   "note": "OSRS Wiki quest length band: very-short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "quest:shield-of-arrav": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Shield_of_Arrav"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:song-of-the-elves": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: very-long. Mandatory fight: Fragment of Seren.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    3600,
+    9000,
+    18000
+   ]
+  },
+  "quest:the-corsair-curse": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Corsair_Curse"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: Ithoi the Navigator.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:the-ides-of-milk": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Ides_of_Milk"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:the-knights-sword": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: ice warriors/giants en route.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:the-knights-sword:iron": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: ice warriors/giants en route.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:the-restless-ghost": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/The_Restless_Ghost"
+   ],
+   "note": "OSRS Wiki quest length band: short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:tree-gnome-village": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Tree_Gnome_Village"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: medium. Mandatory fight: Khazard warlord.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:underground-pass": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: long. Mandatory fight: Iban's lair.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    1800,
+    3600,
+    7200
+   ]
+  },
+  "quest:vampyre-slayer": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: short. Mandatory fight: Count Draynor.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:waterfall-quest": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Waterfall_Quest"
+   ],
+   "note": "OSRS Wiki quest length band: medium.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    900,
+    1800,
+    3600
+   ]
+  },
+  "quest:witchs-house": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Witch%27s_House"
+   ],
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "note": "OSRS Wiki quest length band: short. Mandatory fight: the experiment.",
+   "outcome": "PROBABILISTIC",
+   "seconds": [
+    480,
+    900,
+    1800
+   ]
+  },
+  "quest:witchs-potion": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Witch%27s_Potion"
+   ],
+   "note": "OSRS Wiki quest length band: very-short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "quest:x-marks-the-spot": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/X_Marks_the_Spot"
+   ],
+   "note": "OSRS Wiki quest length band: very-short.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "smelt:steel": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Steel_bar"
+   ],
+   "note": "Furnace; 30 Smithing; one iron ore and two coal.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    6,
+    12,
+    30
+   ]
+  },
+  "train:agility": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     600,
+     1500,
+     3600
+    ],
+    "target": "xp:agility"
+   }
+  },
+  "train:construction": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     180,
+     480,
+     1200
+    ],
+    "target": "xp:construction"
+   }
+  },
+  "train:cooking": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     180,
+     480,
+     1200
+    ],
+    "target": "xp:cooking"
+   }
+  },
+  "train:crafting": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     240,
+     600,
+     1500
+    ],
+    "target": "xp:crafting"
+   }
+  },
+  "train:farming": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     300,
+     900,
+     2400
+    ],
+    "target": "xp:farming"
+   }
+  },
+  "train:herblore": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     180,
+     480,
+     1500
+    ],
+    "target": "xp:herblore"
+   }
+  },
+  "train:hunter": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     360,
+     900,
+     2400
+    ],
+    "target": "xp:hunter"
+   }
+  },
+  "train:magic": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     360,
+     900,
+     2400
+    ],
+    "target": "xp:magic"
+   }
+  },
+  "train:mining": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     480,
+     1200,
+     2700
+    ],
+    "target": "xp:mining"
+   }
+  },
+  "train:smithing": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     240,
+     600,
+     1800
+    ],
+    "target": "xp:smithing"
+   }
+  },
+  "train:thieving": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     300,
+     720,
+     1800
+    ],
+    "target": "xp:thieving"
+   }
+  },
+  "train:woodcutting": {
+   "evidence": [
+    "manual:training-method-and-outcome"
+   ],
+   "note": "Generic training method; the player chooses an eligible method and the XP is observed.",
+   "outcome": "VARIABLE_YIELD",
+   "rate": {
+    "quantity": 10000,
+    "seconds": [
+     480,
+     1200,
+     2700
+    ],
+    "target": "xp:woodcutting"
+   }
+  }
+ },
+ "basis": "ENGINE_TEAM_ESTIMATE",
+ "calibrated": false,
+ "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+ "schema": "pathfinder.engine.action-model/1",
+ "units": "seconds of play [low, expected, high]; batch actions per unit; VARIABLE_YIELD per rate.quantity of rate.target",
+ "version": "pf-01d.1"
+}

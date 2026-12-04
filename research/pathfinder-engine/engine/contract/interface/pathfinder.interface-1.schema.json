@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pathfinder.interface/1",
+  "title": "Pathfinder engine <-> independent laboratory interface, version 1",
+  "description": "One JSON object per exchange. Requests: DESCRIBE, PLAN_REQUEST, OUTCOME_REPORT. Responses: DESCRIPTION, PLAN_RESPONSE, OUTCOME_DECISION, ERROR. The account frame is pathfinder.engine.account/1 (see ../SIM-CONTRACT.md) and the receipt is pathfinder.engine.receipt/1; both are carried unchanged.",
+  "type": "object",
+  "required": ["schema", "type"],
+  "properties": {"schema": {"const": "pathfinder.interface/1"}},
+  "oneOf": [
+    {"$ref": "#/$defs/describe"}, {"$ref": "#/$defs/planRequest"}, {"$ref": "#/$defs/outcomeReport"},
+    {"$ref": "#/$defs/description"}, {"$ref": "#/$defs/planResponse"}, {"$ref": "#/$defs/outcomeDecision"},
+    {"$ref": "#/$defs/error"}
+  ],
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9:_-]{0,127}$"},
+    "requestId": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+    "amounts": {"type": "object", "propertyNames": {"$ref": "#/$defs/id"}, "additionalProperties": {"type": "integer", "minimum": 0}},
+    "range": {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 3, "maxItems": 3},
+    "account": {"type": "object", "required": ["schema"], "properties": {"schema": {"enum": ["pathfinder.engine.account/1", "pathfinder.account/1"]}}},
+    "knowledge": {
+      "type": "object", "additionalProperties": false,
+      "required": ["engine", "catalogVersion", "catalogSha256", "actionModelVersion", "actionModelSha256", "actionModelBasis", "actionModelCalibrated"],
+      "properties": {
+        "engine": {"type": "string"}, "catalogVersion": {"type": "string"},
+        "catalogSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "actionModelVersion": {"type": "string"}, "actionModelSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "actionModelBasis": {"type": "string"}, "actionModelCalibrated": {"type": "boolean"}
+      }
+    },
+    "fence": {
+      "type": "object", "additionalProperties": false, "required": ["authority", "account", "epoch", "revision"],
+      "properties": {"authority": {"$ref": "#/$defs/id"}, "account": {"$ref": "#/$defs/id"},
+                     "epoch": {"type": "integer", "minimum": 0}, "revision": {"type": "integer", "minimum": 0}}
+    },
+    "outcome": {"enum": ["DETERMINISTIC", "PROBABILISTIC", "VARIABLE_YIELD"]},
+    "restrictions": {
+      "type": "object", "additionalProperties": false, "required": ["membership", "accountType", "wilderness", "partner", "market"],
+      "properties": {"membership": {"enum": ["ANY", "MEMBERS"]}, "accountType": {"enum": ["ANY", "MAIN", "IRONMAN"]},
+                     "wilderness": {"type": "boolean"}, "partner": {"type": "boolean"}, "market": {"type": "boolean"}}
+    },
+    "failure": {
+      "type": "object", "required": ["mode", "grantsOnFailure", "retry"],
+      "properties": {"mode": {"type": "string"}, "grantsOnFailure": {"const": false}, "retry": {"type": "boolean"}, "note": {"type": "string"}}
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false, "required": ["rules", "model", "note"],
+      "properties": {"rules": {"type": "string"}, "model": {"type": "array", "items": {"type": "string"}, "minItems": 1}, "note": {"type": "string"}}
+    },
+    "describe": {
+      "type": "object", "additionalProperties": false, "required": ["schema", "type"],
+      "properties": {"schema": {"const": "pathfinder.interface/1"}, "type": {"const": "DESCRIBE"}, "requestId": {"$ref": "#/$defs/requestId"}}
+    },
+    "planRequest": {
+      "type": "object", "additionalProperties": false, "required": ["schema", "type", "account", "goal"],
+      "properties": {
+        "schema": {"const": "pathfinder.interface/1"}, "type": {"const": "PLAN_REQUEST"}, "requestId": {"$ref": "#/$defs/requestId"},
+        "account": {"$ref": "#/$defs/account"},
+        "goal": {"type": "object", "required": ["mode"], "properties": {"mode": {"enum": ["GOAL", "DISCOVERY"]}, "id": {"$ref": "#/$defs/id"}}},
+        "limits": {"type": "object", "additionalProperties": false,
+                   "properties": {"maxExpansions": {"type": "integer", "minimum": 1, "maximum": 2400},
+                                  "deadlineMillis": {"type": "integer", "minimum": 0, "maximum": 60000}}}
+      }
+    },
+    "outcomeReport": {
+      "type": "object", "additionalProperties": false, "required": ["schema", "type", "account", "receipt"],
+      "properties": {
+        "schema": {"const": "pathfinder.interface/1"}, "type": {"const": "OUTCOME_REPORT"}, "requestId": {"$ref": "#/$defs/requestId"},
+        "account": {"$ref": "#/$defs/account"},
+        "receipt": {"type": "object", "required": ["schema", "source"], "properties": {"schema": {"const": "pathfinder.engine.receipt/1"}, "source": {"const": "OBSERVED"}}}
+      }
+    },
+    "description": {
+      "type": "object", "additionalProperties": false, "required": ["schema", "type", "requestId", "knowledge", "goals", "modes", "actions"],
+      "properties": {
+        "schema": {"const": "pathfinder.interface/1"}, "type": {"const": "DESCRIPTION"}, "requestId": {"$ref": "#/$defs/requestId"},
+        "knowledge": {"$ref": "#/$defs/knowledge"},
+        "goals": {"type": "object"}, "modes": {"type": "array", "items": {"enum": ["GOAL", "DISCOVERY"]}},
+        "actions": {"type": "array", "items": {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "label", "kind", "requires", "consumes", "produces", "checkpoints", "oneTime", "batch", "restrictions", "choiceGroup", "outcome", "duration", "evidence"],
+          "properties": {
+            "id": {"$ref": "#/$defs/id"}, "label": {"type": "string"}, "kind": {"enum": ["EXACT", "QUEST", "ATTEMPT", "EARN", "TRAIN"]},
+            "requires": {"$ref": "#/$defs/amounts"}, "consumes": {"type": "object"}, "produces": {"$ref": "#/$defs/amounts"},
+            "checkpoints": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+            "oneTime": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}, "batch": {"type": "boolean"},
+            "restrictions": {"$ref": "#/$defs/restrictions"}, "choiceGroup": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+            "outcome": {"$ref": "#/$defs/outcome"},
+            "duration": {"type": "object", "required": ["basis", "calibrated", "per", "seconds"],
+                         "properties": {"seconds": {"$ref": "#/$defs/range"}, "calibrated": {"type": "boolean"}}},
+            "failure": {"$ref": "#/$defs/failure"}, "evidence": {"$ref": "#/$defs/evidence"}
+          }
+        }}
+      }
+    },
+    "step": {
+      "type": "object", "additionalProperties": false,
+      "required": ["index", "actionId", "label", "kind", "projection", "requires", "consumes", "produces", "checkpoints", "restrictions", "outcome", "duration", "evidence"],
+      "properties": {
+        "index": {"type": "integer", "minimum": 0}, "actionId": {"$ref": "#/$defs/id"}, "label": {"type": "string"},
+        "kind": {"enum": ["EXACT", "QUEST", "ATTEMPT", "EARN", "TRAIN"]}, "projection": {"enum": ["RECOMMENDED", "FORECAST"]},
+        "requires": {"$ref": "#/$defs/amounts"}, "consumes": {"$ref": "#/$defs/amounts"}, "produces": {"$ref": "#/$defs/amounts"},
+        "checkpoints": {"type": "array", "items": {"$ref": "#/$defs/id"}}, "restrictions": {"$ref": "#/$defs/restrictions"},
+        "outcome": {"$ref": "#/$defs/outcome"},
+        "duration": {"type": "object", "additionalProperties": false, "required": ["seconds", "basis", "calibrated"],
+                     "properties": {"seconds": {"$ref": "#/$defs/range"}, "basis": {"type": "string"}, "calibrated": {"type": "boolean"}}},
+        "failure": {"$ref": "#/$defs/failure"}, "evidence": {"$ref": "#/$defs/evidence"}
+      }
+    },
+    "planResponse": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "type", "requestId", "fence", "knowledge", "goal", "status", "readiness", "feasibility", "recommendation", "route",
+                   "certainty", "estimate", "observe", "reasons", "derived", "alternatives", "search"],
+      "properties": {
+        "schema": {"const": "pathfinder.interface/1"}, "type": {"const": "PLAN_RESPONSE"}, "requestId": {"$ref": "#/$defs/requestId"},
+        "fence": {"$ref": "#/$defs/fence"}, "knowledge": {"$ref": "#/$defs/knowledge"},
+        "goal": {"type": "object", "required": ["mode", "id"]},
+        "status": {"enum": ["COMPLETE", "READY", "CHECKPOINT", "NEEDS_EVIDENCE", "UNSUPPORTED", "SEARCH_BUDGET", "CONFLICT"]},
+        "readiness": {"type": "object", "required": ["status", "basis", "action"],
+                      "properties": {"basis": {"enum": ["ROUTE", "IMMEDIATE", "NONE"]}}},
+        "feasibility": {"type": "object", "required": ["status", "reasons"],
+                        "properties": {"status": {"enum": ["FEASIBLE", "COMPLETE", "NEEDS_EVIDENCE", "UNSUPPORTED", "SEARCH_BUDGET", "CONFLICT"]}}},
+        "recommendation": {"anyOf": [{"type": "null"}, {
+          "type": "object", "additionalProperties": false, "required": ["actionId", "readyNow", "basis", "confirm"],
+          "properties": {"actionId": {"$ref": "#/$defs/id"}, "readyNow": {"type": "boolean"}, "basis": {"enum": ["ROUTE", "IMMEDIATE"]},
+                         "confirm": {"type": "array", "items": {"type": "string"}}}}]},
+        "route": {"type": "array", "items": {"$ref": "#/$defs/step"}},
+        "certainty": {"enum": ["OBSERVED_COMPLETE", "CONDITIONAL", "PROBABILISTIC", "UNRESOLVED"]},
+        "estimate": {"type": "object", "additionalProperties": false,
+                     "required": ["seconds", "aggregation", "scope", "calibrated", "probabilisticSteps", "variableYieldSteps"],
+                     "properties": {"seconds": {"$ref": "#/$defs/range"}, "aggregation": {"const": "SUM_OF_STEP_BOUNDS"},
+                                    "scope": {"enum": ["FULL_ROUTE", "FIRST_ACTION_ONLY", "NONE"]}, "calibrated": {"type": "boolean"},
+                                    "probabilisticSteps": {"type": "integer"}, "variableYieldSteps": {"type": "integer"}}},
+        "observe": {"type": "array", "items": {"type": "string"}},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "derived": {"type": "array", "items": {"type": "string"}},
+        "alternatives": {"type": "object"},
+        "search": {"type": "object", "additionalProperties": false,
+                   "required": ["expansions", "expansionLimit", "deadlineMillis", "capped", "cutoff"],
+                   "properties": {"expansions": {"type": "integer"}, "expansionLimit": {"type": "integer"}, "deadlineMillis": {"type": "integer"},
+                                  "capped": {"type": "boolean"}, "cutoff": {"enum": ["NONE", "EXPANSIONS", "DEPTH", "STEPS", "DEADLINE", "INTERRUPTED"]}}}
+      }
+    },
+    "outcomeDecision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema", "type", "requestId", "knowledge", "verdict", "reason", "attemptId", "actionId", "balances", "account"],
+      "properties": {
+        "schema": {"const": "pathfinder.interface/1"}, "type": {"const": "OUTCOME_DECISION"}, "requestId": {"$ref": "#/$defs/requestId"},
+        "knowledge": {"$ref": "#/$defs/knowledge"},
+        "verdict": {"enum": ["ACCEPTED", "DUPLICATE", "REJECTED", "EVIDENCE_CHANGED", "NEEDS_EVIDENCE"]},
+        "reason": {"type": "string"}, "attemptId": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "actionId": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]}, "balances": {"type": "object"},
+        "account": {"anyOf": [{"type": "null"}, {"$ref": "#/$defs/account"}]}
+      }
+    },
+    "error": {
+      "type": "object", "additionalProperties": false, "required": ["schema", "type", "requestId", "code", "message"],
+      "properties": {
+        "schema": {"const": "pathfinder.interface/1"}, "type": {"const": "ERROR"}, "requestId": {"$ref": "#/$defs/requestId"},
+        "code": {"enum": ["SCHEMA", "MALFORMED", "UNSUPPORTED_TYPE", "UNSUPPORTED_MODE", "UNKNOWN_GOAL", "LIMIT"]},
+        "message": {"type": "string"}
+      }
+    }
+  }
+}
