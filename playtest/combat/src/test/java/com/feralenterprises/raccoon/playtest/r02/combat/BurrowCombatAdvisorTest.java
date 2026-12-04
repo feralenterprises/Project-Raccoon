@@ -70,6 +70,16 @@ public class BurrowCombatAdvisorTest {
 	static String method(String boss, String style) { return BurrowCombatAdvisor.method(boss, style); }
 
 	@Test
+	public void selectedCombatStylesResolveReviewedEncounterSwitches() {
+		assertEquals("Hybrid · magic + ranged", BurrowCombatAdvisor.hybridMethod("Zulrah", List.of("ranged", "magic")));
+		assertNull(BurrowCombatAdvisor.hybridMethod("Zulrah", List.of("melee", "magic")));
+		assertNull(BurrowCombatAdvisor.hybridMethod("Zulrah", List.of("magic", "ranged", "melee")));
+		assertEquals("Tribrid · Rex Prime Supreme", BurrowCombatAdvisor.hybridMethod("Dagannoth Kings", List.of("ranged", "melee", "magic")));
+		assertEquals("Ranged + Melee (Scorching bow / Emberlight)",
+			BurrowCombatAdvisor.hybridMethod("Tormented Demons", List.of("ranged", "melee")));
+	}
+
+	@Test
 	public void scopedDeathRiskUsesDonorRulesAndRejectsUnverifiedInputs() {
 		long hash = 731L;
 		String key = LiveObservation.accountKey(hash);

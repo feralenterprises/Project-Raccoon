@@ -108,6 +108,14 @@ public interface CombatAdvisor {
 	/** Sets and saves the live account's switch limit for one boss (EDT; 0 = no limit); {@code done} runs on the EDT. */
 	default void setSwitchLimit(FixtureSnapshot snapshot, String encounter, int limit, Runnable done) { }
 
+	/** Reviewed encounter methods that require multiple combat styles, in encounter order. */
+	default List<List<String>> switchStyleCombinations(String encounter) { return List.of(); }
+
+	/** Requests the selected styles together. The first is the preferred opening style. */
+	default void bestInBank(FixtureSnapshot snapshot, String encounter, List<String> styles, Mode mode, Consumer<Plan> ready) {
+		if (styles.size() == 1) bestInBank(snapshot, encounter, styles.get(0), mode, ready);
+	}
+
 	/** As {@link #bestInBank(FixtureSnapshot, String, String, Consumer)}, planned for {@code mode}. */
 	default void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Mode mode, Consumer<Plan> ready) {
 		bestInBank(snapshot, encounter, style, ready);
@@ -221,7 +229,7 @@ public interface CombatAdvisor {
 		public final List<String> readiness;
 		public final String headline, trust, method;
 		public final List<Cell> gear, inventory;
-		public final List<String> blockers, checks, shortages;
+		public final List<String> blockers, checks, shortages, switches;
 		/** Burrow's advisory pre-pot routine for the same evidence; null when not planned (never a guess). */
 		public final PrePot prePot;
 
@@ -238,6 +246,12 @@ public interface CombatAdvisor {
 		/** BIB-001: {@code blockers} are equipment problems only; {@code readiness} what to prepare before the trip. */
 		public Plan(Validity validity, Status status, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
 				List<String> blockers, List<String> readiness, List<String> checks, List<String> shortages, PrePot prePot) {
+			this(validity, status, headline, trust, method, gear, inventory, blockers, readiness, checks, shortages, prePot, List.of());
+		}
+
+		public Plan(Validity validity, Status status, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
+				List<String> blockers, List<String> readiness, List<String> checks, List<String> shortages, PrePot prePot, List<String> switches) {
+			this.switches = List.copyOf(switches);
 			this.prePot = prePot;
 			this.status = Objects.requireNonNull(status);
 			this.readiness = Collections.unmodifiableList(readiness);
