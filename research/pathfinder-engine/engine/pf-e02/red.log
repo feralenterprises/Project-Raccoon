@@ -1,0 +1,11 @@
+FAIL PFE02-E01 ship purchase (2,000 GP) and hull repair are separate actions :: 
+FAIL PFE02-E02 F2P routes buy the ship before any sawmill plank conversion :: [f2p-ironman-fresh p-1 [quest:goblin-diplomacy, quest:ernest-the-chicken, quest:romeo-and-juliet, quest:black-knights-fortress, quest:vampyre-slayer, quest:demon-slayer, quest:prince
+PASS PFE02-E03 F2P, ship not owned: the first offer is never sawmill planks (lab f2p-sawmill-order)
+FAIL PFE02-E04 the unrestricted sawmill service is a members-world action; the free-world service needs the ship :: 
+FAIL PFE02-E05 failed fight, no wall: repair again and sail before Elvarg (lab fight-recovery-repair) :: CHECKPOINT [ds1:elvarg, ds1:finish]
+FAIL PFE02-E06 failed fight, wall open: return via the volcano before Elvarg (lab fight-recovery-wall) :: CHECKPOINT [ds1:elvarg, ds1:finish]
+FAIL PFE02-E07 first visit: sail, open the wall, then fight :: [ds1:elvarg, ds1:finish]
+FAIL PFE02-E08 Crandor location unobserved: no Elvarg offer; asks for the location :: ds1:elvarg []
+FAIL PFE02-E09 ledger: failed fight may consume the island location; a success may not; shield is not a fight cost :: REJECTED consumption of state:ds1:on-crandor is not part of ds1:elvarg / REJECTED
+FAIL PFE02-E10 after the accepted failure receipt the next offer restores transport, not Elvarg :: no frame
+1 PF-E02 ship/transport checks passed, 9 failed.
