@@ -129,7 +129,9 @@ public final class Interface {
         row.put("produces", new TreeMap<>(a.grants));
         row.put("checkpoints", checkpoints(a));
         row.put("oneTime", a.once.isEmpty() ? null : a.once);
-        row.put("batch", a.batch);
+        // PF-E02-R1: a progress action is reported as batch (v1 meaning: consumes/produces are per unit); the plan step
+        // gives the exact remaining units. No v1 shape change.
+        row.put("batch", a.batch || a.progressive());
         row.put("restrictions", restrictions(a));
         row.put("choiceGroup", a.choice.isEmpty() ? null : a.choice);
         row.put("outcome", e.outcome.name());

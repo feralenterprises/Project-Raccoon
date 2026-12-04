@@ -5,9 +5,9 @@
  "knowledge": {
   "engine": "pf-01d",
   "catalogVersion": "feral-pf-engine-002.1",
-  "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
+  "catalogSha256": "f3f7a1e0e5643b155dc5f67140de7c2be8501ff1b376c13eb4bfd36af2b67091",
   "actionModelVersion": "pf-01d.1",
-  "actionModelSha256": "2dd3490d884260ae3478f79ce7980083e9993f91912f3e62d21b97aa6e59004c",
+  "actionModelSha256": "d1e43ab340b23c077192f8f61ab0e5efc2678d9a0879e624b2bc330cae1f50f1",
   "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
   "actionModelCalibrated": false
  },
@@ -306,11 +306,11 @@
     "status": "VERIFIED",
     "value": 0
    },
-   "state:ds1:on-crandor": {
+   "state:ds1:hull-patches": {
     "status": "VERIFIED",
     "value": 0
    },
-   "state:ds1:seaworthy": {
+   "state:ds1:on-crandor": {
     "status": "VERIFIED",
     "value": 0
    }

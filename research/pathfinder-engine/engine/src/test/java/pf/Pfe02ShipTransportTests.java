@@ -45,7 +45,7 @@ public final class Pfe02ShipTransportTests {
         Map<String, Object> f = frame(cell, 16, 5_000, bank);
         EngineTests.fact(f, SHIP_BOUGHT, 1);
         EngineTests.fact(f, WALL, wallOpen ? 1 : 0);
-        EngineTests.fact(f, SEAWORTHY, 0);
+        EngineTests.fact(f, "state:ds1:hull-patches", 0);  // PF-E02-R1: the wreck is observed as zero hull patches
         EngineTests.fact(f, ON_CRANDOR, 0);
         EngineTests.fact(f, F2P_PLANKS, 0);
         return f;

@@ -1176,7 +1176,7 @@
     },
     {
       "id": "ds1:ship",
-      "label": "Repair the ship\u2019s hull (three patches)",
+      "label": "Repair the ship\u2019s hull (the remaining patches)",
       "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
       "access": "ANY",
       "mode": "ANY",
@@ -1184,17 +1184,21 @@
       "effort": 4,
       "grants": {
         "stage:ds1:ship": 1,
-        "state:ds1:seaworthy": 1
+        "state:ds1:hull-patches": 1
       },
       "needs": {
         "stage:ds1:ship-bought": 1,
         "item:2347": 1
       },
       "spend": {
-        "item:960": 3,
-        "item:1539": 90
+        "item:960": 1,
+        "item:1539": 30
       },
-      "once": "stage:ds1:ship"
+      "once": "stage:ds1:ship",
+      "progress": {
+        "key": "state:ds1:hull-patches",
+        "target": 3
+      }
     },
     {
       "id": "ds1:captain",
@@ -1217,22 +1221,26 @@
     },
     {
       "id": "ds1:repair-again",
-      "label": "Repair the wrecked ship again to return to Crandor",
+      "label": "Repair the wrecked ship again (the remaining patches) to return to Crandor",
       "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
       "access": "ANY",
       "mode": "ANY",
       "kind": "EXACT",
       "effort": 6,
       "grants": {
-        "state:ds1:seaworthy": 1
+        "state:ds1:hull-patches": 1
       },
       "needs": {
         "stage:ds1:captain": 1,
         "item:2347": 1
       },
       "spend": {
-        "item:960": 3,
-        "item:1539": 90
+        "item:960": 1,
+        "item:1539": 30
+      },
+      "progress": {
+        "key": "state:ds1:hull-patches",
+        "target": 3
       }
     },
     {
@@ -1250,7 +1258,7 @@
         "stage:ds1:captain": 1
       },
       "spend": {
-        "state:ds1:seaworthy": 1
+        "state:ds1:hull-patches": 3
       }
     },
     {
@@ -1962,6 +1970,7 @@
     "stage:ds1:ship-bought",
     "stage:ds1:start",
     "stage:ds1:thalzar",
+    "state:ds1:hull-patches",
     "state:ds1:on-crandor",
     "state:ds1:seaworthy",
     "unlock:can-cut-logs",
@@ -2018,5 +2027,16 @@
     "quest:dragon-slayer-i": [
       "stage:ds1:finish"
     ]
-  }
+  },
+  "bounds": {
+    "state:ds1:hull-patches": 3
+  },
+  "aliases": [
+    {
+      "observed": "state:ds1:seaworthy",
+      "value": 1,
+      "implies": "state:ds1:hull-patches",
+      "equals": 3
+    }
+  ]
 }

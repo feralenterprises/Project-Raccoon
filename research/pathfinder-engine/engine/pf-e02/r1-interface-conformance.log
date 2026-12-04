@@ -1,0 +1,12 @@
+test_describe (__main__.InterfaceConformance.test_describe) ... ok
+test_deterministic_bytes (__main__.InterfaceConformance.test_deterministic_bytes) ... ok
+test_errors_conform (__main__.InterfaceConformance.test_errors_conform) ... ok
+test_every_fixture_plans_and_conforms (__main__.InterfaceConformance.test_every_fixture_plans_and_conforms) ... ok
+test_parallel_processes_are_isolated (__main__.InterfaceConformance.test_parallel_processes_are_isolated) ... ok
+test_requests_conform (__main__.InterfaceConformance.test_requests_conform) ... ok
+test_utf8_output_under_c_locale (__main__.InterfaceConformance.test_utf8_output_under_c_locale) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 7.845s
+
+OK

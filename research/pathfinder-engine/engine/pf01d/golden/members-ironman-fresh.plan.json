@@ -21,7 +21,7 @@
   "capped": false,
   "expansions": 1025,
   "reasons": ["Confirm quest supplies and readiness: quest:ernest-the-chicken"],
-  "derived": ["stage:ds1:crandor-wall", "stage:ds1:f2p-planks", "stage:ds1:ship-bought", "state:ds1:on-crandor", "state:ds1:seaworthy"],
+  "derived": ["stage:ds1:crandor-wall", "stage:ds1:f2p-planks", "stage:ds1:ship-bought", "state:ds1:hull-patches", "state:ds1:on-crandor"],
   "alternatives": {
     "gp": ["quest:ernest-the-chicken", "quest:mudfoots-big-adventure", "quest:pirates-treasure", "quest:sheep-shearer", "quest:x-marks-the-spot", "quest:clock-tower", "quest:fight-arena", "quest:prince-ali-rescue", "quest:shield-of-arrav", "quest:black-knights-fortress", "quest:dorics-quest:iron", "quest:below-ice-mountain", "cash:stronghold"],
     "item:1539": ["opt:nails-sawmill", "opt:nails-smith"],
@@ -296,7 +296,7 @@
     },
     {
       "id": "ds1:ship",
-      "label": "Repair the ship’s hull (three patches)",
+      "label": "Repair the ship’s hull (the remaining patches)",
       "kind": "EXACT",
       "status": "FORECAST",
       "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
@@ -312,7 +312,7 @@
       },
       "forecastOnly": {
         "stage:ds1:ship": 1,
-        "state:ds1:seaworthy": 1
+        "state:ds1:hull-patches": 3
       }
     },
     {
@@ -488,10 +488,10 @@
       "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
       "requires": {
         "stage:ds1:captain": 1,
-        "state:ds1:seaworthy": 1
+        "state:ds1:hull-patches": 3
       },
       "spendIfSelected": {
-        "state:ds1:seaworthy": 1
+        "state:ds1:hull-patches": 3
       },
       "forecastOnly": {
         "state:ds1:on-crandor": 1
@@ -549,6 +549,6 @@
       }
     }
   ],
-  "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d"
+  "catalogSha256": "f3f7a1e0e5643b155dc5f67140de7c2be8501ff1b376c13eb4bfd36af2b67091"
 }
 

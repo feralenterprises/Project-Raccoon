@@ -102,7 +102,15 @@ public final class Ledger {
             Map<String, Snapshot.Quantity> derivedZeros = catalog.derivedIncomplete(before);
             before = before.withDerived(derivedZeros);
             long units = receipt.containsKey("units") ? Catalog.positive(receipt.get("units")) : 1;
-            if (units != 1 && !action.batch) throw new Refusal(Verdict.REJECTED, "units apply only to batch actions");
+            if (action.progressive()) {
+                // PF-E02-R1: units are the remaining progress of an exactly observed counter, never a guess.
+                long remaining = action.remaining(before.read(action.progressKey));
+                if (remaining < 0) throw new Refusal(Verdict.NEEDS_EVIDENCE, "observe " + action.progressKey + " for " + action.id);
+                if (remaining == 0) throw new Refusal(Verdict.REJECTED, action.progressKey + " already at " + action.progressTarget);
+                if (receipt.containsKey("units") && units != remaining)
+                    throw new Refusal(Verdict.REJECTED, "units " + units + " differ from remaining progress " + remaining);
+                units = remaining;
+            } else if (units != 1 && !action.batch) throw new Refusal(Verdict.REJECTED, "units apply only to batch actions");
             eligibility(before, action);
             // Definite refusals first: an exactly unmet gate rejects even if other evidence is missing.
             for (Map.Entry<String, Long> need : action.needs.entrySet())
@@ -166,10 +174,21 @@ public final class Ledger {
                 else writeFact(next, key, lower, q.exact);
                 if (key.equals("gp") && holdsCoins(next)) moveItem(next, "item:995", delta);
             }
-            // PF-E02: the next frame is this frame plus one receipt, so a zero derived soundly at this revision and not
-            // touched by the receipt still holds; record it so it is not lost when its premise later changes.
+            // PF-E02: the next frame is this frame plus one receipt, so a value derived soundly at this revision (a zero, or
+            // PF-E02-R1 an equivalent observation) and not touched by the receipt still holds; record it.
             for (Map.Entry<String, Snapshot.Quantity> z : derivedZeros.entrySet())
-                if (!touched.contains(z.getKey())) writeFact(next, z.getKey(), 0, true);
+                if (!touched.contains(z.getKey())) writeFact(next, z.getKey(), z.getValue().lower, true);
+            // PF-E02-R1: keep a binary compatibility observation consistent with the fact it stands for, so a receipt
+            // that changes the counter (e.g. the crash ends three hull patches) does not leave a stale equivalent.
+            for (int i = 0; i < catalog.aliasKeys.size(); i++) {
+                String observed = catalog.aliasKeys.get(i)[0], implied = catalog.aliasKeys.get(i)[1];
+                long value = catalog.aliasValues.get(i)[0], equals = catalog.aliasValues.get(i)[1];
+                if (!touched.contains(implied) || touched.contains(observed) || value > 1) continue;
+                if (!Catalog.object(next.get("facts")).containsKey(observed)) continue;
+                Snapshot.Quantity now = new Snapshot(next).read(implied);
+                if (now.exact) writeFact(next, observed, now.lower == equals ? value : 1 - value, true);
+                else Catalog.object(next.get("facts")).remove(observed);
+            }
             next.put("revision", before.revision + 1);
             List<Object> history = new ArrayList<>(log(frame));
             Map<String, Object> entry = new LinkedHashMap<>();
@@ -243,7 +262,7 @@ public final class Ledger {
             return;
         }
         Map<String, Long> grants = new TreeMap<>();
-        a.grants.forEach((k, n) -> grants.put(k, Math.multiplyExact(n, units)));
+        grants.putAll(a.grantsFor(units));
         if (a.kind.equals("EXACT") || a.kind.equals("QUEST")) {
             if (!rewards.equals(grants)) throw new Refusal(Verdict.REJECTED, "rewards " + rewards + " differ from catalog grants " + grants + " for " + a.id);
             return;

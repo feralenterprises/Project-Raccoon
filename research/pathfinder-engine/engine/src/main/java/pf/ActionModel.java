@@ -79,7 +79,8 @@ public final class ActionModel {
                 for (int i = 0; i < 3; i++) out[i] = ceilDiv(Math.multiplyExact(rateSeconds[i], quantity), rateQuantity);
                 return out;
             }
-            if (step.action.batch) {
+            if (step.action.progressive()) units = step.forecast.getOrDefault(step.action.progressKey, 0L);
+            else if (step.action.batch) {
                 String first = step.action.grants.keySet().iterator().next();
                 units = step.forecast.getOrDefault(first, 0L) / step.action.grants.get(first);
             }

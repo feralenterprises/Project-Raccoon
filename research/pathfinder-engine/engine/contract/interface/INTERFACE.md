@@ -53,3 +53,10 @@ Every message carries `schema: "pathfinder.interface/1"`, `type` and an optional
 - LAB-01 (stale facts): the frame already supports `STALE`. A Laboratory that marks on-request facts STALE after the world changes them gets correct engine behaviour. No engine change is needed.
 
 The engine does not modify, depend on or bundle the Laboratory's simulator.
+
+## PF-E02-R1 additions (same v1 shapes)
+
+- **Progress-bounded actions.** `ds1:ship` and `ds1:repair-again` raise `state:ds1:hull-patches` to 3. In `DESCRIPTION` they appear with `batch: true` (v1 meaning: `consumes`/`produces` per unit, here per hull patch: one plank, 30 steel nails, +1 patch). A `PLAN_RESPONSE` step carries the exact remaining amounts. The hammer is in `requires` and is never consumed. `ds1:sail` consumes all three patches (the crash).
+- **Observation.** `state:ds1:hull-patches` is the number of hull patches currently applied (0–3), or omitted when unknown or stale. The engine never guesses it: an unknown counter after the ship is bought produces `observe state:ds1:hull-patches` and no repair offer. Values above 3 are CONFLICT.
+- **Compatibility input.** `state:ds1:seaworthy` is no longer produced. An observed `state:ds1:seaworthy = 1` is read as three patches. An observed `0` leaves the count unresolved. Contradicting observations of both facts are CONFLICT.
+- **OUTCOME_REPORT.** For a progress action the ledger charges exactly the remaining patches of an exactly observed counter. A receipt `units` field, if present, must equal that remainder.

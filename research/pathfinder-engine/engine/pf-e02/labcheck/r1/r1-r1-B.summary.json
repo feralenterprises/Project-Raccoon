@@ -1,0 +1,226 @@
+{
+  "candidate_completions": 6,
+  "candidate_confirmed": 6,
+  "cases": 6,
+  "cohorts": {
+    "legacy": {
+      "candidate_completions": 0,
+      "candidate_confirmed": 0,
+      "cases": 0,
+      "denominator": 0,
+      "feasibility": {},
+      "latency_ms": {},
+      "metrics": {},
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 0,
+      "terminal": {}
+    },
+    "random": {
+      "candidate_completions": 0,
+      "candidate_confirmed": 0,
+      "cases": 0,
+      "denominator": 0,
+      "feasibility": {},
+      "latency_ms": {},
+      "metrics": {},
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 0,
+      "terminal": {}
+    },
+    "regression": {
+      "candidate_completions": 6,
+      "candidate_confirmed": 6,
+      "cases": 6,
+      "denominator": 6,
+      "feasibility": {
+        "feasible": 6
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 44,
+        "basis:NONE": 6,
+        "basis:ROUTE": 46,
+        "calls": 52,
+        "contingent_food_spent": 16,
+        "false_complete": 0,
+        "feasibility:COMPLETE": 6,
+        "feasibility:FEASIBLE": 46,
+        "ledger_mismatch": 4,
+        "plan:CHECKPOINT": 10,
+        "plan:COMPLETE": 6,
+        "plan:READY": 36,
+        "replan_calls": 2,
+        "replan_progress": 2,
+        "replan_triggers": 2,
+        "route:opt:lozar-pay": 2,
+        "setbacks": 2
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 6,
+      "terminal": {
+        "complete": 6
+      }
+    }
+  },
+  "denominator": 6,
+  "feasibility": {
+    "feasible": 6
+  },
+  "latency_ms": {
+    "max": 847.455872,
+    "median": 709.5800275,
+    "n": 52,
+    "p95": 804.284355
+  },
+  "metrics": {
+    "applied": 44,
+    "basis:NONE": 6,
+    "basis:ROUTE": 46,
+    "calls": 52,
+    "contingent_food_spent": 16,
+    "false_complete": 0,
+    "feasibility:COMPLETE": 6,
+    "feasibility:FEASIBLE": 46,
+    "ledger_mismatch": 4,
+    "plan:CHECKPOINT": 10,
+    "plan:COMPLETE": 6,
+    "plan:READY": 36,
+    "replan_calls": 2,
+    "replan_progress": 2,
+    "replan_triggers": 2,
+    "route:opt:lozar-pay": 2,
+    "setbacks": 2
+  },
+  "paired_gp_delta_total": 0,
+  "paired_less_gp_count": 0,
+  "paired_more_gp_count": 0,
+  "same_realized_events_paired_finishes": 6,
+  "subgroups": {
+    "f2p": {
+      "candidate_completions": 6,
+      "candidate_confirmed": 6,
+      "cases": 6,
+      "denominator": 6,
+      "feasibility": {
+        "feasible": 6
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 44,
+        "basis:NONE": 6,
+        "basis:ROUTE": 46,
+        "calls": 52,
+        "contingent_food_spent": 16,
+        "false_complete": 0,
+        "feasibility:COMPLETE": 6,
+        "feasibility:FEASIBLE": 46,
+        "ledger_mismatch": 4,
+        "plan:CHECKPOINT": 10,
+        "plan:COMPLETE": 6,
+        "plan:READY": 36,
+        "replan_calls": 2,
+        "replan_progress": 2,
+        "replan_triggers": 2,
+        "route:opt:lozar-pay": 2,
+        "setbacks": 2
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 6,
+      "terminal": {
+        "complete": 6
+      }
+    },
+    "iron": {
+      "candidate_completions": 3,
+      "candidate_confirmed": 3,
+      "cases": 3,
+      "denominator": 3,
+      "feasibility": {
+        "feasible": 3
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 27,
+        "basis:NONE": 3,
+        "basis:ROUTE": 27,
+        "calls": 30,
+        "false_complete": 0,
+        "feasibility:COMPLETE": 3,
+        "feasibility:FEASIBLE": 27,
+        "ledger_mismatch": 3,
+        "plan:CHECKPOINT": 4,
+        "plan:COMPLETE": 3,
+        "plan:READY": 23,
+        "route:opt:lozar-pay": 1
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 3,
+      "terminal": {
+        "complete": 3
+      }
+    },
+    "member": {
+      "candidate_completions": 0,
+      "candidate_confirmed": 0,
+      "cases": 0,
+      "denominator": 0,
+      "feasibility": {},
+      "latency_ms": {},
+      "metrics": {},
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 0,
+      "terminal": {}
+    },
+    "regular": {
+      "candidate_completions": 3,
+      "candidate_confirmed": 3,
+      "cases": 3,
+      "denominator": 3,
+      "feasibility": {
+        "feasible": 3
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 17,
+        "basis:NONE": 3,
+        "basis:ROUTE": 19,
+        "calls": 22,
+        "contingent_food_spent": 16,
+        "false_complete": 0,
+        "feasibility:COMPLETE": 3,
+        "feasibility:FEASIBLE": 19,
+        "ledger_mismatch": 1,
+        "plan:CHECKPOINT": 6,
+        "plan:COMPLETE": 3,
+        "plan:READY": 13,
+        "replan_calls": 2,
+        "replan_progress": 2,
+        "replan_triggers": 2,
+        "route:opt:lozar-pay": 1,
+        "setbacks": 2
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 3,
+      "terminal": {
+        "complete": 3
+      }
+    }
+  },
+  "terminal": {
+    "complete": 6
+  }
+}

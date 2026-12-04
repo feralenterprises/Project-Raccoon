@@ -1,0 +1,251 @@
+{
+  "candidate_completions": 4,
+  "candidate_confirmed": 4,
+  "cases": 6,
+  "cohorts": {
+    "legacy": {
+      "candidate_completions": 0,
+      "candidate_confirmed": 0,
+      "cases": 0,
+      "denominator": 0,
+      "feasibility": {},
+      "latency_ms": {},
+      "metrics": {},
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 0,
+      "terminal": {}
+    },
+    "random": {
+      "candidate_completions": 0,
+      "candidate_confirmed": 0,
+      "cases": 0,
+      "denominator": 0,
+      "feasibility": {},
+      "latency_ms": {},
+      "metrics": {},
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 0,
+      "terminal": {}
+    },
+    "regression": {
+      "candidate_completions": 4,
+      "candidate_confirmed": 4,
+      "cases": 6,
+      "denominator": 6,
+      "feasibility": {
+        "feasible": 6
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 29,
+        "avoidable_shield_gp": 85,
+        "basis:NONE": 4,
+        "basis:ROUTE": 35,
+        "calls": 39,
+        "contingent_food_spent": 16,
+        "false_complete": 0,
+        "false_readiness": 0,
+        "feasibility:COMPLETE": 4,
+        "feasibility:FEASIBLE": 35,
+        "fixture_capability_blocks": 2,
+        "invalid_action": 2,
+        "plan:CHECKPOINT": 11,
+        "plan:COMPLETE": 4,
+        "plan:READY": 24,
+        "repeated_unchanged": 2,
+        "replan_calls": 4,
+        "replan_progress": 2,
+        "replan_triggers": 4,
+        "route:opt:lozar-pay": 1,
+        "setbacks": 2
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 4,
+      "terminal": {
+        "complete": 4,
+        "deadlock": 2
+      }
+    }
+  },
+  "denominator": 6,
+  "feasibility": {
+    "feasible": 6
+  },
+  "latency_ms": {
+    "max": 915.290217,
+    "median": 637.101618,
+    "n": 39,
+    "p95": 905.909898
+  },
+  "metrics": {
+    "applied": 29,
+    "avoidable_shield_gp": 85,
+    "basis:NONE": 4,
+    "basis:ROUTE": 35,
+    "calls": 39,
+    "contingent_food_spent": 16,
+    "false_complete": 0,
+    "false_readiness": 0,
+    "feasibility:COMPLETE": 4,
+    "feasibility:FEASIBLE": 35,
+    "fixture_capability_blocks": 2,
+    "invalid_action": 2,
+    "plan:CHECKPOINT": 11,
+    "plan:COMPLETE": 4,
+    "plan:READY": 24,
+    "repeated_unchanged": 2,
+    "replan_calls": 4,
+    "replan_progress": 2,
+    "replan_triggers": 4,
+    "route:opt:lozar-pay": 1,
+    "setbacks": 2
+  },
+  "paired_gp_delta_total": 0,
+  "paired_less_gp_count": 0,
+  "paired_more_gp_count": 0,
+  "same_realized_events_paired_finishes": 4,
+  "subgroups": {
+    "f2p": {
+      "candidate_completions": 4,
+      "candidate_confirmed": 4,
+      "cases": 6,
+      "denominator": 6,
+      "feasibility": {
+        "feasible": 6
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 29,
+        "avoidable_shield_gp": 85,
+        "basis:NONE": 4,
+        "basis:ROUTE": 35,
+        "calls": 39,
+        "contingent_food_spent": 16,
+        "false_complete": 0,
+        "false_readiness": 0,
+        "feasibility:COMPLETE": 4,
+        "feasibility:FEASIBLE": 35,
+        "fixture_capability_blocks": 2,
+        "invalid_action": 2,
+        "plan:CHECKPOINT": 11,
+        "plan:COMPLETE": 4,
+        "plan:READY": 24,
+        "repeated_unchanged": 2,
+        "replan_calls": 4,
+        "replan_progress": 2,
+        "replan_triggers": 4,
+        "route:opt:lozar-pay": 1,
+        "setbacks": 2
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 4,
+      "terminal": {
+        "complete": 4,
+        "deadlock": 2
+      }
+    },
+    "iron": {
+      "candidate_completions": 2,
+      "candidate_confirmed": 2,
+      "cases": 3,
+      "denominator": 3,
+      "feasibility": {
+        "feasible": 3
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 21,
+        "basis:NONE": 2,
+        "basis:ROUTE": 23,
+        "calls": 25,
+        "false_complete": 0,
+        "false_readiness": 0,
+        "feasibility:COMPLETE": 2,
+        "feasibility:FEASIBLE": 23,
+        "fixture_capability_blocks": 1,
+        "invalid_action": 1,
+        "plan:CHECKPOINT": 5,
+        "plan:COMPLETE": 2,
+        "plan:READY": 18,
+        "repeated_unchanged": 1,
+        "replan_calls": 1,
+        "replan_triggers": 1,
+        "route:opt:lozar-pay": 1
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 2,
+      "terminal": {
+        "complete": 2,
+        "deadlock": 1
+      }
+    },
+    "member": {
+      "candidate_completions": 0,
+      "candidate_confirmed": 0,
+      "cases": 0,
+      "denominator": 0,
+      "feasibility": {},
+      "latency_ms": {},
+      "metrics": {},
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 0,
+      "terminal": {}
+    },
+    "regular": {
+      "candidate_completions": 2,
+      "candidate_confirmed": 2,
+      "cases": 3,
+      "denominator": 3,
+      "feasibility": {
+        "feasible": 3
+      },
+      "latency_ms": {},
+      "metrics": {
+        "applied": 8,
+        "avoidable_shield_gp": 85,
+        "basis:NONE": 2,
+        "basis:ROUTE": 12,
+        "calls": 14,
+        "contingent_food_spent": 16,
+        "false_complete": 0,
+        "false_readiness": 0,
+        "feasibility:COMPLETE": 2,
+        "feasibility:FEASIBLE": 12,
+        "fixture_capability_blocks": 1,
+        "invalid_action": 1,
+        "plan:CHECKPOINT": 6,
+        "plan:COMPLETE": 2,
+        "plan:READY": 6,
+        "repeated_unchanged": 1,
+        "replan_calls": 3,
+        "replan_progress": 2,
+        "replan_triggers": 3,
+        "setbacks": 2
+      },
+      "paired_gp_delta_total": 0,
+      "paired_less_gp_count": 0,
+      "paired_more_gp_count": 0,
+      "same_realized_events_paired_finishes": 2,
+      "terminal": {
+        "complete": 2,
+        "deadlock": 1
+      }
+    }
+  },
+  "terminal": {
+    "complete": 4,
+    "deadlock": 2
+  }
+}

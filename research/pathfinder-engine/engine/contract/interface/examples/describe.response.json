@@ -5,9 +5,9 @@
  "knowledge": {
   "engine": "pf-01d",
   "catalogVersion": "feral-pf-engine-002.1",
-  "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
+  "catalogSha256": "f3f7a1e0e5643b155dc5f67140de7c2be8501ff1b376c13eb4bfd36af2b67091",
   "actionModelVersion": "pf-01d.1",
-  "actionModelSha256": "2dd3490d884260ae3478f79ce7980083e9993f91912f3e62d21b97aa6e59004c",
+  "actionModelSha256": "d1e43ab340b23c077192f8f61ab0e5efc2678d9a0879e624b2bc330cae1f50f1",
   "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
   "actionModelCalibrated": false
  },
@@ -3257,25 +3257,25 @@
   },
   {
    "id": "ds1:ship",
-   "label": "Repair the ship’s hull (three patches)",
+   "label": "Repair the ship’s hull (the remaining patches)",
    "kind": "EXACT",
    "requires": {
     "item:2347": 1,
     "stage:ds1:ship-bought": 1
    },
    "consumes": {
-    "item:1539": 90,
-    "item:960": 3
+    "item:1539": 30,
+    "item:960": 1
    },
    "produces": {
     "stage:ds1:ship": 1,
-    "state:ds1:seaworthy": 1
+    "state:ds1:hull-patches": 1
    },
    "checkpoints": [
     "stage:ds1:ship"
    ],
    "oneTime": "stage:ds1:ship",
-   "batch": false,
+   "batch": true,
    "restrictions": {
     "membership": "ANY",
     "accountType": "ANY",
@@ -3290,9 +3290,9 @@
     "calibrated": false,
     "per": "EXECUTION_OR_BATCH_UNIT",
     "seconds": [
-     300,
-     600,
-     1200
+     120,
+     180,
+     420
     ]
    },
    "evidence": {
@@ -3300,7 +3300,7 @@
     "model": [
      "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
     ],
-    "note": "Patch the hull three times, each with a plank and 30 steel nails, using a hammer."
+    "note": "Per hull patch (three in all): one plank and 30 steel nails, hammer kept; only remaining patches are charged."
    }
   },
   {
@@ -3351,22 +3351,22 @@
   },
   {
    "id": "ds1:repair-again",
-   "label": "Repair the wrecked ship again to return to Crandor",
+   "label": "Repair the wrecked ship again (the remaining patches) to return to Crandor",
    "kind": "EXACT",
    "requires": {
     "item:2347": 1,
     "stage:ds1:captain": 1
    },
    "consumes": {
-    "item:1539": 90,
-    "item:960": 3
+    "item:1539": 30,
+    "item:960": 1
    },
    "produces": {
-    "state:ds1:seaworthy": 1
+    "state:ds1:hull-patches": 1
    },
    "checkpoints": [],
    "oneTime": null,
-   "batch": false,
+   "batch": true,
    "restrictions": {
     "membership": "ANY",
     "accountType": "ANY",
@@ -3381,9 +3381,9 @@
     "calibrated": false,
     "per": "EXECUTION_OR_BATCH_UNIT",
     "seconds": [
-     300,
-     600,
-     1200
+     120,
+     180,
+     420
     ]
    },
    "evidence": {
@@ -3391,7 +3391,7 @@
     "model": [
      "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
     ],
-    "note": "After the crash, without the Crandor wall shortcut, the hull must be repaired again before Ned can sail."
+    "note": "Per hull patch: after the crash, without the Crandor wall shortcut, the hull must be patched again before Ned can sail."
    }
   },
   {
@@ -3402,7 +3402,7 @@
     "stage:ds1:captain": 1
    },
    "consumes": {
-    "state:ds1:seaworthy": 1
+    "state:ds1:hull-patches": 3
    },
    "produces": {
     "state:ds1:on-crandor": 1

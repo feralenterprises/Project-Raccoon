@@ -38,6 +38,15 @@ final class Audit {
             require(actual != null && actual > 0 && actual % method.grants.get(first) == 0, "bad batch");
             multiplier = actual / method.grants.get(first);
         }
+        if (!method.progressKey.isEmpty()) {
+            // PF-E02-R1, interpreted here independently: the counter must be exactly known (observed, derived or
+            // changed by an earlier interpreted step), the action brings it to its target and is charged per patch.
+            String key = method.progressKey;
+            require(ledger.containsKey(key) || input.read(key).exact, "unverified progress " + key);
+            long remaining = method.progressTarget - value(key);
+            require(remaining > 0, "progress already complete " + key);
+            multiplier = remaining;
+        }
         final long units = multiplier;
         Map<String, Long> expectedCosts = new TreeMap<>();
         method.spend.forEach((key, amount) -> expectedCosts.put(key, Math.multiplyExact(amount, units)));
@@ -55,7 +64,8 @@ final class Audit {
                 reward.put(key, amount);
             });
         } else {
-            method.grants.forEach((key, amount) -> reward.put(key, Math.multiplyExact(amount, units)));
+            method.grants.forEach((key, amount) -> reward.put(key, method.progressKey.isEmpty() || key.equals(method.progressKey)
+                    ? Math.multiplyExact(amount, units) : amount));
             require(reward.equals(step.forecast), "incorrect reward " + method.id);
         }
         expectedCosts.forEach((key, amount) -> require(value(key) >= amount, "overdraw " + key));

@@ -39,11 +39,11 @@ def stage(n):
 
 def add(id, label, source, grants, *, needs=None, spend=None, members=False,
         mode='ANY', kind='EXACT', effort=6, once=None, choice=None, risk=False, partner=False, quote=None, batch=False,
-        on_failure=None):
+        on_failure=None, progress=None):
     row = dict(id=id, label=label, source=source, access='MEMBERS' if members else 'ANY',
                mode=mode, kind=kind, effort=effort, grants=grants)
     for key, value in dict(needs=needs, spend=spend, once=once, choice=choice, risk=risk, partner=partner, batch=batch,
-                           onFailure=on_failure).items():
+                           onFailure=on_failure, progress=progress).items():
         if value:
             row[key] = value
     if quote:
@@ -130,10 +130,11 @@ for rid in (563,556,1761,2353):
     add(f'market:{rid}',f'Buy item {rid}',wiki+'Grand_Exchange',{item(rid):1},mode='MAIN',quote=(rid,1),effort=3)
 
 # DS1 stage milestones use the same primitive format as all other actions.
-def ds_stage(name, label, *, needs=None, spend=None, more=None, kind='EXACT', choice=None, id=None, on_failure=None):
+def ds_stage(name, label, *, needs=None, spend=None, more=None, kind='EXACT', choice=None, id=None, on_failure=None,
+             progress=None):
     token = stage('ds1:'+name)
     add(id or 'ds1:'+name,label,source,{token:1,**(more or {})},needs=needs,spend=spend,
-        once=token,kind=kind,choice=choice,effort=4,on_failure=on_failure)
+        once=token,kind=kind,choice=choice,effort=4,on_failure=on_failure,progress=progress)
 
 start = {stage('ds1:start'):1}
 ds_stage('start','Start Dragon Slayer I at the Champions’ Guild',needs={'qp':32})
@@ -148,19 +149,27 @@ ds_stage('lozar','Defeat Wormbrain at range and Telekinetic Grab the piece',
 # PF-E02. Klarense sells the Lady Lumbridge (2,000 coins) separately from repair. The hull takes three patches, each a
 # plank and 30 steel nails, with a hammer. Ned sails only with a repaired ship and the map; the ship crashes on Crandor.
 # A wall reached from Crandor opens a return through Karamja Volcano; without it the ship must be repaired again.
-# state: keys are catalog-internal, consumable world state (location, seaworthiness), not permanent milestones.
+# state: keys are catalog-internal, consumable world state (location, hull patches), not permanent milestones.
+# PF-E02-R1: the hull counter (0-3 patches applied) replaces binary seaworthiness: repairs charge one plank and
+# 30 nails per remaining patch (Laboratory PF-L04 rules, dev/pathfinder-lab@a11d086; same totals as before), the hammer
+# is required and kept, sailing consumes all three patches (the crash). An observer that reports only seaworthiness
+# stays compatible through the declared equivalence seaworthy = 1 <-> three patches.
 SHIP_BOUGHT, SEAWORTHY, ON_CRANDOR = stage('ds1:ship-bought'), 'state:ds1:seaworthy', 'state:ds1:on-crandor'
+HULL, PATCHES = 'state:ds1:hull-patches', 3
 WALL, F2P_PLANKS = stage('ds1:crandor-wall'), stage('ds1:f2p-planks')
-hull = {item(960):3,item(1539):90}
+patch = {item(960):1,item(1539):30}
+hull_progress = dict(key=HULL,target=PATCHES)
 ds_stage('ship-bought','Buy the Lady Lumbridge from Klarense',needs=start,spend={'gp':2000},id='ds1:buy-ship')
-ds_stage('ship','Repair the ship’s hull (three patches)',needs={SHIP_BOUGHT:1,item(2347):1},spend=hull,
-         more={SEAWORTHY:1})
+ds_stage('ship','Repair the ship’s hull (the remaining patches)',needs={SHIP_BOUGHT:1,item(2347):1},spend=patch,
+         more={HULL:1},progress=hull_progress)
+# Hiring needs the ship milestone; three patches are implied then (no one can sail before hiring Ned). Stating the
+# hull count here as well is redundant and reorders the unresolved-route diagnostics of the frozen START cases.
 ds_stage('captain','Hire Ned after assembling the map and repairing the ship',
          needs={stage('ds1:'+s):1 for s in ('melzar','thalzar','lozar','ship')})
-add('ds1:repair-again','Repair the wrecked ship again to return to Crandor',source,{SEAWORTHY:1},
-    needs={stage('ds1:captain'):1,item(2347):1},spend=hull,effort=6)
+add('ds1:repair-again','Repair the wrecked ship again (the remaining patches) to return to Crandor',source,{HULL:1},
+    needs={stage('ds1:captain'):1,item(2347):1},spend=patch,effort=6,progress=hull_progress)
 add('ds1:sail','Sail to Crandor with Ned (the ship crashes on arrival)',source,{ON_CRANDOR:1},
-    needs={stage('ds1:captain'):1},spend={SEAWORTHY:1},effort=4)
+    needs={stage('ds1:captain'):1},spend={HULL:PATCHES},effort=4)
 ds_stage('crandor-wall','Open the secret wall on Crandor for a return through Karamja Volcano',
          needs={ON_CRANDOR:1},id='ds1:open-wall')
 add('ds1:return-via-wall','Return to Crandor through Karamja Volcano and the opened wall',source,{ON_CRANDOR:1},
@@ -244,4 +253,5 @@ progression = {
     ds['goal']['id']: [stage('ds1:finish')],
 }
 args.output.write_text(json.dumps(dict(schema='pathfinder.engine.catalog/1',version='feral-pf-engine-002.1',
-    actions=actions,goals=goals,questNames=quest_names,external=sorted(references),progressionRequires=progression),indent=2)+'\n')
+    actions=actions,goals=goals,questNames=quest_names,external=sorted(references | {SEAWORTHY}),progressionRequires=progression,
+    bounds={HULL:PATCHES},aliases=[dict(observed=SEAWORTHY,value=1,implies=HULL,equals=PATCHES)]),indent=2)+'\n')

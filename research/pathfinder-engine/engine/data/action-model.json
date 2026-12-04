@@ -178,12 +178,12 @@
    "evidence": [
     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
    ],
-   "note": "After the crash, without the Crandor wall shortcut, the hull must be repaired again before Ned can sail.",
+   "note": "Per hull patch: after the crash, without the Crandor wall shortcut, the hull must be patched again before Ned can sail.",
    "outcome": "DETERMINISTIC",
    "seconds": [
-    300,
-    600,
-    1200
+    120,
+    180,
+    420
    ]
   },
   "ds1:return-via-wall": {
@@ -214,12 +214,12 @@
    "evidence": [
     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
    ],
-   "note": "Patch the hull three times, each with a plank and 30 steel nails, using a hammer.",
+   "note": "Per hull patch (three in all): one plank and 30 steel nails, hammer kept; only remaining patches are charged.",
    "outcome": "DETERMINISTIC",
    "seconds": [
-    300,
-    600,
-    1200
+    120,
+    180,
+    420
    ]
   },
   "ds1:start": {
@@ -1597,7 +1597,7 @@
  },
  "basis": "ENGINE_TEAM_ESTIMATE",
  "calibrated": false,
- "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
+ "catalogSha256": "f3f7a1e0e5643b155dc5f67140de7c2be8501ff1b376c13eb4bfd36af2b67091",
  "schema": "pathfinder.engine.action-model/1",
  "units": "seconds of play [low, expected, high]; batch actions per unit; VARIABLE_YIELD per rate.quantity of rate.target",
  "version": "pf-01d.1"

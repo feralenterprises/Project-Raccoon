@@ -84,10 +84,15 @@ public final class Pfe02r1HullTests {
         Planner.Result short1 = EngineTests.plan(bought("members-main-fresh", 1L, 20_000, Map.of(PLANK, 1L, NAILS, 30L, HAMMER, 1L)),
                 EngineTests.DS1);
         Planner.Step s1 = step(short1, "ds1:ship");
-        long planksBought = 0;
-        for (Planner.Step s : short1.steps) planksBought += s.forecast.getOrDefault(PLANK, 0L);
+        long nailsBought = 0, plankSteps = 0;
+        for (Planner.Step s : short1.steps) {
+            nailsBought += s.forecast.getOrDefault(NAILS, 0L);
+            if (s.forecast.getOrDefault(PLANK, 0L) > 0) plankSteps++;
+        }
+        // Planks come in method-sized lots (a spawn trip yields three), so the check is one plank acquisition and
+        // exactly the 30 missing nails, against the old behaviour of sourcing two patches (60 nails).
         check("PFE02R1-H04 one patch applied, one patch of stock: acquires only the one missing patch",
-                s1 != null && s1.spend.equals(Map.of(PLANK, 2L, NAILS, 60L)) && planksBought == 1, ids(short1));
+                s1 != null && s1.spend.equals(Map.of(PLANK, 2L, NAILS, 60L)) && nailsBought == 30 && plankSteps == 1, ids(short1));
 
         // H05: unknown, stale and conflicting evidence stays unresolved.
         Planner.Result unknown = EngineTests.plan(bought("members-ironman-fresh", null, 0, lastPatch), EngineTests.DS1);

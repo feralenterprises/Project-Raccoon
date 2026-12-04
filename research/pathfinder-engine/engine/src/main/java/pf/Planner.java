@@ -339,7 +339,13 @@ public final class Planner {
             for (Catalog.Action a : catalog.producers.getOrDefault(want.getKey(), List.of())) {
                 if (!input.permission(a).isEmpty() || a.batch || !Set.of("EXACT", "QUEST", "ATTEMPT").contains(a.kind)) continue;
                 if (!a.once.isEmpty() && input.read(a.once).test(1) != Snapshot.Truth.UNMET) continue;
-                Map<String, Long> spend = new TreeMap<>(a.spend);
+                // PF-E02-R1: a progress action is offered only for an exactly observed, unfinished counter.
+                long units = 1;
+                if (a.progressive()) {
+                    units = a.remaining(input.read(a.progressKey));
+                    if (units <= 0) continue;
+                }
+                Map<String, Long> spend = a.spendFor(units);
                 if (!a.priceKey.isEmpty()) {
                     Snapshot.Quantity quote = input.read(a.priceKey);
                     if (!quote.exact || quote.lower == 0) continue;
@@ -353,7 +359,7 @@ public final class Planner {
                 if (!ready) continue;
                 long rank = priority(a, base, want.getKey(), want.getValue());
                 if (best == null || rank < bestRank || (rank == bestRank && a.id.compareTo(best.action.id) < 0)) {
-                    best = new Step(a, gates, spend, a.grants);
+                    best = new Step(a, gates, spend, a.grantsFor(units));
                     bestRank = rank;
                 }
             }
@@ -425,10 +431,20 @@ public final class Planner {
         if (action.batch) {
             long perBatch = action.grants.get(target);
             count = (amount - state.get(target).lower - 1) / perBatch + 1;
+        } else if (action.progressive()) {
+            // PF-E02-R1: charge exactly the remaining units of an exactly known counter; never guess progress.
+            count = action.remaining(state.get(action.progressKey));
+            if (count < 0) {
+                search.issue("observe " + action.progressKey + " for " + action.id);
+                return null;
+            }
+            if (count == 0) {
+                search.issue(action.id + ": " + action.progressKey + " already at " + action.progressTarget);
+                return null;
+            }
         }
         final long batches = count;
-        Map<String, Long> spending = new TreeMap<>();
-        action.spend.forEach((k, v) -> spending.put(k, Math.multiplyExact(v, batches)));
+        Map<String, Long> spending = action.spendFor(batches);
         if (!action.priceKey.isEmpty()) {
             Snapshot.Quantity quote = state.get(action.priceKey);
             if (!quote.exact || quote.lower == 0) {
@@ -452,8 +468,7 @@ public final class Planner {
         for (Map.Entry<String, Long> gate : gates)
             if (projected.get(gate.getKey()).test(gate.getValue()) != Snapshot.Truth.MET) return null;
         if (!action.once.isEmpty() && projected.get(action.once).test(1) != Snapshot.Truth.UNMET) return null;
-        Map<String, Long> grants = new TreeMap<>();
-        action.grants.forEach((k, v) -> grants.put(k, Math.multiplyExact(v, batches)));
+        Map<String, Long> grants = action.grantsFor(batches);
         if (action.kind.equals("EARN") || action.kind.equals("TRAIN")) {
             long gap = amount - projected.get(target).lower;
             if (gap <= 0) return projected;

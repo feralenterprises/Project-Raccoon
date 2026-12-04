@@ -43,13 +43,15 @@ public final class Pf01dRouteMatrixTests {
     static Map<String, Object> copy(Map<String, Object> frame) { return Json.parseObject(Json.write(frame)); }
 
     /** Highest progress code; see {@link #state}. */
-    static final int LAST = 29;
+    static final int LAST = 32;
 
     /**
      * progress: -1 not started; 0..15 bitmask over PIECES (ship bit = bought and repaired); 16 captain hired with a
      * seaworthy ship; 17 Elvarg killed; 18 complete. PF-E02 adds: 19..26 the eight masks without the ship bit but with
      * the ship bought; 27 on Crandor, wall unopened; 28 back on the mainland after a failed fight with the wall open;
-     * 29 back on the mainland after a failed fight without the wall (ship wrecked).
+     * 29 back on the mainland after a failed fight without the wall (ship wrecked). PF-E02-R1 adds partial hulls:
+     * 30 and 31 three pieces done with the ship bought and one or two patches applied; 32 the wreck of 29 with two
+     * patches re-applied. Hull progress is observed as state:ds1:hull-patches (0-3).
      */
     static Map<String, Object> state(String cell, int progress, long coins, boolean supplied) throws Exception {
         Map<String, Object> frame = copy(EngineTests.read(cell));
@@ -62,8 +64,11 @@ public final class Pf01dRouteMatrixTests {
                 int k = progress - 19;
                 mask = (k & 7);  // melzar, thalzar, lozar bits; ship bit stays 0
                 bought = true;
+            } else if (progress == 30 || progress == 31) {
+                mask = 7;
+                bought = true;
             } else mask = 15;
-            boolean captain = progress == 16 || progress == 17 || progress == 18 || progress >= 27;
+            boolean captain = progress == 16 || progress == 17 || progress == 18 || (progress >= 27 && progress <= 29) || progress == 32;
             boolean elvarg = progress == 17 || progress == 18;
             facts.put("qp", EngineTests.verified(32));
             facts.put("stage:ds1:start", EngineTests.verified(1));
@@ -76,11 +81,14 @@ public final class Pf01dRouteMatrixTests {
             facts.put("stage:ds1:finish", EngineTests.verified(progress == 18 ? 1 : 0));
             facts.put(DS1, EngineTests.verified(progress == 18 ? 1 : 0));
             boolean wall = progress == 17 || progress == 18 || progress == 28;
+            long hull;
             boolean onIsland = progress == 17 || progress == 27;
-            boolean seaworthy = (repaired && !captain) || progress == 16;
+            if (progress == 30) hull = 1;
+            else if (progress == 31 || progress == 32) hull = 2;
+            else hull = (repaired && !captain) || progress == 16 ? 3 : 0;
             facts.put("stage:ds1:crandor-wall", EngineTests.verified(wall ? 1 : 0));
             facts.put("state:ds1:on-crandor", EngineTests.verified(onIsland ? 1 : 0));
-            facts.put("state:ds1:seaworthy", EngineTests.verified(seaworthy ? 1 : 0));
+            facts.put("state:ds1:hull-patches", EngineTests.verified(hull));
         }
         Map<String, Long> bank = new TreeMap<>();
         if (supplied) bank.putAll(SUPPLIES);
@@ -230,7 +238,7 @@ public final class Pf01dRouteMatrixTests {
         if (r.nextInt(8) == 0) frame.remove("world");
         if (r.nextInt(6) == 0) facts.remove(List.of("stage:ds1:start", "stage:ds1:melzar", "stage:ds1:thalzar", "stage:ds1:lozar",
                 "stage:ds1:ship", "stage:ds1:captain", "stage:ds1:elvarg", "stage:ds1:ship-bought", "stage:ds1:crandor-wall",
-                "state:ds1:on-crandor", "state:ds1:seaworthy").get(r.nextInt(11)));
+                "state:ds1:on-crandor", "state:ds1:hull-patches").get(r.nextInt(11)));
         if (r.nextInt(6) == 0) facts.remove("price:" + List.of("1539", "960", "1540", "950", "1791").get(r.nextInt(5)));
         if (r.nextInt(6) == 0) {
             Map<String, Object> bank = new TreeMap<>(Catalog.object(Catalog.object(frame.get("containers")).get("bank")));

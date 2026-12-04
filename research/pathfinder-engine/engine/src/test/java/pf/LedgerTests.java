@@ -142,8 +142,9 @@ public final class LedgerTests {
         // PF-E02 migration (meaning unchanged): ds1:ship is now the hull repair (the 2,000 GP purchase is ds1:buy-ship),
         // so the frame has the ship bought and the repair consumes planks and nails only.
         for (String s : List.of("start", "melzar", "lozar", "ship-bought")) EngineTests.fact(ship, "stage:ds1:" + s, 1);
+        EngineTests.fact(ship, "state:ds1:hull-patches", 0);  // PF-E02-R1 migration: observed, no patch applied yet
         EngineTests.items(ship, "bank", "COMPLETE", m("item:995", 15000, "item:960", 3, "item:1539", 10, "item:2347", 1));
-        Map<String, Object> over = receipt(ship, "ds1:ship", "s1", true, m("item:960", 3, "item:1539", 90), m("stage:ds1:ship", 1, "state:ds1:seaworthy", 1));
+        Map<String, Object> over = receipt(ship, "ds1:ship", "s1", true, m("item:960", 3, "item:1539", 90), m("stage:ds1:ship", 1, "state:ds1:hull-patches", 3));
         Ledger.Decision od = apply(ship, over);
         check("E3-L04 item overdraw rejected (90 nails, 10 held)", od.verdict == Ledger.Verdict.REJECTED && od.reason.contains("overdraw item:1539"), od.reason);
         Map<String, Object> poor = EngineTests.read("unknown-membership-preferred");
@@ -163,6 +164,7 @@ public final class LedgerTests {
         check("E3-L06b failed receipt without reason rejected", apply(f, noReason).verdict == Ledger.Verdict.REJECTED, "");
         Map<String, Object> depl = EngineTests.read("unknown-membership-preferred");
         for (String s : List.of("start", "melzar", "lozar", "ship-bought")) EngineTests.fact(depl, "stage:ds1:" + s, 1);  // PF-E02 migration
+        EngineTests.fact(depl, "state:ds1:hull-patches", 0);  // PF-E02-R1 migration: observed, no patch applied yet
         EngineTests.items(depl, "bank", "COMPLETE", m("item:995", 15000, "item:960", 3, "item:1539", 90, "item:2347", 1,
                 "item:1791", 1, "item:1907", 1, "item:301", 1, "item:950", 1, "item:1540", 1));
         Planner.Result beforeFail = EngineTests.plan(depl, EngineTests.DS1);

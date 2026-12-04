@@ -18,6 +18,13 @@ public final class Catalog {
         public final Map<String, Long> needs, spend, grants;
         /** PF-E02: resources an observed failed attempt may also lose (beyond spend), e.g. leaving Crandor after a death. */
         public final Map<String, Long> onFailure;
+        /**
+         * PF-E02-R1: progress-bounded action. It raises the observed counter {@code progressKey} to {@code progressTarget};
+         * spend and the counter grant are per remaining unit (target minus the exactly observed counter), other grants
+         * are fixed. Empty when the action is not progress-bounded.
+         */
+        public final String progressKey;
+        public final long progressTarget;
         public final long priceQuantity;
         public final int effort;
         public final boolean risk, partner, batch;
@@ -44,6 +51,17 @@ public final class Catalog {
             spend = amounts(row.get("spend"), true);
             grants = amounts(row.get("grants"), false);
             onFailure = amounts(row.get("onFailure"), true);
+            if (row.get("progress") == null) {
+                progressKey = "";
+                progressTarget = 0;
+            } else {
+                Map<String, Object> progress = object(row.get("progress"));
+                progressKey = key(progress.get("key"));
+                progressTarget = positive(progress.get("target"));
+                if (!progressKey.startsWith("state:") || batch || !kind.equals("EXACT") || !priceKey.isEmpty()
+                        || grants.getOrDefault(progressKey, 0L) != 1 || spend.isEmpty() || spend.containsKey(progressKey))
+                    throw new IllegalArgumentException("invalid progress contract: " + id);
+            }
             if (grants.isEmpty()) throw new IllegalArgumentException("empty effects: " + id);
             if (!once.isEmpty() && grants.getOrDefault(once, 0L) != 1)
                 throw new IllegalArgumentException("one-time token must be granted: " + id);
@@ -53,6 +71,28 @@ public final class Catalog {
                 throw new IllegalArgumentException("training target contract: " + id);
             if (kind.equals("QUEST") && once.isEmpty())
                 throw new IllegalArgumentException("quest needs idempotency token: " + id);
+        }
+
+        public boolean progressive() { return !progressKey.isEmpty(); }
+
+        /** Remaining units from the current counter: -1 when not exactly known, 0 when already at target. */
+        public long remaining(Snapshot.Quantity current) {
+            if (!current.exact) return -1;
+            return Math.max(0, progressTarget - current.lower);
+        }
+
+        /** Spend for {@code units} executions (batch) or remaining units (progress); price added by callers. */
+        public Map<String, Long> spendFor(long units) {
+            Map<String, Long> out = new TreeMap<>();
+            spend.forEach((k, v) -> out.put(k, Math.multiplyExact(v, units)));
+            return out;
+        }
+
+        /** Grants for {@code units}: all scale for batch; only the progress counter scales for progress actions. */
+        public Map<String, Long> grantsFor(long units) {
+            Map<String, Long> out = new TreeMap<>();
+            grants.forEach((k, v) -> out.put(k, progressive() && !k.equals(progressKey) ? v : Math.multiplyExact(v, units)));
+            return out;
         }
     }
 
@@ -67,6 +107,11 @@ public final class Catalog {
     private final Map<String, Set<String>> inferenceRules;
     /** PF-E02: catalog-internal state facts that are exactly zero while a milestone every producer requires is incomplete. */
     private final Map<String, Set<String>> stateRules;
+    /** PF-E02-R1: inclusive upper bounds of catalog-internal state facts; an observed value above is a conflict. */
+    final Map<String, Long> bounds;
+    /** PF-E02-R1: observation equivalences "observed == value iff implies == equals" (compatibility inputs). */
+    final List<long[]> aliasValues;
+    final List<String[]> aliasKeys;
 
     public Catalog(Map<String, Object> doc) {
         if (!"pathfinder.engine.catalog/1".equals(doc.get("schema"))) throw new IllegalArgumentException("catalog schema");
@@ -99,6 +144,23 @@ public final class Catalog {
         index.replaceAll((k, v) -> List.copyOf(v));
         producers = Collections.unmodifiableMap(index);
         progressionRequires = readProgression(doc.get("progressionRequires"));
+        Map<String, Long> limits = new TreeMap<>();
+        if (doc.get("bounds") != null)
+            object(doc.get("bounds")).forEach((k, v) -> {
+                if (!k.startsWith("state:")) throw new IllegalArgumentException("bounds apply to state facts: " + k);
+                limits.put(key(k), positive(v));
+            });
+        bounds = Collections.unmodifiableMap(limits);
+        List<long[]> values = new ArrayList<>();
+        List<String[]> keys = new ArrayList<>();
+        if (doc.get("aliases") != null)
+            for (Object raw : list(doc.get("aliases"))) {
+                Map<String, Object> alias = object(raw);
+                keys.add(new String[] {key(alias.get("observed")), key(alias.get("implies"))});
+                values.add(new long[] {unsigned(alias.get("value")), unsigned(alias.get("equals"))});
+            }
+        aliasKeys = List.copyOf(keys);
+        aliasValues = List.copyOf(values);
         inferenceRules = inferenceRules();
         stateRules = stateRules();
         validate();
@@ -186,6 +248,18 @@ public final class Catalog {
 
     List<String> progressionConflicts(Snapshot snapshot) {
         List<String> conflicts = new ArrayList<>();
+        // PF-E02-R1: bounded state outside its range, and contradictory equivalent observations.
+        bounds.forEach((fact, max) -> {
+            Snapshot.Quantity q = snapshot.read(fact);
+            if (q.lower > max) conflicts.add(fact + " is observed at " + q.lower + " but cannot exceed " + max);
+        });
+        for (int i = 0; i < aliasKeys.size(); i++) {
+            Snapshot.Quantity a = snapshot.read(aliasKeys.get(i)[0]), b = snapshot.read(aliasKeys.get(i)[1]);
+            if (!a.exact || !b.exact) continue;
+            boolean left = a.lower == aliasValues.get(i)[0], right = b.lower == aliasValues.get(i)[1];
+            if (left != right)
+                conflicts.add(aliasKeys.get(i)[0] + "=" + a.lower + " contradicts " + aliasKeys.get(i)[1] + "=" + b.lower);
+        }
         for (String observed : progressionRequires.keySet()) {
             if (snapshot.read(observed).test(1) != Snapshot.Truth.MET) continue;
             Set<String> visited = new TreeSet<>();
@@ -210,6 +284,15 @@ public final class Catalog {
      */
     Map<String, Snapshot.Quantity> derivedIncomplete(Snapshot snapshot) {
         Map<String, Snapshot.Quantity> derived = new TreeMap<>();
+        // PF-E02-R1: compatibility equivalences fill an unobserved fact from an exactly observed equivalent
+        // (e.g. seaworthy = 1 -> three hull patches). Never overrides an observed value.
+        for (int i = 0; i < aliasKeys.size(); i++) {
+            Snapshot.Quantity a = snapshot.read(aliasKeys.get(i)[0]);
+            String target = aliasKeys.get(i)[1];
+            Snapshot.Quantity b = snapshot.read(target);
+            if (a.exact && a.lower == aliasValues.get(i)[0] && !b.exact && b.lower <= aliasValues.get(i)[1])
+                derived.put(target, new Snapshot.Quantity(aliasValues.get(i)[1], true));
+        }
         Map<String, Set<String>> all = new TreeMap<>(inferenceRules);
         stateRules.forEach(all::putIfAbsent);
         boolean changed = true;
@@ -237,7 +320,12 @@ public final class Catalog {
         for (List<String> targets : goals.values()) {
             if (!all.containsAll(targets)) throw new IllegalArgumentException("unrecognized goal predicate");
         }
+        for (String fact : bounds.keySet()) if (!all.contains(fact)) throw new IllegalArgumentException("unknown bounded fact " + fact);
+        for (String[] alias : aliasKeys)
+            if (!all.contains(alias[0]) || !all.contains(alias[1])) throw new IllegalArgumentException("unknown alias fact");
         for (Action a : actions.values()) {
+            if (a.progressive() && a.progressTarget > bounds.getOrDefault(a.progressKey, -1L))
+                throw new IllegalArgumentException("progress target outside declared bound: " + a.id);
             Set<String> deps = new TreeSet<>(a.needs.keySet());
             deps.addAll(a.spend.keySet());
             deps.addAll(a.onFailure.keySet());

@@ -40,7 +40,7 @@ jobs:
         run: ./build.sh test
       - name: Catalog and action-model digests
         run: |
-          test "$(java -jar build/pathfinder-engine.jar catalog-sha)" = 8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d
+          test "$(java -jar build/pathfinder-engine.jar catalog-sha)" = f3f7a1e0e5643b155dc5f67140de7c2be8501ff1b376c13eb4bfd36af2b67091
           java -jar build/pathfinder-engine.jar action-model-sha
       - name: Adapter and interface conformance
         working-directory: research/pathfinder-engine/engine/tools
