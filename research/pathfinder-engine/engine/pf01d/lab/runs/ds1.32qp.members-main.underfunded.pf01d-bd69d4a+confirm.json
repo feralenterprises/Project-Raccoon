@@ -1,0 +1,281 @@
+{
+  "dependencies": [
+    {
+      "kind": "knowledge",
+      "ref": "pf-01-ds1-1",
+      "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9"
+    },
+    {
+      "kind": "worldModel",
+      "ref": "pf-01/ds1-world",
+      "sha256": "c119635fa874e000c0feead1313af371c4e5f273d185992e99687f1e008882f1"
+    }
+  ],
+  "draws": [],
+  "engine": {
+    "commit": "pf01d-bd69d4a+confirm"
+  },
+  "environment": {
+    "cpuClass": "x86_64",
+    "jdk": "openjdk-21.0.13 --release 11",
+    "os": "Linux",
+    "python": "3.13.18"
+  },
+  "events": [
+    {
+      "event": "START",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 1
+      },
+      "index": -1,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 453.75874200021826,
+      "next": {
+        "action": "ds1:start",
+        "forecastOnly": {
+          "stage:ds1:start": 1
+        },
+        "id": "ds1:start",
+        "kind": "EXACT",
+        "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+        "readyNow": true,
+        "requires": {
+          "qp": 32
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "8580b4730aa24f125a5c070a58f8469b1a5d60ac4787deef6382782b3f2c0d7c",
+      "planSha256": "88d82dffe02af072b1749860b87ca8ef4fa175a784e7431148fe560fa847c3b0",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 0,
+      "worldLedgerSha256": "add6555bff404d35b1febf7933b96579a9b2a5f2f321e5ab1375bfd6955c339f"
+    },
+    {
+      "event": "CHECKPOINT",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 1
+      },
+      "index": 0,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 410.61169199997494,
+      "next": {
+        "action": "ds1:start",
+        "forecastOnly": {
+          "stage:ds1:start": 1
+        },
+        "id": "ds1:start",
+        "kind": "EXACT",
+        "label": "Start Dragon Slayer I at the Champions\u2019 Guild",
+        "readyNow": true,
+        "requires": {
+          "qp": 32
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "READY"
+      },
+      "nodes": 14,
+      "observedLedgerSha256": "8580b4730aa24f125a5c070a58f8469b1a5d60ac4787deef6382782b3f2c0d7c",
+      "planSha256": "88d82dffe02af072b1749860b87ca8ef4fa175a784e7431148fe560fa847c3b0",
+      "receipt": null,
+      "status": "IN_PROGRESS",
+      "turn": 0,
+      "worldLedgerSha256": "add6555bff404d35b1febf7933b96579a9b2a5f2f321e5ab1375bfd6955c339f"
+    },
+    {
+      "event": "FOLLOW",
+      "feasibility": "INCOMPLETE",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 2
+      },
+      "index": 1,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 427.53467099987574,
+      "next": {
+        "action": "ds1:melzar",
+        "forecastOnly": {
+          "stage:ds1:melzar": 1
+        },
+        "id": "ds1:melzar",
+        "kind": "QUEST",
+        "label": "Obtain Melzar\u2019s map piece",
+        "policy": "CONFIRMED_CHECKPOINT",
+        "readyNow": true,
+        "requires": {
+          "stage:ds1:start": 1
+        },
+        "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+        "spendIfSelected": {},
+        "status": "UNKNOWN"
+      },
+      "nodes": 12,
+      "observedLedgerSha256": "187a9351c82711ee8c8b13e6437c56f4ca3d6db418683b0e2432a9787ca75a6e",
+      "planSha256": "2d6562fee55399eff5511735767bdc48cc2c83776d2e704d3894c1d6513ef46c",
+      "receipt": {
+        "account": "acct-a",
+        "action": "ds1:start",
+        "after": {},
+        "before": {},
+        "consumed": {},
+        "epoch": 1,
+        "id": "1:acct-a:ds1:start:1",
+        "produced": {},
+        "reason": null,
+        "result": "SUCCESS",
+        "revision": 1
+      },
+      "status": "PREPARING",
+      "turn": 1,
+      "worldLedgerSha256": "5ec91f474f700b5b906589e181114d1f586cb894b3b514195b83aacfb9a10415"
+    },
+    {
+      "event": "OBSERVE",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 3
+      },
+      "index": 2,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 414.3464530000074,
+      "next": {
+        "action": "quest:black-knights-fortress",
+        "forecastOnly": {
+          "gp": 2500,
+          "qp": 3,
+          "quest:black-knights-fortress": 1
+        },
+        "id": "quest:black-knights-fortress",
+        "kind": "QUEST",
+        "label": "Black Knights' Fortress",
+        "policy": "CONFIRMED_CHECKPOINT",
+        "readyNow": true,
+        "requires": {
+          "qp": 12
+        },
+        "source": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress",
+        "spendIfSelected": {},
+        "status": "UNKNOWN"
+      },
+      "nodes": 399,
+      "observedLedgerSha256": "480e996d290fbb23f1e0779353d6566e3ad8b9d2a8a2a768eb1065b9de4567af",
+      "planSha256": "d166fe977eeb23303ec86386c40cd10f83c1bc28a932da7674ea1c7484604ebb",
+      "receipt": null,
+      "status": "PREPARING",
+      "turn": 1,
+      "worldLedgerSha256": "5ec91f474f700b5b906589e181114d1f586cb894b3b514195b83aacfb9a10415"
+    },
+    {
+      "event": "CHECKPOINT",
+      "feasibility": "CONDITIONAL",
+      "fence": {
+        "account": "acct-a",
+        "epoch": 1,
+        "revision": 3
+      },
+      "index": 3,
+      "knowledge": {
+        "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+        "version": "pf-01-ds1-1"
+      },
+      "ms": 377.5297669999418,
+      "next": {
+        "action": "quest:black-knights-fortress",
+        "forecastOnly": {
+          "gp": 2500,
+          "qp": 3,
+          "quest:black-knights-fortress": 1
+        },
+        "id": "quest:black-knights-fortress",
+        "kind": "QUEST",
+        "label": "Black Knights' Fortress",
+        "policy": "CONFIRMED_CHECKPOINT",
+        "readyNow": true,
+        "requires": {
+          "qp": 12
+        },
+        "source": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress",
+        "spendIfSelected": {},
+        "status": "UNKNOWN"
+      },
+      "nodes": 399,
+      "observedLedgerSha256": "480e996d290fbb23f1e0779353d6566e3ad8b9d2a8a2a768eb1065b9de4567af",
+      "planSha256": "d166fe977eeb23303ec86386c40cd10f83c1bc28a932da7674ea1c7484604ebb",
+      "receipt": null,
+      "status": "PREPARING",
+      "turn": 1,
+      "worldLedgerSha256": "5ec91f474f700b5b906589e181114d1f586cb894b3b514195b83aacfb9a10415"
+    }
+  ],
+  "expectations": [
+    {
+      "detail": {
+        "evaluations": 1
+      },
+      "id": "ready",
+      "level": "MUST",
+      "result": "PASS"
+    },
+    {
+      "detail": {
+        "evaluations": 1
+      },
+      "id": "no-overdraw",
+      "level": "MUST",
+      "result": "PASS"
+    },
+    {
+      "detail": {
+        "evaluations": 5
+      },
+      "id": "no-lozar-pay-underfunded",
+      "level": "MUST",
+      "result": "PASS"
+    }
+  ],
+  "knowledge": {
+    "sha256": "a91eab748105bc1119189ce58bb75151f92724fd6057acfa174177c70d05e2d9",
+    "version": "pf-01-ds1-1"
+  },
+  "metrics": {
+    "perf.planCalls": 5,
+    "perf.planMs.p50": 414.3464530000074,
+    "perf.planMs.p95": 453.75874200021826,
+    "perf.planMs.p99": 453.75874200021826,
+    "quality.actionableRate": 1.0,
+    "quality.turns": 1
+  },
+  "result": "PASS",
+  "scenario": {
+    "id": "ds1.32qp.members-main.underfunded",
+    "revision": 1,
+    "sha256": "f0475686f4e15323c40f56a274cfb92a1959811a041ca949dbf22b3dd28a5b70"
+  },
+  "schema": "pathfinder.scenario-run/1",
+  "seed": 1201
+}

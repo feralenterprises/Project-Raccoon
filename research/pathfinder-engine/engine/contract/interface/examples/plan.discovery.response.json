@@ -1,0 +1,7 @@
+{
+ "schema": "pathfinder.interface/1",
+ "type": "ERROR",
+ "requestId": "lab-plan-3",
+ "code": "UNSUPPORTED_MODE",
+ "message": "only GOAL is implemented; DISCOVERY is PF-03"
+}

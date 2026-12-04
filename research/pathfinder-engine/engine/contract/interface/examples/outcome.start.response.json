@@ -1,0 +1,330 @@
+{
+ "schema": "pathfinder.interface/1",
+ "type": "OUTCOME_DECISION",
+ "requestId": "lab-outcome-1",
+ "knowledge": {
+  "engine": "pf-01d",
+  "catalogVersion": "feral-pf-engine-002.1",
+  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "actionModelVersion": "pf-01d.1",
+  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
+  "actionModelCalibrated": false
+ },
+ "verdict": "ACCEPTED",
+ "reason": "applied",
+ "attemptId": "lab-attempt-1",
+ "actionId": "ds1:start",
+ "balances": {
+  "stage:ds1:start": {
+   "before": 0,
+   "after": 1,
+   "exact": true
+  }
+ },
+ "account": {
+  "schema": "pathfinder.engine.account/1",
+  "authority": "fixture",
+  "account": "test-f2p-main-fresh",
+  "epoch": 1,
+  "revision": 2,
+  "membership": {
+   "value": "F2P",
+   "status": "VERIFIED"
+  },
+  "accountType": {
+   "value": "MAIN",
+   "status": "VERIFIED"
+  },
+  "world": {
+   "status": "VERIFIED",
+   "value": "F2P",
+   "observedAt": "2026-11-28T12:00:00Z",
+   "source": "synthetic fixture"
+  },
+  "questCoverage": "COMPLETE",
+  "facts": {
+   "gp": {
+    "status": "VERIFIED",
+    "value": 25,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:1539": {
+    "status": "VERIFIED",
+    "value": 10,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:1540": {
+    "status": "VERIFIED",
+    "value": 70,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:1761": {
+    "status": "VERIFIED",
+    "value": 60,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:1791": {
+    "status": "VERIFIED",
+    "value": 38,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:1907": {
+    "status": "VERIFIED",
+    "value": 40,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:2353": {
+    "status": "VERIFIED",
+    "value": 400,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:301": {
+    "status": "VERIFIED",
+    "value": 40,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:556": {
+    "status": "VERIFIED",
+    "value": 5,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:563": {
+    "status": "VERIFIED",
+    "value": 150,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:950": {
+    "status": "VERIFIED",
+    "value": 30,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "price:960": {
+    "status": "VERIFIED",
+    "value": 220,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "qp": {
+    "status": "VERIFIED",
+    "value": 32
+   },
+   "quest:learning-the-ropes": {
+    "value": 1,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:captain": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:elvarg": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:finish": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:lozar": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:melzar": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:ship": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "stage:ds1:start": {
+    "status": "VERIFIED",
+    "value": 1
+   },
+   "stage:ds1:thalzar": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "unlock:can-cut-logs": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "unlock:can-mine": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "unlock:ranged-or-magic-attack": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "unlock:stronghold-cash-access": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "unlock:stronghold-cash-claimed": {
+    "status": "VERIFIED",
+    "value": 0,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "unlock:varrock-coin-spawn": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "unlock:water-container": {
+    "status": "VERIFIED",
+    "value": 1,
+    "observedAt": "2026-11-28T12:00:00Z",
+    "source": "synthetic fixture"
+   },
+   "xp:agility": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:attack": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:construction": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:cooking": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:crafting": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:defence": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:farming": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:firemaking": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:fishing": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:fletching": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:herblore": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:hitpoints": {
+    "value": 1154,
+    "status": "VERIFIED"
+   },
+   "xp:hunter": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:magic": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:mining": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:prayer": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:ranged": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:runecraft": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:sailing": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:slayer": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:smithing": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:strength": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:thieving": {
+    "value": 0,
+    "status": "VERIFIED"
+   },
+   "xp:woodcutting": {
+    "value": 0,
+    "status": "VERIFIED"
+   }
+  },
+  "containers": {
+   "bank": {
+    "items": {
+     "item:995": 25
+    },
+    "coverage": "COMPLETE"
+   },
+   "equipment": {
+    "items": {},
+    "coverage": "COMPLETE"
+   },
+   "inventory": {
+    "items": {},
+    "coverage": "COMPLETE"
+   }
+  },
+  "preferences": {
+   "avoidMarket": false,
+   "choices": {},
+   "avoidPartner": false,
+   "allowWilderness": false
+  },
+  "receipts": [
+   {
+    "attemptId": "lab-attempt-1",
+    "actionId": "ds1:start",
+    "outcome": "SUCCEEDED",
+    "baseRevision": 1,
+    "digest": "0e74aebf9b2b96ce188182b82348ac3e3e88ad5640ce473630d78a840da84e98"
+   }
+  ]
+ }
+}

@@ -1,3 +1,7 @@
+# PF-01d (current head)
+
+Start with [PF-01d.md](PF-01d.md). Laboratory interface: [contract/interface/INTERFACE.md](contract/interface/INTERFACE.md). New commands: `interface` (pathfinder.interface/1) and `action-model-sha`. `plan` and `receipt` are unchanged apart from UTF-8 output.
+
 # FERAL-PF-ENGINE-003 | Readiness, feasibility and observed outcomes
 
 ENGINE-003 builds on ENGINE-002 (`870a5ae1`). Start with [ENGINE-003.md](ENGINE-003.md) (verification receipt and handback) and [contract/SIM-CONTRACT.md](contract/SIM-CONTRACT.md) (simulator contract). Plan responses are now `pathfinder.engine.plan/2`: separate `readiness` (immediate action) and `feasibility` (full route), plus `derived` progression facts. `java -jar build/pathfinder-engine.jar receipt < request.json` checks one observed action receipt through `pf.Ledger`. The ENGINE-002 text below is kept as written; where it says READY requires a full route, plan/2 replaces that.

@@ -1,0 +1,175 @@
+{
+ "schema": "pathfinder.interface/1",
+ "type": "PLAN_RESPONSE",
+ "requestId": "lab-plan-2",
+ "fence": {
+  "account": "test-f2p-ironman-fresh",
+  "authority": "fixture",
+  "epoch": 1,
+  "revision": 1
+ },
+ "knowledge": {
+  "engine": "pf-01d",
+  "catalogVersion": "feral-pf-engine-002.1",
+  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "actionModelVersion": "pf-01d.1",
+  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
+  "actionModelCalibrated": false
+ },
+ "goal": {
+  "mode": "GOAL",
+  "id": "quest:dragon-slayer-i"
+ },
+ "status": "READY",
+ "readiness": {
+  "status": "READY",
+  "basis": "IMMEDIATE",
+  "action": "opt:hammer-store"
+ },
+ "feasibility": {
+  "status": "SEARCH_BUDGET",
+  "reasons": [
+   "account type ineligible: opt:shield-ge",
+   "account type ineligible: quest:dorics-quest",
+   "account type ineligible: quest:the-knights-sword",
+   "members access unavailable: quest:waterfall-quest",
+   "members access unavailable: quest:druidic-ritual",
+   "members access unavailable: quest:witchs-house",
+   "members access unavailable: quest:fight-arena",
+   "members access unavailable: quest:tree-gnome-village",
+   "members access unavailable: quest:monks-friend",
+   "members access unavailable: quest:plague-city",
+   "members access unavailable: quest:clock-tower",
+   "account type ineligible: earn:varrock-coins"
+  ]
+ },
+ "recommendation": {
+  "actionId": "opt:hammer-store",
+  "readyNow": true,
+  "basis": "IMMEDIATE",
+  "confirm": []
+ },
+ "route": [
+  {
+   "index": 0,
+   "actionId": "opt:hammer-store",
+   "label": "Acquire Hammer via shop",
+   "kind": "EXACT",
+   "projection": "RECOMMENDED",
+   "requires": {
+    "gp": 1
+   },
+   "consumes": {
+    "gp": 1
+   },
+   "produces": {
+    "item:2347": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     480
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+    ],
+    "note": "General store hammer."
+   }
+  }
+ ],
+ "certainty": "UNRESOLVED",
+ "estimate": {
+  "seconds": [
+   120,
+   240,
+   480
+  ],
+  "aggregation": "SUM_OF_STEP_BOUNDS",
+  "scope": "FIRST_ACTION_ONLY",
+  "calibrated": false,
+  "probabilisticSteps": 0,
+  "variableYieldSteps": 0
+ },
+ "observe": [],
+ "reasons": [
+  "Full route is unresolved (SEARCH_BUDGET). Observe the listed facts and replan after this action.",
+  "account type ineligible: opt:shield-ge",
+  "account type ineligible: quest:dorics-quest",
+  "account type ineligible: quest:the-knights-sword",
+  "members access unavailable: quest:waterfall-quest",
+  "members access unavailable: quest:druidic-ritual",
+  "members access unavailable: quest:witchs-house",
+  "members access unavailable: quest:fight-arena",
+  "members access unavailable: quest:tree-gnome-village",
+  "members access unavailable: quest:monks-friend",
+  "members access unavailable: quest:plague-city",
+  "members access unavailable: quest:clock-tower",
+  "account type ineligible: earn:varrock-coins"
+ ],
+ "derived": [],
+ "alternatives": {
+  "gp": [
+   "quest:ernest-the-chicken",
+   "quest:mudfoots-big-adventure",
+   "quest:pirates-treasure",
+   "quest:sheep-shearer",
+   "quest:x-marks-the-spot",
+   "quest:prince-ali-rescue",
+   "quest:shield-of-arrav",
+   "quest:black-knights-fortress",
+   "quest:dorics-quest:iron",
+   "quest:below-ice-mountain",
+   "cash:stronghold"
+  ],
+  "qp": [
+   "quest:goblin-diplomacy",
+   "quest:ernest-the-chicken",
+   "quest:romeo-and-juliet",
+   "ds1:finish",
+   "quest:vampyre-slayer",
+   "quest:black-knights-fortress",
+   "quest:demon-slayer",
+   "quest:prince-ali-rescue",
+   "quest:pirates-treasure",
+   "quest:the-corsair-curse",
+   "quest:cooks-assistant",
+   "quest:learning-the-ropes",
+   "quest:mudfoots-big-adventure",
+   "quest:sheep-shearer",
+   "quest:witchs-potion",
+   "quest:x-marks-the-spot",
+   "quest:dorics-quest:iron",
+   "quest:imp-catcher",
+   "quest:misthalin-mystery",
+   "quest:rune-mysteries",
+   "quest:shield-of-arrav",
+   "quest:the-ides-of-milk",
+   "quest:the-restless-ghost",
+   "quest:below-ice-mountain",
+   "quest:the-knights-sword:iron"
+  ]
+ },
+ "search": {
+  "expansions": 60,
+  "expansionLimit": 60,
+  "deadlineMillis": 0,
+  "capped": true,
+  "cutoff": "EXPANSIONS"
+ }
+}

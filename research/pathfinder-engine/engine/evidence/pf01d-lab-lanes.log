@@ -1,0 +1,10 @@
+PF-01 private Lab lanes rerun with the PF-01d jar bd69d4a (seed 1201, same scenarios/world/knowledge; world authored by the engine team: NOT qualifying evidence).
+ds1.32qp.f2p-iron.sawmill-exact            PASS->PASS events 14/14 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.f2p-iron.sawmill-short-1gp        PASS->PASS events 5/5 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.f2p-main.funded                   PASS->PASS events 11/11 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.members-iron.funded               PASS->PASS events 11/11 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.members-main.captain-unobserved   PASS->PASS events 13/13 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.members-main.elvarg-death         PASS->PASS events 12/12 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.members-main.funded               PASS->PASS events 11/11 offers-identical True observed-ledger-identical True other-differing-fields -
+ds1.32qp.members-main.underfunded          PASS->PASS events 5/5 offers-identical True observed-ledger-identical True other-differing-fields -
+Comparison drops wall-clock 'ms', engine id and environment only. (Both record sets carry the label as \u2019; the character normalisation in the comparator was a no-op.)

@@ -1,0 +1,14 @@
+Paired, same container, alternating builds, 2 runs each (p95 ms; expansions). Local timings; scheduling noise applies.
+mode  fixture                           PF-01 p95 r1/r2   PF-01d p95 r1/r2   exp PF-01/PF-01d
+warm  f2p-main-fresh                          4.271/4.3        4.936/5.788          1086/1086
+warm  f2p-ironman-fresh                     5.656/5.624        6.315/7.349          1621/1621
+warm  members-main-fresh                    7.961/3.989        5.482/6.364            902/902
+warm  members-ironman-fresh                 5.525/5.246        5.643/7.264            959/959
+warm  unknown-membership-preferred           0.12/0.108        0.111/0.139              29/29
+warm  unknown-everything                    0.139/0.108        0.147/0.118                0/0
+warm  bowfa-singer                          0.091/0.054        0.091/0.094              26/26
+warm  bowfa-drop                            0.075/0.047        0.078/0.079              42/42
+warm  bowfa-fresh                           1.173/0.857        0.934/1.884            567/567
+cold  members-main-fresh                317.145/328.544    345.669/336.586            902/902
+cold  f2p-ironman-fresh                  347.59/384.913    379.489/339.715          1621/1621
+cold  unknown-membership-preferred      272.281/263.661    272.117/287.869              29/29

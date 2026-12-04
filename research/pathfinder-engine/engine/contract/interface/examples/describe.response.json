@@ -1,0 +1,4845 @@
+{
+ "schema": "pathfinder.interface/1",
+ "type": "DESCRIPTION",
+ "requestId": "lab-describe-1",
+ "knowledge": {
+  "engine": "pf-01d",
+  "catalogVersion": "feral-pf-engine-002.1",
+  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "actionModelVersion": "pf-01d.1",
+  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
+  "actionModelCalibrated": false
+ },
+ "goals": {
+  "item:bowfa": {
+   "satisfiedByAnyOf": [
+    "item:25862",
+    "item:25865",
+    "item:25867",
+    "item:25869",
+    "item:25884",
+    "item:25886",
+    "item:25888",
+    "item:25890",
+    "item:25892",
+    "item:25894",
+    "item:25896"
+   ]
+  },
+  "quest:dragon-slayer-i": {
+   "satisfiedByAnyOf": [
+    "quest:dragon-slayer-i"
+   ]
+  }
+ },
+ "modes": [
+  "GOAL"
+ ],
+ "actions": [
+  {
+   "id": "quest:cooks-assistant",
+   "label": "Cook's Assistant",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:cooks-assistant": 1,
+    "xp:cooking": 300
+   },
+   "checkpoints": [
+    "quest:cooks-assistant"
+   ],
+   "oneTime": "quest:cooks-assistant",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Cook%27s_Assistant",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Cook%27s_Assistant"
+    ],
+    "note": "OSRS Wiki quest length band: very-short."
+   }
+  },
+  {
+   "id": "quest:sheep-shearer",
+   "label": "Sheep Shearer",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 60,
+    "qp": 1,
+    "quest:sheep-shearer": 1,
+    "xp:crafting": 150
+   },
+   "checkpoints": [
+    "quest:sheep-shearer"
+   ],
+   "oneTime": "quest:sheep-shearer",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Sheep_Shearer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Sheep_Shearer"
+    ],
+    "note": "OSRS Wiki quest length band: very-short."
+   }
+  },
+  {
+   "id": "quest:x-marks-the-spot",
+   "label": "X Marks the Spot",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 200,
+    "qp": 1,
+    "quest:x-marks-the-spot": 1
+   },
+   "checkpoints": [
+    "quest:x-marks-the-spot"
+   ],
+   "oneTime": "quest:x-marks-the-spot",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/X_Marks_the_Spot",
+    "model": [
+     "https://oldschool.runescape.wiki/w/X_Marks_the_Spot"
+    ],
+    "note": "OSRS Wiki quest length band: very-short."
+   }
+  },
+  {
+   "id": "quest:pirates-treasure",
+   "label": "Pirate's Treasure",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 60
+   },
+   "produces": {
+    "gp": 450,
+    "qp": 2,
+    "quest:pirates-treasure": 1,
+    "xp:cooking": 800
+   },
+   "checkpoints": [
+    "quest:pirates-treasure"
+   ],
+   "oneTime": "quest:pirates-treasure",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Pirate%27s_Treasure",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Pirate%27s_Treasure"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:rune-mysteries",
+   "label": "Rune Mysteries",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:rune-mysteries": 1,
+    "xp:runecraft": 500
+   },
+   "checkpoints": [
+    "quest:rune-mysteries"
+   ],
+   "oneTime": "quest:rune-mysteries",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Rune_Mysteries",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Rune_Mysteries"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:romeo-and-juliet",
+   "label": "Romeo & Juliet",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 5,
+    "quest:romeo-and-juliet": 1
+   },
+   "checkpoints": [
+    "quest:romeo-and-juliet"
+   ],
+   "oneTime": "quest:romeo-and-juliet",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:the-restless-ghost",
+   "label": "The Restless Ghost",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:the-restless-ghost": 1,
+    "xp:prayer": 1125
+   },
+   "checkpoints": [
+    "quest:the-restless-ghost"
+   ],
+   "oneTime": "quest:the-restless-ghost",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Restless_Ghost",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Restless_Ghost"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:mudfoots-big-adventure",
+   "label": "Mudfoot's Big Adventure",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 500,
+    "item:556": 80,
+    "qp": 1,
+    "quest:mudfoots-big-adventure": 1
+   },
+   "checkpoints": [
+    "quest:mudfoots-big-adventure"
+   ],
+   "oneTime": "quest:mudfoots-big-adventure",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure"
+    ],
+    "note": "OSRS Wiki quest length band: very-short."
+   }
+  },
+  {
+   "id": "quest:prince-ali-rescue",
+   "label": "Prince Ali Rescue",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 40
+   },
+   "produces": {
+    "gp": 700,
+    "qp": 3,
+    "quest:prince-ali-rescue": 1,
+    "xp:crafting": 500,
+    "xp:smithing": 500
+   },
+   "checkpoints": [
+    "quest:prince-ali-rescue"
+   ],
+   "oneTime": "quest:prince-ali-rescue",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Prince_Ali_Rescue",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Prince_Ali_Rescue"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:misthalin-mystery",
+   "label": "Misthalin Mystery",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:misthalin-mystery": 1,
+    "xp:crafting": 600
+   },
+   "checkpoints": [
+    "quest:misthalin-mystery"
+   ],
+   "oneTime": "quest:misthalin-mystery",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Misthalin_Mystery",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Misthalin_Mystery"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:imp-catcher",
+   "label": "Imp Catcher",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:imp-catcher": 1,
+    "xp:magic": 875
+   },
+   "checkpoints": [
+    "quest:imp-catcher"
+   ],
+   "oneTime": "quest:imp-catcher",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Imp_Catcher",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Imp_Catcher"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:ernest-the-chicken",
+   "label": "Ernest the Chicken",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 300,
+    "qp": 4,
+    "quest:ernest-the-chicken": 1
+   },
+   "checkpoints": [
+    "quest:ernest-the-chicken"
+   ],
+   "oneTime": "quest:ernest-the-chicken",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Ernest_the_Chicken",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Ernest_the_Chicken"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:vampyre-slayer",
+   "label": "Vampyre Slayer",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "qp": 3,
+    "quest:vampyre-slayer": 1,
+    "xp:attack": 4825
+   },
+   "checkpoints": [
+    "quest:vampyre-slayer"
+   ],
+   "oneTime": "quest:vampyre-slayer",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+    ],
+    "note": "OSRS Wiki quest length band: short. Mandatory fight: Count Draynor."
+   }
+  },
+  {
+   "id": "quest:dorics-quest",
+   "label": "Doric's Quest",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 180,
+    "qp": 1,
+    "quest:dorics-quest": 1,
+    "xp:mining": 1300
+   },
+   "checkpoints": [
+    "quest:dorics-quest"
+   ],
+   "oneTime": "quest:dorics-quest",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Doric%27s_Quest",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Doric%27s_Quest"
+    ],
+    "note": "OSRS Wiki quest length band: very-short."
+   }
+  },
+  {
+   "id": "quest:dorics-quest:iron",
+   "label": "Doric's Quest",
+   "kind": "QUEST",
+   "requires": {
+    "xp:mining": 2411
+   },
+   "consumes": {},
+   "produces": {
+    "gp": 180,
+    "qp": 1,
+    "quest:dorics-quest": 1,
+    "xp:mining": 1300
+   },
+   "checkpoints": [
+    "quest:dorics-quest"
+   ],
+   "oneTime": "quest:dorics-quest",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "IRONMAN",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Doric%27s_Quest",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Doric%27s_Quest"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:black-knights-fortress",
+   "label": "Black Knights' Fortress",
+   "kind": "QUEST",
+   "requires": {
+    "qp": 12
+   },
+   "consumes": {},
+   "produces": {
+    "gp": 2500,
+    "qp": 3,
+    "quest:black-knights-fortress": 1
+   },
+   "checkpoints": [
+    "quest:black-knights-fortress"
+   ],
+   "oneTime": "quest:black-knights-fortress",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:shield-of-arrav",
+   "label": "Shield of Arrav",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 20
+   },
+   "produces": {
+    "gp": 600,
+    "qp": 1,
+    "quest:shield-of-arrav": 1
+   },
+   "checkpoints": [
+    "quest:shield-of-arrav"
+   ],
+   "oneTime": "quest:shield-of-arrav",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": true,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Shield_of_Arrav",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Shield_of_Arrav"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:demon-slayer",
+   "label": "Demon Slayer",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 1
+   },
+   "produces": {
+    "qp": 3,
+    "quest:demon-slayer": 1
+   },
+   "checkpoints": [
+    "quest:demon-slayer"
+   ],
+   "oneTime": "quest:demon-slayer",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Demon_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Demon_Slayer"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: Delrith."
+   }
+  },
+  {
+   "id": "quest:below-ice-mountain",
+   "label": "Below Ice Mountain",
+   "kind": "QUEST",
+   "requires": {
+    "qp": 16
+   },
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "gp": 2000,
+    "qp": 1,
+    "quest:below-ice-mountain": 1,
+    "xp:mining": 1200
+   },
+   "checkpoints": [
+    "quest:below-ice-mountain"
+   ],
+   "oneTime": "quest:below-ice-mountain",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Below_Ice_Mountain",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Below_Ice_Mountain"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:the-knights-sword",
+   "label": "The Knight's Sword",
+   "kind": "QUEST",
+   "requires": {
+    "xp:mining": 1154
+   },
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:the-knights-sword": 1,
+    "xp:smithing": 12725
+   },
+   "checkpoints": [
+    "quest:the-knights-sword"
+   ],
+   "oneTime": "quest:the-knights-sword",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: ice warriors/giants en route."
+   }
+  },
+  {
+   "id": "quest:the-knights-sword:iron",
+   "label": "The Knight's Sword",
+   "kind": "QUEST",
+   "requires": {
+    "xp:cooking": 1154,
+    "xp:mining": 2411,
+    "xp:smithing": 2411
+   },
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:the-knights-sword": 1,
+    "xp:smithing": 12725
+   },
+   "checkpoints": [
+    "quest:the-knights-sword"
+   ],
+   "oneTime": "quest:the-knights-sword",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "IRONMAN",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: ice warriors/giants en route."
+   }
+  },
+  {
+   "id": "quest:witchs-potion",
+   "label": "Witch's Potion",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:witchs-potion": 1,
+    "xp:magic": 325
+   },
+   "checkpoints": [
+    "quest:witchs-potion"
+   ],
+   "oneTime": "quest:witchs-potion",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Witch%27s_Potion",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Witch%27s_Potion"
+    ],
+    "note": "OSRS Wiki quest length band: very-short."
+   }
+  },
+  {
+   "id": "quest:the-corsair-curse",
+   "label": "The Corsair Curse",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 2,
+    "quest:the-corsair-curse": 1,
+    "xp:firemaking": 1200
+   },
+   "checkpoints": [
+    "quest:the-corsair-curse"
+   ],
+   "oneTime": "quest:the-corsair-curse",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Corsair_Curse",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Corsair_Curse"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: Ithoi the Navigator."
+   }
+  },
+  {
+   "id": "quest:goblin-diplomacy",
+   "label": "Goblin Diplomacy",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 44
+   },
+   "produces": {
+    "qp": 5,
+    "quest:goblin-diplomacy": 1,
+    "xp:crafting": 200
+   },
+   "checkpoints": [
+    "quest:goblin-diplomacy"
+   ],
+   "oneTime": "quest:goblin-diplomacy",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Goblin_Diplomacy",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Goblin_Diplomacy"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:the-ides-of-milk",
+   "label": "The Ides of Milk",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:the-ides-of-milk": 1
+   },
+   "checkpoints": [
+    "quest:the-ides-of-milk"
+   ],
+   "oneTime": "quest:the-ides-of-milk",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Ides_of_Milk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Ides_of_Milk"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:learning-the-ropes",
+   "label": "Learning the Ropes",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:learning-the-ropes": 1
+   },
+   "checkpoints": [
+    "quest:learning-the-ropes"
+   ],
+   "oneTime": "quest:learning-the-ropes",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Learning_the_Ropes",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Learning_the_Ropes"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:waterfall-quest",
+   "label": "Waterfall Quest",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:waterfall-quest": 1,
+    "xp:attack": 13750,
+    "xp:strength": 13750
+   },
+   "checkpoints": [
+    "quest:waterfall-quest"
+   ],
+   "oneTime": "quest:waterfall-quest",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Waterfall_Quest",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Waterfall_Quest"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:druidic-ritual",
+   "label": "Druidic Ritual",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 4,
+    "quest:druidic-ritual": 1,
+    "xp:herblore": 250
+   },
+   "checkpoints": [
+    "quest:druidic-ritual"
+   ],
+   "oneTime": "quest:druidic-ritual",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Druidic_Ritual",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Druidic_Ritual"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:witchs-house",
+   "label": "Witch's House",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 4,
+    "quest:witchs-house": 1,
+    "xp:hitpoints": 6325
+   },
+   "checkpoints": [
+    "quest:witchs-house"
+   ],
+   "oneTime": "quest:witchs-house",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Witch%27s_House",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Witch%27s_House"
+    ],
+    "note": "OSRS Wiki quest length band: short. Mandatory fight: the experiment."
+   }
+  },
+  {
+   "id": "quest:fight-arena",
+   "label": "Fight Arena",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {
+    "gp": 5
+   },
+   "produces": {
+    "gp": 1000,
+    "qp": 2,
+    "quest:fight-arena": 1,
+    "xp:attack": 12175,
+    "xp:thieving": 2175
+   },
+   "checkpoints": [
+    "quest:fight-arena"
+   ],
+   "oneTime": "quest:fight-arena",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Fight_Arena",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Fight_Arena"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: arena fights."
+   }
+  },
+  {
+   "id": "quest:tree-gnome-village",
+   "label": "Tree Gnome Village",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 2,
+    "quest:tree-gnome-village": 1,
+    "xp:attack": 11450
+   },
+   "checkpoints": [
+    "quest:tree-gnome-village"
+   ],
+   "oneTime": "quest:tree-gnome-village",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Tree_Gnome_Village",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Tree_Gnome_Village"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: Khazard warlord."
+   }
+  },
+  {
+   "id": "quest:monks-friend",
+   "label": "Monk's Friend",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "item:563": 8,
+    "qp": 1,
+    "quest:monks-friend": 1,
+    "xp:woodcutting": 2000
+   },
+   "checkpoints": [
+    "quest:monks-friend"
+   ],
+   "oneTime": "quest:monks-friend",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Monk%27s_Friend",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Monk%27s_Friend"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:plague-city",
+   "label": "Plague City",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 1,
+    "quest:plague-city": 1,
+    "xp:mining": 2425
+   },
+   "checkpoints": [
+    "quest:plague-city"
+   ],
+   "oneTime": "quest:plague-city",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Plague_City",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Plague_City"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:clock-tower",
+   "label": "Clock Tower",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 500,
+    "qp": 1,
+    "quest:clock-tower": 1,
+    "xp:firemaking": 1000
+   },
+   "checkpoints": [
+    "quest:clock-tower"
+   ],
+   "oneTime": "quest:clock-tower",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Clock_Tower",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Clock_Tower"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "opt:shield-duke",
+   "label": "Acquire Anti-dragon shield via quest npc",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:start": 1
+   },
+   "consumes": {},
+   "produces": {
+    "item:1540": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:anti-dragon-shield",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     360,
+     720
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Duke Horacio, Lumbridge, after the quest is started."
+   }
+  },
+  {
+   "id": "opt:shield-ge",
+   "label": "Acquire Anti-dragon shield via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:1540",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:1540": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:anti-dragon-shield",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Grand Exchange purchase; fill time and price depend on the market."
+   }
+  },
+  {
+   "id": "opt:bowl-make",
+   "label": "Acquire Unfired bowl via make",
+   "kind": "EXACT",
+   "requires": {
+    "xp:crafting": 801
+   },
+   "consumes": {
+    "item:1761": 1
+   },
+   "produces": {
+    "item:1791": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:unfired-bowl",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     360,
+     720
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Unfired_bowl",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Unfired_bowl"
+    ],
+    "note": "Pottery wheel; 8 Crafting."
+   }
+  },
+  {
+   "id": "opt:bowl-ge",
+   "label": "Acquire Unfired bowl via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:1791",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:1791": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:unfired-bowl",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Unfired_bowl",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Unfired_bowl"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "opt:mindbomb-rising-sun",
+   "label": "Acquire Wizard's mind bomb via shop",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "item:1907": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:wizards-mind-bomb",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     480
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"
+    ],
+    "note": "Rising Sun Inn, Falador."
+   }
+  },
+  {
+   "id": "opt:mindbomb-ge",
+   "label": "Acquire Wizard's mind bomb via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:1907",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:1907": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:wizards-mind-bomb",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "opt:pot-gerrant",
+   "label": "Acquire Lobster pot via shop",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 20
+   },
+   "produces": {
+    "item:301": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:lobster-pot",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     300,
+     600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Lobster_pot",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Lobster_pot"
+    ],
+    "note": "Gerrant's Fishy Business, Port Sarim."
+   }
+  },
+  {
+   "id": "opt:pot-ge",
+   "label": "Acquire Lobster pot via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:301",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:301": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:lobster-pot",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Lobster_pot",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Lobster_pot"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "opt:silk-thessalia",
+   "label": "Acquire Silk via shop",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 30
+   },
+   "produces": {
+    "item:950": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:silk",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     300,
+     600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Silk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Silk"
+    ],
+    "note": "Thessalia, Varrock (shop sell price)."
+   }
+  },
+  {
+   "id": "opt:silk-alkharid:no-toll",
+   "label": "Buy silk at the Al Kharid trader with toll unlocked",
+   "kind": "EXACT",
+   "requires": {
+    "quest:prince-ali-rescue": 1
+   },
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "item:950": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:silk",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     360,
+     720
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Silk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Silk"
+    ],
+    "note": "Al Kharid silk trader, toll waived after Prince Ali Rescue."
+   }
+  },
+  {
+   "id": "opt:silk-alkharid",
+   "label": "Acquire Silk via shop",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 13
+   },
+   "produces": {
+    "item:950": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:silk",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     360,
+     720
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Silk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Silk"
+    ],
+    "note": "Al Kharid silk trader plus 10-coin toll."
+   }
+  },
+  {
+   "id": "opt:silk-steal",
+   "label": "Acquire Silk via thieve",
+   "kind": "EXACT",
+   "requires": {
+    "xp:thieving": 4470
+   },
+   "consumes": {},
+   "produces": {
+    "item:950": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:silk",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     300,
+     900
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Silk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Silk"
+    ],
+    "note": "Ardougne silk stall, 20 Thieving; guards can catch the player."
+   }
+  },
+  {
+   "id": "opt:silk-ge",
+   "label": "Acquire Silk via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:950",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:950": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:silk",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Silk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Silk"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "opt:hammer-store",
+   "label": "Acquire Hammer via shop",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 1
+   },
+   "produces": {
+    "item:2347": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:hammer",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     480
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+    ],
+    "note": "General store hammer."
+   }
+  },
+  {
+   "id": "opt:nails-smith",
+   "label": "Acquire Steel nails via make",
+   "kind": "EXACT",
+   "requires": {
+    "item:2347": 1,
+    "xp:smithing": 20224
+   },
+   "consumes": {
+    "item:2353": 1
+   },
+   "produces": {
+    "item:1539": 15
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": true,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:steel-nails",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     60,
+     60,
+     120
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Steel_nails",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Steel_nails"
+    ],
+    "note": "Anvil: one steel bar makes 15 steel nails at 34 Smithing (per batch unit)."
+   }
+  },
+  {
+   "id": "opt:nails-sawmill",
+   "label": "Acquire Steel nails via shop",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "item:1539": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": true,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:steel-nails",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3,
+     6,
+     12
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Steel_nails",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Steel_nails"
+    ],
+    "note": "Varrock sawmill shop stock, per nail; stock and travel dominate time."
+   }
+  },
+  {
+   "id": "opt:nails-ge",
+   "label": "Acquire Steel nails via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:1539",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:1539": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": true,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:steel-nails",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     1,
+     3,
+     12
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Steel_nails",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Steel_nails"
+    ],
+    "note": "Grand Exchange purchase, per nail."
+   }
+  },
+  {
+   "id": "opt:plank-sawmill",
+   "label": "Acquire Plank via service",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": 100,
+    "item:1511": 1
+   },
+   "produces": {
+    "item:960": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": true,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:plank",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     30,
+     60,
+     120
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Plank",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Plank"
+    ],
+    "note": "Sawmill operator, logs plus 100 coins per plank."
+   }
+  },
+  {
+   "id": "opt:plank-graveyard",
+   "label": "Acquire Plank via spawn",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "item:960": 3
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": true,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:plank",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     300,
+     600,
+     1500
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Plank",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Plank"
+    ],
+    "note": "Wilderness plank spawns (risk: player killers); three planks per trip."
+   }
+  },
+  {
+   "id": "opt:plank-members-spawn",
+   "label": "Acquire Plank via spawn",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "item:960": 3
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:plank",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Plank",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Plank"
+    ],
+    "note": "Members plank spawns; three planks per trip."
+   }
+  },
+  {
+   "id": "opt:plank-ge",
+   "label": "Acquire Plank via market",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:960",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:960": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": true,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "item:plank",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     12,
+     30,
+     90
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Plank",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Plank"
+    ],
+    "note": "Grand Exchange purchase, per plank."
+   }
+  },
+  {
+   "id": "gather:logs",
+   "label": "Gather regular logs",
+   "kind": "EXACT",
+   "requires": {
+    "unlock:can-cut-logs": 1
+   },
+   "consumes": {},
+   "produces": {
+    "item:1511": 3
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     60,
+     120,
+     240
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Logs",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Logs"
+    ],
+    "note": "Cut regular trees; three logs per unit."
+   }
+  },
+  {
+   "id": "gather:clay",
+   "label": "Mine clay",
+   "kind": "EXACT",
+   "requires": {
+    "unlock:can-mine": 1
+   },
+   "consumes": {},
+   "produces": {
+    "item:434": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     30,
+     60,
+     120
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Clay",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Clay"
+    ],
+    "note": "Mine clay."
+   }
+  },
+  {
+   "id": "make:soft-clay",
+   "label": "Soften clay using a water source/container",
+   "kind": "EXACT",
+   "requires": {
+    "unlock:water-container": 1
+   },
+   "consumes": {
+    "item:434": 1
+   },
+   "produces": {
+    "item:1761": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     12,
+     30,
+     60
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Soft_clay",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Soft_clay"
+    ],
+    "note": "Use clay with a water source or container."
+   }
+  },
+  {
+   "id": "mine:iron",
+   "label": "Mine iron ore",
+   "kind": "EXACT",
+   "requires": {
+    "unlock:can-mine": 1,
+    "xp:mining": 2411
+   },
+   "consumes": {},
+   "produces": {
+    "item:440": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     18,
+     36,
+     90
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Iron_ore",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Iron_ore"
+    ],
+    "note": "15 Mining; ore success per swing is random, so time varies."
+   }
+  },
+  {
+   "id": "mine:coal",
+   "label": "Mine coal",
+   "kind": "EXACT",
+   "requires": {
+    "unlock:can-mine": 1,
+    "xp:mining": 13363
+   },
+   "consumes": {},
+   "produces": {
+    "item:453": 2
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     36,
+     72,
+     180
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Coal",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Coal"
+    ],
+    "note": "30 Mining; two coal per unit."
+   }
+  },
+  {
+   "id": "smelt:steel",
+   "label": "Smelt a steel bar",
+   "kind": "EXACT",
+   "requires": {
+    "xp:smithing": 13363
+   },
+   "consumes": {
+    "item:440": 1,
+    "item:453": 2
+   },
+   "produces": {
+    "item:2353": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     6,
+     12,
+     30
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Steel_bar",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Steel_bar"
+    ],
+    "note": "Furnace; 30 Smithing; one iron ore and two coal."
+   }
+  },
+  {
+   "id": "market:563",
+   "label": "Buy item 563",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:563",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:563": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3,
+     6,
+     30
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Grand_Exchange"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "market:556",
+   "label": "Buy item 556",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:556",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:556": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3,
+     6,
+     30
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Grand_Exchange"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "market:1761",
+   "label": "Buy item 1761",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:1761",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:1761": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3,
+     6,
+     30
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Grand_Exchange"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "market:2353",
+   "label": "Buy item 2353",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:2353",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:2353": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3,
+     6,
+     30
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Grand_Exchange",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Grand_Exchange"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "ds1:start",
+   "label": "Start Dragon Slayer I at the Champions’ Guild",
+   "kind": "EXACT",
+   "requires": {
+    "qp": 32
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:start": 1
+   },
+   "checkpoints": [
+    "stage:ds1:start"
+   ],
+   "oneTime": "stage:ds1:start",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     480
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Talk to the Guildmaster, then Oziach; 32 QP gate checked by the game."
+   }
+  },
+  {
+   "id": "ds1:melzar",
+   "label": "Obtain Melzar’s map piece",
+   "kind": "QUEST",
+   "requires": {
+    "stage:ds1:start": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:melzar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:melzar"
+   ],
+   "oneTime": "stage:ds1:melzar",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     600,
+     1200,
+     2400
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Maze key, colour keys and the lesser demon; death returns you outside with keys kept per stage. Mandatory fight: Melzar's Maze monsters (rat, ghost, skeleton, zombie, Melzar, lesser demon)."
+   }
+  },
+  {
+   "id": "ds1:thalzar",
+   "label": "Obtain Thalzar’s map piece",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:start": 1
+   },
+   "consumes": {
+    "item:1791": 1,
+    "item:1907": 1,
+    "item:301": 1,
+    "item:950": 1
+   },
+   "produces": {
+    "stage:ds1:thalzar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:thalzar"
+   ],
+   "oneTime": "stage:ds1:thalzar",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Oracle riddle and the dwarven-mine door; four items consumed exactly once."
+   }
+  },
+  {
+   "id": "opt:lozar-pay",
+   "label": "Pay Wormbrain for Lozar’s piece",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:start": 1
+   },
+   "consumes": {
+    "gp": 10000
+   },
+   "produces": {
+    "stage:ds1:lozar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:lozar"
+   ],
+   "oneTime": "stage:ds1:lozar",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "choice:lozar-piece",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     300,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Pay Wormbrain 10,000 coins in Port Sarim jail."
+   }
+  },
+  {
+   "id": "opt:lozar-telegrab",
+   "label": "Defeat Wormbrain at range and Telekinetic Grab the piece",
+   "kind": "QUEST",
+   "requires": {
+    "stage:ds1:start": 1,
+    "unlock:ranged-or-magic-attack": 1,
+    "xp:magic": 18247
+   },
+   "consumes": {
+    "item:556": 1,
+    "item:563": 1
+   },
+   "produces": {
+    "stage:ds1:lozar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:lozar"
+   ],
+   "oneTime": "stage:ds1:lozar",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "choice:lozar-piece",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     300,
+     600,
+     1200
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Kill Wormbrain at range, Telekinetic Grab the piece; one law and one air rune per cast, recast if the grab misses the tick."
+   }
+  },
+  {
+   "id": "ds1:ship",
+   "label": "Buy and repair the ship",
+   "kind": "EXACT",
+   "requires": {
+    "item:2347": 1,
+    "stage:ds1:start": 1
+   },
+   "consumes": {
+    "gp": 2000,
+    "item:1539": 90,
+    "item:960": 3
+   },
+   "produces": {
+    "stage:ds1:ship": 1
+   },
+   "checkpoints": [
+    "stage:ds1:ship"
+   ],
+   "oneTime": "stage:ds1:ship",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Buy the Lady Lumbridge from Klarense (2,000 coins) and repair with 3 planks and 90 steel nails."
+   }
+  },
+  {
+   "id": "ds1:captain",
+   "label": "Hire Ned after assembling the map and repairing the ship",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:lozar": 1,
+    "stage:ds1:melzar": 1,
+    "stage:ds1:ship": 1,
+    "stage:ds1:thalzar": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:captain": 1
+   },
+   "checkpoints": [
+    "stage:ds1:captain"
+   ],
+   "oneTime": "stage:ds1:captain",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     300,
+     600,
+     1200
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Combine the map and hire Ned in Draynor."
+   }
+  },
+  {
+   "id": "ds1:elvarg",
+   "label": "Prepare for and defeat Elvarg",
+   "kind": "QUEST",
+   "requires": {
+    "item:1540": 1,
+    "stage:ds1:captain": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:elvarg": 1
+   },
+   "checkpoints": [
+    "stage:ds1:elvarg"
+   ],
+   "oneTime": "stage:ds1:elvarg",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     2400
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Fight on Crandor; dragonfire with the anti-dragon shield. Death keeps quest progress; food, potions and runes used are lost. Mandatory fight: Elvarg."
+   }
+  },
+  {
+   "id": "ds1:finish",
+   "label": "Return to Oziach",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:elvarg": 1
+   },
+   "consumes": {},
+   "produces": {
+    "qp": 2,
+    "quest:dragon-slayer-i": 1,
+    "stage:ds1:finish": 1,
+    "unlock:crandor": 1,
+    "unlock:ds1-equipment": 1,
+    "xp:defence": 18650,
+    "xp:strength": 18650
+   },
+   "checkpoints": [
+    "quest:dragon-slayer-i",
+    "stage:ds1:finish",
+    "unlock:crandor",
+    "unlock:ds1-equipment"
+   ],
+   "oneTime": "stage:ds1:finish",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     480
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Return Elvarg's head to Oziach."
+   }
+  },
+  {
+   "id": "earn:varrock-coins",
+   "label": "Collect direct coin spawns until this goal’s next expense is covered",
+   "kind": "EARN",
+   "requires": {
+    "unlock:varrock-coin-spawn": 1
+   },
+   "consumes": {},
+   "produces": {
+    "gp": 10000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "gp",
+     "quantity": 10000
+    },
+    "seconds": [
+     1800,
+     2700,
+     5400
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Money_making_guide/Taking_from_the_infinite_money_bag_while_picking_up_coin_spawns_in_Varrock_West_bank",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Money_making_guide/Taking_from_the_infinite_money_bag_while_picking_up_coin_spawns_in_Varrock_West_bank"
+    ],
+    "note": "Coin-spawn route; rate depends on competition."
+   }
+  },
+  {
+   "id": "cash:stronghold",
+   "label": "Claim unclaimed Stronghold of Security cash rewards",
+   "kind": "QUEST",
+   "requires": {
+    "unlock:stronghold-cash-access": 1
+   },
+   "consumes": {},
+   "produces": {
+    "gp": 10000,
+    "unlock:stronghold-cash-claimed": 1
+   },
+   "checkpoints": [
+    "unlock:stronghold-cash-claimed"
+   ],
+   "oneTime": "unlock:stronghold-cash-claimed",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     1800,
+     2700,
+     5400
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Stronghold_of_Security",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Stronghold_of_Security"
+    ],
+    "note": "Stronghold of Security floors 1-4 rewards, once per account."
+   }
+  },
+  {
+   "id": "quest:biohazard",
+   "label": "Biohazard",
+   "kind": "QUEST",
+   "requires": {
+    "quest:plague-city": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:biohazard": 1
+   },
+   "checkpoints": [
+    "quest:biohazard"
+   ],
+   "oneTime": "quest:biohazard",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:underground-pass",
+   "label": "Underground Pass",
+   "kind": "QUEST",
+   "requires": {
+    "quest:biohazard": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:underground-pass": 1
+   },
+   "checkpoints": [
+    "quest:underground-pass"
+   ],
+   "oneTime": "quest:underground-pass",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     1800,
+     3600,
+     7200
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: long. Mandatory fight: Iban's lair."
+   }
+  },
+  {
+   "id": "quest:regicide",
+   "label": "Regicide",
+   "kind": "QUEST",
+   "requires": {
+    "quest:underground-pass": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:regicide": 1
+   },
+   "checkpoints": [
+    "quest:regicide"
+   ],
+   "oneTime": "quest:regicide",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3600,
+     9000,
+     18000
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: very-long. Mandatory fight: Tyras guards."
+   }
+  },
+  {
+   "id": "quest:roving-elves",
+   "label": "Roving Elves",
+   "kind": "QUEST",
+   "requires": {
+    "quest:regicide": 1,
+    "quest:waterfall-quest": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:roving-elves": 1
+   },
+   "checkpoints": [
+    "quest:roving-elves"
+   ],
+   "oneTime": "quest:roving-elves",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: moss giant guardian."
+   }
+  },
+  {
+   "id": "quest:big-chompy-bird-hunting",
+   "label": "Big Chompy Bird Hunting",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "quest:big-chompy-bird-hunting": 1
+   },
+   "checkpoints": [
+    "quest:big-chompy-bird-hunting"
+   ],
+   "oneTime": "quest:big-chompy-bird-hunting",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:sheep-herder",
+   "label": "Sheep Herder",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "quest:sheep-herder": 1
+   },
+   "checkpoints": [
+    "quest:sheep-herder"
+   ],
+   "oneTime": "quest:sheep-herder",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:mournings-end-part-i",
+   "label": "Mourning’s End Part I",
+   "kind": "QUEST",
+   "requires": {
+    "quest:big-chompy-bird-hunting": 1,
+    "quest:roving-elves": 1,
+    "quest:sheep-herder": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:mournings-end-part-i": 1
+   },
+   "checkpoints": [
+    "quest:mournings-end-part-i"
+   ],
+   "oneTime": "quest:mournings-end-part-i",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     1800,
+     3600,
+     7200
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: long."
+   }
+  },
+  {
+   "id": "quest:mournings-end-part-ii",
+   "label": "Mourning’s End Part II",
+   "kind": "QUEST",
+   "requires": {
+    "quest:mournings-end-part-i": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:mournings-end-part-ii": 1
+   },
+   "checkpoints": [
+    "quest:mournings-end-part-ii"
+   ],
+   "oneTime": "quest:mournings-end-part-ii",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     1800,
+     3600,
+     7200
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: long. Mandatory fight: shadow and light puzzles with hostile mobs."
+   }
+  },
+  {
+   "id": "quest:priest-in-peril",
+   "label": "Priest in Peril",
+   "kind": "QUEST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "quest:priest-in-peril": 1
+   },
+   "checkpoints": [
+    "quest:priest-in-peril"
+   ],
+   "oneTime": "quest:priest-in-peril",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     480,
+     900,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "id": "quest:making-history",
+   "label": "Making History",
+   "kind": "QUEST",
+   "requires": {
+    "quest:priest-in-peril": 1,
+    "quest:the-restless-ghost": 1
+   },
+   "consumes": {},
+   "produces": {
+    "quest:making-history": 1
+   },
+   "checkpoints": [
+    "quest:making-history"
+   ],
+   "oneTime": "quest:making-history",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: medium."
+   }
+  },
+  {
+   "id": "quest:song-of-the-elves",
+   "label": "Song of the Elves",
+   "kind": "QUEST",
+   "requires": {
+    "quest:making-history": 1,
+    "quest:mournings-end-part-ii": 1,
+    "xp:agility": 737627,
+    "xp:construction": 737627,
+    "xp:farming": 737627,
+    "xp:herblore": 737627,
+    "xp:hunter": 737627,
+    "xp:mining": 737627,
+    "xp:smithing": 737627,
+    "xp:woodcutting": 737627
+   },
+   "consumes": {},
+   "produces": {
+    "quest:song-of-the-elves": 1
+   },
+   "checkpoints": [
+    "quest:song-of-the-elves"
+   ],
+   "oneTime": "quest:song-of-the-elves",
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     3600,
+     9000,
+     18000
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Song_of_the_Elves",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Song_of_the_Elves"
+    ],
+    "note": "OSRS Wiki quest length band: very-long. Mandatory fight: Fragment of Seren."
+   }
+  },
+  {
+   "id": "attempt:corrupted-gauntlet",
+   "label": "Attempt Corrupted Gauntlet for the enhanced seed",
+   "kind": "ATTEMPT",
+   "requires": {
+    "quest:song-of-the-elves": 1
+   },
+   "consumes": {},
+   "produces": {
+    "item:25859": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "method:seed",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     420,
+     600,
+     1200
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Gauntlet",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Gauntlet"
+    ],
+    "note": "One Corrupted Gauntlet run; seed drop is random."
+   }
+  },
+  {
+   "id": "attempt:regular-gauntlet",
+   "label": "Attempt regular Gauntlet for the enhanced seed",
+   "kind": "ATTEMPT",
+   "requires": {
+    "quest:song-of-the-elves": 1
+   },
+   "consumes": {},
+   "produces": {
+    "item:25859": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "method:seed",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     600,
+     900,
+     1800
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/The_Gauntlet",
+    "model": [
+     "https://oldschool.runescape.wiki/w/The_Gauntlet"
+    ],
+    "note": "One Gauntlet run; seed drop is random (paired seeds belong to the simulator)."
+   }
+  },
+  {
+   "id": "attempt:crystal-shards",
+   "label": "Gather crystal shards from an eligible Prifddinas activity and verify stock",
+   "kind": "ATTEMPT",
+   "requires": {
+    "quest:song-of-the-elves": 1
+   },
+   "consumes": {},
+   "produces": {
+    "item:23962": 25
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     900,
+     1800,
+     3600
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "NO_DROP_OR_CAUGHT",
+    "note": "Outcome is random; only an observed receipt can award it.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Crystal_shard",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Crystal_shard"
+    ],
+    "note": "Shard source yield varies per activity."
+   }
+  },
+  {
+   "id": "market:enhanced-seed",
+   "label": "Buy an enhanced crystal weapon seed",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:25859",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:25859": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "method:seed",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     300,
+     900
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "market:inactive-bowfa",
+   "label": "Buy an inactive Bow of Faerdhinen",
+   "kind": "EXACT",
+   "requires": {},
+   "consumes": {
+    "gp": {
+     "priceKey": "price:25862",
+     "quantity": 1
+    }
+   },
+   "produces": {
+    "item:25862": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "choiceGroup": "method:bowfa",
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     300,
+     900
+    ]
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "id": "bowfa:sing-self",
+   "label": "Sing the bow yourself",
+   "kind": "EXACT",
+   "requires": {
+    "quest:song-of-the-elves": 1,
+    "xp:crafting": 2421087,
+    "xp:smithing": 2421087
+   },
+   "consumes": {
+    "item:23962": 100,
+    "item:25859": 1
+   },
+   "produces": {
+    "item:25865": 1,
+    "xp:crafting": 5000,
+    "xp:smithing": 5000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "method:bowfa",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     480
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+    ],
+    "note": "Singing bowl; 70 Crafting and Smithing."
+   }
+  },
+  {
+   "id": "bowfa:sing-elf",
+   "label": "Have the elf sing the bow",
+   "kind": "EXACT",
+   "requires": {
+    "quest:song-of-the-elves": 1
+   },
+   "consumes": {
+    "item:23962": 150,
+    "item:25859": 1
+   },
+   "produces": {
+    "item:25865": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "method:bowfa",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     360,
+     720
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Bow_of_Faerdhinen"
+    ],
+    "note": "Ilfeen/elf singer service."
+   }
+  },
+  {
+   "id": "train:agility",
+   "label": "Train agility to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:agility": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:agility",
+     "quantity": 10000
+    },
+    "seconds": [
+     600,
+     1500,
+     3600
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:construction",
+   "label": "Train construction to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:construction": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:construction",
+     "quantity": 10000
+    },
+    "seconds": [
+     180,
+     480,
+     1200
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:cooking",
+   "label": "Train cooking to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:cooking": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:cooking",
+     "quantity": 10000
+    },
+    "seconds": [
+     180,
+     480,
+     1200
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:crafting",
+   "label": "Train crafting to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:crafting": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:crafting",
+     "quantity": 10000
+    },
+    "seconds": [
+     240,
+     600,
+     1500
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:farming",
+   "label": "Train farming to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:farming": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:farming",
+     "quantity": 10000
+    },
+    "seconds": [
+     300,
+     900,
+     2400
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:herblore",
+   "label": "Train herblore to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:herblore": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:herblore",
+     "quantity": 10000
+    },
+    "seconds": [
+     180,
+     480,
+     1500
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:hunter",
+   "label": "Train hunter to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:hunter": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:hunter",
+     "quantity": 10000
+    },
+    "seconds": [
+     360,
+     900,
+     2400
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:magic",
+   "label": "Train magic to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:magic": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:magic",
+     "quantity": 10000
+    },
+    "seconds": [
+     360,
+     900,
+     2400
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:mining",
+   "label": "Train mining to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:mining": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:mining",
+     "quantity": 10000
+    },
+    "seconds": [
+     480,
+     1200,
+     2700
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:smithing",
+   "label": "Train smithing to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:smithing": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:smithing",
+     "quantity": 10000
+    },
+    "seconds": [
+     240,
+     600,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:thieving",
+   "label": "Train thieving to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:thieving": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:thieving",
+     "quantity": 10000
+    },
+    "seconds": [
+     300,
+     720,
+     1800
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  },
+  {
+   "id": "train:woodcutting",
+   "label": "Train woodcutting to the required XP threshold",
+   "kind": "TRAIN",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "xp:woodcutting": 200000000
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "VARIABLE_YIELD",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": {
+     "target": "xp:woodcutting",
+     "quantity": 10000
+    },
+    "seconds": [
+     480,
+     1200,
+     2700
+    ]
+   },
+   "evidence": {
+    "rules": "manual:training-method-and-outcome",
+    "model": [
+     "manual:training-method-and-outcome"
+    ],
+    "note": "Generic training method; the player chooses an eligible method and the XP is observed."
+   }
+  }
+ ]
+}

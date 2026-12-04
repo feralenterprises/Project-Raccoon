@@ -1,0 +1,1343 @@
+{
+ "schema": "pathfinder.interface/1",
+ "type": "PLAN_RESPONSE",
+ "requestId": "lab-plan-1",
+ "fence": {
+  "account": "test-members-main-fresh",
+  "authority": "fixture",
+  "epoch": 1,
+  "revision": 1
+ },
+ "knowledge": {
+  "engine": "pf-01d",
+  "catalogVersion": "feral-pf-engine-002.1",
+  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "actionModelVersion": "pf-01d.1",
+  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
+  "actionModelCalibrated": false
+ },
+ "goal": {
+  "mode": "GOAL",
+  "id": "quest:dragon-slayer-i"
+ },
+ "status": "CHECKPOINT",
+ "readiness": {
+  "status": "CHECKPOINT",
+  "basis": "ROUTE",
+  "action": "quest:ernest-the-chicken"
+ },
+ "feasibility": {
+  "status": "FEASIBLE",
+  "reasons": []
+ },
+ "recommendation": {
+  "actionId": "quest:ernest-the-chicken",
+  "readyNow": false,
+  "basis": "ROUTE",
+  "confirm": [
+   "Confirm quest supplies and readiness: quest:ernest-the-chicken"
+  ]
+ },
+ "route": [
+  {
+   "index": 0,
+   "actionId": "quest:ernest-the-chicken",
+   "label": "Ernest the Chicken",
+   "kind": "QUEST",
+   "projection": "RECOMMENDED",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "gp": 300,
+    "qp": 4,
+    "quest:ernest-the-chicken": 1
+   },
+   "checkpoints": [
+    "quest:ernest-the-chicken"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Ernest_the_Chicken",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Ernest_the_Chicken"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "index": 1,
+   "actionId": "opt:shield-ge",
+   "label": "Acquire Anti-dragon shield via market",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 70
+   },
+   "consumes": {
+    "gp": 70
+   },
+   "produces": {
+    "item:1540": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Grand Exchange purchase; fill time and price depend on the market."
+   }
+  },
+  {
+   "index": 2,
+   "actionId": "quest:goblin-diplomacy",
+   "label": "Goblin Diplomacy",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 44
+   },
+   "consumes": {
+    "gp": 44
+   },
+   "produces": {
+    "qp": 5,
+    "quest:goblin-diplomacy": 1,
+    "xp:crafting": 200
+   },
+   "checkpoints": [
+    "quest:goblin-diplomacy"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Goblin_Diplomacy",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Goblin_Diplomacy"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "index": 3,
+   "actionId": "quest:romeo-and-juliet",
+   "label": "Romeo & Juliet",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 5,
+    "quest:romeo-and-juliet": 1
+   },
+   "checkpoints": [
+    "quest:romeo-and-juliet"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "index": 4,
+   "actionId": "quest:black-knights-fortress",
+   "label": "Black Knights' Fortress",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "qp": 12
+   },
+   "consumes": {},
+   "produces": {
+    "gp": 2500,
+    "qp": 3,
+    "quest:black-knights-fortress": 1
+   },
+   "checkpoints": [
+    "quest:black-knights-fortress"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "index": 5,
+   "actionId": "quest:vampyre-slayer",
+   "label": "Vampyre Slayer",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 3
+   },
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "qp": 3,
+    "quest:vampyre-slayer": 1,
+    "xp:attack": 4825
+   },
+   "checkpoints": [
+    "quest:vampyre-slayer"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+    ],
+    "note": "OSRS Wiki quest length band: short. Mandatory fight: Count Draynor."
+   }
+  },
+  {
+   "index": 6,
+   "actionId": "quest:druidic-ritual",
+   "label": "Druidic Ritual",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 4,
+    "quest:druidic-ritual": 1,
+    "xp:herblore": 250
+   },
+   "checkpoints": [
+    "quest:druidic-ritual"
+   ],
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Druidic_Ritual",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Druidic_Ritual"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "index": 7,
+   "actionId": "quest:witchs-house",
+   "label": "Witch's House",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {},
+   "consumes": {},
+   "produces": {
+    "qp": 4,
+    "quest:witchs-house": 1,
+    "xp:hitpoints": 6325
+   },
+   "checkpoints": [
+    "quest:witchs-house"
+   ],
+   "restrictions": {
+    "membership": "MEMBERS",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Witch%27s_House",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Witch%27s_House"
+    ],
+    "note": "OSRS Wiki quest length band: short. Mandatory fight: the experiment."
+   }
+  },
+  {
+   "index": 8,
+   "actionId": "quest:demon-slayer",
+   "label": "Demon Slayer",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 1
+   },
+   "consumes": {
+    "gp": 1
+   },
+   "produces": {
+    "qp": 3,
+    "quest:demon-slayer": 1
+   },
+   "checkpoints": [
+    "quest:demon-slayer"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     900,
+     1800,
+     3600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Demon_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Demon_Slayer"
+    ],
+    "note": "OSRS Wiki quest length band: medium. Mandatory fight: Delrith."
+   }
+  },
+  {
+   "index": 9,
+   "actionId": "ds1:start",
+   "label": "Start Dragon Slayer I at the Champions’ Guild",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "qp": 32
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:start": 1
+   },
+   "checkpoints": [
+    "stage:ds1:start"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     480
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Talk to the Guildmaster, then Oziach; 32 QP gate checked by the game."
+   }
+  },
+  {
+   "index": 10,
+   "actionId": "cash:stronghold",
+   "label": "Claim unclaimed Stronghold of Security cash rewards",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "unlock:stronghold-cash-access": 1
+   },
+   "consumes": {},
+   "produces": {
+    "gp": 10000,
+    "unlock:stronghold-cash-claimed": 1
+   },
+   "checkpoints": [
+    "unlock:stronghold-cash-claimed"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     1800,
+     2700,
+     5400
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Stronghold_of_Security",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Stronghold_of_Security"
+    ],
+    "note": "Stronghold of Security floors 1-4 rewards, once per account."
+   }
+  },
+  {
+   "index": 11,
+   "actionId": "opt:lozar-pay",
+   "label": "Pay Wormbrain for Lozar’s piece",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 10000,
+    "stage:ds1:start": 1
+   },
+   "consumes": {
+    "gp": 10000
+   },
+   "produces": {
+    "stage:ds1:lozar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:lozar"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     300,
+     480,
+     900
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Pay Wormbrain 10,000 coins in Port Sarim jail."
+   }
+  },
+  {
+   "index": 12,
+   "actionId": "ds1:melzar",
+   "label": "Obtain Melzar’s map piece",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "stage:ds1:start": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:melzar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:melzar"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     600,
+     1200,
+     2400
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Maze key, colour keys and the lesser demon; death returns you outside with keys kept per stage. Mandatory fight: Melzar's Maze monsters (rat, ghost, skeleton, zombie, Melzar, lesser demon)."
+   }
+  },
+  {
+   "index": 13,
+   "actionId": "opt:nails-ge",
+   "label": "Acquire Steel nails via market",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 900
+   },
+   "consumes": {
+    "gp": 900
+   },
+   "produces": {
+    "item:1539": 90
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     90,
+     270,
+     1080
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Steel_nails",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Steel_nails"
+    ],
+    "note": "Grand Exchange purchase, per nail."
+   }
+  },
+  {
+   "index": 14,
+   "actionId": "opt:hammer-store",
+   "label": "Acquire Hammer via shop",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 1
+   },
+   "consumes": {
+    "gp": 1
+   },
+   "produces": {
+    "item:2347": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     480
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Vampyre_Slayer"
+    ],
+    "note": "General store hammer."
+   }
+  },
+  {
+   "index": 15,
+   "actionId": "opt:plank-ge",
+   "label": "Acquire Plank via market",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 660
+   },
+   "consumes": {
+    "gp": 660
+   },
+   "produces": {
+    "item:960": 3
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     36,
+     90,
+     270
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Plank",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Plank"
+    ],
+    "note": "Grand Exchange purchase, per plank."
+   }
+  },
+  {
+   "index": 16,
+   "actionId": "quest:below-ice-mountain",
+   "label": "Below Ice Mountain",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 3,
+    "qp": 16
+   },
+   "consumes": {
+    "gp": 3
+   },
+   "produces": {
+    "gp": 2000,
+    "qp": 1,
+    "quest:below-ice-mountain": 1,
+    "xp:mining": 1200
+   },
+   "checkpoints": [
+    "quest:below-ice-mountain"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Below_Ice_Mountain",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Below_Ice_Mountain"
+    ],
+    "note": "OSRS Wiki quest length band: short."
+   }
+  },
+  {
+   "index": 17,
+   "actionId": "ds1:ship",
+   "label": "Buy and repair the ship",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 2000,
+    "item:1539": 90,
+    "item:2347": 1,
+    "item:960": 3,
+    "stage:ds1:start": 1
+   },
+   "consumes": {
+    "gp": 2000,
+    "item:1539": 90,
+    "item:960": 3
+   },
+   "produces": {
+    "stage:ds1:ship": 1
+   },
+   "checkpoints": [
+    "stage:ds1:ship"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Buy the Lady Lumbridge from Klarense (2,000 coins) and repair with 3 planks and 90 steel nails."
+   }
+  },
+  {
+   "index": 18,
+   "actionId": "opt:bowl-ge",
+   "label": "Acquire Unfired bowl via market",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 38
+   },
+   "consumes": {
+    "gp": 38
+   },
+   "produces": {
+    "item:1791": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Unfired_bowl",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Unfired_bowl"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "index": 19,
+   "actionId": "opt:mindbomb-ge",
+   "label": "Acquire Wizard's mind bomb via market",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 40
+   },
+   "consumes": {
+    "gp": 40
+   },
+   "produces": {
+    "item:1907": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "index": 20,
+   "actionId": "opt:pot-ge",
+   "label": "Acquire Lobster pot via market",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 40
+   },
+   "consumes": {
+    "gp": 40
+   },
+   "produces": {
+    "item:301": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "MAIN",
+    "wilderness": false,
+    "partner": false,
+    "market": true
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "UNFILLED_OR_PRICE_MOVED",
+    "note": "Offer may not fill at the observed quote; re-observe the price.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Lobster_pot",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Lobster_pot"
+    ],
+    "note": "Grand Exchange purchase."
+   }
+  },
+  {
+   "index": 21,
+   "actionId": "opt:silk-alkharid",
+   "label": "Acquire Silk via shop",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "gp": 13
+   },
+   "consumes": {
+    "gp": 13
+   },
+   "produces": {
+    "item:950": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     180,
+     360,
+     720
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Silk",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Silk"
+    ],
+    "note": "Al Kharid silk trader plus 10-coin toll."
+   }
+  },
+  {
+   "index": 22,
+   "actionId": "ds1:thalzar",
+   "label": "Obtain Thalzar’s map piece",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "item:1791": 1,
+    "item:1907": 1,
+    "item:301": 1,
+    "item:950": 1,
+    "stage:ds1:start": 1
+   },
+   "consumes": {
+    "item:1791": 1,
+    "item:1907": 1,
+    "item:301": 1,
+    "item:950": 1
+   },
+   "produces": {
+    "stage:ds1:thalzar": 1
+   },
+   "checkpoints": [
+    "stage:ds1:thalzar"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     1800
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Oracle riddle and the dwarven-mine door; four items consumed exactly once."
+   }
+  },
+  {
+   "index": 23,
+   "actionId": "ds1:captain",
+   "label": "Hire Ned after assembling the map and repairing the ship",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "stage:ds1:lozar": 1,
+    "stage:ds1:melzar": 1,
+    "stage:ds1:ship": 1,
+    "stage:ds1:thalzar": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:captain": 1
+   },
+   "checkpoints": [
+    "stage:ds1:captain"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     300,
+     600,
+     1200
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Combine the map and hire Ned in Draynor."
+   }
+  },
+  {
+   "index": 24,
+   "actionId": "ds1:elvarg",
+   "label": "Prepare for and defeat Elvarg",
+   "kind": "QUEST",
+   "projection": "FORECAST",
+   "requires": {
+    "item:1540": 1,
+    "stage:ds1:captain": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:elvarg": 1
+   },
+   "checkpoints": [
+    "stage:ds1:elvarg"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "PROBABILISTIC",
+   "duration": {
+    "seconds": [
+     480,
+     900,
+     2400
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "failure": {
+    "grantsOnFailure": false,
+    "mode": "DEATH_OR_RETREAT",
+    "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
+    "retry": true
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Fight on Crandor; dragonfire with the anti-dragon shield. Death keeps quest progress; food, potions and runes used are lost. Mandatory fight: Elvarg."
+   }
+  },
+  {
+   "index": 25,
+   "actionId": "ds1:finish",
+   "label": "Return to Oziach",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "stage:ds1:elvarg": 1
+   },
+   "consumes": {},
+   "produces": {
+    "qp": 2,
+    "quest:dragon-slayer-i": 1,
+    "stage:ds1:finish": 1,
+    "unlock:crandor": 1,
+    "unlock:ds1-equipment": 1,
+    "xp:defence": 18650,
+    "xp:strength": 18650
+   },
+   "checkpoints": [
+    "quest:dragon-slayer-i",
+    "stage:ds1:finish",
+    "unlock:crandor",
+    "unlock:ds1-equipment"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     120,
+     240,
+     480
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Return Elvarg's head to Oziach."
+   }
+  }
+ ],
+ "certainty": "PROBABILISTIC",
+ "estimate": {
+  "seconds": [
+   10326,
+   19080,
+   39810
+  ],
+  "aggregation": "SUM_OF_STEP_BOUNDS",
+  "scope": "FULL_ROUTE",
+  "calibrated": false,
+  "probabilisticSteps": 11,
+  "variableYieldSteps": 0
+ },
+ "observe": [],
+ "reasons": [
+  "Confirm quest supplies and readiness: quest:ernest-the-chicken"
+ ],
+ "derived": [],
+ "alternatives": {
+  "gp": [
+   "quest:dorics-quest",
+   "quest:ernest-the-chicken",
+   "quest:mudfoots-big-adventure",
+   "quest:pirates-treasure",
+   "quest:sheep-shearer",
+   "quest:x-marks-the-spot",
+   "quest:clock-tower",
+   "quest:fight-arena",
+   "quest:prince-ali-rescue",
+   "quest:shield-of-arrav",
+   "quest:black-knights-fortress",
+   "quest:below-ice-mountain",
+   "cash:stronghold",
+   "earn:varrock-coins"
+  ],
+  "item:1539": [
+   "opt:nails-ge",
+   "opt:nails-sawmill",
+   "opt:nails-smith"
+  ],
+  "item:1540": [
+   "opt:shield-ge",
+   "opt:shield-duke"
+  ],
+  "item:1791": [
+   "opt:bowl-ge",
+   "opt:bowl-make"
+  ],
+  "item:1907": [
+   "opt:mindbomb-ge",
+   "opt:mindbomb-rising-sun"
+  ],
+  "item:301": [
+   "opt:pot-ge",
+   "opt:pot-gerrant"
+  ],
+  "item:950": [
+   "opt:silk-alkharid",
+   "opt:silk-ge",
+   "opt:silk-thessalia",
+   "opt:silk-alkharid:no-toll",
+   "opt:silk-steal"
+  ],
+  "item:960": [
+   "opt:plank-ge",
+   "opt:plank-members-spawn",
+   "opt:plank-sawmill"
+  ],
+  "qp": [
+   "quest:goblin-diplomacy",
+   "quest:ernest-the-chicken",
+   "quest:romeo-and-juliet",
+   "ds1:finish",
+   "quest:vampyre-slayer",
+   "quest:druidic-ritual",
+   "quest:witchs-house",
+   "quest:black-knights-fortress",
+   "quest:demon-slayer",
+   "quest:prince-ali-rescue",
+   "quest:pirates-treasure",
+   "quest:fight-arena",
+   "quest:the-corsair-curse",
+   "quest:tree-gnome-village",
+   "quest:cooks-assistant",
+   "quest:dorics-quest",
+   "quest:learning-the-ropes",
+   "quest:mudfoots-big-adventure",
+   "quest:sheep-shearer",
+   "quest:witchs-potion",
+   "quest:x-marks-the-spot",
+   "quest:clock-tower",
+   "quest:imp-catcher",
+   "quest:misthalin-mystery",
+   "quest:monks-friend",
+   "quest:plague-city",
+   "quest:rune-mysteries",
+   "quest:shield-of-arrav",
+   "quest:the-ides-of-milk",
+   "quest:the-knights-sword",
+   "quest:the-restless-ghost",
+   "quest:waterfall-quest",
+   "quest:below-ice-mountain"
+  ],
+  "stage:ds1:lozar": [
+   "opt:lozar-pay",
+   "opt:lozar-telegrab"
+  ]
+ },
+ "search": {
+  "expansions": 902,
+  "expansionLimit": 2400,
+  "deadlineMillis": 0,
+  "capped": false,
+  "cutoff": "NONE"
+ }
+}
