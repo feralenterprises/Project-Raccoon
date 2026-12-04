@@ -464,7 +464,40 @@ public final class Planner {
         return result;
     }
 
-    private static long priority(Catalog.Action a, State state, String target, long targetAmount) {
+    /**
+     * PF-01d (PF01D-F1). Ranking was blind to GP: with equal effort, a market producer quoted at 5,000 GP per nail
+     * ranked ahead of 3 GP sawmill nails, and building that route (dozens of earning sessions) exhausted the search
+     * budget before any alternative was tried. A producer whose GP cost (fixed spend plus observed quote, for the
+     * units needed) exceeds the GP projected at this point is charged the effort of every earning session beyond the
+     * first that the shortfall would need, using the best earning method this account may use. One session is free
+     * so that small shortfalls later covered by quest rewards rank as before. Without an eligible earning method, or
+     * without a verified quote, nothing changes here (the quote gate is enforced in apply()).
+     */
+    private long fundingPenalty(Catalog.Action a, State state, String target, long targetAmount) {
+        // Executions (or batch units) needed for the remaining target quantity.
+        long remaining = Math.max(1L, targetAmount - state.get(target).lower);
+        long units = (remaining - 1) / a.grants.get(target) + 1;
+        long cost = a.spend.getOrDefault("gp", 0L);
+        if (!a.priceKey.isEmpty()) {
+            Snapshot.Quantity quote = state.get(a.priceKey);
+            if (!quote.exact || quote.lower == 0) return 0;
+            cost = Math.addExact(cost, Math.multiplyExact(quote.lower, a.priceQuantity));
+        }
+        if (cost == 0) return 0;
+        long shortfall = Math.multiplyExact(cost, units) - state.get("gp").lower;
+        if (shortfall <= 0) return 0;
+        long grant = 0, effort = 0;
+        for (Catalog.Action earn : catalog.producers.getOrDefault("gp", List.of())) {
+            if (!earn.kind.equals("EARN") || !state.input.permission(earn).isEmpty()) continue;
+            long g = earn.grants.get("gp");
+            if (g > grant || (g == grant && earn.effort < effort)) { grant = g; effort = earn.effort; }
+        }
+        if (grant == 0) return 0;
+        long sessions = (shortfall - 1) / grant + 1;
+        return Math.multiplyExact(sessions - 1, effort);
+    }
+
+    private long priority(Catalog.Action a, State state, String target, long targetAmount) {
         boolean preferred = a.id.equals(state.input.choices.get(a.choice));
         if (preferred) return -1000L;
         long unavailable = 0;
@@ -478,7 +511,7 @@ public final class Planner {
         long remaining = Math.max(1L, targetAmount - state.get(target).lower);
         long yield = a.grants.get(target);
         long times = a.batch ? 1 : 1 + (remaining - 1) / yield;
-        long clock = times * a.effort + unavailable + (a.risk ? 20 : 0);
+        long clock = times * a.effort + unavailable + (a.risk ? 20 : 0) + fundingPenalty(a, state, target, targetAmount);
         return clock - reward;
     }
 }

@@ -1,0 +1,11 @@
+M1-no-penalty => FAIL PF1D-R03 price spike (PF01D-F1): no 450k market nails funded by dozens of earning ses 
+M2-first-session-charged => FAIL PF1D-G01 plan/2 for all 7 fixtures is byte-identical to the PF-01 jar :: f2p-main-fre 
+M3-units-ignored => FAIL PF1D-R03 price spike (PF01D-F1): no 450k market nails funded by dozens of earning ses 
+M4-ignore-eligibility => SURVIVED
+M5-quote-ignored => FAIL PF1D-R03 price spike (PF01D-F1): no 450k market nails funded by dozens of earning ses 
+M6-utf8-removed => FAIL: test_utf8_output_under_c_locale (__main__.InterfaceConformance.test_utf8_output_under_c_locale)
+M7-limits-ignored => FAIL PF1D-I09 limits are honoured and the cut-off is reported :: {expansions=1621, expansi 
+M8-certainty-conditional => FAIL PF1D-I05 a DS1 route through Elvarg is PROBABILISTIC, never CONDITIONAL or GUARANTEED 
+M9-recommend-all => FAIL PF1D-I04 only the first step is RECOMMENDED; the rest are FORECAST ::  FAIL PF1D-I05 a DS1 route through Elvarg is PROBABILISTIC, never CONDITIONAL or GUARANTEED 
+M10-model-coverage-unchecked => FAIL PF1D-A04 model rejects: missing entry :: 
+M4-ignore-eligibility: equivalent on this catalog (0 of 1,080 states and 0 of 7 fixtures change; no Ironman GP cost exceeds one earning session). Not guarded.

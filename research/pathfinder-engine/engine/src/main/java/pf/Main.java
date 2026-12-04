@@ -45,6 +45,10 @@ public final class Main {
     }
 
     public static void main(String[] args) throws IOException {
+        // PF-01d (PF01D-F2): JSON on stdout is UTF-8 whatever the platform locale; the default charset turned
+        // non-ASCII labels into '?' under C/POSIX locales.
+        System.setOut(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, StandardCharsets.UTF_8));
+        System.setErr(new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.err), true, StandardCharsets.UTF_8));
         try {
             if (args.length == 1 && args[0].equals("catalog-sha")) {
                 System.out.println(digest(catalogBytes()));

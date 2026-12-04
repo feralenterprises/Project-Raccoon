@@ -1,0 +1,29 @@
+{
+  "schema": "pathfinder.engine.plan/2",
+  "fence": {
+    "account": "synthetic",
+    "authority": "legacy-request",
+    "epoch": 0,
+    "revision": 0
+  },
+  "goal": "quest:dragon-slayer-i",
+  "status": "NEEDS_EVIDENCE",
+  "readiness": {
+    "status": "NONE",
+    "basis": "NONE",
+    "action": null
+  },
+  "feasibility": {
+    "status": "NEEDS_EVIDENCE",
+    "reasons": ["observe quest:dragon-slayer-i (need 1, verified lower bound 0)"]
+  },
+  "forecastGoal": false,
+  "capped": false,
+  "expansions": 0,
+  "reasons": ["observe quest:dragon-slayer-i (need 1, verified lower bound 0)"],
+  "derived": [],
+  "alternatives": {},
+  "steps": [],
+  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67"
+}
+

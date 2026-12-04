@@ -1,0 +1,62 @@
+state | PF-01 steps/earn/gp-spent/expansions/capped/feasibility | PF-01d same
+S:members-main-fresh:p7:gp0:price10 | 10/0/2941/253/False/FEASIBLE | 10/0/2941/253/False/FEASIBLE 
+S:members-main-fresh:p7:gp0:price100 | 10/0/11401/256/False/FEASIBLE | 10/0/11401/256/False/FEASIBLE 
+S:members-main-fresh:p7:gp0:price1000 | 32/11/96129/1406/False/FEASIBLE | 9/0/6271/298/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp0:price5000 | 68/47/472129/1773/False/FEASIBLE | 9/0/7271/351/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp0:price50000 | 43/22/202399/2400/True/FEASIBLE | 9/0/2271/410/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp2500:price10 | 8/0/2311/309/False/FEASIBLE | 8/0/2311/309/False/FEASIBLE 
+S:members-main-fresh:p7:gp2500:price100 | 9/0/11401/382/False/FEASIBLE | 9/0/11401/382/False/FEASIBLE 
+S:members-main-fresh:p7:gp2500:price1000 | 30/9/96129/1975/False/FEASIBLE | 10/0/5271/511/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp2500:price5000 | 68/47/472129/2400/True/FEASIBLE | 11/0/7274/357/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp2500:price50000 | 42/21/202399/2400/True/FEASIBLE | 8/0/2271/754/True/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp50000:price10 | 8/0/2311/207/False/FEASIBLE | 8/0/2311/207/False/FEASIBLE 
+S:members-main-fresh:p7:gp50000:price100 | 8/0/2671/207/False/FEASIBLE | 8/0/2671/207/False/FEASIBLE 
+S:members-main-fresh:p7:gp50000:price1000 | 27/6/96129/2118/False/FEASIBLE | 8/0/3271/387/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp50000:price5000 | 63/42/472129/2400/True/FEASIBLE | 8/0/7271/440/False/FEASIBLE  <- changed
+S:members-main-fresh:p7:gp50000:price50000 | 31/10/152399/2400/True/FEASIBLE | 8/0/2271/224/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp0:price10 | 26/0/13120/887/False/FEASIBLE | 26/0/13120/887/False/FEASIBLE 
+S:members-main-fresh:p-1:gp0:price100 | 43/8/21708/2400/True/FEASIBLE | 43/8/21708/2400/True/FEASIBLE 
+S:members-main-fresh:p-1:gp0:price1000 | 50/16/106307/2400/True/FEASIBLE | 27/0/15458/965/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp0:price5000 | 87/52/482308/2400/True/FEASIBLE | 30/0/17557/1045/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp0:price50000 | 58/27/212574/2400/True/FEASIBLE | 25/0/12450/863/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp2500:price10 | 25/0/13120/697/False/FEASIBLE | 25/0/13120/697/False/FEASIBLE 
+S:members-main-fresh:p-1:gp2500:price100 | 39/4/21608/2020/False/FEASIBLE | 39/4/21608/2020/False/FEASIBLE 
+S:members-main-fresh:p-1:gp2500:price1000 | 49/14/106308/2400/True/FEASIBLE | 26/0/16489/724/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp2500:price5000 | 87/52/482308/2400/True/FEASIBLE | 26/0/17492/725/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp2500:price50000 | 58/26/212574/2400/True/FEASIBLE | 25/0/12450/985/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp50000:price10 | 24/0/13120/670/False/FEASIBLE | 24/0/13120/670/False/FEASIBLE 
+S:members-main-fresh:p-1:gp50000:price100 | 24/0/21580/670/False/FEASIBLE | 24/0/21580/670/False/FEASIBLE 
+S:members-main-fresh:p-1:gp50000:price1000 | 46/11/106308/2400/True/FEASIBLE | 24/0/16450/670/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp50000:price5000 | 82/47/482308/2400/True/FEASIBLE | 24/0/32450/670/False/FEASIBLE  <- changed
+S:members-main-fresh:p-1:gp50000:price50000 | 50/15/162578/2400/True/FEASIBLE | 24/0/12450/852/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp0:price10 | 10/0/2941/239/False/FEASIBLE | 10/0/2941/239/False/FEASIBLE 
+S:f2p-main-fresh:p7:gp0:price100 | 10/0/11401/240/False/FEASIBLE | 10/0/11401/240/False/FEASIBLE 
+S:f2p-main-fresh:p7:gp0:price1000 | 29/10/96124/1203/False/FEASIBLE | 19/0/8441/491/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp0:price5000 | 66/47/472124/1814/False/FEASIBLE | 20/0/9741/779/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp0:price50000 | 54/27/204524/2400/True/FEASIBLE | 21/0/4744/623/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp2500:price10 | 9/0/2941/229/False/FEASIBLE | 9/0/2941/229/False/FEASIBLE 
+S:f2p-main-fresh:p7:gp2500:price100 | 9/0/11401/294/False/FEASIBLE | 9/0/11401/294/False/FEASIBLE 
+S:f2p-main-fresh:p7:gp2500:price1000 | 30/11/96124/1972/False/FEASIBLE | 20/0/7444/543/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp2500:price5000 | 66/47/472124/2400/True/FEASIBLE | 23/0/9744/863/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp2500:price50000 | 54/27/204524/2400/True/FEASIBLE | 17/0/4701/994/True/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp50000:price10 | 8/0/2941/89/False/FEASIBLE | 8/0/2941/89/False/FEASIBLE 
+S:f2p-main-fresh:p7:gp50000:price100 | 8/0/11401/89/False/FEASIBLE | 8/0/11401/89/False/FEASIBLE 
+S:f2p-main-fresh:p7:gp50000:price1000 | 24/5/96124/1511/False/FEASIBLE | 15/0/8401/458/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp50000:price5000 | 61/42/472124/2400/True/FEASIBLE | 15/0/24401/552/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p7:gp50000:price50000 | 37/10/154524/2400/True/FEASIBLE | 19/0/4741/401/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp0:price10 | 27/0/13220/1098/False/FEASIBLE | 27/0/13220/1098/False/FEASIBLE 
+S:f2p-main-fresh:p-1:gp0:price100 | 40/8/21703/2400/True/FEASIBLE | 40/8/21703/2400/True/FEASIBLE 
+S:f2p-main-fresh:p-1:gp0:price1000 | 46/15/106303/2400/True/FEASIBLE | 44/5/18703/2129/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp0:price5000 | 84/52/482303/2400/True/FEASIBLE | 48/7/20003/2216/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp0:price50000 | 71/33/214702/2400/True/FEASIBLE | 37/0/14983/1358/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp2500:price10 | 28/0/13223/976/False/FEASIBLE | 28/0/13223/976/False/FEASIBLE 
+S:f2p-main-fresh:p-1:gp2500:price100 | 38/5/21703/1894/False/FEASIBLE | 38/5/21703/1894/False/FEASIBLE 
+S:f2p-main-fresh:p-1:gp2500:price1000 | 49/16/106303/2400/True/FEASIBLE | 36/0/17683/1186/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp2500:price5000 | 84/52/482303/2400/True/FEASIBLE | 42/1/20003/1485/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp2500:price50000 | 71/33/214702/2400/True/FEASIBLE | 37/0/14983/1454/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp50000:price10 | 26/0/13220/913/False/FEASIBLE | 26/0/13220/913/False/FEASIBLE 
+S:f2p-main-fresh:p-1:gp50000:price100 | 26/0/21680/913/False/FEASIBLE | 26/0/21680/913/False/FEASIBLE 
+S:f2p-main-fresh:p-1:gp50000:price1000 | 43/10/106303/2337/False/FEASIBLE | 35/0/18680/1093/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp50000:price5000 | 80/47/482303/2400/True/FEASIBLE | 35/0/34680/1093/False/FEASIBLE  <- changed
+S:f2p-main-fresh:p-1:gp50000:price50000 | 56/15/164703/2400/True/FEASIBLE | 36/0/14980/1547/False/FEASIBLE  <- changed
+changed 36 of 60

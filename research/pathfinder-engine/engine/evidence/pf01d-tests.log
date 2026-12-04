@@ -1,0 +1,194 @@
+PASS MEM-UNKNOWN-PREFERRED green uses legal route
+PASS MEM-PREFERENCE selected after verification
+PASS MEM-STALE is conditional
+PASS MEM-WORLD contradiction fails closed
+PASS MEM-WORLD disallows members action on F2P world
+PASS DS1-forecast-f2p-main-fresh
+PASS DS1-conservation-f2p-main-fresh
+PASS DS1-modeled-replay-f2p-main-fresh
+REPLAY f2p-main-fresh turns=27 gp=312
+PASS DS1-forecast-f2p-ironman-fresh
+PASS DS1-conservation-f2p-ironman-fresh
+PASS DS1-modeled-replay-f2p-ironman-fresh
+REPLAY f2p-ironman-fresh turns=55 gp=3737
+PASS DS1-forecast-members-main-fresh
+PASS DS1-conservation-members-main-fresh
+PASS DS1-modeled-replay-members-main-fresh
+REPLAY members-main-fresh turns=25 gp=403
+PASS DS1-forecast-members-ironman-fresh
+PASS DS1-conservation-members-ironman-fresh
+PASS DS1-modeled-replay-members-ironman-fresh
+REPLAY members-ironman-fresh turns=28 gp=1201
+PASS DS1 observed stages do not reconsume supplies
+PASS DS1 verified gear from equipment
+PASS DS1 already finished
+PASS DS1 empty unknown is not eligibility
+PASS DS1 stale QP cannot enable start
+PASS quantity contradictions fail closed
+PASS Bowfa self sing preferred with present XP
+PASS Bowfa elf route consumes 150 shards
+PASS Bowfa eligible preferences choose slower route
+PASS Bowfa RNG requires checkpoint
+PASS Bowfa unknown membership does not select members actions
+PASS Bowfa fresh branch includes prerequisite quest chain
+PASS Bowfa positive partial worn variant establishes ownership
+PASS Bowfa stale equipment does not establish possession or absence
+PASS Bowfa exact ID excludes corrupted Saeldor
+PASS Bowfa funded main can acquire inactive variant
+PASS stale quote cannot fund a market action
+PASS unknown account kind cannot select market
+PASS funded DS1 needs no earning
+PASS scoped first frame accepted
+PASS same revision rejected
+PASS new evidence accepted and recalculates
+PASS old epoch cannot publish
+PASS foreign platform authority cannot publish
+PASS other account cannot publish
+PASS funding requests only exact upcoming shortfall
+PASS funding stops when latest frame is sufficient
+PASS failed Gauntlet has no seed grant
+PASS observed seed replaces contingent acquisition
+PASS partial container shortfall is an observation gap
+PASS explicit account-type conflict rejected
+PASS legacy verified-zero evidence keeps exact zero
+PASS legacy QP reward evidence yields a lower bound
+PASS ordered cash and shared prerequisites recover after greedy failure
+PASS CP04 target-dependent alternate rejected
+PASS CP04 malformed fact token rejected
+PASS CP04 duplicate actions rejected
+PASS CP04 insufficient source can't produce false READY
+55 engine assertions passed.
+PASS top-level OR picks one branch
+PASS action AND requires both branches and shares verified projected bench
+PASS independent goal calls have no shared projection
+PASS numeric XP threshold works in action requirements
+PASS large funding gap reaches a bounded search result
+PASS near the cash threshold, projected earnings are exactly the shortfall
+PASS v1 goal parser does not accept a native numeric goal shape
+PASS ULTIMATE_IRONMAN does not inherit known main or iron account permissions
+PASS GROUP_IRONMAN does not inherit known main or iron account permissions
+9 structural checks passed.
+PASS E3-P01 MEMBERS 32 QP verified start is READY with unresolved route
+PASS E3-P02 MEMBERS route blocker stays visible (shield possession unknown)
+PASS E3-P01 F2P 32 QP verified start is READY with unresolved route
+PASS E3-P02 F2P route blocker stays visible (shield possession unknown)
+PASS E3-P03 unknown QP never yields READY start
+PASS E3-P03b stale QP never yields READY start
+PASS E3-P04 31 QP does not offer ds1:start
+PASS E3-P05 unknown shield possession is not re-acquired blindly
+PASS E3-P06 derived incompleteness is reported
+PASS E3-P07 unknown predecessor derives nothing
+PASS E3-P07b verified-incomplete Melzar settles captain; unknown start offers nothing READY
+PASS E3-P08 unobserved captain with verified-incomplete predecessors keeps the full route
+PASS E3-P09 UNSUPPORTED route has no immediate offer
+PASS E3-P10 contradictory stages still CONFLICT
+PASS E3-P11 feasible route keeps ROUTE basis
+PASS E3-P12 Bowfa plan carries readiness and feasibility
+PASS E3-P13 UNSUPPORTED (item:10 has no producer) offers no immediate step
+17 ENGINE-003 planner checks passed, 0 failed.
+PASS E3-L01 verified start receipt accepted
+PASS E3-L02 identical duplicate is DUPLICATE with unchanged frame
+PASS E3-L02b reused attempt ID with different content is REJECTED
+PASS E3-L03 completed milestone cannot be re-awarded
+PASS E3-L03b failed attempt at a completed milestone rejected
+PASS E3-L04 item overdraw rejected (90 nails, 10 held)
+PASS E3-L04b GP overdraw rejected (10,000 of 500)
+PASS E3-L05 extra reward on fixed action rejected
+PASS E3-L06 failed action cannot award
+PASS E3-L06b failed receipt without reason rejected
+PASS E3-L06c failed repair depletes 30 nails; no stage; replan re-sources nails before the ship
+PASS E3-L06d failure cannot consume more than the action uses
+PASS E3-L07 changed GP evidence returns EVIDENCE_CHANGED and no frame
+PASS E3-L07b recovery after re-observation is accepted with exact balances
+PASS E3-L08 stale base revision is EVIDENCE_CHANGED
+PASS E3-L08b foreign authority rejected
+PASS E3-L08c epoch mismatch rejected
+PASS E3-L09 unknown immediate requirement returns NEEDS_EVIDENCE
+PASS E3-L09b unmet immediate requirement rejected
+PASS E3-L10 FORECAST source rejected
+PASS E3-L10b plan fields in a receipt rejected
+PASS E3-L10c a plan response is not a receipt
+PASS E3-L10d planning leaves the observed frame byte-identical
+PASS E3-L11 exact XP stays exact (1,000 + 18,650)
+PASS E3-L11b unobserved Defence XP becomes a lower bound of 18,650
+PASS E3-L11c exact QP 32 + 2 = 34 and goal complete
+PASS E3-L12 observed training XP accepted
+PASS E3-L12b training cannot award another skill
+PASS E3-L13 Bowfa Gauntlet success awards one seed and debits food
+PASS E3-L13b completed attempt with no drop is accepted without a seed
+PASS E3-L13c failed attempt depletes all food, no seed
+PASS E3-L13d over-award (2 seeds) rejected
+PASS E3-L13e food overdraw rejected (13 of 12)
+PASS E3-L14 captain receipt with ship stage incomplete rejected
+PASS E3-L15 members action on F2P world rejected
+PASS E3-L16 inconsistent before/after arithmetic rejected
+PASS E3-L17 DS1 observed-ledger loop completes f2p-main-fresh (turns=27, duplicates refused=27)
+PASS E3-L17 DS1 observed-ledger loop completes f2p-ironman-fresh (turns=55, duplicates refused=55)
+PASS E3-L17 DS1 observed-ledger loop completes members-main-fresh (turns=25, duplicates refused=25)
+PASS E3-L17 DS1 observed-ledger loop completes members-ironman-fresh (turns=28, duplicates refused=28)
+PASS E3-L17 Bowfa observed-ledger loop completes (turns=1)
+PASS E3-L17 Bowfa fresh loop completes under controlled attempt success (turns=27)
+42 ENGINE-003 ledger checks passed, 0 failed.
+PASS PF01-P01 post-start frozen shape: unobserved captain settled from verified-incomplete stages
+PASS PF01-P02 post-start frozen shape: captain is no longer a route blocker
+PASS PF01-P03 funded post-start: full route FEASIBLE with a first step
+PASS PF01-G01 every captain prerequisite complete: captain stays unknown and is requested
+PASS PF01-G02 an observed milestone is never derived or overwritten
+PASS PF01-G03 a prerequisite of only one producer does not settle the milestone
+PASS PF01-G03b a prerequisite shared by every producer settles it
+PASS PF01-G04 a milestone with no catalog producer is never derived
+PASS PF01-G04b derivation chains through producer-implied rules
+PASS PF01-G05 a fact granted by a repeatable (non one-time) action is never derived
+PASS PF01-G06 quantity needs (coins, XP, items) never imply progression
+PASS PF01-G07 a one-time unlock (not a monotonic milestone) is never derived
+12 PF-01 progression checks passed, 0 failed.
+PASS PF1D-A01 every catalog action has exactly one model entry
+PASS PF1D-A02 ATTEMPT/risk are PROBABILISTIC, EARN/TRAIN VARIABLE_YIELD, failure never grants
+PASS PF1D-A03 Elvarg and Melzar's maze are PROBABILISTIC; the model is labelled uncalibrated
+PASS PF1D-A04 model rejects: missing entry
+PASS PF1D-A05 model rejects: unknown action
+PASS PF1D-A06 model rejects: deterministic ATTEMPT
+PASS PF1D-A07 model rejects: failure that grants
+PASS PF1D-A08 model rejects: range out of order
+PASS PF1D-A09 model rejects: pinned to another catalog
+PASS PF1D-A10 model rejects: EARN without rate
+PASS PF1D-I01 DESCRIBE lists every action with requirements, consumption, production, restrictions, checkpoints, outcome, duration, evidence
+PASS PF1D-I02 nothing in DESCRIBE is labelled GUARANTEED
+PASS PF1D-I03 PLAN_RESPONSE carries plan/2 readiness and feasibility unchanged, and echoes the fence
+PASS PF1D-I04 only the first step is RECOMMENDED; the rest are FORECAST
+PASS PF1D-I05 a DS1 route through Elvarg is PROBABILISTIC, never CONDITIONAL or GUARANTEED
+PASS PF1D-I06 route estimate is a low/expected/high range, uncalibrated, full-route scope
+PASS PF1D-I07 an observed-complete goal reports OBSERVED_COMPLETE with no recommendation
+PASS PF1D-I08 observation requests are machine-readable keys
+PASS PF1D-I09 limits are honoured and the cut-off is reported
+PASS PF1D-I10 version, type, mode, goal, field, limit and account errors return stable ERROR codes
+PASS PF1D-I11 OUTCOME_REPORT: observed receipt accepted once, resubmission DUPLICATE, forecast REJECTED
+21 PF-01d interface checks passed, 0 failed.
+PASS PF1D-M01 480 closed loops from every consistent DS1 state reach the observed goal
+PASS PF1D-M02 no illegal step, duplicate award, overdraw, stage regression or repeat on any loop
+     matrix max turns per cell {f2p-ironman-fresh=55, f2p-main-fresh=27, members-ironman-fresh=28, members-main-fresh=25}
+PASS PF1D-F01 fuzz 600 seeded partial/restricted accounts: no illegal first step or forecast route
+PASS PF1D-F02 fuzz: COMPLETE iff goal observed; expansions within cap
+PASS PF1D-F03 fuzz: identical input gives byte-identical plan
+PASS PF1D-F04 fuzz: probabilistic or variable routes are never CONDITIONAL or GUARANTEED
+PASS PF1D-F05 fuzz: no READY members action off a verified members world
+     fuzz statuses {CHECKPOINT=422, COMPLETE=4, NEEDS_EVIDENCE=34, READY=137, UNSUPPORTED=3} offers 559 feasible 455
+PASS PF1D-R01 membership lapse mid-journey replans onto F2P methods
+PASS PF1D-R01b lapsed account still completes in closed loop
+PASS PF1D-R02 depleted supplies are re-acquired before the stage that consumes them
+PASS PF1D-R03 price spike (PF01D-F1): no 450k market nails funded by dozens of earning sessions when 270 GP sawmill nails exist
+PASS PF1D-R04 a stage completed outside the plan is not repeated
+PASS PF1D-R05 account switch and stale revision refused by the session fence
+PASS PF1D-R06 node cap: deterministic SEARCH_BUDGET cut-off reported as EXPANSIONS
+PASS PF1D-R06b default limits reproduce the unbounded-call plan exactly
+PASS PF1D-R06c limits can only lower the node cap
+PASS PF1D-R07 all pieces done, captain unobserved: no captain offer without evidence; asks for it
+PASS PF1D-R08 F2P routes contain no members action in any progress state
+PASS PF1D-R09 Ironman routes contain no market or main-only action in any progress state
+     in-process plan timing (JIT warm after the first loops): n=5901 p50=113us p95=2117us max=55827us
+PASS PF1D-T01 every plan finished under 2 s (expansion-bounded)
+     outcomes {f2p-ironman-fresh complete=120, f2p-main-fresh complete=120, members-ironman-fresh complete=120, members-main-fresh complete=120}
+20 PF-01d route checks passed, 0 failed.
+PASS PF1D-G01 plan/2 for all 7 fixtures is byte-identical to the PF-01 jar
+PASS PF1D-G02 98 frozen SIM-006 START cases reproduce the pinned rows
+2 PF-01d guard checks passed, 0 failed.

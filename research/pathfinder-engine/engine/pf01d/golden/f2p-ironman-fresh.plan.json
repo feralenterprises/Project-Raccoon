@@ -1,0 +1,947 @@
+{
+  "schema": "pathfinder.engine.plan/2",
+  "fence": {
+    "account": "test-f2p-ironman-fresh",
+    "authority": "fixture",
+    "epoch": 1,
+    "revision": 1
+  },
+  "goal": "quest:dragon-slayer-i",
+  "status": "CHECKPOINT",
+  "readiness": {
+    "status": "CHECKPOINT",
+    "basis": "ROUTE",
+    "action": "quest:ernest-the-chicken"
+  },
+  "feasibility": {
+    "status": "FEASIBLE",
+    "reasons": []
+  },
+  "forecastGoal": true,
+  "capped": false,
+  "expansions": 1621,
+  "reasons": ["Confirm quest supplies and readiness: quest:ernest-the-chicken"],
+  "derived": [],
+  "alternatives": {
+    "gp": ["quest:ernest-the-chicken", "quest:mudfoots-big-adventure", "quest:pirates-treasure", "quest:sheep-shearer", "quest:x-marks-the-spot", "quest:prince-ali-rescue", "quest:shield-of-arrav", "quest:black-knights-fortress", "quest:dorics-quest:iron", "quest:below-ice-mountain", "cash:stronghold"],
+    "item:950": ["opt:silk-alkharid", "opt:silk-alkharid:no-toll", "opt:silk-thessalia"],
+    "qp": ["quest:goblin-diplomacy", "quest:ernest-the-chicken", "quest:romeo-and-juliet", "ds1:finish", "quest:vampyre-slayer", "quest:black-knights-fortress", "quest:demon-slayer", "quest:prince-ali-rescue", "quest:pirates-treasure", "quest:the-corsair-curse", "quest:cooks-assistant", "quest:learning-the-ropes", "quest:mudfoots-big-adventure", "quest:sheep-shearer", "quest:witchs-potion", "quest:x-marks-the-spot", "quest:dorics-quest:iron", "quest:imp-catcher", "quest:misthalin-mystery", "quest:rune-mysteries", "quest:shield-of-arrav", "quest:the-ides-of-milk", "quest:the-restless-ghost", "quest:below-ice-mountain", "quest:the-knights-sword:iron"],
+    "stage:ds1:lozar": ["opt:lozar-pay", "opt:lozar-telegrab"],
+    "xp:cooking": ["quest:cooks-assistant", "quest:pirates-treasure", "train:cooking"],
+    "xp:crafting": ["quest:goblin-diplomacy", "quest:sheep-shearer", "quest:misthalin-mystery", "quest:prince-ali-rescue", "train:crafting"],
+    "xp:mining": ["quest:dorics-quest:iron", "quest:below-ice-mountain", "train:mining"],
+    "xp:smithing": ["quest:the-knights-sword:iron", "train:smithing", "quest:prince-ali-rescue"]
+  },
+  "steps": [
+    {
+      "id": "quest:ernest-the-chicken",
+      "label": "Ernest the Chicken",
+      "kind": "QUEST",
+      "status": "CHECKPOINT",
+      "source": "https://oldschool.runescape.wiki/w/Ernest_the_Chicken",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "gp": 300,
+        "qp": 4,
+        "quest:ernest-the-chicken": 1
+      }
+    },
+    {
+      "id": "quest:goblin-diplomacy",
+      "label": "Goblin Diplomacy",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Goblin_Diplomacy",
+      "requires": {
+        "gp": 44
+      },
+      "spendIfSelected": {
+        "gp": 44
+      },
+      "forecastOnly": {
+        "qp": 5,
+        "quest:goblin-diplomacy": 1,
+        "xp:crafting": 200
+      }
+    },
+    {
+      "id": "quest:romeo-and-juliet",
+      "label": "Romeo & Juliet",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Romeo_%26_Juliet",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "qp": 5,
+        "quest:romeo-and-juliet": 1
+      }
+    },
+    {
+      "id": "quest:black-knights-fortress",
+      "label": "Black Knights' Fortress",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Black_Knights%27_Fortress",
+      "requires": {
+        "qp": 12
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "gp": 2500,
+        "qp": 3,
+        "quest:black-knights-fortress": 1
+      }
+    },
+    {
+      "id": "quest:vampyre-slayer",
+      "label": "Vampyre Slayer",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+      "requires": {
+        "gp": 3
+      },
+      "spendIfSelected": {
+        "gp": 3
+      },
+      "forecastOnly": {
+        "qp": 3,
+        "quest:vampyre-slayer": 1,
+        "xp:attack": 4825
+      }
+    },
+    {
+      "id": "quest:demon-slayer",
+      "label": "Demon Slayer",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Demon_Slayer",
+      "requires": {
+        "gp": 1
+      },
+      "spendIfSelected": {
+        "gp": 1
+      },
+      "forecastOnly": {
+        "qp": 3,
+        "quest:demon-slayer": 1
+      }
+    },
+    {
+      "id": "quest:prince-ali-rescue",
+      "label": "Prince Ali Rescue",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Prince_Ali_Rescue",
+      "requires": {
+        "gp": 40
+      },
+      "spendIfSelected": {
+        "gp": 40
+      },
+      "forecastOnly": {
+        "gp": 700,
+        "qp": 3,
+        "quest:prince-ali-rescue": 1,
+        "xp:crafting": 500,
+        "xp:smithing": 500
+      }
+    },
+    {
+      "id": "quest:pirates-treasure",
+      "label": "Pirate's Treasure",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Pirate%27s_Treasure",
+      "requires": {
+        "gp": 60
+      },
+      "spendIfSelected": {
+        "gp": 60
+      },
+      "forecastOnly": {
+        "gp": 450,
+        "qp": 2,
+        "quest:pirates-treasure": 1,
+        "xp:cooking": 800
+      }
+    },
+    {
+      "id": "quest:the-corsair-curse",
+      "label": "The Corsair Curse",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/The_Corsair_Curse",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "qp": 2,
+        "quest:the-corsair-curse": 1,
+        "xp:firemaking": 1200
+      }
+    },
+    {
+      "id": "quest:cooks-assistant",
+      "label": "Cook's Assistant",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Cook%27s_Assistant",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "qp": 1,
+        "quest:cooks-assistant": 1,
+        "xp:cooking": 300
+      }
+    },
+    {
+      "id": "ds1:start",
+      "label": "Start Dragon Slayer I at the Champions’ Guild",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "qp": 32
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:start": 1
+      }
+    },
+    {
+      "id": "opt:shield-duke",
+      "label": "Acquire Anti-dragon shield via quest npc",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:1540": 1
+      }
+    },
+    {
+      "id": "cash:stronghold",
+      "label": "Claim unclaimed Stronghold of Security cash rewards",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Stronghold_of_Security",
+      "requires": {
+        "unlock:stronghold-cash-access": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "gp": 10000,
+        "unlock:stronghold-cash-claimed": 1
+      }
+    },
+    {
+      "id": "opt:lozar-pay",
+      "label": "Pay Wormbrain for Lozar’s piece",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "gp": 10000,
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {
+        "gp": 10000
+      },
+      "forecastOnly": {
+        "stage:ds1:lozar": 1
+      }
+    },
+    {
+      "id": "ds1:melzar",
+      "label": "Obtain Melzar’s map piece",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:melzar": 1
+      }
+    },
+    {
+      "id": "opt:hammer-store",
+      "label": "Acquire Hammer via shop",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Vampyre_Slayer",
+      "requires": {
+        "gp": 1
+      },
+      "spendIfSelected": {
+        "gp": 1
+      },
+      "forecastOnly": {
+        "item:2347": 1
+      }
+    },
+    {
+      "id": "quest:below-ice-mountain",
+      "label": "Below Ice Mountain",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Below_Ice_Mountain",
+      "requires": {
+        "gp": 3,
+        "qp": 16
+      },
+      "spendIfSelected": {
+        "gp": 3
+      },
+      "forecastOnly": {
+        "gp": 2000,
+        "qp": 1,
+        "quest:below-ice-mountain": 1,
+        "xp:mining": 1200
+      }
+    },
+    {
+      "id": "train:mining",
+      "label": "Train mining to the required XP threshold",
+      "kind": "TRAIN",
+      "status": "FORECAST",
+      "source": "manual:training-method-and-outcome",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "xp:mining": 1211
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:440": 1
+      }
+    },
+    {
+      "id": "quest:dorics-quest:iron",
+      "label": "Doric's Quest",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Doric%27s_Quest",
+      "requires": {
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "gp": 180,
+        "qp": 1,
+        "quest:dorics-quest": 1,
+        "xp:mining": 1300
+      }
+    },
+    {
+      "id": "train:mining",
+      "label": "Train mining to the required XP threshold",
+      "kind": "TRAIN",
+      "status": "FORECAST",
+      "source": "manual:training-method-and-outcome",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "xp:mining": 9652
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:453": 2
+      }
+    },
+    {
+      "id": "train:smithing",
+      "label": "Train smithing to the required XP threshold",
+      "kind": "TRAIN",
+      "status": "FORECAST",
+      "source": "manual:training-method-and-outcome",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "xp:smithing": 12863
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "requires": {
+        "item:440": 1,
+        "item:453": 2,
+        "xp:smithing": 13363
+      },
+      "spendIfSelected": {
+        "item:440": 1,
+        "item:453": 2
+      },
+      "forecastOnly": {
+        "item:2353": 1
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:440": 1
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:453": 2
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "requires": {
+        "item:440": 1,
+        "item:453": 2,
+        "xp:smithing": 13363
+      },
+      "spendIfSelected": {
+        "item:440": 1,
+        "item:453": 2
+      },
+      "forecastOnly": {
+        "item:2353": 1
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:440": 1
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:453": 2
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "requires": {
+        "item:440": 1,
+        "item:453": 2,
+        "xp:smithing": 13363
+      },
+      "spendIfSelected": {
+        "item:440": 1,
+        "item:453": 2
+      },
+      "forecastOnly": {
+        "item:2353": 1
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:440": 1
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:453": 2
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "requires": {
+        "item:440": 1,
+        "item:453": 2,
+        "xp:smithing": 13363
+      },
+      "spendIfSelected": {
+        "item:440": 1,
+        "item:453": 2
+      },
+      "forecastOnly": {
+        "item:2353": 1
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:440": 1
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:453": 2
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "requires": {
+        "item:440": 1,
+        "item:453": 2,
+        "xp:smithing": 13363
+      },
+      "spendIfSelected": {
+        "item:440": 1,
+        "item:453": 2
+      },
+      "forecastOnly": {
+        "item:2353": 1
+      }
+    },
+    {
+      "id": "mine:iron",
+      "label": "Mine iron ore",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Iron_ore",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:440": 1
+      }
+    },
+    {
+      "id": "mine:coal",
+      "label": "Mine coal",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Coal",
+      "requires": {
+        "unlock:can-mine": 1,
+        "xp:mining": 13363
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:453": 2
+      }
+    },
+    {
+      "id": "smelt:steel",
+      "label": "Smelt a steel bar",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_bar",
+      "requires": {
+        "item:440": 1,
+        "item:453": 2,
+        "xp:smithing": 13363
+      },
+      "spendIfSelected": {
+        "item:440": 1,
+        "item:453": 2
+      },
+      "forecastOnly": {
+        "item:2353": 1
+      }
+    },
+    {
+      "id": "train:cooking",
+      "label": "Train cooking to the required XP threshold",
+      "kind": "TRAIN",
+      "status": "FORECAST",
+      "source": "manual:training-method-and-outcome",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "xp:cooking": 54
+      }
+    },
+    {
+      "id": "quest:the-knights-sword:iron",
+      "label": "The Knight's Sword",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/The_Knight%27s_Sword",
+      "requires": {
+        "xp:cooking": 1154,
+        "xp:mining": 2411,
+        "xp:smithing": 2411
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "qp": 1,
+        "quest:the-knights-sword": 1,
+        "xp:smithing": 12725
+      }
+    },
+    {
+      "id": "opt:nails-smith",
+      "label": "Acquire Steel nails via make",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Steel_nails",
+      "requires": {
+        "item:2347": 1,
+        "item:2353": 6,
+        "xp:smithing": 20224
+      },
+      "spendIfSelected": {
+        "item:2353": 6
+      },
+      "forecastOnly": {
+        "item:1539": 90
+      }
+    },
+    {
+      "id": "gather:logs",
+      "label": "Gather regular logs",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Logs",
+      "requires": {
+        "unlock:can-cut-logs": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:1511": 3
+      }
+    },
+    {
+      "id": "opt:plank-sawmill",
+      "label": "Acquire Plank via service",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Plank",
+      "requires": {
+        "gp": 300,
+        "item:1511": 3
+      },
+      "spendIfSelected": {
+        "gp": 300,
+        "item:1511": 3
+      },
+      "forecastOnly": {
+        "item:960": 3
+      }
+    },
+    {
+      "id": "ds1:ship",
+      "label": "Buy and repair the ship",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "gp": 2000,
+        "item:1539": 90,
+        "item:2347": 1,
+        "item:960": 3,
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {
+        "gp": 2000,
+        "item:1539": 90,
+        "item:960": 3
+      },
+      "forecastOnly": {
+        "stage:ds1:ship": 1
+      }
+    },
+    {
+      "id": "gather:clay",
+      "label": "Mine clay",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Clay",
+      "requires": {
+        "unlock:can-mine": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "item:434": 1
+      }
+    },
+    {
+      "id": "make:soft-clay",
+      "label": "Soften clay using a water source/container",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Soft_clay",
+      "requires": {
+        "item:434": 1,
+        "unlock:water-container": 1
+      },
+      "spendIfSelected": {
+        "item:434": 1
+      },
+      "forecastOnly": {
+        "item:1761": 1
+      }
+    },
+    {
+      "id": "quest:sheep-shearer",
+      "label": "Sheep Shearer",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Sheep_Shearer",
+      "requires": {},
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "gp": 60,
+        "qp": 1,
+        "quest:sheep-shearer": 1,
+        "xp:crafting": 150
+      }
+    },
+    {
+      "id": "opt:bowl-make",
+      "label": "Acquire Unfired bowl via make",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Unfired_bowl",
+      "requires": {
+        "item:1761": 1,
+        "xp:crafting": 801
+      },
+      "spendIfSelected": {
+        "item:1761": 1
+      },
+      "forecastOnly": {
+        "item:1791": 1
+      }
+    },
+    {
+      "id": "opt:mindbomb-rising-sun",
+      "label": "Acquire Wizard's mind bomb via shop",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Wizard%27s_mind_bomb",
+      "requires": {
+        "gp": 3
+      },
+      "spendIfSelected": {
+        "gp": 3
+      },
+      "forecastOnly": {
+        "item:1907": 1
+      }
+    },
+    {
+      "id": "opt:pot-gerrant",
+      "label": "Acquire Lobster pot via shop",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Lobster_pot",
+      "requires": {
+        "gp": 20
+      },
+      "spendIfSelected": {
+        "gp": 20
+      },
+      "forecastOnly": {
+        "item:301": 1
+      }
+    },
+    {
+      "id": "opt:silk-alkharid",
+      "label": "Acquire Silk via shop",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Silk",
+      "requires": {
+        "gp": 13
+      },
+      "spendIfSelected": {
+        "gp": 13
+      },
+      "forecastOnly": {
+        "item:950": 1
+      }
+    },
+    {
+      "id": "ds1:thalzar",
+      "label": "Obtain Thalzar’s map piece",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "item:1791": 1,
+        "item:1907": 1,
+        "item:301": 1,
+        "item:950": 1,
+        "stage:ds1:start": 1
+      },
+      "spendIfSelected": {
+        "item:1791": 1,
+        "item:1907": 1,
+        "item:301": 1,
+        "item:950": 1
+      },
+      "forecastOnly": {
+        "stage:ds1:thalzar": 1
+      }
+    },
+    {
+      "id": "ds1:captain",
+      "label": "Hire Ned after assembling the map and repairing the ship",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:lozar": 1,
+        "stage:ds1:melzar": 1,
+        "stage:ds1:ship": 1,
+        "stage:ds1:thalzar": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:captain": 1
+      }
+    },
+    {
+      "id": "ds1:elvarg",
+      "label": "Prepare for and defeat Elvarg",
+      "kind": "QUEST",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "item:1540": 1,
+        "stage:ds1:captain": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "stage:ds1:elvarg": 1
+      }
+    },
+    {
+      "id": "ds1:finish",
+      "label": "Return to Oziach",
+      "kind": "EXACT",
+      "status": "FORECAST",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "requires": {
+        "stage:ds1:elvarg": 1
+      },
+      "spendIfSelected": {},
+      "forecastOnly": {
+        "qp": 2,
+        "quest:dragon-slayer-i": 1,
+        "stage:ds1:finish": 1,
+        "unlock:crandor": 1,
+        "unlock:ds1-equipment": 1,
+        "xp:defence": 18650,
+        "xp:strength": 18650
+      }
+    }
+  ],
+  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67"
+}
+

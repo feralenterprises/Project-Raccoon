@@ -81,6 +81,16 @@ class InterfaceConformance(unittest.TestCase):
             self.assertEqual(reply(m)["code"], code)
         self.assertEqual(reply("{not json")["code"], "MALFORMED")
 
+    def test_utf8_output_under_c_locale(self):
+        # PF01D-F2: stdout used the platform charset, so a C/POSIX locale turned labels such as "Champions’ Guild"
+        # into "?" in both plan/2 and interface output. The transport is UTF-8 regardless of locale.
+        env = {"PATH": __import__("os").environ["PATH"], "LANG": "C", "LC_ALL": "C"}
+        m = json.dumps(plan(fixture("f2p-main-fresh")))
+        for args in (["interface"], ["plan", DS1]):
+            raw = subprocess.run(["java", "-jar", str(JAR), *args], input=m.encode() if args[0] == "interface"
+                                 else (ROOT / "fixtures" / "f2p-main-fresh.json").read_bytes(), capture_output=True, env=env).stdout
+            self.assertIn("Champions’ Guild", raw.decode("utf-8"), args[0])
+
     def test_parallel_processes_are_isolated(self):
         names = ["f2p-main-fresh", "f2p-ironman-fresh", "members-main-fresh", "members-ironman-fresh"] * 3
         with concurrent.futures.ThreadPoolExecutor(12) as pool:

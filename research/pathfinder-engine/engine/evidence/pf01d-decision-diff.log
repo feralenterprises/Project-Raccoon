@@ -1,0 +1,5 @@
+states.json (DumpStates: 480 matrix + 600 seeded fuzz, synthetic) sha256 cadda079c5cc89c8419dafadc7b87eb7d0bc5466844640f26c75429aa6857e96
+PF-01 jar 0e9b4ff4... vs PF-01d jar: identical plan/2 outputs on 1080 of 1080
+sweep.json sha256 bc2ca73856c7eb58adef697ab150e4ae920583d81e0e5010ac42d9c3800dd292 ; see pf01d-price-sweep.txt (36 of 60 changed, all at quotes >= 1000 GP)
+98 frozen SIM-006 start cases: rows identical to pinned replay98-engine003.json: True
+98 rows identical: True

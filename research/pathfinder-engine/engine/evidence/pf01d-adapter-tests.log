@@ -1,0 +1,26 @@
+test_contradictory_ds1_stages_fail_closed (__main__.AdapterTests.test_contradictory_ds1_stages_fail_closed) ... ok
+test_duplicate_json_rejected (__main__.AdapterTests.test_duplicate_json_rejected) ... ok
+test_legacy_stage_contradiction (__main__.AdapterTests.test_legacy_stage_contradiction) ... ok
+test_membership_does_not_verify_current_world (__main__.AdapterTests.test_membership_does_not_verify_current_world) ... ok
+test_mutated_output_rejected (__main__.AdapterTests.test_mutated_output_rejected) ... ok
+test_parallel_fences (__main__.AdapterTests.test_parallel_fences) ... ok
+test_previous_response_rejected_after_rebind (__main__.AdapterTests.test_previous_response_rejected_after_rebind) ... ok
+test_progression_unknowns_and_transitive_conflicts (__main__.AdapterTests.test_progression_unknowns_and_transitive_conflicts) ... ok
+test_reject_bad_request_fence (__main__.AdapterTests.test_reject_bad_request_fence) ... ok
+test_timeout_is_actionless (__main__.AdapterTests.test_timeout_is_actionless) ... ok
+test_untrusted_ready_attempt_rejected (__main__.AdapterTests.test_untrusted_ready_attempt_rejected) ... ok
+test_eligible_action_with_unknown_downstream (__main__.ContractFixtureTests.test_eligible_action_with_unknown_downstream) ... ok
+test_failed_action_then_depletion_and_changed_evidence (__main__.ContractFixtureTests.test_failed_action_then_depletion_and_changed_evidence) ... ok
+test_unknown_immediate_requirement (__main__.ContractFixtureTests.test_unknown_immediate_requirement) ... ok
+test_forecast_receipt_rejected (__main__.Engine003AdapterTests.test_forecast_receipt_rejected) ... ok
+test_immediate_contract_mutations_rejected (__main__.Engine003AdapterTests.test_immediate_contract_mutations_rejected) ... ok
+test_immediate_start_on_unresolved_route (__main__.Engine003AdapterTests.test_immediate_start_on_unresolved_route) ... ok
+test_parallel_receipts_isolated (__main__.Engine003AdapterTests.test_parallel_receipts_isolated) ... ok
+test_receipt_roundtrip_duplicate_and_overdraw (__main__.Engine003AdapterTests.test_receipt_roundtrip_duplicate_and_overdraw) ... ok
+test_receipt_tampering_rejected (__main__.Engine003AdapterTests.test_receipt_tampering_rejected) ... ok
+test_unknown_immediate_requirement_not_ready (__main__.Engine003AdapterTests.test_unknown_immediate_requirement_not_ready) ... ok
+
+----------------------------------------------------------------------
+Ran 21 tests in 10.723s
+
+OK
