@@ -1,0 +1,31 @@
+{
+  "adapter_sha256": "136cf7d690bf8c362af80d98fbc4b7b908f2a72c5545f05320bc9d460a5fbcf3",
+  "catalog_sha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
+  "engine_commit": "WORKTREE",
+  "goal": "quest:dragon-slayer-i",
+  "jar_sha256": "6988f15ba86d23b94f102e60c456cec5c2450b1d95ee35c473a77be09447e7ca",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17\nOpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)\nOpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)",
+  "jobs": 8,
+  "limit": 65,
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "python": "3.13.18 (main, Oct 26 2026, 14:08:19) [Clang 23.1.3 ]",
+  "scenario_sha256": "c7f1e4c03b533eda213ce95d34113cd10600ddeb5ba45fe8dc08a484b3afa466",
+  "source_sha256": {
+    "bridge.py": "8f157578f8ae43c24b8546179d3d07be235067864406ca8cf5a29a54af5cd43e",
+    "compare.py": "ce423181c2cf92336c8aaac406a0848644a724831560be5abf2c32b9dd43a374",
+    "development_cohort.py": "867e0fc6bdb8652e86fe8ddf9ba01119ab776ee974d9dde53504c175819688b7",
+    "evaluate.py": "61ae35a5ad20133748f03f5cec376fe48336ff0894b830621d73168251bdc685",
+    "interface_adapter.py": "20ddd6281d08d9a01eaeddaa3d024bd77267cec2b3749d80de37b6bd8c364dd1",
+    "reference.py": "deeb3985a404d602563985ed4755a285593e7af39f983ce9a34065bf60a8914f",
+    "run_pair.py": "7063d841ae9d417f6bce68d39af16101adcd41b69d4ccd92bf24c439b9bed8ca",
+    "scenarios.py": "4d89b611f1ee0f8dfa20e2fbecbbe01a08bcfaf5d22500628fcaf2b1342ba439",
+    "test_background.py": "d9fb42d30e0bb60d81d9216a02e72cb857f544e91bfd5e484919ea1065640cb7",
+    "test_interface_adapter.py": "78810e73680b7e48e1f911c39132cb9d227838f930bb7ed9cffe11d225f959dd",
+    "test_lab.py": "e0135a63a61c31a45b21aef73b103c829a652c5c58fc05ee29e55a31cb46a119",
+    "transport.py": "cfa9b911894d449ac80737b80b16f3e5f85bec9616fbeaed6c7aadeba83f726a",
+    "verify_trace.py": "caeba9a64b4d1f77ccd8b3452519c41a5bb65937cf4ad959b68eadc636298ff3",
+    "world.py": "06b2a91b7fb431547ab37ea8110ac42f976f6da2a0aae53b4d1094767bf12f3a"
+  },
+  "timeout": 12,
+  "world": "ds1-world/1.1.0"
+}
