@@ -20,6 +20,7 @@ final class ZulrahVenomManagement {
             pack(cells,remaining,new Item(it.id(),it.name(),1),"Venom strategy: anti-venom; verify duration and doses for the trip",blockers);
             return;
         }
+        if(packSacs(cells,remaining,blockers,checks,shortages))return;
         // Ordinary antipoisons need two doses per full cure: venom -> poison -> cured.
         // No immunity to a subsequent venom attack is implied, even by superantipoison.
         int availableDoses=remaining.entrySet().stream().mapToInt(e->SupplyCatalog.family(e.getKey())
@@ -65,6 +66,21 @@ final class ZulrahVenomManagement {
         }
         blockers.add("Venom management: no complete owned strategy. Bring at least 2 antipoison/superantipoison doses, anti-venom, or a charged serpentine helm worn in every phase. Cure Me requires 71 Magic, Lunar Diplomacy, Lunar spellbook, a compatible powered-staff setup and its rune budget.");
     }
+    static boolean packSacs(List<SupplyCell> cells,Map<Integer,Integer> remaining,List<String> blockers,
+                            List<String> checks,List<String> shortages) {
+        var sac=SupplyCatalog.ARAXYTE_VENOM_SAC.primary();
+        if(cells.stream().anyMatch(c->LoadoutInventory.packed(c) && c.shown().id()==sac.id()))return true;
+        int count=Math.min(CURE_BUDGET,remaining.getOrDefault(sac.id(),0));
+        if(count==0)return false;
+        String detail=SupplyCatalog.ARAXYTE_VENOM_SAC.effect();
+        if(pack(cells,remaining,new Item(sac.id(),sac.name(),count),"Venom management: "+detail,blockers)) {
+            checks.add("Venom management: "+count+" Araxyte venom sac"+(count==1?"":"s")
+                +" in one slot. "+detail+" Reapply after re-venoming. Verify the supply budget before leaving.");
+            if(count<CURE_BUDGET)shortages.add("Venom management: "+count+" of "+CURE_BUDGET+" suggested sacs");
+        }
+        return true;
+    }
+
     private static boolean pack(List<SupplyCell> cells,Map<Integer,Integer> remaining,Item it,String note,List<String> blockers) {
         int at=-1;
         for(int i=0;i<cells.size();i++)if(cells.get(i).status()==SupplyStatus.EMPTY){at=i;break;}

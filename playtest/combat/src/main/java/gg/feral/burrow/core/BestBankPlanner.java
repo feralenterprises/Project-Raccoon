@@ -975,6 +975,8 @@ default: throw new IncompatibleClassChangeError();
         // TPT-INVENTORY-W08: fix the Wiki inventory before matching it to the bank: potions with no Wiki count get a
         // per-slot count (never the whole bank stack in one cell), and ammo nothing in this setup can fire is dropped.
         List<Item> plannedInv=new ArrayList<>(profile.inventory());
+        EncounterAmmoSwitch ammoSwitch=sel.ammoSwitch();
+        if(ammoSwitch!=null) ammoSwitch.clearReference(plannedInv);
         options.addAll(dropUnusableAmmo(plannedInv,gear.get(4).status().physicallyOwned()?gear.get(4).shown():null,combined.keySet()));
         options.addAll(countUnknownSupplies(plannedInv));
         String spell = sel.spellName();
@@ -986,7 +988,8 @@ default: throw new IncompatibleClassChangeError();
         boolean runePouchPacked=false;
         List<String> omittedRunes=new ArrayList<>();
         for(int i=0;i<28;i++) {
-            Item planned=plannedInv.get(i);
+            Item reference=plannedInv.get(i);
+            Item planned=knownSupply(reference);
             if(planned==null){inv.add(new SupplyCell(null,null,SupplyStatus.EMPTY,""));continue;}
             // A single pouch can contain multiple rune types. Do not pack redundant
             // Wiki placeholders or claim several physical pouches belong to this account.
@@ -1153,6 +1156,8 @@ default: throw new IncompatibleClassChangeError();
                 inv.add(new SupplyCell(planned,planned,SupplyStatus.NOT_OBSERVED,route==null?"Not observed in snapshot":"Not observed · "+route));
             }
         }
+        if(ammoSwitch!=null && gear.get(SlotCriticality.AMMO).status().physicallyOwned())
+            ammoSwitch.pack(inv,remaining,checks);
         if(sel.ok() && EngineInventory.applies(boss,method)) {
             // TPT-INVENTORY-W01: engine-only Wave 1 methods get a bank-aware inventory (route, protection, prayer,
             // boosts, runes and food) from stock left after the worn setup. Never a researched trip or READY.
@@ -1262,6 +1267,12 @@ default: return false;
         if(prayers.contains("piety") || prayers.contains("chivalry") || prayers.contains("rigour") || prayers.contains("augury"))
             checks.add("Method: prayer unlocks are unobserved; verify "+String.join("; ",meta.prayers()));
     }
+    private static Item knownSupply(Item reference) {
+        if(reference==null || reference.id()>0)return reference;
+        return gg.feral.burrow.inventory.SupplyCatalog.consumableReference(reference.name())
+            .map(item->new Item(item.id(),item.name(),Math.max(1,reference.amount()))).orElse(reference);
+    }
+
     static boolean shieldRequired(String boss,List<GearCell> gear) {
         var shield=gear.get(SlotCriticality.SHIELD);
         return SlotCriticality.demandsDragonfireWitness(boss)

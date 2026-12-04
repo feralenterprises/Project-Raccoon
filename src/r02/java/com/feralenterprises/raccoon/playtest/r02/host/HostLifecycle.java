@@ -246,15 +246,7 @@ public final class HostLifecycle {
 	 * BIB-003.3: the standalone Pre-pot shelf for the open bank's items, from the mounted run's central planner (null
 	 * before a run is mounted or after stop). Read on the RuneLite client thread; independent of the Outfitter.
 	 */
-	/** The Pre-pot shelf's section headings for a bank (first item ID to label); empty without the combat engine. */
-	public java.util.function.Function<java.util.Map<Integer, Long>, java.util.Map<Integer, String>> prePotSections() {
-		return bank -> {
-			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a = combatAdvisor;
-			return a == null ? java.util.Map.of() : a.prePotSections(bank);
-		};
-	}
-
-	public java.util.function.Function<java.util.Map<Integer, Long>, int[]> prePotShelf() {
+	public java.util.function.Function<java.util.Map<Integer, Long>, com.feralenterprises.raccoon.playtest.r02.shared.BankShelf> prePotShelf() {
 		return bank -> {
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a = combatAdvisor;
 			return a == null ? null : a.prePotShelf(bank);

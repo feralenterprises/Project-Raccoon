@@ -1,5 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -96,7 +99,7 @@ public final class BankNativeLifecycleTests {
 	static final class W implements Widget {
 		Rectangle bounds;
 		Widget[] children;
-		int index = -1;
+		int index = -1, scrollY;
 		boolean hidden;
 		String text, name;
 		/** NATIVE-AUDIT-002 F-08: our client-side op listener and options, captured to drive them as the client would. */
@@ -110,6 +113,7 @@ public final class BankNativeLifecycleTests {
 		@Override public Widget setText(String t) { text = t; return this; }
 		@Override public boolean isHidden() { return hidden; }
 		@Override public Rectangle getBounds() { return bounds; }
+		@Override public int getScrollY() { return scrollY; }
 		@Override public Widget[] getChildren() { return children; }
 		@Override public void setChildren(Widget[] c) { children = c; }
 		@Override public int getIndex() { return index; }
@@ -269,6 +273,49 @@ public final class BankNativeLifecycleTests {
 		t.accept("native: no room, nothing drawn", root.children.length == 1);
 		header(t, n, client, root, title);
 		viewTitles(t, n, bankTags, title, ids);
+		bankTags.active = null;
+		prePotHeadings(t, n, bankTags, client);
+	}
+
+	private static void prePotHeadings(BiConsumer<String, Boolean> t, R02BankNative bank, BankTags tags, FakeClient client) {
+		W items = new W(new Rectangle(10, 60, 420, 90));
+		client.widgets.put(R02BankNative.BANK_ITEMS, items);
+		int[] ids = new int[32];
+		java.util.Arrays.fill(ids, -1);
+		ids[8] = 2552;
+		ids[24] = 12695;
+		BankShelf shelf = new BankShelf(ids, List.of(new BankShelf.Heading("Teleports", 0), new BankShelf.Heading("Melee Boosts", 2)));
+		t.accept("Pre-Pot headings: the temporary shelf opens", bank.openPrePot(shelf));
+		R02BankIcons overlay = new R02BankIcons(client, bank);
+		BufferedImage initial = draw(overlay);
+		t.accept("Pre-Pot headings: text and rule use the reserved first row", painted(initial, new Rectangle(61, 70, 60, 17))
+			&& painted(initial, new Rectangle(395, 78, 12, 1))
+			&& !painted(initial, new Rectangle(61, 96, 350, 36)));
+		t.accept("Pre-Pot headings: the second divider is clipped at the item viewport", !painted(initial, new Rectangle(61, 150, 350, 20)));
+		items.scrollY = 36;
+		BufferedImage scrolled = draw(overlay);
+		t.accept("Pre-Pot headings: headers move with the bank and never paint over the tab bar",
+			painted(scrolled, new Rectangle(395, 114, 12, 1)) && !painted(scrolled, new Rectangle(61, 35, 350, 24)));
+		tags.layout.getLayout()[16] = 4151;
+		t.accept("Pre-Pot headings: an occupied reserved row does not get a label", !painted(draw(overlay), new Rectangle(61, 100, 350, 30)));
+		tags.layout.getLayout()[16] = -1;
+		tags.active = "player-tag";
+		t.accept("Pre-Pot headings: the player's own tag never gets Pre-Pot labels", !painted(draw(overlay), items.bounds));
+		bank.closeView(BankControls.PRE_POT_VIEW);
+		t.accept("Pre-Pot headings: closing the shelf removes its labels", bank.prePotHeadings().isEmpty());
+		tags.active = null;
+		items.scrollY = 0;
+		t.accept("Pre-Pot headings: the shelf draws again after reopening",
+			bank.openPrePot(shelf) && painted(draw(overlay), new Rectangle(395, 78, 12, 1)));
+		bank.closeView(BankControls.PRE_POT_VIEW);
+	}
+
+	private static BufferedImage draw(R02BankIcons overlay) {
+		BufferedImage image = new BufferedImage(460, 200, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = image.createGraphics();
+		try { overlay.render(graphics); }
+		finally { graphics.dispose(); }
+		return image;
 	}
 
 	private static void viewTitles(BiConsumer<String, Boolean> t, R02BankNative n, BankTags tags, W title, int[] ids) {

@@ -293,6 +293,31 @@ public class BestInBankRecoveryTest {
 	}
 
 	@Test
+	public void vorkathSidebarAndBankShareTheOwnedSupplyAndAmmoCells() throws Exception {
+		Map<Integer, Long> stock = new LinkedHashMap<>(Map.of(
+			9185, 1L, 1540, 1L, 9242, 1428L, 9243, 1291L, 29784, 134L,
+			2456, 1L, 385, 31L, 3144, 279L, 3026, 4L, 169, 3L));
+		stock.put(558, 250L);  // Crumble Undead
+		stock.put(562, 250L);
+		stock.put(557, 250L);
+		var plan = plan("Vorkath", "ranged", true, stock);
+		var bank = com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.of("test", 1, true,
+			"Vorkath", plan.gear, plan.inventory, plan.prePot);
+		assertNotNull(bank, plan.headline);
+		assertEquals(9242, plan.gear.get(3).itemId, plan.headline);
+		for (int id : new int[]{9243, 29784, 2456}) {
+			int position = -1;
+			for (int i = 0; i < plan.inventory.size(); i++)
+				if (plan.inventory.get(i).kind == Cell.Kind.OWNED && plan.inventory.get(i).itemId == id) {
+					assertEquals(-1, position, "one physical inventory cell for " + id);
+					position = i;
+				}
+			assertTrue(position >= 0, id + " missing from sidebar: " + plan.headline + " " + plan.readiness);
+			assertEquals(id, bank.outfit()[com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.inventoryPosition(position)]);
+		}
+	}
+
+	@Test
 	public void statusesSeparateEquipmentQualityFromReadiness() throws Exception {
 		Plan brutus = plan("Brutus", "melee", true, bank());
 		assertEquals(Plan.Status.NOT_READY, brutus.status, "Brutus melee: a missing switch item is readiness: " + brutus.headline);
