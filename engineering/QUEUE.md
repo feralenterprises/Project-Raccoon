@@ -121,3 +121,14 @@ Next workstreams are not dispatched here yet: activity/session accuracy, Home re
 - [PR #75](https://github.com/feralenterprises/Project-Raccoon/pull/75) at `897f6ff0a9bce32b1a0435cd5b9d504d5df4f8fe`, stacked on OUT-01 at `0bf5c0b` against Windows playtest. Restores Burrow's sprites and Chronicle style accents, combines reviewed hybrid style sets using the existing planner, and ties swap results to the selected styles and account evidence.
 - Pinned local verification passed Wilderness/Outfitter parity 192/192, compact layout 6/6, native sprites 25/25, glyphs 4/4, Best in Bank slots 51/51, and 13 combat test methods on the locked RuneLite classpath. [Hosted workflow](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47101116957).
 - Native acceptance: open Zulrah from Chronicle, check style highlights and Ranged + Magic packing, then toggle off one style. Coordinate the two shared combat adapter files with #73 on integration. No promotion.
+
+
+## Pathfinder parallel development — GitHub-first (owner direction Dec 3 Pacific)
+
+Owner supersedes ZIP-only handbacks for project-owned, redistribution-cleared source. Public development branches, not playtest promotion. Existing dev/pf-prep-001 is the shared public starting point; recover exact existing engine lineage, do not restart. See [PATHFINDER.md](PATHFINDER.md) for dispatch and publication boundaries. The independent holdout stays restricted. Queue receipts are written by the coordinator after exact commit verification; no inferred transfers or claims.
+
+| ID | Owner | Branch | State | Scope |
+|---|---|---|---|---|
+| PF-E02 | Claude | dev/pathfinder-engine | READY — branch created; import and acknowledgment pending | Recover PF-01d or newer descendant; correct ship/plank ordering, failed fight access, and repeated invalid advice. |
+| PF-L02 | ChatGPT Work laboratory | dev/pathfinder-lab | READY — branch created; import and acknowledgment pending | Recover independent lab; expand missing quest/resource coverage; compare pinned engine revisions. |
+| PF-K01 | ChatGPT Work knowledge | dev/pathfinder-knowledge | READY — branch created; import and acknowledgment pending; numeric integration frozen | Recover existing v0.1.0 intake, validate and document provenance; do not expand or integrate until DS1 gate. |
