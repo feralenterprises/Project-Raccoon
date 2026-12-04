@@ -21,4 +21,5 @@ if [[ "${1:-}" == "test" ]]; then
   "${jdk}java" -cp build/classes:build/test pf.Pf01dRouteMatrixTests
   "${jdk}java" -cp build/classes:build/test pf.Pf01dGuardTests
   "${jdk}java" -cp build/classes:build/test pf.Pfe02ShipTransportTests
+  "${jdk}java" -cp build/classes:build/test pf.Pfe02r1HullTests
 fi

@@ -1,0 +1,15 @@
+FAIL PFE02R1-H01 two patches applied, stock for the last: repair is offered first, nothing acquired :: CHECKPOINT [quest:black-knights-fortress, opt:nails-sawmill, opt:plank-members-spawn, ds1:ship, d
+FAIL PFE02R1-H02 the remaining repair consumes exactly one plank and 30 nails; the hammer is required, not consumed :: {item:960=3, item:1539=90} {item:1539=90, stage:ds1:ship-bought=1, item:960=3, it
+FAIL PFE02R1-H03 zero, one, two and three patches applied: exactly the remaining patches are charged :: [1 -> {item:960=3, item:1539=90} [ds1:ship, ds1:captain, ds1:sail, ds1:open-wall, ds1:elvarg, ds
+FAIL PFE02R1-H04 one patch applied, one patch of stock: acquires only the one missing patch :: [opt:shield-ge, opt:nails-ge, opt:plank-members-spawn, ds1:ship, ds1:captain, ds1:sail, ds1:open-wall, ds
+PASS PFE02R1-H05 hull progress unobserved after purchase: no repair offer; asks for hull progress
+FAIL PFE02R1-H05b the request names the hull progress fact :: []
+PASS PFE02R1-H06 stale hull progress is not used: no READY repair
+FAIL PFE02R1-H07 four patches, or seaworthy with two patches, is CONFLICT :: READY / READY
+PASS PFE02R1-H08 seaworthy=1 without hull progress is read as three patches (compatible observation)
+FAIL PFE02R1-H09 wrecked, one patch re-applied: repair again charges two patches, then sail :: []
+FAIL PFE02R1-H10 ledger accepts exactly the remaining patch and moves hull 2 -> 3 :: REJECTED successful ds1:ship must consume exactly 90 item:1539
+PASS PFE02R1-H11 ledger refuses charging three patches when two are applied, and a hull above three
+FAIL PFE02R1-H12 ledger with unobserved hull progress needs evidence, not a guess :: REJECTED successful ds1:ship must consume exactly 90 item:1539
+FAIL PFE02R1-H13 closed loops from 0, 1 and 2 patches complete the quest without extra materials :: [1: COMPLETE [train:mining, mine:iron, quest:dorics-quest:iron, quest:below-ice-mountain, train:mini
+4 PF-E02-R1 hull checks passed, 10 failed.
