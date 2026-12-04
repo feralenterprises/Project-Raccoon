@@ -1,0 +1,243 @@
+{
+  "version": "0.1.0",
+  "skill": "firemaking",
+  "method": "owned-unnoted-log-with-tinderbox",
+  "rewardUnit": "xp-tenths",
+  "verification": "pinned-upstream-code",
+  "liveObserved": false,
+  "sources": {
+    "awards": {
+      "url": "https://github.com/runelite/runelite/blob/bab240346aa96dd91be092ecaf1f1af94cbe2c42/runelite-client/src/main/java/net/runelite/client/plugins/skillcalculator/skills/FiremakingAction.java",
+      "gitBlobSha1": "22bf6669c7336698bea048839c9612e7a94a584c",
+      "licenseEvidence": "https://github.com/runelite/runelite/blob/bab240346aa96dd91be092ecaf1f1af94cbe2c42/LICENSE"
+    },
+    "ids": {
+      "url": "https://github.com/runelite/runelite/blob/bab240346aa96dd91be092ecaf1f1af94cbe2c42/runelite-api/src/main/java/net/runelite/api/gameval/ItemID.java",
+      "gitBlobSha1": "fa572819858ac72c93951bcfa05e110f25eb8919",
+      "licenseEvidence": "https://github.com/runelite/runelite/blob/bab240346aa96dd91be092ecaf1f1af94cbe2c42/LICENSE"
+    },
+    "legacy": {
+      "url": "https://github.com/runelite/runelite/blob/b923335ed11ee84c780c43240309c2bb6275df0f/runelite-client/src/main/resources/net/runelite/client/plugins/skillcalculator/skill_firemaking.json",
+      "gitBlobSha1": "8bc6eaf7b4f4b4e9d0ab2e78775516777d8ec736",
+      "licenseEvidence": "https://github.com/runelite/runelite/blob/b923335ed11ee84c780c43240309c2bb6275df0f/LICENSE"
+    },
+    "fire-step": {
+      "url": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/src/main/java/com/questhelper/helpers/quests/recipefordisaster/RFDSkrachUglogwee.java",
+      "gitBlobSha1": "d3985a149b113b8fba4817cad51351319242f368",
+      "licenseEvidence": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/LICENSE"
+    },
+    "log-options": {
+      "url": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/src/main/java/com/questhelper/collections/ItemCollections.java",
+      "gitBlobSha1": "36f4cdc488280805b8e4cebcb308a306306f22dc",
+      "licenseEvidence": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/LICENSE"
+    },
+    "item-accounting": {
+      "url": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/src/main/java/com/questhelper/requirements/item/ItemRequirement.java",
+      "gitBlobSha1": "7dbc8bd87a8b84f78466e3c868b54fafd8f98579",
+      "licenseEvidence": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/LICENSE"
+    },
+    "fire-step-cross-check": {
+      "url": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/src/main/java/com/questhelper/helpers/quests/eadgarsruse/EadgarsRuse.java",
+      "gitBlobSha1": "19ba338b8e8cb41756e19a5edc3a5ebc51a86660",
+      "licenseEvidence": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/LICENSE"
+    }
+  },
+  "records": [
+    {
+      "log": "normal",
+      "requiredLevel": 1,
+      "xpTenths": 400,
+      "consumes": {
+        "itemId": 1511,
+        "quantity": 1
+      },
+      "reusableTool": {
+        "itemId": 590,
+        "quantity": 1
+      },
+      "origin": {
+        "requiredLevel": [
+          "awards#L43",
+          "legacy"
+        ],
+        "xpTenths": [
+          "awards#L43",
+          "legacy"
+        ],
+        "consumes.itemId": [
+          "ids#L4670",
+          "log-options#L915",
+          "legacy"
+        ],
+        "consumes.quantity": [
+          "fire-step#L137",
+          "fire-step#L209-L210",
+          "item-accounting#L142-L145",
+          "item-accounting#L286-L292",
+          "fire-step-cross-check#L251-L254"
+        ],
+        "reusableTool.itemId": [
+          "ids#L1800",
+          "fire-step#L138",
+          "fire-step#L209-L210"
+        ],
+        "reusableTool.quantity": [
+          "fire-step#L138",
+          "item-accounting#L183-L186"
+        ],
+        "reusableTool.retained": [
+          "fire-step#L138",
+          "item-accounting#L423-L428",
+          "fire-step-cross-check#L254"
+        ]
+      }
+    },
+    {
+      "log": "maple",
+      "requiredLevel": 45,
+      "xpTenths": 1350,
+      "consumes": {
+        "itemId": 1517,
+        "quantity": 1
+      },
+      "reusableTool": {
+        "itemId": 590,
+        "quantity": 1
+      },
+      "origin": {
+        "requiredLevel": [
+          "awards#L53",
+          "legacy"
+        ],
+        "xpTenths": [
+          "awards#L53",
+          "legacy"
+        ],
+        "consumes.itemId": [
+          "ids#L4685",
+          "log-options#L920",
+          "legacy"
+        ],
+        "consumes.quantity": [
+          "fire-step#L137",
+          "fire-step#L209-L210",
+          "item-accounting#L142-L145",
+          "item-accounting#L286-L292",
+          "fire-step-cross-check#L251-L254"
+        ],
+        "reusableTool.itemId": [
+          "ids#L1800",
+          "fire-step#L138",
+          "fire-step#L209-L210"
+        ],
+        "reusableTool.quantity": [
+          "fire-step#L138",
+          "item-accounting#L183-L186"
+        ],
+        "reusableTool.retained": [
+          "fire-step#L138",
+          "item-accounting#L423-L428",
+          "fire-step-cross-check#L254"
+        ]
+      }
+    },
+    {
+      "log": "willow",
+      "requiredLevel": 30,
+      "xpTenths": 900,
+      "consumes": {
+        "itemId": 1519,
+        "quantity": 1
+      },
+      "reusableTool": {
+        "itemId": 590,
+        "quantity": 1
+      },
+      "origin": {
+        "requiredLevel": [
+          "awards#L47",
+          "legacy"
+        ],
+        "xpTenths": [
+          "awards#L47",
+          "legacy"
+        ],
+        "consumes.itemId": [
+          "ids#L4690",
+          "log-options#L917",
+          "legacy"
+        ],
+        "consumes.quantity": [
+          "fire-step#L137",
+          "fire-step#L209-L210",
+          "item-accounting#L142-L145",
+          "item-accounting#L286-L292",
+          "fire-step-cross-check#L251-L254"
+        ],
+        "reusableTool.itemId": [
+          "ids#L1800",
+          "fire-step#L138",
+          "fire-step#L209-L210"
+        ],
+        "reusableTool.quantity": [
+          "fire-step#L138",
+          "item-accounting#L183-L186"
+        ],
+        "reusableTool.retained": [
+          "fire-step#L138",
+          "item-accounting#L423-L428",
+          "fire-step-cross-check#L254"
+        ]
+      }
+    },
+    {
+      "log": "oak",
+      "requiredLevel": 15,
+      "xpTenths": 600,
+      "consumes": {
+        "itemId": 1521,
+        "quantity": 1
+      },
+      "reusableTool": {
+        "itemId": 590,
+        "quantity": 1
+      },
+      "origin": {
+        "requiredLevel": [
+          "awards#L45",
+          "legacy"
+        ],
+        "xpTenths": [
+          "awards#L45",
+          "legacy"
+        ],
+        "consumes.itemId": [
+          "ids#L4695",
+          "log-options#L916",
+          "legacy"
+        ],
+        "consumes.quantity": [
+          "fire-step#L137",
+          "fire-step#L209-L210",
+          "item-accounting#L142-L145",
+          "item-accounting#L286-L292",
+          "fire-step-cross-check#L251-L254"
+        ],
+        "reusableTool.itemId": [
+          "ids#L1800",
+          "fire-step#L138",
+          "fire-step#L209-L210"
+        ],
+        "reusableTool.quantity": [
+          "fire-step#L138",
+          "item-accounting#L183-L186"
+        ],
+        "reusableTool.retained": [
+          "fire-step#L138",
+          "item-accounting#L423-L428",
+          "fire-step-cross-check#L254"
+        ]
+      }
+    }
+  ]
+}

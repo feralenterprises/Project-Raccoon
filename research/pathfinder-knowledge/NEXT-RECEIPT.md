@@ -1,9 +1,8 @@
-# PF-K02 · NEXT receipt
+# PF-K03 · NEXT receipt
 
-- **Lane and state:** ChatGPT Work knowledge, `dev/pathfinder-knowledge`. Claimed via the owner's NEXT under the coordinator-approved PF-K02 dispatch. Publication review complete for coordinator reconciliation. Catalog clearance, independent DS1 qualification and numeric contract approval are pending.
-- **Dispatch pin:** `engineering/queue@9a2f880f28ec015134810674abdde79fa9de6cae`. PF-K01 is confirmed on the assigned branch.
-- **Base and tested candidate:** `6015d744c26a10df0f09999e6b15b0dcd84edc45`, with the exact external v0.1.0 archive SHA-256 `26a0ab439c3b8a9e8ac3e09e88880046ac8f085af0f0026520b781fa6a92c880`. This pass adds documentation only.
-- **Changed paths:** [v0.1.0/RIGHTS-REVIEW.md](v0.1.0/RIGHTS-REVIEW.md) and this receipt.
-- **Checks run:** All 15 internal archive digests matched. The intake validator with `--verify-source-bytes` passed for 251 actions, 284 resources and 192 source pins. All 192 Wiki revision hashes matched. The existing comparison checked 16 burns and 37 recipes against their pinned fields. Checked 44 distinct Firemaking pinned page license footers, all reporting CC BY-NC-SA 3.0. The PF-01 runtime probes remain earlier PF-K01 evidence.
-- **Dependency and exclusions:** The 74-record Firemaking file, remaining skill data, shared indexes and private donor material retain their original private status. The public review names file dispositions and practical attribution obligations. Engine, Laboratory and holdout inputs remain outside this pass.
-- **Next action:** Coordinator to reconcile the review. Keep knowledge integration waiting for independent DS1 qualification and approval of the numeric contract. A future facts-only Firemaking candidate requires separately recorded origin and a coordinator-approved scope before publication.
+- **Lane and state:** ChatGPT Work knowledge, `dev/pathfinder-knowledge`. Claimed through the owner's NEXT after verifying PF-K02. Four-record facts-only candidate ready for coordinator review.
+- **Dispatch pin:** `engineering/queue@565401a5c7090e8ceb6ebbb7ff2d12846c5d6110`.
+- **Base revision:** PF-K02 `679063df115c04ea05ded2a60aed1704572e3e71`. Candidate facts SHA-256 `e66b0e895fbcd29dfe245b38bab8ca89f7e7824d1ac701f7124ae0c394d84c58`. Source pins are in the versioned [facts file](firemaking-owned-stock/v0.1.0/facts.json).
+- **Changed paths:** `research/pathfinder-knowledge/firemaking-owned-stock/v0.1.0/facts.json`, its [source and verification note](firemaking-owned-stock/v0.1.0/README.md), and this receipt.
+- **Verification:** Python standalone comparison passed seven exact Git blob pins, four record values and 28 field-origin entries. Four deliberate changes were rejected. No game client, engine or independent laboratory tests ran.
+- **Exclusions and next decision:** Existing v0.1.0 private catalog stays withheld. Candidate scope is the four specified log types. Integration awaits independent DS1 qualification and numeric contract approval. Coordinator review closes this pass before any further knowledge assignment.
