@@ -39,8 +39,17 @@ public final class Pf01dGuardTests {
         }
         check("PF1D-G01 plan/2 for all " + total + " fixtures is byte-identical to the PF-01 jar", same == total && total == 7, differ);
 
-        List<?> cases = Catalog.list(Json.parse(Files.readString(Path.of("evidence", "sim006-replay", "cases98.json"))));
-        List<?> rows = Catalog.list(Catalog.object(Json.parse(Files.readString(Path.of("evidence", "sim006-replay", "replay98-engine003.json")))).get("rows"));
+        // The 98 frames and pinned rows are FL-SIM-006 evaluator material and are not in the public tree (IMPORT.md).
+        // PF_RESTRICTED_DIR may point at a private copy of evidence/sim006-replay; otherwise G02 is UNAVAILABLE, not passed.
+        Path restricted = Path.of(System.getenv().getOrDefault("PF_RESTRICTED_DIR", "evidence/sim006-replay"));
+        if (!Files.isRegularFile(restricted.resolve("cases98.json")) || !Files.isRegularFile(restricted.resolve("replay98-engine003.json"))) {
+            System.out.println("UNAVAILABLE PF1D-G02 98 frozen SIM-006 START cases: restricted evaluator data not present (set PF_RESTRICTED_DIR)");
+            System.out.println(passed + " PF-01d guard checks passed, " + failed + " failed, 1 unavailable.");
+            if (failed > 0) System.exit(1);
+            return;
+        }
+        List<?> cases = Catalog.list(Json.parse(Files.readString(restricted.resolve("cases98.json"))));
+        List<?> rows = Catalog.list(Catalog.object(Json.parse(Files.readString(restricted.resolve("replay98-engine003.json")))).get("rows"));
         int match = 0;
         String firstDiff = "";
         for (int i = 0; i < cases.size(); i++) {
