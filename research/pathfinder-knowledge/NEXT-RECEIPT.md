@@ -1,8 +1,8 @@
-# PF-K04 · NEXT receipt
+# PF-K05 · NEXT receipt
 
-- **Lane and state:** ChatGPT Work knowledge, `dev/pathfinder-knowledge`. Claimed through the owner's NEXT after confirming PF-K03. Scoped provenance review complete for coordinator reconciliation. The mixed DS1 catalog and related data remain on hold.
-- **Dispatch:** `engineering/queue@f4757c3c1f041565515ccc1c31cd11dd13dfb22f`.
-- **Base and reviewed candidates:** Knowledge base `449426b315dfdcb9c66935e7992a12bf811f8339`; engine `e01947624e43a96003d3d47158ec46a681da062b`; DS1 donor `3099aceb2f3b4899b53f5f58ac6c0e00cf0b0b67`. Exact input blob and SHA-256 pins appear in the review.
-- **Changed paths:** [dragon-slayer-i/RIGHTS-REVIEW.md](dragon-slayer-i/RIGHTS-REVIEW.md) and this receipt.
-- **Checks run:** Verified the three Git blobs and hashes. Reproduced both engine data files byte for byte with the pinned generators. Verified the 112-action link and evidence mapping, cross-checked donor inheritance, confirmed the pinned goal's Wiki footer and reviewed separate BSD-licensed evidence for a bounded DS1 fact subset. No game client, engine behavioral suites or independent Laboratory tests ran.
-- **Exclusions and next decision:** This is project-authored review documentation only. It adds no catalog rows, source text, assets, private fixtures or lab material. Coordinator to reconcile clearance choices and decide whether to dispatch independent facts-only reconstruction. Existing history and pinned branches remain available for authorized reproduction. Numeric integration remains gated.
+- **Lane and state:** Solis, Pathfinder knowledge, `dev/pathfinder-knowledge`. Claimed through the owner's NEXT after confirming PF-K04. Nine-field DS1 research candidate ready for coordinator review.
+- **Dispatch:** `engineering/queue@2abd92f484cd66d0f1d1e8e530088dc3f62ff46f`.
+- **Base and reviewed candidate:** `6215dfdbcc5833fa8842c7d5e4cf8586d298b14d`. Candidate [facts](dragon-slayer-i/facts/v0.1.0/facts.json) are pinned to Quest Helper `077d2357b4bdecf3ac7960d8ae8f02e277e4954f`. The fact file records both source blob IDs, the license blob and line anchors.
+- **Changed paths:** [facts and source note](dragon-slayer-i/facts/v0.1.0/README.md), plus this receipt.
+- **Checks run:** Standalone source and structure checks passed for nine fields, three upstream blob pins and 15 citations. Four deliberate invalid mutations were rejected. No native, engine or Laboratory tests ran.
+- **Exclusions and next decision:** Purchase order, free-world sawmill access, partial-hull observations and transport/retry semantics remain unresolved. Coordinator review precedes any further assignment. The original catalog redistribution hold, independent DS1 qualification gate and numeric contract gate remain.

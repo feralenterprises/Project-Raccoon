@@ -1,0 +1,115 @@
+{
+  "version": "0.1.0",
+  "quest": "dragon-slayer-i",
+  "verifiedBy": "pinned-upstream-code",
+  "liveObserved": false,
+  "sources": {
+    "quest-helper": {
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "blobSha1": "b341b1de61e19fe30bcc3ee1945cbe9cee69fcc0",
+      "url": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/src/main/java/com/questhelper/helpers/quests/dragonslayer/DragonSlayer.java",
+      "license": "BSD-2-Clause",
+      "licenseBlobSha1": "3afa54e4db79b20a934169e214734c516b23fe37",
+      "licenseNotice": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/LICENSE",
+      "copyright": "Copyright (c) 2020, Zoinkwiz"
+    },
+    "item-requirement": {
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "blobSha1": "7dbc8bd87a8b84f78466e3c868b54fafd8f98579",
+      "url": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/src/main/java/com/questhelper/requirements/item/ItemRequirement.java",
+      "license": "BSD-2-Clause",
+      "licenseBlobSha1": "3afa54e4db79b20a934169e214734c516b23fe37",
+      "licenseNotice": "https://github.com/Zoinkwiz/quest-helper/blob/077d2357b4bdecf3ac7960d8ae8f02e277e4954f/LICENSE",
+      "copyright": "Copyright (c) 2020, Zoinkwiz; Copyright (c) 2019, Trevor"
+    }
+  },
+  "facts": [
+    {
+      "field": "start.minimum-quest-points",
+      "value": 32,
+      "unit": "quest-points",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L589"
+      ]
+    },
+    {
+      "field": "completion.quest-point-award",
+      "value": 2,
+      "unit": "quest-points",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L517"
+      ]
+    },
+    {
+      "field": "completion.strength-xp",
+      "value": 18650,
+      "unit": "xp",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L524"
+      ]
+    },
+    {
+      "field": "completion.defence-xp",
+      "value": 18650,
+      "unit": "xp",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L525"
+      ]
+    },
+    {
+      "field": "ship.purchase-price",
+      "value": 2000,
+      "unit": "coins",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L230",
+        "quest-helper#L426-L428"
+      ]
+    },
+    {
+      "field": "ship.per-patch.plank-quantity",
+      "value": 1,
+      "unit": "items",
+      "evidence": "derived-from-successive-upstream-requirements",
+      "source": [
+        "quest-helper#L223-L225",
+        "quest-helper#L437-L439",
+        "item-requirement#L183-L186"
+      ]
+    },
+    {
+      "field": "ship.per-patch.steel-nail-quantity",
+      "value": 30,
+      "unit": "items",
+      "evidence": "derived-from-successive-upstream-requirements",
+      "source": [
+        "quest-helper#L227-L229",
+        "quest-helper#L437-L439"
+      ]
+    },
+    {
+      "field": "ship.repair.tool",
+      "value": "hammer",
+      "unit": "item-family",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L226",
+        "quest-helper#L437-L439"
+      ]
+    },
+    {
+      "field": "ship.repair.tool-reusable",
+      "value": true,
+      "unit": "boolean",
+      "evidence": "upstream-code",
+      "source": [
+        "quest-helper#L226",
+        "item-requirement#L423-L428"
+      ]
+    }
+  ]
+}
