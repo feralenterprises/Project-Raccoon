@@ -69,3 +69,38 @@ python3 compare.py runs-reproduced/pf01 runs-pf01d comparison-reproduced --allow
 ```
 
 Use `expanded-scenarios.json` as `--scenarios` for both runs. The comparison verifies identical world code at evaluation time, cohort hash, catalog, scenario identities, seeds, and independent witnesses. The transport option records both adapter digests. The interface's observation requests, confirmation and certainty are captured. The same independent observation and confirmation policy controls all arms, including the older plan/2 endpoint.
+
+## Repeat the pinned PF-L02 development baseline
+
+PF-L03 adds a Git-based runner for the public 191-case cohort. Use Python 3.12, Git,
+Bash, and the same Amazon Corretto 11 runtime as the original comparison
+(`java.runtime.version=11.0.33.1+1-LTS`). Fetch the commits into the local
+Project Raccoon repository, then run from a checkout that contains this runner.
+
+```sh
+git fetch origin 0a4aed85ed6a54a28b1d3a451c6703f356afd038 996d576fcf1c6695ef3059053b512123a2375889
+python3 research/pathfinder-lab/verify_development.py \
+  --repo . --java-home /path/to/corretto-11 --out ../pathfinder-development-run
+```
+
+The runner extracts the two exact Git revisions into a temporary directory. It
+builds the engine with its own build script, pins the regenerated cohort and
+adapter, verifies the live catalog and action model, and replays all recorded
+world transitions. Baseline verification requires a byte-for-byte match with
+the recorded development trace. The JAR hash is recorded for the build because
+archive timestamps can change across builds. The trace digest excludes planning
+latency, which varies with the host.
+
+Use `--engine-sha <full-commit-SHA>` for a new candidate on the same
+`pathfinder.interface/1` action model. Pass its separately reviewed catalog
+digest with `--catalog-sha256` if needed. An incompatible action-model digest
+stops the run. New candidates produce findings with baseline exact reproduction
+marked `NOT_APPLICABLE`.
+
+The output directory contains the build and evaluation logs, local traces,
+and the aggregate `verification.json`. Engine unit and interface suites belong
+to the [existing engine workflow](https://github.com/feralenterprises/Project-Raccoon/blob/996d576fcf1c6695ef3059053b512123a2375889/.github/workflows/pathfinder-engine.yml).
+A successful run establishes reproducibility. Known planner defects and world
+coverage gaps appear in separate fields, and DS1 qualification remains a
+separate decision. Blind holdout material and restricted evaluator inputs are
+outside this runner. Keep the run directory outside tracked repository paths.
