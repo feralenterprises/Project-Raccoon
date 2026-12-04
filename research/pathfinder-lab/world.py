@@ -4,11 +4,15 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from hashlib import sha256
 
-VERSION = 'ds1-world/1.0.0'
+VERSION = 'ds1-world/1.1.0'
 GOAL = 'quest:dragon-slayer-i'
 BOWL, BOMB, POT, SILK = 1791, 1907, 301, 950
 HAMMER, NAIL, PLANK, SHIELD = 2347, 1539, 960, 1540
 LAW, AIR, LOG, BAR, CLAY, SOFT, IRON, COAL, FOOD = 563, 556, 1511, 2353, 434, 1761, 440, 453, 379
+CHEESE, GLOVES, MIND, SHORTBOW, BRONZE_ARROW = 1985, 1059, 558, 841, 882
+WITCH, MUDFOOT = 'witchs-house', 'mudfoots-big-adventure'
+WITCH_FORMS = ('skavid', 'spider', 'bear', 'wolf')
+MUDFOOT_OUTLAWS = ('outlaw-ranger', 'outlaw-mage', 'outlaw-warrior')
 KIT = {BOWL: 1, BOMB: 1, POT: 1, SILK: 1}
 TIERS = ('rat', 'ghost', 'skeleton', 'zombie', 'melzar', 'demon')
 SHOP = {'buy-mindbomb': (BOMB, 3), 'buy-pot': (POT, 20),
@@ -21,18 +25,18 @@ QP = {'dorics-quest':1, 'cooks-assistant': 1, 'sheep-shearer': 1, 'romeo-and-jul
       'misthalin-mystery': 1, 'x-marks-the-spot': 1, 'demon-slayer': 3,
       'vampyre-slayer':3,'black-knights-fortress':3,'witchs-potion':1,
       'below-ice-mountain':1,'the-corsair-curse':2,'the-knights-sword':1,
-      'druidic-ritual':4,'monks-friend':1,'hazeel-cult':1}
-MEMBER_QUESTS = {'druidic-ritual','monks-friend','hazeel-cult'}
+      'druidic-ritual':4,'monks-friend':1,'hazeel-cult':1,WITCH:4,MUDFOOT:1}
+MEMBER_QUESTS = {'druidic-ritual','monks-friend','hazeel-cult',WITCH}
 EXTRA_QP = {'black-knights-fortress':12,'below-ice-mountain':16}
 QUEST_XP = {'dorics-quest':{'mining':1300},'cooks-assistant': {'cooking': 300}, 'the-restless-ghost': {'prayer': 1125},
             'witchs-potion': {'magic': 325}, 'sheep-shearer': {'crafting': 150},
             'vampyre-slayer': {'attack': 4825}, 'misthalin-mystery':{'crafting':600},'the-knights-sword':{'smithing':12725},
             'monks-friend':{'woodcutting':2000},'druidic-ritual':{'herblore':250},
-            'hazeel-cult':{'thieving':1500},'imp-catcher':{'magic':875}}
+            'hazeel-cult':{'thieving':1500},'imp-catcher':{'magic':875},WITCH:{'hitpoints':6325}}
 QUEST_GP = {'dorics-quest':180,'sheep-shearer':60,'prince-ali-rescue':700,'ernest-the-chicken':300,
             'x-marks-the-spot':200,'black-knights-fortress':2500,'pirates-treasure':450,
-            'below-ice-mountain':2000,'hazeel-cult':2000}
-ITEMS = {BOWL,BOMB,POT,SILK,HAMMER,NAIL,PLANK,SHIELD,LAW,AIR,LOG,BAR,CLAY,SOFT,IRON,COAL,FOOD}
+            'below-ice-mountain':2000,'hazeel-cult':2000,MUDFOOT:500}
+ITEMS = {BOWL,BOMB,POT,SILK,HAMMER,NAIL,PLANK,SHIELD,LAW,AIR,LOG,BAR,CLAY,SOFT,IRON,COAL,FOOD,CHEESE,GLOVES,MIND,SHORTBOW,BRONZE_ARROW}
 
 
 class Blocked(ValueError):
@@ -81,6 +85,10 @@ class State:
     def set(self, flag):
         if flag not in self.flags:
             self.flags.append(flag)
+
+    def can_attempt_background(self, quest):
+        return quest in self.certified and quest not in self.completed and (
+            quest not in MEMBER_QUESTS or self.member_world)
 
     def level(self, skill, minimum):
         return self.xp2.get(skill, 0) >= 2 * xp_at(minimum)
@@ -145,8 +153,14 @@ def run(state, actions):
     """Atomic recommendation, except contingent outcomes commit their actual effects."""
     candidate, ledger = deepcopy(state), Counter()
     receipts = []
+    steps = []
+    for action in actions:
+        if action.name == 'background-quest' and action.item in (WITCH,MUDFOOT):
+            steps.extend(background_steps(candidate,action.item))
+        else:
+            steps.append(action)
     try:
-        for action in actions:
+        for action in steps:
             before = asdict(candidate)
             outcome = apply(candidate, action, ledger)
             candidate.validate()
@@ -158,6 +172,61 @@ def run(state, actions):
         return state, 'blocked', {}, [{'reason': str(exc), 'rolled_back': receipts,
                                         'action': asdict(action)}]
     return candidate, 'applied', dict(ledger), receipts
+
+
+def background_steps(s, q):
+    if q == WITCH:
+        names = ['witch-prepare','witch-open-garden',*WITCH_FORMS,'witch-return-ball']
+    else:
+        names = ['mudfoot-start',*MUDFOOT_OUTLAWS,'mudfoot-report']
+    return [Action(name) for name in names if not s.has(name)] + [Action('background-turn-in',item=q)]
+
+
+def apply_background_stage(s, name, cost):
+    witch = name.startswith('witch-') or name in WITCH_FORMS
+    quest = WITCH if witch else MUDFOOT
+    need(s.can_attempt_background(quest),'background quest completion unavailable in fixture or current world')
+    if name == 'witch-prepare':
+        if s.items.get(CHEESE,0) == 0:
+            add(s,CHEESE)  # Certified independent collection from the Draynor spawn.
+        if s.items.get(GLOVES,0) == 0:
+            add(s,GLOVES)  # Certified search of the basement crates.
+        progress(s,name)
+    elif name == 'witch-open-garden':
+        need(s.items.get(GLOVES,0)>0,'need suitable gloves to reach the magnet')
+        take(s,{CHEESE:1},cost)
+        progress(s,name,'witch-prepare')
+    elif name in WITCH_FORMS:
+        previous = ('witch-open-garden',*WITCH_FORMS)[WITCH_FORMS.index(name)]
+        progress(s,name,previous)
+        if name == WITCH_FORMS[-1]:
+            attempt = s.attempts.get(quest,0)
+            s.attempts[quest] = attempt+1
+            if attempt < s.options.get('witch_setbacks',0):
+                s.flags = [flag for flag in s.flags if flag not in WITCH_FORMS]
+                return 'setback'
+    elif name == 'witch-return-ball':
+        progress(s,name,WITCH_FORMS[-1])
+    elif name == 'mudfoot-start':
+        progress(s,name)
+    elif name == 'outlaw-ranger':
+        progress(s,name,'mudfoot-start')
+        add(s,SHORTBOW)
+        add(s,BRONZE_ARROW,80)
+        s.options['ranged'] = True
+    elif name == 'outlaw-mage':
+        progress(s,name,'outlaw-ranger')
+        add(s,AIR,80)
+        add(s,MIND,80)
+    elif name == 'outlaw-warrior':
+        need(s.items.get(SHORTBOW,0)>0 and s.items.get(BRONZE_ARROW,0)>0,
+             'fixture warrior route requires the recovered ranged equipment')
+        progress(s,name,'outlaw-mage')
+        # The fixture prescribes one unrecovered arrow, not an OSRS drop or combat rate.
+        take(s,{BRONZE_ARROW:1},cost)
+    else:
+        progress(s,name,'outlaw-warrior')
+    return 'applied'
 
 
 def changes(before, after):
@@ -230,7 +299,10 @@ def apply(s, a, cost):
         else:
             need(s.options.get('wilderness'), 'player excludes Wilderness')
         add(s, PLANK, n)
-    elif name == 'background-quest':
+    elif name in (*WITCH_FORMS,*MUDFOOT_OUTLAWS,'witch-prepare','witch-open-garden',
+                   'witch-return-ball','mudfoot-start','mudfoot-report'):
+        return apply_background_stage(s,name,cost)
+    elif name in ('background-quest','background-turn-in'):
         q = str(a.item)
         need(q in QP and q in s.certified and q not in s.completed, 'background quest completion unavailable')
         need(q not in MEMBER_QUESTS or s.member_world, 'background quest needs members world')
@@ -241,6 +313,15 @@ def apply(s, a, cost):
             # the 6 clay, 4 copper and 2 iron delivered to Doric.
             need(not s.iron or s.level('mining',15) or s.options.get('dwarf_iron_drop'),
                  'Doric Ironman certificate needs Mining 15 or a self-sourced dwarf drop')
+        if q in (WITCH,MUDFOOT):
+            need(name == 'background-turn-in' and s.has(
+                'witch-return-ball' if q == WITCH else 'mudfoot-report'), 'missing observed quest outcome')
+        quest_receipts = s.options.get('background_gp_spend',{})
+        if q in quest_receipts:
+            debit = quest_receipts[q]
+            need(type(debit) is int and debit>=0,'invalid fixture purchase receipt')
+            if debit:
+                cash(s,debit,cost)
         s.completed.append(q)
         s.qp += QP[q]
         s.gp += QUEST_GP.get(q, 0)

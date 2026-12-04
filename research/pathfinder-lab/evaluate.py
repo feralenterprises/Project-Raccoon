@@ -17,7 +17,7 @@ from bridge import observation, translate
 from reference import impossible, next_action
 from scenarios import load_state
 from transport import ContractError, candidate
-from world import GOAL, NAIL, SHIELD, VERSION, changes, run
+from world import GOAL, MUDFOOT, WITCH, AIR, NAIL, SHIELD, VERSION, changes, run
 
 ENGINE002 = '870a5ae1c436abf509d1df330609e3fde03553bc'
 DIGEST002 = '26f65ff197dfc8b6bbc660c20f9eb275dc8749693da0b3743705e338ba022bab'
@@ -232,7 +232,25 @@ def episode(case, ask, limit):
             deterministic_cost = {k:v for k,v in debits.items() if k != 'item:379'}
             if deterministic_cost != booked:
                 row['spend_discrepancy'] = {'planner':booked,'world':deterministic_cost}
-                metrics['repriced_actions' if at_commit else 'ledger_mismatch'] += 1
+                if key.startswith('quest:'):
+                    quest_id = key.removeprefix('quest:').removesuffix(':iron')
+                    known = quest_id in world_before['options'].get('background_gp_spend',{})
+                    metrics['background_observed_cost_difference' if known else
+                            'background_coverage_differences'] += 1
+                else:
+                    metrics['repriced_actions' if at_commit else 'ledger_mismatch'] += 1
+            if outcome == 'applied' and key in (f'quest:{WITCH}', f'quest:{MUDFOOT}'):
+                reward = {'qp':state.qp-world_before['qp']}
+                if key == f'quest:{WITCH}':
+                    reward['xp:hitpoints'] = (state.xp2.get('hitpoints',0)-world_before['xp2'].get('hitpoints',0))//2
+                else:
+                    reward['gp'] = state.gp-world_before['gp']+debits.get('gp',0)
+                    reward[f'item:{AIR}'] = state.items.get(AIR,0)-world_before['items'].get(AIR,0)
+                row['background_reward_comparison'] = {'observed':reward,'planner':{
+                    fact:first['forecastOnly'].get(fact,0) for fact in reward}}
+                metrics[f'background_completed:{key}'] += 1
+                if row['background_reward_comparison']['observed'] != row['background_reward_comparison']['planner']:
+                    metrics['background_reward_differences'] += 1
             if key == 'ds1:elvarg' and debits.get('item:379',0):
                 metrics['contingent_food_spent'] += debits['item:379']
             if outcome == 'applied' and key == 'opt:shield-ge' and state.has('oziach'):

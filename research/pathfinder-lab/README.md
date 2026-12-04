@@ -15,7 +15,7 @@ python3 verify_trace.py paired-scenarios.json runs-reproduced/engine003 runs-rep
 
 (Windows users can run the same Python entry points from PowerShell, with `python` and their `java.exe` path.) The reference receipt used Amazon Corretto 11.0.33.1 with both original JARs, `--jobs 6 --parallel` for the development cohort and two workers per engine for the separately run holdout. Default serial arms reduce timing interference. Timing varies with JVM startup, IPC and host load.
 
-The main cohort is checked in as `paired-scenarios.json`. To regenerate it byte-for-byte using the original final SIM-005 archive, point `--legacy-checkpoint` at its `behavioral_sim/results/checkpoint.json`. The generator checks that input hash. The generated development seed is 20261203. Without the historical checkpoint, the generator emits the independent fixed and randomized cases only.
+The main cohort is checked in as `paired-scenarios.json`. To regenerate it byte-for-byte at [the import revision](https://github.com/feralenterprises/Project-Raccoon/commit/ee3be372b84815cf6cd3a5751470a2f83e88b659) using the original final SIM-005 archive, point `--legacy-checkpoint` at its `behavioral_sim/results/checkpoint.json`. The generator checks that input hash. The generated development seed is 20261203. Without the historical checkpoint, the generator emits the independent fixed and randomized cases only.
 
 ```sh
 python3 scenarios.py --legacy-checkpoint /path/to/behavioral_sim/results/checkpoint.json --out regenerated.json
@@ -48,3 +48,24 @@ Each JSON scenario carries one synthetic account, its initial world truth, seed,
 `false_readiness` counts a READY offer rejected at unchanged world truth. Commit-time changes are separately receipted. A resolved failed combat attempt is a setback. `ledger_mismatch` counts mismatched deterministic debits for an applied recommendation. It excludes contingent fight food and a quote changed at commit. `prefunded_earns` is a conservative surplus-earn signal. `avoidable_shield_gp` uses the narrow case where Duke already offers a free shield. The paired GP metric includes only independently feasible shared finishers with the same realized exogenous events.
 
 The Lab retains the public [PF-PREP-001 contract and smoke tests](https://github.com/feralenterprises/Project-Raccoon/tree/4bad89ddd70b7cb8de7a7e4b174505732c603521/research/pathfinder-engine) as a separate compatible research entry point. Its draft scenario grammar and the independent population suite have different fixtures. The public runner's stale observation, price and checkpoint confirmation gaps are bypassed by this evaluator's explicit observation layer and the existing private adapter. See [source evidence and scope](SOURCES.md) and [import provenance](PROVENANCE.md).
+
+## Expanded development suite
+
+```sh
+python3 development_cohort.py --out expanded-scenarios.json
+python3 -O -m unittest -v
+```
+
+The original 185-case development fixture is unchanged. The expanded 191-case suite adds six public regressions and explicit Witch's House and Mudfoot view-of-world certificates for the legacy cohort, keeping its account IDs, original quantities and world seeds. A certificate makes the named background activity available to the player policy. It does not award anything. The independent world checks the current world, recovery state and observed item debits, and awards the rewards after turn-in. Background costs with no confirmed receipt are tracked as coverage differences.
+
+PF-01d uses `interface_adapter.py` with the engine's public `pathfinder.interface/1` endpoint. Build the engine at a pinned GitHub ref and invoke `evaluate.py` with that source commit and independently verified executable, adapter and catalog digests. For example:
+
+```sh
+python3 evaluate.py expanded-scenarios.json --jar /path/to/engine.jar \
+  --commit <engine-source-sha> --jar-sha256 <jar-digest> \
+  --adapter interface_adapter.py --adapter-sha256 <adapter-digest> \
+  --catalog-sha256 <catalog-digest> --java /path/to/java11/bin/java --out runs-pf01d
+python3 compare.py runs-reproduced/pf01 runs-pf01d comparison-reproduced --allow-transport-change
+```
+
+Use `expanded-scenarios.json` as `--scenarios` for both runs. The comparison verifies identical world code at evaluation time, cohort hash, catalog, scenario identities, seeds, and independent witnesses. The transport option records both adapter digests. The interface's observation requests, confirmation and certainty are captured. The same independent observation and confirmation policy controls all arms, including the older plan/2 endpoint.

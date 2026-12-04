@@ -1,5 +1,5 @@
 """Scripted independent reference player, positive witnesses and bounded blocker proofs."""
-from world import Action, AIR, BAR, EXTRA_QP, MEMBER_QUESTS, BOMB, BOWL, CLAY, COAL, IRON, HAMMER, KIT, LAW, NAIL, PLANK, POT, QP, SHIELD, SILK, SOFT, TIERS
+from world import Action, AIR, BAR, EXTRA_QP, BOMB, BOWL, CLAY, COAL, IRON, HAMMER, KIT, LAW, NAIL, PLANK, POT, QP, SHIELD, SILK, SOFT, TIERS
 
 # Constructive route, ahead of candidate runs. Each returned action goes through world.run.
 def next_action(s):
@@ -16,9 +16,9 @@ def next_action(s):
     if not s.has('started'):
         if s.qp >= 32:
             return a('guildmaster-start')
-        available = [q for q in s.certified if q not in s.completed and
+        available = [q for q in s.certified if s.can_attempt_background(q) and
                      (q != 'dorics-quest' or not s.iron or s.level('mining',15) or s.options.get('dwarf_iron_drop')) and
-                     (q not in MEMBER_QUESTS or s.member_world)
+                     s.gp >= s.options.get('background_gp_spend',{}).get(q,0)
                      and s.qp >= EXTRA_QP.get(q,0)
                      and (q != 'the-knights-sword' or s.level('mining',10))]
         if available:

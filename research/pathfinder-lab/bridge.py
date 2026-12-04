@@ -3,7 +3,7 @@ from world import Action, AIR, BAR, BOMB, BOWL, HAMMER, LAW, NAIL, PLANK, POT, Q
 from transport import ContractError
 
 SKILLS = ('agility','attack','construction','cooking','crafting','defence','farming','fishing',
-          'herblore','hunter','magic','mining','prayer','smithing','strength','thieving','woodcutting')
+          'herblore','hitpoints','hunter','magic','mining','prayer','smithing','strength','thieving','woodcutting')
 PREFER = {'paid': ('choice:lozar-piece','opt:lozar-pay'),
           'spell': ('choice:lozar-piece','opt:lozar-telegrab'),
           'mill': ('item:plank','opt:plank-sawmill'),

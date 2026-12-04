@@ -19,3 +19,12 @@ Reviewed December 3, 2026 (Pacific time). The rules in `world.py` were authored 
 The model uses named alternatives with fixture-specific permissions and stock. Quotes in the suite are synthetic. Expected market prices, stock restock, gathering speed, combat outcomes, food used, coin spawn yield, training milestones and background quest logistics are scenario controls. They cannot establish game rates or minimum combat levels. An unsuccessful fight models exit and configured food use. Gravestones, death fees, actual hit rolls, movement, boosts other than the covered Magic fixture, inventory slots and full skill training are outside scope. Holdings represent accessible quantities, with travel and banking bundled into a permitted action. Fractional XP is kept in half-XP units and reported in whole XP to the current engine contract. Background quest XP/GP trace only modeled rewards. Lamps and other external rewards remain unmodeled.
 
 The Wiki is used for factual mechanics and links. The handback does not carry the engine team's private world, private catalog, Java source, JARs, git bundles, or text copied from the Wiki.
+
+## PF-L02 background quest additions
+
+| Quest | Independently modeled facts | Attribution |
+| --- | --- | --- |
+| Witch's House | Members-world check, cheese consumption, reusable gloves, four consecutive forms, and turn-in of the retrieved ball for four QP and 6,325 Hitpoints XP. A synthetic setback resets the forms and retains consumed cheese and garden access. Search timing and detection by the witch are outside the fixture. | [Witch's House](https://oldschool.runescape.wiki/w/Witch%27s_House), [Quest XP rewards](https://oldschool.runescape.wiki/w/Quests/Experience_rewards) |
+| Mudfoot's Big Adventure | F2P-accessible sequence with ranged gear from the ranger, air and mind runes from the mage, and a ranged route through the last outlaw. Reporting grants one QP and 500 GP. The fixture accounts for one unrecovered arrow and leaves lamps and ancillary gear out of the ledger. | [Mudfoot's Big Adventure](https://oldschool.runescape.wiki/w/Mudfoot%27s_Big_Adventure), [F2P quest route](https://osrsroute.com/f2p/), [Quest Month guide](https://fullboosts.com/blog/runescape-os/articles/old-school-runescape-quest-month-2026-guide-quests-rewards) |
+
+Background cash receipts reflect fixture-specific observed expenditures. They are not global shop prices or planner forecasts. Availability and combat outcomes are explicit simulation assumptions.

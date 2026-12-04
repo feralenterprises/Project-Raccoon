@@ -34,12 +34,15 @@ def first_issue(result):
     return None
 
 
-def compare(left, right, output):
+def compare(left, right, output, allow_transport_change=False):
     left_meta,left_rows,left_summary=load(left)
     right_meta,right_rows,right_summary=load(right)
-    for key in ('world','scenario_sha256','source_sha256','catalog_sha256','goal','limit','timeout','adapter_sha256'):
+    for key in ('world','scenario_sha256','source_sha256','catalog_sha256','goal','limit','timeout'):
         if left_meta[key]!=right_meta[key]:
             raise ValueError(f'controlled input differs: {key}')
+    adapters = [left_meta['adapter_sha256'],right_meta['adapter_sha256']]
+    if adapters[0]!=adapters[1] and not allow_transport_change:
+        raise ValueError('controlled input differs: adapter_sha256')
     if len(left_rows)!=len(right_rows):
         raise ValueError('different trace row counts')
     counters, receipts, pairs = Counter(), [], []
@@ -82,6 +85,7 @@ def compare(left, right, output):
     dump(output/'first-issues.json',receipts)
     dump(output/'comparison.json',{'scenario_sha256':left_meta['scenario_sha256'],
          'baseline_commit':left_meta['engine_commit'],'candidate_commit':right_meta['engine_commit'],
+         'adapter_sha256':{'baseline':adapters[0],'candidate':adapters[1]},
          'paired':dict(counters),'baseline':left_summary,'candidate':right_summary})
 
 
@@ -90,5 +94,7 @@ if __name__=='__main__':
     cli.add_argument('baseline',type=Path)
     cli.add_argument('candidate',type=Path)
     cli.add_argument('output',type=Path)
+    cli.add_argument('--allow-transport-change',action='store_true',
+                     help='permit a declared protocol adapter change; world, suite and witnesses must still match')
     args=cli.parse_args()
-    compare(args.baseline,args.candidate,args.output)
+    compare(args.baseline,args.candidate,args.output,args.allow_transport_change)
