@@ -8,6 +8,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.DropOdds;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
@@ -214,6 +215,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	@Override
 	public boolean supports(String encounter, String style) { return method(encounter, style) != null || notViable(encounter, style) != null; }
+
+	@Override public DropOdds dropOdds() { return BurrowDropOdds::byKills; }
 
 	/**
 	 * BIB-001.2: why the engine refuses this style at this boss (its own immunity and reach rules, against the phase

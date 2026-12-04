@@ -10,6 +10,7 @@ import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Encounter;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Reward;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.WildernessWarnings;
+import com.feralenterprises.raccoon.playtest.r02.shared.DropOdds;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -429,6 +430,12 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 
 	private void drops(Encounter e, List<ArchiveRecord> records) {
 		collectionLog(e);
+		Card odds = new Card(ui, "Cumulative drop odds");
+		DropOdds.forAccount(context, e.key, null).ifPresentOrElse(result -> {
+			odds.add(title(ui, result.byKc));
+			odds.add(note(ui, "Chance of at least one of: " + String.join(", ", result.includedDrops)));
+		}, () -> odds.add(note(ui, "Unknown · needs eligible official KC and a supported drop table.")));
+		detailBody.add(odds);
 		Card reference = new Card(ui, "Notable drop reference");
 		if (e.rewards.isEmpty()) reference.add(note(ui, "No sourced drop list in this preview."));
 		for (Reward reward : e.rewards) {
@@ -437,6 +444,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			name.add(note(ui, (reward.unit.isEmpty() ? "Encounter reference" : reward.unit) + " · "
 				+ (reward.condition.isEmpty() ? "Eligibility unknown" : reward.condition)));
 			name.add(note(ui, reward.note.isEmpty() ? "Rate not established in this preview" : reward.note));
+			if (reward.id != null) DropOdds.forAccount(context, e.key, reward.id)
+				.ifPresent(result -> name.add(text(ui, result.byKc)));
 			if(reward.id!=null){Evidence<Boolean> status=context.snapshot().collectionItemStatus(reward.id);
 				if(status.hasValue())name.add(note(ui, "Account collection: "+collectionLabel(status)));}
 			addSource(name, ui, "Reward source", reward.source.isEmpty() ? e.rewardSource : reward.source);

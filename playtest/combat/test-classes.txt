@@ -107,3 +107,4 @@ com.feralenterprises.raccoon.playtest.r02.panel.home.HomeAccountConsistencyTest
 com.feralenterprises.raccoon.playtest.r02.combat.PrePotPlanFoodTest
 com.feralenterprises.raccoon.playtest.r02.combat.CompactHeadlineTest
 gg.feral.burrow.core.OutfitterBankRecoveryJUnitTest
+com.feralenterprises.raccoon.playtest.r02.combat.BurrowDropOddsTest
