@@ -90,6 +90,18 @@
     5400
    ]
   },
+  "ds1:buy-ship": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Klarense, Port Sarim docks: the Lady Lumbridge for 2,000 coins; separate from repair.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    300,
+    600
+   ]
+  },
   "ds1:captain": {
    "evidence": [
     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
@@ -150,16 +162,64 @@
     2400
    ]
   },
+  "ds1:open-wall": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "From Crandor, open the secret wall to Elvarg's lair; afterwards Karamja Volcano gives a return route.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    360,
+    720
+   ]
+  },
+  "ds1:repair-again": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "After the crash, without the Crandor wall shortcut, the hull must be repaired again before Ned can sail.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    300,
+    600,
+    1200
+   ]
+  },
+  "ds1:return-via-wall": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Back to Crandor through Karamja Volcano and the opened wall.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    240,
+    480,
+    900
+   ]
+  },
+  "ds1:sail": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+   ],
+   "note": "Ned sails to Crandor with a repaired ship and the map; the ship crashes on arrival.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    180,
+    300,
+    600
+   ]
+  },
   "ds1:ship": {
    "evidence": [
     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
    ],
-   "note": "Buy the Lady Lumbridge from Klarense (2,000 coins) and repair with 3 planks and 90 steel nails.",
+   "note": "Patch the hull three times, each with a plank and 30 steel nails, using a hammer.",
    "outcome": "DETERMINISTIC",
    "seconds": [
-    480,
-    900,
-    1800
+    300,
+    600,
+    1200
    ]
   },
   "ds1:start": {
@@ -566,6 +626,18 @@
     30,
     60,
     120
+   ]
+  },
+  "opt:plank-sawmill:f2p": {
+   "evidence": [
+    "https://oldschool.runescape.wiki/w/Sawmill_operator"
+   ],
+   "note": "On a free world the sawmill operator converts planks only after the DS1 ship is bought, once.",
+   "outcome": "DETERMINISTIC",
+   "seconds": [
+    120,
+    240,
+    480
    ]
   },
   "opt:pot-ge": {
@@ -1525,7 +1597,7 @@
  },
  "basis": "ENGINE_TEAM_ESTIMATE",
  "calibrated": false,
- "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+ "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
  "schema": "pathfinder.engine.action-model/1",
  "units": "seconds of play [low, expected, high]; batch actions per unit; VARIABLE_YIELD per rate.quantity of rate.target",
  "version": "pf-01d.1"

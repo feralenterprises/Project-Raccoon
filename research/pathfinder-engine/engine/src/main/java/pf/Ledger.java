@@ -99,7 +99,8 @@ public final class Ledger {
             if (!before.conflicts.isEmpty() || !catalog.progressionConflicts(before).isEmpty())
                 throw new Refusal(Verdict.NEEDS_EVIDENCE, "frame is contradictory; observe a consistent frame first");
             // Same sound progression contrapositive as the planner (RC2); never overrides an observed value.
-            before = before.withDerived(catalog.derivedIncomplete(before));
+            Map<String, Snapshot.Quantity> derivedZeros = catalog.derivedIncomplete(before);
+            before = before.withDerived(derivedZeros);
             long units = receipt.containsKey("units") ? Catalog.positive(receipt.get("units")) : 1;
             if (units != 1 && !action.batch) throw new Refusal(Verdict.REJECTED, "units apply only to batch actions");
             eligibility(before, action);
@@ -165,6 +166,10 @@ public final class Ledger {
                 else writeFact(next, key, lower, q.exact);
                 if (key.equals("gp") && holdsCoins(next)) moveItem(next, "item:995", delta);
             }
+            // PF-E02: the next frame is this frame plus one receipt, so a zero derived soundly at this revision and not
+            // touched by the receipt still holds; record it so it is not lost when its premise later changes.
+            for (Map.Entry<String, Snapshot.Quantity> z : derivedZeros.entrySet())
+                if (!touched.contains(z.getKey())) writeFact(next, z.getKey(), 0, true);
             next.put("revision", before.revision + 1);
             List<Object> history = new ArrayList<>(log(frame));
             Map<String, Object> entry = new LinkedHashMap<>();
@@ -209,7 +214,8 @@ public final class Ledger {
         a.spend.forEach((k, n) -> catalogSpend.put(k, Math.multiplyExact(n, units)));
         for (Map.Entry<String, Long> c : consumed.entrySet()) {
             String k = c.getKey();
-            boolean listed = catalogSpend.containsKey(k) || (k.equals("gp") && !a.priceKey.isEmpty());
+            boolean listed = catalogSpend.containsKey(k) || (k.equals("gp") && !a.priceKey.isEmpty())
+                    || (!success && a.onFailure.containsKey(k));
             if (!listed && !k.startsWith("item:"))
                 throw new Refusal(Verdict.REJECTED, "consumption of " + k + " is not part of " + a.id);
         }
@@ -220,9 +226,14 @@ public final class Ledger {
             if (!a.priceKey.isEmpty() && !consumed.containsKey("gp"))
                 throw new Refusal(Verdict.REJECTED, "market purchase must report the observed GP paid");
         } else {
-            for (Map.Entry<String, Long> s : catalogSpend.entrySet())
-                if (consumed.getOrDefault(s.getKey(), 0L) > s.getValue())
-                    throw new Refusal(Verdict.REJECTED, "failed " + a.id + " consumed more " + s.getKey() + " than the action uses");
+            // PF-E02: a failure may lose up to spend plus the declared onFailure amount (per unit) of each key.
+            Map<String, Long> limit = new TreeMap<>(catalogSpend);
+            a.onFailure.forEach((k, n) -> limit.merge(k, Math.multiplyExact(n, units), Math::addExact));
+            for (Map.Entry<String, Long> c : consumed.entrySet()) {
+                Long max = limit.get(c.getKey());
+                if (max != null && c.getValue() > max)
+                    throw new Refusal(Verdict.REJECTED, "failed " + a.id + " consumed more " + c.getKey() + " than the action uses");
+            }
         }
     }
 

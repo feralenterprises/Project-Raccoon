@@ -16,6 +16,8 @@ public final class Catalog {
     public static final class Action {
         public final String id, label, access, mode, kind, once, source, choice, priceKey;
         public final Map<String, Long> needs, spend, grants;
+        /** PF-E02: resources an observed failed attempt may also lose (beyond spend), e.g. leaving Crandor after a death. */
+        public final Map<String, Long> onFailure;
         public final long priceQuantity;
         public final int effort;
         public final boolean risk, partner, batch;
@@ -41,6 +43,7 @@ public final class Catalog {
             needs = amounts(row.get("needs"), true);
             spend = amounts(row.get("spend"), true);
             grants = amounts(row.get("grants"), false);
+            onFailure = amounts(row.get("onFailure"), true);
             if (grants.isEmpty()) throw new IllegalArgumentException("empty effects: " + id);
             if (!once.isEmpty() && grants.getOrDefault(once, 0L) != 1)
                 throw new IllegalArgumentException("one-time token must be granted: " + id);
@@ -62,6 +65,8 @@ public final class Catalog {
     private final Map<String, Set<String>> progressionRequires;
     /** PF-01: progressionRequires plus producer-implied rules; used only to derive "exactly incomplete". */
     private final Map<String, Set<String>> inferenceRules;
+    /** PF-E02: catalog-internal state facts that are exactly zero while a milestone every producer requires is incomplete. */
+    private final Map<String, Set<String>> stateRules;
 
     public Catalog(Map<String, Object> doc) {
         if (!"pathfinder.engine.catalog/1".equals(doc.get("schema"))) throw new IllegalArgumentException("catalog schema");
@@ -95,6 +100,7 @@ public final class Catalog {
         producers = Collections.unmodifiableMap(index);
         progressionRequires = readProgression(doc.get("progressionRequires"));
         inferenceRules = inferenceRules();
+        stateRules = stateRules();
         validate();
     }
 
@@ -121,6 +127,33 @@ public final class Catalog {
             if (shared != null && !shared.isEmpty()) rules.computeIfAbsent(fact, k -> new TreeSet<>()).addAll(shared);
         });
         rules.replaceAll((k, v) -> Collections.unmodifiableSet(v));
+        return Collections.unmodifiableMap(rules);
+    }
+
+    /**
+     * PF-E02. A {@code state:} fact is catalog-internal by declaration (prefix): it changes only through catalog
+     * actions. If every producer requires, through its needs and the permanent progression closure, some milestone M,
+     * then while M is exactly incomplete no producer can have run, so the state is exactly zero. Example: no one is on
+     * Crandor before hiring Ned. Like RC2, only zeros are derived and observed values are never overwritten.
+     */
+    private Map<String, Set<String>> stateRules() {
+        Map<String, Set<String>> rules = new TreeMap<>();
+        producers.forEach((fact, makers) -> {
+            // The catalog's "external" list names every referenced key, so the state: prefix is the declaration.
+            if (!fact.startsWith("state:")) return;
+            Set<String> shared = null;
+            for (Action maker : makers) {
+                Set<String> implied = new TreeSet<>();
+                ArrayDeque<String> work = new ArrayDeque<>();
+                maker.needs.forEach((need, amount) -> { if (milestone(need) && amount >= 1) work.add(need); });
+                while (!work.isEmpty()) {
+                    String m = work.removeFirst();
+                    if (implied.add(m)) work.addAll(inferenceRules.getOrDefault(m, Set.of()));
+                }
+                if (shared == null) shared = implied; else shared.retainAll(implied);
+            }
+            if (shared != null && !shared.isEmpty()) rules.put(fact, Collections.unmodifiableSet(shared));
+        });
         return Collections.unmodifiableMap(rules);
     }
 
@@ -177,10 +210,12 @@ public final class Catalog {
      */
     Map<String, Snapshot.Quantity> derivedIncomplete(Snapshot snapshot) {
         Map<String, Snapshot.Quantity> derived = new TreeMap<>();
+        Map<String, Set<String>> all = new TreeMap<>(inferenceRules);
+        stateRules.forEach(all::putIfAbsent);
         boolean changed = true;
         while (changed) {
             changed = false;
-            for (Map.Entry<String, Set<String>> rule : inferenceRules.entrySet()) {
+            for (Map.Entry<String, Set<String>> rule : all.entrySet()) {
                 String fact = rule.getKey();
                 if (derived.containsKey(fact) || snapshot.read(fact).exact || snapshot.read(fact).lower > 0) continue;
                 for (String prerequisite : rule.getValue()) {
@@ -205,6 +240,7 @@ public final class Catalog {
         for (Action a : actions.values()) {
             Set<String> deps = new TreeSet<>(a.needs.keySet());
             deps.addAll(a.spend.keySet());
+            deps.addAll(a.onFailure.keySet());
             if (!a.priceKey.isEmpty()) deps.add(a.priceKey);
             if (!all.containsAll(deps)) throw new IllegalArgumentException("unknown dependency in " + a.id);
             // CP04: reject routes requiring their own target directly, or through

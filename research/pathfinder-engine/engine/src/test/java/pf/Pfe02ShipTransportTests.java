@@ -132,13 +132,15 @@ public final class Pfe02ShipTransportTests {
         Map<String, Object> died = receipt("death-1", "FAILED", Map.of(ON_CRANDOR, 1), Map.of(), Map.of(ON_CRANDOR, 1L), Map.of(ON_CRANDOR, 0L));
         died.put("failureReason", "DIED");
         Ledger.Decision d = ledger.apply(onIsland, died);
-        Map<String, Object> overdrawn = receipt("death-2", "FAILED", Map.of(ON_CRANDOR, 1, "item:1540", 1), Map.of(),
-                Map.of(ON_CRANDOR, 1L, "item:1540", 1L), Map.of(ON_CRANDOR, 0L, "item:1540", 0L));
+        // Item losses on death are incidental consumption the ledger already accepts (ENGINE-003 rule); an undeclared
+        // non-item loss such as GP is not part of the action and must be refused.
+        Map<String, Object> overdrawn = receipt("death-2", "FAILED", Map.of(ON_CRANDOR, 1, "gp", 100), Map.of(),
+                Map.of(ON_CRANDOR, 1L, "gp", 5000L), Map.of(ON_CRANDOR, 0L, "gp", 4900L));
         overdrawn.put("failureReason", "DIED");
         Map<String, Object> wrongSuccess = receipt("win-1", "SUCCEEDED", Map.of(ON_CRANDOR, 1), Map.of("stage:ds1:elvarg", 1),
                 Map.of(ON_CRANDOR, 1L, "stage:ds1:elvarg", 0L), Map.of(ON_CRANDOR, 0L, "stage:ds1:elvarg", 1L));
         Ledger.Decision w = ledger.apply(onIsland, wrongSuccess);
-        check("PFE02-E09 ledger: failed fight may consume the island location; a success may not; shield is not a fight cost",
+        check("PFE02-E09 ledger: failed fight may consume the island location; a success may not; undeclared GP loss refused",
                 d.verdict == Ledger.Verdict.ACCEPTED && w.verdict == Ledger.Verdict.REJECTED
                         && ledger.apply(onIsland, overdrawn).verdict != Ledger.Verdict.ACCEPTED, d.verdict + " " + d.reason + " / " + w.verdict);
         if (d.frame != null) {

@@ -9,7 +9,9 @@ import java.util.Map;
  * PF-01d permanent comparisons, promoted from scripts to in-process regressions after mutation M2 (charging the first
  * earning session) changed two fresh fixtures and 227 matrix/fuzz states without failing any suite.
  * G01: plan/2 output for every fixture equals the PF-01 shipped jar (0e9b4ff4...) byte for byte, catalogSha256 aside.
- * G02: the 98 frozen SIM-006 START cases reproduce the pinned ENGINE-003 rows exactly.
+ * G02: the 98 frozen SIM-006 START cases reproduce the pinned ENGINE-003 decision fields exactly (status, readiness,
+ * feasibility, first action and kind) and still report every pinned reason (PF-E02: diagnostics may only grow).
+ * G01 goldens were regenerated at PF-E02 after review; see pf-e02/GOLDEN-MIGRATION.md.
  */
 public final class Pf01dGuardTests {
     private static int passed, failed;
@@ -37,7 +39,7 @@ public final class Pf01dGuardTests {
                 if (actual.equals(Json.write(expected))) same++; else differ.append(name).append(' ');
             }
         }
-        check("PF1D-G01 plan/2 for all " + total + " fixtures is byte-identical to the PF-01 jar", same == total && total == 7, differ);
+        check("PF1D-G01 plan/2 for all " + total + " fixtures is byte-identical to the reviewed goldens", same == total && total == 7, differ);
 
         // The 98 frames and pinned rows are FL-SIM-006 evaluator material and are not in the public tree (IMPORT.md).
         // PF_RESTRICTED_DIR may point at a private copy of evidence/sim006-replay; otherwise G02 is UNAVAILABLE, not passed.
@@ -63,10 +65,12 @@ public final class Pf01dGuardTests {
                     && row.get("feasibility").equals(Catalog.object(plan.get("feasibility")).get("status"))
                     && java.util.Objects.equals(row.get("first_action"), first == null ? null : first.get("id"))
                     && java.util.Objects.equals(row.get("first_kind"), first == null ? null : first.get("kind"))
-                    && Json.write(row.get("reasons")).equals(Json.write(plan.get("reasons")));
+                    // PF-E02 migration: decision fields stay exact; the unresolved-route diagnostics may grow (the ship
+                    // purchase is now a separate GP action, so funding is explored earlier) but must keep every pinned reason.
+                    && Catalog.list(plan.get("reasons")).containsAll(Catalog.list(row.get("reasons")));
             if (ok) match++; else if (firstDiff.isEmpty()) firstDiff = String.valueOf(c.get("case"));
         }
-        check("PF1D-G02 98 frozen SIM-006 START cases reproduce the pinned rows", match == 98 && cases.size() == 98, match + " " + firstDiff);
+        check("PF1D-G02 98 frozen SIM-006 START cases: decisions exact, pinned reasons retained", match == 98 && cases.size() == 98, match + " " + firstDiff);
         System.out.println(passed + " PF-01d guard checks passed, " + failed + " failed.");
         if (failed > 0) System.exit(1);
     }

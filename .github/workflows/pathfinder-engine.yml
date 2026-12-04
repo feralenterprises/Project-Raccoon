@@ -40,7 +40,7 @@ jobs:
         run: ./build.sh test
       - name: Catalog and action-model digests
         run: |
-          test "$(java -jar build/pathfinder-engine.jar catalog-sha)" = cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67
+          test "$(java -jar build/pathfinder-engine.jar catalog-sha)" = 8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d
           java -jar build/pathfinder-engine.jar action-model-sha
       - name: Adapter and interface conformance
         working-directory: research/pathfinder-engine/engine/tools
@@ -51,4 +51,4 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ds1"
           git -C "$GITHUB_WORKSPACE" archive 3099aceb2f3b4899b53f5f58ac6c0e00cf0b0b67 research/pathfinder-ds1 | tar -x -C "$RUNNER_TEMP/ds1"
           bash tools/reference.sh "$RUNNER_TEMP/ds1/research/pathfinder-ds1" | tee "$RUNNER_TEMP/reference.log"
-          diff <(grep -v 'Picked up' "$RUNNER_TEMP/reference.log") evidence/pf01d-reference.log
+          diff <(grep -v 'Picked up' "$RUNNER_TEMP/reference.log") pf-e02/reference.log

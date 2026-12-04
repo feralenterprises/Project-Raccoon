@@ -11,9 +11,9 @@
  "knowledge": {
   "engine": "pf-01d",
   "catalogVersion": "feral-pf-engine-002.1",
-  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
   "actionModelVersion": "pf-01d.1",
-  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelSha256": "2dd3490d884260ae3478f79ce7980083e9993f91912f3e62d21b97aa6e59004c",
   "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
   "actionModelCalibrated": false
  },
@@ -122,7 +122,13 @@
   "members access unavailable: quest:clock-tower",
   "account type ineligible: earn:varrock-coins"
  ],
- "derived": [],
+ "derived": [
+  "stage:ds1:crandor-wall",
+  "stage:ds1:f2p-planks",
+  "stage:ds1:ship-bought",
+  "state:ds1:on-crandor",
+  "state:ds1:seaworthy"
+ ],
  "alternatives": {
   "gp": [
    "quest:ernest-the-chicken",

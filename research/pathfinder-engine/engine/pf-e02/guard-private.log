@@ -1,0 +1,3 @@
+PASS PF1D-G01 plan/2 for all 7 fixtures is byte-identical to the reviewed goldens
+PASS PF1D-G02 98 frozen SIM-006 START cases: decisions exact, pinned reasons retained
+2 PF-01d guard checks passed, 0 failed.

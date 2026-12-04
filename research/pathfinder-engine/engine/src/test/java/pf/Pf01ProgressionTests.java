@@ -45,6 +45,8 @@ public final class Pf01ProgressionTests {
         containers.put("equipment", Map.of("coverage", "COMPLETE", "items", Map.of()));
         frame.put("containers", containers);
         frame.put("world", v("MEMBERS"));
+        // PF-E02 migration: the observer also reports whether the ship is bought (not yet).
+        EngineTests.facts(frame).put("stage:ds1:ship-bought", v(0));
         return frame;
     }
 
@@ -104,6 +106,11 @@ public final class Pf01ProgressionTests {
         // Soundness guards (green before and after).
         Map<String, Object> allDone = postStart();
         for (String s : List.of("melzar", "thalzar", "lozar", "ship")) EngineTests.facts(allDone).put("stage:ds1:" + s, v(1));
+        // PF-E02 migration: the observer also reports the player's location (mainland). Captain itself stays unobserved.
+        EngineTests.facts(allDone).put("state:ds1:on-crandor", v(0));
+        EngineTests.facts(allDone).put("stage:ds1:crandor-wall", v(0));
+        EngineTests.facts(allDone).put("stage:ds1:ship-bought", v(1));
+        EngineTests.facts(allDone).put("state:ds1:seaworthy", v(1));
         Map<String, Object> open = Engine003PlannerTests.json(allDone, EngineTests.DS1);
         check("PF01-G01 every captain prerequisite complete: captain stays unknown and is requested",
                 !list(open.get("derived")).contains("stage:ds1:captain") && mentions(open, "observe stage:ds1:captain"),

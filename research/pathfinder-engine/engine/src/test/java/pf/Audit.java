@@ -11,7 +11,11 @@ final class Audit {
     private final Map<String, Long> ledger = new TreeMap<>();
     private final Set<String> awarded = new HashSet<>();
 
-    Audit(Snapshot input) { this.input = input; }
+    /**
+     * PF-E02: the interpreter reads the frame with the same sound zero-derivation the Ledger applies to observed
+     * receipts (Catalog.derivedIncomplete: only exact zeros implied by incomplete milestones, never forecasts).
+     */
+    Audit(Snapshot input) { this.input = input.withDerived(EngineTests.CATALOG.derivedIncomplete(input)); }
 
     long value(String key) { return ledger.getOrDefault(key, input.read(key).lower); }
 
@@ -56,6 +60,10 @@ final class Audit {
         }
         expectedCosts.forEach((key, amount) -> require(value(key) >= amount, "overdraw " + key));
         expectedCosts.forEach((key, amount) -> ledger.put(key, Math.subtractExact(value(key), amount)));
+        if (!outcomeSucceeded) {
+            // PF-E02: an observed failure may also lose the declared onFailure resources (e.g. leaving Crandor).
+            method.onFailure.forEach((key, amount) -> ledger.put(key, Math.max(0, Math.subtractExact(value(key), Math.multiplyExact(amount, units)))));
+        }
         if (outcomeSucceeded) {
             reward.forEach((key, amount) -> {
                 long total = Math.addExact(value(key), amount);

@@ -134,7 +134,7 @@ public final class Interface {
         row.put("choiceGroup", a.choice.isEmpty() ? null : a.choice);
         row.put("outcome", e.outcome.name());
         row.put("duration", duration(e));
-        if (!e.failure.isEmpty()) row.put("failure", e.failure);
+        if (!e.failure.isEmpty()) row.put("failure", failure(a, e));
         row.put("evidence", evidence(a, e));
         return row;
     }
@@ -170,6 +170,13 @@ public final class Interface {
     }
 
     private static List<Long> seconds(long[] v) { return List.of(v[0], v[1], v[2]); }
+
+    /** Action-model failure description plus the catalog's observed-failure losses (PF-E02); same v1 object shape. */
+    private static Map<String, Object> failure(Catalog.Action a, ActionModel.Entry e) {
+        Map<String, Object> f = new TreeMap<>(e.failure);
+        if (!a.onFailure.isEmpty()) f.put("consumesOnFailure", new TreeMap<>(a.onFailure));
+        return f;
+    }
 
     private static Map<String, Object> evidence(Catalog.Action a, ActionModel.Entry e) {
         Map<String, Object> ev = new LinkedHashMap<>();
@@ -242,7 +249,7 @@ public final class Interface {
             d.put("basis", model.basis);
             d.put("calibrated", model.calibrated);
             row.put("duration", d);
-            if (!e.failure.isEmpty()) row.put("failure", e.failure);
+            if (!e.failure.isEmpty()) row.put("failure", failure(step.action, e));
             row.put("evidence", evidence(step.action, e));
             route.add(row);
         }

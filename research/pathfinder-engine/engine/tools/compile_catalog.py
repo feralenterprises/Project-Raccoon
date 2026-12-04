@@ -38,10 +38,12 @@ def stage(n):
     return f'stage:{n}'
 
 def add(id, label, source, grants, *, needs=None, spend=None, members=False,
-        mode='ANY', kind='EXACT', effort=6, once=None, choice=None, risk=False, partner=False, quote=None, batch=False):
+        mode='ANY', kind='EXACT', effort=6, once=None, choice=None, risk=False, partner=False, quote=None, batch=False,
+        on_failure=None):
     row = dict(id=id, label=label, source=source, access='MEMBERS' if members else 'ANY',
                mode=mode, kind=kind, effort=effort, grants=grants)
-    for key, value in dict(needs=needs, spend=spend, once=once, choice=choice, risk=risk, partner=partner, batch=batch).items():
+    for key, value in dict(needs=needs, spend=spend, once=once, choice=choice, risk=risk, partner=partner, batch=batch,
+                           onFailure=on_failure).items():
         if value:
             row[key] = value
     if quote:
@@ -109,7 +111,9 @@ for row in ds['items']:
         dynamic = (opt['marketItemId'],1) if opt.get('marketItemId') else None
         label = 'Acquire ' + row['name'] + ' via ' + opt['method'].lower().replace('_',' ')
         add(opt['id'],label,row['source'],{item(row['itemId']):units},needs=needs,spend=spend,
-            members=opt['membersOnly'],mode=opt['accounts'][0] if len(opt['accounts'])==1 else 'ANY',
+            # PF-E02: on a free world the sawmill operator converts planks only after the DS1 ship is
+            # bought (opt:plank-sawmill:f2p below); the unrestricted service is a members-world action.
+            members=opt['membersOnly'] or opt['id']=='opt:plank-sawmill',mode=opt['accounts'][0] if len(opt['accounts'])==1 else 'ANY',
             risk=opt.get('wilderness',False),choice=row['id'],quote=dynamic,batch=batched,
             effort=3 if opt['method'] in {'SHOP','SPAWN','MARKET'} else 5)
 
@@ -126,10 +130,10 @@ for rid in (563,556,1761,2353):
     add(f'market:{rid}',f'Buy item {rid}',wiki+'Grand_Exchange',{item(rid):1},mode='MAIN',quote=(rid,1),effort=3)
 
 # DS1 stage milestones use the same primitive format as all other actions.
-def ds_stage(name, label, *, needs=None, spend=None, more=None, kind='EXACT', choice=None, id=None):
+def ds_stage(name, label, *, needs=None, spend=None, more=None, kind='EXACT', choice=None, id=None, on_failure=None):
     token = stage('ds1:'+name)
     add(id or 'ds1:'+name,label,source,{token:1,**(more or {})},needs=needs,spend=spend,
-        once=token,kind=kind,choice=choice,effort=4)
+        once=token,kind=kind,choice=choice,effort=4,on_failure=on_failure)
 
 start = {stage('ds1:start'):1}
 ds_stage('start','Start Dragon Slayer I at the Champions’ Guild',needs={'qp':32})
@@ -141,11 +145,32 @@ ds_stage('lozar','Pay Wormbrain for Lozar’s piece',needs=start,spend={'gp':100
 ds_stage('lozar','Defeat Wormbrain at range and Telekinetic Grab the piece',
          needs={**start,skill('Magic'):xp(33),'unlock:ranged-or-magic-attack':1},spend={item(563):1,item(556):1},
          choice='choice:lozar-piece',id='opt:lozar-telegrab',kind='QUEST')
-ds_stage('ship','Buy and repair the ship',needs={**start,item(2347):1},
-         spend={'gp':2000,item(960):3,item(1539):90})
+# PF-E02. Klarense sells the Lady Lumbridge (2,000 coins) separately from repair. The hull takes three patches, each a
+# plank and 30 steel nails, with a hammer. Ned sails only with a repaired ship and the map; the ship crashes on Crandor.
+# A wall reached from Crandor opens a return through Karamja Volcano; without it the ship must be repaired again.
+# state: keys are catalog-internal, consumable world state (location, seaworthiness), not permanent milestones.
+SHIP_BOUGHT, SEAWORTHY, ON_CRANDOR = stage('ds1:ship-bought'), 'state:ds1:seaworthy', 'state:ds1:on-crandor'
+WALL, F2P_PLANKS = stage('ds1:crandor-wall'), stage('ds1:f2p-planks')
+hull = {item(960):3,item(1539):90}
+ds_stage('ship-bought','Buy the Lady Lumbridge from Klarense',needs=start,spend={'gp':2000},id='ds1:buy-ship')
+ds_stage('ship','Repair the ship’s hull (three patches)',needs={SHIP_BOUGHT:1,item(2347):1},spend=hull,
+         more={SEAWORTHY:1})
 ds_stage('captain','Hire Ned after assembling the map and repairing the ship',
          needs={stage('ds1:'+s):1 for s in ('melzar','thalzar','lozar','ship')})
-ds_stage('elvarg','Prepare for and defeat Elvarg',needs={stage('ds1:captain'):1,item(1540):1},kind='QUEST')
+add('ds1:repair-again','Repair the wrecked ship again to return to Crandor',source,{SEAWORTHY:1},
+    needs={stage('ds1:captain'):1,item(2347):1},spend=hull,effort=6)
+add('ds1:sail','Sail to Crandor with Ned (the ship crashes on arrival)',source,{ON_CRANDOR:1},
+    needs={stage('ds1:captain'):1},spend={SEAWORTHY:1},effort=4)
+ds_stage('crandor-wall','Open the secret wall on Crandor for a return through Karamja Volcano',
+         needs={ON_CRANDOR:1},id='ds1:open-wall')
+add('ds1:return-via-wall','Return to Crandor through Karamja Volcano and the opened wall',source,{ON_CRANDOR:1},
+    needs={WALL:1},effort=3)
+# Elvarg keeps the explicit captain requirement (true, and it lets the immediate-readiness walk reach the start).
+ds_stage('elvarg','Prepare for and defeat Elvarg',needs={stage('ds1:captain'):1,ON_CRANDOR:1,WALL:1,item(1540):1},kind='QUEST',
+         on_failure={ON_CRANDOR:1})
+add('opt:plank-sawmill:f2p','Convert logs to planks at the sawmill on a free world (once, after buying the ship)',
+    wiki+'Sawmill_operator',{item(960):3,F2P_PLANKS:1},needs={SHIP_BOUGHT:1},spend={item(1511):3,'gp':300},
+    once=F2P_PLANKS,choice='item:plank',effort=5)
 qid = ds['goal']['id']
 quest_names['Dragon Slayer I'] = qid
 ds_stage('finish','Return to Oziach',needs={stage('ds1:elvarg'):1},
@@ -209,7 +234,10 @@ references = {k for a in actions for k in a.get('needs',{})} | {k for a in actio
 references |= {k for t in goals.values() for k in t} | {a['priceKey'] for a in actions if 'priceKey' in a}
 # Permanent progression implications. Never infer these from temporary action gates or items.
 progression = {
-    **{stage('ds1:'+name): [stage('ds1:start')] for name in ('melzar','thalzar','lozar','ship')},
+    **{stage('ds1:'+name): [stage('ds1:start')] for name in ('melzar','thalzar','lozar','ship-bought')},
+    stage('ds1:ship'): [stage('ds1:ship-bought')],
+    stage('ds1:f2p-planks'): [stage('ds1:ship-bought')],
+    stage('ds1:crandor-wall'): [stage('ds1:captain')],
     stage('ds1:captain'): [stage('ds1:start')],
     stage('ds1:elvarg'): [stage('ds1:captain')],
     stage('ds1:finish'): [stage('ds1:elvarg'), ds['goal']['id']],

@@ -42,19 +42,45 @@ public final class Pf01dRouteMatrixTests {
 
     static Map<String, Object> copy(Map<String, Object> frame) { return Json.parseObject(Json.write(frame)); }
 
-    /** progress: -1 not started, otherwise bitmask over PIECES; 16 = captain, 17 = elvarg, 18 = complete. */
+    /** Highest progress code; see {@link #state}. */
+    static final int LAST = 29;
+
+    /**
+     * progress: -1 not started; 0..15 bitmask over PIECES (ship bit = bought and repaired); 16 captain hired with a
+     * seaworthy ship; 17 Elvarg killed; 18 complete. PF-E02 adds: 19..26 the eight masks without the ship bit but with
+     * the ship bought; 27 on Crandor, wall unopened; 28 back on the mainland after a failed fight with the wall open;
+     * 29 back on the mainland after a failed fight without the wall (ship wrecked).
+     */
     static Map<String, Object> state(String cell, int progress, long coins, boolean supplied) throws Exception {
         Map<String, Object> frame = copy(EngineTests.read(cell));
         Map<String, Object> facts = EngineTests.facts(frame);
         if (progress >= 0) {
+            boolean bought = false;
+            int mask;
+            if (progress <= 15) mask = progress;
+            else if (progress >= 19 && progress <= 26) {
+                int k = progress - 19;
+                mask = (k & 7);  // melzar, thalzar, lozar bits; ship bit stays 0
+                bought = true;
+            } else mask = 15;
+            boolean captain = progress == 16 || progress == 17 || progress == 18 || progress >= 27;
+            boolean elvarg = progress == 17 || progress == 18;
             facts.put("qp", EngineTests.verified(32));
             facts.put("stage:ds1:start", EngineTests.verified(1));
-            int mask = progress >= 16 ? 15 : progress;
             for (int i = 0; i < PIECES.size(); i++) facts.put("stage:ds1:" + PIECES.get(i), EngineTests.verified((mask >> i) & 1));
-            facts.put("stage:ds1:captain", EngineTests.verified(progress >= 16 ? 1 : 0));
-            facts.put("stage:ds1:elvarg", EngineTests.verified(progress >= 17 ? 1 : 0));
-            facts.put("stage:ds1:finish", EngineTests.verified(progress >= 18 ? 1 : 0));
-            facts.put(DS1, EngineTests.verified(progress >= 18 ? 1 : 0));
+            boolean repaired = ((mask >> 3) & 1) == 1;
+            facts.put("stage:ds1:ship-bought", EngineTests.verified(bought || repaired ? 1 : 0));
+            facts.put("stage:ds1:f2p-planks", EngineTests.verified(0));
+            facts.put("stage:ds1:captain", EngineTests.verified(captain ? 1 : 0));
+            facts.put("stage:ds1:elvarg", EngineTests.verified(elvarg ? 1 : 0));
+            facts.put("stage:ds1:finish", EngineTests.verified(progress == 18 ? 1 : 0));
+            facts.put(DS1, EngineTests.verified(progress == 18 ? 1 : 0));
+            boolean wall = progress == 17 || progress == 18 || progress == 28;
+            boolean onIsland = progress == 17 || progress == 27;
+            boolean seaworthy = (repaired && !captain) || progress == 16;
+            facts.put("stage:ds1:crandor-wall", EngineTests.verified(wall ? 1 : 0));
+            facts.put("state:ds1:on-crandor", EngineTests.verified(onIsland ? 1 : 0));
+            facts.put("state:ds1:seaworthy", EngineTests.verified(seaworthy ? 1 : 0));
         }
         Map<String, Long> bank = new TreeMap<>();
         if (supplied) bank.putAll(SUPPLIES);
@@ -83,6 +109,8 @@ public final class Pf01dRouteMatrixTests {
     /** Independent re-observation of the account after one interpreted step (complete containers). */
     static Map<String, Object> observeAfter(Map<String, Object> frame, Snapshot input, Audit oracle) {
         Map<String, Object> next = copy(frame);
+        // PF-E02: the observer reports the DS1 cells it can see, including zeros the engine derived for this frame.
+        EngineTests.CATALOG.derivedIncomplete(input).forEach((id, q) -> EngineTests.fact(next, id, q.lower));
         Map<String, Long> holdings = new TreeMap<>();
         input.values.forEach((id, q) -> { if (id.startsWith("item:") && !id.equals("item:995")) holdings.put(id, q.lower); });
         Map<String, Long> changed = oracle.changed();
@@ -106,7 +134,7 @@ public final class Pf01dRouteMatrixTests {
         for (int turn = 0; turn < cap; turn++) {
             loop.turns = turn;
             Snapshot input = new Snapshot(frame);
-            for (String s : List.of("start", "melzar", "thalzar", "lozar", "ship", "captain", "elvarg", "finish")) {
+            for (String s : List.of("start", "melzar", "thalzar", "lozar", "ship-bought", "ship", "captain", "crandor-wall", "elvarg", "finish")) {
                 long now = input.read("stage:ds1:" + s).lower;
                 Long before = stages.put(s, now);
                 if (before != null && now < before) { loop.stop = "stage regressed " + s; return loop; }
@@ -148,7 +176,7 @@ public final class Pf01dRouteMatrixTests {
         List<String> problems = new ArrayList<>();
         Map<String, Integer> turnsMax = new TreeMap<>();
         for (String cell : CELLS) {
-            for (int progress = -1; progress <= 18; progress++) {
+            for (int progress = -1; progress <= LAST; progress++) {
                 for (long coinsLevel : coinsLevels) {
                     for (boolean supplied : new boolean[] {false, true}) {
                         long coins = coinsLevel < 0 ? new Snapshot(EngineTests.read(cell)).read("gp").lower : coinsLevel;
@@ -158,7 +186,7 @@ public final class Pf01dRouteMatrixTests {
                         String label = cell + " p" + progress + " gp" + coins + (supplied ? " supplied" : "");
                         if (loop.complete) complete++;
                         else problems.add(label + " -> " + loop.stop + " after " + loop.actions);
-                        if (supplied && progress < 17 && loop.complete && loop.failures != 1)
+                        if (supplied && progress != 17 && progress != 18 && loop.complete && loop.failures != 1)
                             problems.add(label + " -> Elvarg failure not exercised");
                         turnsMax.merge(cell, loop.turns, Math::max);
                         tally.merge(cell + (loop.complete ? " complete" : " stopped"), 1, Integer::sum);
@@ -166,7 +194,8 @@ public final class Pf01dRouteMatrixTests {
                 }
             }
         }
-        check("PF1D-M01 480 closed loops from every consistent DS1 state reach the observed goal", complete == cases && cases == 480,
+        int expected = CELLS.size() * (LAST + 2) * 3 * 2;
+        check("PF1D-M01 " + expected + " closed loops from every consistent DS1 state reach the observed goal", complete == cases && cases == expected,
                 complete + "/" + cases + " " + problems.subList(0, Math.min(5, problems.size())));
         check("PF1D-M02 no illegal step, duplicate award, overdraw, stage regression or repeat on any loop", problems.isEmpty(),
                 problems.subList(0, Math.min(5, problems.size())));
@@ -179,7 +208,7 @@ public final class Pf01dRouteMatrixTests {
 
     static Map<String, Object> randomFrame(Random r) throws Exception {
         String cell = CELLS.get(r.nextInt(CELLS.size()));
-        int progress = r.nextInt(4) == 0 ? -1 + r.nextInt(20) : -1;
+        int progress = r.nextInt(4) == 0 ? -1 + r.nextInt(LAST + 2) : -1;
         long coins = r.nextInt(3) == 0 ? 0 : (long) r.nextInt(30_000);
         Map<String, Object> frame = state(cell, progress, coins, r.nextBoolean());
         Map<String, Object> facts = EngineTests.facts(frame);
@@ -199,7 +228,9 @@ public final class Pf01dRouteMatrixTests {
         if (r.nextInt(8) == 0) frame.remove("membership");
         if (r.nextInt(8) == 0) frame.remove("accountType");
         if (r.nextInt(8) == 0) frame.remove("world");
-        if (r.nextInt(6) == 0) facts.remove("stage:ds1:" + List.of("start", "melzar", "thalzar", "lozar", "ship", "captain", "elvarg").get(r.nextInt(7)));
+        if (r.nextInt(6) == 0) facts.remove(List.of("stage:ds1:start", "stage:ds1:melzar", "stage:ds1:thalzar", "stage:ds1:lozar",
+                "stage:ds1:ship", "stage:ds1:captain", "stage:ds1:elvarg", "stage:ds1:ship-bought", "stage:ds1:crandor-wall",
+                "state:ds1:on-crandor", "state:ds1:seaworthy").get(r.nextInt(11)));
         if (r.nextInt(6) == 0) facts.remove("price:" + List.of("1539", "960", "1540", "950", "1791").get(r.nextInt(5)));
         if (r.nextInt(6) == 0) {
             Map<String, Object> bank = new TreeMap<>(Catalog.object(Catalog.object(frame.get("containers")).get("bank")));
@@ -360,7 +391,7 @@ public final class Pf01dRouteMatrixTests {
 
         // R08 F2P account never receives a members method anywhere in its route, from any progress state.
         boolean leak = false;
-        for (int progress = -1; progress <= 17; progress++)
+        for (int progress = -1; progress <= LAST; progress++)
             for (Planner.Step s : EngineTests.plan(state("f2p-main-fresh", progress, 0, false), DS1).steps)
                 leak |= s.action.access.equals("MEMBERS");
         check("PF1D-R08 F2P routes contain no members action in any progress state", !leak, "");
@@ -368,7 +399,7 @@ public final class Pf01dRouteMatrixTests {
         // R09 Ironman routes contain no market action in any progress state.
         boolean market = false;
         for (String cell : List.of("f2p-ironman-fresh", "members-ironman-fresh"))
-            for (int progress = -1; progress <= 17; progress++)
+            for (int progress = -1; progress <= LAST; progress++)
                 for (Planner.Step s : EngineTests.plan(state(cell, progress, 50_000, false), DS1).steps)
                     market |= !s.action.priceKey.isEmpty() || s.action.mode.equals("MAIN");
         check("PF1D-R09 Ironman routes contain no market or main-only action in any progress state", !market, "");

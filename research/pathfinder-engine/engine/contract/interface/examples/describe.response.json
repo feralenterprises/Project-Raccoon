@@ -5,9 +5,9 @@
  "knowledge": {
   "engine": "pf-01d",
   "catalogVersion": "feral-pf-engine-002.1",
-  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
   "actionModelVersion": "pf-01d.1",
-  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelSha256": "2dd3490d884260ae3478f79ce7980083e9993f91912f3e62d21b97aa6e59004c",
   "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
   "actionModelCalibrated": false
  },
@@ -2364,7 +2364,7 @@
    "oneTime": null,
    "batch": true,
    "restrictions": {
-    "membership": "ANY",
+    "membership": "MEMBERS",
     "accountType": "ANY",
     "wilderness": false,
     "partner": false,
@@ -3211,20 +3211,65 @@
    }
   },
   {
-   "id": "ds1:ship",
-   "label": "Buy and repair the ship",
+   "id": "ds1:buy-ship",
+   "label": "Buy the Lady Lumbridge from Klarense",
    "kind": "EXACT",
    "requires": {
-    "item:2347": 1,
     "stage:ds1:start": 1
    },
    "consumes": {
-    "gp": 2000,
+    "gp": 2000
+   },
+   "produces": {
+    "stage:ds1:ship-bought": 1
+   },
+   "checkpoints": [
+    "stage:ds1:ship-bought"
+   ],
+   "oneTime": "stage:ds1:ship-bought",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     300,
+     600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Klarense, Port Sarim docks: the Lady Lumbridge for 2,000 coins; separate from repair."
+   }
+  },
+  {
+   "id": "ds1:ship",
+   "label": "Repair the ship’s hull (three patches)",
+   "kind": "EXACT",
+   "requires": {
+    "item:2347": 1,
+    "stage:ds1:ship-bought": 1
+   },
+   "consumes": {
     "item:1539": 90,
     "item:960": 3
    },
    "produces": {
-    "stage:ds1:ship": 1
+    "stage:ds1:ship": 1,
+    "state:ds1:seaworthy": 1
    },
    "checkpoints": [
     "stage:ds1:ship"
@@ -3245,9 +3290,9 @@
     "calibrated": false,
     "per": "EXECUTION_OR_BATCH_UNIT",
     "seconds": [
-     480,
-     900,
-     1800
+     300,
+     600,
+     1200
     ]
    },
    "evidence": {
@@ -3255,7 +3300,7 @@
     "model": [
      "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
     ],
-    "note": "Buy the Lady Lumbridge from Klarense (2,000 coins) and repair with 3 planks and 90 steel nails."
+    "note": "Patch the hull three times, each with a plank and 30 steel nails, using a hammer."
    }
   },
   {
@@ -3305,12 +3350,186 @@
    }
   },
   {
+   "id": "ds1:repair-again",
+   "label": "Repair the wrecked ship again to return to Crandor",
+   "kind": "EXACT",
+   "requires": {
+    "item:2347": 1,
+    "stage:ds1:captain": 1
+   },
+   "consumes": {
+    "item:1539": 90,
+    "item:960": 3
+   },
+   "produces": {
+    "state:ds1:seaworthy": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     300,
+     600,
+     1200
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "After the crash, without the Crandor wall shortcut, the hull must be repaired again before Ned can sail."
+   }
+  },
+  {
+   "id": "ds1:sail",
+   "label": "Sail to Crandor with Ned (the ship crashes on arrival)",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:captain": 1
+   },
+   "consumes": {
+    "state:ds1:seaworthy": 1
+   },
+   "produces": {
+    "state:ds1:on-crandor": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     300,
+     600
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Ned sails to Crandor with a repaired ship and the map; the ship crashes on arrival."
+   }
+  },
+  {
+   "id": "ds1:open-wall",
+   "label": "Open the secret wall on Crandor for a return through Karamja Volcano",
+   "kind": "EXACT",
+   "requires": {
+    "state:ds1:on-crandor": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:crandor-wall": 1
+   },
+   "checkpoints": [
+    "stage:ds1:crandor-wall"
+   ],
+   "oneTime": "stage:ds1:crandor-wall",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     180,
+     360,
+     720
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "From Crandor, open the secret wall to Elvarg's lair; afterwards Karamja Volcano gives a return route."
+   }
+  },
+  {
+   "id": "ds1:return-via-wall",
+   "label": "Return to Crandor through Karamja Volcano and the opened wall",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:crandor-wall": 1
+   },
+   "consumes": {},
+   "produces": {
+    "state:ds1:on-crandor": 1
+   },
+   "checkpoints": [],
+   "oneTime": null,
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": null,
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     240,
+     480,
+     900
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Back to Crandor through Karamja Volcano and the opened wall."
+   }
+  },
+  {
    "id": "ds1:elvarg",
    "label": "Prepare for and defeat Elvarg",
    "kind": "QUEST",
    "requires": {
     "item:1540": 1,
-    "stage:ds1:captain": 1
+    "stage:ds1:captain": 1,
+    "stage:ds1:crandor-wall": 1,
+    "state:ds1:on-crandor": 1
    },
    "consumes": {},
    "produces": {
@@ -3341,6 +3560,9 @@
     ]
    },
    "failure": {
+    "consumesOnFailure": {
+     "state:ds1:on-crandor": 1
+    },
     "grantsOnFailure": false,
     "mode": "DEATH_OR_RETREAT",
     "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
@@ -3352,6 +3574,53 @@
      "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
     ],
     "note": "Fight on Crandor; dragonfire with the anti-dragon shield. Death keeps quest progress; food, potions and runes used are lost. Mandatory fight: Elvarg."
+   }
+  },
+  {
+   "id": "opt:plank-sawmill:f2p",
+   "label": "Convert logs to planks at the sawmill on a free world (once, after buying the ship)",
+   "kind": "EXACT",
+   "requires": {
+    "stage:ds1:ship-bought": 1
+   },
+   "consumes": {
+    "gp": 300,
+    "item:1511": 3
+   },
+   "produces": {
+    "item:960": 3,
+    "stage:ds1:f2p-planks": 1
+   },
+   "checkpoints": [
+    "stage:ds1:f2p-planks"
+   ],
+   "oneTime": "stage:ds1:f2p-planks",
+   "batch": false,
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "choiceGroup": "item:plank",
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false,
+    "per": "EXECUTION_OR_BATCH_UNIT",
+    "seconds": [
+     120,
+     240,
+     480
+    ]
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Sawmill_operator",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Sawmill_operator"
+    ],
+    "note": "On a free world the sawmill operator converts planks only after the DS1 ship is bought, once."
    }
   },
   {

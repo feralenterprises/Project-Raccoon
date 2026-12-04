@@ -11,9 +11,9 @@
  "knowledge": {
   "engine": "pf-01d",
   "catalogVersion": "feral-pf-engine-002.1",
-  "catalogSha256": "cc163aae4f0c72c586f4c939958862a17641c0c8acea6bfaaf3455a54573da67",
+  "catalogSha256": "8e09edadef10377cb05330f21318cd2024b779e13e3a6eb887e1c687cba7d96d",
   "actionModelVersion": "pf-01d.1",
-  "actionModelSha256": "6afb846e87c19098993eea51e25f8e0126a9bf01bd6dbc87d06f533704623e1f",
+  "actionModelSha256": "2dd3490d884260ae3478f79ce7980083e9993f91912f3e62d21b97aa6e59004c",
   "actionModelBasis": "ENGINE_TEAM_ESTIMATE",
   "actionModelCalibrated": false
  },
@@ -803,24 +803,67 @@
   },
   {
    "index": 17,
-   "actionId": "ds1:ship",
-   "label": "Buy and repair the ship",
+   "actionId": "ds1:buy-ship",
+   "label": "Buy the Lady Lumbridge from Klarense",
    "kind": "EXACT",
    "projection": "FORECAST",
    "requires": {
     "gp": 2000,
-    "item:1539": 90,
-    "item:2347": 1,
-    "item:960": 3,
     "stage:ds1:start": 1
    },
    "consumes": {
-    "gp": 2000,
+    "gp": 2000
+   },
+   "produces": {
+    "stage:ds1:ship-bought": 1
+   },
+   "checkpoints": [
+    "stage:ds1:ship-bought"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     180,
+     300,
+     600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Klarense, Port Sarim docks: the Lady Lumbridge for 2,000 coins; separate from repair."
+   }
+  },
+  {
+   "index": 18,
+   "actionId": "ds1:ship",
+   "label": "Repair the ship’s hull (three patches)",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "item:1539": 90,
+    "item:2347": 1,
+    "item:960": 3,
+    "stage:ds1:ship-bought": 1
+   },
+   "consumes": {
     "item:1539": 90,
     "item:960": 3
    },
    "produces": {
-    "stage:ds1:ship": 1
+    "stage:ds1:ship": 1,
+    "state:ds1:seaworthy": 1
    },
    "checkpoints": [
     "stage:ds1:ship"
@@ -835,9 +878,9 @@
    "outcome": "DETERMINISTIC",
    "duration": {
     "seconds": [
-     480,
-     900,
-     1800
+     300,
+     600,
+     1200
     ],
     "basis": "ENGINE_TEAM_ESTIMATE",
     "calibrated": false
@@ -847,11 +890,11 @@
     "model": [
      "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
     ],
-    "note": "Buy the Lady Lumbridge from Klarense (2,000 coins) and repair with 3 planks and 90 steel nails."
+    "note": "Patch the hull three times, each with a plank and 30 steel nails, using a hammer."
    }
   },
   {
-   "index": 18,
+   "index": 19,
    "actionId": "opt:bowl-ge",
    "label": "Acquire Unfired bowl via market",
    "kind": "EXACT",
@@ -898,7 +941,7 @@
    }
   },
   {
-   "index": 19,
+   "index": 20,
    "actionId": "opt:mindbomb-ge",
    "label": "Acquire Wizard's mind bomb via market",
    "kind": "EXACT",
@@ -945,7 +988,7 @@
    }
   },
   {
-   "index": 20,
+   "index": 21,
    "actionId": "opt:pot-ge",
    "label": "Acquire Lobster pot via market",
    "kind": "EXACT",
@@ -992,7 +1035,7 @@
    }
   },
   {
-   "index": 21,
+   "index": 22,
    "actionId": "opt:silk-alkharid",
    "label": "Acquire Silk via shop",
    "kind": "EXACT",
@@ -1033,7 +1076,7 @@
    }
   },
   {
-   "index": 22,
+   "index": 23,
    "actionId": "ds1:thalzar",
    "label": "Obtain Thalzar’s map piece",
    "kind": "EXACT",
@@ -1083,7 +1126,7 @@
    }
   },
   {
-   "index": 23,
+   "index": 24,
    "actionId": "ds1:captain",
    "label": "Hire Ned after assembling the map and repairing the ship",
    "kind": "EXACT",
@@ -1127,14 +1170,99 @@
    }
   },
   {
-   "index": 24,
+   "index": 25,
+   "actionId": "ds1:sail",
+   "label": "Sail to Crandor with Ned (the ship crashes on arrival)",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "stage:ds1:captain": 1,
+    "state:ds1:seaworthy": 1
+   },
+   "consumes": {
+    "state:ds1:seaworthy": 1
+   },
+   "produces": {
+    "state:ds1:on-crandor": 1
+   },
+   "checkpoints": [],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     180,
+     300,
+     600
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "Ned sails to Crandor with a repaired ship and the map; the ship crashes on arrival."
+   }
+  },
+  {
+   "index": 26,
+   "actionId": "ds1:open-wall",
+   "label": "Open the secret wall on Crandor for a return through Karamja Volcano",
+   "kind": "EXACT",
+   "projection": "FORECAST",
+   "requires": {
+    "state:ds1:on-crandor": 1
+   },
+   "consumes": {},
+   "produces": {
+    "stage:ds1:crandor-wall": 1
+   },
+   "checkpoints": [
+    "stage:ds1:crandor-wall"
+   ],
+   "restrictions": {
+    "membership": "ANY",
+    "accountType": "ANY",
+    "wilderness": false,
+    "partner": false,
+    "market": false
+   },
+   "outcome": "DETERMINISTIC",
+   "duration": {
+    "seconds": [
+     180,
+     360,
+     720
+    ],
+    "basis": "ENGINE_TEAM_ESTIMATE",
+    "calibrated": false
+   },
+   "evidence": {
+    "rules": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+    "model": [
+     "https://oldschool.runescape.wiki/w/Dragon_Slayer_I"
+    ],
+    "note": "From Crandor, open the secret wall to Elvarg's lair; afterwards Karamja Volcano gives a return route."
+   }
+  },
+  {
+   "index": 27,
    "actionId": "ds1:elvarg",
    "label": "Prepare for and defeat Elvarg",
    "kind": "QUEST",
    "projection": "FORECAST",
    "requires": {
     "item:1540": 1,
-    "stage:ds1:captain": 1
+    "stage:ds1:captain": 1,
+    "stage:ds1:crandor-wall": 1,
+    "state:ds1:on-crandor": 1
    },
    "consumes": {},
    "produces": {
@@ -1161,6 +1289,9 @@
     "calibrated": false
    },
    "failure": {
+    "consumesOnFailure": {
+     "state:ds1:on-crandor": 1
+    },
     "grantsOnFailure": false,
     "mode": "DEATH_OR_RETREAT",
     "note": "No grant on failure; consumables used are lost; observed quest progress is kept.",
@@ -1175,7 +1306,7 @@
    }
   },
   {
-   "index": 25,
+   "index": 28,
    "actionId": "ds1:finish",
    "label": "Return to Oziach",
    "kind": "EXACT",
@@ -1228,9 +1359,9 @@
  "certainty": "PROBABILISTIC",
  "estimate": {
   "seconds": [
-   10326,
-   19080,
-   39810
+   10686,
+   19740,
+   41130
   ],
   "aggregation": "SUM_OF_STEP_BOUNDS",
   "scope": "FULL_ROUTE",
@@ -1242,7 +1373,13 @@
  "reasons": [
   "Confirm quest supplies and readiness: quest:ernest-the-chicken"
  ],
- "derived": [],
+ "derived": [
+  "stage:ds1:crandor-wall",
+  "stage:ds1:f2p-planks",
+  "stage:ds1:ship-bought",
+  "state:ds1:on-crandor",
+  "state:ds1:seaworthy"
+ ],
  "alternatives": {
   "gp": [
    "quest:dorics-quest",
@@ -1291,7 +1428,8 @@
   "item:960": [
    "opt:plank-ge",
    "opt:plank-members-spawn",
-   "opt:plank-sawmill"
+   "opt:plank-sawmill",
+   "opt:plank-sawmill:f2p"
   ],
   "qp": [
    "quest:goblin-diplomacy",
@@ -1331,10 +1469,14 @@
   "stage:ds1:lozar": [
    "opt:lozar-pay",
    "opt:lozar-telegrab"
+  ],
+  "state:ds1:on-crandor": [
+   "ds1:sail",
+   "ds1:return-via-wall"
   ]
  },
  "search": {
-  "expansions": 902,
+  "expansions": 968,
   "expansionLimit": 2400,
   "deadlineMillis": 0,
   "capped": false,

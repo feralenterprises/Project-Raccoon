@@ -92,7 +92,12 @@ public final class EngineTests {
         Map<String, Object> guard = read("unknown-membership-preferred");
         Planner.Result safe = plan(guard, DS1);
         MembershipGuard.verify(ids(safe));
-        check("MEM-UNKNOWN-PREFERRED green uses legal route", safe.forecastGoal && ids(safe).contains("opt:plank-sawmill"));
+        // PF-E02 migration (meaning unchanged): the unrestricted sawmill is now a members-world action; with membership
+        // unverified the legal plank route is the free-world sawmill service after buying the ship. Stronger than before:
+        // no members-only action anywhere in the route.
+        boolean noMembers = safe.steps.stream().noneMatch(s -> s.action.access.equals("MEMBERS"));
+        check("MEM-UNKNOWN-PREFERRED green uses legal route", safe.forecastGoal && noMembers
+                && ids(safe).contains("opt:plank-sawmill:f2p"));
         guard.put("membership", verified("MEMBERS"));
         check("MEM-PREFERENCE selected after verification", ids(plan(guard, DS1)).contains("opt:plank-members-spawn"));
         guard.put("membership",Map.of("status","STALE","value","MEMBERS"));
@@ -121,8 +126,14 @@ public final class EngineTests {
         for (String stage : List.of("start","melzar","thalzar","lozar","ship")) fact(intermediate,"stage:ds1:"+stage,1);
         items(intermediate,"bank","COMPLETE",Map.of("item:995",15000L));
         items(intermediate,"equipment","COMPLETE",Map.of("item:1540",1L));
+        // PF-E02 migration (meaning unchanged): the observer now also reports the repaired ship as seaworthy (not yet
+        // sailed), and the tail of the quest is sail -> open the Crandor wall -> fight. Still no supply re-acquisition
+        // and no completed stage repeated.
+        fact(intermediate,"stage:ds1:ship-bought",1);
+        fact(intermediate,"state:ds1:seaworthy",1);
         Planner.Result continuePlan = plan(intermediate,DS1);
-        check("DS1 observed stages do not reconsume supplies",ids(continuePlan).equals(List.of("ds1:captain","ds1:elvarg","ds1:finish")));
+        check("DS1 observed stages do not reconsume supplies",ids(continuePlan).equals(
+                List.of("ds1:captain","ds1:sail","ds1:open-wall","ds1:elvarg","ds1:finish")));
         check("DS1 verified gear from equipment", continuePlan.forecastGoal);
         facts(intermediate).keySet().removeIf(key -> key.startsWith("stage:ds1:"));
         fact(intermediate, DS1,1);
@@ -197,6 +208,9 @@ public final class EngineTests {
         funding.put("accountType", verified("MAIN"));
         funding.put("preferences",Map.of("choices",Map.of("choice:lozar-piece","opt:lozar-pay")));
         for (String stage : List.of("start","melzar","thalzar","ship")) fact(funding,"stage:ds1:"+stage,1);
+        // PF-E02 migration: the observer also reports the bought, repaired (not yet sailed) ship.
+        fact(funding,"stage:ds1:ship-bought",1);
+        fact(funding,"state:ds1:seaworthy",1);
         fact(funding,"gp",9600);
         fact(funding,"unlock:stronghold-cash-claimed",1);
         items(funding,"bank","COMPLETE",Map.of("item:995",9600L,"item:1540",1L));

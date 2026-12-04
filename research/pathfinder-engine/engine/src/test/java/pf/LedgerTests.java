@@ -139,9 +139,11 @@ public final class LedgerTests {
                 && retry.reason.contains("already complete"), retry.reason);
         // L04 overdraw protection (items and GP).
         Map<String, Object> ship = EngineTests.read("unknown-membership-preferred");
-        for (String s : List.of("start", "melzar", "lozar")) EngineTests.fact(ship, "stage:ds1:" + s, 1);
+        // PF-E02 migration (meaning unchanged): ds1:ship is now the hull repair (the 2,000 GP purchase is ds1:buy-ship),
+        // so the frame has the ship bought and the repair consumes planks and nails only.
+        for (String s : List.of("start", "melzar", "lozar", "ship-bought")) EngineTests.fact(ship, "stage:ds1:" + s, 1);
         EngineTests.items(ship, "bank", "COMPLETE", m("item:995", 15000, "item:960", 3, "item:1539", 10, "item:2347", 1));
-        Map<String, Object> over = receipt(ship, "ds1:ship", "s1", true, m("gp", 2000, "item:960", 3, "item:1539", 90), m("stage:ds1:ship", 1));
+        Map<String, Object> over = receipt(ship, "ds1:ship", "s1", true, m("item:960", 3, "item:1539", 90), m("stage:ds1:ship", 1, "state:ds1:seaworthy", 1));
         Ledger.Decision od = apply(ship, over);
         check("E3-L04 item overdraw rejected (90 nails, 10 held)", od.verdict == Ledger.Verdict.REJECTED && od.reason.contains("overdraw item:1539"), od.reason);
         Map<String, Object> poor = EngineTests.read("unknown-membership-preferred");
@@ -160,7 +162,7 @@ public final class LedgerTests {
         noReason.remove("failureReason");
         check("E3-L06b failed receipt without reason rejected", apply(f, noReason).verdict == Ledger.Verdict.REJECTED, "");
         Map<String, Object> depl = EngineTests.read("unknown-membership-preferred");
-        for (String s : List.of("start", "melzar", "lozar")) EngineTests.fact(depl, "stage:ds1:" + s, 1);
+        for (String s : List.of("start", "melzar", "lozar", "ship-bought")) EngineTests.fact(depl, "stage:ds1:" + s, 1);  // PF-E02 migration
         EngineTests.items(depl, "bank", "COMPLETE", m("item:995", 15000, "item:960", 3, "item:1539", 90, "item:2347", 1,
                 "item:1791", 1, "item:1907", 1, "item:301", 1, "item:950", 1, "item:1540", 1));
         Planner.Result beforeFail = EngineTests.plan(depl, EngineTests.DS1);
@@ -178,8 +180,10 @@ public final class LedgerTests {
             Audit.verify(new Snapshot(broke.frame).withDerived(EngineTests.CATALOG.derivedIncomplete(new Snapshot(broke.frame))), afterFail);
         Ledger.Decision overFail = apply(depl, receipt(depl, "ds1:ship", "r2", false, m("item:1539", 91), m()));
         check("E3-L06d failure cannot consume more than the action uses", overFail.verdict == Ledger.Verdict.REJECTED, overFail.reason);
-        // L07 changed account evidence: before balance disagrees with the frame.
-        Map<String, Object> drift = receipt(depl, "ds1:ship", "c1", true, m("gp", 2000, "item:960", 3, "item:1539", 90), m("stage:ds1:ship", 1));
+        // L07 changed account evidence: before balance disagrees with the frame. PF-E02 migration (meaning unchanged): the
+        // GP-spending ship action is now ds1:buy-ship, observed on a frame where the ship is not yet bought.
+        EngineTests.fact(depl, "stage:ds1:ship-bought", 0);
+        Map<String, Object> drift = receipt(depl, "ds1:buy-ship", "c1", true, m("gp", 2000), m("stage:ds1:ship-bought", 1));
         Catalog.object(drift.get("observedBefore")).put("gp", 9000L);
         Catalog.object(drift.get("observedAfter")).put("gp", 7000L);
         Ledger.Decision changed = apply(depl, drift);
@@ -190,9 +194,10 @@ public final class LedgerTests {
         EngineTests.fact(reobserved, "gp", 9000);
         EngineTests.items(reobserved, "bank", "COMPLETE", m("item:995", 9000, "item:960", 3, "item:1539", 90, "item:2347", 1,
                 "item:1791", 1, "item:1907", 1, "item:301", 1, "item:950", 1, "item:1540", 1));
-        Ledger.Decision resumed = apply(reobserved, receipt(reobserved, "ds1:ship", "c2", true, m("gp", 2000, "item:960", 3, "item:1539", 90), m("stage:ds1:ship", 1)));
+        Ledger.Decision resumed = apply(reobserved, receipt(reobserved, "ds1:buy-ship", "c2", true, m("gp", 2000), m("stage:ds1:ship-bought", 1)));
         check("E3-L07b recovery after re-observation is accepted with exact balances", resumed.verdict == Ledger.Verdict.ACCEPTED
-                && q(resumed.frame, "gp").lower == 7000 && q(resumed.frame, "item:995").lower == 7000 && q(resumed.frame, "item:1539").lower == 0, resumed.reason);
+                && q(resumed.frame, "gp").lower == 7000 && q(resumed.frame, "item:995").lower == 7000
+                && q(resumed.frame, "stage:ds1:ship-bought").lower == 1 && q(resumed.frame, "item:1539").lower == 90, resumed.reason);
         // L08 fences: stale revision, foreign authority, epoch.
         Map<String, Object> stale = receipt(f, "ds1:start", "x1", true, m(), m("stage:ds1:start", 1));
         Map<String, Object> newer = Json.parseObject(Json.write(f));

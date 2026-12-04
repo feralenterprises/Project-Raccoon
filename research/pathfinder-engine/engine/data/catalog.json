@@ -846,7 +846,7 @@
       "id": "opt:plank-sawmill",
       "label": "Acquire Plank via service",
       "source": "https://oldschool.runescape.wiki/w/Plank",
-      "access": "ANY",
+      "access": "MEMBERS",
       "mode": "ANY",
       "kind": "EXACT",
       "effort": 5,
@@ -1156,22 +1156,41 @@
       "choice": "choice:lozar-piece"
     },
     {
-      "id": "ds1:ship",
-      "label": "Buy and repair the ship",
+      "id": "ds1:buy-ship",
+      "label": "Buy the Lady Lumbridge from Klarense",
       "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
       "access": "ANY",
       "mode": "ANY",
       "kind": "EXACT",
       "effort": 4,
       "grants": {
-        "stage:ds1:ship": 1
+        "stage:ds1:ship-bought": 1
       },
       "needs": {
-        "stage:ds1:start": 1,
+        "stage:ds1:start": 1
+      },
+      "spend": {
+        "gp": 2000
+      },
+      "once": "stage:ds1:ship-bought"
+    },
+    {
+      "id": "ds1:ship",
+      "label": "Repair the ship\u2019s hull (three patches)",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:ship": 1,
+        "state:ds1:seaworthy": 1
+      },
+      "needs": {
+        "stage:ds1:ship-bought": 1,
         "item:2347": 1
       },
       "spend": {
-        "gp": 2000,
         "item:960": 3,
         "item:1539": 90
       },
@@ -1197,6 +1216,75 @@
       "once": "stage:ds1:captain"
     },
     {
+      "id": "ds1:repair-again",
+      "label": "Repair the wrecked ship again to return to Crandor",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 6,
+      "grants": {
+        "state:ds1:seaworthy": 1
+      },
+      "needs": {
+        "stage:ds1:captain": 1,
+        "item:2347": 1
+      },
+      "spend": {
+        "item:960": 3,
+        "item:1539": 90
+      }
+    },
+    {
+      "id": "ds1:sail",
+      "label": "Sail to Crandor with Ned (the ship crashes on arrival)",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "state:ds1:on-crandor": 1
+      },
+      "needs": {
+        "stage:ds1:captain": 1
+      },
+      "spend": {
+        "state:ds1:seaworthy": 1
+      }
+    },
+    {
+      "id": "ds1:open-wall",
+      "label": "Open the secret wall on Crandor for a return through Karamja Volcano",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 4,
+      "grants": {
+        "stage:ds1:crandor-wall": 1
+      },
+      "needs": {
+        "state:ds1:on-crandor": 1
+      },
+      "once": "stage:ds1:crandor-wall"
+    },
+    {
+      "id": "ds1:return-via-wall",
+      "label": "Return to Crandor through Karamja Volcano and the opened wall",
+      "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 3,
+      "grants": {
+        "state:ds1:on-crandor": 1
+      },
+      "needs": {
+        "stage:ds1:crandor-wall": 1
+      }
+    },
+    {
       "id": "ds1:elvarg",
       "label": "Prepare for and defeat Elvarg",
       "source": "https://oldschool.runescape.wiki/w/Dragon_Slayer_I",
@@ -1209,9 +1297,36 @@
       },
       "needs": {
         "stage:ds1:captain": 1,
+        "state:ds1:on-crandor": 1,
+        "stage:ds1:crandor-wall": 1,
         "item:1540": 1
       },
-      "once": "stage:ds1:elvarg"
+      "once": "stage:ds1:elvarg",
+      "onFailure": {
+        "state:ds1:on-crandor": 1
+      }
+    },
+    {
+      "id": "opt:plank-sawmill:f2p",
+      "label": "Convert logs to planks at the sawmill on a free world (once, after buying the ship)",
+      "source": "https://oldschool.runescape.wiki/w/Sawmill_operator",
+      "access": "ANY",
+      "mode": "ANY",
+      "kind": "EXACT",
+      "effort": 5,
+      "grants": {
+        "item:960": 3,
+        "stage:ds1:f2p-planks": 1
+      },
+      "needs": {
+        "stage:ds1:ship-bought": 1
+      },
+      "spend": {
+        "item:1511": 3,
+        "gp": 300
+      },
+      "once": "stage:ds1:f2p-planks",
+      "choice": "item:plank"
     },
     {
       "id": "ds1:finish",
@@ -1839,12 +1954,16 @@
     "quest:underground-pass",
     "quest:waterfall-quest",
     "stage:ds1:captain",
+    "stage:ds1:crandor-wall",
     "stage:ds1:elvarg",
     "stage:ds1:lozar",
     "stage:ds1:melzar",
     "stage:ds1:ship",
+    "stage:ds1:ship-bought",
     "stage:ds1:start",
     "stage:ds1:thalzar",
+    "state:ds1:on-crandor",
+    "state:ds1:seaworthy",
     "unlock:can-cut-logs",
     "unlock:can-mine",
     "unlock:ranged-or-magic-attack",
@@ -1874,8 +1993,17 @@
     "stage:ds1:lozar": [
       "stage:ds1:start"
     ],
-    "stage:ds1:ship": [
+    "stage:ds1:ship-bought": [
       "stage:ds1:start"
+    ],
+    "stage:ds1:ship": [
+      "stage:ds1:ship-bought"
+    ],
+    "stage:ds1:f2p-planks": [
+      "stage:ds1:ship-bought"
+    ],
+    "stage:ds1:crandor-wall": [
+      "stage:ds1:captain"
     ],
     "stage:ds1:captain": [
       "stage:ds1:start"

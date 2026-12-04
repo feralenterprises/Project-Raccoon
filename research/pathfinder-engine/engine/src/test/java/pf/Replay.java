@@ -30,6 +30,8 @@ final class Replay {
             Audit oracle = new Audit(input);
             // Synthetic controlled successful attempt. A real simulator owns success/loot independently.
             oracle.apply(plan.steps.get(0), true);
+            // PF-E02: the observer reports the DS1 cells it can see, including zeros the engine derived for this frame.
+            EngineTests.CATALOG.derivedIncomplete(input).forEach((id, q) -> EngineTests.fact(frame, id, q.lower));
             Map<String, Long> holdings = new TreeMap<>();
             input.values.forEach((id, quantity) -> { if (id.startsWith("item:")) holdings.put(id, quantity.lower); });
             oracle.changed().forEach((id, value) -> {
