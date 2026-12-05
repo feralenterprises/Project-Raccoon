@@ -499,6 +499,8 @@ public class BurrowActivityFeedTest {
 				g.feed.raeunInteraction(g.tick, 63481);
 				g.to(4);
 				g.feed.xp(g.tick, "chest-xp", "Thieving", 150, 50150);
+				g.feed.inventory(g.tick, Map.of(RaeunAdapter.SUNKEN_TREASURE, 2, 995, 1_000), Map.of());
+				g.feed.inventory(g.tick, Map.of(RaeunAdapter.SUNKEN_TREASURE, 2, 995, 1_000), Map.of());
 				g.to(5);
 				g.feed.xp(g.tick, "other-xp", "Thieving", 40, 50190);
 				g.feed.raeunInteraction(g.tick, 63583);
@@ -508,6 +510,7 @@ public class BurrowActivityFeedTest {
 				g.to(51);
 				assertEquals(1, course(view(g.feed)).laps);
 				assertEquals(150, course(view(g.feed)).chestThievingXp);
+				assertEquals(2, course(view(g.feed)).sunkenTreasure);
 				g.feed.finishForShutdown().get(10, java.util.concurrent.TimeUnit.SECONDS);
 			} finally {
 				store.close();
@@ -532,7 +535,8 @@ public class BurrowActivityFeedTest {
 				assertTrue(course.notes().contains("Chests opened 1") && course.notes().contains("1:58.20"));
 				assertFalse(course.elapsedTime().hasValue());
 				assertTrue(course.active().getSeconds() > 0);
-				assertFalse(course.lootLedger().hasValue(), "chest XP does not create item loot");
+				assertEquals(Map.of(RaeunAdapter.SUNKEN_TREASURE, 2L), course.loot());
+				assertEquals(Map.of("Ræun reward chest", course.loot()), course.lootBySource());
 				restored.feed.close();
 			} finally {
 				reopened.close();
@@ -543,6 +547,30 @@ public class BurrowActivityFeedTest {
 					java.nio.file.Files.deleteIfExists(file);
 			}
 		}
+	}
+
+	@Test
+	public void raeunTreasureRequiresAnInventoryRisePairedWithChestXp() throws Exception {
+		Glue g = raeunStarted();
+		int treasure = RaeunAdapter.SUNKEN_TREASURE;
+		g.to(7);
+		g.feed.inventory(g.tick, Map.of(treasure, 3), Map.of());
+		g.to(8);
+		assertEquals(0, course(view(g.feed)).sunkenTreasure, "a gain with no chest witness stays out");
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(9);
+		g.feed.inventory(g.tick, Map.of(treasure, 5), Map.of());
+		g.to(10);
+		g.feed.xp(g.tick, "before-xp", "Thieving", 150, 50150);
+		g.to(11);
+		assertEquals(2, course(view(g.feed)).sunkenTreasure, "inventory can arrive before XP");
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(12);
+		g.feed.xp(g.tick, "next", "Thieving", 150, 50300);
+		g.to(15);
+		g.feed.inventory(g.tick, Map.of(treasure, 8), Map.of());
+		g.to(16);
+		assertEquals(2, course(view(g.feed)).sunkenTreasure, "a late transfer or pickup remains unclaimed");
 	}
 
 	@Test

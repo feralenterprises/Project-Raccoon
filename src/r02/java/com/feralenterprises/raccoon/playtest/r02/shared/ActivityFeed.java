@@ -116,6 +116,8 @@ public interface ActivityFeed {
 		/** -1 when no lap receipt has been read. */
 		public final long bestLapMillis;
 		public final long timedLapMillis, timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp;
+		/** Acquired Sunken treasure units corroborated by a chest opening; 0 when no quantity was witnessed. */
+		public final long sunkenTreasure;
 		/** A course click is waiting for its XP (an obstacle in progress). */
 		public final boolean obstaclePending;
 		public final List<Lap> history;
@@ -124,6 +126,14 @@ public interface ActivityFeed {
 		public Course(int laps, int partialLaps, int courseClicks, int chestOpens, int lapClicks, int strayCount, long bestLapMillis,
 				long timedLapMillis, long timedLaps, long courseTicks, long handsFreeTicks, long chestThievingXp, long lapAgilityXp,
 				long lapTicks, long strayXp, boolean obstaclePending, List<Lap> history, List<Stray> strays) {
+			this(laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount, bestLapMillis, timedLapMillis,
+				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays, 0);
+		}
+
+		public Course(int laps, int partialLaps, int courseClicks, int chestOpens, int lapClicks, int strayCount, long bestLapMillis,
+				long timedLapMillis, long timedLaps, long courseTicks, long handsFreeTicks, long chestThievingXp, long lapAgilityXp,
+				long lapTicks, long strayXp, boolean obstaclePending, List<Lap> history, List<Stray> strays, long sunkenTreasure) {
+			this.sunkenTreasure = sunkenTreasure;
 			this.laps = laps; this.partialLaps = partialLaps; this.courseClicks = courseClicks; this.chestOpens = chestOpens;
 			this.lapClicks = lapClicks; this.strayCount = strayCount; this.bestLapMillis = bestLapMillis; this.timedLapMillis = timedLapMillis;
 			this.timedLaps = timedLaps; this.courseTicks = courseTicks; this.handsFreeTicks = handsFreeTicks;
@@ -135,7 +145,7 @@ public interface ActivityFeed {
 
 		private List<Object> key() {
 			return java.util.Arrays.asList(laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount, bestLapMillis, timedLapMillis,
-				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays);
+				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays, sunkenTreasure);
 		}
 		@Override public boolean equals(Object o) { return o instanceof Course && key().equals(((Course) o).key()); }
 		@Override public int hashCode() { return key().hashCode(); }

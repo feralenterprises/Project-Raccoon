@@ -65,6 +65,9 @@ public final class CurrentActivitySnapshot {
 	public Goal goal() { return goal; }
 	public List<Rare> rares() { return rares; }
 	public List<Drop> loot() { return loot; }
+	public long lootQuantity(int itemId) {
+		return loot.stream().filter(drop -> drop.itemId() == itemId).mapToLong(Drop::quantity).findFirst().orElse(0L);
+	}
 	public Fact estimatedValue() { return estimatedValue; }
 	public Fact valuePerHour() { return valuePerHour; }
 	public List<Event> timeline() { return timeline; }

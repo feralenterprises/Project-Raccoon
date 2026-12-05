@@ -35,6 +35,9 @@ public final class RaeunAdapter implements ActivityAdapter {
      * only from Thieving XP that follows a click on this object, never from the click alone.
      */
     static final int CHEST = 63481;
+    /** RuneLite ba34df5 gamevals and the Plugin Hub Ræun observer d17abb0 identify this carried reward. */
+    public static final int SUNKEN_TREASURE = 35033;
+    private static final int REWARD_WINDOW = 1;
     /** Ticks a chest click may wait for its Thieving XP (provisional bound, not a native measurement). */
     static final int CHEST_WINDOW = 20;
     /** A click-to-XP stretch at least this long had no further course input observed: estimated hands-free time. */
@@ -56,7 +59,10 @@ public final class RaeunAdapter implements ActivityAdapter {
     public Set<String> attributableSkills() { return Set.of("Agility"); }
     public boolean gathers() { return false; }
     public String unitLabel() { return "Laps"; }
-    public String itemLabel(int key) { return key == LAPS ? "Laps" : null; }
+    public String itemLabel(int key) {
+        if (key == LAPS) return "Laps";
+        return key == SUNKEN_TREASURE ? "Sunken treasure" : null;
+    }
     public boolean logs(int key) { return key == LAPS; }
     public Tracker newTracker() { return new CourseTracker(); }
     /** Ræun has no bank trips: its rates use active course time only. */
@@ -150,6 +156,8 @@ public final class RaeunAdapter implements ActivityAdapter {
         private long lapStart = -1, lapXp, lapHandsFree, receiptMillis = -1, chestClick = -1;
         private long lastCourse = -1, lastMatch = -1, lastExpired = -1, lastCancel = -1;
         private int lastObject;
+        private int treasureHeld = -1, rewardQuantity;
+        private long rewardRise = -1, rewardXp = -1;
         private final Deque<Lap> history = new ArrayDeque<>();
         private final Deque<Stray> strays = new ArrayDeque<>();
 
@@ -161,6 +169,9 @@ public final class RaeunAdapter implements ActivityAdapter {
             }
             if (click >= 0 && tick - click > CLICK_WINDOW) { click = -1; object = 0; lastExpired = tick; }
             if (chestClick >= 0 && tick - chestClick > CHEST_WINDOW) chestClick = -1;
+            if (rewardXp >= 0 && tick - rewardXp > REWARD_WINDOW) rewardXp = -1;
+            if (rewardRise >= 0 && tick - rewardRise > REWARD_WINDOW) rewardRise = -1;
+            if (o instanceof Observation.Inventory) return observeTreasure((Observation.Inventory) o);
             if (finishXp >= 0 && tick - finishXp > FINISH_WINDOW) finishXp = -1;
             if (receipt >= 0 && tick - receipt > FINISH_WINDOW) receipt = -1;
             if (o instanceof Observation.RaeunClick) {
@@ -168,6 +179,7 @@ public final class RaeunAdapter implements ActivityAdapter {
                 if (click >= 0 && !OBSTACLES.contains(id)) lastCancel = tick;
                 click = OBSTACLES.contains(id) ? tick : -1;
                 object = click >= 0 ? id : 0;
+                if (id == CHEST || chestClick >= 0) clearReward();
                 chestClick = id == CHEST ? tick : -1;
                 // A fresh final interaction is a new attempt, never a second count for old evidence.
                 if (id == END) { finishXp = -1; receipt = -1; }
@@ -198,7 +210,8 @@ public final class RaeunAdapter implements ActivityAdapter {
                     chestClick = -1;
                     chestOpens++; lapChest++; chestXp += xp.delta();
                     lastCourse = tick;
-                    return new Result(Set.of(SignalKind.XP), List.of(), xp);
+                    rewardXp = tick;
+                    return new Result(Set.of(SignalKind.XP), reward(tick), xp);
                 }
                 if (!"Agility".equals(xp.skill())) return Result.NONE;
                 if (click < 0 || tick < click) { stray(xp, tick); return Result.NONE; }
@@ -214,6 +227,31 @@ public final class RaeunAdapter implements ActivityAdapter {
                 return new Result(Set.of(SignalKind.XP, SignalKind.PRESENCE), conclude(tick), xp);
             }
             return Result.NONE;
+        }
+
+        private Result observeTreasure(Observation.Inventory inventory) {
+            int held = inventory.counts().getOrDefault(SUNKEN_TREASURE, 0);
+            int before = treasureHeld;
+            treasureHeld = held;
+            if (before < 0 || chestClick < 0 && rewardXp < 0) return Result.NONE;
+            if (held < before) clearReward();
+            if (held <= before) return Result.NONE;
+            rewardQuantity = held - before;
+            rewardRise = inventory.tick();
+            return new Result(Set.of(), reward(inventory.tick()));
+        }
+
+        private List<Resolution> reward(long tick) {
+            if (rewardXp < 0 || rewardRise < 0 || Math.abs(rewardRise - rewardXp) > REWARD_WINDOW) return List.of();
+            Resolution verified = new Resolution(ResolutionType.LOOT, SUNKEN_TREASURE, rewardQuantity, tick);
+            clearReward();
+            return List.of(verified);
+        }
+
+        private void clearReward() {
+            rewardRise = -1;
+            rewardXp = -1;
+            rewardQuantity = 0;
         }
 
         private void stray(Observation.XpGain xp, long tick) {
@@ -254,6 +292,7 @@ public final class RaeunAdapter implements ActivityAdapter {
         private void reset() {
             click = -1; object = 0; finishXp = -1; receipt = -1; recentCourseAction = false; chestClick = -1; receiptMillis = -1;
             lastCourse = -1; lastMatch = -1; lastExpired = -1; lastCancel = -1; lastObject = 0;
+            rebaseline();
             abandonLap();
         }
         public void interrupt() { reset(); }
@@ -268,6 +307,10 @@ public final class RaeunAdapter implements ActivityAdapter {
          * The click still expires after CLICK_WINDOW. Nothing here depends on carried items.
          */
         public List<Resolution> flush() { recentCourseAction = false; return List.of(); }
-        public void rebaseline() { recentCourseAction = false; }
+        public void rebaseline() {
+            recentCourseAction = false;
+            treasureHeld = -1;
+            clearReward();
+        }
     }
 }

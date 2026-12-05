@@ -76,17 +76,17 @@ final class RaeunSections {
 	static final String SPLIT_NOTE = "Share of confirmed course time; pauses are excluded. Hands-free is estimated: "
 		+ "no course click was seen while the obstacle ran, but other input isn't visible.";
 
-	/** The chest: opens are Thieving XP that followed a chest click; contents are not observed yet. */
+	/** The chest uses a paired interaction and XP witness; item quantities require a matching acquisition. */
 	static List<ActivityModel.Line> chest(Course c) {
 		List<ActivityModel.Line> out = new ArrayList<>();
 		out.add(new ActivityModel.Line("Chest opens", number(c.chestOpens)));
 		out.add(new ActivityModel.Line("  Thieving XP", c.chestOpens == 0 ? UNAVAILABLE : number(c.chestThievingXp)));
-		out.add(new ActivityModel.Line("Loot", "Not tracked yet"));
+		out.add(new ActivityModel.Line("Sunken treasure", c.sunkenTreasure > 0 ? number(c.sunkenTreasure) : UNAVAILABLE));
 		return out;
 	}
 
 	static final String CHEST_NOTE = "A chest counts only when Thieving XP follows your click on it. "
-		+ "Sunken treasure, marks and the collection log need loot evidence and stay unknown.";
+		+ "Treasure requires a matching inventory gain.";
 
 	/** Newest first, at most {@link #HISTORY_SHOWN}; the personal best is marked only on a lap with a readable receipt. */
 	static List<ActivityModel.Line> history(Course c) {

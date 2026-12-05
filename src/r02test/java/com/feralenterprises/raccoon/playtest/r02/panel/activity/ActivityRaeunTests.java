@@ -57,8 +57,8 @@ public final class ActivityRaeunTests {
 		List<ActivityModel.Line> split = RaeunSections.split(empty);
 		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free · est.") == null);
 		check("zero course time: clicks per lap unavailable", value(split, "Clicks per lap") == null);
-		check("no chest XP: Thieving unavailable, loot not tracked", value(RaeunSections.chest(empty), "Thieving XP") == null
-			&& "Not tracked yet".equals(value(RaeunSections.chest(empty), "Loot")));
+		check("unobserved chest XP and loot stay unavailable", value(RaeunSections.chest(empty), "Thieving XP") == null
+			&& value(RaeunSections.chest(empty), "Sunken treasure") == null);
 		check("no laps: no history rows (no fake rows)", RaeunSections.history(empty).isEmpty());
 		check("no strays: no diagnostics", RaeunSections.diagnostics(empty).isEmpty());
 		check("now: waiting before any click", "Idle".equals(value(RaeunSections.now(empty), "Obstacle · waiting for a click"))
