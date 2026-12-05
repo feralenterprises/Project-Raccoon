@@ -35,12 +35,12 @@ public final class Numeric {
         final long xpTenths;
 
         Method(Map<String, Object> row) {
-            id = Catalog.key(row.get("id"));
-            item = Catalog.key(row.get("consumes"));
-            long l = Catalog.positive(row.get("requiredLevel"));
+            id = Values.key(row.get("id"));
+            item = Values.key(row.get("consumes"));
+            long l = Values.positive(row.get("requiredLevel"));
             if (l > XpTable.MAX_LEVEL) throw new IllegalArgumentException("required level outside 1-99: " + id);
             level = (int) l;
-            xpTenths = Catalog.positive(row.get("xpTenths"));
+            xpTenths = Values.positive(row.get("xpTenths"));
             if (!item.startsWith("item:")) throw new IllegalArgumentException("method must consume an item: " + id);
         }
 
@@ -53,13 +53,13 @@ public final class Numeric {
     public Numeric(Map<String, Object> doc, String methodsSha256) {
         if (!METHODS.equals(doc.get("schema"))) throw new IllegalArgumentException("numeric methods schema");
         if (!"xp-tenths".equals(doc.get("rewardUnit"))) throw new IllegalArgumentException("reward unit must be xp-tenths");
-        skill = Catalog.key(doc.get("skill"));
-        methodsVersion = Catalog.text(doc.get("version"));
-        toolItem = Catalog.key(Catalog.object(doc.get("tool")).get("item"));
+        skill = Values.key(doc.get("skill"));
+        methodsVersion = Values.text(doc.get("version"));
+        toolItem = Values.key(Values.object(doc.get("tool")).get("item"));
         List<Method> rows = new ArrayList<>();
         Set<String> ids = new java.util.TreeSet<>(), items = new java.util.TreeSet<>();
-        for (Object raw : Catalog.list(doc.get("methods"))) {
-            Method m = new Method(Catalog.object(raw));
+        for (Object raw : Values.list(doc.get("methods"))) {
+            Method m = new Method(Values.object(raw));
             if (!ids.add(m.id) || !items.add(m.item) || m.item.equals(toolItem)) throw new IllegalArgumentException("duplicate method " + m.id);
             rows.add(m);
         }
@@ -93,38 +93,38 @@ public final class Numeric {
     private static Map<String, Object> cell(Map<String, Object> skill, String key, Set<String> statuses, Set<String> valued) {
         Object raw = skill.get(key);
         if (raw == null) return null;
-        Map<String, Object> c = Catalog.object(raw);
+        Map<String, Object> c = Values.object(raw);
         for (String k : c.keySet()) if (!Set.of("status", "value").contains(k)) throw new IllegalArgumentException("unknown " + key + " field " + k);
-        String status = Catalog.text(c.get("status"));
+        String status = Values.text(c.get("status"));
         if (!statuses.contains(status)) throw new IllegalArgumentException(key + " status " + status);
         if (valued.contains(status) && !c.containsKey("value")) throw new IllegalArgumentException(key + " " + status + " needs a value");
-        if (c.containsKey("value")) Catalog.unsigned(c.get("value"));
+        if (c.containsKey("value")) Values.unsigned(c.get("value"));
         return c;
     }
 
     Evidence evidence(Map<String, Object> account) {
         Evidence e = new Evidence();
-        Map<String, Object> skills = Catalog.object(account.getOrDefault("skills", Map.of()));
-        Map<String, Object> s = skills.containsKey(skill) ? Catalog.object(skills.get(skill)) : Map.of();
+        Map<String, Object> skills = Values.object(account.getOrDefault("skills", Map.of()));
+        Map<String, Object> s = skills.containsKey(skill) ? Values.object(skills.get(skill)) : Map.of();
         for (String k : s.keySet())
             if (!Set.of("xpObserved", "level", "boostedLevel").contains(k)) throw new IllegalArgumentException("unknown skill field " + k);
         Set<String> levelStatuses = Set.of("VERIFIED", "STALE", "UNKNOWN");
         Map<String, Object> xp = cell(s, "xpObserved", Set.of("VERIFIED", "PARTIAL", "STALE", "UNKNOWN"), Set.of("VERIFIED", "PARTIAL"));
         Map<String, Object> level = cell(s, "level", levelStatuses, Set.of("VERIFIED"));
         cell(s, "boostedLevel", levelStatuses, Set.of("VERIFIED")); // validated for admission only; boosts never unlock or complete
-        String xpStatus = xp == null ? "UNKNOWN" : Catalog.text(xp.get("status"));
-        String levelStatus = level == null ? "UNKNOWN" : Catalog.text(level.get("status"));
+        String xpStatus = xp == null ? "UNKNOWN" : Values.text(xp.get("status"));
+        String levelStatus = level == null ? "UNKNOWN" : Values.text(level.get("status"));
         e.facts.put("xpObserved", xp == null ? Map.of("status", "UNKNOWN") : new TreeMap<>(xp));
         e.facts.put("level", level == null ? Map.of("status", "UNKNOWN") : new TreeMap<>(level));
         Long xpValue = null;
         if (xpStatus.equals("VERIFIED") || xpStatus.equals("PARTIAL")) {
-            long v = Catalog.unsigned(xp.get("value"));
+            long v = Values.unsigned(xp.get("value"));
             if (v > XpTable.CAP_XP) e.conflicts.add("xpObserved " + v + " exceeds the cap " + XpTable.CAP_XP);
             else xpValue = v;
         } else e.observe.add("xpObserved:" + skill + (xpStatus.equals("STALE") ? " (stale)" : ""));
         Integer levelValue = null;
         if (levelStatus.equals("VERIFIED")) {
-            long v = Catalog.unsigned(level.get("value"));
+            long v = Values.unsigned(level.get("value"));
             if (v < 1 || v > XpTable.MAX_LEVEL) e.conflicts.add("level " + v + " outside 1-99");
             else levelValue = (int) v;
         } else e.observe.add("level:" + skill + (levelStatus.equals("STALE") ? " (stale)" : ""));
@@ -165,25 +165,25 @@ public final class Numeric {
 
     Stock stock(Map<String, Object> account) {
         Stock st = new Stock();
-        long accountRevision = Catalog.unsigned(account.get("revision"));
-        Map<String, Object> containers = Catalog.object(account.getOrDefault("containers", Map.of()));
+        long accountRevision = Values.unsigned(account.get("revision"));
+        Map<String, Object> containers = Values.object(account.getOrDefault("containers", Map.of()));
         for (String name : RELEVANT) if (!containers.containsKey(name)) {
             st.coverage.put(name, "UNKNOWN");
             st.completeCurrent = false;
             st.observe.add("container:" + name);
         }
         for (Map.Entry<String, Object> c : containers.entrySet()) {
-            String name = Catalog.key(c.getKey());
+            String name = Values.key(c.getKey());
             if (!RELEVANT.contains(name)) throw new IllegalArgumentException("container " + name + " is not admitted (inventory, bank)");
-            Map<String, Object> box = Catalog.object(c.getValue());
+            Map<String, Object> box = Values.object(c.getValue());
             for (String k : box.keySet())
                 if (!Set.of("scope", "coverage", "capturedRevision", "items").contains(k)) throw new IllegalArgumentException("unknown container field " + k);
-            String scope = Catalog.text(box.get("scope")), coverage = Catalog.text(box.get("coverage"));
+            String scope = Values.text(box.get("scope")), coverage = Values.text(box.get("coverage"));
             if (!Set.of("CURRENT", "HISTORICAL").contains(scope)) throw new IllegalArgumentException("container scope " + scope);
             if (!Set.of("COMPLETE", "PARTIAL").contains(coverage)) throw new IllegalArgumentException("container coverage " + coverage);
             if (scope.equals("HISTORICAL")) {
                 if (!box.containsKey("capturedRevision")) throw new IllegalArgumentException("historical container needs capturedRevision: " + name);
-                long captured = Catalog.unsigned(box.get("capturedRevision"));
+                long captured = Values.unsigned(box.get("capturedRevision"));
                 if (captured > accountRevision)
                     throw new IllegalArgumentException("capturedRevision " + captured + " is after the account revision " + accountRevision + ": " + name);
             } else if (box.containsKey("capturedRevision"))
@@ -193,13 +193,13 @@ public final class Numeric {
                 st.completeCurrent = false;
                 st.observe.add("container:" + name + (scope.equals("HISTORICAL") ? " (current)" : " (complete)"));
             }
-            for (Map.Entry<String, Object> it : Catalog.object(box.getOrDefault("items", Map.of())).entrySet()) {
-                String item = Catalog.key(it.getKey());
+            for (Map.Entry<String, Object> it : Values.object(box.getOrDefault("items", Map.of())).entrySet()) {
+                String item = Values.key(it.getKey());
                 if (!item.startsWith("item:")) throw new IllegalArgumentException("container key must be an item: " + item);
-                Map<String, Object> q = Catalog.object(it.getValue());
+                Map<String, Object> q = Values.object(it.getValue());
                 for (String k : q.keySet()) if (!Set.of("unnoted", "noted").contains(k)) throw new IllegalArgumentException("unknown item field " + k);
-                long unnoted = q.containsKey("unnoted") ? Catalog.unsigned(q.get("unnoted")) : 0;
-                long notedQ = q.containsKey("noted") ? Catalog.unsigned(q.get("noted")) : 0;
+                long unnoted = q.containsKey("unnoted") ? Values.unsigned(q.get("unnoted")) : 0;
+                long notedQ = q.containsKey("noted") ? Values.unsigned(q.get("noted")) : 0;
                 (scope.equals("CURRENT") ? st.current : st.historical).merge(item, unnoted, Math::addExact);
                 if (notedQ > 0) st.noted.merge(item, notedQ, Math::addExact);
             }
@@ -267,14 +267,14 @@ public final class Numeric {
     public Map<String, Object> handle(Map<String, Object> message) {
         String requestId = null;
         try {
-            if (message.get("requestId") instanceof String) requestId = Catalog.key(message.get("requestId"));
+            if (message.get("requestId") instanceof String) requestId = Values.key(message.get("requestId"));
             if (!SCHEMA.equals(message.get("schema"))) return error(requestId, "SCHEMA", "expected schema " + SCHEMA);
             for (String k : message.keySet()) if (!REQUEST_FIELDS.contains(k)) return error(requestId, "MALFORMED", "unknown field " + k);
             if (!"NUMERIC_PLAN_REQUEST".equals(message.get("type"))) return error(requestId, "UNSUPPORTED_TYPE", "type must be NUMERIC_PLAN_REQUEST");
-            String precision = message.containsKey("xpPrecision") ? Catalog.text(message.get("xpPrecision")) : "UNKNOWN";
+            String precision = message.containsKey("xpPrecision") ? Values.text(message.get("xpPrecision")) : "UNKNOWN";
             if (!precision.equals("UNKNOWN"))
                 return error(requestId, "UNSUPPORTED_MODE", "only xpPrecision UNKNOWN is implemented (SYNTHETIC_FLOOR and EXACT_TENTHS deferred)");
-            Map<String, Object> goal = Catalog.object(message.get("goal"));
+            Map<String, Object> goal = Values.object(message.get("goal"));
             for (String k : goal.keySet())
                 if (!Set.of("skill", "baseLevel", "xpClientAtLeast").contains(k))
                     return error(requestId, "UNSUPPORTED_MODE", "goal field " + k + " is outside the first numeric slice");
@@ -285,17 +285,17 @@ public final class Numeric {
             Map<String, Object> goalOut = new LinkedHashMap<>();
             goalOut.put("skill", skill);
             if (goal.containsKey("baseLevel")) {
-                long level = Catalog.positive(goal.get("baseLevel"));
+                long level = Values.positive(goal.get("baseLevel"));
                 if (level > XpTable.MAX_LEVEL) return error(requestId, "LIMIT", "base level targets are 1-99");
                 thresholdXp = XpTable.threshold((int) level);
                 goalOut.put("baseLevel", level);
             } else {
-                thresholdXp = Catalog.unsigned(goal.get("xpClientAtLeast"));
+                thresholdXp = Values.unsigned(goal.get("xpClientAtLeast"));
                 if (thresholdXp > XpTable.CAP_XP) return error(requestId, "LIMIT", "XP targets cannot exceed " + XpTable.CAP_XP);
                 goalOut.put("xpClientAtLeast", thresholdXp);
             }
             goalOut.put("thresholdXp", thresholdXp);
-            Map<String, Object> account = Catalog.object(message.get("account"));
+            Map<String, Object> account = Values.object(message.get("account"));
             if (!ACCOUNT.equals(account.get("schema"))) return error(requestId, "SCHEMA", "account must be " + ACCOUNT);
             for (String k : account.keySet()) if (!ACCOUNT_FIELDS.contains(k)) return error(requestId, "MALFORMED", "unknown account field " + k);
             return respond(requestId, goalOut, thresholdXp, account);
@@ -316,10 +316,10 @@ public final class Numeric {
 
     private Map<String, Object> respond(String requestId, Map<String, Object> goal, long thresholdXp, Map<String, Object> account) {
         Map<String, Object> fence = new LinkedHashMap<>();
-        fence.put("authority", Catalog.key(account.get("authority")));
-        fence.put("account", Catalog.key(account.get("account")));
-        fence.put("epoch", Catalog.unsigned(account.get("epoch")));
-        fence.put("revision", Catalog.unsigned(account.get("revision")));
+        fence.put("authority", Values.key(account.get("authority")));
+        fence.put("account", Values.key(account.get("account")));
+        fence.put("epoch", Values.unsigned(account.get("epoch")));
+        fence.put("revision", Values.unsigned(account.get("revision")));
         Evidence ev = evidence(account);
         Stock st = stock(account);
 

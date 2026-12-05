@@ -1,0 +1,18 @@
+Pathfinder numeric planner (pathfinder.numeric/1, planning only)
+Project Raccoon, Copyright (c) 2026, feralenterprises. BSD 2-Clause License (META-INF/LICENSE).
+
+Contents: project-authored Java classes (pf.Json, pf.Values, pf.XpTable, pf.Numeric, pf.NumericMain) and one
+project-authored data file, numeric/firemaking-owned-stock.json.
+
+The data file is a project-authored selection of four Firemaking method tuples (normal 1/400, oak 15/600,
+willow 30/900, maple 45/1350 XP tenths) and the tinderbox item ID, recorded in PF-K03
+(dev/pathfinder-knowledge@449426b315dfdcb9c66935e7992a12bf811f8339,
+research/pathfinder-knowledge/firemaking-owned-stock/v0.1.0/facts.json).
+Level/XP values and item IDs: RuneLite (contributors incl. Jordan Atwood), BSD-2-Clause.
+Reusable-tinderbox and one-log requirement: Quest Helper (contributors incl. Zoinkwiz, Trevor), BSD-2-Clause.
+Credited by reference, with pinned source links in the PF-K03 record. No upstream source code, guide wording,
+Wiki material or held DS1 catalog content is included.
+
+The experience table is a project-authored implementation of the standard formula.
+
+This artifact plans from owned stock only. Projections are not completion; it performs no game actions.

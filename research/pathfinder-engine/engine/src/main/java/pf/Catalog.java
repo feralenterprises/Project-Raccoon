@@ -366,29 +366,14 @@ public final class Catalog {
 
     static String optionalKey(Object value) { return value == null ? "" : key(value); }
 
-    static String text(Object value) {
-        if (!(value instanceof String) || ((String) value).isBlank()) throw new IllegalArgumentException("expected nonblank text");
-        return (String) value;
-    }
+    // PF-E04-PREP: value checks live in Values (shared with the numeric-only artifact); these delegate unchanged.
+    static String text(Object value) { return Values.text(value); }
 
-    static String key(Object value) {
-        String s = text(value);
-        if (!s.matches("[a-z][a-z0-9:_-]{0,127}")) throw new IllegalArgumentException("invalid identifier " + s);
-        return s;
-    }
+    static String key(Object value) { return Values.key(value); }
 
-    static long unsigned(Object value) {
-        if (!(value instanceof Long || value instanceof Integer)) throw new IllegalArgumentException("expected integer");
-        long n = ((Number) value).longValue();
-        if (n < 0 || n > 1_000_000_000_000L) throw new IllegalArgumentException("quantity out of range");
-        return n;
-    }
+    static long unsigned(Object value) { return Values.unsigned(value); }
 
-    static long positive(Object value) {
-        long n = unsigned(value);
-        if (n == 0) throw new IllegalArgumentException("expected positive amount");
-        return n;
-    }
+    static long positive(Object value) { return Values.positive(value); }
 
     static Map<String, Long> amounts(Object value, boolean optional) {
         Map<String, Long> result = new TreeMap<>();
@@ -396,16 +381,9 @@ public final class Catalog {
         return Collections.unmodifiableMap(result);
     }
 
-    @SuppressWarnings("unchecked")
-    static Map<String, Object> object(Object value) {
-        if (!(value instanceof Map)) throw new IllegalArgumentException("expected object");
-        return (Map<String, Object>) value;
-    }
+    static Map<String, Object> object(Object value) { return Values.object(value); }
 
     static Map<String, Object> optionalObject(Object value) { return value == null ? Map.of() : object(value); }
 
-    static List<?> list(Object value) {
-        if (!(value instanceof List)) throw new IllegalArgumentException("expected array");
-        return (List<?>) value;
-    }
+    static List<?> list(Object value) { return Values.list(value); }
 }

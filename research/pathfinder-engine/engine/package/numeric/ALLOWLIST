@@ -1,0 +1,17 @@
+META-INF/
+META-INF/LICENSE
+META-INF/MANIFEST.MF
+META-INF/NOTICE
+numeric/
+numeric/firemaking-owned-stock.json
+pf/
+pf/Json.class
+pf/Numeric$Evidence.class
+pf/Numeric$Group.class
+pf/Numeric$Method.class
+pf/Numeric$Projection.class
+pf/Numeric$Stock.class
+pf/Numeric.class
+pf/NumericMain.class
+pf/Values.class
+pf/XpTable.class

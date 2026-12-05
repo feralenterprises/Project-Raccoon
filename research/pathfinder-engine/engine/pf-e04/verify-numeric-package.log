@@ -1,0 +1,7 @@
+ae2c5acaeeaf300ce2b9993932e69a5bad8e3f64947229061a7f4ff35e08abe7  pathfinder-numeric.jar
+numeric artifact: 17 entries match the allowlist
+pathfinder-numeric.jar -> java.base
+3 public examples: artifact == legacy entry point == committed responses
+usage error exit 2; oversized request exit 2 (legacy exit 2)
+244 requests, 244 byte-identical, 0 differ; left output sha256 1e36e49a3ace5c8ac548076a54b207b907c27cc5a297a52f94f0eda6ad1f953a
+numeric artifact verified

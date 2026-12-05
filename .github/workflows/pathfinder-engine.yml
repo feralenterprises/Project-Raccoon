@@ -57,3 +57,11 @@ jobs:
           git -C "$GITHUB_WORKSPACE" archive 3099aceb2f3b4899b53f5f58ac6c0e00cf0b0b67 research/pathfinder-ds1 | tar -x -C "$RUNNER_TEMP/ds1"
           bash tools/reference.sh "$RUNNER_TEMP/ds1/research/pathfinder-ds1" | tee "$RUNNER_TEMP/reference.log"
           diff <(grep -v 'Picked up' "$RUNNER_TEMP/reference.log") pf-e02/reference.log
+      - name: PF-E04-PREP numeric-only artifact (allowlist, java.base only, examples, byte equality with accepted 1937d52)
+        run: |
+          git -C "$GITHUB_WORKSPACE" fetch --depth=1 origin 1937d5247809ac694bf8cf9601400d540a065595
+          mkdir -p "$RUNNER_TEMP/accepted"
+          git -C "$GITHUB_WORKSPACE" archive 1937d5247809ac694bf8cf9601400d540a065595 research/pathfinder-engine/engine/build.sh research/pathfinder-engine/engine/data research/pathfinder-engine/engine/src/main | tar -x -C "$RUNNER_TEMP/accepted"
+          (cd "$RUNNER_TEMP/accepted/research/pathfinder-engine/engine" && bash build.sh)
+          ACCEPTED_JAR="$RUNNER_TEMP/accepted/research/pathfinder-engine/engine/build/pathfinder-engine.jar" PYTHON=python bash tools/verify_numeric_package.sh
+          cat build/numeric/ARTIFACT.sha256 build/numeric/CONTENTS.sha256

@@ -74,19 +74,8 @@ public final class Main {
             }
             if (args.length == 1 && args[0].equals("numeric")) {
                 // PF-E03: isolated pathfinder.numeric/1 planner (planning only); stdin one request, stdout one response.
-                byte[] methods;
-                try (InputStream in = Main.class.getResourceAsStream("/numeric/firemaking-owned-stock.json")) {
-                    if (in == null) throw new IOException("numeric methods unavailable");
-                    methods = in.readAllBytes();
-                }
-                Numeric planner = new Numeric(Json.parseObject(new String(methods, StandardCharsets.UTF_8)), digest(methods));
-                Map<String, Object> reply;
-                try {
-                    reply = planner.handle(Json.parseObject(new String(readRequest(), StandardCharsets.UTF_8)));
-                } catch (IllegalArgumentException | ArithmeticException parse) {
-                    reply = Numeric.error(null, "MALFORMED", parse.getMessage());
-                }
-                System.out.println(Json.write(reply));
+                // PF-E04-PREP: shared with the numeric-only entry point so both produce identical bytes.
+                System.out.println(NumericMain.reply(readRequest()));
                 return;
             }
             if (args.length == 1 && args[0].equals("receipt")) {
