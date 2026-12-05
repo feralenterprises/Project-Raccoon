@@ -528,7 +528,9 @@ public class BurrowActivityFeedTest {
 					com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of(account, 1));
 				restored.feed.projectHistory(account, builder);
 				var records = builder.build().archive();
-				assertEquals(2, records.size(), "course and login totals have separate records");
+				var diskHistory = gg.feral.burrow.core.CompletedSessionHistory.open(dir.resolve("sessions"), account);
+				assertEquals(2, records.size(), "course and login totals have separate records ("
+					+ diskHistory.loadState() + ", " + diskHistory.lastError() + ")");
 				var course = records.get(0);
 				assertEquals("Prison of Ræun", course.title());
 				assertEquals(1, course.count().value().intValue());

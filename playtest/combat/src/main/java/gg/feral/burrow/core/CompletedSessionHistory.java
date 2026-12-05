@@ -94,7 +94,8 @@ public final class CompletedSessionHistory {
             this.chestOpens = chestOpens;
             this.xp = Summary.positive(xp);
             this.sunkenTreasure = sunkenTreasure;
-            this.traversalStats = Map.copyOf(traversalStats);
+            // History verifies the checksum by reserializing. Canonicalize the new map before writing.
+            this.traversalStats = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(traversalStats));
         }
 
         @Override public boolean equals(Object other) {
