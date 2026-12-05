@@ -1,0 +1,166 @@
+{
+  "canonical": "095348b27daaa56fcdde5569394c38c8a86aa898",
+  "candidate": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+  "files": [
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/AccountScope.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/AccountSkills.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ActivityObservation.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Appearance.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ArchiveRecord.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/CaptureState.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Container.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ContainerObservation.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ContainerState.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Coverage.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/EncounterDef.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Evidence.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/EvidenceStatus.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureClock.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureSnapshot.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ImportedLoot.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ItemDef.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ObservedItem.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Ownership.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/QuestState.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Registry.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/SkillObservation.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Subscription.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/ActivityFeed.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/AccountStore.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/RuneLiteLootArchive.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/LiveObservation.java"
+    },
+    {
+      "ref": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/home/MiniJson.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/Holdings.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/Objective.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveBook.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveBookFile.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveEvaluator.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveLedger.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveProgress.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveService.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveTemplates.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveText.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/Objectives.java"
+    },
+    {
+      "ref": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "path": "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveTests.java"
+    }
+  ]
+}

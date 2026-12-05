@@ -1,0 +1,2681 @@
+{
+  "source": "Direct GitHub connector reads, 2026-12-05 Pacific",
+  "canonical": "095348b27daaa56fcdde5569394c38c8a86aa898",
+  "queue": "7560e16d22b9444bf74390b48a4785a36b2fbd07",
+  "branches": [
+    {
+      "name": "afk/escalations",
+      "sha": "a003d0e920a610d62b35a7062e25e251393cb067"
+    },
+    {
+      "name": "afk/queue",
+      "sha": "21cd714c50f0ca007265aad3e3a6bf901fc39bd7"
+    },
+    {
+      "name": "afk/unverified",
+      "sha": "bb74a22382691f158a63c7f66fe55f4a685256a2"
+    },
+    {
+      "name": "audit/release-001-plugin-hub",
+      "sha": "0f31cd73d315ff7a9cd81679e0cfe03259dbb530"
+    },
+    {
+      "name": "backup/main-before-playtest-promotion-2026-12-01",
+      "sha": "e2842611f1f6e13d84b1ce04209ff2dbeec69e14"
+    },
+    {
+      "name": "backup/playtest-before-integration-2026-12-01",
+      "sha": "b577f3126b5cbee1682299d0b6cca375b6aab81e"
+    },
+    {
+      "name": "candidate/r02-owner-repair",
+      "sha": "bf22e99e936939270b6d457d0aa21416a43f9de9"
+    },
+    {
+      "name": "dev/pathfinder-engine",
+      "sha": "04fe81eb3387aee2096dee512c3cbd08cf4e60d9"
+    },
+    {
+      "name": "dev/pathfinder-knowledge",
+      "sha": "2c4c194d3412815eb69239152ff6a7d2e02d3678"
+    },
+    {
+      "name": "dev/pathfinder-lab",
+      "sha": "5e4bd6ad3e0f41646bd1b001256f69e630da93da"
+    },
+    {
+      "name": "dev/pathfinder-native",
+      "sha": "081248cd649eba9eb91c4335b3eba34b9c01736f"
+    },
+    {
+      "name": "dev/pf-prep-001",
+      "sha": "4bad89ddd70b7cb8de7a7e4b174505732c603521"
+    },
+    {
+      "name": "dev/r02-bandit-001",
+      "sha": "1210c8cff9dda1e86ca66654bb40eccdc2dbac0e"
+    },
+    {
+      "name": "dev/r02-combat-recovery",
+      "sha": "9f3cd06d31edfb3a194c1b8823aa50d0aa705564"
+    },
+    {
+      "name": "dev/r02-final-assembly",
+      "sha": "b9711000934110d70eed4c92f388bc803abd617a"
+    },
+    {
+      "name": "dev/r02-lane-a",
+      "sha": "3557733585ed12ac3eeb2b53d4f19782b75cdf9c"
+    },
+    {
+      "name": "dev/r02-lane-b",
+      "sha": "81b024ef027ff08efd5cd05ab56b503a90556731"
+    },
+    {
+      "name": "dev/r02-lane-c",
+      "sha": "20ad8a16e7db1a5fe77fc538957cf65e909c9ee1"
+    },
+    {
+      "name": "dev/r02-lane-d",
+      "sha": "3e5b9e40d33027ca094cca36853de424464cb029"
+    },
+    {
+      "name": "dev/r02-lane-e",
+      "sha": "0eb88fa32deabfa83e5cb70c4a38093ebc297bc8"
+    },
+    {
+      "name": "dev/r02-mask-toolbar-icon",
+      "sha": "0d34b5315c008154603bba147631464b1d71a9e7"
+    },
+    {
+      "name": "dev/r02-p05-item-icon-cache",
+      "sha": "ca4d912070d77e8fb5f451e7630fdb66ac5ea212"
+    },
+    {
+      "name": "dev/r02-p11-account-intelligence",
+      "sha": "1e252ecda892f69baef9947b5877a8a739fa255c"
+    },
+    {
+      "name": "dev/r02-skins",
+      "sha": "8438415d145e8c80fe78c2d60ec4dc91819ae9f1"
+    },
+    {
+      "name": "dev/r02-ui",
+      "sha": "6684228b0290f1645ba69ad6b94a3ad4374598ab"
+    },
+    {
+      "name": "engineering/queue",
+      "sha": "7560e16d22b9444bf74390b48a4785a36b2fbd07"
+    },
+    {
+      "name": "fix/act-02-live-metric-integrity",
+      "sha": "a2f2739fdafd067c9acae4cf7e18f787b10d2df9"
+    },
+    {
+      "name": "fix/bank-header-placement-fallback",
+      "sha": "44114330d93fd273855bf3d6342cc246c7038245"
+    },
+    {
+      "name": "fix/current-activity-rogue-94",
+      "sha": "4b517ddc946c485a55085741ca1358cd5c864b83"
+    },
+    {
+      "name": "fix/pathfinder-full-map-polish",
+      "sha": "afb69475014c8d276af3ff0ab57d1f11d82dd5b5"
+    },
+    {
+      "name": "fix/pathfinder-map-card",
+      "sha": "e576e7efeedfb3dd668244cfb506361d0336294f"
+    },
+    {
+      "name": "fix/r02-live-bank",
+      "sha": "cdd13483be795ad4928959b3ddb9fc143ee3f6a5"
+    },
+    {
+      "name": "fix/r02-lwjgl-crash",
+      "sha": "67e0c7af66b7681c4b8001c44573af50a545800b"
+    },
+    {
+      "name": "fix/r02-normal-account-launch",
+      "sha": "7b56b1e54a61790834a05ad643fb3f54fbd56e11"
+    },
+    {
+      "name": "fix/r02-outfitter-readiness",
+      "sha": "fd1a3cd84e3eedf7b33777bf496cef13fff76cc6"
+    },
+    {
+      "name": "fix/r02-p0-round2",
+      "sha": "06c7155ea1ae29ce2768fe4ef1d3865d181f530c"
+    },
+    {
+      "name": "fix/r02-prepot-category-headings",
+      "sha": "9a63e1b673e7cde23db99f90aa97319b5d288264"
+    },
+    {
+      "name": "fix/r02-rogue-artwork-94",
+      "sha": "c8a9a20b5e8467f5a0b6ab855bbeddcb8a739bad"
+    },
+    {
+      "name": "foundation",
+      "sha": "ef5ceafb3c108a79354198ff39dc079216a3705b"
+    },
+    {
+      "name": "main",
+      "sha": "cd59a8cea0430b87313aed0caccd29e7d11a2116"
+    },
+    {
+      "name": "recovery/claude/act-02-raeun-intel",
+      "sha": "fbf70712ba9e48319ce872d10c002938cc4b4f93"
+    },
+    {
+      "name": "recovery/claude/act-02-raeun-native",
+      "sha": "746a0114677ba96db1d3ac11525a070e67b3ec44"
+    },
+    {
+      "name": "recovery/claude/act-02-raeun-pause",
+      "sha": "86367e89b01f42b4b7c8ec77f6d5437d5ae95ba9"
+    },
+    {
+      "name": "recovery/claude/ci-01-test-gates",
+      "sha": "ada7d6ae32e3340d5db2068413b28c1d1d3d369d"
+    },
+    {
+      "name": "recovery/claude/obj-001-objectives",
+      "sha": "fa17eabf2c8a33ecd799f5e8680277fcd431878e"
+    },
+    {
+      "name": "recovery/codex/ui-a03-settings-navigation",
+      "sha": "1da798e924b98b76af7b24951192f746771f51cf"
+    },
+    {
+      "name": "recovery/feral/bank-memory-categories",
+      "sha": "681e9167d3cdfcddc655e311b112d543888eca6d"
+    },
+    {
+      "name": "recovery/par04-wilderness",
+      "sha": "35d6d137f33191bf5e12deaa69a06b461d716e6d"
+    },
+    {
+      "name": "recovery/sessions-feral-files",
+      "sha": "6c6abf1b1812db260606d15ea09853f883950725"
+    },
+    {
+      "name": "recovery/solis/act-01-spindel-activity",
+      "sha": "4be1644c93f280b4105dc6e72767fc3a3deb4dcf"
+    },
+    {
+      "name": "recovery/solis/act-02-cave-presentation",
+      "sha": "b24f93315cf3a6b93033df4783443e133767b1ed"
+    },
+    {
+      "name": "recovery/solis/act-02-chest-reward",
+      "sha": "88f5f96dfeba00d4f2aecb39719bce71ba16c679"
+    },
+    {
+      "name": "recovery/solis/act-02-course-archive",
+      "sha": "127eedfbdd791ee7ffc9b70026e8c5cb6943973e"
+    },
+    {
+      "name": "recovery/solis/act-02-course-session",
+      "sha": "6e67dfece62ee3fab36bfae59dc638ff7cb44009"
+    },
+    {
+      "name": "recovery/solis/act-02-live-acceptance",
+      "sha": "890129315e0328f58a548511e22bbe4ac7001e08"
+    },
+    {
+      "name": "recovery/solis/act-02-raeun",
+      "sha": "99c6a261959f23601f2422f71182c01d3cf1f716"
+    },
+    {
+      "name": "recovery/solis/act-02-route-evidence",
+      "sha": "51c5b9488ced953de817ad20023b5be023e43d18"
+    },
+    {
+      "name": "recovery/solis/act-02-session-observation",
+      "sha": "3a787c64f53c8055084ed9f431afbd02e78d18c9"
+    },
+    {
+      "name": "recovery/solis/act-02-transition-fence",
+      "sha": "a15f42e66a7f938aa5777865004c7cce6e3c5bcf"
+    },
+    {
+      "name": "recovery/solis/afk-h1-stored-supplies",
+      "sha": "e3760ddf47b1cfc5a5845a32f3668345273ebd40"
+    },
+    {
+      "name": "recovery/solis/afk-h2-files-filter",
+      "sha": "f4feb4265e1a007d1e0db9032b80678646c4b166"
+    },
+    {
+      "name": "recovery/solis/afk-h3-activity-evidence",
+      "sha": "d2b8e216d6a0e64f7064062f1fec10f3ee11fb20"
+    },
+    {
+      "name": "recovery/solis/afk-h4-files-return",
+      "sha": "330fe624df2bbbd7851f5b7d546b84fcfc978843"
+    },
+    {
+      "name": "recovery/solis/bib-001-2b",
+      "sha": "4a7f284b6bcaddf637611369da8c4b8c8328126f"
+    },
+    {
+      "name": "recovery/solis/bib-001-2",
+      "sha": "ca367384bc08601103211f4e8b0065bc4c8a648f"
+    },
+    {
+      "name": "recovery/solis/bib-001-3b",
+      "sha": "e92694f39a053a7b210f9d92dbd277a2ab1bd90e"
+    },
+    {
+      "name": "recovery/solis/bib-001-3",
+      "sha": "637836a370a365d6d54c85b753b6bb4cf0c6fe2c"
+    },
+    {
+      "name": "recovery/solis/bib-001-4",
+      "sha": "b098ec0a9002c77f0c41eb6a9cec506800aab78f"
+    },
+    {
+      "name": "recovery/solis/bib-001",
+      "sha": "b672e5eab2fb0e9bc5a88bec90898bee6aec15d3"
+    },
+    {
+      "name": "recovery/solis/bib-002-candidate",
+      "sha": "34bcbade87d7ea1966e06ad2d196b12da6bec103"
+    },
+    {
+      "name": "recovery/solis/bib-003-1-red",
+      "sha": "caa2868db437d3e62d6cc90c45b82361627c3c50"
+    },
+    {
+      "name": "recovery/solis/bib-003-1",
+      "sha": "b9e81842ce723a0a310f4136e0783ab4784118bd"
+    },
+    {
+      "name": "recovery/solis/bib-003-2-red",
+      "sha": "04dec9675c631bb427e180e62e156bc85bb7294e"
+    },
+    {
+      "name": "recovery/solis/bib-003-2",
+      "sha": "abc073b0314c0482783b31077a5a203bdac57e08"
+    },
+    {
+      "name": "recovery/solis/bib-003-3-red",
+      "sha": "003ffa309fb198289051db352d1d926197f2bd5f"
+    },
+    {
+      "name": "recovery/solis/bib-003-3",
+      "sha": "43bd05d6168aa884414f3efe1734c46badbdcfba"
+    },
+    {
+      "name": "recovery/solis/bib-003-4",
+      "sha": "e88725b6f2d55abc8ae88c866f5a80f302414c23"
+    },
+    {
+      "name": "recovery/solis/chronicle-sessions-integration",
+      "sha": "303c9ccba1f3d9d180034fac1c2ca10477ea8a3d"
+    },
+    {
+      "name": "recovery/solis/feral-friends",
+      "sha": "9ac36f9126d39a05d3daa1d20ece99f243adcc0c"
+    },
+    {
+      "name": "recovery/solis/native-audit-002-bank-capture",
+      "sha": "15b5a69bc975af4ecf171ba044e164b476f415a8"
+    },
+    {
+      "name": "recovery/solis/native-audit-002-outfitter",
+      "sha": "de37dfa5f0b6da98cc0799030e312862c5fba3c1"
+    },
+    {
+      "name": "recovery/solis/out-01-equipment-readiness",
+      "sha": "0bf5c0bf0ac3b5c63432801e4699e153ccced00f"
+    },
+    {
+      "name": "recovery/solis/out-02-bank-intelligence",
+      "sha": "7142b4dd29620299b4463ce7380dd5f27b6ce7b4"
+    },
+    {
+      "name": "recovery/solis/out-02-prepot-headings",
+      "sha": "b616735ffeef47d6eae118f694802adeb65015f9"
+    },
+    {
+      "name": "recovery/solis/out-02-style-swaps",
+      "sha": "6e2509ecd392603055d7094ecf4d49bbb3e93457"
+    },
+    {
+      "name": "recovery/solis/par01-stall-evidence",
+      "sha": "e4cad92b6498381e8c71d5e655dc9337218c230d"
+    },
+    {
+      "name": "recovery/solis/par01-watchdog-delivery",
+      "sha": "5cc80ee7ce8448ed92bf2559397eff21c849bc81"
+    },
+    {
+      "name": "recovery/solis/par02-log-projection",
+      "sha": "fb84e1b08238e30eafdc2f278f51c643244f5d0b"
+    },
+    {
+      "name": "recovery/solis/par02-mode-slayer",
+      "sha": "6e72505714cd0d46d93d4c5f0e8d6e83730a59e7"
+    },
+    {
+      "name": "recovery/solis/par02-persistence",
+      "sha": "5c0a757964c32f84042135a24817a263f6a0fc03"
+    },
+    {
+      "name": "recovery/solis/par02-projection",
+      "sha": "bfbc77b97991efff08d063dc8d60e7707675a362"
+    },
+    {
+      "name": "recovery/solis/par02-publication",
+      "sha": "e56482294d1eafa3edd269ad9531a6d36c08f138"
+    },
+    {
+      "name": "recovery/solis/par02-quest-evidence",
+      "sha": "91bf644afc781c590e536541a39a7cdfdfea0de3"
+    },
+    {
+      "name": "recovery/solis/parity-pilot",
+      "sha": "15107c01ff5402a9658dcf06ef33caf7c2cfeb8e"
+    },
+    {
+      "name": "recovery/solis/stability-001",
+      "sha": "05298f3e365cd8b9288b5f0d16294e6f8dceb003"
+    },
+    {
+      "name": "recovery/solis/stability-002-candidate",
+      "sha": "d6448517ab0a57591c75c390dfd4bc10311841c5"
+    },
+    {
+      "name": "recovery/solis/stability-002-candidate-stress",
+      "sha": "42714b8fbbc36728290346e8af6f41b3ae84c76c"
+    },
+    {
+      "name": "recovery/solis/stability-002-diagnostics",
+      "sha": "199b52de93a1af6342e8189f729b73e1c395d794"
+    },
+    {
+      "name": "recovery/solis/stability-002b",
+      "sha": "9efd2f154ee7534d6d486799dd387a4b150448da"
+    },
+    {
+      "name": "recovery/solis/stability-002b-verify",
+      "sha": "3714f5609187d768f1db3a93703f82d06258d7ba"
+    },
+    {
+      "name": "recovery/solis/stability-002",
+      "sha": "05c5ea5dccb98682bb6377cbaa7f84dbea78ff63"
+    },
+    {
+      "name": "recovery/solis/ui-a01-typography-persistence",
+      "sha": "e1d17b3ebcdead2f28825d666048097f0803ded2"
+    },
+    {
+      "name": "recovery/solis/ui-a02-typography-scaling",
+      "sha": "6344c397d5b7c7ea42c2e1ac39da3296ccc651ca"
+    },
+    {
+      "name": "recovery/solis/ui-a06-glyph-cleanup",
+      "sha": "81434f73ed46d479d125d28134777a28831c6c4e"
+    },
+    {
+      "name": "recovery/solis/watchdog-hardening",
+      "sha": "7f3f35753d4220c19e8450028f4e1f805ba74b7e"
+    },
+    {
+      "name": "recovery/solis/wild-001-1-red",
+      "sha": "fa22f81c67b006641d828c78bb24f30c316fdf0a"
+    },
+    {
+      "name": "recovery/solis/wild-001-1",
+      "sha": "6cdbec8dabd86bc3122b9605cbd999680c72ca04"
+    },
+    {
+      "name": "recovery/solis/wild-001-2-red",
+      "sha": "65b4b31b9767a3453e4c71573dac66d309237b67"
+    },
+    {
+      "name": "recovery/solis/wild-001-2",
+      "sha": "fe9b49f135ff73156cbdf165103b445cf9d1954c"
+    },
+    {
+      "name": "recovery/work/chronicle-calibration",
+      "sha": "0c2db18999b97d6e0fd68a4b001ae561f3a740be"
+    },
+    {
+      "name": "release/r02-production-shell",
+      "sha": "f5409be2585cb751af2de3cffaa0951bb32f2ae1"
+    },
+    {
+      "name": "repair/r02-lane-c-retained-bank",
+      "sha": "b27e06c736a2831a157ae93f3937749a852a2e3b"
+    },
+    {
+      "name": "research/pathfinder-ds1-001",
+      "sha": "3099aceb2f3b4899b53f5f58ac6c0e00cf0b0b67"
+    },
+    {
+      "name": "research/pathfinder-engine-spec-001",
+      "sha": "433fd50482e61532cb8c4593bd629c32c3b8a874"
+    },
+    {
+      "name": "review/burrow-rare-drop-odds",
+      "sha": "ac3be73dd91f98d4b38c59e248499a9c5dec5402"
+    },
+    {
+      "name": "review/native-audit-001-05-awt-diagnostic",
+      "sha": "70820a1721e6c34e1b4345845dc1a15bd60802c1"
+    },
+    {
+      "name": "review/r02-root-launcher",
+      "sha": "696f10945a010cff32da978c96511d48e13ace6d"
+    },
+    {
+      "name": "review/solis-chronicle-collection-evidence",
+      "sha": "1d5e540ae1fc3a902f313e91316a02a10a93e915"
+    },
+    {
+      "name": "review/solis-chronicle-combat-achievements",
+      "sha": "1252ff08d3f973dc42de91e2fcf096d228630cf2"
+    },
+    {
+      "name": "review/solis-chronicle-full-collection",
+      "sha": "a1527833be0feed3e7b822fbe3ebc45da8ac5c9b"
+    },
+    {
+      "name": "review/solis-chronicle-live-kc",
+      "sha": "5581e0ffb4212f4108f0d82d3c3116d90ed2aa31"
+    },
+    {
+      "name": "test/fr-windows-playtest",
+      "sha": "6fde39619942e2b330f96872c826949ed04c81db"
+    },
+    {
+      "name": "test/r02-windows-playtest",
+      "sha": "095348b27daaa56fcdde5569394c38c8a86aa898"
+    }
+  ],
+  "prs": [
+    {
+      "number": 97,
+      "title": "Bundle the actual Rogue artwork in Windows playtest",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/97",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/r02-rogue-artwork-94",
+      "head_sha": "c8a9a20b5e8467f5a0b6ab855bbeddcb8a739bad",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T20:14:31Z",
+      "merge_sha": "095348b27daaa56fcdde5569394c38c8a86aa898",
+      "updated_at": "2026-12-05T20:14:31Z"
+    },
+    {
+      "number": 96,
+      "title": "OBJ-001: persistent objective intelligence (Prison of Ræun pilot)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/96",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/claude/obj-001-objectives",
+      "head_sha": "fa17eabf2c8a33ecd799f5e8680277fcd431878e",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "295acd8f8882ece82389d63df8c6a15f21b4a136",
+      "updated_at": "2026-12-05T19:55:57Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 2,
+        "behind": 5,
+        "files": [
+          "build.gradle",
+          "docs/OBJ-001-OBJECTIVES.md",
+          "docs/TPT-FUNCTIONAL-PARITY.md",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/assembly/R02Composition.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/HostLifecycle.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/PlaytestSession.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/Holdings.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/Objective.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveBook.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveBookFile.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveEvaluator.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveLedger.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveProgress.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveService.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveTemplates.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveText.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/objective/Objectives.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/activity/ActivityPanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/activity/ObjectiveSections.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/files/FilesPanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/RouteContext.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/objective/ObjectiveTests.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/files/ObjectiveNativeEvidence.java"
+        ]
+      }
+    },
+    {
+      "number": 95,
+      "title": "Current Activity: shared Rogue portrait for Agility and Thieving",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/95",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/current-activity-rogue-94",
+      "head_sha": "4b517ddc946c485a55085741ca1358cd5c864b83",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T19:25:05Z",
+      "merge_sha": "f6b056138fa5b0f7bbf3f755c9b0dfe21dfbcac8",
+      "updated_at": "2026-12-05T19:25:05Z"
+    },
+    {
+      "number": 83,
+      "title": "ACT-02: correct misleading live Ræun metrics and diagnostics",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/83",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/act-02-live-metric-integrity",
+      "head_sha": "a2f2739fdafd067c9acae4cf7e18f787b10d2df9",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T18:34:30Z",
+      "merge_sha": "a2f2739fdafd067c9acae4cf7e18f787b10d2df9",
+      "updated_at": "2026-12-05T18:34:31Z"
+    },
+    {
+      "number": 82,
+      "title": "ACT-02: a loading screen no longer ends a Prison of Ræun lap",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/82",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/claude/act-02-raeun-pause",
+      "head_sha": "86367e89b01f42b4b7c8ec77f6d5437d5ae95ba9",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T18:34:30Z",
+      "merge_sha": "86367e89b01f42b4b7c8ec77f6d5437d5ae95ba9",
+      "updated_at": "2026-12-05T18:34:31Z"
+    },
+    {
+      "number": 84,
+      "title": "ACT-02 P0 · Fence login XP and preserve saved activity names",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/84",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/act-02-session-observation",
+      "head_sha": "3a787c64f53c8055084ed9f431afbd02e78d18c9",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T18:34:30Z",
+      "merge_sha": "fa2f1a6b4b629f5b52be207045c060413f9e8854",
+      "updated_at": "2026-12-05T18:34:30Z"
+    },
+    {
+      "number": 91,
+      "title": "ACT-02 · Windows live acceptance recovery candidate",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/91",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/act-02-live-acceptance",
+      "head_sha": "890129315e0328f58a548511e22bbe4ac7001e08",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T18:34:28Z",
+      "merge_sha": "2325462b53984095a81e47ff27c73c9867dde751",
+      "updated_at": "2026-12-05T18:34:29Z"
+    },
+    {
+      "number": 93,
+      "title": "Feral Friends · Recover account-scoped collection and hunt evidence",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/93",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/feral-friends",
+      "head_sha": "9ac36f9126d39a05d3daa1d20ece99f243adcc0c",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "8382776784090c5e29d980365bc9f7aeda651b05",
+      "updated_at": "2026-12-05T17:10:33Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 1,
+        "behind": 22,
+        "files": [
+          "docs/FERAL-FRIENDS-RECOVERY.md",
+          "playtest/combat/src/main/java/com/feralenterprises/raccoon/playtest/r02/combat/BurrowDropOdds.java",
+          "playtest/combat/src/test/java/com/feralenterprises/raccoon/playtest/r02/combat/BurrowDropOddsTest.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ArchiveRecord.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/friends/FriendsCatalog.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/friends/FriendsPanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/friends/PetHuntEvidence.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/DropOdds.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/friends/FriendsLaneTests.java"
+        ]
+      }
+    },
+    {
+      "number": 92,
+      "title": "Bank Memory: clean up shared item categories and filters",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/92",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/feral/bank-memory-categories",
+      "head_sha": "681e9167d3cdfcddc655e311b112d543888eca6d",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "3cee3f3c9d5c8168287eeab24c183b749b9c16a0",
+      "updated_at": "2026-12-05T17:04:56Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 3,
+        "behind": 22,
+        "files": [
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/bank/BankModel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/bank/BankPanel.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/bank/BankLaneTests.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/bank/BankPerformanceRegression.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/bank/RetainedBankRegression.java"
+        ]
+      }
+    },
+    {
+      "number": 90,
+      "title": "ACT-02 P1 · Record route-qualified traversals and drop the AFK heuristic",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/90",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-02-route-evidence",
+      "head_sha": "51c5b9488ced953de817ad20023b5be023e43d18",
+      "base": "recovery/solis/act-02-chest-reward",
+      "merged_at": null,
+      "merge_sha": "2af533b7f898668746c119249662548a7625543b",
+      "updated_at": "2026-12-05T16:23:41Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 14,
+        "files": []
+      }
+    },
+    {
+      "number": 89,
+      "title": "ACT-02 P2 · Recover verified cave presentation and fit native course rows",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/89",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-02-cave-presentation",
+      "head_sha": "b24f93315cf3a6b93033df4783443e133767b1ed",
+      "base": "fix/act-02-live-metric-integrity",
+      "merged_at": null,
+      "merge_sha": "8b3609b6602d15c3bb3c4e39ae40547a1cc2960c",
+      "updated_at": "2026-12-05T16:21:57Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 17,
+        "files": []
+      }
+    },
+    {
+      "number": 88,
+      "title": "ACT-02 P1 · Record corroborated Sunken treasure rewards",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/88",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-02-chest-reward",
+      "head_sha": "88f5f96dfeba00d4f2aecb39719bce71ba16c679",
+      "base": "recovery/solis/act-02-course-archive",
+      "merged_at": null,
+      "merge_sha": "67fa434a777418f9dae5bbc67343db1cff44974d",
+      "updated_at": "2026-12-05T16:18:15Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 15,
+        "files": []
+      }
+    },
+    {
+      "number": 87,
+      "title": "ACT-02 P0 · Restore completed Ræun sessions in Feral Files and Home",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/87",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-02-course-archive",
+      "head_sha": "127eedfbdd791ee7ffc9b70026e8c5cb6943973e",
+      "base": "recovery/solis/act-02-course-session",
+      "merged_at": null,
+      "merge_sha": "d1dbd317e39e96b976ed96c227ccb6beeb5b356d",
+      "updated_at": "2026-12-05T16:14:23Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 16,
+        "files": []
+      }
+    },
+    {
+      "number": 86,
+      "title": "ACT-02 P0 · Keep lap and chest metrics in the same course session",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/86",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-02-course-session",
+      "head_sha": "6e67dfece62ee3fab36bfae59dc638ff7cb44009",
+      "base": "recovery/solis/act-02-transition-fence",
+      "merged_at": null,
+      "merge_sha": "1b6215105fdcb6bc68d1e0dde8725d377ff94cf0",
+      "updated_at": "2026-12-05T16:10:25Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 17,
+        "files": []
+      }
+    },
+    {
+      "number": 85,
+      "title": "ACT-02 P0 · Keep local loading evidence and fence world changes",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/85",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-02-transition-fence",
+      "head_sha": "a15f42e66a7f938aa5777865004c7cce6e3c5bcf",
+      "base": "recovery/claude/act-02-raeun-pause",
+      "merged_at": null,
+      "merge_sha": "5b5488a39c79bd45d65467f2cbfa5da73d0c05a5",
+      "updated_at": "2026-12-05T16:08:03Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 18,
+        "files": []
+      }
+    },
+    {
+      "number": 81,
+      "title": "ACT-02 PR B: native Prison of Ræun presentation",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/81",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/claude/act-02-raeun-native",
+      "head_sha": "746a0114677ba96db1d3ac11525a070e67b3ec44",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T14:49:03Z",
+      "merge_sha": "bf347e64e49ddd4a6eddeee25993f9a1f64d0133",
+      "updated_at": "2026-12-05T14:49:03Z"
+    },
+    {
+      "number": 80,
+      "title": "ACT-02 PR A: Ræun course evidence as a typed projection",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/80",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/claude/act-02-raeun-intel",
+      "head_sha": "fbf70712ba9e48319ce872d10c002938cc4b4f93",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T14:48:46Z",
+      "merge_sha": "f16b65c91a3bb74f60d7fd2af706e7a2eb7cb2f7",
+      "updated_at": "2026-12-05T14:48:46Z"
+    },
+    {
+      "number": 79,
+      "title": "ACT-02 · Recognize Prison of Ræun in Current Activity",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/79",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/act-02-raeun",
+      "head_sha": "99c6a261959f23601f2422f71182c01d3cf1f716",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-05T13:26:08Z",
+      "merge_sha": "fca4488e9fa62cb8dbd1e06f79a6afa51d16f69a",
+      "updated_at": "2026-12-05T13:26:08Z"
+    },
+    {
+      "number": 78,
+      "title": "ACT-01 · Recognize witnessed Spindel activity",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/78",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/act-01-spindel-activity",
+      "head_sha": "4be1644c93f280b4105dc6e72767fc3a3deb4dcf",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-12-05T00:30:18Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 1,
+        "behind": 42,
+        "files": [
+          "playtest/combat/src/main/java/com/feralenterprises/raccoon/playtest/r02/combat/BurrowActivityFeed.java",
+          "playtest/combat/src/test/java/com/feralenterprises/raccoon/playtest/r02/combat/BurrowActivityFeedTest.java",
+          "playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02PlaytestPlugin.java",
+          "playtest/host-plugin/typecheck-stubs/net/runelite/api/Actor.java",
+          "playtest/host-plugin/typecheck-stubs/net/runelite/api/NPC.java",
+          "playtest/host-plugin/typecheck-stubs/net/runelite/api/Player.java",
+          "playtest/host-plugin/typecheck-stubs/net/runelite/api/events/ActorDeath.java",
+          "src/hosttest/java/com/feralenterprises/raccoon/playtest/host/test/HostTests.java",
+          "src/hosttest/java/com/feralenterprises/raccoon/playtest/host/test/StubSignatureCheck.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/ActivityFeed.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/SpindelActivity.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/activity/ActivityParityTests.java"
+        ]
+      }
+    },
+    {
+      "number": 72,
+      "title": "OUT-01 · Restore Outfitter Equipment readiness",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/72",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/out-01-equipment-readiness",
+      "head_sha": "0bf5c0bf0ac3b5c63432801e4699e153ccced00f",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-04T23:22:21Z",
+      "merge_sha": "0bf5c0bf0ac3b5c63432801e4699e153ccced00f",
+      "updated_at": "2026-12-04T23:22:21Z"
+    },
+    {
+      "number": 75,
+      "title": "OUT-03 · Restore Outfitter combat style buttons and hybrid swaps",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/75",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/out-02-style-swaps",
+      "head_sha": "6e2509ecd392603055d7094ecf4d49bbb3e93457",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-04T23:22:19Z",
+      "merge_sha": "568a8c94559c163c764a1aa65010e0207cd2c706",
+      "updated_at": "2026-12-04T23:22:19Z"
+    },
+    {
+      "number": 77,
+      "title": "Boss Chronicle and Feral Friends: shared cumulative drop odds",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/77",
+      "state": "closed",
+      "draft": false,
+      "head": "review/burrow-rare-drop-odds",
+      "head_sha": "ac3be73dd91f98d4b38c59e248499a9c5dec5402",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-04T23:10:08Z",
+      "merge_sha": "28eef91d1bf254be6949c13a812f07f7d360e19b",
+      "updated_at": "2026-12-04T23:10:08Z"
+    },
+    {
+      "number": 76,
+      "title": "[CI only, do not merge] PF-E02 engine: pinned Java 11 gate for dev/pathfinder-engine",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/76",
+      "state": "closed",
+      "draft": true,
+      "head": "dev/pathfinder-engine",
+      "head_sha": "996d576fcf1c6695ef3059053b512123a2375889",
+      "base": "dev/pf-prep-001",
+      "merged_at": null,
+      "merge_sha": "b1651de24551b098e51866d26b422dac3cd57e86",
+      "updated_at": "2026-12-04T01:08:10Z"
+    },
+    {
+      "number": 74,
+      "title": "OUT-02 · Recover owned supplies and encounter ammunition switches",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/74",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/out-02-bank-intelligence",
+      "head_sha": "7142b4dd29620299b4463ce7380dd5f27b6ce7b4",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-03T12:05:54Z",
+      "merge_sha": "f8597c601bdba6e030ac39f9c6360984df40b9b4",
+      "updated_at": "2026-12-03T12:05:55Z"
+    },
+    {
+      "number": 73,
+      "title": "OUT-02 · Restore visible native Pre-Pot headings",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/73",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/out-02-prepot-headings",
+      "head_sha": "b616735ffeef47d6eae118f694802adeb65015f9",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-03T12:05:49Z",
+      "merge_sha": "f54afd6ebb4e6fd2fc9217789813e3339eb6017d",
+      "updated_at": "2026-12-03T12:05:49Z"
+    },
+    {
+      "number": 70,
+      "title": "UI-A06: Remove square glyphs from map and wishlist controls",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/70",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/ui-a06-glyph-cleanup",
+      "head_sha": "81434f73ed46d479d125d28134777a28831c6c4e",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-03T11:30:50Z",
+      "merge_sha": "24683116265c6ab83845befff6d56e825fefd9ad",
+      "updated_at": "2026-12-03T11:30:50Z"
+    },
+    {
+      "number": 68,
+      "title": "UI-A02: Restore text presets and wrap clipped controls",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/68",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/ui-a02-typography-scaling",
+      "head_sha": "6344c397d5b7c7ea42c2e1ac39da3296ccc651ca",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-03T11:30:33Z",
+      "merge_sha": "ef7c31d6486f3929786ce45adc4fc8d5e404a883",
+      "updated_at": "2026-12-03T11:30:33Z"
+    },
+    {
+      "number": 69,
+      "title": "CI-01: align OutfitCompactTests with the current PrepSections contract",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/69",
+      "state": "open",
+      "draft": false,
+      "head": "recovery/claude/ci-01-test-gates",
+      "head_sha": "ada7d6ae32e3340d5db2068413b28c1d1d3d369d",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "88307d35fd05d4e6271b51101b2d844c4b6dfeac",
+      "updated_at": "2026-12-03T02:16:49Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 1,
+        "behind": 56,
+        "files": [
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/outfit/OutfitCompactTests.java"
+        ]
+      }
+    },
+    {
+      "number": 71,
+      "title": "UI-A03: Simplify Settings navigation",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/71",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/codex/ui-a03-settings-navigation",
+      "head_sha": "1da798e924b98b76af7b24951192f746771f51cf",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "24a9a4b70e8a6dd7796a05673680974f105a95c1",
+      "updated_at": "2026-12-03T02:10:11Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 1,
+        "behind": 56,
+        "files": [
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/settings/SettingsPanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/tools/ToolsPanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/R02RailIcons.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/RouteId.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/acceptance/ContractTests.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/acceptance/R02LookTests.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/capture/CaptureAccess.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/settings/SettingsLaneTests.java"
+        ]
+      }
+    },
+    {
+      "number": 67,
+      "title": "UI-A01: Persist and restore shared text size and weight",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/67",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/ui-a01-typography-persistence",
+      "head_sha": "e1d17b3ebcdead2f28825d666048097f0803ded2",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-03T00:22:55Z",
+      "merge_sha": "02646b4aa93125f088965facc9ca51e4deb7c686",
+      "updated_at": "2026-12-03T00:22:55Z"
+    },
+    {
+      "number": 66,
+      "title": "Promote R02 playtest to main — December 2 baseline",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/66",
+      "state": "closed",
+      "draft": false,
+      "head": "test/r02-windows-playtest",
+      "head_sha": "53eb0dbc9adf274ecf16affe09746d64d61e0073",
+      "base": "main",
+      "merged_at": "2026-12-02T23:00:27Z",
+      "merge_sha": "cd59a8cea0430b87313aed0caccd29e7d11a2116",
+      "updated_at": "2026-12-02T23:00:28Z"
+    },
+    {
+      "number": 65,
+      "title": "Label the category rows in TPT Pre-Pot",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/65",
+      "state": "open",
+      "draft": true,
+      "head": "fix/r02-prepot-category-headings",
+      "head_sha": "9a63e1b673e7cde23db99f90aa97319b5d288264",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-12-02T21:16:35Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 1,
+        "behind": 66,
+        "files": [
+          "playtest/combat/src/main/java/com/feralenterprises/raccoon/playtest/r02/combat/BurrowCombatAdvisor.java",
+          "playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02BankIcons.java",
+          "playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02BankNative.java",
+          "playtest/host-plugin/typecheck-stubs/net/runelite/api/widgets/Widget.java",
+          "playtest/host-plugin/typecheck-stubs/net/runelite/client/plugins/banktags/BankTagsPlugin.java",
+          "src/hosttest/java/com/feralenterprises/raccoon/playtest/host/test/HostTests.java",
+          "src/hosttest/java/com/feralenterprises/raccoon/playtest/host/test/StubSignatureCheck.java",
+          "src/hosttest/java/com/feralenterprises/raccoon/playtest/r02/runelite/BankNativeLifecycleTests.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/BankControls.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/HostLifecycle.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/BankShelf.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/shared/CombatAdvisor.java"
+        ]
+      }
+    },
+    {
+      "number": 64,
+      "title": "Restore Best in Bank and Pre-pot when the wrench slot is blocked",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/64",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/bank-header-placement-fallback",
+      "head_sha": "44114330d93fd273855bf3d6342cc246c7038245",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T20:40:02Z",
+      "merge_sha": "8220be9f8ee8f2c3c8d2b4e455b164988f678811",
+      "updated_at": "2026-12-02T20:40:03Z"
+    },
+    {
+      "number": 63,
+      "title": "Polish the Pathfinder full-map window",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/63",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/pathfinder-full-map-polish",
+      "head_sha": "afb69475014c8d276af3ff0ab57d1f11d82dd5b5",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T20:36:46Z",
+      "merge_sha": "7ccc9f678c2b451d9cde0585f6fcb18731beb9e2",
+      "updated_at": "2026-12-02T20:36:46Z"
+    },
+    {
+      "number": 62,
+      "title": "Restore the approved Pathfinder map card and full map",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/62",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/pathfinder-map-card",
+      "head_sha": "e576e7efeedfb3dd668244cfb506361d0336294f",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T20:25:28Z",
+      "merge_sha": "3b452532158ae15199448c5d98d4f92c32a43a44",
+      "updated_at": "2026-12-02T20:25:28Z"
+    },
+    {
+      "number": 61,
+      "title": "Move Outfitter readiness beside Equipment",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/61",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/r02-outfitter-readiness",
+      "head_sha": "fd1a3cd84e3eedf7b33777bf496cef13fff76cc6",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T20:18:48Z",
+      "merge_sha": "dbe685b03f148c14dd5aad3e402e92617c3327fa",
+      "updated_at": "2026-12-02T20:18:48Z"
+    },
+    {
+      "number": 59,
+      "title": "Restore visible bank preparation buttons and empty carried capture",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/59",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/native-audit-002-bank-capture",
+      "head_sha": "15b5a69bc975af4ecf171ba044e164b476f415a8",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T20:03:54Z",
+      "merge_sha": "2cd20b6d6ca2736a6ca6301bf1b78c4f790375b9",
+      "updated_at": "2026-12-02T20:03:54Z"
+    },
+    {
+      "number": 60,
+      "title": "Finish Chronicle account calibration and scoped evidence recovery",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/60",
+      "state": "open",
+      "draft": false,
+      "head": "recovery/work/chronicle-calibration",
+      "head_sha": "0c2db18999b97d6e0fd68a4b001ae561f3a740be",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-12-02T12:50:27Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 2,
+        "behind": 86,
+        "files": [
+          ".github/workflows/r02-candidate.yml",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/AccountHistory.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/AccountObservation.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/AccountObservationLedger.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/CombatAchievementProjection.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/CombatAchievementReader.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/FullCollectionReader.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/LogProjection.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/NativeAccountEvents.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/NativeAccountIntelligence.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/NativeLogReaders.java",
+          "playtest/account-observation/src/main/java/com/feralenterprises/raccoon/playtest/r02/intelligence/RuneLiteAccountObserver.java",
+          "playtest/account-observation/src/test/java/com/feralenterprises/raccoon/playtest/r02/intelligence/AccountObservationTests.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureSnapshot.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/capture/CaptureModel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/capture/CapturePanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/chronicle/ChroniclePanel.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/outfit/CombatUi.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/capture/CaptureLaneTests.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/capture/CaptureRetainedChecks.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/panel/outfit/WildernessParityTests.java"
+        ]
+      }
+    },
+    {
+      "number": 58,
+      "title": "Recover native Outfitter sprites, names and compact plan details",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/58",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/native-audit-002-outfitter",
+      "head_sha": "de37dfa5f0b6da98cc0799030e312862c5fba3c1",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T12:05:07Z",
+      "merge_sha": "0f408731ee1fcd5ce1dce5a2c9f71cd382449c88",
+      "updated_at": "2026-12-02T12:05:07Z"
+    },
+    {
+      "number": 53,
+      "title": "Chronicle: restore registry-driven boss KC, Hiscores calibration and manual fallback",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/53",
+      "state": "closed",
+      "draft": true,
+      "head": "review/solis-chronicle-live-kc",
+      "head_sha": "5581e0ffb4212f4108f0d82d3c3116d90ed2aa31",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T11:56:41Z",
+      "merge_sha": "5581e0ffb4212f4108f0d82d3c3116d90ed2aa31",
+      "updated_at": "2026-12-02T11:56:41Z"
+    },
+    {
+      "number": 52,
+      "title": "Chronicle: connect existing account Collection Log item evidence",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/52",
+      "state": "closed",
+      "draft": true,
+      "head": "review/solis-chronicle-collection-evidence",
+      "head_sha": "1d5e540ae1fc3a902f313e91316a02a10a93e915",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T11:56:41Z",
+      "merge_sha": "e315f7bc191385c8ec2958ccaa7a052f89dcc90a",
+      "updated_at": "2026-12-02T11:56:41Z"
+    },
+    {
+      "number": 57,
+      "title": "Integrate Chronicle and Sessions functional recovery (#52–56)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/57",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/chronicle-sessions-integration",
+      "head_sha": "303c9ccba1f3d9d180034fac1c2ca10477ea8a3d",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T11:56:39Z",
+      "merge_sha": "1783a265cbab49a9016853077185c21c28af7614",
+      "updated_at": "2026-12-02T11:56:39Z"
+    },
+    {
+      "number": 56,
+      "title": "Recover R02 sessions, Feral Files history and RuneLite loot import",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/56",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/sessions-feral-files",
+      "head_sha": "6c6abf1b1812db260606d15ea09853f883950725",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-02T11:33:06Z",
+      "merge_sha": "4a234635e75eaa488785de4c4ca2f1c0529790e0",
+      "updated_at": "2026-12-02T11:33:06Z"
+    },
+    {
+      "number": 55,
+      "title": "Chronicle: local full Collection Log sync and boss page evidence",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/55",
+      "state": "open",
+      "draft": true,
+      "head": "review/solis-chronicle-full-collection",
+      "head_sha": "a1527833be0feed3e7b822fbe3ebc45da8ac5c9b",
+      "base": "review/solis-chronicle-combat-achievements",
+      "merged_at": null,
+      "merge_sha": "f85c2ef7846fcfbc134d75b6c3fa5bc473caf0d9",
+      "updated_at": "2026-12-02T02:04:12Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 97,
+        "files": []
+      }
+    },
+    {
+      "number": 54,
+      "title": "Chronicle: recover native combat achievements into shared intelligence",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/54",
+      "state": "open",
+      "draft": true,
+      "head": "review/solis-chronicle-combat-achievements",
+      "head_sha": "1252ff08d3f973dc42de91e2fcf096d228630cf2",
+      "base": "review/solis-chronicle-live-kc",
+      "merged_at": null,
+      "merge_sha": "16e1c3059f5b11851f045fed39a7b27f2de990ab",
+      "updated_at": "2026-12-02T01:59:30Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 98,
+        "files": []
+      }
+    },
+    {
+      "number": 51,
+      "title": "NATIVE-AUDIT-001 F-03: one-run AWT mixing diagnostic (review only)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/51",
+      "state": "open",
+      "draft": true,
+      "head": "review/native-audit-001-05-awt-diagnostic",
+      "head_sha": "70820a1721e6c34e1b4345845dc1a15bd60802c1",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "7817a5aeeabd0158878654c4a61bd502ff5006c5",
+      "updated_at": "2026-12-02T01:03:32Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 3,
+        "behind": 104,
+        "files": [
+          "playtest/Start-OwnerPlaytest.ps1",
+          "src/hosttest/java/com/feralenterprises/raccoon/playtest/launcher/LauncherTests.java",
+          "src/launcher/java/com/feralenterprises/raccoon/playtest/launcher/PlaytestLauncher.java"
+        ]
+      }
+    },
+    {
+      "number": 40,
+      "title": "H4 / PAR-10: Restore Feral Files list scroll and focus on Back",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/40",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/afk-h4-files-return",
+      "head_sha": "330fe624df2bbbd7851f5b7d546b84fcfc978843",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T23:19:39Z",
+      "merge_sha": "8a14db630c94c37084c5223e2359f25e53697b2b",
+      "updated_at": "2026-12-01T23:19:39Z"
+    },
+    {
+      "number": 37,
+      "title": "H1 / PAR-11: Restore Spoons’ Stored Supplies naming",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/37",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/afk-h1-stored-supplies",
+      "head_sha": "e3760ddf47b1cfc5a5845a32f3668345273ebd40",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T23:19:26Z",
+      "merge_sha": "75f3de9692fae57c9cadebdfb14221b7f054a825",
+      "updated_at": "2026-12-01T23:19:26Z"
+    },
+    {
+      "number": 50,
+      "title": "WILD-001: Wilderness safety and risk intelligence (integration candidate)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/50",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/wild-001-2",
+      "head_sha": "fe9b49f135ff73156cbdf165103b445cf9d1954c",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:38Z",
+      "merge_sha": "28f26fa863db4f3bb8ea728ddbca08d43c0f1287",
+      "updated_at": "2026-12-01T22:37:38Z"
+    },
+    {
+      "number": 44,
+      "title": "BIB-002: Best in Bank final integration candidate (#30 + #35 + #36 + #34)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/44",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/bib-002-candidate",
+      "head_sha": "34bcbade87d7ea1966e06ad2d196b12da6bec103",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:33Z",
+      "merge_sha": "34bcbade87d7ea1966e06ad2d196b12da6bec103",
+      "updated_at": "2026-12-01T22:37:33Z"
+    },
+    {
+      "number": 30,
+      "title": "BIB-001.1: Best in Bank members eligibility, readiness vs equipment, styles beyond the Wiki kit",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/30",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/bib-001",
+      "head_sha": "b672e5eab2fb0e9bc5a88bec90898bee6aec15d3",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:32Z",
+      "merge_sha": "768f743d26be8b947b34b724cee9aed59a0033b0",
+      "updated_at": "2026-12-01T22:37:33Z"
+    },
+    {
+      "number": 45,
+      "title": "BIB-003: Outfitter functional completion: objectives, switch limits, standalone Pre-pot (integration candidate on #44)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/45",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/bib-003-4",
+      "head_sha": "e88725b6f2d55abc8ae88c866f5a80f302414c23",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:30Z",
+      "merge_sha": "5e8e95813a9b2ba658fb86441ad3e31a4fb78977",
+      "updated_at": "2026-12-01T22:37:30Z"
+    },
+    {
+      "number": 42,
+      "title": "STABILITY-002B: bounded retry of the refused atomic history replace (draft; needs owner authorization and INTEL-002 coordination)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/42",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/stability-002b",
+      "head_sha": "9efd2f154ee7534d6d486799dd387a4b150448da",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:24Z",
+      "merge_sha": "d6448517ab0a57591c75c390dfd4bc10311841c5",
+      "updated_at": "2026-12-01T22:37:25Z"
+    },
+    {
+      "number": 41,
+      "title": "STABILITY-002: account persistence reliability: isolated reproduction, verdict and failure diagnostics",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/41",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/stability-002-diagnostics",
+      "head_sha": "199b52de93a1af6342e8189f729b73e1c395d794",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:24Z",
+      "merge_sha": "709a92113d2efa1b26b8243bf177c6e4a1826389",
+      "updated_at": "2026-12-01T22:37:25Z"
+    },
+    {
+      "number": 43,
+      "title": "STABILITY-002 promotion candidate: persistence diagnostics (#41) + bounded replace retry (#42)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/43",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/stability-002-candidate",
+      "head_sha": "d6448517ab0a57591c75c390dfd4bc10311841c5",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T22:37:22Z",
+      "merge_sha": "b148df103ebd114cc8c37275ecb6f69efd98f4e8",
+      "updated_at": "2026-12-01T22:37:22Z"
+    },
+    {
+      "number": 49,
+      "title": "WILD-001.1: account-wide Never Risk (checkpoint)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/49",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/wild-001-1",
+      "head_sha": "6cdbec8dabd86bc3122b9605cbd999680c72ca04",
+      "base": "recovery/solis/bib-003-4",
+      "merged_at": null,
+      "merge_sha": "ee4759ee11bef33b87a89dcea8555ad0ab383b80",
+      "updated_at": "2026-12-01T20:09:46Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 131,
+        "files": []
+      }
+    },
+    {
+      "number": 48,
+      "title": "BIB-003.3: standalone Pre-pot recovered from Burrow (checkpoint)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/48",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-003-3",
+      "head_sha": "43bd05d6168aa884414f3efe1734c46badbdcfba",
+      "base": "recovery/solis/bib-003-2",
+      "merged_at": null,
+      "merge_sha": "36a00659a64496b43ce4ce8cd22858bfa5a7d8f1",
+      "updated_at": "2026-12-01T18:51:27Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 138,
+        "files": []
+      }
+    },
+    {
+      "number": 47,
+      "title": "BIB-003.2: switch limit per style change, enforced in the hybrid search (checkpoint)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/47",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-003-2",
+      "head_sha": "abc073b0314c0482783b31077a5a203bdac57e08",
+      "base": "recovery/solis/bib-003-1",
+      "merged_at": null,
+      "merge_sha": "383e698c0ab0ced9a280f49e6397fb6feecf45d9",
+      "updated_at": "2026-12-01T18:51:25Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 143,
+        "files": []
+      }
+    },
+    {
+      "number": 46,
+      "title": "BIB-003.1: DPS, Balanced and Defensive per account and boss (checkpoint)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/46",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-003-1",
+      "head_sha": "b9e81842ce723a0a310f4136e0783ab4784118bd",
+      "base": "recovery/solis/bib-002-candidate",
+      "merged_at": null,
+      "merge_sha": "4157ffd7541050a6800456f6e2a57880ebced5c1",
+      "updated_at": "2026-12-01T18:51:23Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 148,
+        "files": []
+      }
+    },
+    {
+      "number": 34,
+      "title": "BIB-001.4: native user-driven Best in Bank and pre-pot bank controls (PAR-05.01)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/34",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-001-4",
+      "head_sha": "b098ec0a9002c77f0c41eb6a9cec506800aab78f",
+      "base": "recovery/solis/bib-001-3b",
+      "merged_at": null,
+      "merge_sha": "9a49680864ddb9cfd56e816335e5051cd66db671",
+      "updated_at": "2026-12-01T17:21:21Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 168,
+        "files": []
+      }
+    },
+    {
+      "number": 36,
+      "title": "BIB-001.3 (replaces #33): DPS and Balanced modes, review-corrected",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/36",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-001-3b",
+      "head_sha": "e92694f39a053a7b210f9d92dbd277a2ab1bd90e",
+      "base": "recovery/solis/bib-001-2b",
+      "merged_at": null,
+      "merge_sha": "6e0bb9c6a140e235c3074f782f4d927d7993a8d7",
+      "updated_at": "2026-12-01T17:21:20Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 170,
+        "files": []
+      }
+    },
+    {
+      "number": 35,
+      "title": "BIB-001.2 (replaces #32): churn-safe planning, eligibility-safe Updating, newest-request scheduling",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/35",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-001-2b",
+      "head_sha": "4a7f284b6bcaddf637611369da8c4b8c8328126f",
+      "base": "recovery/solis/bib-001",
+      "merged_at": null,
+      "merge_sha": "f62eca42b7028159ba0098a9c929fd9814203a01",
+      "updated_at": "2026-12-01T17:21:19Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 182,
+        "files": []
+      }
+    },
+    {
+      "number": 38,
+      "title": "H2 / PAR-10: Correct Feral Files live metadata and archive filtering",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/38",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/afk-h2-files-filter",
+      "head_sha": "f4feb4265e1a007d1e0db9032b80678646c4b166",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T02:52:02Z",
+      "merge_sha": "b577f3126b5cbee1682299d0b6cca375b6aab81e",
+      "updated_at": "2026-12-01T02:52:02Z"
+    },
+    {
+      "number": 39,
+      "title": "H3 / PAR-09: Withhold XP rates when activity evidence is incomplete",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/39",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/afk-h3-activity-evidence",
+      "head_sha": "d2b8e216d6a0e64f7064062f1fec10f3ee11fb20",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-12-01T02:26:32Z",
+      "merge_sha": "a948743dcb232479837ed8a73e458650fc4709e2",
+      "updated_at": "2026-12-01T02:26:33Z"
+    },
+    {
+      "number": 33,
+      "title": "BIB-001.3: DPS and Balanced modes (Settings, per account) through Feral Gear Lab",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/33",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/bib-001-3",
+      "head_sha": "6c7e40b9bf1e2d24f18046c2e62226bfb4a31647",
+      "base": "recovery/solis/bib-001-2",
+      "merged_at": "2026-11-30T14:11:22Z",
+      "merge_sha": "18da9e11cab4ad47583da46a4b70296b33df3889",
+      "updated_at": "2026-11-30T16:22:05Z"
+    },
+    {
+      "number": 32,
+      "title": "BIB-001.2: plans through bank churn, Mechanically not viable styles, Updating display",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/32",
+      "state": "open",
+      "draft": true,
+      "head": "recovery/solis/bib-001-2",
+      "head_sha": "ca367384bc08601103211f4e8b0065bc4c8a648f",
+      "base": "recovery/solis/bib-001",
+      "merged_at": null,
+      "merge_sha": "b355ddd9578fe1902c772f6123294972fafaacbc",
+      "updated_at": "2026-12-01T17:21:23Z",
+      "canonical_comparison": {
+        "status": "behind",
+        "ahead": 0,
+        "behind": 179,
+        "files": []
+      }
+    },
+    {
+      "number": 31,
+      "title": "STABILITY-001: Bound Bank Memory rendering and fix native navigation",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/31",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/stability-001",
+      "head_sha": "05298f3e365cd8b9288b5f0d16294e6f8dceb003",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-30T11:42:28Z",
+      "merge_sha": "05298f3e365cd8b9288b5f0d16294e6f8dceb003",
+      "updated_at": "2026-11-30T11:42:28Z"
+    },
+    {
+      "number": 29,
+      "title": "PAR-01.01/01.01a: EDT watchdog freeze evidence (standalone)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/29",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/watchdog-hardening",
+      "head_sha": "7f3f35753d4220c19e8450028f4e1f805ba74b7e",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-11-30T10:08:12Z"
+    },
+    {
+      "number": 25,
+      "title": "PAR-02.05 — Bounded account publication bridge and optional host seam",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/25",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par02-publication",
+      "head_sha": "e56482294d1eafa3edd269ad9531a6d36c08f138",
+      "base": "recovery/solis/par02-log-projection",
+      "merged_at": null,
+      "merge_sha": "bdd6d0f8e6dc603f192a4d431db417c7298f62d4",
+      "updated_at": "2026-11-30T10:08:08Z"
+    },
+    {
+      "number": 24,
+      "title": "PAR-02.04 — Collection Log and official count identity projection",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/24",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par02-log-projection",
+      "head_sha": "fb84e1b08238e30eafdc2f278f51c643244f5d0b",
+      "base": "recovery/solis/par02-mode-slayer",
+      "merged_at": null,
+      "merge_sha": "f9fc02959cfa0b1c9467ed930c3da4f7dd46fea1",
+      "updated_at": "2026-11-30T10:08:04Z"
+    },
+    {
+      "number": 23,
+      "title": "PAR-02.03 — Account type and coherent Slayer assignment projection",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/23",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par02-mode-slayer",
+      "head_sha": "6e72505714cd0d46d93d4c5f0e8d6e83730a59e7",
+      "base": "recovery/solis/par02-projection",
+      "merged_at": null,
+      "merge_sha": "aac54630308d2f4a632de24fbdf3333a05ae193c",
+      "updated_at": "2026-11-30T10:08:00Z"
+    },
+    {
+      "number": 22,
+      "title": "PAR-02.02 — Scope-fenced quest and diary snapshot projection",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/22",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par02-projection",
+      "head_sha": "bfbc77b97991efff08d063dc8d60e7707675a362",
+      "base": "recovery/solis/par02-quest-evidence",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-11-30T10:07:57Z"
+    },
+    {
+      "number": 26,
+      "title": "Consolidated recovery candidate — PAR-01.01 / PAR-02.01–06 / PAR-09.01",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/26",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par02-persistence",
+      "head_sha": "5c0a757964c32f84042135a24817a263f6a0fc03",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-30T10:02:53Z",
+      "merge_sha": "5c0a757964c32f84042135a24817a263f6a0fc03",
+      "updated_at": "2026-11-30T10:02:53Z"
+    },
+    {
+      "number": 21,
+      "title": "PAR-02.01 — Recover exact quest-point evidence and isolated observer CI",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/21",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par02-quest-evidence",
+      "head_sha": "91bf644afc781c590e536541a39a7cdfdfea0de3",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-30T10:02:53Z",
+      "merge_sha": "c80018dfdd8385b3e357e08de2ba93307e48806a",
+      "updated_at": "2026-11-30T10:02:53Z"
+    },
+    {
+      "number": 20,
+      "title": "PAR-01.01 — Capture persistent EDT freeze evidence before recovery",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/20",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/par01-stall-evidence",
+      "head_sha": "e4cad92b6498381e8c71d5e655dc9337218c230d",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-30T10:02:53Z",
+      "merge_sha": "c80018dfdd8385b3e357e08de2ba93307e48806a",
+      "updated_at": "2026-11-30T10:02:53Z"
+    },
+    {
+      "number": 28,
+      "title": "PAR-01.01a — Deliver bounded freeze diagnostics to Windows playtest",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/28",
+      "state": "closed",
+      "draft": false,
+      "head": "recovery/solis/par01-watchdog-delivery",
+      "head_sha": "5cc80ee7ce8448ed92bf2559397eff21c849bc81",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-30T01:31:56Z",
+      "merge_sha": "5cc80ee7ce8448ed92bf2559397eff21c849bc81",
+      "updated_at": "2026-11-30T01:31:57Z"
+    },
+    {
+      "number": 27,
+      "title": "PAR-04 — Recover Wilderness warnings and scoped risk policy",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/27",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/par04-wilderness",
+      "head_sha": "35d6d137f33191bf5e12deaa69a06b461d716e6d",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-30T01:09:55Z",
+      "merge_sha": "35d6d137f33191bf5e12deaa69a06b461d716e6d",
+      "updated_at": "2026-11-30T01:09:55Z"
+    },
+    {
+      "number": 19,
+      "title": "PAR-09.01 — Solis recovery pilot: preserve pending activity evidence",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/19",
+      "state": "closed",
+      "draft": true,
+      "head": "recovery/solis/parity-pilot",
+      "head_sha": "15107c01ff5402a9658dcf06ef33caf7c2cfeb8e",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T22:33:37Z",
+      "merge_sha": "15107c01ff5402a9658dcf06ef33caf7c2cfeb8e",
+      "updated_at": "2026-11-29T22:33:37Z"
+    },
+    {
+      "number": 18,
+      "title": "Raccoon sidebar icon: owner-selected masked raccoon",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/18",
+      "state": "closed",
+      "draft": true,
+      "head": "dev/r02-mask-toolbar-icon",
+      "head_sha": "0d34b5315c008154603bba147631464b1d71a9e7",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T19:28:49Z",
+      "merge_sha": "0d34b5315c008154603bba147631464b1d71a9e7",
+      "updated_at": "2026-11-29T19:28:49Z"
+    },
+    {
+      "number": 17,
+      "title": "R02 combat recovery and Current Activity (Burrow parity) — for Solis",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/17",
+      "state": "closed",
+      "draft": true,
+      "head": "dev/r02-combat-recovery",
+      "head_sha": "9f3cd06d31edfb3a194c1b8823aa50d0aa705564",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T18:37:57Z",
+      "merge_sha": "9f3cd06d31edfb3a194c1b8823aa50d0aa705564",
+      "updated_at": "2026-11-29T18:48:58Z"
+    },
+    {
+      "number": 12,
+      "title": "P0.5 — Proactive item icon cache",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/12",
+      "state": "closed",
+      "draft": true,
+      "head": "dev/r02-p05-item-icon-cache",
+      "head_sha": "ca4d912070d77e8fb5f451e7630fdb66ac5ea212",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T18:39:52Z",
+      "merge_sha": "c87d93332017168ba4b26b95adc1f0a6a82d555a",
+      "updated_at": "2026-11-29T18:39:52Z"
+    },
+    {
+      "number": 13,
+      "title": "P1.1 — Recover account intelligence adapters",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/13",
+      "state": "closed",
+      "draft": true,
+      "head": "dev/r02-p11-account-intelligence",
+      "head_sha": "1e252ecda892f69baef9947b5877a8a739fa255c",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T18:38:20Z",
+      "merge_sha": "ad148143bac3be11c10ca8e8ed3097a261a6620f",
+      "updated_at": "2026-11-29T18:38:21Z"
+    },
+    {
+      "number": 14,
+      "title": "R02 P0 round 2 (#9, #10): live containers, repaint-loop freeze, item identity, account record",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/14",
+      "state": "closed",
+      "draft": true,
+      "head": "fix/r02-p0-round2",
+      "head_sha": "06c7155ea1ae29ce2768fe4ef1d3865d181f530c",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T16:45:26Z",
+      "merge_sha": "06c7155ea1ae29ce2768fe4ef1d3865d181f530c",
+      "updated_at": "2026-11-29T16:45:36Z"
+    },
+    {
+      "number": 16,
+      "title": "RELEASE-002 — Isolate the production RuneLite plugin shell",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/16",
+      "state": "open",
+      "draft": true,
+      "head": "release/r02-production-shell",
+      "head_sha": "f5409be2585cb751af2de3cffaa0951bb32f2ae1",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": "0e514ff6f7436bbf4dd576e5cfdf3c6e6d8892f5",
+      "updated_at": "2026-11-29T15:10:06Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 3,
+        "behind": 270,
+        "files": [
+          "docs/RELEASE-001-PLUGIN-HUB-PREFLIGHT.md",
+          "docs/RELEASE-002-PRODUCTION-SHELL.md",
+          "production/build.gradle",
+          "production/runelite-plugin.properties",
+          "production/settings.gradle",
+          "production/src/main/java/com/feralenterprises/raccoon/production/ProductionRoutes.java",
+          "production/src/main/java/com/feralenterprises/raccoon/production/RaccoonPanel.java",
+          "production/src/main/java/com/feralenterprises/raccoon/production/RaccoonPlugin.java"
+        ]
+      }
+    },
+    {
+      "number": 15,
+      "title": "BANDIT-001 — Self-contained account reasoning prototype",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/15",
+      "state": "open",
+      "draft": true,
+      "head": "dev/r02-bandit-001",
+      "head_sha": "1210c8cff9dda1e86ca66654bb40eccdc2dbac0e",
+      "base": "test/r02-windows-playtest",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-11-29T14:28:18Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 2,
+        "behind": 270,
+        "files": [
+          "build.gradle",
+          "docs/BANDIT-001.md",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/bandit/Bandit.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/bandit/BanditKnowledge.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/bandit/GearAssessment.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/bandit/QuestReasoning.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/pathfinder/BanditPathfinder.java",
+          "src/r02/java/com/feralenterprises/raccoon/playtest/r02/panel/xpstash/BanditXp.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/bandit/BanditConsole.java",
+          "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/bandit/BanditTests.java"
+        ]
+      }
+    },
+    {
+      "number": 11,
+      "title": "R02 P0: fix #10 Bank Memory freeze and #9 live capture, levels and labels",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/11",
+      "state": "closed",
+      "draft": false,
+      "head": "fix/r02-live-bank",
+      "head_sha": "cdd13483be795ad4928959b3ddb9fc143ee3f6a5",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-29T12:44:12Z",
+      "merge_sha": "cdd13483be795ad4928959b3ddb9fc143ee3f6a5",
+      "updated_at": "2026-11-29T12:44:30Z"
+    },
+    {
+      "number": 8,
+      "title": "R02: LWJGL crash repair + PLAY in the owner's own RuneLite folder (sign-in, plugins, settings, live data)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/8",
+      "state": "closed",
+      "draft": true,
+      "head": "fix/r02-lwjgl-crash",
+      "head_sha": "c08d10beec0138600f63602a0c225988119ebfcf",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-28T23:13:31Z",
+      "merge_sha": "c08d10beec0138600f63602a0c225988119ebfcf",
+      "updated_at": "2026-11-28T23:41:16Z"
+    },
+    {
+      "number": 7,
+      "title": "R02 quick launch on the owner's regular Windows account with private pinned JDK (owner blockers)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/7",
+      "state": "closed",
+      "draft": true,
+      "head": "fix/r02-normal-account-launch",
+      "head_sha": "61f9e29e3a2c400bd54053a1df0fd72aabb90464",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-28T02:27:43Z",
+      "merge_sha": "61f9e29e3a2c400bd54053a1df0fd72aabb90464",
+      "updated_at": "2026-11-28T03:09:33Z"
+    },
+    {
+      "number": 6,
+      "title": "R02: add repository-root Windows quick launch",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/6",
+      "state": "closed",
+      "draft": true,
+      "head": "review/r02-root-launcher",
+      "head_sha": "696f10945a010cff32da978c96511d48e13ace6d",
+      "base": "test/r02-windows-playtest",
+      "merged_at": "2026-11-28T02:09:47Z",
+      "merge_sha": "696f10945a010cff32da978c96511d48e13ace6d",
+      "updated_at": "2026-11-28T02:09:48Z"
+    },
+    {
+      "number": 3,
+      "title": "Foundation (FR-000 → FR-006)",
+      "url": "https://github.com/feralenterprises/Project-Raccoon/pull/3",
+      "state": "open",
+      "draft": true,
+      "head": "foundation",
+      "head_sha": "ef5ceafb3c108a79354198ff39dc079216a3705b",
+      "base": "main",
+      "merged_at": null,
+      "merge_sha": null,
+      "updated_at": "2026-11-27T14:00:43Z",
+      "canonical_comparison": {
+        "status": "diverged",
+        "ahead": 52,
+        "behind": 345,
+        "files": [
+          ".github/workflows/foundation.yml",
+          ".github/workflows/official-packager.yml",
+          ".gitignore",
+          "README.md",
+          "build.gradle",
+          "docs/account-lifecycle.md",
+          "docs/architecture.md",
+          "docs/bank-observation.md",
+          "docs/engineering-requirements.md",
+          "docs/feature-parity.md",
+          "docs/foundation-audit.md",
+          "docs/governance.md",
+          "docs/kill-count.md",
+          "docs/migration-provenance.md",
+          "docs/release-evidence.md",
+          "docs/ui-integration.md",
+          "gradle/wrapper/gradle-wrapper.jar",
+          "gradle/wrapper/gradle-wrapper.properties",
+          "gradlew",
+          "gradlew.bat",
+          "release/pins.properties",
+          "runelite-plugin.properties",
+          "settings.gradle",
+          "src/main/java/com/feralenterprises/raccoon/RaccoonPlugin.java",
+          "src/main/java/com/feralenterprises/raccoon/account/AccountLifecycleService.java",
+          "src/main/java/com/feralenterprises/raccoon/account/WorldPolicy.java",
+          "src/main/java/com/feralenterprises/raccoon/bank/BankObservationService.java",
+          "src/main/java/com/feralenterprises/raccoon/bank/ItemClassifier.java",
+          "src/main/java/com/feralenterprises/raccoon/bank/RuneLiteBankCaptureSource.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountDataRegistry.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountLifecycle.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountLifecycleListener.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountLifecycleView.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountScope.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountSlot.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountSnapshot.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/AccountState.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/ClientPhase.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/ConsumerScopeGate.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/ContinuityLimits.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/EpochBaseline.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/IdentityReading.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/Membership.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/RetireReason.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/Subscription.java",
+          "src/main/java/com/feralenterprises/raccoon/core/account/WorldContext.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankCaptureSource.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankEvaluator.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankEvidence.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankFrame.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankObservationListener.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankObservationTracker.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankObservationView.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankReason.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankSnapshot.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankStatus.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/BankVisibility.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/CarriedEvidence.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/ContainerRead.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/ItemKind.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/Ownership.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/RawSlot.java",
+          "src/main/java/com/feralenterprises/raccoon/core/bank/TabWitness.java",
+          "src/main/java/com/feralenterprises/raccoon/core/kc/BrutusKcParser.java",
+          "src/main/java/com/feralenterprises/raccoon/core/kc/BrutusKcTracker.java",
+          "src/main/java/com/feralenterprises/raccoon/core/kc/BrutusKcView.java",
+          "src/main/java/com/feralenterprises/raccoon/core/kc/ChatKind.java",
+          "src/main/java/com/feralenterprises/raccoon/core/kc/KcResult.java",
+          "src/main/java/com/feralenterprises/raccoon/kc/BrutusKcService.java",
+          "src/test/java/com/feralenterprises/raccoon/FoundationIntegrationTest.java",
+          "src/test/java/com/feralenterprises/raccoon/FoundationPerformanceTest.java",
+          "src/test/java/com/feralenterprises/raccoon/PluginHarness.java",
+          "src/test/java/com/feralenterprises/raccoon/RaccoonPluginDescriptorTest.java",
+          "src/test/java/com/feralenterprises/raccoon/RaccoonPluginTest.java",
+          "src/test/java/com/feralenterprises/raccoon/account/AccountLifecycleServiceTest.java",
+          "src/test/java/com/feralenterprises/raccoon/bank/BankObservationServiceTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/AccountLifecycleTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/AuditRegressionTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/ConsumerScopeGateTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/LifecycleBoundaryTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/LifecycleConcurrencyTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/LifecycleHarness.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/ScopeNamespaceTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/account/SubscriptionCancelTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/bank/BankHarness.java",
+          "src/test/java/com/feralenterprises/raccoon/core/bank/BankObservationTrackerTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/bank/BankRepairRegressionTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/bank/BankSubscriptionTest.java",
+          "src/test/java/com/feralenterprises/raccoon/core/kc/BrutusKcTrackerTest.java",
+          "src/test/java/com/feralenterprises/raccoon/kc/BrutusKcEventValidationTest.java",
+          "src/test/java/com/feralenterprises/raccoon/kc/BrutusKcServiceTest.java",
+          "src/test/java/com/feralenterprises/raccoon/kc/EventAuthorityTest.java",
+          "src/test/java/com/feralenterprises/raccoon/kc/ObservedTransitionTest.java",
+          "src/test/resources/logback-test.xml",
+          "tools/verify/FoundationVerifier.java",
+          "tools/verify/verify-retained.sh"
+        ]
+      }
+    }
+  ],
+  "afk": [
+    {
+      "id": "AFK-001",
+      "title": "High Alchemy recognition",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/11311d68abc9383a1b67406e72d1981faf263647/research/afk/results/AFK-001.md))"
+    },
+    {
+      "id": "AFK-002",
+      "title": "Herblore recognition",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/dd967d29bc3ca1d02d72acdff619d84fa1033556/research/afk/results/AFK-002.md))"
+    },
+    {
+      "id": "AFK-003",
+      "title": "Zero-XP activity",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/6fdf1f8fcc15ce5653a3c2bb9db321903ef3e2df/research/afk/results/AFK-003.md))"
+    },
+    {
+      "id": "AFK-004",
+      "title": "Vale Totems",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/4d3c27a61c348e809e56d60e8dab049ecc93ab8e/research/afk/results/AFK-004.md))"
+    },
+    {
+      "id": "AFK-005",
+      "title": "Prison of Raeun",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/9540e5296741fe5e7a63f35e52f38bd93e44402a/research/afk/results/AFK-005.md)); [Ræun v1 recognition companion](https://github.com/feralenterprises/Project-Raccoon/blob/732263f233cbd92bfa502073523c83468d6865c6/research/afk/masters/prison-of-raeun/v1/START-HERE.md), owner-requested; source IDs verified, native success/landing trace and #78 seam coordination pending"
+    },
+    {
+      "id": "AFK-006",
+      "title": "Grotesque Guardians activity",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/66b79230f5bef127d56bad42ac3630d32926b8d6/research/afk/results/AFK-006.md))"
+    },
+    {
+      "id": "AFK-007",
+      "title": "Session timer",
+      "state": "ROUTED (AFK-114 post-merge lifecycle verification; [PR #56](https://github.com/feralenterprises/Project-Raccoon/pull/56), [PR #57](https://github.com/feralenterprises/Project-Raccoon/pull/57)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/176664815c6aefd623262e9ffc707c05e2bbefbd/research/afk/results/AFK-007.md))"
+    },
+    {
+      "id": "AFK-008",
+      "title": "Rate display",
+      "state": "DELIVERED (on playtest; native acceptance pending; [PR #39](https://github.com/feralenterprises/Project-Raccoon/pull/39)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/112f0f05cfcd025ac0b20a844bf418b0c4846e63/research/afk/results/AFK-008.md))"
+    },
+    {
+      "id": "AFK-009",
+      "title": "Daily vs all-time totals",
+      "state": "ROUTED (AFK-114 residual day/all-time totals; [PR #56](https://github.com/feralenterprises/Project-Raccoon/pull/56)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/5ca1322b5d398b327c9eac6a720227672ce37339/research/afk/results/AFK-009.md))"
+    },
+    {
+      "id": "AFK-010",
+      "title": "Loot Tracker donor import",
+      "state": "DELIVERED (explicit retained aggregate import only; native pending; [PR #56](https://github.com/feralenterprises/Project-Raccoon/pull/56), [PR #57](https://github.com/feralenterprises/Project-Raccoon/pull/57)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/1101ab7a90773bded03525739034cb9c123ac3f7/research/afk/results/AFK-010.md))"
+    },
+    {
+      "id": "AFK-011",
+      "title": "Loot deduplication",
+      "state": "ROUTED (AFK-114 retained aggregate replacement vs live-event identity; [PR #56](https://github.com/feralenterprises/Project-Raccoon/pull/56)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/868caac40a00a2a9e0483bf411f58bf207f7c63e/research/afk/results/AFK-011.md))"
+    },
+    {
+      "id": "AFK-012",
+      "title": "Trip history",
+      "state": "CANDIDATE_UNVERIFIED (residual boss-trip lifecycle only; AFK-114 must distinguish login history already merged in [PR #56](https://github.com/feralenterprises/Project-Raccoon/pull/56) from actual trips); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/55e005478b35dd185ee4c1aa0af3fcbe510bf8d9/research/afk/results/AFK-012.md))"
+    },
+    {
+      "id": "AFK-013",
+      "title": "Supply accounting",
+      "state": "CANDIDATE_UNVERIFIED (residual supply units/attribution only; [PR #56](https://github.com/feralenterprises/Project-Raccoon/pull/56) already supports witnessed food/potions; AFK-114 checks boundary); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/00db5e7c5ae8a18f25ed46c7be43e55d204414c9/research/afk/results/AFK-013.md))"
+    },
+    {
+      "id": "AFK-014",
+      "title": "Feral Files search",
+      "state": "DELIVERED (on playtest; native acceptance pending; [PR #38](https://github.com/feralenterprises/Project-Raccoon/pull/38)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/25e3a8a0120d3050d5f4e2fc7d28d3c2883126e7/research/afk/results/AFK-014.md))"
+    },
+    {
+      "id": "AFK-015",
+      "title": "Feral Files return navigation",
+      "state": "DELIVERED (local return scope; native focus pending; [PR #40](https://github.com/feralenterprises/Project-Raccoon/pull/40)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d64587b5364f774fd012c581a926ac01ec309d25/research/afk/results/AFK-015.md))"
+    },
+    {
+      "id": "AFK-016",
+      "title": "Fletching calculation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/6922fa2bce796927b53e70871b3bc47642099c63/research/afk/results/AFK-016.md))"
+    },
+    {
+      "id": "AFK-017",
+      "title": "Herblore allocation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/11f08b92200bc871cf1a67e3e675cee8bbe4a610/research/afk/results/AFK-017.md))"
+    },
+    {
+      "id": "AFK-018",
+      "title": "Smithing allocation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/92f88bc06a415cc7ee323c959ae9bb08799e9162/research/afk/results/AFK-018.md))"
+    },
+    {
+      "id": "AFK-019",
+      "title": "Crafting allocation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/092b55a6a0fe4416fddd63b4a8463b328175bef8/research/afk/results/AFK-019.md))"
+    },
+    {
+      "id": "AFK-020",
+      "title": "Cooking allocation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/95cccc20054cca56f7867cf9550687d6badb1be4/research/afk/results/AFK-020.md))"
+    },
+    {
+      "id": "AFK-021",
+      "title": "Prayer allocation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/2584b0521a6c5fc0fc1a1cac986aa638eae5a205/research/afk/results/AFK-021.md))"
+    },
+    {
+      "id": "AFK-022",
+      "title": "Unsupported banked XP",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/0ba77398ccd033d6644a84501b28a0c9e66f3e37/research/afk/results/AFK-022.md))"
+    },
+    {
+      "id": "AFK-023",
+      "title": "XP Stash terminology",
+      "state": "DELIVERED (name only; native density pending; [PR #37](https://github.com/feralenterprises/Project-Raccoon/pull/37)); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d95035aa03e0ce2d667562d61fe4b8f890931506/research/afk/results/AFK-023.md))"
+    },
+    {
+      "id": "AFK-024",
+      "title": "XP Stash license",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/f19d8f6a883f092f7e850e4ccf7f8eefb1b2cdbe/research/afk/results/AFK-024.md))"
+    },
+    {
+      "id": "AFK-025",
+      "title": "Runtime asset inventory",
+      "state": "ESCALATED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/fbe6368c8f94c93757034492150ab59b079e21c6/research/afk/escalations/AFK-025.md))"
+    },
+    {
+      "id": "AFK-026",
+      "title": "Sprite authenticity",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/ab328074a1604b89218c40f53f6605fa09cea084/research/afk/results/AFK-026.md))"
+    },
+    {
+      "id": "AFK-027",
+      "title": "Distribution size accounting",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/58f5d2c4ddfe10a44c1fdf88d93cd36b1090f716/research/afk/results/AFK-027.md))"
+    },
+    {
+      "id": "AFK-028",
+      "title": "Accessibility labels",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d630521076c5721d2c653fbceac149cff29d121e/research/afk/results/AFK-028.md))"
+    },
+    {
+      "id": "AFK-029",
+      "title": "Narrow sidebar text",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/8ace487f87d1baee57c050cf7d4b7d101ed7d69a/research/afk/results/AFK-029.md))"
+    },
+    {
+      "id": "AFK-030",
+      "title": "Native acceptance checklist",
+      "state": "ROUTED (native acceptance of [PR #31](https://github.com/feralenterprises/Project-Raccoon/pull/31); preserve checklist; no repeat research); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/4ed9e304c602eae1fee0f6d003fca8e4f1ab8860/research/afk/results/AFK-030.md))"
+    },
+    {
+      "id": "AFK-031",
+      "title": "Quest coverage",
+      "state": "HOLD (INTEL ownership and current quest coverage evidence; coordinate engineering, not new quest catalog)"
+    },
+    {
+      "id": "AFK-032",
+      "title": "Official KC identities",
+      "state": "ROUTED (Chronicle [PR #57](https://github.com/feralenterprises/Project-Raccoon/pull/57), open [PR #60](https://github.com/feralenterprises/Project-Raccoon/pull/60); only demonstrably missing identities after integration review)"
+    },
+    {
+      "id": "AFK-033",
+      "title": "Collection identities",
+      "state": "ROUTED (Chronicle [PR #57](https://github.com/feralenterprises/Project-Raccoon/pull/57), open [PR #60](https://github.com/feralenterprises/Project-Raccoon/pull/60); residual identity review only)"
+    },
+    {
+      "id": "AFK-034",
+      "title": "Pet evidence",
+      "state": "HOLD (shared ownership evidence; coordinate AFK-093 and Chronicle [PR #60](https://github.com/feralenterprises/Project-Raccoon/pull/60); not pet method research)"
+    },
+    {
+      "id": "AFK-035",
+      "title": "Home demo isolation",
+      "state": "HOLD (INTEL/Home ownership; require current reproducible demo leakage before a patch)"
+    },
+    {
+      "id": "AFK-036",
+      "title": "Ledger reconciliation",
+      "state": "ROUTED (canonical parity ledger maintainer; update stale statuses against merged PR evidence; no duplicate audit); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/8154ef71f7890ee62113c30998ffda35e359890c/research/afk/results/AFK-036.md))"
+    },
+    {
+      "id": "AFK-037",
+      "title": "Research archive inventory",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/8012a7504961a2afdbeb7ab5a449698b02a9606b/research/afk/results/AFK-037.md))"
+    },
+    {
+      "id": "AFK-038",
+      "title": "Model qualification findings",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/13ebc228aef22aa299acd3612ddf1cecf6b1750d/research/afk/results/AFK-038.md))"
+    },
+    {
+      "id": "AFK-039",
+      "title": "Existing deterministic prototype",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/ca985b72ae315655a027fd094772f98f19de6884/research/afk/results/AFK-039.md))"
+    },
+    {
+      "id": "AFK-040",
+      "title": "OSRS-only companion contract",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/e7165d8f7c788a898009c1eec69055b40d4e4d20/research/afk/results/AFK-040.md))"
+    },
+    {
+      "id": "AFK-041",
+      "title": "Typed read-only service access",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/b8918598602df52c2ef595f8178a16b6553ab40a/research/afk/results/AFK-041.md))"
+    },
+    {
+      "id": "AFK-042",
+      "title": "Evidence-grounded answer fixtures",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/e2b883c0463ba88093ccfbf9d02cfdffb613157d/research/afk/results/AFK-042.md))"
+    },
+    {
+      "id": "AFK-043",
+      "title": "Account isolation and conversation",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/beb7fb4824c93c853406e104ca1f0ced04c68595/research/afk/results/AFK-043.md))"
+    },
+    {
+      "id": "AFK-044",
+      "title": "Self-contained delivery feasibility",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/8e962bea3c6dbc70183dfcc024a42b1bbdcbb097/research/afk/results/AFK-044.md))"
+    },
+    {
+      "id": "AFK-045",
+      "title": "Resource and latency budget",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/c8108f6196745217059a3934b681d3ca6658b8f8/research/afk/results/AFK-045.md))"
+    },
+    {
+      "id": "AFK-046",
+      "title": "Trust and action boundaries",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/669fbceb713e024854ab708fe5231464f0f88632/research/afk/results/AFK-046.md))"
+    },
+    {
+      "id": "AFK-047",
+      "title": "Handoff and roadmap",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/492a95d956f888b091ca479ee63f06127cf99894/research/afk/results/AFK-047.md))"
+    },
+    {
+      "id": "AFK-048",
+      "title": "Existing Studio archive",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/a047a87446158b72095c1088c758872c23041eaf/research/afk/results/AFK-048.md))"
+    },
+    {
+      "id": "AFK-049",
+      "title": "Protected LEGO contract",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/93f9850b7234b8c84b4ea9d9b0486af932567490/research/afk/results/AFK-049.md))"
+    },
+    {
+      "id": "AFK-050",
+      "title": "Design roundtrip",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/7c45c09b3ccb4bb3097e363d59e0f186a11af9fa/research/afk/results/AFK-050.md))"
+    },
+    {
+      "id": "AFK-051",
+      "title": "Asset authoring workflow",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/1cbc0a033d4cd1ba542583605b0d3d73df6bda8e/research/afk/results/AFK-051.md))"
+    },
+    {
+      "id": "AFK-052",
+      "title": "Studio usability research",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/695e0e3bcf5ae48a581a236b9ca5eb261e4abf7b/research/afk/results/AFK-052.md))"
+    },
+    {
+      "id": "AFK-053",
+      "title": "Pathfinder research archive",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/e17342488ba9ba8e2c733784c3fa89f0439aa5de/research/afk/results/AFK-053.md))"
+    },
+    {
+      "id": "AFK-054",
+      "title": "Future goal inventory",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/786530747d26283570323c6452226df9f56b7870/research/afk/results/AFK-054.md))"
+    },
+    {
+      "id": "AFK-055",
+      "title": "Discovery evaluation design",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/305b27bcdecfd3846dcb2dc2616ebcf28d2a2b74/research/afk/results/AFK-055.md))"
+    },
+    {
+      "id": "AFK-056",
+      "title": "New-player research synthesis",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/8493fdcb0e5eeeebd2c3411fed34641a9ed02018/research/afk/results/AFK-056.md))"
+    },
+    {
+      "id": "AFK-057",
+      "title": "Knowledge maintenance",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/b8c07a19df1e9146d370f36c26e9dd3b55c61f45/research/afk/results/AFK-057.md))"
+    },
+    {
+      "id": "AFK-058",
+      "title": "Group Ironman scope",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/e69a9fc2c9e6b4964935647f94b8303a90201728/research/afk/results/AFK-058.md))"
+    },
+    {
+      "id": "AFK-059",
+      "title": "Group privacy and eligibility",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d357e0220d1a74d577282f8bf6212de916770290/research/afk/results/AFK-059.md))"
+    },
+    {
+      "id": "AFK-060",
+      "title": "Shared-resource scenarios",
+      "state": "ARCHIVED_RESEARCH (preserve candidate receipt; deferred domain or superseding Pathfinder lane; no automatic redispatch); prior CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/16c2cc1d4d7fb0ad5eefa8d38f2b5af8b91bd291/research/afk/results/AFK-060.md))"
+    },
+    {
+      "id": "AFK-061",
+      "title": "Deferred Bounties archive",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/23906da879cc17640d9314617d799e77cf59f330/research/afk/results/AFK-061.md))"
+    },
+    {
+      "id": "AFK-062",
+      "title": "Production shell archive",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/b237c48e20171cfcf0b5b6fc9db71bec154f6a38/research/afk/results/AFK-062.md))"
+    },
+    {
+      "id": "AFK-063",
+      "title": "Support and diagnostics readiness",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/ce0854a93718c54d9bfa0529e590a2946ad90885/research/afk/results/AFK-063.md))"
+    },
+    {
+      "id": "AFK-064",
+      "title": "Future release documentation",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/9dbf1da253b4d6be82283f3b00b052bb1425294b/research/afk/results/AFK-064.md))"
+    },
+    {
+      "id": "AFK-065",
+      "title": "Project decision register",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/f6fe340b45cf97c409e541b73ad4c21c4ead6310/research/afk/results/AFK-065.md))"
+    },
+    {
+      "id": "AFK-066",
+      "title": "Deferred ideas register",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/396e740e4bacb0d60a796d04c029927fcb298d42/research/afk/results/AFK-066.md))"
+    },
+    {
+      "id": "AFK-067",
+      "title": "Pet method evidence contract",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/896d4447d711f651135698c77bdd19730a99cfa8/research/afk/results/AFK-067.md))"
+    },
+    {
+      "id": "AFK-068",
+      "title": "Rocky",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/63d7fe6f5d759317f7e6e10746f72f37512e77b9/research/afk/results/AFK-068.md))"
+    },
+    {
+      "id": "AFK-069",
+      "title": "Beaver",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/371a028da16dec8d50a93a48fd039405c89ff970/research/afk/results/AFK-069.md))"
+    },
+    {
+      "id": "AFK-070",
+      "title": "Heron",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/232d0608dc5c970a8449bebb04f1d1f666994215/research/afk/results/AFK-070.md))"
+    },
+    {
+      "id": "AFK-071",
+      "title": "Rock golem",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/7d69a3b441668594d84d73254f6e086fe992f59c/research/afk/results/AFK-071.md))"
+    },
+    {
+      "id": "AFK-072",
+      "title": "Giant squirrel",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/5c30f2393de8111f3eb993eaffda9dd95bdfecfe/research/afk/results/AFK-072.md))"
+    },
+    {
+      "id": "AFK-073",
+      "title": "Rift guardian",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/a57c33682b566f1d057e253da7bbe3e39fdf108a/research/afk/results/AFK-073.md))"
+    },
+    {
+      "id": "AFK-074",
+      "title": "Tangleroot",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/b9f2f2a13df84854d8e9b9c2ebff3fb807b3bead/research/afk/results/AFK-074.md))"
+    },
+    {
+      "id": "AFK-075",
+      "title": "Baby chinchompa",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/2acb40f614a8129b4323b18c52c307ec70e92e29/research/afk/results/AFK-075.md))"
+    },
+    {
+      "id": "AFK-076",
+      "title": "Other skilling and minigame pets",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/1de342625a76c4203c61736ca2e84679f38b76a0/research/afk/results/AFK-076.md))"
+    },
+    {
+      "id": "AFK-077",
+      "title": "Early-account boss pets",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/a18e6e87b80aed787e8dd863c78a657204c84446/research/afk/results/AFK-077.md))"
+    },
+    {
+      "id": "AFK-078",
+      "title": "Mid-progression boss pets",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/61f90062c58dba4cb3eb8af7f4751e78e00e26b5/research/afk/results/AFK-078.md))"
+    },
+    {
+      "id": "AFK-079",
+      "title": "Advanced boss pets",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/dc04a498aae6c43871d6e34c0e9a5a1ed5121f3a/research/afk/results/AFK-079.md))"
+    },
+    {
+      "id": "AFK-080",
+      "title": "Pet recommendations",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d9c3cbd8951b47a83e2e891150ac3f916f3e571b/research/afk/results/AFK-080.md))"
+    },
+    {
+      "id": "AFK-081",
+      "title": "Probability verification",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d437696b5c0f8d1f367b5c89911134c8f28ad01b/research/afk/results/AFK-081.md))"
+    },
+    {
+      "id": "AFK-082",
+      "title": "Early Ironman strategies",
+      "state": "DEFERRED (Pathfinder owns progression knowledge; only explicit later dispatch)"
+    },
+    {
+      "id": "AFK-083",
+      "title": "Main-account strategies",
+      "state": "DEFERRED (Pathfinder owns progression knowledge; only explicit later dispatch)"
+    },
+    {
+      "id": "AFK-084",
+      "title": "Training method research",
+      "state": "DEFERRED (Pathfinder owns skill methodology; no competing catalog)"
+    },
+    {
+      "id": "AFK-085",
+      "title": "Recurring activities",
+      "state": "DEFERRED (Home/progression opportunity research after scope approval)"
+    },
+    {
+      "id": "AFK-096",
+      "title": "Effective DPS and uptime",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-097",
+      "title": "Incoming damage and protection",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-098",
+      "title": "Healing and sustain",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-099",
+      "title": "Prayer and consumable costs",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-100",
+      "title": "Ammo and rune consumption",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-101",
+      "title": "Switch feasibility reference",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-102",
+      "title": "Estimated death loss mechanics",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-103",
+      "title": "Never Risk policy fixtures",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-104",
+      "title": "Upstream optimizer numerical evidence",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-105",
+      "title": "Sustainable trip reference",
+      "state": "HOLD (targeted evidence gap and BIB ownership clearance required; no blanket combat research dispatch)"
+    },
+    {
+      "id": "AFK-106",
+      "title": "Combat and Wilderness evidence package",
+      "state": "HOLD (compile only when concrete residual combat questions justify it; not a prerequisite for existing BIB work)"
+    },
+    {
+      "id": "AFK-107",
+      "title": "Optional combo-food guidance",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/d3756764b556d5b167e4d7613bc9a55c1d982f06/research/afk/results/AFK-107.md)); existing reserve retained, optional adjustment and immediate-heal semantics routed for owner/BIB review"
+    },
+    {
+      "id": "AFK-108",
+      "title": "Local Collection Log capture mechanism",
+      "state": "ROUTED (Collection Log implementation represented by [PR #57](https://github.com/feralenterprises/Project-Raccoon/pull/57) and calibration [PR #60](https://github.com/feralenterprises/Project-Raccoon/pull/60); no competing capture mechanism)"
+    },
+    {
+      "id": "AFK-109",
+      "title": "Outfitter missing native sprites",
+      "state": "HOLD (native sprite defect requires fresh witness or recovery of existing audit patch; no speculative replacement)"
+    },
+    {
+      "id": "AFK-110",
+      "title": "Compact Outfitter preparation presentation",
+      "state": "ROUTED (readiness and presentation on playtest via [PR #72](https://github.com/feralenterprises/Project-Raccoon/pull/72), supply/ammo [PR #74](https://github.com/feralenterprises/Project-Raccoon/pull/74), combat styles [PR #75](https://github.com/feralenterprises/Project-Raccoon/pull/75); native residual only)"
+    },
+    {
+      "id": "AFK-111",
+      "title": "Capture coverage vs completeness",
+      "state": "ROUTED (capture completeness [PR #59](https://github.com/feralenterprises/Project-Raccoon/pull/59) and pending calibration [PR #60](https://github.com/feralenterprises/Project-Raccoon/pull/60); preserve distinction between coverage and completeness)"
+    },
+    {
+      "id": "AFK-112",
+      "title": "Native bank header control visibility",
+      "state": "DELIVERED (header placement repair [PR #59](https://github.com/feralenterprises/Project-Raccoon/pull/59), [PR #64](https://github.com/feralenterprises/Project-Raccoon/pull/64); standalone shelf and headings [PR #73](https://github.com/feralenterprises/Project-Raccoon/pull/73); native visibility still pending)"
+    },
+    {
+      "id": "AFK-113",
+      "title": "Developer launcher authentication diagnostics",
+      "state": "HOLD (recurrence-triggered launcher diagnostics; retain redacted evidence requirement)"
+    },
+    {
+      "id": "AFK-114",
+      "title": "Post-merge session, trip and loot boundary verification",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/1892d6eaa7a41f314b5c81fb6621ea0bead0cfc2/research/afk/results/AFK-114.md)); residual login-as-trip label routed for PAR-10 review, day/all-time and trip attribution held"
+    },
+    {
+      "id": "AFK-115",
+      "title": "Shared boss readiness and hard requirements",
+      "state": "ESCALATED ([source-backed routing receipt](https://github.com/feralenterprises/Project-Raccoon/blob/e91f2a5864564d26873d5fcfc5c1df3caaa8d8ed/research/afk/escalations/AFK-115.md)); existing Outfitter/Gear Lab engineering review, not assigned"
+    },
+    {
+      "id": "AFK-116",
+      "title": "Hybrid selection and switch coverage",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/9459f5d086f3740f307fd1682bed799f756f4c8f/research/afk/results/AFK-116.md)); 288 roster selection cases, current-request terminal gap routed for existing OUT-03 review; native Yama root cause unconfirmed"
+    },
+    {
+      "id": "AFK-117",
+      "title": "Outfitter first-use defaults and owned rune pouch",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/bd3ecfd75879a34be974e7913a33b952885ad27b/research/afk/results/AFK-117.md)); source default/persistence gap and conditional pouch packing handoff; 9/9 arithmetic fixtures, native/Java verification pending"
+    },
+    {
+      "id": "AFK-118",
+      "title": "Chronicle filters, KC summary and difficulty evidence",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/23048ffe03d1fb245ce1ad90c3bca7ff75b51dfc/research/afk/results/AFK-118.md)); 72/72 synthetic checks; OR filter, known KC summary and width-aware control handoff; full frozen-roster/rank audit and native tests pending #60 coordination"
+    },
+    {
+      "id": "AFK-119",
+      "title": "Residual cross-panel tracking after ACT-02",
+      "state": "CANDIDATE_UNVERIFIED ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/bb74a22382691f158a63c7f66fe55f4a685256a2/research/afk/results/AFK-119.md)); #91 merged; Home live feed and witnessed loot projection residuals, 10/10 synthetic checks; native acceptance and #78 ownership coordination pending"
+    },
+    {
+      "id": "AFK-120",
+      "title": "XP Stash residual calculation and bank parity",
+      "state": "ESCALATED / HOLD ([receipt](https://github.com/feralenterprises/Project-Raccoon/blob/a003d0e920a610d62b35a7062e25e251393cb067/research/afk/escalations/AFK-120.md)); engine identical to AFK-088 baseline; no newly established residual; approved catalogue and existing review required"
+    },
+    {
+      "id": "AFK-086",
+      "title": "Activity recognition package",
+      "state": "PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/faeedbb7e7b1e17ed2b7aa3bacbdd3ad34a05491/research/afk/masters/current-activity/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-087",
+      "title": "History and loot package",
+      "state": "PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/6a16b893a3bc209b2fd3b1952be22ee0d5b34ade/research/afk/masters/history-loot/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-088",
+      "title": "Banked XP package",
+      "state": "PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/7d76aa95d39f0dc714d8deed3c587754b52d09db/research/afk/masters/banked-xp/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-089",
+      "title": "Bandit companion package",
+      "state": "DEFERRED (post-1.0 package candidate; retain original review link); prior PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/3ff82c65a90e5f9cd0c57871211b0e0c9351d66d/research/afk/masters/bandit/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-090",
+      "title": "Studio package",
+      "state": "DEFERRED (Studio package candidate; core parity first); prior PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/e03e91ea85bf9d4efcb524019c07b0024a84a535/research/afk/masters/studio/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-091",
+      "title": "Pathfinder future research package",
+      "state": "DEFERRED (historical Pathfinder package; live engineering/queue is authoritative); prior PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/19cbd3f66f5b207473d9867ca9d1ee6d7887f8cf/research/afk/masters/pathfinder/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-092",
+      "title": "GIM package",
+      "state": "DEFERRED (GIM package candidate; core parity and owner approval first); prior PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/2bb46ff851cceb3bb649c0396d1639048c85fb03/research/afk/masters/gim/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-093",
+      "title": "Pet hunting knowledge package",
+      "state": "PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/aba456a65358d6f4839296409003a9f87bc290fc/research/afk/masters/pet-hunting/v1/START-HERE.md))"
+    },
+    {
+      "id": "AFK-094",
+      "title": "Gameplay progression knowledge package",
+      "state": "DEFERRED (progression master overlaps active Pathfinder lane; preserve existing inputs)"
+    },
+    {
+      "id": "AFK-095",
+      "title": "Project archive and release preparation",
+      "state": "PACKAGE_CANDIDATE_UNVERIFIED ([v1](https://github.com/feralenterprises/Project-Raccoon/blob/f6f0d8611e755da5df1929c89722cb7be1f32157/research/afk/masters/archive-release/v1/START-HERE.md))"
+    }
+  ],
+  "afk_counts": {
+    "CANDIDATE_UNVERIFIED": 47,
+    "ROUTED": 10,
+    "DELIVERED": 6,
+    "ESCALATED": 3,
+    "HOLD": 16,
+    "ARCHIVED_RESEARCH": 24,
+    "DEFERRED": 9,
+    "PACKAGE_CANDIDATE_UNVERIFIED": 5
+  },
+  "native_owner_evidence": {
+    "artwork": "accepted",
+    "recognition": "partial acceptance",
+    "lap_progress": "display confirmed; numerical accuracy pending",
+    "thieving_xp": "display confirmed; numerical accuracy pending",
+    "hands_on_afk": "unavailable; intentional withholding",
+    "click_accuracy": "unverified",
+    "diagnostic_density": "owner reported clutter",
+    "running_local_sha": "not supplied"
+  }
+}
