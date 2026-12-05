@@ -108,6 +108,17 @@ public final class BankLaneTests {
 			&& full.rows("All", "385", BankModel.Sort.ID).get(0).name.equals("Shark") && full.rows("All", "38", BankModel.Sort.ID).isEmpty());
 		check("category filter uses the frozen grouping", full.rows("Gear", "", BankModel.Sort.ID).stream().allMatch(r -> r.category.equals("Gear"))
 			&& !full.rows("Gear", "", BankModel.Sort.ID).isEmpty() && full.rows("Supplies", "", BankModel.Sort.ID).stream().anyMatch(r -> r.id == 385));
+		check("Other still exposes the frozen bank's coins, spade, axe and keys",
+			full.rows("Other", "", BankModel.Sort.ID).stream().map(r -> r.id).collect(Collectors.toList())
+				.equals(List.of(952, 995, 1351, 20754, 22374)));
+		BankModel herblore = BankModel.of(bank("live-test", 1, ContainerState.HISTORICAL,
+			Map.of(4, 1L, 91, 4L, 227, 20L, 229, 10L, 27012, 1L)), reg, in);
+		check("live Materials uses the verified Herblore recipe inputs and excludes reusable ammo moulds",
+			herblore.rows("Materials", "", BankModel.Sort.ID).stream().map(r -> r.id).collect(Collectors.toList())
+				.equals(List.of(91, 227, 229))
+				&& herblore.rows("Other", "", BankModel.Sort.ID).stream().map(r -> r.id).collect(Collectors.toList())
+				.equals(List.of(4, 27012)));
+
 		BankModel liveMaterials = BankModel.of(bank("live-test", 1, ContainerState.HISTORICAL,
 			Map.of(52, 60L, 995, 1_000L, 1539, 500L, 6332, 12_558L, 6333, 3_481L, 8782, 25L)), reg, in);
 		check("live Materials includes arrow shafts, steel nails, mahogany and teak logs, and mahogany planks",
