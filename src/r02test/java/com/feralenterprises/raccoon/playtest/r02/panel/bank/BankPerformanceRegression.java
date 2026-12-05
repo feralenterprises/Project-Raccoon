@@ -36,6 +36,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import javax.swing.AbstractButton;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
@@ -53,6 +54,7 @@ import javax.swing.SwingUtilities;
 public final class BankPerformanceRegression {
 	private static int passed, failed;
 	static final int ITEMS = 1400, SCALE = 2;
+	private static final int SYNTHETIC_ID_BASE = 40_000;
 	/** Generous for shared CI runners; the fix measures ~30-110 ms here, the defect ~2,250-2,850 ms. */
 	static final long REPAINT_BOUND_MS = 750;
 
@@ -159,7 +161,7 @@ public final class BankPerformanceRegression {
 		return (System.nanoTime() - t) / 1_000_000L;
 	}
 
-	static void click(R02Composition comp, String name) { ((javax.swing.AbstractButton) BankPanel.find(comp.shell(), name)).doClick(0); }
+	static void click(R02Composition comp, String name) { ((AbstractButton) BankPanel.find(comp.shell(), name)).doClick(0); }
 
 	/** Generous for shared CI runners (local: ~20-60 ms); a freeze is seconds. */
 	static final long ACTION_BOUND_MS = 600;
@@ -173,18 +175,24 @@ public final class BankPerformanceRegression {
 		layoutAll(comp.shell());
 		paint(comp);
 		BankPanel p = page(comp.shell());
-		String[] cats = {"all", "materials", "gear", "supplies"};
+		String uncategorized = "bank-item-" + SYNTHETIC_ID_BASE;
+		String itemId = Integer.toString(SYNTHETIC_ID_BASE);
+		String[] filters = {"bank-category-materials", "bank-category-gear", "bank-category-supplies", "bank-category-other", "bank-clear"};
+		check("the initial bank has no All button or selected category and renders uncategorized items",
+			BankPanel.find(comp.shell(), "bank-category-all") == null && BankPanel.find(comp.shell(), uncategorized) != null
+				&& Arrays.stream(filters).limit(filters.length - 1)
+					.noneMatch(name -> ((AbstractButton) BankPanel.find(comp.shell(), name)).isSelected()));
 		List<Long> cold = new ArrayList<>(), warm = new ArrayList<>();
 		int builds0 = p.viewBuilds;
-		for (String c : cats) cold.add(act(comp, () -> click(comp, "bank-category-" + c)));
+		for (String filter : filters) cold.add(act(comp, () -> click(comp, filter)));
 		int builds1 = p.viewBuilds, reuses1 = p.viewReuses;
 		long m0 = misses();
-		for (int round = 0; round < 5; round++) for (String c : cats) warm.add(act(comp, () -> click(comp, "bank-category-" + c)));
+		for (int round = 0; round < 5; round++) for (String filter : filters) warm.add(act(comp, () -> click(comp, filter)));
 		long warmMisses = misses() - m0;
 		System.out.println("Category switching, " + ITEMS + " live items, 2x: cold " + cold + " ms; warm " + warm + " ms; views built " + (builds1 - builds0)
 			+ ", reused " + (p.viewReuses - reuses1) + "; paint-cache misses while warm " + warmMisses);
-		check("repeated All/Materials/Gear/Supplies switching on an unchanged bank builds each view once (" + (p.viewBuilds - builds0) + " builds, "
-			+ (p.viewReuses - reuses1) + " reuses)", p.viewBuilds - builds0 <= 4 && p.viewReuses - reuses1 == 20);
+		check("repeated category switching and clearing on an unchanged bank builds each view once (" + (p.viewBuilds - builds0) + " builds, "
+			+ (p.viewReuses - reuses1) + " reuses)", p.viewBuilds - builds0 <= filters.length && p.viewReuses - reuses1 == 5 * filters.length);
 		check("each category view really filters (Gear and Materials hold only their catalog items)", p.model().rows("Gear", "", BankModel.Sort.ID).size() == 20
 			&& p.model().rows("Materials", "", BankModel.Sort.ID).size() == 20 && p.model().rows("All", "", BankModel.Sort.ID).size() == a.size());
 		check("warm category switches render no chrome or shadow again (paint-cache misses " + warmMisses + ")", warmMisses == 0);
@@ -193,6 +201,21 @@ public final class BankPerformanceRegression {
 
 		Map<String, Long> other = new LinkedHashMap<>();
 		com.feralenterprises.raccoon.ui.component.SearchField search = (com.feralenterprises.raccoon.ui.component.SearchField) BankPanel.find(comp.shell(), "bank-search");
+		click(comp, "bank-category-gear");
+		search.setText(itemId);
+		check("an active Gear filter excludes an uncategorized item",
+			BankPanel.find(comp.shell(), uncategorized) == null);
+		click(comp, "bank-clear");
+		check("Clear removes the category and query and restores uncategorized rows",
+			search.getText().isEmpty() && !((AbstractButton) BankPanel.find(comp.shell(), "bank-category-gear")).isSelected()
+				&& BankPanel.find(comp.shell(), uncategorized) != null);
+		search.setText("item " + itemId);
+		check("full-bank search finds the uncategorized item by name",
+			BankPanel.find(comp.shell(), uncategorized) != null && BankPanel.find(comp.shell(), "bank-item-20000") == null);
+		search.setText(itemId);
+		check("full-bank search finds the uncategorized item by exact ID",
+			BankPanel.find(comp.shell(), uncategorized) != null && BankPanel.find(comp.shell(), "bank-item-20000") == null);
+
 		other.put("search 'catalog'", act(comp, () -> search.setText("catalog")));
 		other.put("search by id", act(comp, () -> search.setText("20003")));
 		other.put("clear search", act(comp, () -> search.setText("")));
@@ -248,7 +271,7 @@ public final class BankPerformanceRegression {
 
 	static void run() {
 		Instant at = Instant.parse("2026-11-28T23:00:00Z");
-		Map<Integer, Long> a = bank(ITEMS, 1000);
+		Map<Integer, Long> a = bank(ITEMS, SYNTHETIC_ID_BASE);
 		// The defect, for the record: the same page with full-height shadows.
 		ShadowSliceCheck.slicing(false);
 		PaintCache.SHARED.clear();
@@ -293,14 +316,14 @@ public final class BankPerformanceRegression {
 		long publishMs = (System.nanoTime() - t) / 1_000_000L;
 		check("five live readings with an unchanged bank rebuild nothing (" + publishMs + " ms total)", p.rowRebuilds == rebuilds && p.rebuildsSkipped == 5);
 		Map<Integer, Long> changed = new LinkedHashMap<>(a);
-		changed.put(1000, 999_999L);
+		changed.put(SYNTHETIC_ID_BASE, 999_999L);
 		fx.publish(live("live-aaaaaaaaaaaa", 1, g, 7, changed, at.plusSeconds(60)));
 		check("a changed bank rebuilds once, with the new exact quantity", p.rowRebuilds == rebuilds + 1
-			&& p.model().items.stream().filter(r -> r.id == 1000).findFirst().get().quantity == 999_999L);
+			&& p.model().items.stream().filter(r -> r.id == SYNTHETIC_ID_BASE).findFirst().get().quantity == 999_999L);
 
 		Map<Integer, Long> withCatalog = new LinkedHashMap<>(a);
 		for (int i = 0; i < 60; i++) withCatalog.put(20_000 + i, (long) (i + 2));
-		for (Integer k : new ArrayList<>(withCatalog.keySet())) if (withCatalog.size() > ITEMS && k >= 1000 && k < 20_000) withCatalog.remove(k);
+		for (Integer k : new ArrayList<>(withCatalog.keySet())) if (withCatalog.size() > ITEMS && k > SYNTHETIC_ID_BASE) withCatalog.remove(k);
 		fx.publish(live("live-aaaaaaaaaaaa", 1, g, 50, withCatalog, at.plusSeconds(90)));
 		interactions(comp, fx, g, withCatalog, at);
 

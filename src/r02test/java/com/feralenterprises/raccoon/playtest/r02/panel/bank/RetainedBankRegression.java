@@ -10,6 +10,11 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.panel.capture.CaptureRetainedChecks;
 import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpRetainedChecks;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -18,6 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.stream.Collectors;
+import javax.swing.SwingUtilities;
 
 /**
  * Permanent regression for the retained-bank evidence defect (Feral integrated Swing verification, corroborated by
@@ -40,7 +46,7 @@ public final class RetainedBankRegression {
 
 	private static int failed, passed;
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		run((name, ok) -> {
 			if (ok) passed++; else failed++;
 			System.out.println((ok ? "PASS " : "FAIL ") + name);
@@ -50,9 +56,10 @@ public final class RetainedBankRegression {
 	}
 
 	/** Every check, for a host suite (for example {@code ContractTests}, as it runs {@code SharedGapTests.run}). */
-	public static void run(BiConsumer<String, Boolean> check) {
+	public static void run(BiConsumer<String, Boolean> check) throws Exception {
 		bank(check);
 		liveSorting(check);
+		categoriesAfterRestart(check);
 		CaptureRetainedChecks.run(check);
 		XpRetainedChecks.run(check);
 	}
@@ -125,6 +132,69 @@ public final class RetainedBankRegression {
 			ids(bank, "Materials", "", BankModel.Sort.QUANTITY).equals(List.of(52, 8782, 6333)));
 		check.accept("Materials: estimated value uses the full stack, with unpriced items last",
 			ids(bank, "Materials", "", BankModel.Sort.VALUE).equals(List.of(8782, 6333, 52)));
+	}
+
+	private static void categoriesAfterRestart(BiConsumer<String, Boolean> check) throws Exception {
+		String account = LiveObservation.accountKey(123456L);
+		AccountScope scope = AccountScope.of(account, 1);
+		BankInputs base = inputs();
+		BankInputs in = BankInputs.synthetic(base.catalog, base.states, Set.of(91, 249));
+		Map<Integer, Long> quantities = items(556, 40, 564, 10, 9075, 12, 4699, 4, 30843, 3,
+			1430, 1, 1431, 1, 6, 1, 8, 1, 10, 1, 12, 1, 26520, 1, 1333, 1,
+			229, 2, 227, 8, 22446, 6, 91, 8, 249, 5,
+			4, 1, 995, 20, 12791, 1, 20754, 1, 99_999, 1);
+		LiveObservation capture = LiveObservation.builder(account, COMPLETE_AT).bank(quantities, COMPLETE_AT)
+			.item(564, new ObservedItem("Cosmic rune", null, 100L))
+			.item(1430, new ObservedItem("Adamant mace", null, null))
+			.item(1333, new ObservedItem("Rune scimitar", ObservedItem.groupOf(new String[] {"Wield"}), null))
+			.item(91, new ObservedItem("Guam potion (unf)", null, null))
+			.item(4, new ObservedItem("Ammo mould", null, null))
+			.item(12791, new ObservedItem("Rune pouch", null, null))
+			.item(20754, new ObservedItem("Giant key", null, null)).build();
+		Registry registry = TestFixtures.registry();
+		BankModel live = BankModel.of(LiveSnapshots.build(capture, scope, 1, 1), registry, in);
+		Path dir = Files.createTempDirectory("bank-categories");
+		Path file = dir.resolve(account + ".properties");
+		BankModel saved;
+		try {
+			AccountStore writer = new AccountStore(dir, (event, detail) -> { });
+			try {
+				writer.request(account, null);
+				writer.flush();
+				SwingUtilities.invokeAndWait(() -> writer.update(account, capture));
+			} finally {
+				writer.close();
+			}
+
+			AccountStore reader = new AccountStore(dir, (event, detail) -> { });
+			try {
+				reader.request(account, null);
+				reader.flush();
+				SwingUtilities.invokeAndWait(() -> { });
+				LiveObservation login = LiveObservation.builder(account, INCOMPLETE_AT).build();
+				saved = BankModel.of(LiveSnapshots.build(login, reader.cached(account), AccountScope.of(account, 2), 2, 1),
+					registry, in);
+			} finally {
+				reader.close();
+			}
+		} finally {
+			Files.deleteIfExists(file);
+			Files.deleteIfExists(dir);
+		}
+		check.accept("bank category rules classify standard, combination and newer spell runes as Supplies",
+			ids(live, "Supplies", "", BankModel.Sort.ID).equals(List.of(556, 564, 4699, 9075, 30843)));
+		check.accept("bank category rules classify weapons and all cannon setup pieces as Gear",
+			ids(live, "Gear", "", BankModel.Sort.ID).equals(List.of(6, 8, 10, 12, 1333, 1430, 1431, 26520)));
+		check.accept("bank category rules classify empty and filled vials and recipe ingredients as Materials",
+			ids(live, "Materials", "", BankModel.Sort.ID).equals(List.of(91, 227, 229, 249, 22446)));
+		check.accept("bank keeps reusable moulds, coins, rune pouches, keys and unknown IDs in Other",
+			ids(live, "Other", "", BankModel.Sort.ID).equals(List.of(4, 995, 12791, 20754, 99_999)));
+		check.accept("bank categories, names and quantities agree after reopening a saved capture, with historical price unavailable",
+			"Captured".equals(live.statusLabel) && "Saved".equals(saved.statusLabel)
+				&& live.items.size() == quantities.size() && saved.items != null && saved.items.size() == live.items.size()
+				&& live.items.stream().allMatch(row -> saved.items.stream().anyMatch(restored -> restored.id == row.id
+					&& restored.name.equals(row.name) && restored.category.equals(row.category) && restored.quantity == row.quantity
+					&& restored.unitPrice == null)));
 	}
 
 	private static List<Integer> ids(BankModel bank, String category, String query, BankModel.Sort sort) {

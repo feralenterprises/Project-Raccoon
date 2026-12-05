@@ -82,7 +82,7 @@ final class BankPanel extends StackPanel implements Disposable {
 	private final ItemView itemView = new ItemView();
 	private BankModel model;
 	private FixtureSnapshot lastSnapshot;
-	private String category = "All", query = "";
+	private String category = BankModel.UNFILTERED, query = "";
 	private BankModel.Sort order = BankModel.Sort.ID;
 	private boolean grid = true;
 	private Integer selected;
@@ -119,11 +119,11 @@ final class BankPanel extends StackPanel implements Disposable {
 		clear = new RButton(uiContext, "Clear");
 		clear.setName("bank-clear");
 		clear.addActionListener(e -> {
-			search.setText("");
-			category = "All";
-			categoryBar.select("All");
+			category = BankModel.UNFILTERED;
+			categoryBar.select(category);
 			selected = null;
-			renderRows();
+			if (query.isEmpty()) renderRows();
+			else search.setText("");
 			search.requestFocusInWindow();
 		});
 		sort = new RDropdown<>(uiContext, "Sort bank items", Arrays.asList(BankModel.Sort.values()), s -> s.label, s -> { order = s; renderRows(); });
@@ -412,27 +412,21 @@ final class BankPanel extends StackPanel implements Disposable {
 		}
 	}
 
-	/** Frozen category toggles (All, Materials, Gear, Supplies, Other), wrapping as needed; pressed state exposed. */
+	/** Category filters wrap as needed and expose their pressed state. */
 	private final class CategoryBar extends JPanel implements HeightForWidth {
-		private final java.util.function.Consumer<String> onSelect;
-		private String current = "All";
-
 		CategoryBar(java.util.function.Consumer<String> onSelect) {
 			super(null);
-			this.onSelect = onSelect;
 			setOpaque(false);
 			setName("bank-category");
 			for (String c : BankModel.CATEGORIES) {
 				RButton b = new RButton(uiContext, c);
-				b.setName("bank-category-" + c.toLowerCase());
-				b.addActionListener(e -> { select(c); this.onSelect.accept(c); });
+				b.setName("bank-category-" + c.toLowerCase(java.util.Locale.ROOT));
+				b.addActionListener(e -> { select(c); onSelect.accept(c); });
 				add(b);
 			}
-			select("All");
 		}
 
 		void select(String c) {
-			current = c;
 			for (java.awt.Component k : getComponents()) {
 				RButton b = (RButton) k;
 				boolean on = b.getText().equals(c);
@@ -441,8 +435,6 @@ final class BankPanel extends StackPanel implements Disposable {
 			}
 			repaint();
 		}
-
-		String current() { return current; }
 
 		@Override public void setEnabled(boolean e) {
 			super.setEnabled(e);
