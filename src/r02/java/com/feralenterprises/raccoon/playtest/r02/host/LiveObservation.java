@@ -26,6 +26,7 @@ public final class LiveObservation {
 	private final Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items;
 	private final Map<Integer, Long> equipment, inventory, bank;
 	private final Instant bankObservedAt;
+	private final BankCapture.Accepted bankCapture;
 	/** The current world's members flag (true members, false free-to-play); null when not read. */
 	private final Boolean membersWorld;
 
@@ -40,6 +41,8 @@ public final class LiveObservation {
 		inventory = copy(b.inventory);
 		bank = copy(b.bank);
 		bankObservedAt = b.bank == null ? null : Objects.requireNonNull(b.bankObservedAt, "bank time");
+		bankCapture = b.bankCapture != null && accountKey.equals(accountKey(b.bankCapture.account))
+			? b.bankCapture : null;
 		membersWorld = b.membersWorld;
 	}
 
@@ -72,6 +75,8 @@ public final class LiveObservation {
 	public Map<Integer, Long> bank() { return bank; }
 	/** When the bank was read (null with no bank). */
 	public Instant bankObservedAt() { return bankObservedAt; }
+	/** The exact producer record, when supplied by the bank collector. */
+	public BankCapture.Accepted bankCapture() { return bankCapture; }
 
 	/** True on a members world, false on a free-to-play world, null when the world type was not read. */
 	public Boolean membersWorld() { return membersWorld; }
@@ -84,6 +89,7 @@ public final class LiveObservation {
 		b.items.putAll(items);
 		b.xp.putAll(xp);
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
+		b.bankCapture = bankCapture;
 		b.membersWorld = membersWorld;
 		return b;
 	}
@@ -97,6 +103,7 @@ public final class LiveObservation {
 		private final Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> items = new LinkedHashMap<>();
 		private Map<Integer, Long> equipment, inventory, bank;
 		private Instant bankObservedAt;
+		private BankCapture.Accepted bankCapture;
 		private Boolean membersWorld;
 
 		private Builder(String accountKey, Instant observedAt) { this.accountKey = accountKey; this.observedAt = observedAt; }
@@ -109,7 +116,18 @@ public final class LiveObservation {
 		public Builder item(int id, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem info) { items.put(id, Objects.requireNonNull(info)); return this; }
 		public Builder equipment(Map<Integer, Long> items) { equipment = items; return this; }
 		public Builder inventory(Map<Integer, Long> items) { inventory = items; return this; }
-		public Builder bank(Map<Integer, Long> items, Instant at) { bank = items; bankObservedAt = at; return this; }
+		public Builder bank(Map<Integer, Long> items, Instant at) {
+			bank = items;
+			bankObservedAt = at;
+			bankCapture = null;
+			return this;
+		}
+		public Builder bank(BankCapture.Accepted capture) {
+			if (!accountKey.equals(accountKey(capture.account))) throw new IllegalArgumentException("foreign bank capture");
+			bank(capture.items, capture.at);
+			bankCapture = capture;
+			return this;
+		}
 		public Builder membersWorld(Boolean members) { membersWorld = members; return this; }
 		public LiveObservation build() { return new LiveObservation(this); }
 	}

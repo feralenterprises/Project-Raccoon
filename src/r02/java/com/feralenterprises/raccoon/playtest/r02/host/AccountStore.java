@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.AccountType;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import java.io.IOException;
 import java.io.Reader;
@@ -17,6 +18,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.TreeMap;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -46,9 +49,10 @@ public final class AccountStore {
 		public final Map<Integer, Long> worn, inventory, bank;
 		public final Instant wornAt, inventoryAt, bankAt;
 		public final Map<Integer, ObservedItem> items;
+		private final BankCapture.Custody bankCustody;
 
 		Saved(Map<String, Integer> levels, Map<String, Long> xp, Instant skillsAt, Map<Integer, Long> worn, Instant wornAt,
-				Map<Integer, Long> inventory, Instant inventoryAt, Map<Integer, Long> bank, Instant bankAt, Map<Integer, ObservedItem> items) {
+				Map<Integer, Long> inventory, Instant inventoryAt, Map<Integer, Long> bank, Instant bankAt, Map<Integer, ObservedItem> items, BankCapture.Custody bankCustody) {
 			this.levels = Collections.unmodifiableMap(new LinkedHashMap<>(levels));
 			this.xp = Collections.unmodifiableMap(new LinkedHashMap<>(xp));
 			this.skillsAt = skillsAt;
@@ -59,9 +63,15 @@ public final class AccountStore {
 			this.bank = bank == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(bank));
 			this.bankAt = bankAt;
 			this.items = Collections.unmodifiableMap(new LinkedHashMap<>(items));
+			this.bankCustody = bankCustody;
 		}
 
-		static final Saved EMPTY = new Saved(Collections.emptyMap(), Collections.emptyMap(), null, null, null, null, null, null, null, Collections.emptyMap());
+		static final Saved EMPTY = new Saved(Collections.emptyMap(), Collections.emptyMap(), null, null, null, null, null, null, null, Collections.emptyMap(), null);
+
+		/** Historical custody only. Admission still checks its current scope, clock and freshness window. */
+		public BankCapture.Custody bankCustody(Instant checkedAt) {
+			return bankCustody != null && !bankAt.isAfter(checkedAt) ? bankCustody : null;
+		}
 
 		/** Every skill of the pinned set has a saved real level. */
 		public boolean skillsComplete() {
@@ -160,7 +170,7 @@ public final class AccountStore {
 			Properties p = new Properties();
 			try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
 				p.load(r);
-				s = parse(p);
+				s = parse(p, key);
 				record.accept("account-cache", "loaded " + describe(s));
 			} catch (IOException | RuntimeException e) {
 				// A damaged file is never trusted (and never deleted): this login calibrates from what it observes.
@@ -199,7 +209,13 @@ public final class AccountStore {
 	public synchronized void update(String key, LiveObservation o) {
 		if (closed) return;
 		Saved s = loaded.get(key);
-		if (s == null) { held.put(key, o); return; }
+		if (s == null) {
+			LiveObservation previous = held.get(key);
+			if (previous != null && previous.bankCapture() != null && o.bank() == null && key.equals(o.accountKey()))
+				o = o.toBuilder(o.observedAt()).bank(previous.bankCapture()).build();
+			held.put(key, o);
+			return;
+		}
 		boolean consistent = skillsConsistent(s, o);
 		if (!consistent) {
 			boolean complete = true;
@@ -227,19 +243,29 @@ public final class AccountStore {
 			bank = o.bank() != null ? o.bank() : s.bank;
 		Instant wornAt = o.equipment() != null ? o.observedAt() : s.wornAt, invAt = o.inventory() != null ? o.observedAt() : s.inventoryAt,
 			bankAt = o.bank() != null ? o.bankObservedAt() : s.bankAt;
+		BankCapture.Accepted capture = o.bankCapture();
+		BankCapture.Custody custody = s.bankCustody;
+		if (capture != null && capture.custody != null) {
+			boolean eligible = key.equals(o.accountKey()) && key.equals(capture.custody.account)
+				&& !capture.at.isAfter(o.observedAt());
+			if (eligible && (custody == null || advances(capture, s))) custody = capture.custody;
+			else { bank = s.bank; bankAt = s.bankAt; }
+		} else if (!Objects.equals(bank, s.bank) || !Objects.equals(bankAt, s.bankAt)) {
+			custody = null;
+		}
 		Map<Integer, ObservedItem> items = new LinkedHashMap<>(s.items);
 		o.items().forEach((id, d) -> items.put(id, new ObservedItem(d.name(), d.group(), null))); // prices are never persisted
 		boolean changed = !levels.equals(s.levels) || !xp.equals(s.xp) || !Objects.equals(worn, s.worn) || !Objects.equals(inv, s.inventory)
 			|| !Objects.equals(bank, s.bank) || !items.equals(s.items) || !consistent
-			|| (o.bank() != null && !Objects.equals(o.bankObservedAt(), s.bankAt))
+			|| !Objects.equals(bankAt, s.bankAt) || custody != s.bankCustody
 			|| older(s.skillsAt, skillsAt) || older(s.wornAt, wornAt) || older(s.inventoryAt, invAt);
 		if (!changed) return;
 		boolean xpOnly = consistent && levels.equals(s.levels) && Objects.equals(worn, s.worn) && Objects.equals(inv, s.inventory)
-			&& Objects.equals(bank, s.bank) && items.equals(s.items) && !(o.bank() != null && !Objects.equals(o.bankObservedAt(), s.bankAt))
+			&& Objects.equals(bank, s.bank) && items.equals(s.items) && Objects.equals(bankAt, s.bankAt) && custody == s.bankCustody
 			&& !older(s.wornAt, wornAt) && !older(s.inventoryAt, invAt) && !older(s.skillsAt, skillsAt);
 		Saved next = new Saved(levels, xp, changedTime(s.skillsAt, skillsAt, !levels.equals(s.levels) || !xp.equals(s.xp)),
 			worn, changedTime(s.wornAt, wornAt, !Objects.equals(worn, s.worn)), inv, changedTime(s.inventoryAt, invAt, !Objects.equals(inv, s.inventory)),
-			bank, bankAt, items);
+			bank, bankAt, items, custody);
 		loaded.put(key, next);
 		Instant lw = lastWrite.get(key);
 		if (xpOnly && lw != null && o.observedAt().isBefore(lw.plus(XP_WRITE_INTERVAL))) { dirty.add(key); return; }
@@ -248,6 +274,14 @@ public final class AccountStore {
 		Properties p = format(next);
 		Path f = file(key);
 		submit(() -> write(f, p));
+	}
+
+	private static boolean advances(BankCapture.Accepted capture, Saved saved) {
+		BankCapture.Custody next = capture.custody;
+		BankCapture.Custody prior = saved.bankCustody;
+		if (capture.at.isBefore(saved.bankAt) || prior.capture.equals(next.capture)) return false;
+		return !prior.source.run.equals(next.source.run) || next.source.binding > prior.source.binding
+			|| (next.source.binding == prior.source.binding && next.tick > prior.tick);
 	}
 
 	/** On the store thread itself (close's merge) the write runs inline; otherwise it is queued. Never throws. */
@@ -368,6 +402,14 @@ public final class AccountStore {
 		items(p, "worn", s.worn, s.wornAt);
 		items(p, "inventory", s.inventory, s.inventoryAt);
 		items(p, "bank", s.bank, s.bankAt);
+		if (s.bankCustody != null) {
+			BankCapture.Custody c = s.bankCustody;
+			StringBuilder forms = new StringBuilder();
+			new TreeMap<>(c.source.forms).forEach((id, base) -> forms.append(',').append(id).append(':').append(base));
+			p.setProperty("bank.custody", String.join("|", "1", c.account, c.capture.toString(), c.source.run.toString(),
+				Long.toString(c.source.binding), Long.toString(c.tick), c.source.world.name(), c.source.mode.name(),
+				s.bankAt.toString(), bankDigest(s.bank), forms.toString()));
+		}
 		s.items.forEach((id, d) -> p.setProperty("item." + id, (d.group() == null ? "" : d.group()) + "|" + (d.name() == null ? "" : d.name())));
 		return p;
 	}
@@ -382,7 +424,7 @@ public final class AccountStore {
 		put(p, k + ".at", at);
 	}
 
-	private static Saved parse(Properties p) {
+	private static Saved parse(Properties p, String key) {
 		if (!"1".equals(p.getProperty("format"))) throw new IllegalArgumentException("unknown format");
 		Map<String, Integer> levels = new LinkedHashMap<>();
 		Map<String, Long> xp = new LinkedHashMap<>();
@@ -402,8 +444,45 @@ public final class AccountStore {
 				items.put(Integer.parseInt(k.substring(5)), new ObservedItem(v.length > 1 ? v[1] : null, v[0].isEmpty() ? null : v[0], null));
 			}
 		}
+		Map<Integer, Long> bank = items(p, "bank");
+		Instant bankAt = time(p, "bank.at");
 		return new Saved(levels, xp, time(p, "skills.at"), items(p, "worn"), time(p, "worn.at"), items(p, "inventory"), time(p, "inventory.at"),
-			items(p, "bank"), time(p, "bank.at"), items);
+			bank, bankAt, items, parseCustody(p.getProperty("bank.custody"), key, bank, bankAt));
+	}
+
+	private static BankCapture.Custody parseCustody(String metadata, String key, Map<Integer, Long> bank, Instant at) {
+		if (metadata == null || bank == null || at == null || bank.size() > BankCapture.MAX_ENTRIES) return null;
+		try {
+			String[] v = metadata.split("\\|", -1);
+			if (v.length != 11 || !"1".equals(v[0]) || !key.equals(v[1])
+					|| !at.equals(Instant.parse(v[8])) || !bankDigest(bank).equals(v[9])) return null;
+			long tick = Long.parseLong(v[5]);
+			if (tick < 0) return null;
+			Map<Integer, Integer> forms = new LinkedHashMap<>();
+			if (!v[10].isEmpty()) {
+				if (v[10].charAt(0) != ',') return null;
+				for (String entry : v[10].substring(1).split(",", -1)) {
+					String[] pair = entry.split(":", -1);
+					if (pair.length != 2) return null;
+					int id = Integer.parseInt(pair[0]);
+					if (!bank.containsKey(id) || forms.putIfAbsent(id, Integer.parseInt(pair[1])) != null) return null;
+				}
+			}
+			return new BankCapture.Custody(UUID.fromString(v[2]), key, tick, new BankCapture.Source(UUID.fromString(v[3]),
+				Long.parseLong(v[4]), BankCapture.World.valueOf(v[6]), AccountType.valueOf(v[7]), forms));
+		} catch (IllegalArgumentException | java.time.DateTimeException e) {
+			// Corrupt or unknown custody must not hide an otherwise readable Bank Memory record.
+			return null;
+		}
+	}
+
+	private static String bankDigest(Map<Integer, Long> bank) {
+		try {
+			byte[] canonical = new TreeMap<>(bank).toString().getBytes(StandardCharsets.UTF_8);
+			return java.util.Base64.getEncoder().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(canonical));
+		} catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static Instant time(Properties p, String k) { String v = p.getProperty(k); return v == null ? null : Instant.parse(v); }
