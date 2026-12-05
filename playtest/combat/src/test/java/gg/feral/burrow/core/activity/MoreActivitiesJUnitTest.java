@@ -421,7 +421,7 @@ class MoreActivitiesJUnitTest {
     void everyActivityHasAUniqueId() {
         java.util.Set<String> ids = new java.util.HashSet<>();
         for (ActivityAdapter a : Activities.all(Activities.Animations.NONE)) assertTrue(ids.add(a.id()), a.id());
-        assertEquals(20, ids.size());
+        assertEquals(21, ids.size());
         assertTrue(ids.contains("crafting"));
     }
 }

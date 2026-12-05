@@ -119,6 +119,43 @@ public class BurrowActivityFeedTest {
 	}
 
 	@Test
+	public void raeunCountsLowIntensityLapWhoseXpArrivesAfterTheAutoComplete() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(1);
+		// Low-intensity starting gap: XP arrives ~18 s (30 ticks) after the click.
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(31);
+		g.feed.xp(g.tick, "low1", "Agility", 175, 100175);
+		// Final gap: XP and the lap receipt arrive ~38 s (64 ticks) after the click.
+		g.to(33);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(97);
+		g.feed.xp(g.tick, "low2", "Agility", 948, 101123);
+		g.feed.raeunLapReceipt(g.tick, "lowlap", "Lap duration: 3:45.00");
+		g.to(98);
+		View v = view(g.feed);
+		assertNotNull(v, "a low-intensity lap is recognised");
+		assertEquals("Prison of Ræun", v.title);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Laps") && r.value.equals("1")), "lap counted");
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("1,123")), "both XP drops attributed");
+	}
+
+	@Test
+	public void raeunDropsCourseClickThatOutlivesTheAutoCompleteWindow() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(1);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(1 + 76);
+		g.feed.xp(g.tick, "stale", "Agility", 948, 100948);
+		g.feed.raeunLapReceipt(g.tick, "stale-lap", "Lap duration: 3:45.00");
+		g.to(g.tick + 1);
+		View v = view(g.feed);
+		assertTrue(v == null || v.rows.stream().noneMatch(r -> r.label.equals("Laps") && r.value.equals("1")), "stale click never counts a lap");
+	}
+
+	@Test
 	public void raeunRejectsChestGenericXpAndRetiredFinish() throws Exception {
 		Glue g = new Glue();
 		g.login(A);
