@@ -55,3 +55,11 @@ See [queue cleanup](https://github.com/feralenterprises/Project-Raccoon/commit/4
 - C6N2W/J3K6F/E5W9H: AFK-032/033/108/111 routed to existing #57/#59 and open #60 review; no duplicate capture or identity producer. AFK-031/034/035 held for actual evidence and ownership. AFK-093 retained for its bounded pet pilot; #77 shared boss odds already merged. No independent pilot approval.
 - A6Y3V, S4G8L, G7X2B and archived progression research: deferred from active AFK dispatch. P9M4S active implementation controlled solely by engineering/queue. R8N4D retains private asset escalation AFK-025, actual release package gate and native acceptance; launcher diagnostic AFK-113 requires recurrence. V6Z2A remains deferred.
 - Current AFK task priority is AFK-114 (F7Q2M/K4V8R/C6N2W) if ownership permits, then eligible review of residual numerical/pet/recognition packages. Preserve historical receipts; no new tests or production edits claimed in this cleanup.
+
+## December 5 follow-up intake
+
+See [AFK-115–120](QUEUE.md#owner-live-playtest-intake--2026-12-05-pacific). Use these existing permanent feature IDs with the added task associations; queue statuses remain authoritative.
+
+- O3H7Z/D5P9K/B8L5Q: 115–117 readiness, hybrid and owned-kit follow-up; U2R6X also 117. AFK-115 is routed, not assigned.
+- J3K6F: 116 and 118; C6N2W also 118–120. F7Q2M/H2T7N/K4V8R: 119 after ACT-02, not a duplicate dispatch. X9J3T/B8L5Q: 120 only if uncovered after AFK-088.
+- B8L5Q/E5W9H: Bank Memory classification and Feral Friends pet recovery have separate owner handoffs; do not duplicate. No new Bounties dispatch.
