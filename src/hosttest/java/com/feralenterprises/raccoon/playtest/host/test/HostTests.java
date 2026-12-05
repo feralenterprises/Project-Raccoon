@@ -494,7 +494,7 @@ public final class HostTests {
 			"net/runelite/api/Player", "net/runelite/api/Skill", "net/runelite/api/Item", "net/runelite/api/ItemContainer",
 			"net/runelite/api/events/StatChanged", "net/runelite/api/events/ItemContainerChanged", "net/runelite/api/gameval/InventoryID",
 			// P0 round 2: the tick re-poll of worn items and inventory (an event only; nothing is written or sent).
-			"net/runelite/api/events/GameTick",
+			"net/runelite/api/events/GameTick", "net/runelite/api/events/ActorDeath", "net/runelite/api/NPC", "net/runelite/api/Actor",
 			// Solis review of #14: the bank capture gate reads bank widget visibility (root, items, PIN); read-only.
 			"net/runelite/api/widgets/Widget",
 			// Owner native at 06c7155: the appearance confirms nothing is worn when the server sends no worn container.

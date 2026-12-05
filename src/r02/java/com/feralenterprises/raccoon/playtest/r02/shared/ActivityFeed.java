@@ -49,6 +49,9 @@ public interface ActivityFeed {
 	default void xp(long tick, String eventId, String skill, long delta, long total) { }
 	/** A game message (game, spam or message-box channel only). */
 	default void chat(long tick, String eventId, String message) { }
+	default void spindelTarget(long tick, int npcIndex) { }
+	default void spindelDefeat(long tick, int npcIndex) { }
+	default void spindelCountReceipt(long tick, String message) { }
 	/** The whole carried inventory (item id to quantity) with game-cache names where readable. */
 	default void inventory(long tick, Map<Integer, Integer> carried, Map<Integer, String> names) { }
 	/** Once per game tick while signed in: bank or deposit box open, map regions, tile, animation, polled var values. */

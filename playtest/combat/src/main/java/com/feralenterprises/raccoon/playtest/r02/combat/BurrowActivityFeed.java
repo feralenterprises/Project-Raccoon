@@ -35,6 +35,8 @@ import net.runelite.api.gameval.AnimationID;
  * Views go to the EDT only when Burrow's words change, tagged with the account they describe.
  */
 public final class BurrowActivityFeed implements ActivityFeed {
+	private com.feralenterprises.raccoon.playtest.r02.shared.SpindelActivity spindel =
+		new com.feralenterprises.raccoon.playtest.r02.shared.SpindelActivity();
 	/** Burrow's CurrentActivityFeed sets, verbatim (RuneLite's own woodcutting, fishing and mining animations). */
 	static final Set<Integer> CHOPPING = Set.of(AnimationID.HUMAN_WOODCUTTING_BRONZE_AXE, AnimationID.HUMAN_WOODCUTTING_IRON_AXE,
         AnimationID.HUMAN_WOODCUTTING_STEEL_AXE, AnimationID.HUMAN_WOODCUTTING_BLACK_AXE,
@@ -116,7 +118,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	private String account;
 	private volatile SessionRecorder sessions;
 	private volatile BiConsumer<String, java.awt.Component> lootImport;
-	private CurrentActivityText.View lastText;
+
 	/**
 	 * Publication epoch: advanced at every login, logout and close (client thread or EDT). A view queued for the EDT is
 	 * applied only if no epoch began since, so nothing from an earlier login (even of the same account) or after close
@@ -180,10 +182,10 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			List<CurrentActivitySnapshot> ended = engine.clear(scope);
 			if (sessions != null) sessions.activities(ended);
 		}
+		resetSpindel();
 		scope = new Object();
 		account = accountKey;
 		if (sessions != null) sessions.login(accountKey);
-		lastText = null;
 		epoch.incrementAndGet();
 		engine.bind(scope, tick);
 		// The glue forwards XP only from the game's own skill totals: the feed is available while signed in.
@@ -202,9 +204,9 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			sessions.activities(ended);
 			terminalWrite = sessions.finish(terminal);
 		}
+		resetSpindel();
 		scope = null;
 		account = null;
-		lastText = null;
 		epoch.incrementAndGet();
 		publish(null);
 	}
@@ -237,6 +239,11 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	@Override public synchronized void pause(long tick) {
 		if (scope != null) engine.pause(scope, tick);
 		if (sessions != null) sessions.pause();
+		if (account != null && spindel.view(account) != null) {
+			resetSpindel();
+			epoch.incrementAndGet();
+			publish(null);
+		} else resetSpindel();
 	}
 
 	@Override public synchronized void resume(long tick) { if (scope != null) engine.resume(scope, tick); }
@@ -269,6 +276,22 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		engine.observe(scope, new Observation.Inventory(tick, carried, names == null ? Collections.emptyMap() : names));
 	}
 
+	private void resetSpindel() {
+		spindel = new com.feralenterprises.raccoon.playtest.r02.shared.SpindelActivity();
+	}
+
+	@Override public synchronized void spindelTarget(long tick, int npcIndex) {
+		if (scope != null) spindel.sample(tick, npcIndex);
+	}
+
+	@Override public synchronized void spindelDefeat(long tick, int npcIndex) {
+		if (scope != null) spindel.death(tick, npcIndex);
+	}
+
+	@Override public synchronized void spindelCountReceipt(long tick, String message) {
+		if (scope != null) spindel.receipt(tick, message);
+	}
+
 	@Override public synchronized void tick(long tick, boolean bankOpen, int[] regions, int x, int y, int plane, int animation, Map<Long, Integer> vars) {
 		if (scope == null) return;
 		engine.observe(scope, new Observation.Bank(tick, bankOpen));
@@ -285,9 +308,8 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
 		if (sessions != null) sessions.tick(snap == null ? null : snap.displayName());
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
-		if (text.equals(lastText)) return;
-		lastText = text;
-		publish(text.visible() ? convert(account, snap, text) : null);
+		View encounter = spindel.view(account);
+		publish(encounter != null ? encounter : text.visible() ? convert(account, snap, text) : null);
 	}
 
 	@Override public int[][] polledVars() {
@@ -311,8 +333,11 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		return () -> listeners.remove(listener);
 	}
 
+	private View submittedView;
+
 	private void publish(View next) {
-		if (closed) return;
+		if (closed || next != null && Objects.equals(submittedView, next)) return;
+		submittedView = next;
 		long at = epoch.get();
 		SwingUtilities.invokeLater(() -> {
 			if (closed || at != epoch.get() || Objects.equals(view, next)) return;
