@@ -605,9 +605,10 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 	/** Right now, Laps, Hands-on vs AFK, Reward chest and Lap history: the engine's typed course evidence only. */
 	private void raeun(StackPanel main, com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Course c) {
 		main.add(section("Right now", "activity-raeun-now", RaeunSections.now(c), null));
-		main.add(section("Laps", "activity-raeun-laps", RaeunSections.laps(c), null));
+		main.add(section("Laps", "activity-raeun-laps", RaeunSections.laps(c), RaeunSections.PACE_NOTE));
 		ThemedCard split = section("Hands-on vs AFK", "activity-raeun-split", RaeunSections.split(c), RaeunSections.SPLIT_NOTE);
-		split.body.add(new SplitBar(RaeunSections.handsOn(c), c.handsFreeTicks), 0);
+		// No route-qualified split is available. Do not draw a misleading proportion.
+		split.body.add(new SplitBar(0, 0), 0);
 		main.add(split);
 		main.add(section("Reward chest", "activity-raeun-chest", RaeunSections.chest(c), RaeunSections.CHEST_NOTE));
 		List<ActivityModel.Line> history = RaeunSections.history(c);
