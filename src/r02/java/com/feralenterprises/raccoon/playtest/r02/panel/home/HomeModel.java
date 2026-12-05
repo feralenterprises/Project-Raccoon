@@ -182,7 +182,8 @@ final class HomeModel {
 				if (rec.id().equals(replayId)) continue;
 				if (added++ == 2) break;
 				String key = rec.encounterKey() != null ? rec.encounterKey() : rec.activityKey();
-				rows.add(new Recent(name(r, key), SAVED, xp(rec.xp()) + " XP", rec.encounterKey(), rec.activityKey(), rec.id(),
+				String title = key == null || s.scope().live() && rec.encounterKey() == null ? rec.title() : name(r, key);
+				rows.add(new Recent(title, SAVED, xp(rec.xp()) + " XP", rec.encounterKey(), rec.activityKey(), rec.id(),
 					RouteId.FILES, RouteRequest.Param.SESSION, rec.id()));
 			}
 		}

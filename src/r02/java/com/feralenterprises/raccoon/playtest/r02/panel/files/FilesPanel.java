@@ -368,8 +368,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		add(tabs(new String[] {"Loot", "Supplies", "Details"}, Arrays.asList(ids).indexOf(detailTab), i -> { detailTab = ids[i]; render(); }, "files-detail-tab"));
 		Section summary = card(r.combat() ? "Trip summary" : "Activity summary");
 		summary.setName("files-summary");
-		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp), "XP observed"));
-		summary.body.add(line("Active time", r.activeMinutes == null ? "Unavailable" : r.activeMinutes + " min"));
+		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp),
+			r.raeun() ? "XP attributed" : "XP observed"));
+		summary.body.add(line("Active time", r.active == null ? "Unavailable" : r.raeun() ? duration(r.active) : r.activeMinutes + " min"));
 		summary.body.add(line("Elapsed time", r.elapsed == null ? "Unavailable" : duration(r.elapsed)));
 		if (r.combat()) summary.body.add(line("Deaths", "Unavailable"));
 		add(summary);
@@ -396,6 +397,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				d.body.add(line("Account-wide KC", kc == null ? "Unavailable" : kc));
 				d.body.add(line("Trip " + r.countLabel.toLowerCase(Locale.ROOT), FilesModel.number(r.count)));
 			}
+			if (r.raeun()) r.xpBySkill.forEach((skill, xp) -> d.body.add(line(skill + " XP", FilesModel.number(xp))));
 			r.bosses.forEach((boss, count) -> d.body.add(line(
 				context.registry().encounter(boss).map(e -> e.name()).orElse(boss), FilesModel.number(count) + " loot completions")));
 			r.activities.forEach((name, seconds) -> d.body.add(line(name, duration(java.time.Duration.ofSeconds(seconds)))));
