@@ -1,0 +1,18 @@
+55 engine assertions passed.
+9 structural checks passed.
+17 ENGINE-003 planner checks passed, 0 failed.
+42 ENGINE-003 ledger checks passed, 0 failed.
+12 PF-01 progression checks passed, 0 failed.
+21 PF-01d interface checks passed, 0 failed.
+20 PF-01d route checks passed, 0 failed.
+1 PF-01d guard checks passed, 0 failed, 1 unavailable.
+10 PF-E02 ship/transport checks passed, 0 failed.
+14 PF-E02-R1 hull checks passed, 0 failed.
+23 PF-E03 numeric checks passed, 0 failed.
+23 PF-E03-R1 numeric checks passed, 0 failed.
+42 PF-E05 numeric/2 checks passed, 0 failed.
+FAIL PFE05R1-U01 PF-L09 vector 2026-11-24T12:30:45+00:00 is admitted and echoed as given :: MALFORMED capturedAtUtc must be an ISO-8601 UTC instant ending in Z
+FAIL PFE05R1-U02 +00:00 and the equivalent Z instant plan identically (only the echoed spelling differs) :: null CONDITIONAL_REACHABLE
+FAIL PFE05R1-U03 fractional +00:00 (nine digits) is admitted with every digit preserved; equals its Z form :: capturedAtUtc must be an ISO-8601 UTC instant ending in Z
+FAIL PFE05R1-U04 one fraction digit with +00:00 is admitted :: capturedAtUtc must be an ISO-8601 UTC instant ending in Z
+19 PF-E05-R1 UTC checks passed, 4 failed.

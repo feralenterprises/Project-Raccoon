@@ -208,7 +208,7 @@ public final class Pfe05NumericV2Tests {
                 "UNKNOWN_COVERAGE".equals(v7b.get("reachability")), v7b.get("reachability"));
 
         // Strict admission for the timed variant.
-        Object[][] badTimes = {{"no zone", "2026-11-30T21:04:05"}, {"offset", "2026-11-30T21:04:05+00:00"}, {"month 13", "2026-13-01T00:00:00Z"},
+        Object[][] badTimes = {{"no zone", "2026-11-30T21:04:05"}, {"nonzero offset (PF-E05-R1 migration: +00:00 is now admitted)", "2026-11-30T21:04:05+01:00"}, {"month 13", "2026-13-01T00:00:00Z"},
             {"Feb 30", "2026-02-30T00:00:00Z"}, {"space", "2026-11-30 21:04:05Z"}, {"blank", ""}, {"number", 1764536645L},
             {"10 fraction digits", "2026-11-30T21:04:05.1234567891Z"}, {"signed year", "+2026-11-30T21:04:05Z"}, {"no seconds", "2026-11-30T21:04Z"},
             {"hour 24", "2026-11-30T24:00:00Z"}, {"lowercase z", "2026-11-30T21:04:05z"}};
