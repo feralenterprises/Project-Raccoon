@@ -195,6 +195,7 @@ public final class ObjectiveTests {
 	static void concurrentObjectivesAndIndependentCompletion() {
 		ObjectiveBook book = ObjectiveBook.empty(A).add(graceful(G, T0)).add(fremennik(F, T0)).add(agility(X, T0, 1_900_000L));
 		check("three objectives held at once", book.objectives.size() == 3);
+		check("a replayed create (same id) adds nothing", book.add(graceful(G, T0.plusSeconds(99))) == book);
 		FixtureSnapshot s = new Snap(A, 1).bank(items(HOOD, 1, TOP, 1, LEGS, 1, GLOVES, 1, MARK, 12)).inv(items()).worn(items(BOOTS, 1, F_CAPE + 2, 1))
 			.xp("agility", 1_950_000).build();
 		ObjectiveProgress g = eval(book, G, s, null), f = eval(book, F, s, null), x = eval(book, X, s, null);
@@ -359,6 +360,9 @@ public final class ObjectiveTests {
 				T0.plusSeconds(1000));
 		check("first write saves", ObjectiveBookFile.write(dir, book));
 		check("an identical book is not rewritten", !ObjectiveBookFile.write(dir, book));
+		String tricky = "50% done\tnew\nline\r%25";
+		check("escaping round-trips every reserved character", ObjectiveBookFile.unescape(ObjectiveBookFile.escape(tricky)).equals(tricky)
+			&& ObjectiveBookFile.escape(tricky).indexOf('\t') < 0 && ObjectiveBookFile.escape(tricky).indexOf('\n') < 0);
 		ObjectiveBookFile.Loaded back = ObjectiveBookFile.read(dir, A);
 		check("restart: the whole book comes back, ledger and pauses included", back.state == ObjectiveBookFile.LoadState.LOADED && back.book.equals(book));
 		check("another account has its own file", ObjectiveBookFile.read(dir, B).state == ObjectiveBookFile.LoadState.NEW);
@@ -370,7 +374,7 @@ public final class ObjectiveTests {
 		ObjectiveBookFile.write(dir, book.setState(X, State.PAUSED, T0.plusSeconds(2000)));
 		Path f = dir.resolve(A + ".objectives");
 		String text = new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
-		Files.write(f, text.replace("Full+Graceful", "Full+Gracefull").getBytes(StandardCharsets.UTF_8));
+		Files.write(f, text.replace("Full Graceful", "Full Gracefull").getBytes(StandardCharsets.UTF_8));
 		ObjectiveBookFile.Loaded recovered = ObjectiveBookFile.read(dir, A);
 		check("a tampered file is quarantined and the backup is used", recovered.state == ObjectiveBookFile.LoadState.RECOVERED_FROM_BACKUP
 			&& recovered.book.equals(book) && Files.exists(dir.resolve(A + ".objectives.corrupt-1")));

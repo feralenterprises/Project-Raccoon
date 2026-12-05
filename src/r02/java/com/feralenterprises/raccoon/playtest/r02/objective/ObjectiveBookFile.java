@@ -4,8 +4,6 @@ import com.feralenterprises.raccoon.playtest.r02.objective.Objective.Cost;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective.Piece;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective.Requirement;
 import java.io.IOException;
-import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -187,7 +185,6 @@ public final class ObjectiveBookFile {
 			}
 			return new ObjectiveBook(account, objectives, ledgers);
 		} catch (RuntimeException malformed) {
-			if (Boolean.getBoolean("obj.debug")) malformed.printStackTrace();
 			return null;
 		}
 	}
@@ -198,14 +195,47 @@ public final class ObjectiveBookFile {
 
 	private static void line(StringBuilder b, String type, String... values) {
 		b.append(type);
-		for (String v : values) b.append('\t').append(URLEncoder.encode(v, StandardCharsets.UTF_8));
+		for (String v : values) b.append('\t').append(escape(v));
 		b.append('\n');
 	}
 
 	private static String[] fields(String row) {
 		String[] f = row.split("\t", -1);
-		for (int i = 1; i < f.length; i++) f[i] = URLDecoder.decode(f[i], StandardCharsets.UTF_8);
+		for (int i = 1; i < f.length; i++) f[i] = unescape(f[i]);
 		return f;
+	}
+
+	/** Percent-escapes only what would break a row: '%', tab, newline and carriage return. No java.net use (host scan). */
+	static String escape(String v) {
+		StringBuilder s = new StringBuilder(v.length());
+		for (int i = 0; i < v.length(); i++) {
+			char c = v.charAt(i);
+			if (c == '%') s.append("%25");
+			else if (c == '\t') s.append("%09");
+			else if (c == '\n') s.append("%0A");
+			else if (c == '\r') s.append("%0D");
+			else s.append(c);
+		}
+		return s.toString();
+	}
+
+	static String unescape(String v) {
+		StringBuilder s = new StringBuilder(v.length());
+		for (int i = 0; i < v.length(); i++) {
+			char c = v.charAt(i);
+			if (c != '%') { s.append(c); continue; }
+			if (i + 2 >= v.length()) throw new IllegalArgumentException("escape");
+			String code = v.substring(i + 1, i + 3);
+			switch (code) {
+				case "25": s.append('%'); break;
+				case "09": s.append('\t'); break;
+				case "0A": s.append('\n'); break;
+				case "0D": s.append('\r'); break;
+				default: throw new IllegalArgumentException("escape");
+			}
+			i += 2;
+		}
+		return s.toString();
 	}
 
 	private static String pairs(Map<?, Long> m) {
