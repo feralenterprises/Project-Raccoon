@@ -237,6 +237,11 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		if (sessions != null) sessions.gameCounts(account, counts);
 	}
 
+	@Override public synchronized void pauseForLoading(long tick) {
+		if (scope != null) engine.pauseForLoading(scope, tick);
+		if (sessions != null) sessions.pause();
+	}
+
 	@Override public synchronized void pause(long tick) {
 		if (scope != null) engine.pause(scope, tick);
 		if (sessions != null) sessions.pause();

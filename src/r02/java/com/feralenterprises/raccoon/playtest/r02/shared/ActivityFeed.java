@@ -32,6 +32,8 @@ public interface ActivityFeed {
 	default void saveLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview,
 			java.util.function.BooleanSupplier current, java.util.function.Consumer<Boolean> result) { result.accept(false); }
 	default void sessionCounts(String account, Map<String, Long> gameCounts) { }
+	/** Pause for a same-world scene load, preserving pending course evidence. */
+	default void pauseForLoading(long tick) { pause(tick); }
 	default void pause(long tick) { }
 	default void resume(long tick) { }
 	default void supplyAction(long tick, String option, int itemId, Map<Integer, Integer> before) { }

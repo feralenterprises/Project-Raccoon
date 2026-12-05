@@ -181,12 +181,25 @@ public final class ActivityEngine {
 
     // ---- pause ----
 
-    /** Login-level pause (hop, loading, disconnect). Nothing is counted and no time passes until resume. */
+    /** A hop or disconnect cancels evidence even if a loading pause already began. */
     public synchronized boolean pause(Object s, long tick) {
+        if (!owns(s)) return false;
+        interruptCourse();
+        return pauseForLoading(s, tick);
+    }
+
+    /** A same-world scene load pauses the clock while preserving course evidence. */
+    public synchronized boolean pauseForLoading(Object s, long tick) {
         if (!owns(s) || loginPaused) return false;
-        if (!manualPaused) enterPause(advance(tick));
+        if (!manualPaused) enterPause(advance(tick), true);
         loginPaused = true;
         return true;
+    }
+
+    private void interruptCourse() {
+        Tracker course = trackers.get(RaeunAdapter.ID);
+        if (course != null) course.interrupt();
+        candidates.remove(RaeunAdapter.ID);
     }
 
     public synchronized boolean resume(Object s, long tick) {
@@ -202,7 +215,8 @@ public final class ActivityEngine {
     /** Player-requested pause. XP gained meanwhile is reported apart, never added to the activity. */
     public synchronized boolean manualPause(Object s, long tick) {
         if (!owns(s) || manualPaused) return false;
-        if (!loginPaused) enterPause(advance(tick));
+        interruptCourse();
+        if (!loginPaused) enterPause(advance(tick), false);
         manualPaused = true;
         return true;
     }
@@ -219,10 +233,12 @@ public final class ActivityEngine {
         return lastTick;
     }
 
-    private void enterPause(long tick) {
+    private void enterPause(long tick, boolean preserveCourse) {
         pauseTick = tick;
         flushAll();
-        candidates.clear();
+        candidates.entrySet().removeIf(entry -> !preserveCourse || !RaeunAdapter.ID.equals(entry.getKey()));
+        ActivitySession course = candidates.get(RaeunAdapter.ID);
+        if (course != null) course.closeSegment(tick);
         for (Parked p : parked) stray(p.skill(), p.delta());
         parked.clear();
         if (foreground != null) {
@@ -236,6 +252,16 @@ public final class ActivityEngine {
         long gap = Math.max(0, tick - pauseTick);
         shift(foreground, gap);
         shift(slot, gap);
+        ActivitySession course = candidates.get(RaeunAdapter.ID);
+        if (course != null) {
+            course.lastSignalTick += gap;
+            course.lastActionTick += gap;
+            if (gap > 0) {
+                int count = course.actionTicks.size();
+                for (int i = 0; i < count; i++) course.actionTicks.addLast(course.actionTicks.removeFirst() + gap);
+            }
+            course.openSegment(tick);
+        }
         if (bankCloseTick >= 0) bankCloseTick += gap;
         blocked.replaceAll((id, at) -> at + gap);
         if (foreground != null) {

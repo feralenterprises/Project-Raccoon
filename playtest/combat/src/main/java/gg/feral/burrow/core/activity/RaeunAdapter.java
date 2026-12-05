@@ -236,8 +236,10 @@ public final class RaeunAdapter implements ActivityAdapter {
         /** A bank: pending pairings close and an unfinished lap is reported as partial, never counted. */
         private void reset() {
             click = -1; object = 0; finishXp = -1; receipt = -1; recentCourseAction = false; chestClick = -1; receiptMillis = -1;
+            lastCourse = -1; lastMatch = -1; lastExpired = -1; lastCancel = -1; lastObject = 0;
             abandonLap();
         }
+        public void interrupt() { reset(); }
         private void abandonLap() {
             if (lapStart < 0) return;
             partialLaps++;
@@ -245,8 +247,8 @@ public final class RaeunAdapter implements ActivityAdapter {
         }
         /**
          * The engine flushes and rebaselines on every pause, including the loading screens the course itself triggers.
-         * A lap and its pending obstacle survive a pause: the click still expires after CLICK_WINDOW, a bank still ends
-         * the lap, and a lap left for ABANDON_TICKS is closed by the next lap. Nothing here depends on carried items.
+         * A lap and its pending obstacle survive local loading; a hard interruption explicitly cancels them.
+         * The click still expires after CLICK_WINDOW. Nothing here depends on carried items.
          */
         public List<Resolution> flush() { recentCourseAction = false; return List.of(); }
         public void rebaseline() { recentCourseAction = false; }

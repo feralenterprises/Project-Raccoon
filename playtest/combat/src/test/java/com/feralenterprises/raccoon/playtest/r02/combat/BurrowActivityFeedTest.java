@@ -371,7 +371,7 @@ public class BurrowActivityFeedTest {
 		g.to(10);
 		g.feed.raeunInteraction(g.tick, 63583); // final gap; the course shows a loading screen while it runs
 		g.to(12);
-		g.feed.pause(g.tick);
+		g.feed.pauseForLoading(g.tick);
 		g.feed.resume(g.tick + 2);
 		g.to(30);
 		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
@@ -384,6 +384,44 @@ public class BurrowActivityFeedTest {
 		assertEquals(0, c.strayCount, "the obstacle's XP still pairs with its click");
 		assertEquals(175 + 110 + 948, c.history.get(0).agilityXp, "the whole lap's XP");
 		assertTrue(v.rows.stream().noneMatch(r -> r.label.startsWith("Unmatched")), "no unmatched Agility XP: " + v.rows.size());
+	}
+
+	@Test
+	public void raeunLocalLoadKeepsTheFirstConfirmedObstacleBeforePromotion() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(2);
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(3);
+		g.feed.xp(g.tick, "first-before-loading", "Agility", 175, 100175);
+		g.feed.pauseForLoading(g.tick);
+		g.feed.resume(g.tick);
+		g.to(4);
+		g.feed.raeunInteraction(g.tick, 63589);
+		g.to(5);
+		g.feed.xp(g.tick, "second-after-loading", "Agility", 110, 100285);
+		g.to(6);
+		View v = view(g.feed);
+		assertEquals(285, course(v).lapAgilityXp);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("285")));
+	}
+
+	@Test
+	public void raeunShortHopClearsTheFinalObstacleAndReceipt() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.feed.raeunLapReceipt(g.tick, "old-receipt", "Lap duration: 2:25.20");
+		g.feed.pauseForLoading(g.tick);
+		g.feed.pause(g.tick);
+		g.feed.resume(g.tick);
+		g.to(11);
+		g.feed.xp(g.tick, "unrelated", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "after-hop", "Lap duration: 2:25.20");
+		g.to(12);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(0, c.laps, "the hop breaks the finishing evidence");
+		assertEquals(1, c.partialLaps, "the lap before the hop is unfinished");
 	}
 
 	@Test
@@ -440,7 +478,7 @@ public class BurrowActivityFeedTest {
 		g.feed.raeunInteraction(g.tick, 63583);
 		g.feed.pause(g.tick);
 		g.feed.resume(g.tick);
-		// A pending click survives a pause (the course's own loading screens) but still expires after CLICK_WINDOW.
+		// A world hop cancels the old click; late XP and a receipt must not count it.
 		g.to(2 + RaeunAdapter.CLICK_WINDOW + 1);
 		g.feed.xp(g.tick, "after-hop", "Agility", 950, 101900);
 		g.feed.raeunLapReceipt(g.tick, "late", "Lap duration: 2:04.80");

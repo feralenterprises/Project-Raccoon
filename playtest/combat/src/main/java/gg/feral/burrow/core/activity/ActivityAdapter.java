@@ -129,6 +129,8 @@ public interface ActivityAdapter {
         List<Resolution> flush();
         /** Forget the carried-item baseline; the next inventory snapshot is a baseline, never a change. */
         void rebaseline();
+        /** Break pending activity-specific evidence across a hop, a disconnect, or an explicit pause. */
+        default void interrupt() { }
         /**
          * True while the player is in this activity's place. Then accepted XP in its skills counts as an activity
          * signal (it starts and corroborates the session). Place-free activities return false.

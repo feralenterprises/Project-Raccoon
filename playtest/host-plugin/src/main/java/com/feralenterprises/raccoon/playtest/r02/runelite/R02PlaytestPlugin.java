@@ -210,7 +210,10 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		else {
 			activityFence++;
-			if (h != null && activityAccount != null) h.activityFeed().pause(tick);
+			if (h != null && activityAccount != null) {
+				if (e.getGameState() == GameState.LOADING) h.activityFeed().pauseForLoading(tick);
+				else h.activityFeed().pause(tick);
+			}
 		}
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.LOGIN_SCREEN_AUTHENTICATOR) {
