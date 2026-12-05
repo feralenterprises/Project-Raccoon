@@ -2,86 +2,61 @@
 
 | Field | Value |
 |---|---|
-| Task | **PF-E03**: isolated numeric progression build, planning only (`engineering/queue@407d966`) |
+| Task | **PF-E03-R1**: bounded correction pass on the public PF-L07 counterexamples (`engineering/queue@9e8edce`) |
 | Lane / branch | Engine (Claude) / `dev/pathfinder-engine` |
-| Base | `d9998dece8be4b9e5c3f6188483e7bce6a37f108` |
-| **Tested candidate** | **`7429ca3818110a57dbdf4408bd9929670abd77e3`** |
-| Hosted gate | [run 47496735963](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47496735963) at `7429ca3`: Temurin-11.0.33+10, `LC_ALL=C`, every step success |
-| Entry point | `java -jar pathfinder-engine.jar numeric` with `pathfinder.numeric/1`; strict `pathfinder.engine.account/2` planning subset |
-| Methods data | `engine/data/numeric/firemaking-owned-stock.json` SHA-256 `a62d511d8b5d0186e2ba968faf5920799755b2e044adaf45105bc2faf56b58dd` (four PF-K03 tuples @ `449426b`) |
-| Unchanged | Catalog `f3f7a1e0…`, action model `d1e43ab3…`, goldens, `pathfinder.interface/1`, Planner, Ledger, Catalog, Interface; frozen DS1 candidate `d929b8b`; PF-L06 gate; other lanes, main, playtest |
+| Base | `3d8a98850900de38ce00d9e96f3abd29ddb13589` |
+| Red | `166ef666c9e4aed2466c779f58f80a71f785a5c2`: regressions only, 19 of 23 checks failing on unchanged code ([log](engine/pf-e03/r1-red.log)) |
+| **Tested candidate** | **`1937d5247809ac694bf8cf9601400d540a065595`** |
+| Hosted gate | [run 47498765834](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47498765834) at `1937d52`: Temurin-11.0.33+10, `LC_ALL=C`, every step success |
+| Failed candidate preserved | `7429ca3818110a57dbdf4408bd9929670abd77e3`, unchanged and still reachable from the branch history |
+| Unchanged | DS1 catalog `f3f7a1e0…`, action model `d1e43ab3…`, `pathfinder.interface/1` and its examples, frozen outputs, holdout, methods data `a62d511d…`, the `numeric/1` examples (byte-identical); lab branch and oracle not touched; other lanes, main, playtest |
 
-## Change
+## Corrections (all in `Numeric.java`, plus the addendum)
 
-**Contract.** [`engine/contract/numeric/ADDENDUM-PF-E03.md`](engine/contract/numeric/ADDENDUM-PF-E03.md) is the binding planning-only addendum:
-- only (A) projections and (B) observed progress;
-- part C (scene, slots, withdrawal steps, per-burn readiness, receipts, extra-burn instructions) deferred;
-- grouped quantities only, no automation.
+1. **Completion evidence.**
+   - Conflict is checked first.
+   - `COMPLETE` and `NOT_COMPLETE` are decided only by a verified fact of the goal's own kind: whole client XP for `xpClientAtLeast` goals, base level for `baseLevel` goals.
+   - Cross-kind or partial bounds give `INDETERMINATE`; no usable evidence gives `UNKNOWN`. Neither certifies completion, even when a bound meets the threshold. Their conservative projections are kept, so zero additional burns reads as `CONFIRMED_REACHABLE`, not completion.
+   - Known-missing-tool precedence is unchanged.
+2. **Strict admission.** Each case below is `MALFORMED`, with no projection and no completion:
+   - an evidence cell with any field other than `status` or optional `value`; `boostedLevel` is now validated the same way and still ignored;
+   - a `value` that is not a nonnegative integer, or one missing where `VERIFIED`/`PARTIAL` requires it;
+   - a container other than `inventory`/`bank`;
+   - a historical `capturedRevision` that is missing, not a nonnegative integer JSON number, or above the account revision;
+   - a `capturedRevision` on a current container.
 
-**Code**, all new (`XpTable.java`, `Numeric.java`) apart from one added command in `Main.java` and the data copy in `build.sh`:
+   Unknown, partial and stale cells, omitted containers and the max-not-sum overlap are unchanged.
+3. **Cap classification.**
+   - `unusableStock` now holds only units whose level gate is above the tier's maximum reachable XP.
+   - Surplus left at the 200,000,000 XP cap is `unusedStock`.
+   - The projection algorithm, conservation, minimum burns, maximum reachable and batching are untouched.
 
-- **Observed progress.** Comes only from evidence bounds: verified XP is exact; partial XP is a lower bound; a verified base level gives its XP range. Stale evidence is not used. Out-of-range values or inconsistent XP and level are CONFLICT and never complete. `remaining` carries only the supported bounds.
-- **Projection.** Starts from the observed lower bound. The declared `FEWEST_ACTIONS` objective respects level gates and mixed stock, and returns grouped quantities, the projected XP and level, the maximum reachable, unusable and unused stock, and saturation at the cap.
-  - Confirmed tier: current stock only.
-  - Conditional tier: also historical captures, counting the larger of current and historical units of a type, never their sum, and listing the units relied on.
-- **Stock and tools.** Noted stock is reported as owned but not counted. The reusable tinderbox has its own prerequisite status. Per-type shortage alternatives are listed as alternatives, each alone sufficient.
-- **Reachability.** Mutually exclusive: `CONFLICT` > `OBSERVED_COMPLETE` > `UNKNOWN_PROGRESS` > `PREREQUISITE_MISSING` > `CONFIRMED_REACHABLE` > `CONDITIONAL_REACHABLE` > `UNKNOWN_COVERAGE` > `KNOWN_SHORTAGE`. Partial-progress detail is kept for the last five.
-- **Never COMPLETE from a forecast.**
+`contract/numeric/ADDENDUM-PF-E03.md` now matches the pinned gate (cell, container and revision admission; same-kind completion table; unusable versus unused). It also records the correction note.
 
-## Tests run (identical locally on OpenJDK 21 `--release 11` and hosted on Temurin 11)
+## Tests (identical locally on OpenJDK 21 `--release 11` and hosted on Temurin 11)
 
-`Pfe03NumericTests` **23/23**:
-- XP table against reference thresholds and level boundaries;
-- one XP short versus exact;
-- cap: completion at the cap, `LIMIT` above it, saturation, CONFLICT above the cap;
-- a forecast never completes;
-- mixed-stock gating (61 normal logs to level 15, then oak);
-- unusable gated stock;
-- minimal per-type alternatives;
-- missing, stale and contradictory evidence, level-only completion, INDETERMINATE and PARTIAL;
-- noted stock;
-- historical overlap not summed, and conditional reach;
-- unknown coverage versus known shortage;
-- missing, historical and present tool;
-- no slot, scene or withdrawal dependency, and part-C fields refused;
-- strict versions (interface/1 untouched);
-- determinism;
-- fewest burns equal to the **exhaustive minimum on 600 small-stock cases** (432 reachable, 86 using more than one type), on real and synthetic monotone methods;
-- non-monotone method sets rejected.
+- **New `Pfe03r1NumericTests` 23/23** ([green log](engine/pf-e03/r1-green.log)):
+  - the four completion probes (level goal from XP, level 99 from cap XP, XP goal from level, XP goal from partial);
+  - the 3 nested extra fields and an invalid boost status;
+  - the unknown container, plus `worn`;
+  - the four invalid historical revisions and current capture metadata;
+  - cap surplus;
+  - near-cap cases: one maple to the cap with the rest unused; locked maple; willow short of / crossing 45; conditional-tier cap surplus;
+  - retained behaviour: same-kind complete/below, contradiction, stale, valid boost, revisions 0 and equal to the account revision, overlap.
+- **Existing suites, all green:**
+  - Engine 55, structural 9, planner 17, ledger 42, PF-01 12;
+  - PF-01d interface 21, route 20 and guard;
+  - PF-E02 10, PF-E02-R1 14, PF-E03 23.
+- **Private checks:** G02 run privately, 98/98 frozen SIM-006 START cases exact.
+- **Legacy and example checks:** the DS1 reference suite at `3099aceb` (56/56, expected membership red) matches `pf-e02/reference.log`. Adapter and interface conformance OK. The numeric examples replay byte-identically.
+- **Note:** in the red commit, the K04 expectation was wrong: four willows from level 44 do not reach 45, so maple is genuinely locked. I corrected it in the green commit, splitting it into a locked half and a reached half.
 
-**Mutations** (`engine/pf-e03/mutations.log`): **13/13 caught**. Twelve by a named check and one (removing the cap clamp) by the suite crashing.
+## Development check only (not qualification)
 
-**Unchanged suites:** 55 / 9 / 17 / 42 / 12 / 21 / 20 / 10 / 14. Guard G01 passes in public CI; G02 is UNAVAILABLE there and 98/98 privately (`engine/pf-e03/guard-private.log`). Adapter 21 and interface 7 are OK. The DS1 reference log is identical. Every plan/2 fixture output and every interface/1 example response is byte-identical to `d9998de`. The numeric examples replay byte-identically in a separate JVM (CI step).
+I ran the public PF-L07 scripts from `dev/pathfinder-lab@492340a` unchanged against a local jar built from the candidate source:
+- `directed.py`: 44/44 probes, deterministic, and legacy v1 identical to `d929b8b`;
+- `score.py`: 3291/3291 grid cases.
 
-Fixed in the test harness before green, with no planner change:
-- the exhaustive reference used the gates before their alignment to real level thresholds;
-- the exhaustive generator now draws most targets within reach, so that check doesn't pass trivially.
+The independent rerun and verdict belong to the Laboratory.
 
-## Changed files
-
-`.github/workflows/pathfinder-engine.yml` (numeric example replay step); under `research/pathfinder-engine/engine/`:
-- `src/main/java/pf/{XpTable,Numeric}.java` (new) and `Main.java` (`numeric` command);
-- `src/test/java/pf/Pfe03NumericTests.java` (new);
-- `build.sh` (data copy, suite);
-- `data/numeric/firemaking-owned-stock.json` (new);
-- `contract/numeric/ADDENDUM-PF-E03.md` and `contract/numeric/examples/` (new);
-- `pf-e03/*.log` (new).
-
-## Rights
-
-The only facts used are the four PF-K03 tuples (cleared research candidate), with BSD-2-Clause attribution to RuneLite and Quest Helper by reference, plus a project-authored implementation of the level formula. No held-catalog or restricted material, and no new dependencies. The catalog rights hold is unchanged.
-
-## Not done
-
-- No native observation and no part C.
-- No acquisition routes, exact-tenths or count goals, or other skills.
-- No promotion or integration.
-- I have not evaluated my own candidate as qualification.
-
-The open decisions P1–P3 are in the addendum, and the R1 decisions U1, U3–U5, U7 and U8 are carried.
-
-## Next
-
-**HOLD** for independent review and Laboratory validation of `7429ca3`.
-
-Prior receipts: PF-E03-PREP-R1 [`d9998de`](https://github.com/feralenterprises/Project-Raccoon/blob/d9998dece8be4b9e5c3f6188483e7bce6a37f108/research/pathfinder-engine/NEXT-RECEIPT.md); PF-E02-R1 [`cf52707`](https://github.com/feralenterprises/Project-Raccoon/blob/cf527072725a63d2863ff771cd58bf7191c7610e/research/pathfinder-engine/NEXT-RECEIPT.md).
+**HOLD** for the independent rerun.
