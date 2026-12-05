@@ -1,0 +1,326 @@
+{
+  "status": "PACKAGE_CANDIDATE_UNVERIFIED",
+  "purpose": "Review fixtures only; not runtime schema or production import",
+  "canonical": "568a8c94559c163c764a1aa65010e0207cd2c706",
+  "donor": "eb962df3962eb56b258ee065e50c9ee1d457e479",
+  "records": [
+    {
+      "key": "beaver.willow",
+      "petKey": "beaver",
+      "skill": "Woodcutting",
+      "minLevel": 30,
+      "baseDenominator": 289286,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "beaver-willow-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [
+        1519
+      ],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One ordinary eligible cut; reachable willow and usable ordinary axe"
+      ],
+      "sourceReceiptIds": [
+        "AFK-067",
+        "AFK-069"
+      ],
+      "throughputScenario": null,
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "beaver.yew",
+      "petKey": "beaver",
+      "skill": "Woodcutting",
+      "minLevel": 60,
+      "baseDenominator": 145013,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "beaver-yew-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [
+        1515
+      ],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One ordinary eligible cut; reachable yew and usable ordinary axe"
+      ],
+      "sourceReceiptIds": [
+        "AFK-069"
+      ],
+      "throughputScenario": null,
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "rocky.fruit_stall",
+      "petKey": "rocky",
+      "skill": "Thieving",
+      "minLevel": 25,
+      "baseDenominator": 124066,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "rocky-fruit-stall-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible successful steal; reachable fruit stall"
+      ],
+      "sourceReceiptIds": [
+        "AFK-068"
+      ],
+      "throughputScenario": {
+        "n": 877,
+        "kind": "ESTIMATED",
+        "profile": "Baskets, selected fruit retained, other produce dropped; guide-derived; not observed"
+      },
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "rocky.seed_stall",
+      "petKey": "rocky",
+      "skill": "Thieving",
+      "minLevel": 27,
+      "baseDenominator": 36490,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "rocky-seed-stall-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible successful steal; reachable seed stall"
+      ],
+      "sourceReceiptIds": [
+        "AFK-068"
+      ],
+      "throughputScenario": null,
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "rocky.pickpocket.wealthy_citizen",
+      "petKey": "rocky",
+      "skill": "Thieving",
+      "minLevel": 50,
+      "baseDenominator": 257211,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "rocky-pickpocket-wealthy-citizen-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible success; verified Varlamore access; distracted citizen profile"
+      ],
+      "sourceReceiptIds": [
+        "AFK-068"
+      ],
+      "throughputScenario": {
+        "n": 570,
+        "kind": "ESTIMATED",
+        "profile": "Distraction-only guide profile, excludes house burglary"
+      },
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "rocky.pickpocket.ardougne_knight",
+      "petKey": "rocky",
+      "skill": "Thieving",
+      "minLevel": 55,
+      "baseDenominator": 257211,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "rocky-pickpocket-ardougne_knight-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible success; reachable knight"
+      ],
+      "sourceReceiptIds": [
+        "AFK-068"
+      ],
+      "throughputScenario": {
+        "n": 2846,
+        "kind": "ESTIMATED",
+        "profile": "Real level 95, medium Ardougne diary; guide-derived; not general level 55 rate"
+      },
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "heron.fly.trout",
+      "petKey": "heron",
+      "skill": "Fishing",
+      "minLevel": 20,
+      "baseDenominator": 923616,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "heron-trout-salmon-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [
+        335
+      ],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible catch; lure spot, fly rod, feathers"
+      ],
+      "sourceReceiptIds": [
+        "AFK-070"
+      ],
+      "throughputScenario": null,
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "heron.fly.salmon",
+      "petKey": "heron",
+      "skill": "Fishing",
+      "minLevel": 30,
+      "baseDenominator": 923616,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "heron-trout-salmon-v1",
+      "gate": "NATIVE_PENDING",
+      "products": [
+        331
+      ],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible catch; lure spot, fly rod, feathers; not parallel to trout"
+      ],
+      "sourceReceiptIds": [
+        "AFK-070"
+      ],
+      "throughputScenario": null,
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "heron.karambwan",
+      "petKey": "heron",
+      "skill": "Fishing",
+      "minLevel": 65,
+      "baseDenominator": 170874,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "research-only-karambwan-v1",
+      "gate": "NO_WITNESS",
+      "products": [],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible catch; conservative completed TBWT profile, vessel, raw karambwanji, reachable spot"
+      ],
+      "sourceReceiptIds": [
+        "AFK-070"
+      ],
+      "throughputScenario": {
+        "n": 900,
+        "kind": "ESTIMATED",
+        "profile": "High-end level 99 with barrel, outfit and efficient fairy-ring banking; excludes bait acquisition"
+      },
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    },
+    {
+      "key": "heron.anglerfish.sandworms",
+      "petKey": "heron",
+      "skill": "Fishing",
+      "minLevel": 82,
+      "baseDenominator": 78649,
+      "formula": "SKILLING_LEVEL_SCALED",
+      "rateVersion": "research-only-anglerfish-v1",
+      "gate": "NO_WITNESS",
+      "products": [],
+      "requirements": [
+        "Members persistent world",
+        "Known real level and XP below 200M for personalized odds",
+        "One eligible shore catch; rod, sandworms, reachable Port Piscarilius"
+      ],
+      "sourceReceiptIds": [
+        "AFK-070"
+      ],
+      "throughputScenario": {
+        "n": 150,
+        "kind": "ESTIMATED",
+        "profile": "Upper guide scenario, level 99 synthetic comparison; not universal or measured"
+      },
+      "verifiedRollsPerHour": null,
+      "sourceRevision": null,
+      "releaseDisposition": "HOLD_SOURCE_RIGHTS_AND_INDEPENDENT_REVIEW"
+    }
+  ],
+  "excluded": "All other researched methods indexed in SOURCES.md; no all-pets coverage",
+  "scenarios": [
+    {
+      "name": "early fruit",
+      "d": 123391,
+      "n": 877,
+      "expected": 0.007082317721711069
+    },
+    {
+      "name": "mid wealthy",
+      "d": 255961,
+      "n": 570,
+      "expected": 0.0022244283888109982
+    },
+    {
+      "name": "advanced knight",
+      "d": 254836,
+      "n": 2846,
+      "expected": 0.011105858280834723
+    },
+    {
+      "name": "karambwan high-end",
+      "d": 168399,
+      "n": 900,
+      "expected": 0.005330209409438459
+    },
+    {
+      "name": "angler high-end",
+      "d": 76174,
+      "n": 150,
+      "expected": 0.0019672511797418166
+    },
+    {
+      "name": "CG fixed rate",
+      "d": 800,
+      "n": 6,
+      "expected": 0.0074766015
+    }
+  ],
+  "crossoverFixtures": [
+    {
+      "dA": 123391,
+      "nA": 877,
+      "dB": 35815,
+      "minN": 255
+    },
+    {
+      "dA": 254836,
+      "nA": 2846,
+      "dB": 34115,
+      "minN": 381
+    },
+    {
+      "dA": 168399,
+      "nA": 900,
+      "dB": 76174,
+      "minN": 408
+    }
+  ]
+}
