@@ -295,11 +295,15 @@ public final class ActivityEngine {
         boolean conversionXp = productionSkill && o instanceof Observation.XpGain && adapters.stream().noneMatch(
             adapter -> !(adapter instanceof ProductionAdapter) && adapter.attributableSkills().contains(((Observation.XpGain) o).skill())
                 && (trackers.get(adapter.id()).present() || recentlyActive(adapter, tick)));
+        boolean raeunClaimed = false;
         for (ActivityAdapter adapter : adapters) {
             if (adapter instanceof ProductionAdapter && o instanceof Observation.XpGain && !conversionXp) continue;
             Result result = trackers.get(adapter.id()).observe(o, transfer);
-            // Signal first: a counted event that starts an activity must find the session it creates.
-            signals(adapter, result.signals(), tick);
+            // Exact course interaction plus the accepted XP is a paired activity signal, not simulated chat.
+            if (adapter instanceof RaeunAdapter && result.matchedXp() != null) {
+                raeunClaimed = true;
+                action(adapter, result.signals(), tick);
+            } else signals(adapter, result.signals(), tick);
             if (result.matchedXp() != null && blocked.containsKey(adapter.id())) continue;
             resolved(adapter, result.resolutions());
             if (result.matchedXp() != null) {
@@ -312,9 +316,9 @@ public final class ActivityEngine {
             // Presence: accepted XP in the skill of an activity whose place the player is in is that activity's
             // signal. XP proves the XP; being in the place is the second witness.
             for (ActivityAdapter adapter : adapters)
-                if (adapter.attributableSkills().contains(((Observation.XpGain) o).skill()) && trackers.get(adapter.id()).present())
+                if (!(adapter instanceof RaeunAdapter) && !raeunClaimed && adapter.attributableSkills().contains(((Observation.XpGain) o).skill()) && trackers.get(adapter.id()).present())
                     action(adapter, Set.of(SignalKind.XP, SignalKind.PRESENCE), tick);
-            if (!productionSkill || !conversionXp || transfer) attribute(((Observation.XpGain) o));
+            if (!raeunClaimed && (!productionSkill || !conversionXp || transfer)) attribute(((Observation.XpGain) o));
         }
         housekeeping(tick);
         return true;
@@ -376,6 +380,8 @@ public final class ActivityEngine {
     private static String eventId(Observation o) {
         if (o instanceof Observation.XpGain) return "xp:" + ((Observation.XpGain) o).eventId();
         if (o instanceof Observation.Chat && ((Observation.Chat) o).eventId() != null) return "chat:" + ((Observation.Chat) o).eventId();
+        if (o instanceof Observation.RaeunLapReceipt && ((Observation.RaeunLapReceipt)o).eventId() != null)
+            return "raeun-lap:" + ((Observation.RaeunLapReceipt)o).eventId();
         return null;
     }
 
@@ -505,7 +511,7 @@ case COUNT: {
         }
         // A gain was made while the verified XP feed was down: its XP was certainly missed.
         if (!xpFeed) s.xpGap = true;
-        if (!(adapter instanceof ProductionAdapter)) claimParked(adapter, s, at);
+        if (!(adapter instanceof ProductionAdapter) && !(adapter instanceof RaeunAdapter)) claimParked(adapter, s, at);
         if (candidates.get(adapter.id()) == s && promotable(s)) promote(s, at);
     }
 
@@ -623,7 +629,7 @@ case COUNT: {
     }
 
     private static boolean ownsGenericXp(ActivitySession session, String skill) {
-        return !(session.adapter instanceof ProductionAdapter) && owns(session, skill);
+        return !(session.adapter instanceof ProductionAdapter) && !(session.adapter instanceof RaeunAdapter) && owns(session, skill);
     }
 
     private static boolean owns(ActivitySession s, String skill) {
