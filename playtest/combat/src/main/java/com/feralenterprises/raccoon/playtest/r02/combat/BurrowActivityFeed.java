@@ -117,6 +117,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	private volatile SessionRecorder sessions;
 	private volatile BiConsumer<String, java.awt.Component> lootImport;
 	private CurrentActivityText.View lastText;
+	private ActivityFeed.Course lastCourse;
 	/**
 	 * Publication epoch: advanced at every login, logout and close (client thread or EDT). A view queued for the EDT is
 	 * applied only if no epoch began since, so nothing from an earlier login (even of the same account) or after close
@@ -184,6 +185,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		account = accountKey;
 		if (sessions != null) sessions.login(accountKey);
 		lastText = null;
+		lastCourse = null;
 		epoch.incrementAndGet();
 		engine.bind(scope, tick);
 		// The glue forwards XP only from the game's own skill totals: the feed is available while signed in.
@@ -205,6 +207,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		scope = null;
 		account = null;
 		lastText = null;
+		lastCourse = null;
 		epoch.incrementAndGet();
 		publish(null);
 	}
@@ -294,9 +297,13 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
 		if (sessions != null) sessions.tick(snap == null ? null : snap.displayName());
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
-		if (text.equals(lastText)) return;
+		Object detail = engine.foregroundDetail(scope);
+		ActivityFeed.Course course = detail instanceof gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail
+			? course((gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail) detail) : null;
+		if (text.equals(lastText) && Objects.equals(course, lastCourse)) return;
 		lastText = text;
-		publish(text.visible() ? convert(account, snap, text) : null);
+		lastCourse = course;
+		publish(text.visible() ? convert(account, snap, text, course) : null);
 	}
 
 	@Override public int[][] polledVars() {
@@ -333,11 +340,26 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	}
 
 	/** Burrow's words and evidence tags, unchanged; active only in Burrow's ACTIVE state. */
-	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t) {
+	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t) { return convert(account, snap, t, null); }
+
+	/** The engine's Ræun evidence, copied as plain values (no account identifiers, no engine types). */
+	static ActivityFeed.Course course(gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail d) {
+		List<ActivityFeed.Course.Lap> laps = new ArrayList<>();
+		for (gg.feral.burrow.core.activity.RaeunAdapter.Lap l : d.history)
+			laps.add(new ActivityFeed.Course.Lap(l.index, l.millis, l.agilityXp, l.clicks, l.courseTicks, l.handsFreeTicks, l.chestOpens));
+		List<ActivityFeed.Course.Stray> strays = new ArrayList<>();
+		for (gg.feral.burrow.core.activity.RaeunAdapter.Stray s : d.strays) strays.add(new ActivityFeed.Course.Stray(s.amount, s.lastObject, s.reason));
+		return new ActivityFeed.Course(d.laps, d.partialLaps, d.courseClicks, d.chestOpens, d.lapClicks, d.strayCount, d.bestLapMillis,
+			d.timedLapMillis, d.timedLaps, d.courseTicks, d.handsFreeTicks, d.chestThievingXp, d.lapAgilityXp, d.lapTicks, d.strayXp,
+			d.pendingObject != 0, laps, strays);
+	}
+
+	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t, ActivityFeed.Course course) {
 		List<Row> rows = new ArrayList<>();
 		for (CurrentActivityText.Row r : t.rows()) rows.add(new Row(r.label(), r.value(), r.tag(), r.itemId(), r.indent()));
 		List<String> notes = new ArrayList<>(t.notes());
 		if (t.rateBasis() != null && !t.rateBasis().isEmpty()) notes.add(t.rateBasis());
-		return new View(account, t.title(), t.state(), snap.state() == ActivitySession.State.ACTIVE, rows, notes, t.iconItemId());
+		return new View(account, t.title(), t.state(), snap.state() == ActivitySession.State.ACTIVE, rows, notes, t.iconItemId(),
+			snap.activityId() == null ? "" : snap.activityId(), course);
 	}
 }
