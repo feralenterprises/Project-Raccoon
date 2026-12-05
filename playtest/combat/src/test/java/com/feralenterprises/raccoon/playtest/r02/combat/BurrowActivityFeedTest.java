@@ -92,6 +92,53 @@ public class BurrowActivityFeedTest {
 	}
 
 	@Test
+	public void raeunRecognisesMixedCourseAndCountsOneConfirmedLap() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(1);
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.feed.xp(g.tick, "r1", "Agility", 50, 100050);
+		g.to(3);
+		g.feed.raeunInteraction(g.tick, 63589);
+		g.feed.xp(g.tick, "r2", "Agility", 60, 100110);
+		g.to(5);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.feed.raeunLapReceipt(g.tick, "lap1", "Lap duration: 2:04.80. Personal best: 2:04.80");
+		g.feed.xp(g.tick, "r3", "Agility", 950, 101060);
+		g.feed.raeunLapReceipt(g.tick, "lap1", "Lap duration: 2:04.80. Personal best: 2:04.80");
+		g.feed.raeunLapReceipt(g.tick, "duplicate-message", "Lap duration: 2:04.80");
+		g.to(6);
+		View v = view(g.feed);
+		assertNotNull(v);
+		assertEquals("Prison of Ræun", v.title);
+		assertTrue(v.active);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Laps") && r.value.equals("1")));
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("1,060")));
+		g.feed.login(B, g.tick);
+		assertNull(view(g.feed));
+	}
+
+	@Test
+	public void raeunRejectsChestGenericXpAndRetiredFinish() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(1);
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.feed.xp(g.tick, "chest", "Thieving", 100, 100100);
+		g.feed.xp(g.tick, "lamp", "Agility", 950, 100950);
+		g.feed.raeunLapReceipt(g.tick, "other", "Lap duration: 1:00.00");
+		g.to(2);
+		assertNull(view(g.feed));
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.feed.pause(g.tick);
+		g.feed.resume(g.tick);
+		g.feed.xp(g.tick, "after-hop", "Agility", 950, 101900);
+		g.feed.raeunLapReceipt(g.tick, "late", "Lap duration: 2:04.80");
+		g.to(3);
+		assertNull(view(g.feed));
+	}
+
+	@Test
 	public void unsupportedSignalsProduceNoView() throws Exception {
 		Glue g = new Glue();
 		g.login(A);
