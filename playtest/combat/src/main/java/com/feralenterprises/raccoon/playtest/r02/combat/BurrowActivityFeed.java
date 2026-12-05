@@ -12,6 +12,7 @@ import gg.feral.burrow.core.activity.ActivitySession;
 import gg.feral.burrow.core.activity.CurrentActivitySnapshot;
 import gg.feral.burrow.core.activity.CurrentActivityText;
 import gg.feral.burrow.core.activity.Observation;
+import gg.feral.burrow.core.activity.RaeunAdapter;
 import gg.feral.burrow.core.activity.RuleAdapter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -229,12 +230,17 @@ public final class BurrowActivityFeed implements ActivityFeed {
 
 	@Override public synchronized void xp(long tick, String eventId, String skill, long delta, long total) {
 		if (scope == null || eventId == null || skill == null || delta <= 0) return;
-		if (sessions != null) sessions.xp(skill, delta);
-		engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total)));
+		boolean accepted = engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total)));
+		if (accepted && sessions != null) sessions.xp(skill, delta);
 	}
 
 	@Override public synchronized void sessionCounts(String account, Map<String, Long> counts) {
 		if (sessions != null) sessions.gameCounts(account, counts);
+	}
+
+	@Override public synchronized void pauseForLoading(long tick) {
+		if (scope != null) engine.pauseForLoading(scope, tick);
+		if (sessions != null) sessions.pause();
 	}
 
 	@Override public synchronized void pause(long tick) {
@@ -295,11 +301,12 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			engine.observe(scope, new Observation.Animation(tick, animation));
 		engine.observe(scope, new Observation.Tick(tick));
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
-		if (sessions != null) sessions.tick(snap == null ? null : snap.displayName());
+		if (sessions != null) {
+			sessions.observeCourse(snap);
+			sessions.tick(snap.displayName());
+		}
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
-		Object detail = engine.foregroundDetail(scope);
-		ActivityFeed.Course course = detail instanceof gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail
-			? course((gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail) detail) : null;
+		ActivityFeed.Course course = snap.course() == null ? null : course(snap.course(), snap.lootQuantity(RaeunAdapter.SUNKEN_TREASURE));
 		if (text.equals(lastText) && Objects.equals(course, lastCourse)) return;
 		lastText = text;
 		lastCourse = course;
@@ -343,15 +350,15 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t) { return convert(account, snap, t, null); }
 
 	/** The engine's Ræun evidence, copied as plain values (no account identifiers, no engine types). */
-	static ActivityFeed.Course course(gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail d) {
+	static ActivityFeed.Course course(RaeunAdapter.CourseDetail d, long sunkenTreasure) {
 		List<ActivityFeed.Course.Lap> laps = new ArrayList<>();
 		for (gg.feral.burrow.core.activity.RaeunAdapter.Lap l : d.history)
-			laps.add(new ActivityFeed.Course.Lap(l.index, l.millis, l.agilityXp, l.clicks, l.courseTicks, l.handsFreeTicks, l.chestOpens));
+			laps.add(new ActivityFeed.Course.Lap(l.index, l.millis, l.agilityXp, l.clicks, l.courseTicks, 0, l.chestOpens));
 		List<ActivityFeed.Course.Stray> strays = new ArrayList<>();
 		for (gg.feral.burrow.core.activity.RaeunAdapter.Stray s : d.strays) strays.add(new ActivityFeed.Course.Stray(s.amount, s.lastObject, s.reason));
 		return new ActivityFeed.Course(d.laps, d.partialLaps, d.courseClicks, d.chestOpens, d.lapClicks, d.strayCount, d.bestLapMillis,
-			d.timedLapMillis, d.timedLaps, d.courseTicks, d.handsFreeTicks, d.chestThievingXp, d.lapAgilityXp, d.lapTicks, d.strayXp,
-			d.pendingObject != 0, laps, strays);
+			d.timedLapMillis, d.timedLaps, d.courseTicks, 0, d.chestThievingXp, d.lapAgilityXp, d.lapTicks, d.strayXp,
+			d.pendingObject != 0, laps, strays, sunkenTreasure);
 	}
 
 	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t, ActivityFeed.Course course) {

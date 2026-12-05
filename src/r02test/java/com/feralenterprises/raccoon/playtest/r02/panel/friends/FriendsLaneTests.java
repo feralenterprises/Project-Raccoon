@@ -13,6 +13,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
 import com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsCatalog.Pet;
 import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -93,6 +94,7 @@ public final class FriendsLaneTests {
 				tests.scope();
 				tests.huntRecovery();
 				skillingOdds();
+				preferenceRoundTrip(catalog, assets);
 			} finally {
 				tests.comp.dispose();
 			}
@@ -195,6 +197,49 @@ public final class FriendsLaneTests {
 			var course = new Course(laps, partials, 6, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, false, List.of(), List.of());
 			view = new View(account, "Prison of Ræun", "Active", true, List.of(), List.of(), 0, "prison_of_raeun", course);
 			if (listener != null) listener.run();
+		}
+	}
+
+	private static void preferenceRoundTrip(FriendsCatalog catalog, R02Assets assets) {
+		Map<String, String> profile = new java.util.HashMap<>();
+		var primary = AccountScope.of("live-aaaaaaaaaaaa", 1);
+		var other = AccountScope.of("live-bbbbbbbbbbbb", 2);
+		FriendsLaneTests writer = new FriendsLaneTests(catalog, assets);
+		writer.comp.setFriendsPreferences(new FriendsPreferences(profile::get, profile::put));
+		try {
+			writer.comp.start(FixtureSnapshot.builder(primary).generation(writer.generation).revision(1).build());
+			writer.comp.navigator().navigate(RouteId.FRIENDS.id());
+			writer.selectPetThroughAlbum("Rocky");
+			writer.click("friends-detail-pin");
+			writer.click("friends-start");
+			var staleStop = writer.get("friends-stop", AbstractButton.class);
+			writer.comp.start(FixtureSnapshot.builder(other).generation(writer.generation).revision(1).build());
+			staleStop.doClick(0);
+			writer.comp.navigator().navigate(RouteId.FRIENDS.id());
+			check("switching accounts withdraws the first account's wishlist", writer.has("No saved pets"));
+			writer.click("friends-hunt");
+			check("second account starts without a hunt", writer.has("No active hunt yet"));
+		} finally {
+			writer.comp.dispose();
+		}
+		FriendsLaneTests reader = new FriendsLaneTests(catalog, assets);
+		reader.comp.setFriendsPreferences(new FriendsPreferences(profile::get, profile::put));
+		try {
+			var restored = AccountScope.of(primary.account(), 3);
+			reader.comp.start(FixtureSnapshot.builder(restored).generation(reader.generation).revision(1)
+				.collectionPageItem("all pets", catalog.spriteId("rocky"),
+					Evidence.stale(false, TestFixtures.T0, "Saved collection log")).build());
+			reader.comp.navigator().navigate(RouteId.FRIENDS.id());
+			check("fresh composition restores the first account's preference", reader.has("1 saved"));
+			reader.click("friends-hunt");
+			check("fresh composition restores the selected hunt despite a retired stop action", reader.has("Active hunt") && reader.has("Rocky"));
+			reader.click("friends-manage-hunt");
+			check("saved collection evidence stays historical alongside the restored intent", reader.has("Last seen not obtained"));
+			reader.click("friends-stop");
+			check("stop leaves the wishlist pin in place", reader.get("friends-detail-pin", AbstractButton.class)
+				.getText().equals("Remove from wishlist"));
+		} finally {
+			reader.comp.dispose();
 		}
 	}
 

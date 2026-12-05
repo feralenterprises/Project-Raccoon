@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.combat;
 
+import gg.feral.burrow.core.activity.RaeunAdapter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -11,6 +12,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View;
 import gg.feral.burrow.core.activity.WoodcuttingAdapter;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
@@ -262,7 +264,7 @@ public class BurrowActivityFeedTest {
 		assertEquals(124_800, lap.millis);
 		assertEquals(175 + 110 + 948, lap.agilityXp, "only the lap's claimed Agility XP");
 		assertEquals(3, lap.clicks);
-		assertEquals(64, lap.handsFreeTicks, "only the long click-to-XP stretch is estimated hands-free");
+		assertEquals(0, lap.handsFreeTicks, "a long click-to-XP stretch does not establish hands-free time");
 		assertEquals(0, c.lapClicks, "the next lap starts empty");
 		assertFalse(c.obstaclePending);
 	}
@@ -365,6 +367,235 @@ public class BurrowActivityFeedTest {
 	}
 
 	@Test
+	public void raeunLoadingScreenMidObstacleKeepsTheLapAndThePendingClick() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583); // final gap; the course shows a loading screen while it runs
+		g.to(12);
+		g.feed.pauseForLoading(g.tick);
+		g.feed.resume(g.tick + 2);
+		g.to(30);
+		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 2:25.20");
+		g.to(g.tick + 1);
+		View v = view(g.feed);
+		ActivityFeed.Course c = course(v);
+		assertEquals(1, c.laps, "the lap still counts");
+		assertEquals(0, c.partialLaps, "a loading screen is not an unfinished lap");
+		assertEquals(0, c.strayCount, "the obstacle's XP still pairs with its click");
+		assertEquals(175 + 110 + 948, c.history.get(0).agilityXp, "the whole lap's XP");
+		assertTrue(v.rows.stream().noneMatch(r -> r.label.startsWith("Unmatched")), "no unmatched Agility XP: " + v.rows.size());
+	}
+
+	@Test
+	public void raeunLocalLoadKeepsTheFirstConfirmedObstacleBeforePromotion() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(2);
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(3);
+		g.feed.xp(g.tick, "first-before-loading", "Agility", 175, 100175);
+		g.feed.pauseForLoading(g.tick);
+		g.feed.resume(g.tick);
+		g.to(4);
+		g.feed.raeunInteraction(g.tick, 63589);
+		g.to(5);
+		g.feed.xp(g.tick, "second-after-loading", "Agility", 110, 100285);
+		g.to(6);
+		View v = view(g.feed);
+		assertEquals(285, course(v).lapAgilityXp);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("285")));
+	}
+
+	@Test
+	public void raeunShortHopClearsTheFinalObstacleAndReceipt() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.feed.raeunLapReceipt(g.tick, "old-receipt", "Lap duration: 2:25.20");
+		g.feed.pauseForLoading(g.tick);
+		g.feed.pause(g.tick);
+		g.feed.resume(g.tick);
+		g.to(11);
+		g.feed.xp(g.tick, "unrelated", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "after-hop", "Lap duration: 2:25.20");
+		g.to(12);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(0, c.laps, "the hop breaks the finishing evidence");
+		assertEquals(1, c.partialLaps, "the lap before the hop is unfinished");
+	}
+
+	@Test
+	public void raeunLapLeftForFiveMinutesIsClosedByTheNextLap() throws Exception {
+		Glue g = raeunStarted();
+		g.to(5 + 501);
+		ActivityFeed.Course ended = course(view(g.feed));
+		assertEquals(1, ended.partialLaps, "the abandoned lap belongs to the ended session");
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(g.tick + 2);
+		g.feed.xp(g.tick, "again", "Agility", 175, 100460);
+		g.to(g.tick + 2);
+		g.feed.raeunInteraction(g.tick, 63589); // a second obstacle confirms the new session
+		g.to(g.tick + 1);
+		g.feed.xp(g.tick, "again-2", "Agility", 110, 100570);
+		g.to(g.tick + 1);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(0, c.partialLaps, "the new session starts with no abandoned laps");
+		assertEquals(2, c.lapClicks, "the new lap starts from the first click after the break");
+		assertEquals(175 + 110, c.lapAgilityXp);
+	}
+
+	@Test
+	public void raeunLapsAndChestXpBelongToTheSameSessionAsTheProgressRows() throws Exception {
+		Glue g = raeunStarted();
+		g.to(9);
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(10);
+		g.feed.xp(g.tick, "chest-before-expiry", "Thieving", 150, 50150);
+		g.to(11);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(12);
+		g.feed.xp(g.tick, "finish-before-expiry", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap-before-expiry", "Lap duration: 1:58.20");
+		g.to(520);
+
+		View ended = view(g.feed);
+		assertEquals(1, course(ended).laps);
+		assertEquals(150, course(ended).chestThievingXp);
+		assertTrue(ended.rows.stream().anyMatch(r -> r.label.equals("Laps") && r.value.equals("1")));
+		assertTrue(ended.rows.stream().anyMatch(r -> r.label.equals("Thieving XP") && r.value.equals("150")));
+
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(521);
+		g.feed.xp(g.tick, "first-after-expiry", "Agility", 175, 101408);
+		g.feed.raeunInteraction(g.tick, 63589);
+		g.to(522);
+		g.feed.xp(g.tick, "second-after-expiry", "Agility", 110, 101518);
+		g.to(523);
+
+		View next = view(g.feed);
+		assertEquals(0, course(next).laps);
+		assertEquals(0, course(next).chestThievingXp);
+		assertTrue(next.rows.stream().noneMatch(r -> r.label.equals("Laps") || r.label.equals("Thieving XP")));
+		assertTrue(next.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("285")));
+	}
+
+	@Test
+	public void raeunReceiptAndAttributedXpRestoreAsTheirOwnCourseRecord() throws Exception {
+		java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("r02-course-archive");
+		String account = "live-000000000001";
+		var registry = new com.feralenterprises.raccoon.playtest.r02.fixture.Registry(List.of(), List.of());
+		try {
+			var store = new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> { });
+			try {
+				Glue g = new Glue();
+				g.feed.attachHistory(store, registry, () -> { });
+				g.login(account);
+				g.to(1);
+				g.feed.raeunInteraction(g.tick, 63570);
+				g.to(2);
+				g.feed.xp(g.tick, "start", "Agility", 175, 100175);
+				g.to(3);
+				g.feed.raeunInteraction(g.tick, 63481);
+				g.to(4);
+				g.feed.xp(g.tick, "chest-xp", "Thieving", 150, 50150);
+				g.feed.inventory(g.tick, Map.of(RaeunAdapter.SUNKEN_TREASURE, 2, 995, 1_000), Map.of());
+				g.feed.inventory(g.tick, Map.of(RaeunAdapter.SUNKEN_TREASURE, 2, 995, 1_000), Map.of());
+				g.to(5);
+				g.feed.xp(g.tick, "other-xp", "Thieving", 40, 50190);
+				g.feed.raeunInteraction(g.tick, 63583);
+				g.to(50);
+				g.feed.xp(g.tick, "finish", "Agility", 948, 101123);
+				g.feed.raeunLapReceipt(g.tick, "receipt", "Lap duration: 1:58.20");
+				g.to(51);
+				assertEquals(1, course(view(g.feed)).laps);
+				assertEquals(150, course(view(g.feed)).chestThievingXp);
+				assertEquals(2, course(view(g.feed)).sunkenTreasure);
+				g.feed.finishForShutdown().get(10, java.util.concurrent.TimeUnit.SECONDS);
+			} finally {
+				store.close();
+			}
+			var reopened = new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> { });
+			try {
+				Glue restored = new Glue();
+				restored.feed.attachHistory(reopened, registry, () -> { });
+				restored.login(account);
+				reopened.flush();
+				var builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(
+					com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of(account, 1));
+				restored.feed.projectHistory(account, builder);
+				var records = builder.build().archive();
+				assertEquals(2, records.size(), "course and login totals have separate records");
+				var course = records.get(0);
+				assertEquals("Prison of Ræun", course.title());
+				assertEquals(1, course.count().value().intValue());
+				assertEquals(Map.of("Agility", 1123L, "Thieving", 150L), course.xpBySkill());
+				assertEquals(1273, course.xp().value().longValue());
+				assertEquals(1313, records.get(1).xp().value().longValue());
+				assertTrue(course.notes().contains("Chests opened 1") && course.notes().contains("1:58.20"));
+				assertFalse(course.elapsedTime().hasValue());
+				assertTrue(course.active().getSeconds() > 0);
+				assertEquals(Map.of(RaeunAdapter.SUNKEN_TREASURE, 2L), course.loot());
+				assertEquals(Map.of("Ræun reward chest", course.loot()), course.lootBySource());
+				restored.feed.close();
+			} finally {
+				reopened.close();
+			}
+		} finally {
+			try (var files = java.nio.file.Files.walk(dir)) {
+				for (var file : files.sorted(java.util.Comparator.reverseOrder()).toArray(java.nio.file.Path[]::new))
+					java.nio.file.Files.deleteIfExists(file);
+			}
+		}
+	}
+
+	@Test
+	public void raeunTreasureRequiresAnInventoryRisePairedWithChestXp() throws Exception {
+		Glue g = raeunStarted();
+		int treasure = RaeunAdapter.SUNKEN_TREASURE;
+		g.to(7);
+		g.feed.inventory(g.tick, Map.of(treasure, 3), Map.of());
+		g.to(8);
+		assertEquals(0, course(view(g.feed)).sunkenTreasure, "a gain with no chest witness stays out");
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(9);
+		g.feed.inventory(g.tick, Map.of(treasure, 5), Map.of());
+		g.to(10);
+		g.feed.xp(g.tick, "before-xp", "Thieving", 150, 50150);
+		g.to(11);
+		assertEquals(2, course(view(g.feed)).sunkenTreasure, "inventory can arrive before XP");
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(12);
+		g.feed.xp(g.tick, "next", "Thieving", 150, 50300);
+		g.to(15);
+		g.feed.inventory(g.tick, Map.of(treasure, 8), Map.of());
+		g.to(16);
+		assertEquals(2, course(view(g.feed)).sunkenTreasure, "a late transfer or pickup remains unclaimed");
+	}
+
+	@Test
+	public void raeunKnownRouteObstaclesMeasureTraversalWithoutGuessingAttention() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63577);
+		g.to(40);
+		g.feed.xp(g.tick, "slow", "Agility", 383, 100668);
+		g.to(41);
+		g.feed.raeunInteraction(g.tick, 63595);
+		g.to(52);
+		g.feed.xp(g.tick, "stone", "Agility", 3, 100671);
+		g.to(53);
+		g.feed.xp(g.tick, "unmatched", "Agility", 3, 100674);
+		g.to(54);
+
+		View v = view(g.feed);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Slow gaps") && r.value.equals("1 · 18s")));
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Fast obstacles") && r.value.equals("1 · 0s")));
+		assertEquals(0, course(v).handsFreeTicks);
+		assertEquals(3, course(v).strayXp, "a subsequent no-click gain remains observed and unclaimed");
+	}
+
+	@Test
 	public void raeunRatesAreAboutCourseTimeNotBankTrips() throws Exception {
 		View v = view(raeunStarted().feed);
 		assertTrue(v.notes.stream().noneMatch(n -> n.toLowerCase(java.util.Locale.ROOT).contains("bank trip")), String.valueOf(v.notes));
@@ -400,9 +631,11 @@ public class BurrowActivityFeedTest {
 		g.feed.raeunInteraction(g.tick, 63583);
 		g.feed.pause(g.tick);
 		g.feed.resume(g.tick);
+		// A world hop cancels the old click; late XP and a receipt must not count it.
+		g.to(2 + RaeunAdapter.CLICK_WINDOW + 1);
 		g.feed.xp(g.tick, "after-hop", "Agility", 950, 101900);
 		g.feed.raeunLapReceipt(g.tick, "late", "Lap duration: 2:04.80");
-		g.to(3);
+		g.to(g.tick + 1);
 		assertNull(view(g.feed));
 	}
 

@@ -91,6 +91,9 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		this.catalog = catalog;
 		ui = context.ui();
 		scope = context.snapshot().scope();
+		var intent = context.friendsPreferences().load(scope);
+		for (String key : intent.wishlist) if (catalog.pet(key) != null) wishlist.add(key);
+		if (intent.hunt != null && catalog.pet(intent.hunt) != null) hunt = intent.hunt;
 		setName("r02-friends");
 
 		ColumnsPanel tabs = new ColumnsPanel(3, 4);
@@ -223,9 +226,11 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private int updateTotals(StackPanel counts) {
-		int obtained = 0, absent = 0, unknown = 0, unmapped = 0;
+		int obtained = 0, absent = 0, unknown = 0, unmapped = 0, savedObtained = 0;
 		for (Pet pet : catalog.roster) {
-			switch (status(evidence(pet.key))) {
+			var row = evidence(pet.key);
+			if (row.status() == EvidenceStatus.STALE && row.value() == Ownership.OBTAINED) savedObtained++;
+			switch (status(row)) {
 				case OBTAINED: obtained++; break;
 				case ABSENT: absent++; break;
 				case UNMAPPED: unmapped++; break;
@@ -240,6 +245,7 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		row.add(countCell(Integer.toString(unknown), "Unknown"));
 		counts.add(row);
 		if (unmapped > 0) counts.add(note(unmapped + " not mapped"));
+		if (savedObtained > 0) counts.add(note("Last seen obtained · " + savedObtained));
 		counts.add(note(observed + " of " + catalog.roster.size() + " individual ownership states observed"));
 		counts.revalidate();
 		counts.repaint();
@@ -378,11 +384,11 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		pin.setEnabled(scope.signedIn());
 		collection.add(pin);
 		if (pet.key.equals(hunt)) {
-			collection.add(button("friends-stop", "Stop active hunt", () -> { hunt = null; refresh("friends-start"); }));
+			collection.add(button("friends-stop", "Stop active hunt", () -> { hunt = null; saveIntent(); refresh("friends-start"); }));
 			collection.add(button("friends-view-active", "View active hunt", () -> open(View.HUNT)));
 		} else if (status(result) != Status.OBTAINED) {
 			RButton start = button("friends-start", "Start hunting for this pet", () -> {
-				if (scope.signedIn() && status(evidence(pet.key)) != Status.OBTAINED) { hunt = pet.key; refresh("friends-stop"); }
+				if (scope.signedIn() && status(evidence(pet.key)) != Status.OBTAINED) { hunt = pet.key; saveIntent(); refresh("friends-stop"); }
 			});
 			start.setEnabled(scope.signedIn());
 			collection.add(start);
@@ -423,7 +429,7 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		card.add(note("Chance to have seen this pet by these recorded attempts"));
 		if (pet.links.isEmpty() || progress.observed) card.add(note(chance));
 		for (EncounterLink link : pet.links) {
-			card.add(huntLabel(() -> link.name + " · " + DropOdds.forAccount(context, link.key, id)
+			card.add(huntLabel(() -> link.name + " · " + DropOdds.forPetAccount(context, link.key, id)
 				.map(result -> result.byKc).orElse("Unknown · eligible KC or rate unavailable")));
 		}
 		return card.addAll(button("friends-help", "About hunt evidence", () -> open(View.HELP)));
@@ -480,7 +486,8 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 				details.add(note("Where / how · " + option.place));
 				details.add(note("Base drop rate · 1 / " + number(option.base)));
 				if (option.listed != null) details.add(note("Archived example per eligible roll · 1 / " + number(option.listed)));
-				details.add(note("Account access · Unconfirmed"));
+				details.add(huntLabel(() -> "Account access · "
+					+ PetHuntEvidence.access(context.snapshot(), pet.key, option.name)));
 				details.add(huntLabel(() -> "Next eligible roll rate · "
 					+ PetHuntEvidence.nextRate(context.snapshot(), pet.key, option.name)));
 				addWiki(details, pet.methods.wiki, pet.name);
@@ -545,7 +552,12 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private void togglePin(Pet pet, String focus) {
 		if (!scope.signedIn()) return;
 		if (!wishlist.remove(pet.key)) wishlist.add(pet.key);
+		saveIntent();
 		refresh(focus);
+	}
+
+	private void saveIntent() {
+		if (currentScope()) context.friendsPreferences().save(scope, wishlist, hunt);
 	}
 
 	private static String number(long value) { return NumberFormat.getIntegerInstance(Locale.US).format(value); }

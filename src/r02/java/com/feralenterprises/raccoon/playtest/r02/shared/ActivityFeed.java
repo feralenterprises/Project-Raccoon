@@ -32,6 +32,8 @@ public interface ActivityFeed {
 	default void saveLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview,
 			java.util.function.BooleanSupplier current, java.util.function.Consumer<Boolean> result) { result.accept(false); }
 	default void sessionCounts(String account, Map<String, Long> gameCounts) { }
+	/** Pause for a same-world scene load, preserving pending course evidence. */
+	default void pauseForLoading(long tick) { pause(tick); }
 	default void pause(long tick) { }
 	default void resume(long tick) { }
 	default void supplyAction(long tick, String option, int itemId, Map<Integer, Integer> before) { }
@@ -81,7 +83,7 @@ public interface ActivityFeed {
 		public final int iconItemId;
 		/** The activity's engine identifier (for example {@code prison_of_raeun}); empty when the engine gave none. */
 		public final String activityId;
-		/** Prison of Ræun course evidence for this login; null for every other activity. */
+		/** Prison of Ræun course evidence for this activity session; null for every other activity. */
 		public final Course course;
 
 		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId) {
@@ -114,6 +116,8 @@ public interface ActivityFeed {
 		/** -1 when no lap receipt has been read. */
 		public final long bestLapMillis;
 		public final long timedLapMillis, timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp;
+		/** Acquired Sunken treasure units corroborated by a chest opening; 0 when no quantity was witnessed. */
+		public final long sunkenTreasure;
 		/** A course click is waiting for its XP (an obstacle in progress). */
 		public final boolean obstaclePending;
 		public final List<Lap> history;
@@ -122,6 +126,14 @@ public interface ActivityFeed {
 		public Course(int laps, int partialLaps, int courseClicks, int chestOpens, int lapClicks, int strayCount, long bestLapMillis,
 				long timedLapMillis, long timedLaps, long courseTicks, long handsFreeTicks, long chestThievingXp, long lapAgilityXp,
 				long lapTicks, long strayXp, boolean obstaclePending, List<Lap> history, List<Stray> strays) {
+			this(laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount, bestLapMillis, timedLapMillis,
+				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays, 0);
+		}
+
+		public Course(int laps, int partialLaps, int courseClicks, int chestOpens, int lapClicks, int strayCount, long bestLapMillis,
+				long timedLapMillis, long timedLaps, long courseTicks, long handsFreeTicks, long chestThievingXp, long lapAgilityXp,
+				long lapTicks, long strayXp, boolean obstaclePending, List<Lap> history, List<Stray> strays, long sunkenTreasure) {
+			this.sunkenTreasure = sunkenTreasure;
 			this.laps = laps; this.partialLaps = partialLaps; this.courseClicks = courseClicks; this.chestOpens = chestOpens;
 			this.lapClicks = lapClicks; this.strayCount = strayCount; this.bestLapMillis = bestLapMillis; this.timedLapMillis = timedLapMillis;
 			this.timedLaps = timedLaps; this.courseTicks = courseTicks; this.handsFreeTicks = handsFreeTicks;
@@ -133,7 +145,7 @@ public interface ActivityFeed {
 
 		private List<Object> key() {
 			return java.util.Arrays.asList(laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount, bestLapMillis, timedLapMillis,
-				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays);
+				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays, sunkenTreasure);
 		}
 		@Override public boolean equals(Object o) { return o instanceof Course && key().equals(((Course) o).key()); }
 		@Override public int hashCode() { return key().hashCode(); }

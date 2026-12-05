@@ -62,6 +62,17 @@ public class BurrowDropOddsTest {
 		assertTrue(BurrowDropOdds.byKills("scurrius", 28801, 3000).isEmpty());
 	}
 
+	@Test void friendsOddsRequireCurrentGameEvidenceRatherThanHiscoresCalibration() {
+		var scope = AccountScope.of("live-aaaaaaaaaaaa", 1);
+		var inGame = context(snapshot(scope, Evidence.count(25, Instant.EPOCH, "Game chat count")));
+		assertEquals("0.8% by 25 eligible KC", DropOdds.forPetAccount(inGame, "vorkath", 21992).orElseThrow().byKc);
+		var calibrated = context(snapshot(scope, Evidence.count(25, Instant.EPOCH, "Official Hiscores (may lag live game)")));
+		assertTrue(DropOdds.forPetAccount(calibrated, "vorkath", 21992).isEmpty());
+		assertTrue(DropOdds.forAccount(calibrated, "vorkath", null).isPresent());
+		var prior = context(snapshot(scope, Evidence.stale(25, Instant.EPOCH, "Game chat count")));
+		assertTrue(DropOdds.forPetAccount(prior, "vorkath", 21992).isEmpty());
+	}
+
 	private static FixtureSnapshot snapshot(AccountScope scope, Evidence<Integer> count) {
 		return FixtureSnapshot.builder(scope).officialKc("vorkath", count)
 			.manualKc("vorkath", Evidence.count(100, Instant.EPOCH, "manual")).build();

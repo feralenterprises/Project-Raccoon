@@ -55,10 +55,10 @@ public final class ActivityRaeunTests {
 		check("no laps: rate, average and best are unavailable", value(laps, "Laps / hr") == null && value(laps, "Average lap") == null
 			&& value(laps, "Best lap") == null);
 		List<ActivityModel.Line> split = RaeunSections.split(empty);
-		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free · est.") == null);
+		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free") == null);
 		check("zero course time: clicks per lap unavailable", value(split, "Clicks per lap") == null);
-		check("no chest XP: Thieving unavailable, loot not tracked", value(RaeunSections.chest(empty), "Thieving XP") == null
-			&& "Not tracked yet".equals(value(RaeunSections.chest(empty), "Loot")));
+		check("unobserved chest XP and loot stay unavailable", value(RaeunSections.chest(empty), "Thieving XP") == null
+			&& value(RaeunSections.chest(empty), "Sunken treasure") == null);
 		check("no laps: no history rows (no fake rows)", RaeunSections.history(empty).isEmpty());
 		check("no strays: no diagnostics", RaeunSections.diagnostics(empty).isEmpty());
 		check("now: waiting before any click", "Idle".equals(value(RaeunSections.now(empty), "Obstacle · waiting for a click"))
@@ -68,11 +68,16 @@ public final class ActivityRaeunTests {
 		List<Course.Lap> high = List.of(lap(1, 124_800, 2_340, 34, 210, 16, 1), lap(2, 118_600, 2_340, 31, 200, 14, 1));
 		Course h = course(2, 0, 410, 30, 2, 300, true, 12, 525, high, List.of());
 		laps = RaeunSections.laps(h);
-		check("laps per hour of confirmed course time, labelled estimated", "29.3 · est.".equals(value(laps, "Laps / hr")));
+		check("lap pace from completed receipts, labelled estimated", "29.6 · est.".equals(value(laps, "Laps / hr")));
+		Course brokenTicks = course(2, 26, 162, 120, 2, 300, true, 12, 525, high, List.of());
+		check("partial course ticks cannot inflate completed-lap pace", "29.6 · est.".equals(value(RaeunSections.laps(brokenTicks), "Laps / hr")));
+		Course mixedTiming = course(2, 0, 410, 30, 0, 0, false, 0, 0, List.of(high.get(0), lap(2, -1, 100, 4, 50, 20, 0)), List.of());
+		check("two laps but only one timed receipt: rate remains unavailable", "Warming up…".equals(value(RaeunSections.laps(mixedTiming), "Laps / hr")));
 		check("average and best from receipts", "2:01.70".equals(value(laps, "Average lap")) && "1:58.60".equals(value(laps, "Best lap")));
 		split = RaeunSections.split(h);
-		check("hands-on and hands-free shares of course time", "3m 48s · 93%".equals(value(split, "Hands-on"))
-			&& "18s · 7%".equals(value(split, "Hands-free · est.")));
+		check("unqualified click gaps never appear as hands-on or hands-free percentages", value(split, "Hands-on") == null
+			&& value(split, "Hands-free") == null);
+		check("timed laps stay unclassified for attention", "4:03.40".equals(value(split, "Unclassified lap time")));
 		check("clicks per lap from counted laps only", "32.5".equals(value(split, "Clicks per lap")));
 		check("chest opens and observed Thieving XP", "2".equals(value(RaeunSections.chest(h), "Chest opens"))
 			&& "300".equals(value(RaeunSections.chest(h), "Thieving XP")));
@@ -115,10 +120,32 @@ public final class ActivityRaeunTests {
 		ActivityModel model = ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null, Instant.EPOCH, v);
 		check("live Ræun model keeps the engine's course projection", model.course == h && "prison_of_raeun".equals(model.activityId));
 		check("live model is never labelled simulated", "Live".equals(model.sourceTag) && !"Session simulator".equals(model.footer));
-		check("without the overrides pack the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
+		check("live details acknowledge supported observations without denying an adapter", ActivityModel.dataDetails(live).contains("supported game observations")
+			&& !ActivityModel.dataDetails(live).contains("no activity adapter"));
+		check("without any ActivityInputs the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
 		ActivityFeed.View other = new ActivityFeed.View(live.account(), "Woodcutting", "Active", true, Collections.emptyList(), List.of(), 0);
 		check("other activities carry no course", ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null,
 			Instant.EPOCH, other).course == null);
+
+		// #94: the actual playtest resource must be present even without the optional override pack.
+		java.awt.image.BufferedImage bundled = ActivityInputs.loadBundledRogue();
+		check("Packaged Rogue PNG loads with its original dimensions and alpha", bundled != null
+			&& bundled.getWidth() == 190 && bundled.getHeight() == 192 && bundled.getColorModel().hasAlpha());
+		// #94: a shared verified portrait for the five existing live Agility/Thieving adapters.
+		java.awt.image.BufferedImage rogue = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.image.BufferedImage specific = new java.awt.image.BufferedImage(3, 3, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (String id : List.of("agility", "thieving", "sepulchre", "pyramid-plunder", "prison_of_raeun")) {
+			check("Rogue default for " + id, ActivityModel.defaultRogue(ActivityModel.rogueActivity(id), null, rogue) == rogue);
+		}
+		for (String id : List.of("", "woodcutting", "spindel", "agility-unrecognized", "combat-thieving")) {
+			check("Unrelated/unknown activity keeps its own portrait: " + id,
+				ActivityModel.defaultRogue(ActivityModel.rogueActivity(id), null, rogue) == null);
+		}
+		check("Null activity identity is not eligible", !ActivityModel.rogueActivity(null));
+		check("Future explicitly supplied activity hero wins", ActivityModel.defaultRogue(true, specific, rogue) == specific);
+		check("Missing shared art preserves fallback", ActivityModel.defaultRogue(true, null, null) == null);
+		check("Replay uses exact skill family", ActivityModel.rogueSkill("Agility") && ActivityModel.rogueSkill("Thieving")
+			&& !ActivityModel.rogueSkill("Fishing") && !ActivityModel.rogueSkill(null));
 
 		System.out.println("ACT-02 Raeun presentation: " + (checks - failures) + "/" + checks + " checks passed");
 		if (failures > 0) System.exit(1);

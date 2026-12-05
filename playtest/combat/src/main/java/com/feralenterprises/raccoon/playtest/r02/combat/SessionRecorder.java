@@ -11,9 +11,11 @@ import com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive;
 import gg.feral.burrow.core.CompletedSessionHistory;
 import gg.feral.burrow.core.CompletedSessionHistory.Drop;
 import gg.feral.burrow.core.CompletedSessionHistory.FeedState;
+import gg.feral.burrow.core.CompletedSessionHistory.RaeunSession;
 import gg.feral.burrow.core.CompletedSessionHistory.Summary;
 import gg.feral.burrow.core.SupplyUseTracker;
 import gg.feral.burrow.core.activity.CurrentActivitySnapshot;
+import gg.feral.burrow.core.activity.RaeunAdapter;
 import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
@@ -162,6 +164,13 @@ final class SessionRecorder {
         }
     }
 
+    void observeCourse(CurrentActivitySnapshot snapshot) {
+        Login login = active;
+        if (login == null || snapshot.course() == null) return;
+        login.courseFirstSeen.putIfAbsent(snapshot.sessionId(), Math.max(login.lastObserved, clock.getAsLong()));
+        if (login.courseFirstSeen.size() > 200) login.courseFirstSeen.remove(login.courseFirstSeen.keySet().iterator().next());
+    }
+
     void pause() {
         supplies.clear();
         Login login = active;
@@ -174,6 +183,17 @@ final class SessionRecorder {
         for (CurrentActivitySnapshot activity : records) {
             if (activity.activeSeconds() > 0)
                 login.activities.merge(activity.displayName(), activity.activeSeconds(), Long::sum);
+            if (activity.course() != null) {
+                var course = activity.course();
+                Map<String, Long> xp = new LinkedHashMap<>();
+                for (var skill : activity.xp().skills())
+                    if (skill.activityXp().present() && skill.activityXp().value() > 0)
+                        xp.put(skill.skill(), skill.activityXp().value());
+                long firstSeen = login.courseFirstSeen.getOrDefault(activity.sessionId(), login.lastObserved);
+                login.raeunSessions.add(new RaeunSession(activity.sessionId(), firstSeen, activity.activeSeconds(),
+                    course.bestLapMillis, course.laps, course.partialLaps, course.chestOpens, xp,
+                    activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE)));
+            }
         }
     }
 
@@ -254,12 +274,16 @@ final class SessionRecorder {
             login.verifiedKills.isEmpty() ? FeedState.UNAVAILABLE : FeedState.OBSERVED,
             login.verifiedKills, login.encounters, List.copyOf(login.drops.values()),
             login.supplies.isEmpty() ? FeedState.UNAVAILABLE : FeedState.OBSERVED, List.copyOf(login.supplies.values()),
-            List.of(), new CompletedSessionHistory.Activity(true, login.ticks, Map.of(), Map.of(), List.of(), List.of(), login.activities));
+            List.of(), new CompletedSessionHistory.Activity(true, login.ticks, Map.of(), Map.of(), List.of(), List.of(),
+                login.activities, login.raeunSessions));
     }
 
     private List<ArchiveRecord> project(List<Summary> summaries) {
         List<ArchiveRecord> records = new ArrayList<>(summaries.size());
-        for (Summary summary : summaries) records.add(project(summary, null));
+        for (Summary summary : summaries) {
+            for (RaeunSession session : summary.activity().raeunSessions()) records.add(projectRaeun(session));
+            records.add(project(summary, null));
+        }
         return List.copyOf(records);
     }
 
@@ -291,7 +315,8 @@ final class SessionRecorder {
         }
         if (activity == null && !summary.activity().recordedActivities().isEmpty())
             activity = summary.activity().recordedActivities().entrySet().stream()
-                .max(Map.Entry.comparingByValue()).orElseThrow().getKey();
+                .filter(row -> summary.activity().raeunSessions().isEmpty() || !"Prison of Ræun".equals(row.getKey()))
+                .max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(null);
         String title = activity != null ? activity : potentialTitle == null ? "Login session"
             : encounterNames.getOrDefault(potentialTitle, "Login session");
         return new ArchiveRecord(summary.loginId(), null, encounter, title,
@@ -304,6 +329,27 @@ final class SessionRecorder {
             loot.isEmpty() ? Evidence.unavailable() : Evidence.verified(loot, at, SOURCE),
             used.isEmpty() ? Evidence.unavailable() : Evidence.verified(used, at, SOURCE),
             note, summary.xpBySkill(), bossCounts, sources, names, kills, summary.activity().recordedActivities());
+    }
+
+    private ArchiveRecord projectRaeun(RaeunSession course) {
+        Instant firstSeen = Instant.ofEpochMilli(course.firstSeenMillis);
+        String source = "Ræun activity session";
+        long xp = course.xp.values().stream().mapToLong(Long::longValue).sum();
+        String note = String.format(Locale.US, "Chests opened %,d. Unfinished laps %,d.", course.chestOpens, course.unfinishedLaps);
+        if (course.bestLapMillis >= 0) {
+            long millis = course.bestLapMillis;
+            note += String.format(Locale.US, " Fastest game receipt %,d:%02d.%02d.",
+                millis / 60_000, millis / 1_000 % 60, millis / 10 % 100);
+        }
+        Map<Integer, Long> treasure = course.sunkenTreasure > 0 ? Map.of(RaeunAdapter.SUNKEN_TREASURE, course.sunkenTreasure) : Map.of();
+        String chest = "Ræun reward chest";
+        return new ArchiveRecord(course.id, RaeunAdapter.ID, null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING,
+            firstSeen, Evidence.verified(Duration.ofSeconds(course.activeSeconds), firstSeen, source), Evidence.unavailable(),
+            Evidence.count(course.laps, firstSeen, source), Evidence.unavailable(), "Laps",
+            course.xp.isEmpty() ? Evidence.unavailable() : Evidence.verified(xp, firstSeen, source),
+            treasure.isEmpty() ? Evidence.unavailable() : Evidence.verified(treasure, firstSeen, chest),
+            Evidence.unavailable(), note, course.xp, Map.of(), treasure.isEmpty() ? Map.of() : Map.of(chest, treasure),
+            treasure.isEmpty() ? Map.of() : Map.of(RaeunAdapter.SUNKEN_TREASURE, "Sunken treasure"), Map.of(), Map.of());
     }
 
     /**
@@ -337,6 +383,8 @@ final class SessionRecorder {
         final Map<String, Long> xp = new LinkedHashMap<>(), encounters = new LinkedHashMap<>();
         final Map<String, Long> verifiedKills = new LinkedHashMap<>(), countBaselines = new LinkedHashMap<>();
         final Map<String, Long> activities = new LinkedHashMap<>();
+        final Map<String, Long> courseFirstSeen = new LinkedHashMap<>();
+        final List<RaeunSession> raeunSessions = new ArrayList<>();
         final Map<String, Drop> drops = new LinkedHashMap<>(), supplies = new LinkedHashMap<>();
         long ticks, lastObserved;
         String activity;

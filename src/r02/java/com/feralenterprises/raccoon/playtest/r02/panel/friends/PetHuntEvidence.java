@@ -3,11 +3,15 @@ package com.feralenterprises.raccoon.playtest.r02.panel.friends;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord.PetRollBatch;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Ownership;
 import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,6 +24,8 @@ import java.util.OptionalLong;
 final class PetHuntEvidence {
 	static final String SQUIRREL = "giant_squirrel";
 	private static final String RAEUN = "prison_of_raeun";
+	private static final Map<Integer, Integer> ORDINARY_AXES = Map.of(1351, 1, 1349, 1, 1353, 6, 1361, 11,
+		1355, 21, 1357, 31, 1359, 41, 6739, 61);
 
 	// Burrow 67b7d848, PetRates.java. Keep the source rate versions with the captured levels.
 	static final List<Rate> RATES = List.of(
@@ -36,30 +42,38 @@ final class PetHuntEvidence {
 		return evidence.status() == EvidenceStatus.VERIFIED || evidence.status() == EvidenceStatus.VERIFIED_ZERO;
 	}
 
-	/** Burrow PetCollection precedence: a positive on any exact variant wins over a listed empty slot. */
+	/** Positive variant evidence wins. Only game-read collection slots can establish absence. */
 	static Evidence<Ownership> ownership(FixtureSnapshot snapshot, String pet, List<Integer> ids) {
-		var prior = snapshot.ownership(pet);
-		if (prior.status() == EvidenceStatus.NOT_APPLICABLE) return prior;
-		Evidence<Ownership> best = prior;
+		if (!snapshot.scope().signedIn()) return Evidence.unknown();
+		Evidence<Ownership> best = snapshot.ownership(pet);
+		if (best.status() == EvidenceStatus.NOT_APPLICABLE) return best;
+		var allPets = snapshot.collectionPages().getOrDefault("all pets", Map.of());
+		var skillingPets = snapshot.collectionPages().getOrDefault("skilling pets", Map.of());
+		Instant newestNotice = snapshot.collectionUnlockNames().values().stream()
+			.map(Evidence::observedAt).filter(Objects::nonNull).max(Instant::compareTo).orElse(null);
 		for (int id : ids) {
-			var row = snapshot.collectionItemStatus(id);
-			if (!row.hasValue()) continue;
-			var value = row.value() ? Ownership.OBTAINED : Ownership.NOT_OBTAINED;
-			boolean bestObtained = best.hasValue() && best.value() == Ownership.OBTAINED;
-			boolean candidateObtained = value == Ownership.OBTAINED;
-			if (bestObtained && !candidateObtained) continue;
-			if ((best.hasValue() || best.status() == EvidenceStatus.VERIFIED_ABSENT)
-				&& bestObtained == candidateObtained && (!verified(row) || verified(best)
-					&& !newer(row, best))) continue;
-			best = row.status() == EvidenceStatus.STALE
-				? Evidence.stale(value, row.observedAt(), row.source())
-				: Evidence.verified(value, row.observedAt(), row.source());
+			best = prefer(best, snapshot.collectionItemStatus(id), newestNotice);
+			best = prefer(best, allPets.get(id), newestNotice);
+			best = prefer(best, skillingPets.get(id), newestNotice);
 		}
 		return best;
 	}
 
-	private static boolean newer(Evidence<?> a, Evidence<?> b) {
-		return a.observedAt() != null && (b.observedAt() == null || a.observedAt().isAfter(b.observedAt()));
+	private static Evidence<Ownership> prefer(Evidence<Ownership> best, Evidence<Boolean> row, Instant newestNotice) {
+		if (row == null || !row.hasValue() || row.observedAt() == null) return best;
+		var value = row.value() ? Ownership.OBTAINED : Ownership.NOT_OBTAINED;
+		boolean fresh = verified(row) && (row.value() || newestNotice == null || row.observedAt().isAfter(newestNotice));
+		if (best.hasValue() || best.status() == EvidenceStatus.VERIFIED_ABSENT) {
+			boolean obtained = best.hasValue() && best.value() == Ownership.OBTAINED;
+			if (obtained && !row.value()) return best;
+			if (obtained == row.value()) {
+				boolean bestFresh = verified(best) || best.status() == EvidenceStatus.VERIFIED_ABSENT;
+				if (bestFresh && !fresh || bestFresh == fresh && best.observedAt() != null
+					&& !row.observedAt().isAfter(best.observedAt())) return best;
+			}
+		}
+		return fresh ? Evidence.verified(value, row.observedAt(), row.source())
+			: Evidence.stale(value, row.observedAt(), row.source());
 	}
 
 	static OptionalLong liveLaps(AccountScope scope, ActivityFeed.View live) {
@@ -145,12 +159,45 @@ final class PetHuntEvidence {
 	}
 
 	static String nextRate(FixtureSnapshot snapshot, String pet, String option) {
-		var rate = RATES.stream().filter(r -> r.pet.equals(pet) && r.option.equals(option)).findFirst();
+		var rate = rateForOption(pet, option);
 		if (!snapshot.scope().signedIn() || rate.isEmpty()) return "Unknown";
 		var skill = snapshot.skill(rate.get().skill);
 		int d = verified(skill.level()) && verified(skill.exactXp())
 			? rate.get().denominator(skill.level().value(), skill.exactXp().value()) : 0;
 		return d > 0 ? String.format(Locale.ROOT, "1 / %,d per eligible action", d) : "Unknown";
+	}
+
+	private static java.util.Optional<Rate> rateForOption(String pet, String option) {
+		return RATES.stream().filter(r -> r.pet.equals(pet) && r.option.equals(option)).findFirst();
+	}
+
+	/** The known requirements for the frozen ordinary methods. Worn/carried evidence is current only. */
+	static String access(FixtureSnapshot snapshot, String pet, String option) {
+		var rate = rateForOption(pet, option);
+		if (!snapshot.scope().live() || rate.isEmpty()) return "Unconfirmed";
+		var world = snapshot.membersWorld();
+		var level = snapshot.skill(rate.get().skill).level();
+		if (verified(world) && !world.value()) return "Members world required";
+		if (verified(level) && level.value() < rate.get().minimum) return "Needs " + rate.get().minimum + " base " + rate.get().skill;
+		if (!verified(world) || !verified(level) || !verified(snapshot.accountType())) return "Current account requirements unconfirmed";
+		var carried = snapshot.container(Container.INVENTORY);
+		var worn = snapshot.container(Container.EQUIPMENT);
+		if ("heron".equals(pet)) {
+			if (carried.state() != ContainerState.CURRENT) return "Rod and feathers unconfirmed";
+			if (!carried.items().containsKey(309) || !carried.items().containsKey(314)) return "Carry a fly fishing rod and feathers";
+			return level.value() >= 30 ? "Requirements met for trout and salmon" : "Requirements met for trout";
+		}
+		if ("beaver".equals(pet)) {
+			if (!ordinaryAxe(carried, level.value()) && !ordinaryAxe(worn, level.value()))
+				return "Usable ordinary axe unconfirmed";
+		}
+		return "Known requirements met";
+	}
+
+	private static boolean ordinaryAxe(ContainerObservation items, int level) {
+		if (items.state() != ContainerState.CURRENT) return false;
+		// Ordinary axes from pinned RuneLite ItemID; thresholds from the Beaver pilot's ordinary method.
+		return items.items().keySet().stream().anyMatch(id -> ORDINARY_AXES.getOrDefault(id, 100) <= level);
 	}
 
 	static final class Rate {

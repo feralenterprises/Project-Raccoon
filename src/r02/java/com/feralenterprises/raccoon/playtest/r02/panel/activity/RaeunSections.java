@@ -43,12 +43,12 @@ final class RaeunSections {
 		return out;
 	}
 
-	/** Laps, laps per hour of confirmed course time (estimated), average and personal best from readable receipts. */
+	/** Completed-lap pace, average and personal best from readable lap receipts, not partial course ticks. */
 	static List<ActivityModel.Line> laps(Course c) {
 		List<ActivityModel.Line> out = new ArrayList<>();
 		out.add(new ActivityModel.Line("Laps", number(c.laps)));
-		out.add(new ActivityModel.Line("  Laps / hr", c.laps >= RATE_MIN_LAPS && c.courseTicks > 0
-			? String.format(Locale.US, "%.1f · est.", c.laps * 6000.0 / c.courseTicks) : c.laps > 0 ? "Warming up…" : UNAVAILABLE));
+		out.add(new ActivityModel.Line("  Laps / hr", c.timedLaps >= RATE_MIN_LAPS && c.timedLapMillis > 0
+			? String.format(Locale.US, "%.1f · est.", c.timedLaps * 3600000.0 / c.timedLapMillis) : c.laps > 0 ? "Warming up…" : UNAVAILABLE));
 		out.add(new ActivityModel.Line("Average lap", c.timedLaps > 0 ? lapTime(c.timedLapMillis / c.timedLaps) : UNAVAILABLE));
 		out.add(new ActivityModel.Line("Best lap", lapTime(c.bestLapMillis)));
 		if (c.partialLaps > 0) out.add(new ActivityModel.Line("  Unfinished laps", number(c.partialLaps) + " · not counted"));
@@ -63,9 +63,10 @@ final class RaeunSections {
 
 	static List<ActivityModel.Line> split(Course c) {
 		List<ActivityModel.Line> out = new ArrayList<>();
-		int on = percent(handsOn(c), c.courseTicks), free = percent(c.handsFreeTicks, c.courseTicks);
-		out.add(new ActivityModel.Line("Hands-on", c.courseTicks <= 0 ? UNAVAILABLE : duration(handsOn(c)) + " · " + on + "%"));
-		out.add(new ActivityModel.Line("Hands-free · est.", c.courseTicks <= 0 ? UNAVAILABLE : duration(c.handsFreeTicks) + " · " + free + "%"));
+		// Click-to-XP gaps do not establish whether a route is hands-free. Withhold both shares until route evidence exists.
+		out.add(new ActivityModel.Line("Hands-on", UNAVAILABLE));
+		out.add(new ActivityModel.Line("Hands-free", UNAVAILABLE));
+		out.add(new ActivityModel.Line("Unclassified lap time", c.timedLaps > 0 ? lapTime(c.timedLapMillis) : UNAVAILABLE));
 		long clicks = 0;
 		for (Course.Lap l : c.history) clicks += l.clicks;
 		out.add(new ActivityModel.Line("Clicks per lap", !c.history.isEmpty() ? String.format(Locale.US, "%.1f", clicks / (double) c.history.size())
@@ -73,20 +74,21 @@ final class RaeunSections {
 		return out;
 	}
 
-	static final String SPLIT_NOTE = "Share of confirmed course time; pauses are excluded. Hands-free is estimated: "
-		+ "no course click was seen while the obstacle ran, but other input isn't visible.";
+	static final String SPLIT_NOTE = "Fast obstacles and slow gaps show matched clicks and their time to XP. "
+		+ "The game’s completed lap time remains unclassified for attention.";
+	static final String PACE_NOTE = "Pace from timed completed laps; not overall session throughput.";
 
-	/** The chest: opens are Thieving XP that followed a chest click; contents are not observed yet. */
+	/** The chest uses a paired interaction and XP witness; item quantities require a matching acquisition. */
 	static List<ActivityModel.Line> chest(Course c) {
 		List<ActivityModel.Line> out = new ArrayList<>();
 		out.add(new ActivityModel.Line("Chest opens", number(c.chestOpens)));
 		out.add(new ActivityModel.Line("  Thieving XP", c.chestOpens == 0 ? UNAVAILABLE : number(c.chestThievingXp)));
-		out.add(new ActivityModel.Line("Loot", "Not tracked yet"));
+		out.add(new ActivityModel.Line("Sunken treasure", c.sunkenTreasure > 0 ? number(c.sunkenTreasure) : UNAVAILABLE));
 		return out;
 	}
 
 	static final String CHEST_NOTE = "A chest counts only when Thieving XP follows your click on it. "
-		+ "Sunken treasure, marks and the collection log need loot evidence and stay unknown.";
+		+ "Treasure requires a matching inventory gain.";
 
 	/** Newest first, at most {@link #HISTORY_SHOWN}; the personal best is marked only on a lap with a readable receipt. */
 	static List<ActivityModel.Line> history(Course c) {
