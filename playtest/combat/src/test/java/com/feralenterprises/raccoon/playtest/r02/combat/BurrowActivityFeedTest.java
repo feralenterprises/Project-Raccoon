@@ -12,6 +12,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View;
 import gg.feral.burrow.core.activity.WoodcuttingAdapter;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
@@ -477,6 +478,71 @@ public class BurrowActivityFeedTest {
 		assertEquals(0, course(next).chestThievingXp);
 		assertTrue(next.rows.stream().noneMatch(r -> r.label.equals("Laps") || r.label.equals("Thieving XP")));
 		assertTrue(next.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("285")));
+	}
+
+	@Test
+	public void raeunReceiptAndAttributedXpRestoreAsTheirOwnCourseRecord() throws Exception {
+		java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("r02-course-archive");
+		String account = "live-000000000001";
+		var registry = new com.feralenterprises.raccoon.playtest.r02.fixture.Registry(List.of(), List.of());
+		try {
+			var store = new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> { });
+			try {
+				Glue g = new Glue();
+				g.feed.attachHistory(store, registry, () -> { });
+				g.login(account);
+				g.to(1);
+				g.feed.raeunInteraction(g.tick, 63570);
+				g.to(2);
+				g.feed.xp(g.tick, "start", "Agility", 175, 100175);
+				g.to(3);
+				g.feed.raeunInteraction(g.tick, 63481);
+				g.to(4);
+				g.feed.xp(g.tick, "chest-xp", "Thieving", 150, 50150);
+				g.to(5);
+				g.feed.xp(g.tick, "other-xp", "Thieving", 40, 50190);
+				g.feed.raeunInteraction(g.tick, 63583);
+				g.to(50);
+				g.feed.xp(g.tick, "finish", "Agility", 948, 101123);
+				g.feed.raeunLapReceipt(g.tick, "receipt", "Lap duration: 1:58.20");
+				g.to(51);
+				assertEquals(1, course(view(g.feed)).laps);
+				assertEquals(150, course(view(g.feed)).chestThievingXp);
+				g.feed.finishForShutdown().get(10, java.util.concurrent.TimeUnit.SECONDS);
+			} finally {
+				store.close();
+			}
+			var reopened = new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, d) -> { });
+			try {
+				Glue restored = new Glue();
+				restored.feed.attachHistory(reopened, registry, () -> { });
+				restored.login(account);
+				reopened.flush();
+				var builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(
+					com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of(account, 1));
+				restored.feed.projectHistory(account, builder);
+				var records = builder.build().archive();
+				assertEquals(2, records.size(), "course and login totals have separate records");
+				var course = records.get(0);
+				assertEquals("Prison of Ræun", course.title());
+				assertEquals(1, course.count().value().intValue());
+				assertEquals(Map.of("Agility", 1123L, "Thieving", 150L), course.xpBySkill());
+				assertEquals(1273, course.xp().value().longValue());
+				assertEquals(1313, records.get(1).xp().value().longValue());
+				assertTrue(course.notes().contains("Chests opened 1") && course.notes().contains("1:58.20"));
+				assertFalse(course.elapsedTime().hasValue());
+				assertTrue(course.active().getSeconds() > 0);
+				assertFalse(course.lootLedger().hasValue(), "chest XP does not create item loot");
+				restored.feed.close();
+			} finally {
+				reopened.close();
+			}
+		} finally {
+			try (var files = java.nio.file.Files.walk(dir)) {
+				for (var file : files.sorted(java.util.Comparator.reverseOrder()).toArray(java.nio.file.Path[]::new))
+					java.nio.file.Files.deleteIfExists(file);
+			}
+		}
 	}
 
 	@Test

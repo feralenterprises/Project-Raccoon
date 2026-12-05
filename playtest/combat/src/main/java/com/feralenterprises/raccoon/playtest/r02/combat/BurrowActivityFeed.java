@@ -300,7 +300,10 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			engine.observe(scope, new Observation.Animation(tick, animation));
 		engine.observe(scope, new Observation.Tick(tick));
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
-		if (sessions != null) sessions.tick(snap == null ? null : snap.displayName());
+		if (sessions != null) {
+			sessions.observeCourse(snap);
+			sessions.tick(snap.displayName());
+		}
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
 		ActivityFeed.Course course = snap.course() == null ? null : course(snap.course());
 		if (text.equals(lastText) && Objects.equals(course, lastCourse)) return;

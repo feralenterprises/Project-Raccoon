@@ -64,11 +64,47 @@ public final class CompletedSessionHistory {
     }
 
     /** Counts witnessed game ticks, not wall-clock fight duration. Missing legacy coverage is UNKNOWN. */
+    /** Course evidence for one completed activity session within a login. */
+    public static final class RaeunSession {
+        public final String id;
+        public final long firstSeenMillis, activeSeconds, bestLapMillis;
+        public final int laps, unfinishedLaps, chestOpens;
+        public final Map<String, Long> xp;
+
+        public RaeunSession(String id, long firstSeenMillis, long activeSeconds, long bestLapMillis,
+                int laps, int unfinishedLaps, int chestOpens, Map<String, Long> xp) {
+            if (id == null || !id.matches("prison_of_raeun-[0-9]+-[0-9a-f]{8}") || firstSeenMillis < 0
+                    || activeSeconds < 0 || bestLapMillis < -1 || laps < 0 || unfinishedLaps < 0 || chestOpens < 0)
+                throw new IllegalArgumentException("Ræun session");
+            this.id = id;
+            this.firstSeenMillis = firstSeenMillis;
+            this.activeSeconds = activeSeconds;
+            this.bestLapMillis = bestLapMillis;
+            this.laps = laps;
+            this.unfinishedLaps = unfinishedLaps;
+            this.chestOpens = chestOpens;
+            this.xp = Summary.positive(xp);
+        }
+
+        @Override public boolean equals(Object other) {
+            if (!(other instanceof RaeunSession)) return false;
+            RaeunSession r = (RaeunSession) other;
+            return id.equals(r.id) && firstSeenMillis == r.firstSeenMillis && activeSeconds == r.activeSeconds
+                && bestLapMillis == r.bestLapMillis && laps == r.laps && unfinishedLaps == r.unfinishedLaps
+                && chestOpens == r.chestOpens && xp.equals(r.xp);
+        }
+
+        @Override public int hashCode() {
+            return java.util.Objects.hash(id, firstSeenMillis, activeSeconds, bestLapMillis, laps, unfinishedLaps, chestOpens, xp);
+        }
+    }
+
     public static final class Activity {
 	private final boolean observed;
 	private final long gameTicks;
 	private final Map<String,Long> bossTicks;
 	private final Map<String,Long> recordedActivities;
+	private final List<RaeunSession> raeunSessions;
 	private final Map<String,Long> deaths;
 	private final List<String> milestones;
 	private final List<ChronicleWins.Win> wins;
@@ -76,6 +112,7 @@ public final class CompletedSessionHistory {
 	public long gameTicks() { return gameTicks; }
 	public Map<String,Long> bossTicks() { return bossTicks; }
 	public Map<String,Long> recordedActivities() { return recordedActivities; }
+	public List<RaeunSession> raeunSessions() { return raeunSessions; }
 	public Map<String,Long> deaths() { return deaths; }
 	public List<String> milestones() { return milestones; }
 	public List<ChronicleWins.Win> wins() { return wins; }
@@ -83,9 +120,9 @@ public final class CompletedSessionHistory {
 		if (this == other) return true;
 		if (!(other instanceof Activity)) return false;
 		Activity o = (Activity) other;
-		return observed == o.observed && gameTicks == o.gameTicks && java.util.Objects.equals(bossTicks, o.bossTicks) && java.util.Objects.equals(deaths, o.deaths) && java.util.Objects.equals(milestones, o.milestones) && java.util.Objects.equals(wins, o.wins) && recordedActivities.equals(o.recordedActivities);
+		return observed == o.observed && gameTicks == o.gameTicks && java.util.Objects.equals(bossTicks, o.bossTicks) && java.util.Objects.equals(deaths, o.deaths) && java.util.Objects.equals(milestones, o.milestones) && java.util.Objects.equals(wins, o.wins) && recordedActivities.equals(o.recordedActivities) && raeunSessions.equals(o.raeunSessions);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities); }
+	@Override public int hashCode() { return java.util.Objects.hash(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities, raeunSessions); }
 	@Override public String toString() { return "Activity[" + "observed=" + observed + ", " + "gameTicks=" + gameTicks + ", " + "bossTicks=" + bossTicks + ", " + "deaths=" + deaths + ", " + "milestones=" + milestones + ", " + "wins=" + wins + "]"; }
 
         public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths, List<String> milestones, List<ChronicleWins.Win> wins) {
@@ -94,7 +131,17 @@ public final class CompletedSessionHistory {
 
         public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths,
                 List<String> milestones, List<ChronicleWins.Win> wins, Map<String,Long> recordedActivities) {
+            this(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities, List.of());
+        }
+
+        public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths,
+                List<String> milestones, List<ChronicleWins.Win> wins, Map<String,Long> recordedActivities,
+                List<RaeunSession> raeunSessions) {
             if(gameTicks<0)throw new IllegalArgumentException("ticks");
+            this.raeunSessions = List.copyOf(raeunSessions);
+            if (this.raeunSessions.size() > 200 || !observed && !this.raeunSessions.isEmpty()
+                    || this.raeunSessions.stream().map(r -> r.id).distinct().count() != this.raeunSessions.size())
+                throw new IllegalArgumentException("Ræun session coverage");
             this.recordedActivities = Summary.positive(recordedActivities);
             if (!observed && !this.recordedActivities.isEmpty()) throw new IllegalArgumentException("activities without coverage");
             bossTicks=Summary.positive(bossTicks);deaths=Summary.positive(deaths);
@@ -382,6 +429,24 @@ public final class CompletedSessionHistory {
                 b.append(',');
                 map(b, "recordedActivities", s.activity().recordedActivities());
             }
+            if (!s.activity().raeunSessions().isEmpty()) {
+                b.append(','); str(b, "raeunSessions"); b.append(":[");
+                boolean first = true;
+                for (RaeunSession r : s.activity().raeunSessions()) {
+                    if (!first) b.append(',');
+                    first = false;
+                    b.append('{');
+                    kv(b, "id", r.id).append(',');
+                    kv(b, "firstSeen", r.firstSeenMillis).append(',');
+                    kv(b, "activeSeconds", r.activeSeconds).append(',');
+                    kv(b, "bestLapMillis", r.bestLapMillis).append(',');
+                    kv(b, "laps", r.laps).append(',');
+                    kv(b, "unfinishedLaps", r.unfinishedLaps).append(',');
+                    kv(b, "chestOpens", r.chestOpens).append(',');
+                    map(b, "xp", r.xp).append('}');
+                }
+                b.append(']');
+            }
             b.append('}');
         }
         b.append('}');
@@ -450,7 +515,21 @@ default: { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.app
         Map<?,?> m = (Map<?,?>) value;
         return new Activity(num(m,"observed").intValue()==1,num(m,"gameTicks").longValue(),
             longs(m.get("bossTicks")),longs(m.get("deaths")),strings(m.get("milestones")), readWinRows(m.get("wins"), login),
-            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of());
+            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of(), readRaeunSessions(m.get("raeunSessions")));
+    }
+
+    private static List<RaeunSession> readRaeunSessions(Object value) {
+        if (value == null) return List.of();
+        List<?> rows = (List<?>) value;
+        if (rows.size() > 200) throw new IllegalArgumentException("too many Ræun sessions");
+        List<RaeunSession> sessions = new ArrayList<>();
+        for (Object row : rows) {
+            Map<?, ?> r = (Map<?, ?>) row;
+            sessions.add(new RaeunSession((String) r.get("id"), num(r, "firstSeen").longValue(),
+                num(r, "activeSeconds").longValue(), num(r, "bestLapMillis").longValue(), num(r, "laps").intValue(),
+                num(r, "unfinishedLaps").intValue(), num(r, "chestOpens").intValue(), longs(r.get("xp"))));
+        }
+        return sessions;
     }
     static List<ChronicleWins.Win> readWinRows(Object value, String login) {
         List<ChronicleWins.Win> wins = new ArrayList<>();
