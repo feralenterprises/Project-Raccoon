@@ -6,10 +6,10 @@ Opaque alphanumeric identifiers below are assigned once, never recycled or remov
 
 | Feature ID | Feature / retrieval aliases | Primary AFK inputs / master | Cross-feature inputs |
 |---|---|---|---|
-| F7Q2M | Current Activity / tracker | 001–009, 086 | 012–013, 032, 036 |
-| K4V8R | Feral Files / history / loot | 010–015, 087 | 007–009, 086 |
+| F7Q2M | Current Activity / tracker | 001–009, 086, 114 | 012–013, 032, 036 |
+| K4V8R | Feral Files / history / loot | 010–015, 087, 114 | 007–009, 086 |
 | X9J3T | XP Stash / banked XP / Spoons’ Stored Supplies | 016–024, 088 | 013, 041, 084 |
-| C6N2W | Central account intelligence | 031–035, 036, 108, 111 | 007–015, 016–024, 041, 043, 103 |
+| C6N2W | Central account intelligence | 031–035, 036, 108, 111, 114 | 007–015, 016–024, 041, 043, 103 |
 | B8L5Q | Bank Memory / bank evidence | 025–030 where relevant, 036, 112 | 013, 016–024, 031–035, 041, 103, 105, 107, 109 |
 | O3H7Z | Outfitter | 096–106, 107, 109–110 | 013, 032, 041 |
 | D5P9K | Best in Bank / Gear Lab | 096–106, 107, 109–110, 112 | 013, 041, 036 |
@@ -44,3 +44,14 @@ AFK-086 (Current Activity) and AFK-087 (History and Loot) both published candida
 
 ## December 1 live audit intake
 [NATIVE-AUDIT-001](decisions/NATIVE-AUDIT-2026-12-01.md) coordinates owner-assisted local acceptance and current screenshot findings. AFK-108–111 are conditional source-only tasks; check actual Claude/INTEL/BIB ownership before dispatch. Reuse AFK-010/032–034/087/102–103/106; do not duplicate local audit or treat observed symptoms as proven causes.
+
+
+## Current retrieval and dispatch filter — 2026-12-05 Pacific
+See [queue cleanup](https://github.com/feralenterprises/Project-Raccoon/commit/48d60be906a0910421dd1f7c9eec1132dc184022) and [updated master index](https://github.com/feralenterprises/Project-Raccoon/commit/e79a0ba7845c54b770360b0ebdc06a93d692a287). Permanent mappings above remain intact; use current dispositions to exclude redundant implementation from active retrieval. The following are bounded delivered or routed obligations, not whole-feature closure:
+- F7Q2M: AFK-008 rate evidence delivered #39. AFK-007/009 and K4V8R AFK-011–013 residuals use AFK-114. ACT-01 #78 owns the existing Spindel candidate; do not duplicate it.
+- K4V8R: AFK-014/015 typed archive filtering and local return delivered #38/#40, AFK-010 explicit retained aggregate import delivered #56/#57. Native acceptance remains open; actual trip lifecycle and broader supply/dedup semantics not inferred from login archives.
+- X9J3T: AFK-023 name delivered #37; numerical allocation still requires approved data, independent verification and shared resource ownership.
+- U2R6X/D5P9K/O3H7Z/B8L5Q: AFK-112 header placement delivered #59/#64; #72–75 merged readiness, headings, supplies/ammo and combat style recovery. AFK-110 routed to existing engineering/native acceptance; AFK-109 held for actual residual sprite evidence. AFK-107 optional combo-food only if still uncovered.
+- C6N2W/J3K6F/E5W9H: AFK-032/033/108/111 routed to existing #57/#59 and open #60 review; no duplicate capture or identity producer. AFK-031/034/035 held for actual evidence and ownership. AFK-093 retained for its bounded pet pilot; #77 shared boss odds already merged. No independent pilot approval.
+- A6Y3V, S4G8L, G7X2B and archived progression research: deferred from active AFK dispatch. P9M4S active implementation controlled solely by engineering/queue. R8N4D retains private asset escalation AFK-025, actual release package gate and native acceptance; launcher diagnostic AFK-113 requires recurrence. V6Z2A remains deferred.
+- Current AFK task priority is AFK-114 (F7Q2M/K4V8R/C6N2W) if ownership permits, then eligible review of residual numerical/pet/recognition packages. Preserve historical receipts; no new tests or production edits claimed in this cleanup.
