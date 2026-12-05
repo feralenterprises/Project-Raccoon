@@ -2,51 +2,73 @@
 
 | Field | Value |
 |---|---|
-| Task | **PF-E04-PREP**: numeric-only packaging preparation (`engineering/queue@ca9931f`, unchanged at `54ae24a`) |
+| Task | **PF-E05**: opt-in `numeric/2` timed-bank admission and historical estimate (`engineering/queue@f5dbf93`; design PF-K09 option B `dev/pathfinder-knowledge@2c4c194`) |
 | Lane / branch | Engine (Claude) / `dev/pathfinder-engine` |
-| Base | `fa65defc8c1443e3aecb317936a30b9a2568e659`, the receipt-only successor of accepted `1937d52` (PF-L07-R1 PASS `b6cecf2`) |
-| **Source candidate** | **`143c6ab4ed8d2603899bb398887c171ed4b1907e`** |
-| Hosted gate | [run 47501706584](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47501706584), Temurin-11.0.33+10, `LC_ALL=C`. Every step succeeded in attempt 1, and a rerun (attempt 2) reproduced every digest |
-| **Artifact** (hosted Temurin 11, not uploaded) | `pathfinder-numeric.jar`, SHA-256 **`39b5bc115b8454dfdb7940c5c8518b550094c889c9b503e0463ded4ab3154f9e`**, 17 entries |
-| Unchanged | Planner algorithm and numeric response semantics; `pathfinder.interface/1`; DS1 catalog `f3f7a1e0…`; action model `d1e43ab3…`; methods data `a62d511d…`; legacy `build.sh`, jar, entry points and all suites; frozen outputs; holdout. No other lanes, R02, main or playtest touched |
+| Base | `ef6cdf6f59a09604e27e4d489ed80568f16d473f`, the receipt-only successor of packaging candidate `143c6ab` |
+| Red | `aebad632`: regressions only. 40 of 42 checks fail on the base ([log](engine/pf-e05/red.log)); the 2 that pass are retained `numeric/1` refusal and determinism |
+| **Tested candidate** | **`96f759cc026a326a003ac77d738854762fc55251`** |
+| Hosted gate | [run 47504346686](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47504346686), Temurin-11.0.33+10, `LC_ALL=C`, every step success |
+| Numeric-only artifact (hosted, not uploaded) | `pathfinder-numeric.jar` SHA-256 `e8e4c5bb686bfa3e8f04ad1e1d884f8b4714650d159e88b0c1e5f7d201204b79`. Same 17 allowlisted entries, `java.base` only. The digest differs from `143c6ab` because the `Numeric` class changed |
+| Frozen and unchanged | `numeric/1` and `account/2` behaviour and bytes; `pathfinder.interface/1`; DS1 catalog `f3f7a1e0…`; action model `d1e43ab3…`; methods `a62d511d…`; PF-L08's pinned source `143c6ab`; lab fixtures; other lanes; R02; main; playtest |
 
-## Change (requirement 1: closure and isolated build)
+## Changed paths
 
-- **Seam.** The accepted `Numeric` depended on the DS1 `Catalog` model only through six static value checks. They moved verbatim to the new `Values` class. `Catalog` delegates to them unchanged, and `Numeric` now references `Values`; that is its only edit.
-- **Entry point.** The new `NumericMain` (`Main-Class`) is the isolated `pathfinder.numeric/1` entry point. The legacy `pathfinder-engine.jar numeric` now calls `NumericMain.reply`, so there is a single code path.
-- **Opt-in build.** `build-numeric.sh` compiles only `package/numeric/SOURCES` (`Json`, `Values`, `XpTable`, `Numeric`, `NumericMain`) under `--release 11 -Xlint:all -Werror` with an empty classpath, so the compiler proves the closure. The archive is a deterministic zip, and its entries must equal `package/numeric/ALLOWLIST` exactly.
-- **Inventory and provenance.** These are in [`engine/contract/numeric/PACKAGING.md`](engine/contract/numeric/PACKAGING.md).
-  - Code: the project-authored classes listed above.
-  - Data: the four PF-K03 tuples plus the tinderbox ID, unchanged.
-  - Licence and attribution: the repository BSD-2 `META-INF/LICENSE` and a `META-INF/NOTICE` attributing RuneLite and Quest Helper contributors (BSD-2-Clause, by reference).
-- **Exclusions, scanned on each build.** The held DS1 catalog and action model; the `Catalog`/`ActionModel`/`Planner`/`Ledger`/`Interface`/`Snapshot`/`LegacySnapshot`/`Main` classes; fixtures; SIM-006; holdout; test classes; private artifacts. No JAR was committed.
+- `engine/src/main/java/pf/Numeric.java`: the `numeric/2` branch, `stock2`, the overlap/mixed-form step and the schema-aware errors.
+- `engine/src/test/java/pf/Pfe05NumericV2Tests.java` (new) and `engine/build.sh` (one registration line).
+- `engine/contract/numeric/ADDENDUM-PF-E05.md` (new) and `engine/contract/numeric/v2/examples/` (4 request/response pairs).
+- `engine/contract/numeric/PACKAGING.md` (one note).
+- `engine/tools/verify_numeric_package.sh` (now also replays the `numeric/2` examples).
+- `engine/pf-e05/` (red, green and verification logs).
 
-## Tests actually run (requirements 2–3)
+## Semantics, as bound by the dispatch ([addendum](engine/contract/numeric/ADDENDUM-PF-E05.md))
 
-- **Hosted (Temurin 11) and local (OpenJDK 21 `--release 11`):**
-  - Engine 55, structural 9, planner 17, ledger 42, PF-01 12, PF-01d interface 21, route 20 and guard;
-  - PF-E02 10, PF-E02-R1 14, PF-E03 23, PF-E03-R1 23;
-  - catalog and action-model digests; numeric examples; adapter and interface conformance;
-  - DS1 reference 56/56 (expected membership red), identical to the recorded log.
-- **New `tools/verify_numeric_package.sh` (hosted step and local; [log](engine/pf-e04/verify-numeric-package.log)):**
-  - allowlist equality with 17 entries; `jdeps` shows `java.base` only; the exclusion scan passes; LICENSE and NOTICE are present; the methods file is byte-identical;
-  - the 3 public examples match the legacy entry point byte for byte, and the committed responses;
-  - a usage error and an oversized request both exit with code 2, as in the legacy entry point;
-  - a synthetic corpus of 244 requests is byte-identical against **accepted `1937d52`**, built from source in CI. Output SHA-256 is `1e36e49a…`, the same hosted and locally. The corpus covers all eight reachability classes, the MALFORMED, SCHEMA, LIMIT, UNKNOWN_SKILL, UNSUPPORTED_MODE and UNSUPPORTED_TYPE errors, and unparsable bodies.
-- **Local only:**
-  - the 5 legacy v1 interface examples are byte-identical to `1937d52`;
-  - G02 privately, 98/98.
-- **Development check, not qualification:** I ran the public PF-L07 scripts (`492340a`) unchanged against the artifact.
-  - `score.py`: 3291/3291, and the trace SHA-256 `5a85021a…` equals the Laboratory's published PF-L07-R1 replay hash.
-  - Directed: 44/44 probe checks, run through the script's own functions. Its legacy section calls the `interface` command, which the numeric-only artifact intentionally lacks.
-- **Digests:**
-  - On hosted Temurin 11, every non-class entry matches the local OpenJDK 21 build, including MANIFEST, LICENSE, NOTICE and methods. The class bytes differ by toolchain.
-  - Hosted per-entry digests are in the run log, and the local ones are in `engine/pf-e04/CONTENTS.local-openjdk21.sha256`.
+- **Opt-in and admission.**
+  - Opt-in is by `schema: pathfinder.numeric/2` with `account.schema: pathfinder.engine.account/3`. Errors carry the `numeric/2` schema.
+  - Containers are an optional CURRENT inventory and an optional HISTORICAL bank whose `provenance` is exactly `{kind: TIMED_BANK_CAPTURE, capturedAtUtc, origin}`. The time is a strict ISO-8601 UTC instant, echoed verbatim. The origin is `ACCEPTED_HOST_CAPTURE` or `SAME_ACCOUNT_STORE_RESTORE`.
+  - `MALFORMED`: no `capturedRevision`, current bank, historical inventory, other containers, unknown fields or duplicate keys. Mismatched version pairs are `SCHEMA`.
+- **Trust boundary.** The engine reads no wall clock and applies no TTL; the host owns trust.
+- **Bank is never current.**
+  - It never confirms stock, tool availability, shortage or completion.
+  - `KNOWN_SHORTAGE` and `PREREQUISITE_MISSING` cannot occur.
+  - A tool absent from the inventory is `UNKNOWN`, and a historical tinderbox is at most `HISTORICAL_ONLY` (so at most `CONDITIONAL_REACHABLE`).
+- **Overlap and forms.**
+  - The same unnoted item in both sources counts at its maximum, never the sum.
+  - Noted units of the same base item on either side exclude that item's whole historical group, listed as `MIXED_FORM_OVERLAP`.
+  - Historical noted units are reported separately from current `notedOwned` and are never summed with them.
+- **Output.**
+  - The planner, objective, method data, same-kind completion, conflict and cap rules are reused unchanged.
+  - The conditional tier is labelled `CONDITIONAL_ESTIMATE`.
+  - The original time and origin are reported in `stock.historicalSource`.
 
-## Open, not decided here
+## Tests actually run (identical locally on OpenJDK 21 `--release 11` and hosted on Temurin 11)
 
-- **Clearance of `Json`.** It is project-authored code from the original engine import (`edd3e65`) and already on this public branch. The coordinator should confirm it is cleared for redistribution in an artifact. If it is not, the seam is a replacement codec, and nothing else in the closure changes.
-- **Native integration.** None: no PF-N01, R02, UI or host calls. Bank provenance is PF-K08/PF-K09; the artifact accepts unchanged `numeric/1` only.
-- **No qualification or promotion claim.** The coordinator's acceptance note remains open: the original private custodian handoff, the rights hold and the release gates.
+- **`Pfe05NumericV2Tests` 42/42:**
+  - PF-K09 vectors V1–V7, plus V1b (no tool proof), V1c (`numeric/1` still refuses the timed bank), V3b (either-side notes, non-overlapping historical notes) and V7b (complete empty bank is not a shortage);
+  - 12 invalid times;
+  - 12 admission errors, plus missing provenance or origin and the version pairing;
+  - historical and noted-historical tool;
+  - same-kind completion and conflict;
+  - cap surplus;
+  - estimate labelling;
+  - determinism.
+- **Existing suites, all green:** Engine 55, structural 9, planner 17, ledger 42, PF-01 12, PF-01d interface 21, route 20 and guard, PF-E02 10, PF-E02-R1 14, PF-E03 23, PF-E03-R1 23. Also the catalog and action-model digests, the numeric/1 examples, adapter and interface conformance, and DS1 reference 56/56 identical to the recorded log.
+- **Package verification** ([log](engine/pf-e05/verify-numeric-package.log)):
+  - allowlist equality, `java.base` only, exclusion scan;
+  - 7 examples (3 `numeric/1`, 4 `numeric/2`) where the artifact equals the legacy entry point and the committed responses;
+  - error exits;
+  - **the 244-request `numeric/1` corpus is byte-identical to accepted `1937d52`**. Output hash `1e36e49a…`, unchanged from PF-E04-PREP.
+- **Local only:** the 5 v1 interface examples are byte-identical to `1937d52`, and G02 run privately is 98/98.
+- **Development check, not qualification.** The public PF-L07 scripts (`492340a`) against the new artifact give 3291/3291, trace `5a85021a…` (the same as the accepted pass), and 44/44 directed probe checks.
 
-**HOLD** for independent packaging and equivalence evaluation.
+## Not tested (native obligations)
+
+These are unexecuted host obligations, not engine tests:
+- account custody across sign-out, A→B→A account switches and hops;
+- world and mode at capture;
+- clock discontinuities and future times;
+- restore authenticity;
+- stale asynchronous results.
+
+No host adapter, shared contract, R02 change, new catalog, binary or release.
+
+**HOLD** for separate independent evaluation. PF-L08 stays pinned to `143c6ab` and is unaffected.
