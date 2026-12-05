@@ -1,0 +1,48 @@
+--- NativeAdapterReview.java
++++ NativeAdapterReview.java
+@@ -110,0 +111 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -112,0 +114 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -130,0 +133 @@
++            adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -137,0 +141 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -147,0 +152 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -250,0 +256 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -254,0 +261 @@
++        Instant reopenedAt = NOW.plusSeconds(1);
+@@ -256,2 +263,2 @@
+-                Evidence.verified(false, READ, SOURCE), Evidence.verified(AccountType.IRONMAN, READ, SOURCE));
+-        publish(adapter, b, NOW, EXPIRY);
++                Evidence.verified(false, reopenedAt, SOURCE), Evidence.verified(AccountType.IRONMAN, reopenedAt, SOURCE));
++        publish(adapter, b, reopenedAt, EXPIRY);
+@@ -259,3 +266,3 @@
+-                Evidence.verified(false, READ, SOURCE), Evidence.verified(AccountType.IRONMAN, READ, SOURCE));
+-        Request returned = publish(adapter, aAgain, NOW, EXPIRY);
+-        equal("fence", "a-b-a-old-output", false, adapter.accept(returned, aReply, NOW));
++                Evidence.verified(false, reopenedAt, SOURCE), Evidence.verified(AccountType.IRONMAN, reopenedAt, SOURCE));
++        Request returned = publish(adapter, aAgain, reopenedAt, EXPIRY);
++        equal("fence", "a-b-a-old-output", false, adapter.accept(returned, aReply, reopenedAt));
+@@ -264,3 +271,3 @@
+-                Evidence.verified(false, READ, SOURCE), Evidence.verified(AccountType.IRONMAN, READ, SOURCE));
+-        publish(adapter, rebound, NOW, EXPIRY);
+-        equal("fence", "same-wire-fence-new-generation", false, adapter.accept(returned, returnedReply, NOW));
++                Evidence.verified(false, reopenedAt, SOURCE), Evidence.verified(AccountType.IRONMAN, reopenedAt, SOURCE));
++        publish(adapter, rebound, reopenedAt, EXPIRY);
++        equal("fence", "same-wire-fence-new-generation", false, adapter.accept(returned, returnedReply, reopenedAt));
+@@ -268,2 +275,2 @@
+-        adapter.publish(signedOut, witness(signedOut, null, null, NOW, EXPIRY));
+-        equal("fence", "signout-request", false, adapter.request(XP_160, NOW).isPresent());
++        adapter.publish(signedOut, witness(signedOut, null, null, reopenedAt, EXPIRY));
++        equal("fence", "signout-request", false, adapter.request(XP_160, reopenedAt).isPresent());
+@@ -284,0 +292 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -292,0 +301 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -296,0 +306 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
+@@ -303,0 +314 @@
++        adapter = new NativeEvidenceAdapter(AUTHORITY);
