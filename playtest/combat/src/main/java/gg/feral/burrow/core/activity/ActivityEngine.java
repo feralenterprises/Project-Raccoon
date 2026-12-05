@@ -390,17 +390,22 @@ public final class ActivityEngine {
         for (Map.Entry<Integer, Integer> line : loot.items().entrySet()) {
             int id = line.getKey();
             long quantity = Math.max(0, line.getValue());
-            if (id <= 0 || quantity == 0) continue;
-            s.loot.merge(id, quantity, Math::addExact);
-            String itemName = loot.names().get(id);
-            if (itemName != null) s.lootNames.put(id, itemName);
-            String name = s.adapter.rares().get(id);
-            if (name != null) { s.rares.merge(id, quantity, Math::addExact); s.log(loot.tick(), "Rare: " + name); }
-            else {
-                long price = prices.applyAsLong(id);
-                if (price > 0 && price * quantity >= NOTABLE_GP)
-                    s.log(loot.tick(), "Drop: " + (itemName == null ? "item " + id : itemName) + (quantity > 1 ? " x" + quantity : ""));
-            }
+            lootLine(s, id, quantity, loot.names().get(id), loot.tick());
+        }
+    }
+
+    private void lootLine(ActivitySession s, int id, long quantity, String itemName, long tick) {
+        if (id <= 0 || quantity <= 0) return;
+        s.loot.merge(id, quantity, Math::addExact);
+        if (itemName != null) s.lootNames.put(id, itemName);
+        String rare = s.adapter.rares().get(id);
+        if (rare != null) {
+            s.rares.merge(id, quantity, Math::addExact);
+            s.log(tick, "Rare: " + rare);
+        } else {
+            long price = prices.applyAsLong(id);
+            if (price > 0 && price * quantity >= NOTABLE_GP)
+                s.log(tick, "Drop: " + (itemName == null ? "item " + id : itemName) + (quantity > 1 ? " x" + quantity : ""));
         }
     }
 
@@ -482,6 +487,7 @@ case GAIN: {
                     Trip trip = s.currentTrip();
                     if (trip.open()) trip.gathered.merge(r.itemId(), r.quantity(), Math::addExact);
                 } break;
+case LOOT: lootLine(s, r.itemId(), r.quantity(), s.adapter.itemLabel(r.itemId()), r.tick()); break;
 case UNVERIFIED_RISE: s.unverifiedRises += r.quantity(); break;
 case HIDDEN_GAIN: s.hiddenGains += r.quantity(); break;
 case DROPPED: s.dropped += r.quantity(); break;

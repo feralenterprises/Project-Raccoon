@@ -12,6 +12,7 @@ import gg.feral.burrow.core.activity.ActivitySession;
 import gg.feral.burrow.core.activity.CurrentActivitySnapshot;
 import gg.feral.burrow.core.activity.CurrentActivityText;
 import gg.feral.burrow.core.activity.Observation;
+import gg.feral.burrow.core.activity.RaeunAdapter;
 import gg.feral.burrow.core.activity.RuleAdapter;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -305,7 +306,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			sessions.tick(snap.displayName());
 		}
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
-		ActivityFeed.Course course = snap.course() == null ? null : course(snap.course());
+		ActivityFeed.Course course = snap.course() == null ? null : course(snap.course(), snap.lootQuantity(RaeunAdapter.SUNKEN_TREASURE));
 		if (text.equals(lastText) && Objects.equals(course, lastCourse)) return;
 		lastText = text;
 		lastCourse = course;
@@ -349,7 +350,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t) { return convert(account, snap, t, null); }
 
 	/** The engine's Ræun evidence, copied as plain values (no account identifiers, no engine types). */
-	static ActivityFeed.Course course(gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail d) {
+	static ActivityFeed.Course course(RaeunAdapter.CourseDetail d, long sunkenTreasure) {
 		List<ActivityFeed.Course.Lap> laps = new ArrayList<>();
 		for (gg.feral.burrow.core.activity.RaeunAdapter.Lap l : d.history)
 			laps.add(new ActivityFeed.Course.Lap(l.index, l.millis, l.agilityXp, l.clicks, l.courseTicks, l.handsFreeTicks, l.chestOpens));
@@ -357,7 +358,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		for (gg.feral.burrow.core.activity.RaeunAdapter.Stray s : d.strays) strays.add(new ActivityFeed.Course.Stray(s.amount, s.lastObject, s.reason));
 		return new ActivityFeed.Course(d.laps, d.partialLaps, d.courseClicks, d.chestOpens, d.lapClicks, d.strayCount, d.bestLapMillis,
 			d.timedLapMillis, d.timedLaps, d.courseTicks, d.handsFreeTicks, d.chestThievingXp, d.lapAgilityXp, d.lapTicks, d.strayXp,
-			d.pendingObject != 0, laps, strays);
+			d.pendingObject != 0, laps, strays, sunkenTreasure);
 	}
 
 	static View convert(String account, CurrentActivitySnapshot snap, CurrentActivityText.View t, ActivityFeed.Course course) {

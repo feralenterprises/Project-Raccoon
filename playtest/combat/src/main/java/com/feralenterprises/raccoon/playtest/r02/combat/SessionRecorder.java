@@ -191,7 +191,8 @@ final class SessionRecorder {
                         xp.put(skill.skill(), skill.activityXp().value());
                 long firstSeen = login.courseFirstSeen.getOrDefault(activity.sessionId(), login.lastObserved);
                 login.raeunSessions.add(new RaeunSession(activity.sessionId(), firstSeen, activity.activeSeconds(),
-                    course.bestLapMillis, course.laps, course.partialLaps, course.chestOpens, xp));
+                    course.bestLapMillis, course.laps, course.partialLaps, course.chestOpens, xp,
+                    activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE)));
             }
         }
     }
@@ -340,11 +341,15 @@ final class SessionRecorder {
             note += String.format(Locale.US, " Fastest game receipt %,d:%02d.%02d.",
                 millis / 60_000, millis / 1_000 % 60, millis / 10 % 100);
         }
+        Map<Integer, Long> treasure = course.sunkenTreasure > 0 ? Map.of(RaeunAdapter.SUNKEN_TREASURE, course.sunkenTreasure) : Map.of();
+        String chest = "Ræun reward chest";
         return new ArchiveRecord(course.id, RaeunAdapter.ID, null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING,
             firstSeen, Evidence.verified(Duration.ofSeconds(course.activeSeconds), firstSeen, source), Evidence.unavailable(),
             Evidence.count(course.laps, firstSeen, source), Evidence.unavailable(), "Laps",
             course.xp.isEmpty() ? Evidence.unavailable() : Evidence.verified(xp, firstSeen, source),
-            Evidence.unavailable(), Evidence.unavailable(), note, course.xp, Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            treasure.isEmpty() ? Evidence.unavailable() : Evidence.verified(treasure, firstSeen, chest),
+            Evidence.unavailable(), note, course.xp, Map.of(), treasure.isEmpty() ? Map.of() : Map.of(chest, treasure),
+            treasure.isEmpty() ? Map.of() : Map.of(RaeunAdapter.SUNKEN_TREASURE, "Sunken treasure"), Map.of(), Map.of());
     }
 
     /**

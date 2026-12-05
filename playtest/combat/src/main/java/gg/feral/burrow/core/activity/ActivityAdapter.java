@@ -51,6 +51,8 @@ public interface ActivityAdapter {
     enum ResolutionType {
         /** A rise in a gathered item corroborated by a second witness. Counted. */
         GAIN,
+        /** An activity-specific reward backed by a separate item observation. */
+        LOOT,
         /** A rise with no second witness (pickup, unknown source). Not counted. */
         UNVERIFIED_RISE,
         /** The game announced a gain but no item appeared (container, full inventory, burned). Not counted. */

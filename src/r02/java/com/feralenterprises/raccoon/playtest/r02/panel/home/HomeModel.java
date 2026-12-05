@@ -183,7 +183,9 @@ final class HomeModel {
 				if (added++ == 2) break;
 				String key = rec.encounterKey() != null ? rec.encounterKey() : rec.activityKey();
 				String title = key == null || s.scope().live() && rec.encounterKey() == null ? rec.title() : name(r, key);
-				rows.add(new Recent(title, SAVED, xp(rec.xp()) + " XP", rec.encounterKey(), rec.activityKey(), rec.id(),
+				long rewardItems = "prison_of_raeun".equals(key) ? rec.loot().values().stream().mapToLong(Long::longValue).sum() : 0;
+				String subtitle = rewardItems > 0 ? SAVED + " · " + fmt(rewardItems) + " loot" : SAVED;
+				rows.add(new Recent(title, subtitle, xp(rec.xp()) + " XP", rec.encounterKey(), rec.activityKey(), rec.id(),
 					RouteId.FILES, RouteRequest.Param.SESSION, rec.id()));
 			}
 		}
