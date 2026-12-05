@@ -816,6 +816,7 @@ public final class LiveTests {
 			c.varbits.put(4171, 7);
 			c.varps.put(300, 9);
 			c.xp.put(Skill.WOODCUTTING, 1000);
+			c.xp.put(Skill.AGILITY, -1);
 			c.containers.put(93, container(93, new Item(1521, 2)));
 			Object plugin = pc.getDeclaredConstructor().newInstance();
 			inject(plugin, "client", c);
@@ -838,6 +839,15 @@ public final class LiveTests {
 				T.that("activity glue REVIEW: nothing is passed to Current Activity " + calls, calls.isEmpty());
 				continue;
 			}
+			c.xp.put(Skill.AGILITY, 80_508_790);
+			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.AGILITY));
+			c.xp.put(Skill.AGILITY, 0);
+			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.AGILITY));
+			c.xp.put(Skill.AGILITY, 80_508_793);
+			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.AGILITY));
+			T.that("activity glue PLAY: initial skill totals and transient rollbacks cannot replay account XP",
+				calls.stream().filter(x -> x.startsWith("xp Agility")).collect(java.util.stream.Collectors.toList())
+					.equals(List.of("xp Agility +3 =80508793")));
 			List<String> got = new ArrayList<>(calls);
 			T.that("activity glue PLAY: bound to the signed-in account by its opaque key " + got, got.size() > 0 && got.get(0).equals("login " + LiveObservation.accountKey(5L)));
 			T.that("activity glue PLAY: the carried inventory at binding " + got, got.contains("inventory {1521=2}"));
@@ -845,7 +855,7 @@ public final class LiveTests {
 				got.stream().anyMatch(x -> x.startsWith("tick bank=false at=3200,3201,0 anim=879 vars=") && x.contains("=7") && x.contains("=9")));
 			T.that("activity glue PLAY: game messages only (public chat ignored) " + got, got.contains("chat You get some oak logs.") && got.stream().noneMatch(x -> x.contains("someone typed")));
 			T.that("activity glue PLAY: XP is a gain from the game's own total; an unchanged total is not a gain " + got,
-				got.contains("xp Woodcutting +37 =1037") && got.stream().filter(x -> x.startsWith("xp ")).count() == 1);
+				got.contains("xp Woodcutting +37 =1037") && got.stream().filter(x -> x.startsWith("xp Woodcutting")).count() == 1);
 			calls.clear();
 			c.hash = 6L;
 			tick.invoke(plugin, new net.runelite.api.events.GameTick());
