@@ -284,6 +284,8 @@ public final class HostLifecycle {
 
 	/** PLAY: the persistent per-account record, and the owner's home it lives in. */
 	private AccountStore accountStore;
+	/** OBJ-001: closed before the store so its latest unsaved book is handed to the store's terminal budget. */
+	private com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService objectiveService;
 	private Path playHome;
 
 	public Map<String, Integer> stop() {
@@ -322,6 +324,10 @@ public final class HostLifecycle {
 			try { intelligence.close(); } catch (RuntimeException e) { quiet("account-intelligence", "close failed " + e.getClass().getSimpleName()); }
 			intelligence = null;
 			intelligenceEvents = null;
+		}
+		if (objectiveService != null) {
+			try { objectiveService.close(); } catch (RuntimeException e) { quiet("objectives", "close failed " + e.getClass().getSimpleName()); }
+			objectiveService = null;
 		}
 		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		if (diagnostics != null) { diagnostics.close(); diagnostics = null; }
@@ -380,6 +386,7 @@ public final class HostLifecycle {
 			// Same-scope revisions credit new evidence even with no page open; a new scope binds on its first revision.
 			fixtures.onSnapshot(snapshot -> { if (running && session == s) objectives.sync(); });
 			s.setObjectives(objectives);
+			objectiveService = objectives;
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();

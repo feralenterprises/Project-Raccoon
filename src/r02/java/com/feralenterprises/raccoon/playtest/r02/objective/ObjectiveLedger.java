@@ -13,8 +13,10 @@ import java.util.Objects;
  * OBJ-001: what one objective has been credited with, so cumulative progress survives logout, restart and the archive's
  * own retention limit. Immutable. Every contribution is keyed by the producer's own completed-session id (ACT-02's
  * {@code prison_of_raeun-<n>-<hex>}), so a repeated, restored or replayed record is credited at most once. Values are
- * copied from the record as observed; nothing is reconstructed. Pauses are kept as intervals: a session that started
- * while the objective was paused is never credited, even if its record arrives after the objective is resumed.
+ * copied from the record as observed; nothing is reconstructed. Pauses are kept as intervals. A session is credited only
+ * when its whole known span lies outside every pause (PAR #96 review): the producer gives no lap split, so a session
+ * that overlaps a pause, or might (its end is unknown and a pause began after it started), is not credited at all,
+ * never in part. A session credited before a later pause keeps its credit.
  */
 public final class ObjectiveLedger {
 	/** Beyond this, new contributions are refused (and reported), never silently merged. */
@@ -91,9 +93,22 @@ public final class ObjectiveLedger {
 	public boolean full() { return contributions.size() >= MAX_CONTRIBUTIONS; }
 
 	/** True when a session starting at {@code t} may be credited (not before creation, not inside a pause). */
-	public boolean creditable(Instant created, Instant t) {
-		if (t.isBefore(created)) return false;
-		for (Pause p : pauses) if (p.covers(t)) return false;
+	public boolean creditable(Instant created, Instant t) { return creditable(created, t, t, null); }
+
+	/**
+	 * Conservative crossing rule. {@code earliestEnd} is the earliest instant the session can have ended (start plus its
+	 * active time: active time never exceeds wall time); {@code knownEnd} is its end when the producer recorded elapsed
+	 * wall time, else null. Credited only when it started at or after creation and, for every pause, the pause had ended
+	 * by the start or provably began at or after the end. Unknown stays uncredited; nothing is split.
+	 */
+	public boolean creditable(Instant created, Instant start, Instant earliestEnd, Instant knownEnd) {
+		if (start.isBefore(created)) return false;
+		for (Pause p : pauses) {
+			if (p.to != null && !p.to.isAfter(start)) continue;           // pause over before the session began
+			if (p.covers(start)) return false;                            // started while paused
+			if (p.from.isBefore(earliestEnd)) return false;               // still running when the pause began
+			if (knownEnd == null || p.from.isBefore(knownEnd)) return false; // cannot show it ended before the pause
+		}
 		return true;
 	}
 

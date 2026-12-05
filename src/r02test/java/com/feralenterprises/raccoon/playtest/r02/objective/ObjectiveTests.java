@@ -116,6 +116,18 @@ public final class ObjectiveTests {
 	// ------------------------------------------------------------------ scenarios
 
 	public static void main(String[] args) throws Exception {
+		// A failure must end the run, never hang it: an exception would leave an account store's worker thread alive.
+		try { scenarios(); }
+		catch (Throwable t) {
+			System.out.println("FAIL unexpected " + t);
+			t.printStackTrace(System.out);
+			System.exit(1);
+		}
+		System.out.println("OBJ-001 objectives: " + (checks - failures) + "/" + checks + " checks passed");
+		System.exit(failures > 0 ? 1 : 0);
+	}
+
+	static void scenarios() throws Exception {
 		catalog();
 		xpTargets();
 		concurrentObjectivesAndIndependentCompletion();
@@ -127,10 +139,12 @@ public final class ObjectiveTests {
 		accountIsolation();
 		persistenceAndDamage();
 		serviceLifecycle();
+		regroupPauseCrossing();
+		regroupPendingWritesAcrossSignout();
+		regroupPendingWritesAcrossAccountSwitch();
+		regroupPendingWritesAtShutdown();
 		feralFilesRecordsCompatibility();
 		nonRaeunObjectives();
-		System.out.println("OBJ-001 objectives: " + (checks - failures) + "/" + checks + " checks passed");
-		if (failures > 0) System.exit(1);
 	}
 
 	/** Catalog: item ids checked against RuneLite gameval (master 53b7a5ec), mark costs against the wiki. */
@@ -392,9 +406,12 @@ public final class ObjectiveTests {
 		AtomicReference<Instant> clock = new AtomicReference<>(T0);
 		AccountStore store = new AccountStore(dir, (e, d) -> receipts.add(e + " " + d));
 		AtomicReference<ObjectiveService> svc = new AtomicReference<>();
-		edt(() -> svc.set(new ObjectiveService(store, current::get, ActivityFeed.NONE, clock::get, (e, d) -> receipts.add(e + " " + d))));
-		edt(() -> check("loading before the file is read", svc.get().board().availability == Objectives.Availability.LOADING));
-		edt(() -> check("changes wait until loaded", !svc.get().create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of())));
+		// Regroup finding 4: the worker is held, so the read cannot finish between these EDT calls (was timing-dependent).
+		try (Held h = hold(store)) {
+			edt(() -> svc.set(new ObjectiveService(store, current::get, ActivityFeed.NONE, clock::get, (e, d) -> receipts.add(e + " " + d))));
+			edt(() -> check("loading before the file is read", svc.get().board().availability == Objectives.Availability.LOADING));
+			edt(() -> check("changes wait until loaded", !svc.get().create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of())));
+		}
 		settle(store);
 		edt(() -> {
 			ObjectiveService s = svc.get();
@@ -443,6 +460,179 @@ public final class ObjectiveTests {
 		check("the pause was saved", ObjectiveBookFile.read(dir, A).book.objectives.get(1).state == State.PAUSED);
 		store.close();
 		reopened.close();
+	}
+
+	// ------------------------------------------------------------------ Operation Regroup reproductions (PR #96 review)
+
+	/** A record whose elapsed wall time is known (the ACT-02 live Ræun producer leaves it unavailable). */
+	static ArchiveRecord raeunElapsed(String id, Instant started, long activeSeconds, long elapsedSeconds, long agilityXp) {
+		String src = "Ræun activity session";
+		return new ArchiveRecord(id, "prison_of_raeun", null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING, started,
+			Evidence.verified(Duration.ofSeconds(activeSeconds), started, src), Evidence.verified(Duration.ofSeconds(elapsedSeconds), started, src),
+			Evidence.count(1, started, src), Evidence.unavailable(), "Laps", Evidence.verified(agilityXp, started, src), Evidence.unavailable(),
+			Evidence.unavailable(), "", Map.of("Agility", agilityXp), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+	}
+
+	/**
+	 * Regroup finding 2: a session already running when the objective is paused must not be credited in full. The
+	 * producer gives no lap split, so the rule is conservative: credit only a session whose known span lies outside every
+	 * pause; nothing fractional is inferred and record ids are kept exactly.
+	 */
+	static void regroupPauseCrossing() {
+		ObjectiveBook b = ObjectiveBook.empty(A).add(agility(X, T0, null))
+			.setState(X, State.PAUSED, T0.plusSeconds(100)).setState(X, State.ACTIVE, T0.plusSeconds(200));
+		ArchiveRecord spanning = raeun("spanning-pause", T0.plusSeconds(50), 3, 600, 1000, 2);
+		ObjectiveBook after = b.observe(new Snap(A, 1).archive(spanning).build(), T0.plusSeconds(700));
+		check("regroup probe: a session spanning the 100-200 s pause (starts 50 s, 600 s active) is not credited (was 1,000 XP)",
+			after.ledger(X).contributions.isEmpty() && after.ledger(X).total("xp", "agility") == 0);
+		ArchiveRecord activeCrosses = raeun("active-crosses", T0.plusSeconds(60), 1, 60, 300, 0);
+		check("a session whose active time alone reaches into the pause is not credited",
+			b.observe(new Snap(A, 1).archive(activeCrosses).build(), T0.plusSeconds(700)).ledger(X).contributions.isEmpty());
+		ArchiveRecord before = raeunElapsed("ended-before-pause", T0.plusSeconds(10), 50, 60, 400);
+		check("a session with known wall time ending before the pause is credited exactly once",
+			b.observe(new Snap(A, 1).archive(before).build(), T0.plusSeconds(700)).ledger(X).contributions.keySet().equals(Set.of("ended-before-pause")));
+		ArchiveRecord unknownEnd = raeun("unknown-end", T0.plusSeconds(10), 1, 50, 400, 0);
+		check("a session that started before the pause with no known end is not credited after resume (end not provable)",
+			b.observe(new Snap(A, 1).archive(unknownEnd).build(), T0.plusSeconds(700)).ledger(X).contributions.isEmpty());
+		ArchiveRecord afterResume = raeun("after-resume", T0.plusSeconds(200), 1, 50, 400, 0);
+		check("a session starting at the resume instant is credited", b.observe(new Snap(A, 1).archive(afterResume).build(), T0.plusSeconds(700))
+			.ledger(X).contributions.keySet().equals(Set.of("after-resume")));
+		// Regroup finding 3: the live course has no session id or start; it is shown whole and never called credited.
+		ActivityFeed.View live = raeunView(A, 2, 900, List.of(), 0, 1000);
+		ObjectiveProgress running = eval(b, X, new Snap(A, 1).build(), live);
+		check("live session is labelled whole, not as qualified progress", running.session != null
+			&& ObjectiveText.contributions(running).get(0).label.equals("Activity session (whole)") && running.cumulative.sessions == 0);
+		ObjectiveBook pausedNow = b.setState(X, State.PAUSED, T0.plusSeconds(300));
+		check("a paused objective marks the live session not counted", ObjectiveText.contributions(eval(pausedNow, X, new Snap(A, 1).build(), live))
+			.get(0).label.equals("Activity session (not counted)"));
+		ObjectiveBook fresh = ObjectiveBook.empty(A).add(agility(X, T0, null));
+		ArchiveRecord ended = raeun("credited-before-pause", T0.plusSeconds(10), 1, 50, 400, 0);
+		ObjectiveBook early = fresh.observe(new Snap(A, 1).archive(ended).build(), T0.plusSeconds(70));
+		ObjectiveBook later = early.setState(X, State.PAUSED, T0.plusSeconds(100)).setState(X, State.ACTIVE, T0.plusSeconds(200))
+			.observe(new Snap(A, 1).rev(2).archive(ended).build(), T0.plusSeconds(300));
+		check("a session credited before a later pause keeps its credit, once", later.ledger(X).contributions.size() == 1
+			&& later.ledger(X).total("xp", "agility") == 400);
+	}
+
+	interface Held extends AutoCloseable { @Override void close(); }
+
+	/** Holds the account store's single worker until closed (deterministic boundary, no timing assumption). */
+	static Held hold(AccountStore store) throws Exception {
+		java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1), release = new java.util.concurrent.CountDownLatch(1);
+		check("held the store worker", store.submitIntelligenceWork(d -> {
+			entered.countDown();
+			try { release.await(20, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+		}));
+		if (!entered.await(20, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("worker not held");
+		return release::countDown;
+	}
+
+	static ObjectiveService ready(AccountStore store, AtomicReference<FixtureSnapshot> current) throws Exception {
+		AtomicReference<ObjectiveService> svc = new AtomicReference<>();
+		edt(() -> { svc.set(new ObjectiveService(store, current::get, ActivityFeed.NONE, () -> T0, (e, d) -> { })); svc.get().sync(); });
+		settle(store);
+		edt(() -> check("service ready", svc.get().availability() == Objectives.Availability.READY));
+		return svc.get();
+	}
+
+	/** Regroup finding 1 (auditor's exact probe): two accepted creates while a write is pending, then sign out. */
+	static void regroupPendingWritesAcrossSignout() throws Exception {
+		Path dir = Files.createTempDirectory("obj001-signout");
+		AccountStore store = new AccountStore(dir, (e, d) -> { });
+		AtomicReference<FixtureSnapshot> current = new AtomicReference<>(new Snap(A, 1).build());
+		ObjectiveService s = ready(store, current);
+		try (Held h = hold(store)) {
+			edt(() -> {
+				check("both creates accepted while the worker is held", s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of())
+					&& s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of()) && s.book().objectives.size() == 2);
+				current.set(FixtureSnapshot.builder(AccountScope.signedOut(2)).generation(1).revision(1).build());
+				s.sync();
+			});
+		}
+		settle(store);
+		check("regroup probe: after signout both accepted objectives are on disk (was 1 of 2)", ObjectiveBookFile.read(dir, A).book.objectives.size() == 2);
+		store.close();
+	}
+
+	/** A -> B -> A with pending writes and several updates on each side; each account keeps exactly its own book. */
+	static void regroupPendingWritesAcrossAccountSwitch() throws Exception {
+		Path dir = Files.createTempDirectory("obj001-switch");
+		AccountStore store = new AccountStore(dir, (e, d) -> { });
+		AtomicReference<FixtureSnapshot> current = new AtomicReference<>(new Snap(A, 1).build());
+		ObjectiveService s = ready(store, current);
+		try (Held h = hold(store)) {
+			edt(() -> {
+				s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of());
+				s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of());
+				s.setState(current.get().scope(), s.book().objectives.get(0).id, State.PAUSED);
+				current.set(new Snap(B, 2).build());
+				s.sync();
+			});
+		}
+		settle(store);
+		edt(() -> {
+			check("B loads its own empty book", s.availability() == Objectives.Availability.READY && s.book().account.equals(B) && s.book().objectives.isEmpty());
+			check("create in B", s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of()));
+		});
+		try (Held h = hold(store)) {
+			edt(() -> {
+				s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of());
+				current.set(new Snap(A, 3).build());
+				s.sync();
+			});
+		}
+		settle(store);
+		edt(() -> check("back to A: both objectives and the pause, nothing of B's", s.book().account.equals(A) && s.book().objectives.size() == 2
+			&& s.book().objectives.get(0).state == State.PAUSED));
+		check("A's file holds A's latest book", ObjectiveBookFile.read(dir, A).book.objectives.size() == 2
+			&& ObjectiveBookFile.read(dir, A).book.objectives.get(0).state == State.PAUSED);
+		check("B's file holds both of B's objectives (the second was pending at the switch)", ObjectiveBookFile.read(dir, B).book.objectives.size() == 2);
+		store.close();
+	}
+
+	/** Host shutdown order (HostLifecycle): service closed, then the store, while earlier writes are still queued. */
+	static void regroupPendingWritesAtShutdown() throws Exception {
+		Path dir = Files.createTempDirectory("obj001-shutdown");
+		AccountStore store = new AccountStore(dir, (e, d) -> { });
+		AtomicReference<FixtureSnapshot> current = new AtomicReference<>(new Snap(A, 1).xp("agility", 1_900_000).build());
+		ObjectiveService s = ready(store, current);
+		try (Held h = hold(store)) {
+			edt(() -> {
+				s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of());
+				s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of());
+				s.create(current.get().scope(), ObjectiveTemplates.SKILL_LEVEL, Map.of("skill", "agility", "level", "81"));
+				s.close();
+				check("a closed service accepts no further change", !s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of())
+					&& s.board().availability == Objectives.Availability.SIGNED_OUT);
+				store.close(); // never waits; accepted terminal work still completes
+			});
+		}
+		int found = 0;
+		for (int i = 0; i < 200 && found != 3; i++) {
+			Thread.sleep(50);
+			try { found = ObjectiveBookFile.read(dir, A).book.objectives.size(); } catch (Exception notYet) { found = -1; }
+		}
+		check("shutdown with three pending creates: all three on disk", found == 3);
+		AccountStore reopened = new AccountStore(dir, (e, d) -> { });
+		ObjectiveService again = ready(reopened, current);
+		edt(() -> check("restart after shutdown restores all three in order", again.book() != null && again.book().objectives.size() == 3
+			&& again.book().objectives.get(2).title.equals("Level 81 Agility")));
+		if (found != 3) { reopened.close(); return; }
+		// Restart and replay: an already credited record is never credited twice.
+		ArchiveRecord lap = raeun("prison_of_raeun-21-00000021", T0.plusSeconds(10), 2, 300, 4000, 0);
+		current.set(new Snap(A, 2).xp("agility", 1_904_000).archive(lap).build());
+		edt(() -> again.sync());
+		settle(reopened);
+		AccountStore third = new AccountStore(dir, (e, d) -> { });
+		AtomicReference<FixtureSnapshot> replay = new AtomicReference<>(new Snap(A, 3).xp("agility", 1_904_000).archive(lap, lap).build());
+		ObjectiveService once = ready(third, replay);
+		edt(() -> {
+			Objective agility = once.book().objectives.get(2);
+			check("after two restarts and a replayed archive the session is credited once",
+				once.book().ledger(agility.id).contributions.size() == 1 && once.book().ledger(agility.id).total("xp", "agility") == 4000);
+		});
+		reopened.close();
+		third.close();
 	}
 
 	/** Backward compatibility with existing Feral Files records: read-only use, legacy shapes, unknown values. */

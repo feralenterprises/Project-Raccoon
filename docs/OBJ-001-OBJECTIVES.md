@@ -66,6 +66,19 @@ Nothing about the owner's account (pieces, XP, marks, kits) is hard-coded. The A
 New: `objective/{Objective, ObjectiveTemplates, Holdings, ObjectiveLedger, ObjectiveProgress, ObjectiveEvaluator, ObjectiveBook, ObjectiveBookFile, Objectives, ObjectiveService, ObjectiveText}.java`, `panel/activity/ObjectiveSections.java`, `r02test/.../objective/ObjectiveTests.java`, `r02test/.../panel/files/ObjectiveNativeEvidence.java`, this document.
 Changed: `shared/RouteContext.java` (default `objectives()`), `assembly/R02Composition.java`, `host/PlaytestSession.java`, `host/HostLifecycle.java` (PLAY wiring), `panel/files/FilesPanel.java` (Objectives tab and detail), `panel/activity/ActivityPanel.java` (Objectives card), `build.gradle` (`objectiveTests` in `check`, owner-run `objectiveNativeEvidence`), `docs/TPT-FUNCTIONAL-PARITY.md` (PAR-10.02).
 
+## 4a. Operation Regroup corrections (review at `73b51ac`)
+
+Branch reconciled with canonical playtest `095348b` by merge (no history rewrite; Rogue artwork merges #95/#97 included, no conflicts). Each finding was reproduced red on the unchanged candidate before correction; the reproductions are now permanent checks in `objectiveTests`.
+
+| Finding | Reproduced (unchanged `fa17eab`) | Correction | Now |
+|---|---|---|---|
+| Accepted changes lost on signout / rebind with a write pending | Auditor probe as a test: worker held, two creates, sign out → 1 of 2 on disk. A→B→A: A's pause and second create lost | Before a binding ends, its latest unsaved book is handed to the store's reserved terminal budget (`submitFinalIntelligenceWork`, ordinary budget as fallback) on the same single worker, queued behind any write in flight, bounded retries; write completions are binding-aware. `ObjectiveService.close()` does the same at shutdown; `HostLifecycle` closes it before the store. EDT never waits; no new store or thread | Signout 2/2; A→B→A both books exact; shutdown with three pending creates 3/3 (red 2 checks with the flush removed); restart restores them in order |
+| A session spanning a pause gets full credit | Probe: pause 100–200 s, record starts 50 s, 600 s active → 1,000 XP credited | Conservative crossing rule in `ObjectiveLedger.creditable`: credit only when the session's whole known span lies outside every pause. Earliest end = start + active time; known end = start + elapsed wall time when recorded (live Ræun records leave it unavailable). A session that overlaps a pause, or cannot be shown not to, is not credited at all; nothing is split; record ids unchanged | Probe 0 XP; active time reaching into the pause excluded; known-elapsed session ending before the pause credited once; session from the resume instant credited; earlier credit survives a later pause |
+| Live progress has no create/pause/session boundary | Live course has no session id or start time | Wording, not admission: the live course is labelled "Activity session (whole)" ("(not counted)" while paused); credited archive is "Counted sessions"; Feral Files note: the live session counts once archived, if it started after the objective and outside any pause. Never summed into credited totals | Checked in `objectiveTests` and on the rendered Files detail |
+| Timing-sensitive lifecycle test | First run 99/103, second 103/103 | "changes wait until loaded" runs with the store worker held (deterministic); suite exits on an unexpected exception instead of hanging on a live store thread | 15 consecutive runs 132/132 |
+
+Rendering: new `objectiveFilesRendering` (in `check`, public inputs): Feral Files Objectives list, Agility detail, paused Agility detail, Graceful detail and completed list × 225/263/280 px × 4 text scales × regular/bold — 120/120 layout audits, no artwork (synthetic, not native acceptance). Current Activity's card needs the private frozen package: owner-run `objectiveNativeEvidence`.
+
 ## 5. Known limitations
 
 1. Native acceptance has not happened. All evidence is synthetic or headless.
@@ -77,6 +90,10 @@ Changed: `shared/RouteContext.java` (default `objectives()`), `assembly/R02Compo
 7. "This session" uses the live `ActivityFeed.Course`; it is folded into cumulative only once ACT-02 archives the session at the end of the login.
 8. Course XP rate uses archived `activeSeconds` (activity session active time) plus live `courseTicks`; both come from ACT-02 as recorded.
 9. The board is evaluated on the EDT on each same-scope revision (≤ 64 objectives × archive size); no profiling beyond the headless runs has been done.
+
+- Pause rule is conservative: a Ræun session that started before a pause and is archived only after it (end unknown) is not credited, even if it actually ended before the pause. A producer-recorded end time (elapsed wall time) would let such sessions be credited.
+- The ETA still uses the live course as rate evidence (a rate, not credit).
+- `Holdings` all-CURRENT unequal-timestamp case (Regroup finding 4) is unchanged: canonical producers publish the bank HISTORICAL; not established as reachable live.
 
 ## 6. Upstream producer items (for the ACT-02 owner; not changed here)
 

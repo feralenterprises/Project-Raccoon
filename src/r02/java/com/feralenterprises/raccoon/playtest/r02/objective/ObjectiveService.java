@@ -28,6 +28,10 @@ import javax.swing.SwingUtilities;
  * <p>Binding is by account, not by login: a new epoch, world or session of the same account keeps the same book; a
  * different account gets its own book, loaded from its own file, and never sees another's. Changes are refused until the
  * account's saved objectives have been read, so a slow disk can never be overwritten by an empty book.
+ *
+ * <p>No accepted change is lost on signout, account switch or shutdown (PR #96 review): before a binding ends, its latest
+ * unsaved book is handed to the store's reserved terminal-write budget on the same single worker, queued behind any
+ * write in flight, so the newest book is the last one written. The EDT never waits.
  */
 public final class ObjectiveService implements Objectives {
 	private final AccountStore store;
@@ -45,7 +49,7 @@ public final class ObjectiveService implements Objectives {
 	private long lastRevision = Long.MIN_VALUE;
 	private AccountScope lastScope;
 	private int binding;
-	private boolean writing, dirty;
+	private boolean writing, dirty, closed;
 	private int failures;
 	static final int MAX_FAILURES = 3;
 
@@ -72,6 +76,7 @@ public final class ObjectiveService implements Objectives {
 	}
 
 	private void bind(String next) {
+		flushFinal("account change");
 		account = next;
 		book = null;
 		notice = null;
@@ -79,8 +84,9 @@ public final class ObjectiveService implements Objectives {
 		lastRevision = Long.MIN_VALUE;
 		failures = 0;
 		dirty = false;
+		writing = false; // a write still in flight belongs to the previous binding; its completion is ignored
 		int token = ++binding;
-		if (next == null) { availability = Availability.SIGNED_OUT; fire(); return; }
+		if (next == null || closed) { availability = Availability.SIGNED_OUT; fire(); return; }
 		if (store == null || !next.startsWith(AccountScope.LIVE_PREFIX)) {
 			book = ObjectiveBook.empty(next);
 			availability = Availability.READY;
@@ -202,7 +208,7 @@ public final class ObjectiveService implements Objectives {
 	private void apply(ObjectiveBook next) {
 		if (next == book) return;
 		book = next;
-		if (availability == Availability.READY && store != null && account.startsWith(AccountScope.LIVE_PREFIX)) { dirty = true; save(); }
+		if (!closed && availability == Availability.READY && store != null && account.startsWith(AccountScope.LIVE_PREFIX)) { dirty = true; save(); }
 		fire();
 	}
 
@@ -224,9 +230,9 @@ public final class ObjectiveService implements Objectives {
 	}
 
 	private void written(int token, String outcome) {
-		writing = false;
 		record.accept("objectives", outcome);
-		if (token != binding) return;
+		if (token != binding || closed) return;
+		writing = false;
 		if (outcome.startsWith("write failed")) {
 			if (++failures >= MAX_FAILURES) {
 				availability = Availability.READ_ONLY;
@@ -237,6 +243,46 @@ public final class ObjectiveService implements Objectives {
 			dirty = true;
 		} else failures = 0;
 		save();
+	}
+
+	/**
+	 * Host shutdown, before the account store closes: hands the latest unsaved book to the store (never waits) and stops
+	 * accepting changes. EDT. Idempotent.
+	 */
+	public void close() {
+		requireEdt();
+		if (closed) return;
+		flushFinal("shutdown");
+		closed = true;
+		availability = Availability.SIGNED_OUT;
+		book = null;
+		account = null;
+		fire();
+	}
+
+	/**
+	 * Ends the current binding's writes: an accepted change not yet written is submitted once more, through the store's
+	 * reserved terminal budget (accepted work completes even if close follows), falling back to the ordinary budget. The
+	 * worker is single and ordered, so this write lands after any write already in flight. Bounded retries on the worker.
+	 */
+	private void flushFinal(String why) {
+		if (!dirty || book == null || store == null || account == null || !account.startsWith(AccountScope.LIVE_PREFIX)) {
+			dirty = false;
+			return;
+		}
+		dirty = false;
+		ObjectiveBook toWrite = book;
+		java.util.function.Consumer<java.nio.file.Path> work = dir -> {
+			String outcome = "final write failed";
+			for (int attempt = 0; attempt < MAX_FAILURES; attempt++) {
+				try { outcome = ObjectiveBookFile.write(dir, toWrite) ? "final saved" : "final unchanged"; break; }
+				catch (IOException | RuntimeException failure) { outcome = "final write failed " + failure.getClass().getSimpleName(); }
+			}
+			String result = outcome + " (" + why + ")";
+			SwingUtilities.invokeLater(() -> record.accept("objectives", result));
+		};
+		if (!store.submitFinalIntelligenceWork(work) && !store.submitIntelligenceWork(work))
+			record.accept("objectives", "final save refused by the account store (" + why + ")");
 	}
 
 	private String newId() {

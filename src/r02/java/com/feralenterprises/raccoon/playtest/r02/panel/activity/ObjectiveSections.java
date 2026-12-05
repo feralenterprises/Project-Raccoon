@@ -43,10 +43,10 @@ final class ObjectiveSections {
 		if (p.session != null) {
 			String value = r.kind == Requirement.Kind.SKILL_XP ? "+" + ObjectiveText.number(p.session.agilityXp) + " XP"
 				: "+" + ObjectiveText.number(p.session.treasure) + " treasure";
-			out.add(new ActivityModel.Line("This session", value));
+			out.add(new ActivityModel.Line(ObjectiveText.sessionLabel(p), value));
 		}
 		if (p.cumulative.sessions > 0 && r.kind == Requirement.Kind.SKILL_XP)
-			out.add(new ActivityModel.Line("Earlier sessions", "+" + ObjectiveText.number(p.cumulative.agilityXp) + " XP"));
+			out.add(new ActivityModel.Line("Counted sessions", "+" + ObjectiveText.number(p.cumulative.agilityXp) + " XP"));
 		if (r.kind == Requirement.Kind.SKILL_XP) out.add(new ActivityModel.Line("Time left", p.etaSeconds == null ? null : ObjectiveText.eta(p)));
 		return out;
 	}

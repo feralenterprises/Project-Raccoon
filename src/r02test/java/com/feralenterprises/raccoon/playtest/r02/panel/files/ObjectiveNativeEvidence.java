@@ -186,7 +186,7 @@ public final class ObjectiveNativeEvidence {
 		if (!ok) failures[0]++;
 	}
 
-	private static Component page(R02Composition comp) {
+	static Component page(R02Composition comp) {
 		Component f = named(comp.shell(), "files");
 		return f != null && f.isShowing() || f != null && visibleChain(f) ? f : named(comp.shell(), "activity");
 	}
@@ -196,19 +196,19 @@ public final class ObjectiveNativeEvidence {
 		return true;
 	}
 
-	private static void click(R02Composition comp, String name) {
+	static void click(R02Composition comp, String name) {
 		Component c = named(comp.shell(), name);
 		if (c instanceof AbstractButton) ((AbstractButton) c).doClick(0);
 	}
 
-	private static void open(R02Composition comp, String name) {
+	static void open(R02Composition comp, String name) {
 		Component c = named(comp.shell(), name);
 		if (c == null) return;
 		MouseEvent e = new MouseEvent(c, MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false);
 		for (MouseListener l : c.getMouseListeners()) l.mouseClicked(e);
 	}
 
-	private static void size(R02Composition comp, int width) {
+	static void size(R02Composition comp, int width) {
 		comp.shell().setSize(width + 43, 2400);
 		layoutAll(comp.shell());
 		layoutAll(comp.shell());
@@ -219,7 +219,7 @@ public final class ObjectiveNativeEvidence {
 		for (Component child : parent.getComponents()) if (child instanceof java.awt.Container) layoutAll((java.awt.Container) child);
 	}
 
-	private static Component named(Component c, String name) {
+	static Component named(Component c, String name) {
 		if (c == null) return null;
 		if (name.equals(c.getName()) && visibleChain(c)) return c;
 		if (c instanceof java.awt.Container) for (Component k : ((java.awt.Container) c).getComponents()) {
@@ -229,7 +229,7 @@ public final class ObjectiveNativeEvidence {
 		return null;
 	}
 
-	private static void audit(java.awt.Container c, List<String> issues) {
+	static void audit(java.awt.Container c, List<String> issues) {
 		for (Component child : c.getComponents()) {
 			if (!child.isVisible()) continue;
 			if (child.getX() < 0 || child.getX() + child.getWidth() > c.getWidth() + 1) issues.add(child.getName() + " overflows " + c.getName());
@@ -242,7 +242,7 @@ public final class ObjectiveNativeEvidence {
 		}
 	}
 
-	private static void shot(R02Composition comp, Path file) throws Exception {
+	static void shot(R02Composition comp, Path file) throws Exception {
 		Component page = page(comp);
 		int h = page == null ? comp.shell().getHeight() : Math.min(comp.shell().getHeight(), page.getHeight() + 60);
 		BufferedImage image = new BufferedImage(comp.shell().getWidth(), Math.max(200, h), BufferedImage.TYPE_INT_RGB);

@@ -74,7 +74,7 @@ public final class ObjectiveBook {
 	/**
 	 * Credits newly archived relevant sessions and records verified completion. Idempotent: observing the same snapshot
 	 * again, or a restored or replayed archive, returns this same instance. Paused, completed and archived objectives are
-	 * not credited; a session whose start fell inside a pause is never credited later.
+	 * not credited; a session that overlaps a pause (or cannot be shown not to) is never credited, now or later.
 	 */
 	public ObjectiveBook observe(FixtureSnapshot snapshot, Instant now) {
 		if (snapshot == null || !account.equals(snapshot.scope().account())) return this;
@@ -84,7 +84,7 @@ public final class ObjectiveBook {
 			ObjectiveLedger ledger = book.ledger(o.id);
 			for (ArchiveRecord r : snapshot.archive()) {
 				if (!o.relevantTo(r.activityKey()) || ledger.credited(r.id()) || r.started() == null) continue;
-				if (!ledger.creditable(o.createdAt, r.started())) continue;
+				if (!ledger.creditable(o.createdAt, r.started(), earliestEnd(r), knownEnd(r))) continue;
 				ledger = ledger.credit(contribution(r));
 			}
 			ObjectiveProgress p = ObjectiveEvaluator.evaluate(o, ledger, snapshot, null);
@@ -96,6 +96,18 @@ public final class ObjectiveBook {
 			if (next != o || !ledger.equals(book.ledger(o.id))) book = book.replace(next, ledger);
 		}
 		return book;
+	}
+
+	/** Start plus recorded active time (a lower bound of the end: active time never exceeds wall time). */
+	static Instant earliestEnd(ArchiveRecord r) {
+		Evidence<java.time.Duration> active = r.activeTime();
+		return active.hasValue() && !active.value().isNegative() ? r.started().plus(active.value()) : r.started();
+	}
+
+	/** Start plus recorded elapsed wall time, or null when the producer did not record it (ACT-02 Ræun courses). */
+	static Instant knownEnd(ArchiveRecord r) {
+		Evidence<java.time.Duration> elapsed = r.elapsedTime();
+		return elapsed.status() == EvidenceStatus.VERIFIED && !elapsed.value().isNegative() ? r.started().plus(elapsed.value()) : null;
 	}
 
 	static ObjectiveLedger.Contribution contribution(ArchiveRecord r) {

@@ -439,6 +439,15 @@ tasks.register('objectiveTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveTests'
 	headless(it)
 }
+// OBJ-001 public Feral Files rendering regression (no private inputs): part of check, so hosted CI runs it.
+tasks.register('objectiveFilesRendering', JavaExec) {
+	group = 'verification'
+	description = 'OBJ-001: Feral Files objective states at 225/263/280 px, every text scale, regular and bold'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.files.ObjectiveFilesRendering'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'objectiveFilesRendering' }
 tasks.register('objectiveNativeEvidence', JavaExec) {
 	group = 'verification'
 	description = 'OBJ-001 owner-run native presentation evidence: -PlaneInputs=ZIP -Pr02Package=DIR -PobjectiveEvidence=DIR'

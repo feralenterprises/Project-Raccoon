@@ -570,8 +570,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		if (p.objective.requirements.get(0).kind == Objective.Requirement.Kind.SKILL_XP && !p.complete())
 			contributions.body.add(line("Time left", p.etaSeconds == null ? "Unavailable" : ObjectiveText.eta(p)));
 		contributions.body.add(note(p.etaSeconds == null && p.etaReason != null && !p.complete()
-			? p.etaReason + ". This session and earlier sessions are counted apart."
-			: "This session and earlier sessions are counted apart."));
+			? p.etaReason + ". " + ObjectiveText.SESSION_NOTE
+			: ObjectiveText.SESSION_NOTE));
 		add(contributions);
 		Section evidence = card("Evidence");
 		evidence.setName("files-objective-evidence");

@@ -48,7 +48,11 @@ public final class ObjectiveProgress {
 		public Long remaining() { return held == null ? null : Math.max(0, needed - held - (exchangeable == null ? 0 : exchangeable)); }
 	}
 
-	/** This login's qualified ACT-02 evidence for a relevant activity, or absent. Never added into cumulative values. */
+	/**
+	 * The current ACT-02 course for a relevant activity, as a whole activity session (the live view carries no session id
+	 * or start time, so nothing here is qualified by creation or pauses). Never added into cumulative values; it is
+	 * credited only through its archived record, under the ledger's pause rule.
+	 */
 	public static final class Session {
 		public final String activityId;
 		public final long laps, agilityXp, treasure, activeSeconds;

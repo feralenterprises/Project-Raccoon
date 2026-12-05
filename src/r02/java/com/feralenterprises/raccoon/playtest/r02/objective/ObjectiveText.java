@@ -116,24 +116,35 @@ public final class ObjectiveText {
 		return out;
 	}
 
-	/** This session (live ACT-02 course) and since creation (credited archive), kept apart. */
+	/**
+	 * The live ACT-02 course shown whole (it has no session id or start time, so it is never described as credited) and
+	 * credited archived sessions, kept apart. A paused objective's live session is marked as not counted.
+	 */
 	public static List<Row> contributions(ObjectiveProgress p) {
 		List<Row> out = new ArrayList<>();
 		boolean xpTarget = p.objective.requirements.get(0).kind == Requirement.Kind.SKILL_XP;
 		if (p.session != null) {
-			out.add(new Row("This session", laps(p.session.laps), false));
+			out.add(new Row(sessionLabel(p), laps(p.session.laps), false));
 			if (xpTarget) out.add(new Row("  Agility XP", "+" + number(p.session.agilityXp), false));
 			else out.add(new Row("  Sunken treasure", "+" + number(p.session.treasure), false));
 		}
 		ObjectiveProgress.Cumulative c = p.cumulative;
 		if (c.sessions > 0) {
-			out.add(new Row("Since created", laps(c.laps) + (c.lapsComplete ? "" : "+") + " · " + c.sessions + (c.sessions == 1 ? " session" : " sessions"), false));
+			out.add(new Row("Counted sessions", laps(c.laps) + (c.lapsComplete ? "" : "+") + " · " + c.sessions + (c.sessions == 1 ? " session" : " sessions"), false));
 			if (xpTarget) out.add(new Row("  Course XP", "+" + number(c.agilityXp), false));
 			else out.add(new Row("  Sunken treasure", "+" + number(c.treasure), false));
 		}
 		if (xpTarget && c.xpSinceCreated != null) out.add(new Row("XP since created", "+" + number(c.xpSinceCreated), false));
 		return out;
 	}
+
+	/** "Activity session (whole)", or "(not counted)" while the objective is paused. */
+	public static String sessionLabel(ObjectiveProgress p) {
+		return p.objective.state == Objective.State.PAUSED ? "Activity session (not counted)" : "Activity session (whole)";
+	}
+
+	/** Shared note: how the live session relates to credited progress. */
+	public static final String SESSION_NOTE = "The live activity session is shown whole. It counts once archived, if it started after this objective and outside any pause.";
 
 	/** "4h 05m (estimate)" or the reason none is shown. */
 	public static String eta(ObjectiveProgress p) {
