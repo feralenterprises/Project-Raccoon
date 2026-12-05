@@ -1,8 +1,12 @@
-# PF-K05 · NEXT receipt
+# PF-K06 · NEXT receipt
 
-- **Lane and state:** Solis, Pathfinder knowledge, `dev/pathfinder-knowledge`. Claimed through the owner's NEXT after confirming PF-K04. Nine-field DS1 research candidate ready for coordinator review.
-- **Dispatch:** `engineering/queue@2abd92f484cd66d0f1d1e8e530088dc3f62ff46f`.
-- **Base and reviewed candidate:** `6215dfdbcc5833fa8842c7d5e4cf8586d298b14d`. Candidate [facts](dragon-slayer-i/facts/v0.1.0/facts.json) are pinned to Quest Helper `077d2357b4bdecf3ac7960d8ae8f02e277e4954f`. The fact file records both source blob IDs, the license blob and line anchors.
-- **Changed paths:** [facts and source note](dragon-slayer-i/facts/v0.1.0/README.md), plus this receipt.
-- **Checks run:** Standalone source and structure checks passed for nine fields, three upstream blob pins and 15 citations. Four deliberate invalid mutations were rejected. No native, engine or Laboratory tests ran.
-- **Exclusions and next decision:** Purchase order, free-world sawmill access, partial-hull observations and transport/retry semantics remain unresolved. Coordinator review precedes any further assignment. The original catalog redistribution hold, independent DS1 qualification gate and numeric contract gate remain.
+- **Lane/state:** Solis, Pathfinder knowledge, `dev/pathfinder-knowledge`. Source evidence pass complete; HOLD for coordinator review.
+- **Dispatch:** `engineering/queue@037efab1e15abc7c2633f9b4fb9884f3aa7aedbc`; owner's NEXT claims only PF-K06.
+- **Base:** `5b720a1063c2bdee49f8e522b4b023adc9bb6c0b`.
+- **Evidence commit:** [f8fee195a0708b77cd91c2c54a30c3dc52440a30](https://github.com/feralenterprises/Project-Raccoon/commit/f8fee195a0708b77cd91c2c54a30c3dc52440a30); [numeric evidence matrix](numeric-evidence/v0.1.0/EVIDENCE.md). This receipt is the second documentation-only change.
+- **Pins:** R02 `568a8c94559c163c764a1aa65010e0207cd2c706`; pinned RuneLite 1.13.8 source `8397ec7131ec029bef30ab8ae835b3eb3ebffd9a`; numeric proposal `d6510ae41bca1741f8e87daa97670bdecbd0a460`; PF-K03 `449426b315dfdcb9c66935e7992a12bf811f8339`.
+- **Findings:** integer-valued XP observations, separately observable real/boosted levels, client XP-cap and level-table reference. Exact fractional server XP and rounding direction not established. R02 bank snapshots are explicitly historical, including same-session captures; current bank availability/access needs separately qualified evidence. Quantity maps do not carry full slot occupancy; note and stackability metadata are available in pinned API but not proven carried in current R02 observation shape. Scene/location/object signals do not establish server fire legality.
+- **Recommended contract:** preserve client integer XP and nominal tenths separately; do not assert truncation interval without evidence; allow verified base-level goals; separate historical stock estimates from verified current stock and inventory readiness; manual bank/access and location confirmation checkpoints; no automated gameplay.
+- **Verification:** source inspection at exact commits and returned blob identities, with file/line anchors recorded. No native, engine or laboratory execution, independent digest rebuild, or live rounding test. No test-pass claims.
+- **Exclusions:** no source code or held catalog copied, no private account/holdout material, no engine/lab/native/schema/runtime changes. Attribution and license link included; rights hold unchanged.
+- **Next:** coordinator reviews findings and revises numeric proposal. PF-L06 remains blocked on the original independent holdout dependency; PF-E03 implementation and PF-N01 remain gated. No branch promotion or main/playtest edits.
