@@ -131,6 +131,12 @@ public interface ActivityAdapter {
          * signal (it starts and corroborates the session). Place-free activities return false.
          */
         default boolean present() { return false; }
+        /**
+         * True while a specific, already-observed action of this activity is still legitimately in progress at
+         * {@code tick} (for example a long auto-completing obstacle whose XP has not landed yet). The engine then
+         * defers its idle check; the claim must be bounded and evidence-backed. Default: never.
+         */
+        default boolean traversing(long tick) { return false; }
         /** Live values the game reports for this activity right now (label to value), shown as observed rows. */
         default java.util.Map<String, Long> readings() { return java.util.Map.of(); }
     }

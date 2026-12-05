@@ -60,7 +60,9 @@ public final class RaeunAdapter implements ActivityAdapter {
                 object = click >= 0 ? id : 0;
                 // A fresh final interaction is a new attempt, never a second count for old evidence.
                 if (id == END) { finishXp = -1; receipt = -1; }
-                return Result.NONE;
+                // The player's own click on a course object is evidence of activity at this tick (keep-alive only:
+                // it never starts or promotes a session). Any other object click cancels the pending traversal.
+                return click >= 0 ? new Result(Set.of(SignalKind.KEEPALIVE), List.of()) : Result.NONE;
             }
             if (o instanceof Observation.RaeunLapReceipt) {
                 if (!isLapReceipt(((Observation.RaeunLapReceipt)o).text())) return Result.NONE;
@@ -86,6 +88,11 @@ public final class RaeunAdapter implements ActivityAdapter {
         }
         // Only true for the observation currently being resolved, never an idle scene keepalive.
         public boolean present() { return recentCourseAction; }
+        /**
+         * A course click is waiting for its Agility XP: low-intensity obstacles run 18-38 s on their own after the
+         * click. Bounded by CLICK_WINDOW; cleared by the matching XP, any other object click, a bank, hop or flush.
+         */
+        public boolean traversing(long tick) { return click >= 0 && tick >= click && tick - click <= CLICK_WINDOW; }
         private void reset() { click = -1; object = 0; finishXp = -1; receipt = -1; recentCourseAction = false; }
         public List<Resolution> flush() { reset(); return List.of(); }
         public void rebaseline() { reset(); }

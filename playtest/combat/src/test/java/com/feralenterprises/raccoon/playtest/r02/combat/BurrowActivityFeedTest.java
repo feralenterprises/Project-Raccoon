@@ -155,6 +155,85 @@ public class BurrowActivityFeedTest {
 		assertTrue(v == null || v.rows.stream().noneMatch(r -> r.label.equals("Laps") && r.value.equals("1")), "stale click never counts a lap");
 	}
 
+	/** Two paired course actions: the Ræun session is confirmed and active at tick 5 (first signal at tick 2). */
+	static Glue raeunStarted() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(1);
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(2);
+		g.feed.xp(g.tick, "s1", "Agility", 175, 100175);
+		g.to(4);
+		g.feed.raeunInteraction(g.tick, 63589);
+		g.to(5);
+		g.feed.xp(g.tick, "s2", "Agility", 110, 100285);
+		View v = view(g.feed);
+		assertNotNull(v);
+		assertTrue(v.active, "confirmed: " + v.state);
+		return g;
+	}
+
+	static long activeSeconds(View v) {
+		String s = v.rows.stream().filter(r -> r.label.equals("Active time")).findFirst().orElseThrow(AssertionError::new).value;
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?:(\\d+)m )?(\\d+)s$").matcher(s);
+		assertTrue(m.matches(), "active time format: " + s);
+		return (m.group(1) == null ? 0 : Long.parseLong(m.group(1)) * 60) + Long.parseLong(m.group(2));
+	}
+
+	@Test
+	public void raeunLongAutoCompletingObstacleStaysActiveWithoutChangingTheGlobalIdleThreshold() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583); // low-intensity final gap: ~38 s of auto-complete
+		g.to(10 + 55); // beyond the 50-tick global idle threshold, inside the traversal
+		View during = view(g.feed);
+		assertTrue(during.active, "a successful long obstacle is not idle: " + during.state);
+		g.to(10 + 64);
+		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 3:45.00");
+		g.to(g.tick + 1);
+		View after = view(g.feed);
+		assertTrue(after.active, "still active after the obstacle completes: " + after.state);
+		// Continuous from the first signal (tick 2) to the obstacle's XP (tick 74): 72 ticks = 43.2 s.
+		assertTrue(activeSeconds(after) >= 43, "the whole obstacle counts as active: " + activeSeconds(after));
+		assertTrue(after.rows.stream().anyMatch(r -> r.label.equals("Laps") && r.value.equals("1")));
+	}
+
+	@Test
+	public void raeunCancelledObstacleFallsBackToTheNormalIdleRule() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(12);
+		g.feed.raeunInteraction(g.tick, 63481); // another object: the traversal claim is withdrawn at once
+		g.to(10 + 51);
+		View idle = view(g.feed);
+		assertFalse(idle.active, "a cancelled obstacle does not hold the session awake: " + idle.state);
+		long frozen = activeSeconds(idle);
+		// The clock stops at the last real evidence, the course click at tick 10: 8 ticks = 4.8 s.
+		assertTrue(frozen <= 5, "idle tail removed: " + frozen);
+		g.to(g.tick + 100);
+		assertEquals(frozen, activeSeconds(view(g.feed)), "no time accrues while idle");
+	}
+
+	@Test
+	public void raeunCourseClickWithNoXpBecomesIdleAtTheClickOnceTheWindowLapses() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(10 + 60);
+		assertTrue(view(g.feed).active, "still within the bounded traversal window");
+		g.to(10 + RAEUN_WINDOW + 1);
+		View idle = view(g.feed);
+		assertFalse(idle.active, "no XP ever came: actual inactivity is idle: " + idle.state);
+		assertTrue(activeSeconds(idle) <= 5, "nothing after the click is counted: " + activeSeconds(idle));
+		g.feed.xp(g.tick, "late", "Agility", 948, 101233);
+		g.to(g.tick + 1);
+		assertFalse(view(g.feed).active, "XP after the window lapsed is not claimed by the stale click");
+	}
+
+	static final int RAEUN_WINDOW = 75;
+
 	@Test
 	public void raeunRejectsChestGenericXpAndRetiredFinish() throws Exception {
 		Glue g = new Glue();

@@ -669,7 +669,10 @@ case COUNT: {
             if (promotable(candidate)) promote(candidate, tick);
         if (foreground != null) {
             ActivitySession s = foreground;
-            if (s.state == State.ACTIVE && tick - s.lastSignalTick >= policy.idleTicks()) {
+            // An activity-specific, bounded in-progress action (a Ræun auto-completing obstacle) defers idleness.
+            // The global idle threshold is unchanged; when the claim lapses the tail is still cut at lastSignalTick.
+            if (s.state == State.ACTIVE && tick - s.lastSignalTick >= policy.idleTicks()
+                    && !trackers.get(s.adapter.id()).traversing(tick)) {
                 // Remove the idle tail: the clock stops at the last real signal, not when idleness was noticed.
                 s.closeSegment(s.lastSignalTick);
                 s.suspendTick = s.lastSignalTick;
