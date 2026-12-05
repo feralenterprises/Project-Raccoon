@@ -1,0 +1,39 @@
+{
+ "schema": "pathfinder.numeric/2",
+ "type": "NUMERIC_PLAN_REQUEST",
+ "requestId": "bank-omitted",
+ "xpPrecision": "UNKNOWN",
+ "goal": {
+  "xpClientAtLeast": 3200,
+  "skill": "firemaking"
+ },
+ "account": {
+  "schema": "pathfinder.engine.account/3",
+  "authority": "synthetic-example",
+  "account": "example-account",
+  "epoch": 1,
+  "revision": 7,
+  "skills": {
+   "firemaking": {
+    "xpObserved": {
+     "status": "VERIFIED",
+     "value": 0
+    }
+   }
+  },
+  "containers": {
+   "inventory": {
+    "scope": "CURRENT",
+    "coverage": "COMPLETE",
+    "items": {
+     "item:590": {
+      "unnoted": 1
+     },
+     "item:1511": {
+      "unnoted": 2
+     }
+    }
+   }
+  }
+ }
+}

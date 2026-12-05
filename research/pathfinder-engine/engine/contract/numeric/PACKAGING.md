@@ -2,7 +2,7 @@
 
 Assignment: `engineering/queue@ca9931f` (unchanged by `54ae24a`). Base: `fa65defc`, the receipt-only successor of the accepted candidate `1937d52` (PF-L07-R1 PASS, `dev/pathfinder-lab@b6cecf2`).
 
-`bash build-numeric.sh` builds an opt-in, isolated Java 11 artifact, `build/numeric/pathfinder-numeric.jar`. It answers `pathfinder.numeric/1` and nothing else. The legacy build (`build.sh`), its jar, its entry points and its tests are unchanged, and the legacy `numeric` command now calls the same `NumericMain.reply` code path. The artifact is not uploaded, not a plugin dependency, and not part of the R02 build.
+`bash build-numeric.sh` builds an opt-in, isolated Java 11 artifact, `build/numeric/pathfinder-numeric.jar`. It answers `pathfinder.numeric/1` and nothing else. (PF-E05 later added the opt-in `pathfinder.numeric/2` to the same `Numeric` class; see [ADDENDUM-PF-E05](ADDENDUM-PF-E05.md). The inventory and allowlist are unchanged.) The legacy build (`build.sh`), its jar, its entry points and its tests are unchanged, and the legacy `numeric` command now calls the same `NumericMain.reply` code path. The artifact is not uploaded, not a plugin dependency, and not part of the R02 build.
 
 ## Dependency closure
 

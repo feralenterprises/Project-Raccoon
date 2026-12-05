@@ -1,0 +1,7 @@
+{
+ "schema": "pathfinder.numeric/2",
+ "type": "ERROR",
+ "requestId": "timed-bank-with-revision",
+ "code": "MALFORMED",
+ "message": "unknown bank field capturedRevision"
+}

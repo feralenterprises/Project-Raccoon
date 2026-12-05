@@ -16,12 +16,23 @@ import java.util.TreeMap;
  * data-declared skill, answered with a {@code NUMERIC_PLAN_RESPONSE} that keeps (B) observed progress and (A) projected
  * potential apart. No per-action readiness, tile, slot, withdrawal or receipt semantics (deferred part C). Independent of
  * the DS1 catalog, Planner, Ledger and {@code pathfinder.interface/1}; it changes none of them.
+ *
+ * <p>PF-E05: opt-in {@code pathfinder.numeric/2} with {@code pathfinder.engine.account/3} adds one timed historical bank
+ * as a conditional estimate (contract/numeric/ADDENDUM-PF-E05.md). The numeric/1 path and its output bytes are unchanged.
  */
 public final class Numeric {
     public static final String SCHEMA = "pathfinder.numeric/1";
     public static final String ACCOUNT = "pathfinder.engine.account/2";
     public static final String METHODS = "pathfinder.numeric-methods/1";
     public static final String ENGINE = "pf-e03";
+    /** PF-E05: opt-in timed-historical-bank version (PF-K09 option B); numeric/1 and account/2 are unchanged. */
+    public static final String SCHEMA2 = "pathfinder.numeric/2";
+    public static final String ACCOUNT3 = "pathfinder.engine.account/3";
+    public static final String ENGINE2 = "pf-e05";
+    static final Set<String> ORIGINS = Set.of("ACCEPTED_HOST_CAPTURE", "SAME_ACCOUNT_STORE_RESTORE");
+    /** ISO-8601 UTC instant, 'Z' only, seconds required, up to nine fraction digits, four-digit unsigned year. */
+    private static final java.util.regex.Pattern UTC_INSTANT =
+            java.util.regex.Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z");
     static final long CAP_TENTHS = XpTable.CAP_XP * 10;
     static final List<String> RELEVANT = List.of("inventory", "bank");
     private static final Set<String> REQUEST_FIELDS = Set.of("schema", "type", "requestId", "xpPrecision", "goal", "account");
@@ -158,6 +169,10 @@ public final class Numeric {
 
     static final class Stock {
         final Map<String, Long> current = new TreeMap<>(), historical = new TreeMap<>(), noted = new TreeMap<>();
+        /** numeric/2 only: noted units seen in the timed bank (never summed with current noted ownership). */
+        final Map<String, Long> historicalNoted = new TreeMap<>();
+        /** numeric/2 only: the timed bank's original time and origin, as supplied by the qualifying host. */
+        Map<String, Object> source;
         final Map<String, String> coverage = new TreeMap<>();
         boolean completeCurrent = true;
         final List<String> observe = new ArrayList<>();
@@ -202,6 +217,73 @@ public final class Numeric {
                 long notedQ = q.containsKey("noted") ? Values.unsigned(q.get("noted")) : 0;
                 (scope.equals("CURRENT") ? st.current : st.historical).merge(item, unnoted, Math::addExact);
                 if (notedQ > 0) st.noted.merge(item, notedQ, Math::addExact);
+            }
+        }
+        return st;
+    }
+
+    /**
+     * PF-E05 numeric/2 containers ({@code pathfinder.engine.account/3}): an optional current inventory and an optional
+     * timed historical bank, nothing else. The bank carries {@code provenance = {kind: TIMED_BANK_CAPTURE, capturedAtUtc,
+     * origin}} and no capturedRevision. The bank is never current, so current coverage is never complete: historical
+     * evidence cannot prove a missing tool, a shortage or current absence.
+     */
+    Stock stock2(Map<String, Object> account) {
+        Stock st = new Stock();
+        Map<String, Object> containers = Values.object(account.getOrDefault("containers", Map.of()));
+        for (String name : containers.keySet())
+            if (!RELEVANT.contains(name)) throw new IllegalArgumentException("container " + name + " is not admitted (inventory, bank)");
+        st.completeCurrent = false;
+        for (String name : RELEVANT) {
+            if (!containers.containsKey(name)) {
+                st.coverage.put(name, "UNKNOWN");
+                st.observe.add("container:" + name);
+                continue;
+            }
+            Map<String, Object> box = Values.object(containers.get(name));
+            boolean bank = name.equals("bank");
+            Set<String> fields = bank ? Set.of("scope", "coverage", "provenance", "items") : Set.of("scope", "coverage", "items");
+            for (String k : box.keySet()) if (!fields.contains(k)) throw new IllegalArgumentException("unknown " + name + " field " + k);
+            String scope = Values.text(box.get("scope")), coverage = Values.text(box.get("coverage"));
+            if (!scope.equals(bank ? "HISTORICAL" : "CURRENT"))
+                throw new IllegalArgumentException(name + " scope must be " + (bank ? "HISTORICAL (timed capture)" : "CURRENT") + " in " + SCHEMA2);
+            if (!Set.of("COMPLETE", "PARTIAL").contains(coverage)) throw new IllegalArgumentException("container coverage " + coverage);
+            if (bank) {
+                Map<String, Object> p = Values.object(box.get("provenance"));
+                for (String k : p.keySet())
+                    if (!Set.of("kind", "capturedAtUtc", "origin").contains(k)) throw new IllegalArgumentException("unknown provenance field " + k);
+                if (!"TIMED_BANK_CAPTURE".equals(p.get("kind"))) throw new IllegalArgumentException("provenance kind must be TIMED_BANK_CAPTURE");
+                String origin = Values.text(p.get("origin"));
+                if (!ORIGINS.contains(origin)) throw new IllegalArgumentException("provenance origin " + origin);
+                String at = Values.text(p.get("capturedAtUtc"));
+                if (!UTC_INSTANT.matcher(at).matches()) throw new IllegalArgumentException("capturedAtUtc must be an ISO-8601 UTC instant ending in Z");
+                try {
+                    java.time.format.DateTimeFormatter.ISO_INSTANT.withResolverStyle(java.time.format.ResolverStyle.STRICT).parse(at);
+                    // Rejects hour 24 and second 60, which ISO_INSTANT would otherwise roll over or smear.
+                    java.time.LocalDateTime.parse(at.substring(0, 19), java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")
+                            .withResolverStyle(java.time.format.ResolverStyle.STRICT));
+                } catch (java.time.format.DateTimeParseException e) {
+                    throw new IllegalArgumentException("capturedAtUtc is not a valid instant: " + at);
+                }
+                Map<String, Object> source = new LinkedHashMap<>();
+                source.put("container", "bank");
+                source.put("kind", "TIMED_BANK_CAPTURE");
+                source.put("capturedAtUtc", at);
+                source.put("origin", origin);
+                source.put("coverage", coverage);
+                st.source = source;
+                st.observe.add("container:bank (current)");
+            } else if (coverage.equals("PARTIAL")) st.observe.add("container:inventory (complete)");
+            st.coverage.put(name, scope + "_" + coverage);
+            for (Map.Entry<String, Object> it : Values.object(box.getOrDefault("items", Map.of())).entrySet()) {
+                String item = Values.key(it.getKey());
+                if (!item.startsWith("item:")) throw new IllegalArgumentException("container key must be an item: " + item);
+                Map<String, Object> q = Values.object(it.getValue());
+                for (String k : q.keySet()) if (!Set.of("unnoted", "noted").contains(k)) throw new IllegalArgumentException("unknown item field " + k);
+                long unnoted = q.containsKey("unnoted") ? Values.unsigned(q.get("unnoted")) : 0;
+                long notedQ = q.containsKey("noted") ? Values.unsigned(q.get("noted")) : 0;
+                if (unnoted > 0) (bank ? st.historical : st.current).put(item, unnoted);
+                if (notedQ > 0) (bank ? st.historicalNoted : st.noted).put(item, notedQ);
             }
         }
         return st;
@@ -266,47 +348,53 @@ public final class Numeric {
 
     public Map<String, Object> handle(Map<String, Object> message) {
         String requestId = null;
+        // PF-E05: numeric/2 is opt-in by schema; everything else keeps the numeric/1 path and its exact bytes.
+        String version = SCHEMA2.equals(message.get("schema")) ? SCHEMA2 : SCHEMA;
+        boolean v2 = version.equals(SCHEMA2);
         try {
             if (message.get("requestId") instanceof String) requestId = Values.key(message.get("requestId"));
-            if (!SCHEMA.equals(message.get("schema"))) return error(requestId, "SCHEMA", "expected schema " + SCHEMA);
-            for (String k : message.keySet()) if (!REQUEST_FIELDS.contains(k)) return error(requestId, "MALFORMED", "unknown field " + k);
-            if (!"NUMERIC_PLAN_REQUEST".equals(message.get("type"))) return error(requestId, "UNSUPPORTED_TYPE", "type must be NUMERIC_PLAN_REQUEST");
+            if (!v2 && !SCHEMA.equals(message.get("schema"))) return error(version, requestId, "SCHEMA", "expected schema " + SCHEMA);
+            for (String k : message.keySet()) if (!REQUEST_FIELDS.contains(k)) return error(version, requestId, "MALFORMED", "unknown field " + k);
+            if (!"NUMERIC_PLAN_REQUEST".equals(message.get("type"))) return error(version, requestId, "UNSUPPORTED_TYPE", "type must be NUMERIC_PLAN_REQUEST");
             String precision = message.containsKey("xpPrecision") ? Values.text(message.get("xpPrecision")) : "UNKNOWN";
             if (!precision.equals("UNKNOWN"))
-                return error(requestId, "UNSUPPORTED_MODE", "only xpPrecision UNKNOWN is implemented (SYNTHETIC_FLOOR and EXACT_TENTHS deferred)");
+                return error(version, requestId, "UNSUPPORTED_MODE", "only xpPrecision UNKNOWN is implemented (SYNTHETIC_FLOOR and EXACT_TENTHS deferred)");
             Map<String, Object> goal = Values.object(message.get("goal"));
             for (String k : goal.keySet())
                 if (!Set.of("skill", "baseLevel", "xpClientAtLeast").contains(k))
-                    return error(requestId, "UNSUPPORTED_MODE", "goal field " + k + " is outside the first numeric slice");
-            if (!skill.equals(goal.get("skill"))) return error(requestId, "UNKNOWN_SKILL", "only " + skill + " is declared");
+                    return error(version, requestId, "UNSUPPORTED_MODE", "goal field " + k + " is outside the first numeric slice");
+            if (!skill.equals(goal.get("skill"))) return error(version, requestId, "UNKNOWN_SKILL", "only " + skill + " is declared");
             if (goal.containsKey("baseLevel") == goal.containsKey("xpClientAtLeast"))
-                return error(requestId, "MALFORMED", "exactly one of baseLevel or xpClientAtLeast");
+                return error(version, requestId, "MALFORMED", "exactly one of baseLevel or xpClientAtLeast");
             long thresholdXp;
             Map<String, Object> goalOut = new LinkedHashMap<>();
             goalOut.put("skill", skill);
             if (goal.containsKey("baseLevel")) {
                 long level = Values.positive(goal.get("baseLevel"));
-                if (level > XpTable.MAX_LEVEL) return error(requestId, "LIMIT", "base level targets are 1-99");
+                if (level > XpTable.MAX_LEVEL) return error(version, requestId, "LIMIT", "base level targets are 1-99");
                 thresholdXp = XpTable.threshold((int) level);
                 goalOut.put("baseLevel", level);
             } else {
                 thresholdXp = Values.unsigned(goal.get("xpClientAtLeast"));
-                if (thresholdXp > XpTable.CAP_XP) return error(requestId, "LIMIT", "XP targets cannot exceed " + XpTable.CAP_XP);
+                if (thresholdXp > XpTable.CAP_XP) return error(version, requestId, "LIMIT", "XP targets cannot exceed " + XpTable.CAP_XP);
                 goalOut.put("xpClientAtLeast", thresholdXp);
             }
             goalOut.put("thresholdXp", thresholdXp);
             Map<String, Object> account = Values.object(message.get("account"));
-            if (!ACCOUNT.equals(account.get("schema"))) return error(requestId, "SCHEMA", "account must be " + ACCOUNT);
-            for (String k : account.keySet()) if (!ACCOUNT_FIELDS.contains(k)) return error(requestId, "MALFORMED", "unknown account field " + k);
-            return respond(requestId, goalOut, thresholdXp, account);
+            String accountSchema = v2 ? ACCOUNT3 : ACCOUNT;
+            if (!accountSchema.equals(account.get("schema"))) return error(version, requestId, "SCHEMA", "account must be " + accountSchema);
+            for (String k : account.keySet()) if (!ACCOUNT_FIELDS.contains(k)) return error(version, requestId, "MALFORMED", "unknown account field " + k);
+            return respond(requestId, goalOut, thresholdXp, account, v2);
         } catch (IllegalArgumentException | ArithmeticException | ClassCastException e) {
-            return error(requestId, "MALFORMED", e.getMessage());
+            return error(version, requestId, "MALFORMED", e.getMessage());
         }
     }
 
-    static Map<String, Object> error(String requestId, String code, String message) {
+    static Map<String, Object> error(String requestId, String code, String message) { return error(SCHEMA, requestId, code, message); }
+
+    static Map<String, Object> error(String schema, String requestId, String code, String message) {
         Map<String, Object> r = new LinkedHashMap<>();
-        r.put("schema", SCHEMA);
+        r.put("schema", schema);
         r.put("type", "ERROR");
         r.put("requestId", requestId);
         r.put("code", code);
@@ -314,14 +402,14 @@ public final class Numeric {
         return r;
     }
 
-    private Map<String, Object> respond(String requestId, Map<String, Object> goal, long thresholdXp, Map<String, Object> account) {
+    private Map<String, Object> respond(String requestId, Map<String, Object> goal, long thresholdXp, Map<String, Object> account, boolean v2) {
         Map<String, Object> fence = new LinkedHashMap<>();
         fence.put("authority", Values.key(account.get("authority")));
         fence.put("account", Values.key(account.get("account")));
         fence.put("epoch", Values.unsigned(account.get("epoch")));
         fence.put("revision", Values.unsigned(account.get("revision")));
         Evidence ev = evidence(account);
-        Stock st = stock(account);
+        Stock st = v2 ? stock2(account) : stock(account);
 
         // (B) observed progress
         String observedStatus;
@@ -349,11 +437,38 @@ public final class Numeric {
             remaining.put("atMost", Math.max(0, thresholdXp - ev.lower));
         }
 
+        // PF-E05 (numeric/2): when the same base item appears in current inventory and the timed bank and either side
+        // holds noted units, lineage is unresolved: keep current stock and drop that item's whole historical group,
+        // including its noted count. Otherwise historical noted units are reported separately, never summed with current.
+        Map<String, Long> hist = st.historical, histNoted = st.historicalNoted;
+        List<Object> excluded = new ArrayList<>();
+        if (v2) {
+            hist = new TreeMap<>();
+            histNoted = new TreeMap<>();
+            Set<String> seen = new java.util.TreeSet<>(st.historical.keySet());
+            seen.addAll(st.historicalNoted.keySet());
+            for (String item : seen) {
+                long hu = st.historical.getOrDefault(item, 0L), hn = st.historicalNoted.getOrDefault(item, 0L);
+                long cu = st.current.getOrDefault(item, 0L), cn = st.noted.getOrDefault(item, 0L);
+                if (cu + cn > 0 && (cn > 0 || hn > 0)) {
+                    if (relevantItem(item)) {
+                        Map<String, Object> x = new LinkedHashMap<>();
+                        x.put("item", item);
+                        x.put("reason", "MIXED_FORM_OVERLAP");
+                        excluded.add(x);
+                    }
+                    continue;
+                }
+                if (hu > 0) hist.put(item, hu);
+                if (hn > 0) histNoted.put(item, hn);
+            }
+        }
+
         // stock tiers: confirmed = current only; conditional = current plus historical without double counting
         Map<String, Long> confirmed = new TreeMap<>(st.current), conditional = new TreeMap<>(st.current);
         List<String> overlap = new ArrayList<>();
         Map<String, Long> historicalRelied = new TreeMap<>();
-        for (Map.Entry<String, Long> h : st.historical.entrySet()) {
+        for (Map.Entry<String, Long> h : hist.entrySet()) {
             long cur = st.current.getOrDefault(h.getKey(), 0L);
             if (h.getValue() == 0) continue;
             if (cur > 0) {
@@ -371,7 +486,7 @@ public final class Numeric {
         // reusable tool
         String tool;
         if (st.current.getOrDefault(toolItem, 0L) > 0) tool = "AVAILABLE";
-        else if (st.historical.getOrDefault(toolItem, 0L) > 0) tool = "HISTORICAL_ONLY";
+        else if (hist.getOrDefault(toolItem, 0L) > 0) tool = "HISTORICAL_ONLY";
         else if (!st.completeCurrent) tool = "UNKNOWN";
         else tool = st.noted.getOrDefault(toolItem, 0L) > 0 ? "NOTED_ONLY" : "MISSING";
 
@@ -390,10 +505,12 @@ public final class Numeric {
             Map<String, Object> c = describe(cond, project(base, CAP_TENTHS, conditional));
             c.put("historicalUnitsRelied", historicalRelied);
             c.put("overlapNotSummed", overlap);
+            if (v2) c.put("basis", "CONDITIONAL_ESTIMATE");
             projection.put("conditional", c);
         }
         projection.put("note", "Projection only: grouped quantities of owned stock from the observed lower bound; never completion. "
-                + "Projected XP uses nominal tenths; client rounding is unknown.");
+                + "Projected XP uses nominal tenths; client rounding is unknown."
+                + (v2 ? " The conditional tier is an estimate from a timed historical bank capture: not a guaranteed lower bound and not current owned stock." : ""));
 
         // reachability, mutually exclusive, in this precedence
         String reach;
@@ -434,9 +551,16 @@ public final class Numeric {
         Map<String, Object> stock = new LinkedHashMap<>();
         stock.put("coverage", st.coverage);
         stock.put("usableCurrent", relevant(st.current));
-        stock.put("usableHistorical", relevant(st.historical));
+        stock.put("usableHistorical", relevant(hist));
         stock.put("notedOwned", relevant(st.noted));
         stock.put("notedNote", "Noted units are owned but not usable as fuel without unnoting (out of scope); they are not counted in projections.");
+        if (v2) {
+            stock.put("historicalNoted", relevant(histNoted));
+            stock.put("historicalExcluded", excluded);
+            if (st.source != null) stock.put("historicalSource", st.source);
+            stock.put("historicalNote", "notedOwned is current inventory only. Timed-bank counts are historical: they may have moved "
+                    + "since capture, never prove current stock, tool availability, shortage or completion, and are not summed with current units.");
+        }
 
         Map<String, Object> tools = new LinkedHashMap<>();
         tools.put("item", toolItem);
@@ -447,12 +571,12 @@ public final class Numeric {
         observe.addAll(st.observe);
 
         Map<String, Object> r = new LinkedHashMap<>();
-        r.put("schema", SCHEMA);
+        r.put("schema", v2 ? SCHEMA2 : SCHEMA);
         r.put("type", "NUMERIC_PLAN_RESPONSE");
         r.put("requestId", requestId);
         r.put("fence", fence);
         Map<String, Object> knowledge = new LinkedHashMap<>();
-        knowledge.put("engine", ENGINE);
+        knowledge.put("engine", v2 ? ENGINE2 : ENGINE);
         knowledge.put("methodsVersion", methodsVersion);
         knowledge.put("methodsSha256", methodsSha256);
         r.put("knowledge", knowledge);
@@ -467,6 +591,12 @@ public final class Numeric {
         r.put("alternatives", alternatives);
         r.put("observe", observe);
         return r;
+    }
+
+    private boolean relevantItem(String item) {
+        if (item.equals(toolItem)) return true;
+        for (Method x : methods) if (x.item.equals(item)) return true;
+        return false;
     }
 
     private Map<String, Long> relevant(Map<String, Long> m) {

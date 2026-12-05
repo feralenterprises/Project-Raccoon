@@ -3,8 +3,8 @@
 #   1. build-numeric.sh: closure-only compile, allowlist equality, digests.
 #   2. jdeps: the artifact depends on java.base only, and contains no class outside the numeric closure.
 #   3. Content exclusions: no held catalog, action model, fixtures, legacy engine classes or restricted data.
-#   4. Public examples: artifact output == legacy `pathfinder-engine.jar numeric` output (raw bytes), and == the
-#      committed responses (CI normalisation).
+#   4. Public examples (numeric/1, and numeric/2 from PF-E05): artifact output == legacy `pathfinder-engine.jar numeric`
+#      output (raw bytes), and == the committed responses (CI normalisation).
 #   5. Usage error and oversized request behave as the legacy entry point.
 #   6. Optional: ACCEPTED_JAR=path (accepted candidate 1937d52 build) -> synthetic-corpus byte equality, both ways.
 set -euo pipefail
@@ -27,7 +27,7 @@ grep -q "BSD 2-Clause" build/numeric/unpacked/META-INF/LICENSE
 cmp build/numeric/unpacked/numeric/firemaking-owned-stock.json data/numeric/firemaking-owned-stock.json
 
 n=0
-for r in contract/numeric/examples/*.request.json; do
+for r in contract/numeric/examples/*.request.json contract/numeric/v2/examples/*.request.json; do
   "${jdk}java" -jar "$jar" < "$r" > build/numeric/out.json
   "${jdk}java" -jar "$legacy" numeric < "$r" > build/numeric/legacy.json
   cmp build/numeric/out.json build/numeric/legacy.json
@@ -35,7 +35,7 @@ for r in contract/numeric/examples/*.request.json; do
   "${jdk}java" -jar "$jar" numeric < "$r" | cmp - build/numeric/out.json
   n=$((n + 1))
 done
-echo "$n public examples: artifact == legacy entry point == committed responses"
+echo "$n public examples (numeric/1 and PF-E05 numeric/2): artifact == legacy entry point == committed responses"
 
 set +e
 "${jdk}java" -jar "$jar" catalog-sha < /dev/null > /dev/null 2>&1; usage=$?

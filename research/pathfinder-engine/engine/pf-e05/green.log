@@ -1,0 +1,311 @@
+PASS MEM-UNKNOWN-PREFERRED green uses legal route
+PASS MEM-PREFERENCE selected after verification
+PASS MEM-STALE is conditional
+PASS MEM-WORLD contradiction fails closed
+PASS MEM-WORLD disallows members action on F2P world
+PASS DS1-forecast-f2p-main-fresh
+PASS DS1-conservation-f2p-main-fresh
+PASS DS1-modeled-replay-f2p-main-fresh
+REPLAY f2p-main-fresh turns=30 gp=312
+PASS DS1-forecast-f2p-ironman-fresh
+PASS DS1-conservation-f2p-ironman-fresh
+PASS DS1-modeled-replay-f2p-ironman-fresh
+REPLAY f2p-ironman-fresh turns=58 gp=3737
+PASS DS1-forecast-members-main-fresh
+PASS DS1-conservation-members-main-fresh
+PASS DS1-modeled-replay-members-main-fresh
+REPLAY members-main-fresh turns=28 gp=403
+PASS DS1-forecast-members-ironman-fresh
+PASS DS1-conservation-members-ironman-fresh
+PASS DS1-modeled-replay-members-ironman-fresh
+REPLAY members-ironman-fresh turns=31 gp=1201
+PASS DS1 observed stages do not reconsume supplies
+PASS DS1 verified gear from equipment
+PASS DS1 already finished
+PASS DS1 empty unknown is not eligibility
+PASS DS1 stale QP cannot enable start
+PASS quantity contradictions fail closed
+PASS Bowfa self sing preferred with present XP
+PASS Bowfa elf route consumes 150 shards
+PASS Bowfa eligible preferences choose slower route
+PASS Bowfa RNG requires checkpoint
+PASS Bowfa unknown membership does not select members actions
+PASS Bowfa fresh branch includes prerequisite quest chain
+PASS Bowfa positive partial worn variant establishes ownership
+PASS Bowfa stale equipment does not establish possession or absence
+PASS Bowfa exact ID excludes corrupted Saeldor
+PASS Bowfa funded main can acquire inactive variant
+PASS stale quote cannot fund a market action
+PASS unknown account kind cannot select market
+PASS funded DS1 needs no earning
+PASS scoped first frame accepted
+PASS same revision rejected
+PASS new evidence accepted and recalculates
+PASS old epoch cannot publish
+PASS foreign platform authority cannot publish
+PASS other account cannot publish
+PASS funding requests only exact upcoming shortfall
+PASS funding stops when latest frame is sufficient
+PASS failed Gauntlet has no seed grant
+PASS observed seed replaces contingent acquisition
+PASS partial container shortfall is an observation gap
+PASS explicit account-type conflict rejected
+PASS legacy verified-zero evidence keeps exact zero
+PASS legacy QP reward evidence yields a lower bound
+PASS ordered cash and shared prerequisites recover after greedy failure
+PASS CP04 target-dependent alternate rejected
+PASS CP04 malformed fact token rejected
+PASS CP04 duplicate actions rejected
+PASS CP04 insufficient source can't produce false READY
+55 engine assertions passed.
+PASS top-level OR picks one branch
+PASS action AND requires both branches and shares verified projected bench
+PASS independent goal calls have no shared projection
+PASS numeric XP threshold works in action requirements
+PASS large funding gap reaches a bounded search result
+PASS near the cash threshold, projected earnings are exactly the shortfall
+PASS v1 goal parser does not accept a native numeric goal shape
+PASS ULTIMATE_IRONMAN does not inherit known main or iron account permissions
+PASS GROUP_IRONMAN does not inherit known main or iron account permissions
+9 structural checks passed.
+PASS E3-P01 MEMBERS 32 QP verified start is READY with unresolved route
+PASS E3-P02 MEMBERS route blocker stays visible (shield possession unknown)
+PASS E3-P01 F2P 32 QP verified start is READY with unresolved route
+PASS E3-P02 F2P route blocker stays visible (shield possession unknown)
+PASS E3-P03 unknown QP never yields READY start
+PASS E3-P03b stale QP never yields READY start
+PASS E3-P04 31 QP does not offer ds1:start
+PASS E3-P05 unknown shield possession is not re-acquired blindly
+PASS E3-P06 derived incompleteness is reported
+PASS E3-P07 unknown predecessor derives nothing
+PASS E3-P07b verified-incomplete Melzar settles captain; unknown start offers nothing READY
+PASS E3-P08 unobserved captain with verified-incomplete predecessors keeps the full route
+PASS E3-P09 UNSUPPORTED route has no immediate offer
+PASS E3-P10 contradictory stages still CONFLICT
+PASS E3-P11 feasible route keeps ROUTE basis
+PASS E3-P12 Bowfa plan carries readiness and feasibility
+PASS E3-P13 UNSUPPORTED (item:10 has no producer) offers no immediate step
+17 ENGINE-003 planner checks passed, 0 failed.
+PASS E3-L01 verified start receipt accepted
+PASS E3-L02 identical duplicate is DUPLICATE with unchanged frame
+PASS E3-L02b reused attempt ID with different content is REJECTED
+PASS E3-L03 completed milestone cannot be re-awarded
+PASS E3-L03b failed attempt at a completed milestone rejected
+PASS E3-L04 item overdraw rejected (90 nails, 10 held)
+PASS E3-L04b GP overdraw rejected (10,000 of 500)
+PASS E3-L05 extra reward on fixed action rejected
+PASS E3-L06 failed action cannot award
+PASS E3-L06b failed receipt without reason rejected
+PASS E3-L06c failed repair depletes 30 nails; no stage; replan re-sources nails before the ship
+PASS E3-L06d failure cannot consume more than the action uses
+PASS E3-L07 changed GP evidence returns EVIDENCE_CHANGED and no frame
+PASS E3-L07b recovery after re-observation is accepted with exact balances
+PASS E3-L08 stale base revision is EVIDENCE_CHANGED
+PASS E3-L08b foreign authority rejected
+PASS E3-L08c epoch mismatch rejected
+PASS E3-L09 unknown immediate requirement returns NEEDS_EVIDENCE
+PASS E3-L09b unmet immediate requirement rejected
+PASS E3-L10 FORECAST source rejected
+PASS E3-L10b plan fields in a receipt rejected
+PASS E3-L10c a plan response is not a receipt
+PASS E3-L10d planning leaves the observed frame byte-identical
+PASS E3-L11 exact XP stays exact (1,000 + 18,650)
+PASS E3-L11b unobserved Defence XP becomes a lower bound of 18,650
+PASS E3-L11c exact QP 32 + 2 = 34 and goal complete
+PASS E3-L12 observed training XP accepted
+PASS E3-L12b training cannot award another skill
+PASS E3-L13 Bowfa Gauntlet success awards one seed and debits food
+PASS E3-L13b completed attempt with no drop is accepted without a seed
+PASS E3-L13c failed attempt depletes all food, no seed
+PASS E3-L13d over-award (2 seeds) rejected
+PASS E3-L13e food overdraw rejected (13 of 12)
+PASS E3-L14 captain receipt with ship stage incomplete rejected
+PASS E3-L15 members action on F2P world rejected
+PASS E3-L16 inconsistent before/after arithmetic rejected
+PASS E3-L17 DS1 observed-ledger loop completes f2p-main-fresh (turns=30, duplicates refused=30)
+PASS E3-L17 DS1 observed-ledger loop completes f2p-ironman-fresh (turns=58, duplicates refused=58)
+PASS E3-L17 DS1 observed-ledger loop completes members-main-fresh (turns=28, duplicates refused=28)
+PASS E3-L17 DS1 observed-ledger loop completes members-ironman-fresh (turns=31, duplicates refused=31)
+PASS E3-L17 Bowfa observed-ledger loop completes (turns=1)
+PASS E3-L17 Bowfa fresh loop completes under controlled attempt success (turns=27)
+42 ENGINE-003 ledger checks passed, 0 failed.
+PASS PF01-P01 post-start frozen shape: unobserved captain settled from verified-incomplete stages
+PASS PF01-P02 post-start frozen shape: captain is no longer a route blocker
+PASS PF01-P03 funded post-start: full route FEASIBLE with a first step
+PASS PF01-G01 every captain prerequisite complete: captain stays unknown and is requested
+PASS PF01-G02 an observed milestone is never derived or overwritten
+PASS PF01-G03 a prerequisite of only one producer does not settle the milestone
+PASS PF01-G03b a prerequisite shared by every producer settles it
+PASS PF01-G04 a milestone with no catalog producer is never derived
+PASS PF01-G04b derivation chains through producer-implied rules
+PASS PF01-G05 a fact granted by a repeatable (non one-time) action is never derived
+PASS PF01-G06 quantity needs (coins, XP, items) never imply progression
+PASS PF01-G07 a one-time unlock (not a monotonic milestone) is never derived
+12 PF-01 progression checks passed, 0 failed.
+PASS PF1D-A01 every catalog action has exactly one model entry
+PASS PF1D-A02 ATTEMPT/risk are PROBABILISTIC, EARN/TRAIN VARIABLE_YIELD, failure never grants
+PASS PF1D-A03 Elvarg and Melzar's maze are PROBABILISTIC; the model is labelled uncalibrated
+PASS PF1D-A04 model rejects: missing entry
+PASS PF1D-A05 model rejects: unknown action
+PASS PF1D-A06 model rejects: deterministic ATTEMPT
+PASS PF1D-A07 model rejects: failure that grants
+PASS PF1D-A08 model rejects: range out of order
+PASS PF1D-A09 model rejects: pinned to another catalog
+PASS PF1D-A10 model rejects: EARN without rate
+PASS PF1D-I01 DESCRIBE lists every action with requirements, consumption, production, restrictions, checkpoints, outcome, duration, evidence
+PASS PF1D-I02 nothing in DESCRIBE is labelled GUARANTEED
+PASS PF1D-I03 PLAN_RESPONSE carries plan/2 readiness and feasibility unchanged, and echoes the fence
+PASS PF1D-I04 only the first step is RECOMMENDED; the rest are FORECAST
+PASS PF1D-I05 a DS1 route through Elvarg is PROBABILISTIC, never CONDITIONAL or GUARANTEED
+PASS PF1D-I06 route estimate is a low/expected/high range, uncalibrated, full-route scope
+PASS PF1D-I07 an observed-complete goal reports OBSERVED_COMPLETE with no recommendation
+PASS PF1D-I08 observation requests are machine-readable keys
+PASS PF1D-I09 limits are honoured and the cut-off is reported
+PASS PF1D-I10 version, type, mode, goal, field, limit and account errors return stable ERROR codes
+PASS PF1D-I11 OUTCOME_REPORT: observed receipt accepted once, resubmission DUPLICATE, forecast REJECTED
+21 PF-01d interface checks passed, 0 failed.
+PASS PF1D-M01 816 closed loops from every consistent DS1 state reach the observed goal
+PASS PF1D-M02 no illegal step, duplicate award, overdraw, stage regression or repeat on any loop
+     matrix max turns per cell {f2p-ironman-fresh=58, f2p-main-fresh=30, members-ironman-fresh=31, members-main-fresh=28}
+PASS PF1D-F01 fuzz 600 seeded partial/restricted accounts: no illegal first step or forecast route
+PASS PF1D-F02 fuzz: COMPLETE iff goal observed; expansions within cap
+PASS PF1D-F03 fuzz: identical input gives byte-identical plan
+PASS PF1D-F04 fuzz: probabilistic or variable routes are never CONDITIONAL or GUARANTEED
+PASS PF1D-F05 fuzz: no READY members action off a verified members world
+     fuzz statuses {CHECKPOINT=400, COMPLETE=7, NEEDS_EVIDENCE=33, READY=156, UNSUPPORTED=4} offers 556 feasible 459
+PASS PF1D-R01 membership lapse mid-journey replans onto F2P methods
+PASS PF1D-R01b lapsed account still completes in closed loop
+PASS PF1D-R02 depleted supplies are re-acquired before the stage that consumes them
+PASS PF1D-R03 price spike (PF01D-F1): no 450k market nails funded by dozens of earning sessions when 270 GP sawmill nails exist
+PASS PF1D-R04 a stage completed outside the plan is not repeated
+PASS PF1D-R05 account switch and stale revision refused by the session fence
+PASS PF1D-R06 node cap: deterministic SEARCH_BUDGET cut-off reported as EXPANSIONS
+PASS PF1D-R06b default limits reproduce the unbounded-call plan exactly
+PASS PF1D-R06c limits can only lower the node cap
+PASS PF1D-R07 all pieces done, captain unobserved: no captain offer without evidence; asks for it
+PASS PF1D-R08 F2P routes contain no members action in any progress state
+PASS PF1D-R09 Ironman routes contain no market or main-only action in any progress state
+     in-process plan timing (JIT warm after the first loops): n=11818 p50=54us p95=4151us max=120115us
+PASS PF1D-T01 every plan finished under 2 s (expansion-bounded)
+     outcomes {f2p-ironman-fresh complete=204, f2p-main-fresh complete=204, members-ironman-fresh complete=204, members-main-fresh complete=204}
+20 PF-01d route checks passed, 0 failed.
+PASS PF1D-G01 plan/2 for all 7 fixtures is byte-identical to the reviewed goldens
+UNAVAILABLE PF1D-G02 98 frozen SIM-006 START cases: restricted evaluator data not present (set PF_RESTRICTED_DIR)
+1 PF-01d guard checks passed, 0 failed, 1 unavailable.
+PASS PFE02-E01 ship purchase (2,000 GP) and hull repair are separate actions
+PASS PFE02-E02 F2P routes buy the ship before any sawmill plank conversion
+PASS PFE02-E03 F2P, ship not owned: the first offer is never sawmill planks (lab f2p-sawmill-order)
+PASS PFE02-E04 the unrestricted sawmill service is a members-world action; the free-world service needs the ship
+PASS PFE02-E05 failed fight, no wall: repair again and sail before Elvarg (lab fight-recovery-repair)
+PASS PFE02-E06 failed fight, wall open: return via the volcano before Elvarg (lab fight-recovery-wall)
+PASS PFE02-E07 first visit: sail, open the wall, then fight
+PASS PFE02-E08 Crandor location unobserved: no Elvarg offer; asks for the location
+PASS PFE02-E09 ledger: failed fight may consume the island location; a success may not; undeclared GP loss refused
+PASS PFE02-E10 after the accepted failure receipt the next offer restores transport, not Elvarg
+10 PF-E02 ship/transport checks passed, 0 failed.
+PASS PFE02R1-H01 two patches applied, stock for the last: repair is offered first, nothing acquired
+PASS PFE02R1-H02 the remaining repair consumes exactly one plank and 30 nails; the hammer is required, not consumed
+PASS PFE02R1-H03 zero, one, two and three patches applied: exactly the remaining patches are charged
+PASS PFE02R1-H04 one patch applied, one patch of stock: acquires only the one missing patch
+PASS PFE02R1-H05 hull progress unobserved after purchase: no repair offer; asks for hull progress
+PASS PFE02R1-H05b the request names the hull progress fact
+PASS PFE02R1-H06 stale hull progress is not used: no READY repair
+PASS PFE02R1-H07 four patches, or seaworthy with two patches, is CONFLICT
+PASS PFE02R1-H08 seaworthy=1 without hull progress is read as three patches (compatible observation)
+PASS PFE02R1-H09 wrecked, one patch re-applied: repair again charges two patches, then sail
+PASS PFE02R1-H10 ledger accepts exactly the remaining patch and moves hull 2 -> 3
+PASS PFE02R1-H11 ledger refuses charging three patches when two are applied, and a hull above three
+PASS PFE02R1-H12 ledger with unobserved hull progress needs evidence, not a guess
+PASS PFE02R1-H13 closed loops from 0, 1 and 2 patches complete the quest without extra materials
+14 PF-E02-R1 hull checks passed, 0 failed.
+PASS PFE03-N01 XP table matches reference thresholds; level boundaries exact; cap is level 99
+PASS PFE03-N02 one XP short: NOT_COMPLETE with exactly 1 remaining; at threshold: COMPLETE
+PASS PFE03-N03 cap: observed cap completes; target above cap and level 100 are LIMIT; projection saturates at the cap
+PASS PFE03-N03b observed XP above the cap is CONFLICT, not completion
+PASS PFE03-N04 projected reach is CONFIRMED_REACHABLE with observed NOT_COMPLETE; never COMPLETE from a forecast
+PASS PFE03-N05 mixed stock: 61 normal to level 15, then oak to level 30 (grouped quantities, gate-respecting)
+PASS PFE03-N06 maple never usable when the other stock cannot reach level 45: unusable stock reported, KNOWN_SHORTAGE
+PASS PFE03-N07 shortage alternatives are per type, each alone sufficient and minimal (41 more normal; oak alone blocked by its gate)
+PASS PFE03-N08 no XP/level evidence or only stale evidence: UNKNOWN_PROGRESS, no projection, observation requested
+PASS PFE03-N09 contradictory XP and level: CONFLICT, no completion even though the level exceeds the target
+PASS PFE03-N10 observed base level completes without XP; a lower level gives a lower-bound baseline with both remaining bounds
+PASS PFE03-N11 target inside the observed range is INDETERMINATE (not complete); PARTIAL XP gives atMost only
+PASS PFE03-N12 noted logs reported as owned (notedOwned) but not counted: KNOWN_SHORTAGE
+PASS PFE03-N13 current 40 + historical 50 of the same log: conditional counts 50 (no double count), labelled; not confirmed
+PASS PFE03-N14 target reachable only with historical bank: CONDITIONAL_REACHABLE with the units relied on
+PASS PFE03-N15 bank unobserved and stock short: UNKNOWN_COVERAGE (not a shortage) with partial-progress detail
+PASS PFE03-N16 tinderbox missing: PREREQUISITE_MISSING with materials projection kept; only historical: CONDITIONAL
+PASS PFE03-N17 projection needs no slots, scene or withdrawal steps; action-level account fields are refused (deferred part C)
+PASS PFE03-N18 strict versions: wrong schema, account/1, exact-tenths goal, other skill and non-UNKNOWN precision are refused
+PASS PFE03-N19 interface/1 is unchanged: it still refuses numeric messages with SCHEMA
+PASS PFE03-N20 identical requests give byte-identical responses
+PASS PFE03-N21 fewest-burns procedure equals exhaustive minimum on 600 small-stock cases (432 reachable, 86 using more than one type; real and synthetic monotone methods)
+PASS PFE03-N22 a method set whose reward decreases as the gate rises is rejected at load (procedure precondition)
+23 PF-E03 numeric checks passed, 0 failed.
+PASS PFE03R1-C01 level goal, XP 2411 verified, level unobserved: not COMPLETE; reachable with zero burns
+PASS PFE03R1-C02 level 99 goal, XP at the cap verified, level unobserved: not COMPLETE (no base-level COMPLETE without verified level)
+PASS PFE03R1-C03 XP goal, base level 15 verified, XP unobserved: not COMPLETE; reachable with zero burns
+PASS PFE03R1-C04 XP goal met only by a PARTIAL lower bound: not COMPLETE; reachable
+PASS PFE03R1-C05 retained: verified level below is NOT_COMPLETE; verified level met is COMPLETE even without the tool; verified XP met/below; contradiction is CONFLICT
+PASS PFE03R1-C06 retained: stale XP is no starting point
+PASS PFE03R1-S xp-extra-field is MALFORMED (no projection, no completion)
+PASS PFE03R1-S level-extra-field is MALFORMED (no projection, no completion)
+PASS PFE03R1-S unknown-container is MALFORMED (no projection, no completion)
+PASS PFE03R1-S history-negative-revision is MALFORMED (no projection, no completion)
+PASS PFE03R1-S history-future-revision is MALFORMED (no projection, no completion)
+PASS PFE03R1-S history-string-revision is MALFORMED (no projection, no completion)
+PASS PFE03R1-S history-fractional-revision is MALFORMED (no projection, no completion)
+PASS PFE03R1-S current-capture-metadata is MALFORMED (no projection, no completion)
+PASS PFE03R1-S boost-extra-field is MALFORMED
+PASS PFE03R1-S boostedLevel with an unsupported status is MALFORMED
+PASS PFE03R1-S retained: a valid boostedLevel is accepted and never unlocks oak; capture revisions 0 and = account revision accepted; overlap max-not-sum kept
+PASS PFE03R1-S only inventory and bank are admitted (other names, even plausible ones, are MALFORMED)
+PASS PFE03R1-K01 at the cap: all four logs are unused surplus, none unusable
+PASS PFE03R1-K02 near the cap: one maple reaches the cap; remaining maple and normal are unused, not unusable; conservation holds
+PASS PFE03R1-K03 genuinely locked maple below level 45 stays unusable
+PASS PFE03R1-K04 locked vs reached kept distinct: willow short of 45 leaves maple unusable; willow crossing 45 uses maple too
+PASS PFE03R1-K05 conditional tier at the cap: historical surplus is unused, not unusable
+23 PF-E03-R1 numeric checks passed, 0 failed.
+PASS PFE05-V1 bank-only 80 logs: conditional up to 80, confirmed zero, CONDITIONAL_REACHABLE with a current tool
+PASS PFE05-V1b no current tool proof: tool UNKNOWN limits the result to UNKNOWN_COVERAGE
+PASS PFE05-V1c numeric/1 still refuses a timed bank without a genuine capture revision (MALFORMED, numeric/1 schema)
+PASS PFE05-V2 current 30 + bank 80 same item: confirmed 30, conditional max 80 (not 110), 50 historical relied
+PASS PFE05-V3 mixed forms: current 30 usable and 20 noted kept; historical group excluded; no historical notes added
+PASS PFE05-V3b noted units on either side suppress the overlapping historical group; a non-overlapping item keeps its historical notes separately
+PASS PFE05-V4 partial bank 20: HISTORICAL_PARTIAL coverage, conditional 20, never totals with another view (one bank key only)
+PASS PFE05-V5 hop/rebind: fence echoes the new epoch/revision; estimate and original capture time unchanged (no revision-derived freshness)
+PASS PFE05-V6 restore origin admitted as a conditional estimate only, with original time and origin reported
+PASS PFE05-V7 omitted bank: UNKNOWN_COVERAGE (never KNOWN_SHORTAGE from inventory alone), bank listed to observe
+PASS PFE05-V7b complete historical bank with no logs still never proves current absence: UNKNOWN_COVERAGE
+PASS PFE05-T capturedAtUtc no zone is MALFORMED
+PASS PFE05-T capturedAtUtc offset is MALFORMED
+PASS PFE05-T capturedAtUtc month 13 is MALFORMED
+PASS PFE05-T capturedAtUtc Feb 30 is MALFORMED
+PASS PFE05-T capturedAtUtc space is MALFORMED
+PASS PFE05-T capturedAtUtc blank is MALFORMED
+PASS PFE05-T capturedAtUtc number is MALFORMED
+PASS PFE05-T capturedAtUtc 10 fraction digits is MALFORMED
+PASS PFE05-T capturedAtUtc signed year is MALFORMED
+PASS PFE05-T capturedAtUtc no seconds is MALFORMED
+PASS PFE05-T capturedAtUtc hour 24 is MALFORMED
+PASS PFE05-T capturedAtUtc lowercase z is MALFORMED
+PASS PFE05-S origin LIVE is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S kind BANK is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S provenance extra field is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S bank extra field is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S capturedRevision on timed bank is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S current bank is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S historical inventory is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S inventory provenance is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S bank coverage UNKNOWN is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S unknown container is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S cell extra field is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S item extra field is MALFORMED (numeric/2 schema, no projection)
+PASS PFE05-S missing provenance or origin is MALFORMED
+PASS PFE05-S version pairing: numeric/2 needs account/3 (SCHEMA, numeric/2); numeric/1 with account/3 is SCHEMA under numeric/1
+PASS PFE05-K01 historical tinderbox is HISTORICAL_ONLY (CONDITIONAL_REACHABLE, never CONFIRMED); a historical noted tinderbox proves nothing
+PASS PFE05-K02 same-kind completion and conflict unchanged on numeric/2
+PASS PFE05-K03 cap: historical surplus is unused, not unusable, in the conditional tier
+PASS PFE05-K04 the conditional tier is labelled an estimate, never a guaranteed lower bound or current stock; engine pf-e05
+PASS PFE05-K05 deterministic output
+42 PF-E05 numeric/2 checks passed, 0 failed.
