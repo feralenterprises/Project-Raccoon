@@ -109,7 +109,7 @@ public final class RaeunAdapter implements ActivityAdapter {
     /** Immutable projection of this session's course evidence (no account identifiers). */
     public static final class CourseDetail {
         public final int laps, partialLaps, courseClicks, chestOpens, pendingObject, lapClicks, strayCount;
-        public final int fastObstacles, slowGaps;
+        public final int fastObstacles, slowGaps, completedTraversals;
         public final long fastTicks, slowTicks;
         public final long bestLapMillis, timedLapMillis, timedLaps, courseTicks, chestThievingXp, pendingSinceTick,
             lapAgilityXp, lapTicks, strayXp, tick;
@@ -122,7 +122,7 @@ public final class RaeunAdapter implements ActivityAdapter {
             // The lap in progress runs to its latest course evidence, not the clock: no value changes without an event.
             long current = t.lapStart >= 0 && t.lastCourse >= t.lapStart ? t.lastCourse - t.lapStart : 0;
             courseTicks = t.courseTicks + current;
-            fastObstacles = t.fastObstacles; slowGaps = t.slowGaps;
+            fastObstacles = t.fastObstacles; slowGaps = t.slowGaps; completedTraversals = t.completedTraversals;
             fastTicks = t.fastTicks; slowTicks = t.slowTicks;
             chestThievingXp = t.chestXp;
             pendingObject = t.click >= 0 && tick - t.click <= CLICK_WINDOW ? t.object : 0;
@@ -140,14 +140,14 @@ public final class RaeunAdapter implements ActivityAdapter {
                 && chestOpens == c.chestOpens && pendingObject == c.pendingObject && lapClicks == c.lapClicks
                 && strayCount == c.strayCount && bestLapMillis == c.bestLapMillis && timedLapMillis == c.timedLapMillis
                 && timedLaps == c.timedLaps && courseTicks == c.courseTicks && fastObstacles == c.fastObstacles
-                && slowGaps == c.slowGaps && fastTicks == c.fastTicks && slowTicks == c.slowTicks
+                && completedTraversals == c.completedTraversals && slowGaps == c.slowGaps && fastTicks == c.fastTicks && slowTicks == c.slowTicks
                 && chestThievingXp == c.chestThievingXp && pendingSinceTick == c.pendingSinceTick
                 && lapAgilityXp == c.lapAgilityXp && lapTicks == c.lapTicks && strayXp == c.strayXp && tick == c.tick
                 && history.equals(c.history) && strays.equals(c.strays);
         }
         @Override public int hashCode() {
             return java.util.Objects.hash(laps, partialLaps, courseClicks, chestOpens, pendingObject, lapClicks, strayCount,
-                bestLapMillis, timedLapMillis, timedLaps, courseTicks, fastObstacles, slowGaps, fastTicks, slowTicks,
+                bestLapMillis, timedLapMillis, timedLaps, courseTicks, fastObstacles, slowGaps, completedTraversals, fastTicks, slowTicks,
                 chestThievingXp, pendingSinceTick,
                 lapAgilityXp, lapTicks, strayXp, tick, history, strays);
         }
@@ -160,7 +160,7 @@ public final class RaeunAdapter implements ActivityAdapter {
         // ---- this session's evidence; bank and hop cancel the current lap
         private int laps, partialLaps, courseClicks, chestOpens, lapClicks, lapChest, strayCount;
         private long bestLapMillis = -1, timedLapMillis, timedLaps, courseTicks, chestXp, strayXp;
-        private int fastObstacles, slowGaps;
+        private int fastObstacles, slowGaps, completedTraversals;
         private long fastTicks, slowTicks;
         private long lapStart = -1, lapXp, receiptMillis = -1, chestClick = -1;
         private long lastCourse = -1, lastMatch = -1, lastExpired = -1, lastCancel = -1;
@@ -228,6 +228,7 @@ public final class RaeunAdapter implements ActivityAdapter {
                 long since = tick - click;
                 click = -1; object = 0;
                 recentCourseAction = true;
+                completedTraversals++;
                 if (matched >= FIRST_FAST_VARIANT && matched <= LAST_FAST_VARIANT) {
                     fastObstacles++;
                     fastTicks += since;

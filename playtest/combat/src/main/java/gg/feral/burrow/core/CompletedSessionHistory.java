@@ -72,10 +72,16 @@ public final class CompletedSessionHistory {
         public final String id;
         public final long firstSeenMillis, activeSeconds, bestLapMillis, sunkenTreasure;
         public final int laps, unfinishedLaps, chestOpens;
-        public final Map<String, Long> xp;
+        public final Map<String, Long> xp, traversalStats;
 
         public RaeunSession(String id, long firstSeenMillis, long activeSeconds, long bestLapMillis,
                 int laps, int unfinishedLaps, int chestOpens, Map<String, Long> xp, long sunkenTreasure) {
+            this(id, firstSeenMillis, activeSeconds, bestLapMillis, laps, unfinishedLaps, chestOpens, xp, sunkenTreasure, Map.of());
+        }
+
+        public RaeunSession(String id, long firstSeenMillis, long activeSeconds, long bestLapMillis,
+                int laps, int unfinishedLaps, int chestOpens, Map<String, Long> xp, long sunkenTreasure,
+                Map<String, Long> traversalStats) {
             if (id == null || !id.matches("prison_of_raeun-[0-9]+-[0-9a-f]{8}") || firstSeenMillis < 0
                     || activeSeconds < 0 || bestLapMillis < -1 || laps < 0 || unfinishedLaps < 0 || chestOpens < 0 || sunkenTreasure < 0)
                 throw new IllegalArgumentException("Ræun session");
@@ -88,6 +94,7 @@ public final class CompletedSessionHistory {
             this.chestOpens = chestOpens;
             this.xp = Summary.positive(xp);
             this.sunkenTreasure = sunkenTreasure;
+            this.traversalStats = Map.copyOf(traversalStats);
         }
 
         @Override public boolean equals(Object other) {
@@ -95,11 +102,11 @@ public final class CompletedSessionHistory {
             RaeunSession r = (RaeunSession) other;
             return id.equals(r.id) && firstSeenMillis == r.firstSeenMillis && activeSeconds == r.activeSeconds
                 && bestLapMillis == r.bestLapMillis && laps == r.laps && unfinishedLaps == r.unfinishedLaps
-                && chestOpens == r.chestOpens && xp.equals(r.xp) && sunkenTreasure == r.sunkenTreasure;
+                && chestOpens == r.chestOpens && xp.equals(r.xp) && sunkenTreasure == r.sunkenTreasure && traversalStats.equals(r.traversalStats);
         }
 
         @Override public int hashCode() {
-            return java.util.Objects.hash(id, firstSeenMillis, activeSeconds, bestLapMillis, laps, unfinishedLaps, chestOpens, xp, sunkenTreasure);
+            return java.util.Objects.hash(id, firstSeenMillis, activeSeconds, bestLapMillis, laps, unfinishedLaps, chestOpens, xp, sunkenTreasure, traversalStats);
         }
     }
 
@@ -457,6 +464,7 @@ public final class CompletedSessionHistory {
         kv(b, "unfinishedLaps", r.unfinishedLaps).append(',');
         kv(b, "chestOpens", r.chestOpens).append(',');
         map(b, "xp", r.xp);
+        if (!r.traversalStats.isEmpty()) { b.append(','); map(b, "traversalStats", r.traversalStats); }
         if (r.sunkenTreasure > 0) {
             b.append(',');
             kv(b, "sunkenTreasure", r.sunkenTreasure);
@@ -546,7 +554,8 @@ default: { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.app
         return new RaeunSession((String) r.get("id"), num(r, "firstSeen").longValue(),
             num(r, "activeSeconds").longValue(), num(r, "bestLapMillis").longValue(), num(r, "laps").intValue(),
             num(r, "unfinishedLaps").intValue(), num(r, "chestOpens").intValue(), longs(r.get("xp")),
-            r.containsKey("sunkenTreasure") ? num(r, "sunkenTreasure").longValue() : 0);
+            r.containsKey("sunkenTreasure") ? num(r, "sunkenTreasure").longValue() : 0,
+            r.containsKey("traversalStats") ? longs(r.get("traversalStats")) : Map.of());
     }
 
     static List<ChronicleWins.Win> readWinRows(Object value, String login) {

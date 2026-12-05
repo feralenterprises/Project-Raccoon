@@ -511,6 +511,9 @@ public class BurrowActivityFeedTest {
 				assertEquals(1, course(view(g.feed)).laps);
 				assertEquals(150, course(view(g.feed)).chestThievingXp);
 				assertEquals(2, course(view(g.feed)).sunkenTreasure);
+				assertEquals(Long.valueOf(1273), view(g.feed).attributedXp);
+				assertTrue(view(g.feed).observedLoot.stream().noneMatch(row -> row.itemId == RaeunAdapter.SUNKEN_TREASURE),
+					"the same reward is already visible in the chest section");
 				g.feed.finishForShutdown().get(10, java.util.concurrent.TimeUnit.SECONDS);
 			} finally {
 				store.close();
@@ -533,6 +536,8 @@ public class BurrowActivityFeedTest {
 				assertEquals(1273, course.xp().value().longValue());
 				assertEquals(1313, records.get(1).xp().value().longValue());
 				assertTrue(course.notes().contains("Chests opened 1") && course.notes().contains("1:58.20"));
+				assertTrue(course.notes().contains("Observed obstacle clicks") && course.notes().contains("XP-matched traversals"));
+				assertTrue(course.notes().contains("Average of 1 timed laps"));
 				assertFalse(course.elapsedTime().hasValue());
 				assertTrue(course.active().getSeconds() > 0);
 				assertEquals(Map.of(RaeunAdapter.SUNKEN_TREASURE, 2L), course.loot());
@@ -578,6 +583,7 @@ public class BurrowActivityFeedTest {
 		Glue g = raeunStarted();
 		g.to(10);
 		g.feed.raeunInteraction(g.tick, 63577);
+		g.feed.raeunInteraction(g.tick, 63577); // Retry is a click, not another completed traversal.
 		g.to(40);
 		g.feed.xp(g.tick, "slow", "Agility", 383, 100668);
 		g.to(41);
@@ -590,8 +596,10 @@ public class BurrowActivityFeedTest {
 
 		View v = view(g.feed);
 		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Slow gaps") && r.value.equals("1 · 18s")));
-		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Fast obstacles") && r.value.equals("1 · 0s")));
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Fast / advanced") && r.value.equals("1 · 0s")));
 		assertEquals(0, course(v).handsFreeTicks);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("XP-matched traversals") && r.value.equals("4")));
+		assertEquals(5, course(v).courseClicks);
 		assertEquals(3, course(v).strayXp, "a subsequent no-click gain remains observed and unclaimed");
 	}
 
