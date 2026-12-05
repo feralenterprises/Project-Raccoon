@@ -353,11 +353,11 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	static ActivityFeed.Course course(RaeunAdapter.CourseDetail d, long sunkenTreasure) {
 		List<ActivityFeed.Course.Lap> laps = new ArrayList<>();
 		for (gg.feral.burrow.core.activity.RaeunAdapter.Lap l : d.history)
-			laps.add(new ActivityFeed.Course.Lap(l.index, l.millis, l.agilityXp, l.clicks, l.courseTicks, l.handsFreeTicks, l.chestOpens));
+			laps.add(new ActivityFeed.Course.Lap(l.index, l.millis, l.agilityXp, l.clicks, l.courseTicks, 0, l.chestOpens));
 		List<ActivityFeed.Course.Stray> strays = new ArrayList<>();
 		for (gg.feral.burrow.core.activity.RaeunAdapter.Stray s : d.strays) strays.add(new ActivityFeed.Course.Stray(s.amount, s.lastObject, s.reason));
 		return new ActivityFeed.Course(d.laps, d.partialLaps, d.courseClicks, d.chestOpens, d.lapClicks, d.strayCount, d.bestLapMillis,
-			d.timedLapMillis, d.timedLaps, d.courseTicks, d.handsFreeTicks, d.chestThievingXp, d.lapAgilityXp, d.lapTicks, d.strayXp,
+			d.timedLapMillis, d.timedLaps, d.courseTicks, 0, d.chestThievingXp, d.lapAgilityXp, d.lapTicks, d.strayXp,
 			d.pendingObject != 0, laps, strays, sunkenTreasure);
 	}
 
