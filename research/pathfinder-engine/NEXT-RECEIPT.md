@@ -2,48 +2,86 @@
 
 | Field | Value |
 |---|---|
-| Task | **PF-E03-PREP-R1**: numeric contract **design revision only** (`engineering/queue@8bfe33c`) |
+| Task | **PF-E03**: isolated numeric progression build, planning only (`engineering/queue@407d966`) |
 | Lane / branch | Engine (Claude) / `dev/pathfinder-engine` |
-| Base | `d6510ae41bca1741f8e87daa97670bdecbd0a460` |
-| Deliverable | [`engine/contract/numeric/PROPOSAL.md`](engine/contract/numeric/PROPOSAL.md) revision R1 (project-authored) and this receipt |
-| Frozen | Candidate `d929b8b240188fc76df0287921bd1cfe5dacbef7` and `pathfinder.interface/1`: no Java, runtime, schema, test, golden, catalog, dependency or cross-lane change |
-| Inputs read | Review `engineering/queue@037efab` (D1–D8, required corrections); PF-K06 `EVIDENCE.md` @ `eb2f9357057b8c5b98135dd120865c93e2ed1e27` (R02 `568a8c9`, RuneLite 1.13.8 `8397ec7`); prior proposal @ `d6510ae`; PF-K03 @ `449426b`; `INTERFACE.md` @ `d929b8b` |
+| Base | `d9998dece8be4b9e5c3f6188483e7bce6a37f108` |
+| **Tested candidate** | **`7429ca3818110a57dbdf4408bd9929670abd77e3`** |
+| Hosted gate | [run 47496735963](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47496735963) at `7429ca3`: Temurin-11.0.33+10, `LC_ALL=C`, every step success |
+| Entry point | `java -jar pathfinder-engine.jar numeric` with `pathfinder.numeric/1`; strict `pathfinder.engine.account/2` planning subset |
+| Methods data | `engine/data/numeric/firemaking-owned-stock.json` SHA-256 `a62d511d8b5d0186e2ba968faf5920799755b2e044adaf45105bc2faf56b58dd` (four PF-K03 tuples @ `449426b`) |
+| Unchanged | Catalog `f3f7a1e0…`, action model `d1e43ab3…`, goldens, `pathfinder.interface/1`, Planner, Ledger, Catalog, Interface; frozen DS1 candidate `d929b8b`; PF-L06 gate; other lanes, main, playtest |
 
-## What R1 changes
+## Change
 
-1. **Evidence, units, goals and receipts.**
-   - Observed integer client XP (`xpObserved`, unit `xp-client`) is kept separate from nominal XP tenths. The observed real (base) level is an independent authoritative fact; boosted level is never used.
-   - Precision is declared, never assumed: `UNKNOWN` is the native default, `SYNTHETIC_FLOOR` is Laboratory-only and labelled, and `EXACT_TENTHS` is reserved. R0's `[10W, 10W+9]` interval is withdrawn as a native assumption.
-   - Cap handling: saturating arithmetic, completion at the cap, `LIMIT` above it, and CONFLICT for out-of-range values. XP regression is fenced first, then classified as `EVIDENCE_CHANGED` or `CONFLICT`.
-   - `remaining` carries only the bounds the evidence supports. A target the observation can't decide gets `optionalProgress`, conditional and labelled, never an endless evidence request.
-   - Receipts keep observation and attribution apart: `MATCHES`, `EVIDENCE_CHANGED` (the XP observation is kept and no modifier is invented) or `CAPPED`.
-   - Strict versions interface/2, account/2 and receipt/2; v1 stays byte-for-byte unchanged.
-   - The first executable goals are whole XP and base level. Exact-tenths and count targets are design only.
-2. **Owned-stock reachability and resources.**
-   - Deterministic fewest burns (declared objective, action-ID tie-break) under level gates and mixed stock. Its optimality is an argument for the Laboratory to check, not a test result.
-   - Stock classes: current inventory with a slot view, current bank, historical bank (estimate only), noted, unknown.
-   - Reachability classes: `CONFIRMED_REACHABLE`, `CONDITIONAL_REACHABLE`, `PARTIAL_PROGRESS`, `KNOWN_SHORTAGE`, `UNKNOWN_COVERAGE`. `UNSUPPORTED` is used only for out-of-scope modes, and shortage alternatives are listed per log type.
-   - Withdrawal is a manual checkpoint limited by observed free slots, with no double counting during transfers.
-   - Reservations stay within each stock class, and reusable tools are never debited.
-   - Spot confirmation is separate from materials readiness and is player-scoped, with an expiry and no server-legality claim. Banked-XP potential needs no tile. Nothing is automated.
-3. **Traceability.**
-   - 16 unexecuted synthetic design examples (X1–X16).
-   - A disposition for every coordinator decision (D1–D8), every required correction (12) and every PF-K06 finding (14).
-   - Independent Laboratory and native validation needs.
-   - 8 remaining unresolved decisions (U1–U8).
+**Contract.** [`engine/contract/numeric/ADDENDUM-PF-E03.md`](engine/contract/numeric/ADDENDUM-PF-E03.md) is the binding planning-only addendum:
+- only (A) projections and (B) observed progress;
+- part C (scene, slots, withdrawal steps, per-burn readiness, receipts, extra-burn instructions) deferred;
+- grouped quantities only, no automation.
 
-One item is my own reasoning, flagged for validation rather than stated as fact: all four first-slice rewards are whole XP, so integer deltas allow per-burn attribution under any shift-consistent rounding.
+**Code**, all new (`XpTable.java`, `Numeric.java`) apart from one added command in `Main.java` and the data copy in `build.sh`:
 
-## Verification
+- **Observed progress.** Comes only from evidence bounds: verified XP is exact; partial XP is a lower bound; a verified base level gives its XP range. Stale evidence is not used. Out-of-range values or inconsistent XP and level are CONFLICT and never complete. `remaining` carries only the supported bounds.
+- **Projection.** Starts from the observed lower bound. The declared `FEWEST_ACTIONS` objective respects level gates and mixed stock, and returns grouped quantities, the projected XP and level, the maximum reachable, unusable and unused stock, and saturation at the cap.
+  - Confirmed tier: current stock only.
+  - Conditional tier: also historical captures, counting the larger of current and historical units of a type, never their sum, and listing the units relied on.
+- **Stock and tools.** Noted stock is reported as owned but not counted. The reusable tinderbox has its own prerequisite status. Per-type shortage alternatives are listed as alternatives, each alone sufficient.
+- **Reachability.** Mutually exclusive: `CONFLICT` > `OBSERVED_COMPLETE` > `UNKNOWN_PROGRESS` > `PREREQUISITE_MISSING` > `CONFIRMED_REACHABLE` > `CONDITIONAL_REACHABLE` > `UNKNOWN_COVERAGE` > `KNOWN_SHORTAGE`. Partial-progress detail is kept for the last five.
+- **Never COMPLETE from a forecast.**
 
-None claimed. This is a document-only pass, no example was executed, and there was no native observation. The changed paths are the proposal and this receipt.
+## Tests run (identical locally on OpenJDK 21 `--release 11` and hosted on Temurin 11)
+
+`Pfe03NumericTests` **23/23**:
+- XP table against reference thresholds and level boundaries;
+- one XP short versus exact;
+- cap: completion at the cap, `LIMIT` above it, saturation, CONFLICT above the cap;
+- a forecast never completes;
+- mixed-stock gating (61 normal logs to level 15, then oak);
+- unusable gated stock;
+- minimal per-type alternatives;
+- missing, stale and contradictory evidence, level-only completion, INDETERMINATE and PARTIAL;
+- noted stock;
+- historical overlap not summed, and conditional reach;
+- unknown coverage versus known shortage;
+- missing, historical and present tool;
+- no slot, scene or withdrawal dependency, and part-C fields refused;
+- strict versions (interface/1 untouched);
+- determinism;
+- fewest burns equal to the **exhaustive minimum on 600 small-stock cases** (432 reachable, 86 using more than one type), on real and synthetic monotone methods;
+- non-monotone method sets rejected.
+
+**Mutations** (`engine/pf-e03/mutations.log`): **13/13 caught**. Twelve by a named check and one (removing the cap clamp) by the suite crashing.
+
+**Unchanged suites:** 55 / 9 / 17 / 42 / 12 / 21 / 20 / 10 / 14. Guard G01 passes in public CI; G02 is UNAVAILABLE there and 98/98 privately (`engine/pf-e03/guard-private.log`). Adapter 21 and interface 7 are OK. The DS1 reference log is identical. Every plan/2 fixture output and every interface/1 example response is byte-identical to `d9998de`. The numeric examples replay byte-identically in a separate JVM (CI step).
+
+Fixed in the test harness before green, with no planner change:
+- the exhaustive reference used the gates before their alignment to real level thresholds;
+- the exhaustive generator now draws most targets within reach, so that check doesn't pass trivially.
+
+## Changed files
+
+`.github/workflows/pathfinder-engine.yml` (numeric example replay step); under `research/pathfinder-engine/engine/`:
+- `src/main/java/pf/{XpTable,Numeric}.java` (new) and `Main.java` (`numeric` command);
+- `src/test/java/pf/Pfe03NumericTests.java` (new);
+- `build.sh` (data copy, suite);
+- `data/numeric/firemaking-owned-stock.json` (new);
+- `contract/numeric/ADDENDUM-PF-E03.md` and `contract/numeric/examples/` (new);
+- `pf-e03/*.log` (new).
 
 ## Rights
 
-The proposal contains no held-catalog or restricted evaluator content. It cites PF-K03 (four level and XP-tenths tuples, item IDs) and PF-K06 anchors by reference, with BSD-2-Clause attribution preserved by reference. The rights hold is unchanged.
+The only facts used are the four PF-K03 tuples (cleared research candidate), with BSD-2-Clause attribution to RuneLite and Quest Helper by reference, plus a project-authored implementation of the level formula. No held-catalog or restricted material, and no new dependencies. The catalog rights hold is unchanged.
+
+## Not done
+
+- No native observation and no part C.
+- No acquisition routes, exact-tenths or count goals, or other skills.
+- No promotion or integration.
+- I have not evaluated my own candidate as qualification.
+
+The open decisions P1–P3 are in the addendum, and the R1 decisions U1, U3–U5, U7 and U8 are carried.
 
 ## Next
 
-**HOLD** for coordinator review. PF-E03 implementation and PF-N01 remain gated. PF-L06 is BLOCKED on the custodian handoff.
+**HOLD** for independent review and Laboratory validation of `7429ca3`.
 
-Prior receipts: PF-E03-PREP [`d6510ae`](https://github.com/feralenterprises/Project-Raccoon/blob/d6510ae41bca1741f8e87daa97670bdecbd0a460/research/pathfinder-engine/NEXT-RECEIPT.md); PF-E02-R1 [`cf52707`](https://github.com/feralenterprises/Project-Raccoon/blob/cf527072725a63d2863ff771cd58bf7191c7610e/research/pathfinder-engine/NEXT-RECEIPT.md).
+Prior receipts: PF-E03-PREP-R1 [`d9998de`](https://github.com/feralenterprises/Project-Raccoon/blob/d9998dece8be4b9e5c3f6188483e7bce6a37f108/research/pathfinder-engine/NEXT-RECEIPT.md); PF-E02-R1 [`cf52707`](https://github.com/feralenterprises/Project-Raccoon/blob/cf527072725a63d2863ff771cd58bf7191c7610e/research/pathfinder-engine/NEXT-RECEIPT.md).
