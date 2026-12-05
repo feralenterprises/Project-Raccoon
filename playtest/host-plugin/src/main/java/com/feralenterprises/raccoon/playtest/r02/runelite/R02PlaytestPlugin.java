@@ -257,6 +257,8 @@ public class R02PlaytestPlugin extends Plugin {
 		String id;
 		try { id = e.getMessageNode() == null ? null : "m" + e.getMessageNode().getId(); } catch (RuntimeException x) { id = null; }
 		h.activityFeed().chat(tick, id, e.getMessage());
+		if (t == net.runelite.api.ChatMessageType.SPAM || t == net.runelite.api.ChatMessageType.GAMEMESSAGE)
+			h.activityFeed().raeunLapReceipt(tick, id, e.getMessage());
 	}
 
 	/** Client thread: Current Activity is bound to the signed-in account (bind on first sight; another account rebinds). */
@@ -311,6 +313,10 @@ public class R02PlaytestPlugin extends Plugin {
 		if (h == null || !h.play() || event.isConsumed() || !activityBound()) return;
 		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed feed = h.activityFeed();
 		String option = event.getMenuOption();
+		// Read-only game-object evidence. Never consume or reprioritize a game action.
+		String action = event.getMenuAction() == null ? "" : event.getMenuAction().name();
+		if (action.startsWith("GAME_OBJECT_") && action.endsWith("_OPTION") && !bankOpen(client))
+			feed.raeunInteraction(tick, event.getId());
 		boolean eatOrDrink = "Eat".equalsIgnoreCase(option) || "Drink".equalsIgnoreCase(option);
 		if (!eatOrDrink && !feed.pendingSupplies()) return;
 		if (eatOrDrink && !event.isItemOp()) return;
