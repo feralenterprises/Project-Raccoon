@@ -880,6 +880,13 @@ case COUNT: {
         return CurrentActivitySnapshot.inactive(xpFeed, xpFeedReason, List.copyOf(assignments.values()));
     }
 
+    /** The foreground activity's own evidence projection (for example Ræun's course detail); null when none. */
+    public synchronized Object foregroundDetail(Object s) {
+        if (!owns(s) || foreground == null) return null;
+        Tracker t = trackers.get(foreground.adapter.id());
+        return t == null ? null : t.detail(lastTick);
+    }
+
     /** Observed count on the current foreground activity of this login. */
     public synchronized long observedCount(Object s, String activityId, String label) {
         if (!owns(s) || foreground == null || !foreground.adapter.id().equals(activityId)) return 0;
@@ -910,9 +917,11 @@ case COUNT: {
         long activeTicks = s.activeTicksAt(tick);
         long rateSeconds = seconds(activeTicks + (policy.includeBankingInRates() ? s.bankingTicks : 0));
         boolean rateTime = rateSeconds >= policy.rateMinSeconds();
-        String rateBasis = policy.includeBankingInRates() ? "Per hour of working time including bank trips"
+        String rateBasis = s.adapter.rateBasis() != null ? s.adapter.rateBasis()
+            : policy.includeBankingInRates() ? "Per hour of working time including bank trips"
             : "Per hour of working time excluding bank trips";
-        String basisLabel = policy.includeBankingInRates() ? "Working time including bank trips (provisional)"
+        String basisLabel = s.adapter.rateBasisLabel() != null ? s.adapter.rateBasisLabel()
+            : policy.includeBankingInRates() ? "Working time including bank trips (provisional)"
             : "Working time excluding bank trips";
         String rateWait = "Needs " + policy.rateMinSeconds() + " s of activity and " + policy.rateMinGains() + " gains";
         List<String> notices = new ArrayList<>();

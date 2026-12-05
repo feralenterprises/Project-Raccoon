@@ -235,6 +235,145 @@ public class BurrowActivityFeedTest {
 
 	static final int RAEUN_WINDOW = 75;
 
+	// ---------------------------------------------------------------- ACT-02 course evidence (typed projection)
+
+	static ActivityFeed.Course course(View v) {
+		assertNotNull(v, "a Ræun view");
+		assertEquals("prison_of_raeun", v.activityId);
+		assertNotNull(v.course, "the typed Ræun projection");
+		return v.course;
+	}
+
+	@Test
+	public void raeunLapIsRecordedFromTheGameReceiptWithItsOwnEvidence() throws Exception {
+		Glue g = raeunStarted();
+		g.to(12);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(12 + 64);
+		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: <col=ff0000>2:04.80</col>");
+		g.to(g.tick + 1);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(1, c.laps);
+		assertEquals(124_800, c.bestLapMillis, "PB from the game's own receipt");
+		assertEquals(1, c.history.size());
+		ActivityFeed.Course.Lap lap = c.history.get(0);
+		assertEquals(1, lap.index);
+		assertEquals(124_800, lap.millis);
+		assertEquals(175 + 110 + 948, lap.agilityXp, "only the lap's claimed Agility XP");
+		assertEquals(3, lap.clicks);
+		assertEquals(64, lap.handsFreeTicks, "only the long click-to-XP stretch is estimated hands-free");
+		assertEquals(0, c.lapClicks, "the next lap starts empty");
+		assertFalse(c.obstaclePending);
+	}
+
+	@Test
+	public void raeunUnreadableReceiptCountsTheLapButNoTime() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(14);
+		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 2:04 laps");
+		g.to(g.tick + 1);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(1, c.laps);
+		assertEquals(-1, c.bestLapMillis, "no PB without a readable receipt time");
+		assertEquals(0, c.timedLaps);
+	}
+
+	@Test
+	public void raeunChestIsCountedOnlyFromThievingXpAfterAChestClick() throws Exception {
+		Glue g = raeunStarted();
+		g.to(8);
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(10);
+		g.feed.xp(g.tick, "chest", "Thieving", 150, 50_150);
+		g.to(11);
+		View v = view(g.feed);
+		ActivityFeed.Course c = course(v);
+		assertEquals(1, c.chestOpens);
+		assertEquals(150, c.chestThievingXp, "the observed amount, not a reference value");
+		assertTrue(v.rows.stream().noneMatch(r -> r.label.startsWith("Other: Thieving")), "chest Thieving XP belongs to the course");
+		g.to(20);
+		g.feed.xp(g.tick, "pickpocket", "Thieving", 40, 50_190);
+		g.to(21);
+		v = view(g.feed);
+		assertEquals(1, course(v).chestOpens, "Thieving XP without a chest click is not a chest");
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.startsWith("Other: Thieving")), "other Thieving XP stays apart");
+	}
+
+	@Test
+	public void raeunChestClickAloneIsNeverLoot() throws Exception {
+		Glue g = raeunStarted();
+		g.to(8);
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(40);
+		g.feed.xp(g.tick, "late", "Thieving", 150, 50_150);
+		g.to(41);
+		assertEquals(0, course(view(g.feed)).chestOpens, "a click with no Thieving XP in the window is not an open");
+	}
+
+	@Test
+	public void raeunStrayAgilityXpIsDiagnosedNotClaimed() throws Exception {
+		Glue g = raeunStarted();
+		g.to(7);
+		g.feed.xp(g.tick, "three", "Agility", 3, 100_288);
+		g.to(8);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(1, c.strayCount);
+		assertEquals(3, c.strayXp);
+		assertEquals(3, c.strays.get(0).amount);
+		assertEquals(63589, c.strays.get(0).lastObject, "the last course object for context");
+		assertTrue(c.strays.get(0).reason.contains("chained"), c.strays.get(0).reason);
+		assertEquals(175 + 110, c.lapAgilityXp, "the stray is not added to the lap");
+	}
+
+	@Test
+	public void raeunStrayDiagnosticsAreBounded() throws Exception {
+		Glue g = raeunStarted();
+		for (int i = 0; i < 40; i++) { g.to(g.tick + 1); g.feed.xp(g.tick, "s" + i, "Agility", 1, 100_300 + i); }
+		g.to(g.tick + 1);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(40, c.strayCount, "every stray is counted");
+		assertEquals(16, c.strays.size(), "the diagnostic buffer keeps the newest 16");
+	}
+
+	@Test
+	public void raeunBankMidLapIsAPartialLapNeverACount() throws Exception {
+		Glue g = raeunStarted();
+		g.to(8);
+		g.feed.tick(g.tick + 1, true, new int[] {12850}, 3200, 3200, 0, -1, Collections.emptyMap());
+		g.tick++;
+		g.to(g.tick + 2);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(0, c.laps);
+		assertEquals(1, c.partialLaps);
+		assertTrue(c.history.isEmpty(), "no fake lap rows");
+	}
+
+	@Test
+	public void raeunRatesAreAboutCourseTimeNotBankTrips() throws Exception {
+		View v = view(raeunStarted().feed);
+		assertTrue(v.notes.stream().noneMatch(n -> n.toLowerCase(java.util.Locale.ROOT).contains("bank trip")), String.valueOf(v.notes));
+	}
+
+	@Test
+	public void raeunCourseDetailResetsOnANewLogin() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(14);
+		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 2:04.80");
+		g.to(g.tick + 1);
+		assertEquals(1, course(view(g.feed)).laps);
+		g.feed.logout();
+		g.login(B);
+		g.to(g.tick + 2);
+		assertNull(view(g.feed), "a new login starts with nothing");
+	}
+
 	@Test
 	public void raeunRejectsChestGenericXpAndRetiredFinish() throws Exception {
 		Glue g = new Glue();
