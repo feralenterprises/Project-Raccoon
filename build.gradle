@@ -432,6 +432,50 @@ tasks.register('activityRaeunTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityRaeunTests'
 	headless(it)
 }
+// PAR-11 XP Stash (Spoons' Stored Supplies): need the approved private Lane Inputs, so they are owner-run, not in check.
+// -PlaneInputs=ZIP [-Pr02Package=DIR] [-PxpReference=JSON from reference-diff.js] [-PxpEvidence=DIR]
+def laneArg = { project.findProperty('laneInputs') ?: 'missing-laneInputs' }
+tasks.register('xpStashEngineTests', JavaExec) {
+	group = 'verification'
+	description = 'PAR-11: XP Stash engine vectors, semantics and the frozen-reference differential (with -PxpReference)'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngineTests'
+	args = [laneArg()] + (project.findProperty('xpReference') ? [project.findProperty('xpReference')] : [])
+	headless(it)
+}
+tasks.register('xpStashAllocationTests', JavaExec) {
+	group = 'verification'
+	description = 'PAR-11: one material ledger, transfers, source relevance, levels, invalidation'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpAllocationTests'
+	args = [laneArg()]
+	headless(it)
+}
+tasks.register('xpStashConsumerCheck', JavaExec) {
+	group = 'verification'
+	description = 'PAR-11: an outside consumer reads the same calculation through the public API'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.consumer.XpStashConsumerCheck'
+	args = [laneArg()]
+	headless(it)
+}
+tasks.register('xpStashLaneTests', JavaExec) {
+	group = 'verification'
+	description = 'PAR-11: Spoons\' Stored Supplies page regressions on the shared composition'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpStashLaneTests'
+	args = [laneArg(), project.findProperty('r02Package') ?: 'missing-r02Package']
+	headless(it)
+}
+tasks.register('xpStashNativeEvidence', JavaExec) {
+	group = 'verification'
+	description = 'PAR-11 owner-run rendering evidence at 225/263/280 px and every text scale'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpStashNativeEvidence'
+	args = [laneArg(), project.findProperty('r02Package') ?: 'missing-r02Package',
+		project.findProperty('xpEvidence') ?: layout.buildDirectory.dir('xp-evidence').get().asFile.path]
+	headless(it)
+}
 tasks.register('raeunNativeEvidence', JavaExec) {
 	group = 'verification'
 	description = 'ACT-02 owner-run native evidence: -PlaneInputs=ZIP -Pr02Package=DIR (its sibling Raccoon-Activity-Overrides is the installed pack) -PraeunEvidence=DIR'

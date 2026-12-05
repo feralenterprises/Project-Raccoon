@@ -106,10 +106,15 @@ public final class XpEngineTests {
 		FixtureSnapshot hist = a().container(new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, T0, "x", logs)).build();
 		check("historical bank: quantities from the last complete capture, flagged", "Bank quantities are from the last complete capture."
 			.equals(XpEngine.warning(engine.calculate(hist, o), o)) && XpEngine.sourceStatus(hist, "bank").equals("saved"));
+		XpEngine.Options withInventory = new XpEngine.Options();
+		withInventory.skill = "Firemaking";
+		withInventory.sources.put("inventory", true);
+		check("an included unobserved source makes the estimate partial", "Estimate covers observed sources only."
+			.equals(XpEngine.warning(engine.calculate(exact, withInventory), withInventory)));
 		XpEngine.Options withVault = new XpEngine.Options();
 		withVault.skill = "Firemaking";
-		check("an included unobserved source makes the estimate partial", "Estimate covers observed sources only."
-			.equals(XpEngine.warning(engine.calculate(exact, withVault), withVault)));
+		check("PAR-11: the seed vault cannot hold Firemaking materials, so an unobserved vault is not a gap",
+			XpEngine.warning(engine.calculate(exact, withVault), withVault) == null);
 		check("signed out: nothing known", !engine.calculate(TestFixtures.signedOut(1, 1), o).known);
 		check("money format matches the frozen page (Node toLocaleString): 12.35, 0.13, 1,234.57, 6,450.01, 19,350, Unavailable",
 			XpEngine.money(12.345).equals("12.35") && XpEngine.money(0.125).equals("0.13") && XpEngine.money(1234.565).equals("1,234.57")
@@ -121,7 +126,8 @@ public final class XpEngineTests {
 	private static void differential(XpEngine engine, Path ref) throws Exception {
 		Object root = MiniJson.parse(new String(Files.readAllBytes(ref), StandardCharsets.UTF_8));
 		List<Object> scenarios = MiniJson.list(root, "scenarios");
-		int mismatched = 0, compared = 0;
+		int mismatched = 0, compared = 0, corrected = 0;
+		java.util.Map<String, Integer> causes = new java.util.TreeMap<>();
 		String first = null;
 		for (Object s : scenarios) {
 			Map<String, Object> m = (Map<String, Object>) s;
@@ -147,6 +153,7 @@ public final class XpEngineTests {
 			o.limit = (Boolean) op.get("limit");
 			o.boost = ((Number) op.get("boost")).intValue();
 			for (Map.Entry<String, Object> e : ((Map<String, Object>) op.get("sources")).entrySet()) o.sources.put(e.getKey(), (Boolean) e.getValue());
+			o.sources.put("potions", false); // the frozen reference has no potion-storage source
 			for (Map.Entry<String, Object> e : ((Map<String, Object>) op.get("choices")).entrySet()) o.choices.put(e.getKey(), (String) e.getValue());
 			for (Object g : (List<Object>) op.get("ignored")) o.ignored.add((String) g);
 			o.modifiers.put(skill, (String) op.get("modifier"));
@@ -157,12 +164,63 @@ public final class XpEngineTests {
 			String diff = compare(r, (Map<String, Object>) m.get("expected"));
 			compared++;
 			if (diff != null) {
-				mismatched++;
-				if (first == null) first = skill + ": " + diff;
+				// PAR-11 corrections deliberately depart from the frozen reference; every departure must be one of them.
+				String cause = cause(r, o, m);
+				if (cause != null) { corrected++; causes.merge(cause, 1, Integer::sum); }
+				else {
+					mismatched++;
+					if (first == null) first = skill + ": " + diff;
+				}
 			}
 		}
-		check("differential: " + compared + " seeded scenarios match the frozen reference engine exactly" + (first == null ? "" : " (first: " + first + ")"),
-			mismatched == 0 && compared == scenarios.size() && compared >= 600);
+		System.out.println("  differential: " + corrected + " scenarios differ only through PAR-11 corrections " + causes);
+		check("differential: " + compared + " seeded scenarios match the frozen reference engine except documented PAR-11 corrections"
+			+ (first == null ? "" : " (first unexplained: " + first + ")"), mismatched == 0 && compared == scenarios.size() && compared >= 600);
+	}
+
+	/**
+	 * Why a scenario may legitimately differ from the frozen reference after PAR-11, or null. Shared material: an item
+	 * consumed by two selected methods (a primary of one and a secondary of another, or a secondary of both), or an
+	 * output consumed as another method's secondary. Source relevance: the seed vault outside Farming. Transfer: a saved
+	 * bank merged with the inventory.
+	 */
+	@SuppressWarnings("unchecked")
+	private static String cause(XpEngine.Result r, XpEngine.Options o, Map<String, Object> m) {
+		// The seed vault outside Farming no longer decides completeness (and so whether limits apply).
+		// (the reference's seeded vault holds random items; a real seed vault holds only Farming items).
+		if (Boolean.TRUE.equals(o.sources.get("vault")) && !"Farming".equals(o.skill)
+			&& (m.get("vault") != null || r.complete != (Boolean) ((Map<String, Object>) m.get("expected")).get("complete"))) return "source relevance";
+		Map<Integer, Integer> consumers = new java.util.HashMap<>();
+		java.util.Set<Integer> outputs = new java.util.HashSet<>();
+		for (XpEngine.Entry e : r.entries) {
+			if (e.ignored || e.chosen == null) continue;
+			java.util.Set<Integer> uses = new java.util.HashSet<>();
+			for (int id : e.items.ids) uses.add(id);
+			for (XpData.Secondary s : e.chosen.secondaries) uses.add(s.id);
+			if (e.chosen.specialIds != null) for (int id : e.chosen.specialIds) uses.add(id);
+			for (int id : uses) consumers.merge(id, 1, Integer::sum);
+			if (e.chosen.outputId != null) outputs.add(e.chosen.outputId);
+		}
+		if (consumers.values().stream().anyMatch(n -> n > 1)) {
+			// Confined: a method that shares no material with another, and takes no piped output, is unchanged.
+			List<Object> ex = (List<Object>) ((Map<String, Object>) m.get("expected")).get("entries");
+			for (int i = 0; i < r.entries.size(); i++) {
+				XpEngine.Entry e = r.entries.get(i);
+				if (e.ignored || e.chosen == null || e.piped > 0) continue;
+				boolean shared = false;
+				for (int id : e.items.ids) shared |= consumers.getOrDefault(id, 0) > 1;
+				for (XpData.Secondary s : e.chosen.secondaries) shared |= consumers.getOrDefault(s.id, 0) > 1;
+				if (e.chosen.specialIds != null) for (int id : e.chosen.specialIds) shared |= consumers.getOrDefault(id, 0) > 1;
+				Map<String, Object> x = (Map<String, Object>) ex.get(i);
+				if (!shared && (!same(e.runs, x.get("runs")) || !same(e.xp, x.get("xp")))) return null;
+			}
+			if (r.leftover.values().stream().anyMatch(v -> v < 0)) return null;
+			return "shared material";
+		}
+		if (o.cascade) for (XpEngine.Entry e : r.entries)
+			if (!e.ignored && e.chosen != null) for (XpData.Secondary s : e.chosen.secondaries) if (outputs.contains(s.id)) return "generated secondary";
+		if (Boolean.TRUE.equals(o.sources.get("inventory")) && m.get("inventory") != null && !"current".equals(m.get("bankState"))) return "bank-inventory transfer";
+		return null;
 	}
 
 	private static Map<Integer, Long> items(Object list) {

@@ -228,6 +228,8 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		p.setName("xp-entry-" + e.key);
 		p.setBorder(new EmptyBorder(5, 0, 5, 0));
 		String qty = known ? XpEngine.money(e.original) + (e.piped > 0 ? " + " + XpEngine.money(e.piped) + " linked" : "") : "Quantity unavailable";
+		// PAR-11: stock another selected method already used is shown, never counted twice.
+		if (known && e.stock >= 0 && e.stock < e.original) qty += " · " + XpEngine.money(e.original - e.stock) + " used by another method";
 		TextBlock name = new TextBlock(uiContext, data.displayId(e.items.ids[0]), FontRole.BODY, Tone.ACCENT);
 		name.setName("xp-entry-name-" + e.key);
 		p.add(name);
@@ -362,7 +364,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 	private void options(FixtureSnapshot s) {
 		Card src = new Card(uiContext, "Resource sources");
 		src.setName("xp-sources");
-		String[][] labels = {{"bank", "Bank"}, {"vault", "Seed vault"}, {"inventory", "Inventory"}, {"bag", "Looting bag"}};
+		String[][] labels = {{"bank", "Bank"}, {"vault", "Seed vault"}, {"inventory", "Inventory"}, {"bag", "Looting bag"}, {"potions", "Potion storage"}};
 		for (String[] l : labels)
 			src.addAll(check("source:" + l[0], l[1] + " · " + XpEngine.sourceStatus(s, l[0]), Boolean.TRUE.equals(o.sources.get(l[0])), on -> o.sources.put(l[0], on)));
 		add(src);
@@ -383,7 +385,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		calc.addAll(text("xp-boost-label", "Preview boost"), boost,
 			check("secondaries", "Show required secondaries", o.secondaries, on -> o.secondaries = on),
 			check("limit", "Limit by observed secondaries", o.limit, on -> o.limit = on),
-			text("xp-limit-note", "Limits require complete evidence for the selected sources. Recipes share available secondaries in catalog order."));
+			text("xp-limit-note", "Limits require complete evidence for the selected sources. Methods share one stock: an item used by one method is not counted again."));
 		add(calc);
 	}
 

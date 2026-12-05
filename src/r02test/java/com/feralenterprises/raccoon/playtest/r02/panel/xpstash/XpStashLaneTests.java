@@ -104,7 +104,8 @@ public final class XpStashLaneTests {
 				check("frozen projection: account XP and level unavailable, banked 25,800", accessible("xp-line-account-xp").equals("Account XP: Unavailable")
 					&& accessible("xp-line-current-level").equals("Current level: Unavailable") && accessible("xp-line-banked-xp").equals("Banked XP: 25,800")
 					&& accessible("xp-line-projected-level").equals("Projected level: Unavailable"));
-				check("frozen notes: partial sources and no level filter", text("xp-warning").equals("Estimate covers observed sources only.")
+				// PAR-11: the unobserved seed vault cannot hold Fletching materials, so the estimate is no longer partial.
+				check("notes: no partial-source warning for Fletching, no level filter", text("xp-warning").startsWith("<missing")
 					&& text("xp-level-note").startsWith("Skill-level evidence unavailable."));
 				check("calculator shows both resource tiles and one detail card",
 					named("xp-resource-grid") != null && named("xp-tile-Fletching|F_ARROW_SHAFT") instanceof JToggleButton
