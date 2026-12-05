@@ -4,9 +4,8 @@ import com.feralenterprises.raccoon.ui.shell.Destination;
 import java.util.Locale;
 
 /**
- * The 14 R02 routes (dispatch Assignment 0). Declaration order of the 12 rail routes is the frozen rail order of
- * {@code Project-Raccoon-R02.html}. Tools has no rail entry (it opens from Settings, Interface); Settings is the header
- * utility. Labels are the frozen panel titles; {@link #railName} is the frozen rail accessible name.
+ * The R02 routes. The rail follows the approved order for the destinations it displays. Account Capture is
+ * available from Settings, and Settings opens from the header utility.
  */
 public enum RouteId {
 	HOME("home", "Home", "Home", "HO"),
@@ -37,7 +36,7 @@ public enum RouteId {
 	public String label() { return label; }
 	public String railName() { return railName; }
 	public String monogram() { return monogram; }
-	public boolean inRail() { return this != TOOLS && this != SETTINGS; }
+	public boolean inRail() { return this != CAPTURE && this != TOOLS && this != SETTINGS; }
 
 	/** The framework destination. Every R02 route is account-scoped so a scope change discards its page state. */
 	public Destination destination() {
