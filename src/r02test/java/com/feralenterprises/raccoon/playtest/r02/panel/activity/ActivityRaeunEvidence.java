@@ -106,7 +106,8 @@ public final class ActivityRaeunEvidence {
 		List<Course.Lap> mixed = new ArrayList<>(highLaps);
 		mixed.add(ActivityRaeunTests.lap(4, 226_000, 2_960, 9, 377, 350, 1));
 		Map<String, View> states = new LinkedHashMap<>();
-		String[] rows = {"Active time", "10m 24s", "Agility XP", "6,850", "XP/hr", "68,420", "Level", "78 (39%)", "XP left", "103,091", "Next level in", "1h 30m"};
+		String[] rows = {"Active time", "10m 24s", "Agility XP", "6,850", "XP/hr", "68,420", "Level", "78 (39%)",
+			"XP left", "103,091", "Next level in", "1h 30m", "Lap receipt", "1:58.20 confirmed by game chat"};
 		states.put("high", view(acct, true, ActivityRaeunTests.course(3, 0, 615 + 120, 45, 2, 300, true, 12, 525, highLaps, List.of(
 			new Course.Stray(3, 63589, "follows a claimed obstacle (possible chained auto-complete)"))), rows));
 		states.put("low", view(acct, true, ActivityRaeunTests.course(2, 0, 754 + 200, 703 + 180, 2, 300, true, 4, 828, lowLaps, List.of()), rows));
@@ -128,7 +129,24 @@ public final class ActivityRaeunEvidence {
 					size(comp, w);
 					List<String> issues = new ArrayList<>();
 					ActivityPanel page = find(comp.shell());
-					if (page == null) { issues.add("no Activity page"); } else audit(page, issues);
+					if (page == null) {
+						issues.add("no Activity page");
+					} else {
+						audit(page, issues);
+						if (s.getValue() != null && in.override("prison_of_raeun") == null
+								&& in.environment("tidal-cave").scene != null
+								&& (!"tidal-cave".equals(page.model().environment) || !"wisps".equals(page.model().ambient)))
+							issues.add("verified frozen cave or ambient missing");
+						Component toggle = named(page, "activity-details");
+						if (toggle instanceof javax.swing.AbstractButton) {
+							javax.swing.AbstractButton button = (javax.swing.AbstractButton) toggle;
+							button.doClick(0);
+							size(comp, w);
+							audit(page, issues);
+							button.doClick(0);
+							size(comp, w);
+						}
+					}
 					if (w == 225 && scale == TextScale.DEFAULT && page != null)
 						report.add(s.getKey() + " environment=" + page.model().environment + " coverage=" + page.model().coverage);
 					String line = s.getKey() + " @" + w + "px " + scale + ": " + (issues.isEmpty() ? "PASS" : "FAIL " + issues);
