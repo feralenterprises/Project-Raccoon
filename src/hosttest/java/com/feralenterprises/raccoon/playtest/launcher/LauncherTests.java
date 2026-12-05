@@ -375,6 +375,18 @@ public final class LauncherTests {
 		new PlaytestLauncher(s3).launch();
 		Map<String, String> r3 = report(profile);
 		T.that("scale: L-scale properties passed", r3.get("jvm").contains("-Dsun.java2d.dpiaware=true") && r3.get("jvm").contains("-Dsun.java2d.uiScale=1.5"));
+		// NATIVE-AUDIT-001 F-03: the AWT mixing A/B is opt-in per run; the default launch never carries it.
+		T.that("awt mixing: default launch passes no mixing property", !r3.get("jvm").contains("disableMixing"));
+		PlaytestLauncher.Settings s4 = settings();
+		s4.awtMixing = "disabled";
+		new PlaytestLauncher(s4).launch();
+		Map<String, String> r4 = report(profile);
+		T.that("awt mixing: diagnostic run passes -Dsun.awt.disableMixing=true", r4.get("jvm").contains("-Dsun.awt.disableMixing=true"));
+		String rec4 = new String(Files.readAllBytes(runDir(profile).resolve("launcher.txt")), StandardCharsets.UTF_8);
+		T.that("awt mixing: the run record names the diagnostic", rec4.contains("DIAGNOSTIC: AWT mixing disabled for this run only"));
+		PlaytestLauncher.Settings s5 = settings();
+		new PlaytestLauncher(s5).launch();
+		T.that("awt mixing: the next default launch is back to the shipped client (nothing persisted)", !report(profile).get("jvm").contains("disableMixing"));
 	}
 
 	private static boolean treeContains(Path dir, String needle) throws IOException {
@@ -514,6 +526,7 @@ public final class LauncherTests {
 				io(x -> Files.delete(prof.resolve(f))));
 		}
 		refused("unknown scaling mode", "--scale must be", s -> s.scale = "huge", null);
+		refused("unknown AWT mixing mode", "--awt-mixing must be", s -> s.awtMixing = "off", null);
 		refused("an administrator account", "is an administrator", s -> s.account = () -> new String[] {"RaccoonTest1", "yes"}, null);
 		refused("account facts unreadable", "could not read the operating-system account", s -> s.account = () -> new String[] {"RaccoonTest1", null}, null);
 		refused("the account has its own RuneLite folder", "has its own RuneLite folder", s -> Files.createDirectories(home.resolve(".runelite")),
