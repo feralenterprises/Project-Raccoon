@@ -29,7 +29,7 @@ Three independent READY assignments, not claimed or running. Each engineer refre
 | ID | Target | Three requirements maximum | Acceptance | Status |
 |---|---|---|---|---|
 | CI-01 | Restore pinned test gates | 1. Repair stale OutfitCompactTests references to missing PrepSections.action using current intended behavior. 2. Preserve meaningful assertions; no test exclusions or disabled gates. 3. Verify full Windows and Linux pinned gates at candidate SHA. | Full gates compile and run; report any remaining failures without masking them. Restrict to test repair, no Outfitter feature changes. | CANDIDATE — Claude · [PR #69](https://github.com/feralenterprises/Project-Raccoon/pull/69) · gates compile and run; separate WildernessParityTests failure reported · owner confirmed readiness regression; OUT-01 candidate passes both pinned gates |
-| ACT-01 | Live boss activity recognition (PAR-09) | 1. Recover evidence-backed native Spindel encounter detection, reuse donor/shared intelligence. 2. Show boss identity and active elapsed time in Current Activity. 3. Display observed session kill progress, without treating lifetime KC as session KC. | Reproduce signed-in Spindel fight, live KC increments, idle/end and account/hop isolation; unknown evidence stays unknown. No history persistence or Chronicle changes. | CLAIMED — Codex (Solis) · `568a8c94559c163c764a1aa65010e0207cd2c706` · `recovery/solis/act-01-spindel-activity` |
+| ACT-01 | Live boss activity recognition (PAR-09) | 1. Recover evidence-backed native Spindel encounter detection, reuse donor/shared intelligence. 2. Show boss identity and active elapsed time in Current Activity. 3. Display observed session kill progress, without treating lifetime KC as session KC. | Reproduce signed-in Spindel fight, live KC increments, idle/end and account/hop isolation; unknown evidence stays unknown. No history persistence or Chronicle changes. | CANDIDATE — Codex (Solis) · [PR #78](https://github.com/feralenterprises/Project-Raccoon/pull/78) · `4be1644` · native acceptance pending |
 | OUT-01 | Outfitter Equipment readiness recovery | 1. Restore the Equipment badge, action and expandable Plan details from `fd1a3cd`. 2. Preserve later Outfitter themes and integrations. 3. Reconcile CI-01 against the restored production behavior. | OutfitCompact, WildernessParity and private CombatLane when available. Full Windows/Linux pinned gates. Widths 225/263/280 at Default + Regular and Large + Bold. | CANDIDATE — Codex (Solis) · [PR #72](https://github.com/feralenterprises/Project-Raccoon/pull/72) · `0bf5c0b` · Windows and Linux pinned gates passed |
 | OUT-03 | Restore combat style buttons and swaps | 1. Restore the Melee, Ranged and Magic controls with the shared Chronicle approaches. 2. Support multi-style selection and use existing encounter swap methods. 3. Keep bank plans tied to the selected styles and evidence. | Exercise solo, hybrid, incompatible combinations and switched plans in Outfitter. | CANDIDATE — Codex · [PR #75](https://github.com/feralenterprises/Project-Raccoon/pull/75) · `897f6ff` · native acceptance pending |
 
@@ -42,6 +42,13 @@ Three independent READY assignments, not claimed or running. Each engineer refre
 
 ## Receipt format
 ID, state, exact base/candidate SHA and PR, requirements changed, actual verification, native steps, residual blocker, next eligible ID. If work was only planned, state that. No new ticket needed unless separately useful.
+
+### ACT-01 — CANDIDATE
+
+- Base `568a8c94559c163c764a1aa65010e0207cd2c706`; candidate `4be1644c93f280b4105dc6e72767fc3a3deb4dcf`; [draft PR #78](https://github.com/feralenterprises/Project-Raccoon/pull/78).
+- Exact Spindel target detection feeds Current Activity. Consecutive observed targeting drives active time. A paired defeat and game count receipt yields one session kill. History, loot and Chronicle remain separate.
+- Corretto 11.0.33.1 release-11 build with host doubles passed Current Activity parity 21/21. Pinned RuneLite source signatures passed 308/308. Hosted full suite and Windows native acceptance pending.
+- PAR-09 maintainer review requested in the candidate handoff. Native checks cover signed-in fight, idle/end, matched kill progression, and isolation across hop and account change. No promotion.
 
 ### UI-A01 — ON_PLAYTEST
 
