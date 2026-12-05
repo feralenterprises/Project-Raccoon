@@ -264,6 +264,15 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		engine.observe(scope, new Observation.Chat(tick, eventId, message));
 	}
 
+	@Override public synchronized void raeunInteraction(long tick, int objectId) {
+		if (scope != null) engine.observe(scope, new Observation.RaeunClick(tick, objectId));
+	}
+
+	@Override public synchronized void raeunLapReceipt(long tick, String eventId, String message) {
+		if (scope != null && gg.feral.burrow.core.activity.RaeunAdapter.isLapReceipt(message))
+			engine.observe(scope, new Observation.RaeunLapReceipt(tick, eventId, message));
+	}
+
 	@Override public synchronized void inventory(long tick, Map<Integer, Integer> carried, Map<Integer, String> names) {
 		if (scope == null || carried == null) return;
 		engine.observe(scope, new Observation.Inventory(tick, carried, names == null ? Collections.emptyMap() : names));
