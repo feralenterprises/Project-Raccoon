@@ -257,6 +257,22 @@ public class R02PlaytestPlugin extends Plugin {
 		String id;
 		try { id = e.getMessageNode() == null ? null : "m" + e.getMessageNode().getId(); } catch (RuntimeException x) { id = null; }
 		h.activityFeed().chat(tick, id, e.getMessage());
+		if (t == net.runelite.api.ChatMessageType.GAMEMESSAGE) h.activityFeed().spindelCountReceipt(tick, e.getMessage());
+	}
+
+	@Subscribe
+	public void onActorDeath(net.runelite.api.events.ActorDeath event) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || event == null || !activityBound()) return;
+		int index = spindelIndex(event.getActor());
+		if (index >= 0) h.activityFeed().spindelDefeat(tick, index);
+	}
+
+	private static int spindelIndex(net.runelite.api.Actor actor) {
+		if (!(actor instanceof net.runelite.api.NPC)) return -1;
+		net.runelite.api.NPC npc = (net.runelite.api.NPC) actor;
+		// Pinned gameval NPC VENENATIS_SINGLES, whose in-game name is Spindel.
+		return npc.getId() == 11998 ? npc.getIndex() : -1;
 	}
 
 	/** Client thread: Current Activity is bound to the signed-in account (bind on first sight; another account rebinds). */
@@ -358,13 +374,17 @@ public class R02PlaytestPlugin extends Plugin {
 		if (!activityBound()) return;
 		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f = h.activityFeed();
 		int[] regions = null;
-		int x = -1, y = -1, plane = 0, animation = -1;
+		int x = -1, y = -1, plane = 0, animation = -1, spindel = -1;
 		try {
 			regions = client.getMapRegions();
 			Player me = client.getLocalPlayer();
 			net.runelite.api.coords.WorldPoint at = me == null ? null : me.getWorldLocation();
 			if (at != null) { x = at.getX(); y = at.getY(); plane = at.getPlane(); }
-			if (me != null) animation = me.getAnimation();
+			if (me != null) {
+				animation = me.getAnimation();
+				net.runelite.api.Actor target = me.getInteracting();
+				if (target != null && !target.isDead()) spindel = spindelIndex(target);
+			}
 		} catch (RuntimeException e) { /* nothing this tick; nothing is guessed */ }
 		Map<Long, Integer> vars = new java.util.HashMap<>();
 		for (int[] v : f.polledVars()) {
@@ -372,7 +392,9 @@ public class R02PlaytestPlugin extends Plugin {
 			catch (RuntimeException e) { /* unreadable this tick */ }
 		}
 		witnessSupplies(h);
-		f.tick(tick, bankOpen(client), regions, x, y, plane, animation, vars);
+		boolean banking = bankOpen(client);
+		f.spindelTarget(tick, banking ? -1 : spindel);
+		f.tick(tick, banking, regions, x, y, plane, animation, vars);
 		if (f.needsInventory()) activityInventory(h);
 	}
 

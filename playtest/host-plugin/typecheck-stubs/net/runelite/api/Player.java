@@ -1,5 +1,5 @@
 package net.runelite.api;
-public interface Player {
+public interface Player extends Actor {
 	String getName();
 	default PlayerComposition getPlayerComposition() { return null; }
 	/** Declared on Actor, which the real Player extends (Current Activity: animation and tile). */

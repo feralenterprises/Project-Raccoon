@@ -102,4 +102,30 @@ public class BurrowActivityFeedTest {
 		assertNull(view(g.feed), "no supported activity: unknown, never simulated");
 		assertTrue(g.feed.polledVars().length > 0, "the engine names the vars the glue must poll");
 	}
+	@Test
+	public void spindelIsEphemeralAndAccountScoped() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.feed.spindelTarget(1, 7);
+		g.to(1);
+		assertEquals("Spindel", view(g.feed).title);
+		g.feed.spindelDefeat(1, 7);
+		g.feed.spindelCountReceipt(1, "Your Spindel kill count is: 47.");
+		g.feed.spindelTarget(2, -1);
+		g.to(2);
+		View end = view(g.feed);
+		assertFalse(end.active);
+		assertEquals("1", end.rows.get(1).value);
+		g.feed.pause(2);
+		g.feed.resume(2);
+		g.to(3);
+		assertNull(view(g.feed), "hop retires the encounter and any queued view");
+		g.feed.spindelTarget(4, 8);
+		g.to(4);
+		assertEquals("—", view(g.feed).rows.get(1).value);
+		g.login(B);
+		g.to(5);
+		assertNull(view(g.feed), "account switch retires the encounter");
+	}
+
 }
