@@ -155,7 +155,7 @@ public class BurrowActivityFeedTest {
 		assertTrue(v == null || v.rows.stream().noneMatch(r -> r.label.equals("Laps") && r.value.equals("1")), "stale click never counts a lap");
 	}
 
-	/** Two paired course actions: the Ræun session is confirmed and active at tick 5 (first signal at tick 2). */
+	/** Two paired course actions: the Ræun session is confirmed and active by tick 6 (first signal at tick 2). */
 	static Glue raeunStarted() throws Exception {
 		Glue g = new Glue();
 		g.login(A);
@@ -167,6 +167,7 @@ public class BurrowActivityFeedTest {
 		g.feed.raeunInteraction(g.tick, 63589);
 		g.to(5);
 		g.feed.xp(g.tick, "s2", "Agility", 110, 100285);
+		g.to(6); // the feed publishes its view on the next game tick
 		View v = view(g.feed);
 		assertNotNull(v);
 		assertTrue(v.active, "confirmed: " + v.state);
