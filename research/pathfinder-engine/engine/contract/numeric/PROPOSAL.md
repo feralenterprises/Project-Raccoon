@@ -1,230 +1,342 @@
-# PF-E03-PREP · numeric targets and owned-stock batching · design proposal
+# PF-E03-PREP · numeric targets and owned-stock batching · design proposal (revision R1)
 
-**Status: DRAFT for coordinator review. Design only.** No Java, runtime, schema, catalog or golden change accompanies this document. Nothing here has been executed, and no test result is claimed. PF-E03 implementation stays gated, and this is not a waiver of DS1 qualification. The frozen candidate `d929b8b` and the `pathfinder.interface/1` behaviour are unchanged by this proposal.
+**Status: DRAFT revision R1 for coordinator review. Design only.**
+- No Java, runtime, schema, test, golden, catalog or interface change accompanies this document.
+- Nothing here has been executed, and no test or native verification is claimed.
+- PF-E03 implementation and PF-N01 stay gated, and there is no DS1 qualification waiver (PF-L06 BLOCKED/INDETERMINATE).
+- The frozen candidate `d929b8b` and `pathfinder.interface/1` behaviour are unchanged.
 
-Inputs read:
-- `INTERFACE.md` at `d929b8b`;
-- knowledge `COMPATIBILITY.md` at `6015d74`;
-- PF-K03 Firemaking facts at `449426b`: four owned-stock records in XP tenths, normal 1/400, oak 15/600, willow 30/900, maple 45/1350. Each consumes one unnoted log and needs one reusable tinderbox. Their attribution to RuneLite and Quest Helper contributors, under BSD-2-Clause and with pinned source links, is kept by citing that record rather than copying it.
+| Revision | Commit | Change |
+|---|---|---|
+| R0 | `d6510ae` | First draft |
+| R1 | this commit | Applies the coordinator review (`engineering/queue@037efab`: D1–D8 and required corrections) and the PF-K06 source evidence (`eb2f935`, `numeric-evidence/v0.1.0/EVIDENCE.md`); dispositions in §11 |
 
-The held DS1/Bowfa catalog is not used.
+Inputs:
+- `INTERFACE.md` @ `d929b8b`;
+- knowledge `COMPATIBILITY.md` @ `6015d74`;
+- PF-K03 Firemaking facts @ `449426b`: normal 1/400, oak 15/600, willow 30/900, maple 45/1350 XP tenths; one unnoted log consumed; reusable tinderbox. Attribution to RuneLite and Quest Helper contributors, BSD-2-Clause, kept by reference.
+- PF-K06 evidence @ `eb2f935`: R02 pin `568a8c9`, RuneLite 1.13.8 `8397ec7`, BSD-2-Clause, cited by anchor.
+
+The held catalog and restricted evaluator data are not used.
 
 ## 1. Scope
 
-In scope: a generic, versioned contract for numeric targets (skill XP and level, exact amount thresholds) and for owned-stock batching, with Firemaking normal, oak, willow and maple as the first bounded example.
+**First executable scope (when PF-E03 is ungated):** Firemaking owned stock (normal, oak, willow, maple logs with a tinderbox). Goals are skill whole XP or base level only.
 
-Out of scope:
-- acquiring stock (buying, cutting, banking routes beyond verified withdrawal);
-- other skills, methods, lighting tools or XP modifiers;
-- quest content;
+**Contract design only, not a production promise:** exact-tenths XP targets and generic count targets (§4.4).
+
+**Out of scope:**
+- acquisition routing, unnoting and other lighting methods;
+- XP modifiers;
+- other skills or quests;
 - multi-goal scheduling;
-- native observation implementation (PF-N01);
-- anything player-facing beyond readiness and completion evidence.
+- any automation (walking, withdrawing, lighting, input);
+- server legality of tiles;
+- native implementation.
 
 ## 2. Principles
 
-1. **Completion is observed, never forecast.** A numeric goal is COMPLETE only when an observation proves the threshold. A projected route can make a goal FEASIBLE, never COMPLETE. A forecast is never written into the account frame (already true in v1).
-2. **Integers end to end.** All quantities are integers in a declared unit. Fractional rewards use a fixed scaled unit (XP tenths), never floating point.
-3. **Observation uncertainty is kept, not rounded away.** A whole-XP reading constrains true XP tenths to an interval. Requirements and completion are decided on that interval.
-4. **Unknown, stale and conflicting evidence stays unresolved.** These are the v1 statuses. Bounded intervals are added (§3.2) and no other status.
-5. **Stock is conserved across the whole route.** One unit of a consumable is committed to at most one step.
-6. **Generic engine, data-declared specifics.** There are no skill-specific branches in planner or ledger code. Firemaking is catalog data.
+Accepted at review and kept:
+1. **Observed completion only.** A forecast can never produce COMPLETE.
+2. **Exact integer units, no floating point, no silent unit migration.**
+3. **Owned-stock conservation**, with reusable tools that are never consumed.
+4. **Explicit evidence uncertainty.** Unknown, stale and conflicting evidence stays unresolved. No uncertainty radius is invented where rounding is unproven (PF-K06).
+5. **Deterministic replanning:** the same input gives the same output.
+6. **Data-declared skills.** No skill-specific code.
+7. **Independent observations beat nominal models.** A new authoritative observation is never discarded because a nominal reward disagrees. Disagreement affects only *attribution* (§6).
 
-## 3. Units, observations and bounds
+## 3. Evidence model
 
-### 3.1 Units
+### 3.1 Observed facts and units (account/2)
 
-| Quantity | Unit in the new contract | Notes |
+| Fact | Unit / meaning | Source status (PF-K06) |
 |---|---|---|
-| Skill experience | `xp-tenths`, integer | One XP = 10 units. The nominal rewards in PF-K03 are already in tenths. |
-| Skill level | derived only (§3.4) | Never stored as an independent fact that can disagree with XP. |
-| Items, coins, counters | `count`, integer | As in v1. |
+| `xpObserved:<skill>` | Integer client XP total (`xp-client`) as received, with observation time and revision | Integer type proven (`Client`, `StatChanged`). Rounding direction and relation to server tenths **not proven** |
+| `level:<skill>` | Observed **real (base)** level, 1–99, independently observed | Separate real and boosted accessors proven |
+| `boostedLevel:<skill>` | Observed modified level | Recorded only; **never** used for goals, unlocks or completion |
+| Nominal action rewards | `xp-tenths`, exact integer (PF-K03) | Catalog data, not observation |
 
-**Compatibility.** Existing `xp:<skill>` cells in `pathfinder.engine.account/1` stay whole XP. They are never rescaled in place: scaling by ten would silently reinterpret the 200,000,000 XP cap, the existing thresholds, quest rewards and receipts (COMPATIBILITY.md, Precision). The engine converts a whole-XP observation to a tenths interval on read. Existing catalog thresholds and grants in whole XP stay valid and are multiplied by 10 internally. New action rows declare `rewardUnit: "xp-tenths"`.
+`xpObserved` and `level` are kept as independent facts. An unavailable XP reading does not erase an observed level (R02 `LiveSnapshots`). A level reading is not derived from XP, and XP is not derived from a level.
 
-### 3.2 Interval quantities
+### 3.2 Precision model (declared, never assumed)
 
-A numeric cell gains an optional upper bound: `{status, value, upper?}`.
+Every v2 request carries `xpPrecision`:
 
-- `VERIFIED` with no `upper`: exact (as in v1).
-- `VERIFIED` with `upper` ≥ `value`: the true amount is within [value, upper].
-- `PARTIAL` (v1): lower bound only, no upper bound.
+| Value | Meaning | Allowed where |
+|---|---|---|
+| `UNKNOWN` | Default and the only native value today. The integer total is the observation; no relation to server tenths is asserted. | Everywhere |
+| `SYNTHETIC_FLOOR` | Labelled assumption: true tenths ∈ [10·W, 10·W+9] | Laboratory design and evaluation only; the response echoes it, and it is never set from native input |
+| `EXACT_TENTHS` | Reserved for a future proven observation model | Not available in the first slice |
 
-A whole-XP observation W of skill S is read as `xp-tenths ∈ [10·W, 10·W + 9]`. It is never read as exactly 10·W. This assumes that host clients expose whole XP while game state holds tenths. That assumption is a validation need (§8) and is not claimed as fact.
+Under `UNKNOWN`:
+- whole-XP and base-level targets are decided on the observed integer and level;
+- exact-tenths targets cannot complete (§4.4);
+- projections use the observed integer as a **planning baseline**, labelled as such, never as a bound (§4.3).
 
-### 3.3 Bounds
+**Reasoning to validate, not a source fact.** Every first-slice reward is a whole number of XP: 400, 600, 900 and 1350 tenths. For any rounding that commutes with whole-XP shifts (floor, ceiling or nearest), one burn changes the observed integer by exactly its nominal whole XP, away from the cap. This makes per-burn attribution checkable in this slice without knowing the rounding direction. It does **not** extend to fractional rewards, and the native lane must validate it (§9).
 
-- XP: 0 ≤ whole XP ≤ 200,000,000, so 0 ≤ tenths ≤ 2,000,000,000 (fits a signed 64-bit integer with ample room).
-- Item counts: ≥ 0. Inventory capacity is 28 slots, with unnoted logs taking one slot each (stackability is action-local evidence, §5.2).
-- An observation outside its bounds is CONFLICT, as the v1 `bounds` mechanism already does for state facts. Targets outside their bounds are refused at request time.
+### 3.3 Cap, bounds and regression
 
-### 3.4 Levels
+- **Base level targets:** 1–99. Virtual levels (100–126) are display-only and refused as targets.
+- **Whole-XP targets:** 0–200,000,000. Anything above is refused with `LIMIT`.
+- **Thresholds:** levels map to whole-XP thresholds through a pinned, reviewed table checked against RuneLite `Experience` @ `8397ec7`. The table is not embedded here.
+- **Arithmetic saturates** at 200,000,000 whole XP (2,000,000,000 tenths). Projected rewards beyond the cap are clipped, never fabricated.
+- **At the observed cap** (`xpObserved` = 200,000,000), whole-XP targets up to the cap and any base-level target up to 99 are complete. An *exact-tenths* cap claim stays conditional (§4.4).
+- **Out-of-range observations** (negative, above the cap, level outside 1–99) are CONFLICT.
+- **Regression:** fence account, world and epoch first (a fence mismatch is a different account or session). An unexplained XP decrease within the same fence is `EVIDENCE_CHANGED`: it rebases the observation and is never a negative reward. A decrease that contradicts an accepted receipt in the same revision chain is `CONFLICT`.
 
-Levels come from the standard experience table: thresholds in whole XP, multiplied by 10. Level L holds for skill S only when the **lower bound** of S's tenths interval is at or above the threshold for L. If only the upper bound reaches it, the level is unresolved. In that case it is neither met nor failed, and the engine asks for an observation. A level is never derived from partial evidence unless the bound itself proves it.
+### 3.4 Stock evidence classes
 
-The implementation must pin the table and test it against a reviewed reference implementation; the proposal does not embed one. The standard formula, as implemented in RuneLite's `Experience` (BSD-2-Clause), is the natural reference.
+| Class | Definition (PF-K06) | Counts as |
+|---|---|---|
+| `INVENTORY_CURRENT` | Fresh, complete, same-fence inventory with a **slot view**: per-slot item, quantity and noted state | Usable now (if unnoted) |
+| `BANK_CURRENT` | Fresh accepted bank read meeting the gate: visible root and list, no PIN, same account, readable definitions, stable over distinct ticks; access still open | Owned stock, confirmed |
+| `BANK_HISTORICAL` | Earlier accepted bank capture, including earlier in the same session (R02 projects it as HISTORICAL) | **Estimate**, with timestamp; never upgraded by age or session alone |
+| `NOTED` | Owned noted units | Owned, not usable (unnoting out of scope) |
+| `UNKNOWN` | Missing or partial container, absent item in a partial or historical view, unknown note state or missing definitions | Unknown, **not zero** |
 
-## 4. Numeric target contract
+- **Bank access** is its own witness. It expires on bank close, PIN, logout, world hop or account change. Historical ownership stays historical.
+- **Transfers.** When one container changes in a transfer (an `ItemContainerChanged` withdrawal can touch both), units are counted once, in the last jointly consistent view. Until both containers are re-observed at a compatible revision, the moved units are `UNKNOWN`. They are never counted twice and never treated as an acquisition.
 
-### 4.1 Goal shape (proposed `pathfinder.interface/2` only)
+### 3.5 Scene evidence
+
+Materials readiness and spot readiness are separate.
+- No generic "fire-eligible tile" predicate exists in the inspected sources, and the engine never claims one.
+- A spot is `PLAYER_CONFIRMED` only when the player confirms it, scoped to world, plane, scene and location.
+- The confirmation expires on movement, world, plane or scene change, a relevant object change, logout, or lost or stale evidence. This invalidation set is design, not validated behaviour (U3).
+- Absent confirmation, the burn step is a `CHECKPOINT` ("confirm a spot"), never READY.
+- A player confirmation is scoped player evidence, not server verification.
+
+## 4. Goals and evaluation (interface/2)
+
+### 4.1 Goal shapes
 
 ```json
-{"mode": "NUMERIC", "fact": "xp:firemaking", "unit": "xp-tenths", "atLeast": 37000}
-{"mode": "NUMERIC", "skill": "firemaking", "level": 15}
-{"mode": "NUMERIC", "fact": "item:1521", "unit": "count", "atLeast": 27}
+{"mode": "NUMERIC", "skill": "firemaking", "baseLevel": 30}
+{"mode": "NUMERIC", "skill": "firemaking", "xpClientAtLeast": 13363}
 ```
 
-- Exactly one of (`fact`, `unit`, `atLeast`) or (`skill`, `level`).
-- A `level` target is normalized to an `xp-tenths` threshold and echoed back with its normalization.
-- `atLeast` is an inclusive integer within the fact's bounds. `atMost` and ranges are reserved, not proposed.
-- A `GOAL` request keeps v1 semantics. In v1, numeric targets keep returning `UNSUPPORTED_MODE`, unchanged.
+- Exactly one of `baseLevel` or `xpClientAtLeast`.
+- `baseLevel` is normalized to its whole-XP threshold, and both are echoed back.
+- Reserved and refused with `UNSUPPORTED_MODE` in the first slice: `xpTenthsAtLeast` (§4.4) and `{fact, unit, atLeast}` count targets (§4.5).
 
-### 4.2 Evaluation
+### 4.2 Completion
 
-| Observed lower bound vs threshold | Observed upper bound vs threshold | Result |
-|---|---|---|
-| ≥ | — | `COMPLETE` (observed) |
-| < | ≥ | `NEEDS_EVIDENCE`: the threshold lies inside the observation interval; ask for a finer observation or the next receipt. Never COMPLETE. |
-| < | < or unbounded | Plan toward the target (§5) |
-
-A forecast that crosses the threshold can make the route FEASIBLE. A response with a forecast-only crossing must not use COMPLETE or OBSERVED_COMPLETE.
-
-### 4.3 Response additions (v2)
-
-- `target`: the normalized threshold and unit.
-- `observedInterval`: the current [lower, upper] of the target fact.
-- `remaining`: the interval [threshold − upper, threshold − lower], clamped at 0.
-- Per step, `units` (executions). The route reports a units interval when observation uncertainty can change the count by one. For example, with one patch-like action of 400 tenths, an observation interval of width 9 can change the required count by at most one.
-- `certainty` keeps the v1 vocabulary, and a deterministic-reward numeric route is `CONDITIONAL`.
-
-## 5. Owned-stock batching
-
-### 5.1 Action contract
-
-A Firemaking burn of log *x* (first example) is one catalog row per log type. It is generic: no Firemaking code.
-
-```json
-{"id": "fm:burn:oak", "kind": "EXACT", "batch": true,
- "requires": {"level:firemaking": 15, "tool:item:590": 1, "scene:fire-tile": 1},
- "consumes": {"item:1521": 1},
- "produces": {"xp:firemaking": 600}, "rewardUnit": "xp-tenths",
- "stockOnly": true, "evidence": "PF-K03 records (449426b)"}
-```
-
-- `tool:` requirements are **reusable**: needed in the action-local container, never consumed, never debited by a receipt. A receipt debiting a tool is refused, as with the v1 hull hammer.
-- `stockOnly: true` means the planner may use only verified owned units. It never adds a producer step (no acquisition routing in this scope). A shortfall is reported (§5.4).
-- `level:` requirements are evaluated per §3.4 against the projected lower bound.
-
-### 5.2 Action-local evidence
-
-The v1 account contract sums witnesses across containers under one item key, which is not enough for readiness (COMPATIBILITY.md, Action-local readiness). The proposal splits it.
-
-- **Where the units are.** Consumables and tools must be in the action's container (`inventory`) to be READY.
-  - Bank units count as owned stock only with verified bank coverage.
-  - Using them needs a `withdraw` step, which requires a verified bank-access witness.
-  - Noted units are not usable (unnoting is out of scope) and are reported separately.
-- **Capacity.** One inventory batch holds at most `28 − slots(tools) − slots(other held items)` logs. Batches beyond that alternate between withdraw and burn steps. A capacity breakdown that can't be observed leaves the batch size unresolved: no READY offer beyond the units actually observed in the inventory.
-- **Scene and world.** A fire-eligible tile is a scoped witness with an expiry. When it is missing or expired, the first burn is a `CHECKPOINT` ("confirm a fire-eligible tile"), never READY. Missing current-world evidence keeps the v1 behaviour: members-only content is never READY off a verified members world. Firemaking with these four logs is not members-gated, and that fact belongs to the catalog row.
-
-### 5.3 Choice and ordering
-
-When several log types are eligible and owned, the planner must:
-1. use only verified units;
-2. respect level gates on the projected lower bound, so that oak becomes eligible only after the projection proves level 15;
-3. rank deterministically, with ties broken by action ID.
-
-The **ranking policy is an unresolved owner decision** (§7, D1). The candidates are fewest actions (higher XP per log first) and preserving higher-value logs (lowest-tier eligible first). The contract requires the chosen policy to be declared in the response.
-
-### 5.4 Shortfall
-
-If verified owned stock cannot reach the target, the result is `UNSUPPORTED`, with:
-- the exact shortfall interval in target units;
-- the stock it would need, per eligible type, as an interval;
-- the reason "acquisition routing out of scope".
-
-It is never FEASIBLE. Unobserved stock (PARTIAL or UNKNOWN containers) gives `NEEDS_EVIDENCE` for the container, not a shortfall. A known short supply and an unobserved stock must be distinguishable in the output.
-
-### 5.5 Conservation across the route
-
-- The projection ledger already debits each step from one shared state, so a log committed to step *i* can't be committed again. The proposal makes this explicit with `reserved` per step: units of each consumable the step takes from the verified stock.
-- The sum of `reserved` over the route must never exceed the verified lower bound per key.
-- When another action in the same route also consumes the same key (for example logs to planks versus logs to fire, which is a reusable test boundary from COMPATIBILITY.md), the planner allocates explicitly. It never approves a batch larger than the unreserved verified remainder.
-
-## 6. Receipts and replanning
-
-### 6.1 Receipt semantics (OUTCOME_REPORT, v2)
-
-- `units`: actual executions completed. It may be fewer than planned (partial batch).
-- `consumed`: exactly `units ×` per-unit consumption. Tools are never consumed. Any other debit is refused, except incidental items under the existing v1 rule. Whether incidental items apply to numeric skilling is an open decision (D4).
-- `rewards`: exactly `units ×` nominal tenths. The ledger checks the receipt against the whole-XP observations before and after. The receipt is accepted only if some true tenths value inside the before-interval, plus the reward, lands inside the after-interval. The next frame then stores the intersected interval. An observed gain above nominal (an unmodelled modifier) is `EVIDENCE_CHANGED`, never silently credited (D3).
-- The same `attemptId` with the same content is `DUPLICATE`; with different content it is `REJECTED` (v1).
-
-### 6.2 Deterministic replanning
-
-Each new frame is planned from scratch, so the same input gives the same output (v1 property).
-
-| Event | Required behaviour |
+| Target | COMPLETE when (all observed, fresh, same fence) |
 |---|---|
-| Partial batch (fewer units than planned) | Replan from the observed remainder. Never assume the unexecuted units happened. |
-| External change: logs dropped, traded or banked elsewhere | The new observation wins. Reservations are recomputed, and a shortfall is reported if one now exists. |
-| Unknown or stale inventory | No READY step that depends on it; observation requested. |
-| Conflict (XP decreased, XP above the cap, inventory over capacity) | `CONFLICT`. No recommendation that depends on the conflicted fact. |
-| Level reached mid-route | The next plan may use the newly eligible type, by declared policy, only when the observed lower bound proves the level. |
+| `baseLevel` L | observed `level:<skill>` ≥ L. This may complete even if XP is unknown, as an independently authoritative fact. |
+| `xpClientAtLeast` X | observed `xpObserved:<skill>` ≥ X |
 
-## 7. Unresolved decisions (owner and coordinator)
+A forecast crossing never yields COMPLETE. A stale or missing observation of the target fact gives `NEEDS_EVIDENCE`. A partial (lower-bound-only) XP observation can complete only if the lower bound meets X.
 
-- **D1 — Choice policy** when several stock types qualify: fewest actions, or preserving higher-tier stock. It may be account-preference driven.
-- **D2 — Interface versioning.** Either `pathfinder.interface/2` with v1 kept byte-for-byte for v1 requests (proposed), or an additive v1.1. v1 is shape-strict (`additionalProperties: false`), so additive fields are a new version under its own policy.
-- **D3 — Unmodelled XP modifiers** (outfits, boosts, events): refuse (`EVIDENCE_CHANGED`) or accept as observed with a flag.
-- **D4 — Incidental item consumption** in skilling receipts: keep the v1 allowance or make it strict.
-- **D5 — Whole-XP precision.** Confirm the interval model against host behaviour, or substitute an exact-tenths observation if the host can supply one.
-- **D6 — Scene witness** representation and expiry (time or region), shared with the native lane (PF-N01).
-- **D7 — Bank withdraw.** Whether `withdraw` is an engine action in this scope, or readiness is limited to inventory stock with a CHECKPOINT to fetch more.
-- **D8 — Interaction with existing whole-XP catalog thresholds** (for example the magic requirement in DS1 data): internal ×10 conversion only (proposed), or migrating the rows.
+### 4.3 Remaining amount and projection
 
-## 8. Validation needs (independent; not engine-owned)
+- `remaining` is reported in `xp-client` as `{atLeast, atMost}`. Each bound is present only when the evidence supports it, so an unknown upper observation gives `atMost` only and no lower bound. Clamped at 0, saturating at the cap.
+- **Base-level goals:** the projection uses the XP threshold for L from the planning baseline. A conflict between observed level and observed XP (an XP value outside the observed level's range) is `CONFLICT`, not resolved either way.
+- **Projected unlocks:** a higher log type becomes eligible in the projection only when the projected baseline reaches its required level's threshold. The observed real level counts only for the present, never for projected levels. Boosted levels never unlock anything.
+- Under `UNKNOWN` precision every projected count is an **estimate** (`basis: "observed-integer-baseline"`). The next observation decides.
 
-- **Laboratory (expected outcomes are theirs to derive).** Numeric targets one XP tenth short and exactly met; whole-XP intervals straddling a threshold; a valid F2P inventory with logs and a tinderbox; known short supply versus unobserved stock; missing current world; conflicting simultaneous demand for the same log; a partial batch; a stale inventory; a mid-route level-up; a tool debit attempt; an above-nominal reward.
-- **Native (PF-N01).** What the host exposes for XP precision, inventory and bank coverage, note state, and tile eligibility.
-- **Knowledge.** Any further method, modifier or lighting-tool facts, before they are used.
+### 4.4 Target inside the observation's uncertainty
 
-## 9. Synthetic design examples (unexecuted)
+This only arises for exact-tenths targets, or for whole-XP targets under `SYNTHETIC_FLOOR`.
+- If the target can't be decided from the available observation and no finer observation exists, the response is **not** an endless evidence request.
+- Status stays non-COMPLETE.
+- `optionalProgress` offers one conditional step: "one more burn guarantees the target under the declared model". It is labelled conditional, with the model named.
+- The goal completes only when a later observation proves it, or the target is restated as a whole-XP or base-level goal.
 
-These examples are illustrative and were **not executed**. They are not Laboratory fixtures and state no expected oracle outcome. Each lists only the contract boundary an implementation must respect. Account frames are abbreviated to the cells that matter. XP is shown as whole-XP observations and tenths targets.
+Exact-tenths targets stay design-only until an `EXACT_TENTHS` observation model exists.
 
-| # | Situation (synthetic) | Boundary the contract imposes |
+### 4.5 Count targets
+
+Generic `{fact, unit: "count", atLeast}` targets share the evaluation rules. They are a contract design, not a promise in the first slice.
+
+## 5. Owned-stock reachability and planning
+
+### 5.1 Objective (D1)
+
+The objective is **deterministic fewest burn actions**, subject to level unlocks and stock.
+- It is declared in the response as `objective: "FEWEST_ACTIONS"`.
+- It is not a claim of fastest elapsed time or best resource value.
+- Ties break by action ID.
+- Preserving higher-value stock is a future objective, not implemented.
+
+Procedure, with stock taken from the usable classes in §5.2:
+1. At each projected step, choose the highest-XP-per-burn eligible log type that has unreserved stock.
+2. Eligibility is re-evaluated after each projected burn.
+3. Stop when the target is projected reached or no eligible stock remains.
+
+*Claim to validate:* rewards are monotone in tier and eligibility is monotone in XP. Burning the highest eligible type first therefore maximizes cumulative projected XP after every number of burns, and so minimizes burns to any reachable target. The Laboratory should check this independently on mixed-stock cases (§9). This is an argument, not a test result.
+
+### 5.2 Reachability classes
+
+The response field `reachability` takes exactly one value:
+
+| Value | When |
+|---|---|
+| `CONFIRMED_REACHABLE` | Using only `INVENTORY_CURRENT` and `BANK_CURRENT` unnoted stock, the procedure reaches the target |
+| `CONDITIONAL_REACHABLE` | The target is reached only by also counting `BANK_HISTORICAL` units. The result shows the capture timestamp and the units relied on, and requires a fresh bank read before any withdrawal checkpoint |
+| `PARTIAL_PROGRESS` | Current (or historical, labelled) stock gives useful progress but not the target. The result reports the maximum reachable projected total, the logs that stay unusable because their level gate is never reached, and the gap |
+| `KNOWN_SHORTAGE` | Coverage of every relevant container is current and complete, and the stock provably cannot reach the target. Same detail as `PARTIAL_PROGRESS`, with stock that is `known`, not estimated |
+| `UNKNOWN_COVERAGE` | A relevant container or note state is unknown, so neither reachability nor shortage can be stated. The response lists the containers to observe |
+
+`UNSUPPORTED` is reserved for goals or modes outside scope: acquisition, other skills, exact-tenths or count targets in the first slice. It is never used for a shortage.
+
+**Alternatives (D7 review).** For `PARTIAL_PROGRESS` and `KNOWN_SHORTAGE`, the response lists, per log type, the extra units that would close the gap on its own. Each type's figure accounts for its level gate. For example, "either *a* more oak or *b* more willow (willow usable only after level 30 is projected)". These are **alternatives**, not simultaneous requirements, and acquisition is out of scope.
+
+### 5.3 Steps and readiness
+
+| Step | Status rules |
+|---|---|
+| `burn:<log>` × units | READY only if all of these hold: the log is unnoted in `INVENTORY_CURRENT` (slot view); a tinderbox is in `INVENTORY_CURRENT`; the projected level is proven for the first burn by the observed real level, and for later burns by the projection; the spot is `PLAYER_CONFIRMED` and unexpired; the world and fence are current. Materials ready but no spot gives `CHECKPOINT` (confirm a spot). Otherwise the step is `NEEDS_EVIDENCE` for the missing fact. |
+| `bank:withdraw` (manual) | Always a `CHECKPOINT`: "withdraw *n* of *x* (and the tinderbox if banked)". Requires `BANK_CURRENT` and live access; *n* is limited by the free slots in a fresh slot view. Never automatic, never READY. Reservations are re-derived only after fresh observations of both containers confirm the debit and credit. |
+
+**Capacity.** The free slots of a fresh complete slot view decide the withdrawal size. The number of distinct item IDs or the total quantity never do. Normal planning capacity is 28, but only an actual observation counts. Unnoted logs occupy one slot each.
+
+**Reusable tools.** A tool is a requirement in the action's container and is never reserved as a consumable or debited. A banked tinderbox needs a withdrawal checkpoint.
+
+**Banked-XP potential.** The total projected XP of usable stock is reported regardless of spot evidence. It does not need a valid tile.
+
+### 5.4 Reservation and conservation
+
+- Each step carries `reserved` per item and stock class. Within one class the sum over the route never exceeds the available lower bound.
+- Historical units are reserved separately, are labelled, and are never mixed with current units.
+- Reservations are recomputed from the latest frame on every replan, never carried forward as facts.
+- Units committed to one step are not available to another step in the same route, including a second consumer of the same log type. Shared stock is allocated explicitly.
+
+## 6. Receipts and attribution (receipt/2)
+
+A receipt carries two things kept apart: **observations** (fresh before and after containers, `xpObserved` and `level`, all fenced) and an **attribution claim** (`actionId`, `units`).
+
+| Check | Rule |
+|---|---|
+| Item debit | Before minus after, for the log type, equals `units` exactly. Tools are unchanged; a tool debit is refused (D4). Unrelated inventory changes are recorded as observations and **not** attributed to the burn. |
+| XP delta | Under `UNKNOWN` precision in this slice, attribution is `MATCHES` when the observed integer delta equals `units ×` nominal whole XP (see §3.2 reasoning). Otherwise `EVIDENCE_CHANGED` (D3): the new XP observation is **kept**, and only the attribution is rejected. No modifier is invented to explain the difference. |
+| Cap | If the after-observation is at the cap, a smaller delta is `CAPPED`: accepted, with the reward recorded as observed and not nominal. |
+| Partial batch | `units` is the actual count. The next plan starts from observed stock; the unexecuted units are never assumed. |
+| Duplicates | Same `attemptId` and same content gives `DUPLICATE`; same `attemptId` with different content gives `REJECTED` (as in v1). |
+
+**Interface versioning (D2).** `pathfinder.interface/2`, `pathfinder.engine.account/2` and `pathfinder.engine.receipt/2` are strict new versions. v1 requests, account/1 frames and receipt/1 receipts behave byte-for-byte as today. There is no units migration: whole-XP catalog thresholds are converted only at the v2 boundary (D8), and the catalog is not migrated.
+
+## 7. Replanning
+
+| Event | Behaviour |
+|---|---|
+| Partial batch | Replan from the observed remainder. |
+| External change (trade, drop, bank elsewhere) | The newest observation wins; reservations are recomputed; reachability is reclassified. |
+| Transfer in progress | Units moved are `UNKNOWN` until both containers are re-observed (§3.4). |
+| Bank closed, PIN, hop, logout, account change | The access witness expires; bank stock becomes `BANK_HISTORICAL`. |
+| Movement or scene change | The spot confirmation expires; burns become CHECKPOINT. |
+| Level reached | A new type is eligible only when the observed real level or the projected baseline proves it. |
+| Stale inventory | No READY burn. |
+| XP regression | Fence check, then `EVIDENCE_CHANGED` or `CONFLICT` per §3.3. |
+
+## 8. Unresolved decisions (remaining)
+
+| ID | Decision |
+|---|---|
+| U1 | The actual client and server XP rounding model. Until it is proven, `UNKNOWN` is the only native precision. |
+| U2 | Whether exact-tenths targets are ever exposed to players. |
+| U3 | The scene-confirmation invalidation event set and its encoding. Shared with PF-N01. |
+| U4 | Whether the native snapshot can publish a full, fresh slot view with note state. R02 currently aggregates by ID. |
+| U5 | The age policy for showing historical bank estimates. There is never an upgrade to current. |
+| U6 | Whether to expose the "first slice whole-XP deltas" attribution shortcut (§3.2) before native validation. |
+| U7 | A second objective: preserve higher-value stock. |
+| U8 | The concrete JSON schema for account/2 and receipt/2. That is implementation work, not part of this design. |
+
+## 9. Independent validation needs
+
+**Laboratory** (expected outcomes are theirs to author):
+- observed base-level completion with XP unknown;
+- whole-XP targets at, below and above the observed value and at the cap;
+- `SYNTHETIC_FLOOR` straddling cases with `optionalProgress`;
+- mixed stock with level gates (fewest-burns claim, unusable stock);
+- current versus historical bank, noted stock, unknown coverage, known shortage, alternatives;
+- full inventory and withdrawal capacity;
+- transfers mid-observation;
+- spot unconfirmed or expired;
+- partial batches, an unrelated item change, a tool debit attempt;
+- an above-nominal delta, a capped delta, XP regression within and across fences.
+
+**Native (PF-N01):**
+- controlled fractional and whole-reward burn sequences against recorded integer totals, across login, reload and the cap boundary, with modifiers ruled out or labelled;
+- bank freshness across open, close, reopen, PIN and hop, and partial reads;
+- noted, unnoted and full inventory;
+- manual withdrawal with concurrent container changes;
+- ordinary scene changes.
+
+No live test can expose hidden server precision or every prohibited tile.
+
+## 10. Synthetic design examples (unexecuted)
+
+These are illustrative only and were **not executed**. They are not Laboratory fixtures and give no expected oracle outcomes. Each lists only the boundary an implementation must respect. Precision is `UNKNOWN` unless stated.
+
+| # | Situation | Boundary |
 |---|---|---|
-| X1 | Target `xp:firemaking ≥ 37000` tenths; observed whole XP 3699 → interval [36990, 36999] | Not COMPLETE; the target is not met on either bound, so plan, and a single normal burn suffices on every interval value. |
-| X2 | Same target; observed whole XP 3700 → [37000, 37009] | COMPLETE (lower bound meets the threshold). |
-| X3 | Target 37005 tenths; observed whole XP 3700 → [37000, 37009] | NEEDS_EVIDENCE (threshold inside the interval); never COMPLETE, never a fabricated "one more burn". |
-| X4 | Level-15 target; inventory 10 normal logs and a tinderbox; F2P world verified; tile witnessed | The route uses only those 10 logs; no acquisition step; if insufficient, UNSUPPORTED with an exact shortfall interval. |
-| X5 | Same, but the bank coverage is PARTIAL and the inventory holds 3 logs | Up to 3 burns may be READY; the rest is NEEDS_EVIDENCE for the bank, not a shortfall. |
-| X6 | The current world is missing | Same readiness rules as v1 for the world; no members-only step READY. |
-| X7 | A route with two consumers of the same log type (synthetic second action) and 5 logs | Reservations across both steps total at most 5; no batch exceeds the unreserved remainder. |
-| X8 | Receipt: units 2 of 5 planned, consumed 2 logs, rewards 2×400 | Accepted if consistent with the before/after intervals; the next plan starts from 3 remaining logs. |
-| X9 | Receipt that debits the tinderbox | Refused (tools are not consumed). |
-| X10 | Observed XP gain of 41 whole XP for one normal burn | EVIDENCE_CHANGED (above nominal), not credited. |
-| X11 | Inventory status STALE | No READY burn; observe the inventory. |
-| X12 | Observed XP below the previous accepted interval | CONFLICT. |
+| X1 | Goal `baseLevel 15`; observed real level 15; XP unavailable | COMPLETE (observed level), no XP needed |
+| X2 | Goal `baseLevel 15`; level 14 observed; XP observed 2400 | Not COMPLETE; plan from the baseline, as an estimate; first burn level-gated by the observed level |
+| X3 | Goal `xpClientAtLeast` = 200,000,000; observed 200,000,000 | COMPLETE; nothing projected beyond the cap |
+| X4 | Goal `xpClientAtLeast` above 200,000,000 | `LIMIT` |
+| X5 | `SYNTHETIC_FLOOR` (Laboratory only), a tenths target strictly inside [10W, 10W+9] | Non-COMPLETE; `optionalProgress` with one labelled conditional burn; no endless request |
+| X6 | 10 normal logs and a tinderbox in a fresh inventory; no spot confirmation | Materials ready; burns are CHECKPOINT (confirm a spot); banked-XP potential reported |
+| X7 | Inventory has 0 logs; `BANK_HISTORICAL` shows 50 oak from earlier in the session | At best `CONDITIONAL_REACHABLE` with the capture timestamp; no withdrawal checkpoint before a fresh bank read |
+| X8 | Bank current: 20 normal, 30 oak; level 1; target level 30 | Fewest-burns order: normal logs until the projection proves level 15, then oak; oak unusable before; per-type alternatives if short |
+| X9 | Complete current coverage, too few logs | `KNOWN_SHORTAGE` with maximum reachable, unusable stock and gap, and per-type alternatives (not simultaneous) |
+| X10 | Bank container absent from the frame | `UNKNOWN_COVERAGE`, not a shortage |
+| X11 | 27 free slots observed; 40 oak in a current bank | Withdrawal CHECKPOINT for at most 27; reservations re-derived after both containers are re-observed |
+| X12 | Receipt: units 2, debit 2 normal logs, XP delta +80 | `MATCHES`, accepted; next plan from observed stock |
+| X13 | Receipt: units 1, XP delta +41 | XP observation kept; attribution `EVIDENCE_CHANGED`; no modifier invented |
+| X14 | Receipt at the cap with delta < nominal | `CAPPED`, accepted as observed |
+| X15 | Receipt debits the tinderbox | Refused |
+| X16 | Observed XP lower than an accepted receipt in the same fence | `CONFLICT`; a different fence is a new account or session context |
 
-Example request (X4, v2, abbreviated):
+## 11. Disposition of review corrections and PF-K06 findings
 
-```json
-{"schema": "pathfinder.interface/2", "type": "PLAN_REQUEST", "requestId": "design-x4",
- "account": {"schema": "pathfinder.engine.account/1", "facts": {"xp:firemaking": {"status": "VERIFIED", "value": 0}}, "containers": {"inventory": {"coverage": "COMPLETE", "items": {"item:1511": 10, "item:590": 1}}}, "world": {"status": "VERIFIED", "value": "F2P"}, "...": "..."},
- "goal": {"mode": "NUMERIC", "skill": "firemaking", "level": 15}}
-```
+### 11.1 Coordinator provisional decisions (`037efab`)
 
-The illustrative response fields (unexecuted) are `target` (the normalized level-15 threshold in tenths), `observedInterval` ([0, 9]), `route` (one batch step `fm:burn:normal` with an exact or interval `units`, `reserved: {"item:1511": n}`), and `status`, which must not be COMPLETE. Whether the 10 logs suffice is for an implementation to compute and the Laboratory to verify.
+| Item | Disposition | Where |
+|---|---|---|
+| D1 fewest burns, stable tie-break, explicit objective | Adopted | §5.1 |
+| D2 strict interface/2 with explicit account/receipt versions; v1 unchanged | Adopted | §6 (versioning) |
+| D3 mismatched attribution → EVIDENCE_CHANGED; never discard authoritative XP; no invented modifiers | Adopted | §2 principle 7, §6 |
+| D4 strict per-action consumption; unrelated changes observed separately | Adopted | §6 |
+| D5 rounding is unresolved evidence | Adopted: `xpPrecision` with `UNKNOWN` default; `SYNTHETIC_FLOOR` Laboratory-only | §3.2, U1 |
+| D6 no unsourced fire-ready tile; confirmation/checkpoint | Adopted | §3.5, §5.3 |
+| D7 banked supplies count; inventory READY separate; manual withdrawal checkpoint; no automation | Adopted with PF-K06 refinement: only *current* bank stock is confirmed; historical gives an estimate | §3.4, §5.2–5.3 |
+| D8 legacy whole-XP converted only at boundaries; no catalog migration | Adopted | §6 (versioning) |
 
-## 10. Acceptance boundaries for a future PF-E03 implementation
+### 11.2 Coordinator required corrections (`037efab`)
 
-A future PF-E03 implementation (still gated) would need to show:
-- no COMPLETE from forecasts;
-- no READY on unknown, stale or conflicting evidence;
-- no consumption of reusable tools;
-- no batch beyond verified, unreserved, action-local stock;
-- exact integer conservation;
-- receipts consistent with interval observations;
-- byte-identical v1 behaviour for v1 requests, including the 98 frozen START decisions and the DS1 goldens;
-- independent Laboratory evaluation before any promotion.
+| Correction | Disposition | Where |
+|---|---|---|
+| Clamp/validate at XP cap, including exact cap | Saturating arithmetic, cap completion, `LIMIT` above the cap, out-of-range is CONFLICT | §3.3, X3–X4 |
+| Distinguish unknown upper from exact lower; remaining without false precision | `remaining {atLeast, atMost}` with only supported bounds; R0's interval is no longer a native assumption | §4.3, §3.2 |
+| Target straddling with no finer observation | `optionalProgress`, conditional and labelled, non-COMPLETE, no endless request | §4.4, X5 |
+| Observed skill level vs projected unlocks vs boosted | Three distinct roles; boosted never used | §3.1, §4.3 |
+| Version the interval-bearing account schema | account/2 and receipt/2, strict; account/1 unchanged | §6 |
+| Maximum useful reachability with level gates and mixed stock; separate shortage/partial from unsupported | Five reachability classes; `UNSUPPORTED` only for scope | §5.1–5.2 |
+| Per-type additional stock as alternatives | Explicit alternatives | §5.2, X9 |
+| Reserve at most available; preserve actual consumption across partial batches | Per-class reservation bound; receipts record actual units | §5.4, §6 |
+| XP cap saturation and receipt treatment | `CAPPED` attribution | §6, X14 |
+| Independently observed vs attributed rewards | Observation/attribution split | §6 |
+| First executable goal = skill XP / base level; count targets design only | Adopted | §1, §4.5 |
+| No native observations claimed | Adopted | Status, §9 |
+
+### 11.3 PF-K06 findings (`eb2f935`)
+
+| Finding | Disposition | Where |
+|---|---|---|
+| Integer client XP; rounding and server tenths unproven; don't assert [10W, 10W+9] | `xpObserved` unit `xp-client`; `UNKNOWN` precision; interval only as labelled synthetic | §3.1–3.2 |
+| Separate real and boosted level accessors | Base level is authoritative for completion; boosted never used | §3.1, §4.2 |
+| `Experience` constants: max 99, virtual 126, cap 200M | Base 1–99, virtual refused, cap rules, pinned reviewed table | §3.3 |
+| R02 records XP and level independently; stale evidence; unavailable XP doesn't erase level | Independent facts; base-level completion without XP | §3.1, §4.2, X1 |
+| Tracker reinitializes on XP decline | Fence first; EVIDENCE_CHANGED or CONFLICT; never a negative reward | §3.3, X16 |
+| Absence of container ≠ empty; transfers touch two containers | `UNKNOWN` class; no double counting or acquisition during transfers | §3.4, §7, X10 |
+| R02 aggregates by ID; need slot view for capacity | Slot view required for withdrawal and READY | §3.4, §5.3, U4, X11 |
+| Note and stackability metadata; noted stock not usable | `NOTED` class; unknown note state prevents READY | §3.4 |
+| Bank gate conditions; root visible alone insufficient | `BANK_CURRENT` definition | §3.4 |
+| R02 projects bank as HISTORICAL even in the same session; historical absence is UNKNOWN | `BANK_HISTORICAL` estimate class; never upgraded; absence is UNKNOWN | §3.4, §5.2, X7 |
+| Fence by identity, world, epoch, freshness, revision; expire access | Access witness expiry; fenced receipts | §3.4, §6–7 |
+| No generic fire-eligible predicate; prior burn not a guarantee; invalidation events | Player-confirmed scoped witness; CHECKPOINT; invalidation set as design (U3) | §3.5, §5.3, X6 |
+| Banked-XP potential needs no tile | Reported independently of spot | §5.3, X6 |
+| No automation; manual withdrawal checkpoint | Adopted | §1, §5.3 |
+| Native validation list | Adopted | §9 |
