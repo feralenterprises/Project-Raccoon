@@ -155,7 +155,9 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		Integer projected = r.projectedLevel();
 		c.addAll(line("Current level", XpEngine.money(r.currentLevel)), line("Account XP", XpEngine.money(r.currentXp)),
 			line("Projected level", XpEngine.money(projected)), line("Projected XP", XpEngine.money(r.projectedXp)),
-			line("Banked XP", XpEngine.money(r.total)));
+			line("Banked XP", XpEngine.money(r.total)),
+			// PAR-11: what the stock trains at the verified level now, apart from what it could give with no level gate.
+			line("Trainable now", XpEngine.money(r.trainable), "xp-trainable"), line("Potential XP", XpEngine.money(r.potential), "xp-potential"));
 		if (projected != null && projected < 99)
 			c.addAll(line("XP to level " + (projected + 1), XpEngine.money(XpEngine.threshold(projected + 1) - r.projectedXp), "xp-next-level"));
 		else if (projected != null) c.addAll(text("xp-next-level", "Projected to reach the level cap."));
@@ -259,6 +261,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 				p.add(text("xp-gate-" + e.key, "Requires level " + level));
 			}
 			else p.add(line(e.chosen.rng ? "Expected XP · RNG" : "Estimated XP", known ? XpEngine.money(e.xp) : "Unavailable", "xp-estimate-" + e.key));
+			if (Boolean.FALSE.equals(e.trainableNow)) p.add(text("xp-not-trainable-" + e.key, "Needs level " + e.chosen.level + " to train now"));
 		}
 		if (o.limit && known && !e.ignored) p.add(line("Actions under current limits", XpEngine.money(e.runs), "xp-runs-" + e.key));
 		boolean missing = e.needs.stream().anyMatch(n -> n.available != null && n.wanted > n.available);
@@ -385,7 +388,8 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		calc.addAll(text("xp-boost-label", "Preview boost"), boost,
 			check("secondaries", "Show required secondaries", o.secondaries, on -> o.secondaries = on),
 			check("limit", "Limit by observed secondaries", o.limit, on -> o.limit = on),
-			text("xp-limit-note", "Limits require complete evidence for the selected sources. Methods share one stock: an item used by one method is not counted again."));
+			text("xp-limit-note", "Limits require complete evidence for the selected sources. Methods share one stock: an item used by one method is not counted again."),
+			text("xp-prerequisite-note", "Tools and quest requirements are not checked."));
 		add(calc);
 	}
 

@@ -29,7 +29,11 @@ public final class XpStashConsumerCheck {
 		o.skill = "Firemaking";
 		XpEngine.Result r = engine.calculate(s, o);
 		boolean ok = Double.valueOf(400d).equals(r.total()) && r.complete() && !r.levelUnknown() && r.leftover().get(1511) == 0
-			&& r.entries().stream().anyMatch(e -> "BURN_LOGS".equals(e.method()) && e.runs() == 10 && e.xp() == 400d);
+			&& r.entries().stream().anyMatch(e -> "BURN_LOGS".equals(e.method()) && e.runs() == 10 && e.xp() == 400d
+				&& Boolean.TRUE.equals(e.trainableNow()) && e.level() >= 1)
+			// PAR-11: trainable-now and potential XP, source status and the prerequisite flag come from the same API.
+			&& Double.valueOf(400d).equals(r.trainable()) && Double.valueOf(400d).equals(r.potential()) && !r.toolsAndQuestsChecked()
+			&& "observed".equals(XpEngine.sourceStatus(s, "bank")) && "unavailable".equals(XpEngine.sourceStatus(s, "bag"));
 		System.out.println("XP Stash consumer API: " + (ok ? "1/1" : "0/1") + " checks passed");
 		if (!ok) System.exit(1);
 	}

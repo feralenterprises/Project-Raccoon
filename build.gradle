@@ -467,6 +467,15 @@ tasks.register('xpStashLaneTests', JavaExec) {
 	args = [laneArg(), project.findProperty('r02Package') ?: 'missing-r02Package']
 	headless(it)
 }
+// PAR-11 public regressions over a synthetic fixture catalogue (no private inputs): part of check, so hosted CI runs them.
+tasks.register('xpStashFixtureTests', JavaExec) {
+	group = 'verification'
+	description = 'PAR-11: one ledger, conservation, trainable vs potential, source status, isolation, invalidation, layout at 225/263/280'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpStashFixtureTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'xpStashFixtureTests' }
 tasks.register('xpStashNativeEvidence', JavaExec) {
 	group = 'verification'
 	description = 'PAR-11 owner-run rendering evidence at 225/263/280 px and every text scale'

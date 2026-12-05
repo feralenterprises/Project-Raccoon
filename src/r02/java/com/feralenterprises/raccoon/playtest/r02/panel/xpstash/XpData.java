@@ -83,7 +83,12 @@ public final class XpData {
 
 	@SuppressWarnings("unchecked")
 	private XpData(LaneInputs lane) throws IOException {
-		Object data = lane.json("C/xp-recipes.json");
+		this(lane.json("C/xp-recipes.json"), (Map<String, Object>) lane.json("shared/item-names.json"), lane.json("C/xp-modifiers.json"));
+		if (recipes.size() != 801) throw new IOException("Unexpected recipe count " + recipes.size());
+	}
+
+	@SuppressWarnings("unchecked")
+	private XpData(Object data, Map<String, Object> names, Object m) {
 		List<Recipe> rs = new ArrayList<>();
 		for (Object o : MiniJson.list(data, "recipes")) rs.add(new Recipe(o));
 		recipes = Collections.unmodifiableList(rs);
@@ -94,9 +99,7 @@ public final class XpData {
 		for (Recipe r : rs) sk.add(r.skill);
 		skills = Collections.unmodifiableList(new ArrayList<>(sk));
 		for (Map.Entry<String, Object> e : MiniJson.obj(data, "cacheKeys").entrySet()) cacheKeys.put(Integer.parseInt(e.getKey()), String.valueOf(e.getValue()));
-		Map<String, Object> names = (Map<String, Object>) lane.json("shared/item-names.json");
 		for (Map.Entry<String, Object> e : names.entrySet()) itemNames.put(Integer.parseInt(e.getKey()), String.valueOf(e.getValue()));
-		Object m = lane.json("C/xp-modifiers.json");
 		bones = set(MiniJson.list(m, "BONES"));
 		ashes = set(MiniJson.list(m, "ASHES"));
 		constructionBones = set(MiniJson.list(m, "CONSTRUCTION_BONES"));
@@ -106,10 +109,18 @@ public final class XpData {
 		List<Object> outfit = MiniJson.list(m, "outfitXp");
 		outfitXp = new double[outfit.size()];
 		for (int i = 0; i < outfitXp.length; i++) outfitXp[i] = ((Number) outfit.get(i)).doubleValue();
-		if (recipes.size() != 801) throw new IOException("Unexpected recipe count " + recipes.size());
 	}
 
 	public static XpData load(LaneInputs lane) throws IOException { return new XpData(lane); }
+
+	/**
+	 * PAR-11 test seam: a catalogue in the same JSON shapes as the Lane Inputs, for public regression tests that cannot
+	 * read the private approved catalogue. Never used by the page or the host; the approved count check applies to load().
+	 */
+	@SuppressWarnings("unchecked")
+	static XpData fromJson(String recipes, String itemNames, String modifiers) {
+		return new XpData(MiniJson.parse(recipes), (Map<String, Object>) MiniJson.parse(itemNames), MiniJson.parse(modifiers));
+	}
 
 	/** Exact item IDs used as primary or secondary skilling ingredients across all skills. */
 	public Set<Integer> materialItemIds() {
