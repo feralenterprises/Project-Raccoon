@@ -408,6 +408,7 @@ public final class ObjectiveTests {
 		AtomicReference<ObjectiveService> svc = new AtomicReference<>();
 		// Regroup finding 4: the worker is held, so the read cannot finish between these EDT calls (was timing-dependent).
 		try (Held h = hold(store)) {
+			h.holding();
 			edt(() -> svc.set(new ObjectiveService(store, current::get, ActivityFeed.NONE, clock::get, (e, d) -> receipts.add(e + " " + d))));
 			edt(() -> check("loading before the file is read", svc.get().board().availability == Objectives.Availability.LOADING));
 			edt(() -> check("changes wait until loaded", !svc.get().create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of())));
@@ -514,7 +515,11 @@ public final class ObjectiveTests {
 			&& later.ledger(X).total("xp", "agility") == 400);
 	}
 
-	interface Held extends AutoCloseable { @Override void close(); }
+	interface Held extends AutoCloseable {
+		@Override void close();
+		/** Marks the start of the held section (and references the resource, as the pinned -Xlint:try requires). */
+		default void holding() { }
+	}
 
 	/** Holds the account store's single worker until closed (deterministic boundary, no timing assumption). */
 	static Held hold(AccountStore store) throws Exception {
@@ -542,6 +547,7 @@ public final class ObjectiveTests {
 		AtomicReference<FixtureSnapshot> current = new AtomicReference<>(new Snap(A, 1).build());
 		ObjectiveService s = ready(store, current);
 		try (Held h = hold(store)) {
+			h.holding();
 			edt(() -> {
 				check("both creates accepted while the worker is held", s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of())
 					&& s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of()) && s.book().objectives.size() == 2);
@@ -561,6 +567,7 @@ public final class ObjectiveTests {
 		AtomicReference<FixtureSnapshot> current = new AtomicReference<>(new Snap(A, 1).build());
 		ObjectiveService s = ready(store, current);
 		try (Held h = hold(store)) {
+			h.holding();
 			edt(() -> {
 				s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of());
 				s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of());
@@ -575,6 +582,7 @@ public final class ObjectiveTests {
 			check("create in B", s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of()));
 		});
 		try (Held h = hold(store)) {
+			h.holding();
 			edt(() -> {
 				s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of());
 				current.set(new Snap(A, 3).build());
@@ -597,6 +605,7 @@ public final class ObjectiveTests {
 		AtomicReference<FixtureSnapshot> current = new AtomicReference<>(new Snap(A, 1).xp("agility", 1_900_000).build());
 		ObjectiveService s = ready(store, current);
 		try (Held h = hold(store)) {
+			h.holding();
 			edt(() -> {
 				s.create(current.get().scope(), ObjectiveTemplates.GRACEFUL, Map.of());
 				s.create(current.get().scope(), ObjectiveTemplates.FREMENNIK, Map.of());
