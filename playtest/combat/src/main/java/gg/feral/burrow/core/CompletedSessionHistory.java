@@ -29,6 +29,9 @@ import java.util.*;
 public final class CompletedSessionHistory {
     public static final int CAPACITY = 10;
     public static final int SCHEMA = 3;
+    // Schema 3 readers checksum a reserialization of known fields. They preserve arbitrary uncertainty strings,
+    // so namespaced course entries in that existing field also survive a reader downgrade and subsequent write.
+    private static final String RAEUN_METADATA = "raccoon.raeun.v1:";
     private static final long WEEK_RETENTION_MILLIS = java.time.Duration.ofDays(8).toMillis();
     public static final String CONFIRMED_LOGOUT = "CONFIRMED_LOGOUT";
     public static final String CLIENT_CLOSED = "CLIENT_CLOSED";
@@ -411,7 +414,17 @@ public final class CompletedSessionHistory {
         kv(b, "suppliesFeed", s.suppliesFeed().name()).append(',');
         drops(b, "supplies", s.supplies()).append(',');
         str(b, "uncertainty"); b.append(":[");
-        for (int i = 0; i < s.uncertainty().size(); i++) { if (i > 0) b.append(','); str(b, s.uncertainty().get(i)); }
+        boolean firstNote = true;
+        for (String note : s.uncertainty()) {
+            if (!firstNote) b.append(',');
+            firstNote = false;
+            str(b, note);
+        }
+        for (RaeunSession course : s.activity().raeunSessions()) {
+            if (!firstNote) b.append(',');
+            firstNote = false;
+            str(b, RAEUN_METADATA + raeunJson(course));
+        }
         b.append(']');
         if(s.schema()>=2) {
             b.append(',');str(b,"activity");b.append(":{");
@@ -430,33 +443,27 @@ public final class CompletedSessionHistory {
                 b.append(',');
                 map(b, "recordedActivities", s.activity().recordedActivities());
             }
-            if (!s.activity().raeunSessions().isEmpty()) {
-                b.append(','); str(b, "raeunSessions"); b.append(":[");
-                boolean first = true;
-                for (RaeunSession r : s.activity().raeunSessions()) {
-                    if (!first) b.append(',');
-                    first = false;
-                    b.append('{');
-                    kv(b, "id", r.id).append(',');
-                    kv(b, "firstSeen", r.firstSeenMillis).append(',');
-                    kv(b, "activeSeconds", r.activeSeconds).append(',');
-                    kv(b, "bestLapMillis", r.bestLapMillis).append(',');
-                    kv(b, "laps", r.laps).append(',');
-                    kv(b, "unfinishedLaps", r.unfinishedLaps).append(',');
-                    kv(b, "chestOpens", r.chestOpens).append(',');
-                    map(b, "xp", r.xp);
-                    if (r.sunkenTreasure > 0) {
-                        b.append(',');
-                        kv(b, "sunkenTreasure", r.sunkenTreasure);
-                    }
-                    b.append('}');
-                }
-                b.append(']');
-            }
             b.append('}');
         }
         b.append('}');
     }
+    private static String raeunJson(RaeunSession r) {
+        StringBuilder b = new StringBuilder("{");
+        kv(b, "id", r.id).append(',');
+        kv(b, "firstSeen", r.firstSeenMillis).append(',');
+        kv(b, "activeSeconds", r.activeSeconds).append(',');
+        kv(b, "bestLapMillis", r.bestLapMillis).append(',');
+        kv(b, "laps", r.laps).append(',');
+        kv(b, "unfinishedLaps", r.unfinishedLaps).append(',');
+        kv(b, "chestOpens", r.chestOpens).append(',');
+        map(b, "xp", r.xp);
+        if (r.sunkenTreasure > 0) {
+            b.append(',');
+            kv(b, "sunkenTreasure", r.sunkenTreasure);
+        }
+        return b.append('}').toString();
+    }
+
     static void writeWinRows(StringBuilder b, List<ChronicleWins.Win> wins) {
         b.append('[');
         int i = 0;
@@ -510,34 +517,38 @@ default: { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.app
         b.append('"');
     }
     private static Summary fromJson(Map<?,?> m) {
+        List<String> uncertainty = new ArrayList<>();
+        List<RaeunSession> raeunSessions = new ArrayList<>();
+        for (String note : strings(m.get("uncertainty"))) {
+            if (note.startsWith(RAEUN_METADATA)) raeunSessions.add(readRaeunSession(note.substring(RAEUN_METADATA.length())));
+            else uncertainty.add(note);
+        }
         return new Summary(num(m, "schema").intValue(), (String) m.get("loginId"), num(m, "start").longValue(), num(m, "end").longValue(),
             (String) m.get("terminal"), FeedState.valueOf((String) m.get("xpFeed")), longs(m.get("xp")),
             FeedState.valueOf((String) m.get("kcFeed")), longs(m.get("kc")), longs(m.get("lootEstimates")),
             dropsOf(m.get("drops")), FeedState.valueOf((String) m.get("suppliesFeed")), dropsOf(m.get("supplies")),
-            strings(m.get("uncertainty")),activityOf(m.get("activity"), (String) m.get("loginId")));
-    }
-    private static Activity activityOf(Object value, String login) {
-        if(!(value instanceof Map<?,?>))return Activity.unknown();
-        Map<?,?> m = (Map<?,?>) value;
-        return new Activity(num(m,"observed").intValue()==1,num(m,"gameTicks").longValue(),
-            longs(m.get("bossTicks")),longs(m.get("deaths")),strings(m.get("milestones")), readWinRows(m.get("wins"), login),
-            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of(), readRaeunSessions(m.get("raeunSessions")));
+            uncertainty, activityOf(m.get("activity"), (String) m.get("loginId"), raeunSessions));
     }
 
-    private static List<RaeunSession> readRaeunSessions(Object value) {
-        if (value == null) return List.of();
-        List<?> rows = (List<?>) value;
-        if (rows.size() > 200) throw new IllegalArgumentException("too many Ræun sessions");
-        List<RaeunSession> sessions = new ArrayList<>();
-        for (Object row : rows) {
-            Map<?, ?> r = (Map<?, ?>) row;
-            sessions.add(new RaeunSession((String) r.get("id"), num(r, "firstSeen").longValue(),
-                num(r, "activeSeconds").longValue(), num(r, "bestLapMillis").longValue(), num(r, "laps").intValue(),
-                num(r, "unfinishedLaps").intValue(), num(r, "chestOpens").intValue(), longs(r.get("xp")),
-                r.containsKey("sunkenTreasure") ? num(r, "sunkenTreasure").longValue() : 0));
+    private static Activity activityOf(Object value, String login, List<RaeunSession> raeunSessions) {
+        if (!(value instanceof Map<?, ?>)) {
+            if (!raeunSessions.isEmpty()) throw new IllegalArgumentException("Ræun sessions without activity coverage");
+            return Activity.unknown();
         }
-        return sessions;
+        Map<?, ?> m = (Map<?, ?>) value;
+        return new Activity(num(m, "observed").intValue() == 1, num(m, "gameTicks").longValue(),
+            longs(m.get("bossTicks")), longs(m.get("deaths")), strings(m.get("milestones")), readWinRows(m.get("wins"), login),
+            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of(), raeunSessions);
     }
+
+    private static RaeunSession readRaeunSession(String encoded) {
+        Map<?, ?> r = (Map<?, ?>) MiniJson.parse(encoded);
+        return new RaeunSession((String) r.get("id"), num(r, "firstSeen").longValue(),
+            num(r, "activeSeconds").longValue(), num(r, "bestLapMillis").longValue(), num(r, "laps").intValue(),
+            num(r, "unfinishedLaps").intValue(), num(r, "chestOpens").intValue(), longs(r.get("xp")),
+            r.containsKey("sunkenTreasure") ? num(r, "sunkenTreasure").longValue() : 0);
+    }
+
     static List<ChronicleWins.Win> readWinRows(Object value, String login) {
         List<ChronicleWins.Win> wins = new ArrayList<>();
         if (value instanceof List<?>) for (Object row : ((List<?>) value)) {
