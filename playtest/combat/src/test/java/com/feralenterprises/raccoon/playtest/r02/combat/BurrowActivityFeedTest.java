@@ -393,11 +393,15 @@ public class BurrowActivityFeedTest {
 		g.feed.raeunInteraction(g.tick, 63570);
 		g.to(g.tick + 2);
 		g.feed.xp(g.tick, "again", "Agility", 175, 100460);
+		g.to(g.tick + 2);
+		g.feed.raeunInteraction(g.tick, 63589); // a second obstacle confirms the new session
+		g.to(g.tick + 1);
+		g.feed.xp(g.tick, "again-2", "Agility", 110, 100570);
 		g.to(g.tick + 1);
 		ActivityFeed.Course c = course(view(g.feed));
 		assertEquals(1, c.partialLaps, "the abandoned lap is reported, not merged");
-		assertEquals(1, c.lapClicks, "the new lap starts from this click");
-		assertEquals(175, c.lapAgilityXp);
+		assertEquals(2, c.lapClicks, "the new lap starts from the first click after the break");
+		assertEquals(175 + 110, c.lapAgilityXp);
 	}
 
 	@Test
