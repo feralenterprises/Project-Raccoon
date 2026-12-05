@@ -1,0 +1,19 @@
+{
+  "assignment": "PF-N01-B",
+  "candidate": "1ffc72cf741c5afadf38fe58475af1ee21e0a813",
+  "java": "Temurin-11.0.33+10",
+  "release": 11,
+  "pinned_source_blobs": 46,
+  "adapter_assertions": 214,
+  "adapter_planner_requests": 33,
+  "bank_capture_assertions": 28,
+  "producer_assertions": 61,
+  "completed_passes": 2,
+  "full_gradle": false,
+  "live_client": false,
+  "native_admission": "BLOCKED",
+  "accepted_engine_source": "96f3919c1443e4b0f304d54ac2a474c973d204ec",
+  "test_jar_sha256": "d121efeb14b877f5a053b11ceab772e6c84f41b9ba4f602e05f7f634d564eed6",
+  "accepted_artifact_reproduced": false,
+  "observer_method_fragment_sha256": "e6dd2bd1108ea499dd6793198319ea2c6e6afd4d9da2feef217e06ebd6dbb05e"
+}
