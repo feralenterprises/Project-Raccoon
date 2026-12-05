@@ -25,7 +25,7 @@ public final class RaeunAdapter implements ActivityAdapter {
      * (OSRS Wiki, Prison of Ræun), so XP can land up to ~64 ticks later; 75 leaves a margin. Any other object click
      * still cancels the pending course click immediately.
      */
-    static final int CLICK_WINDOW = 75;
+    public static final int CLICK_WINDOW = 75;
     private static final int FINISH_WINDOW = 3;
     private static final Set<Integer> OBSTACLES = Set.of(
         63570,63571,63572,63573,63574,63575,63576,63577,63578,63579,63580,63581,63582,
