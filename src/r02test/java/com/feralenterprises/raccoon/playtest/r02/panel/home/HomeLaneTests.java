@@ -193,10 +193,10 @@ public final class HomeLaneTests {
 		check("native archive uses its saved title when the activity has no registry key",
 			archivedRaeun.recent.get(0).title.equals("Prison of Ræun") && archivedRaeun.recent.get(0).end.equals("3,579 XP"));
 		String liveAccount = "live-aaaaaaaaaaaa";
-		FixtureSnapshot live = FixtureSnapshot.builder(AccountScope.of(liveAccount, 1)).build();
+		FixtureSnapshot liveActivity = FixtureSnapshot.builder(AccountScope.of(liveAccount, 1)).build();
 		var current = new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View(liveAccount,
 			"Prison of Ræun", "Active", true, List.of(), List.of(), 11849, "prison_of_raeun", null, 3579L, List.of());
-		HomeModel liveHome = HomeModel.of(live, reg, in, current);
+		HomeModel liveHome = HomeModel.of(liveActivity, reg, in, current);
 		check("Home displays the same live activity title and attributed XP",
 			liveHome.recent.size() == 1 && liveHome.recent.get(0).title.equals(current.title)
 				&& liveHome.recent.get(0).end.equals("3,579 XP") && liveHome.recent.get(0).route == RouteId.ACTIVITY);
