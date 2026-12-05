@@ -268,18 +268,18 @@ public class BurrowActivityFeedTest {
 	}
 
 	@Test
-	public void raeunUnreadableReceiptCountsTheLapButNoTime() throws Exception {
+	public void raeunWholeSecondReceiptIsTimed() throws Exception {
 		Glue g = raeunStarted();
 		g.to(10);
 		g.feed.raeunInteraction(g.tick, 63583);
 		g.to(14);
 		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
-		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 2:04 laps");
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 2:04.");
 		g.to(g.tick + 1);
 		ActivityFeed.Course c = course(view(g.feed));
 		assertEquals(1, c.laps);
-		assertEquals(-1, c.bestLapMillis, "no PB without a readable receipt time");
-		assertEquals(0, c.timedLaps);
+		assertEquals(124_000, c.bestLapMillis, "a receipt without hundredths is whole seconds");
+		assertEquals(1, c.timedLaps);
 	}
 
 	@Test
@@ -297,10 +297,22 @@ public class BurrowActivityFeedTest {
 		assertTrue(v.rows.stream().noneMatch(r -> r.label.startsWith("Other: Thieving")), "chest Thieving XP belongs to the course");
 		g.to(20);
 		g.feed.xp(g.tick, "pickpocket", "Thieving", 40, 50_190);
-		g.to(21);
+		g.to(24); // past the engine's one-tick pairing window, the parked gain is "other" XP
 		v = view(g.feed);
 		assertEquals(1, course(v).chestOpens, "Thieving XP without a chest click is not a chest");
 		assertTrue(v.rows.stream().anyMatch(r -> r.label.startsWith("Other: Thieving")), "other Thieving XP stays apart");
+	}
+
+	@Test
+	public void raeunChestWithoutCourseContextIsNotClaimed() throws Exception {
+		Glue g = new Glue();
+		g.login(A);
+		g.to(1);
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(2);
+		g.feed.xp(g.tick, "chest", "Thieving", 150, 50_150);
+		g.to(4);
+		assertNull(view(g.feed), "a chest open with no course activity starts nothing");
 	}
 
 	@Test
@@ -332,7 +344,7 @@ public class BurrowActivityFeedTest {
 	@Test
 	public void raeunStrayDiagnosticsAreBounded() throws Exception {
 		Glue g = raeunStarted();
-		for (int i = 0; i < 40; i++) { g.to(g.tick + 1); g.feed.xp(g.tick, "s" + i, "Agility", 1, 100_300 + i); }
+		for (int i = 0; i < 40; i++) { g.to(g.tick + 1); g.feed.xp(g.tick, "s" + i, "Agility", 1, 100_285 + i + 1); }
 		g.to(g.tick + 1);
 		ActivityFeed.Course c = course(view(g.feed));
 		assertEquals(40, c.strayCount, "every stray is counted");

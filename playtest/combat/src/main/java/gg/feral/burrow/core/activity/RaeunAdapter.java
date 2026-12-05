@@ -172,7 +172,8 @@ public final class RaeunAdapter implements ActivityAdapter {
             if (o instanceof Observation.XpGain) {
                 Observation.XpGain xp = (Observation.XpGain)o;
                 // The chest: Thieving XP that follows a click on it is a positive open; the click alone never is.
-                if ("Thieving".equals(xp.skill()) && chestClick >= 0 && tick >= chestClick) {
+                // Only in a course context: a recent claimed obstacle. A chest click alone never starts or feeds a session.
+                if ("Thieving".equals(xp.skill()) && chestClick >= 0 && tick >= chestClick && lastMatch >= 0 && tick - lastMatch <= CONTEXT_WINDOW) {
                     chestClick = -1;
                     chestOpens++; lapChest++; chestXp += xp.delta();
                     lastCourse = tick;
