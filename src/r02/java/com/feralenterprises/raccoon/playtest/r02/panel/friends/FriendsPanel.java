@@ -23,6 +23,7 @@ import com.feralenterprises.raccoon.ui.layout.ColumnsPanel;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
+import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
@@ -59,7 +60,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 
-final class FriendsPanel extends StackPanel implements LocalBack {
+final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private enum View { HOME, HUNT, ALBUM, WISHLIST, ARRIVALS, COMPANIONS, PET, METHODS, HELP }
 
 	private enum Status {
@@ -75,8 +76,9 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 	private final Set<String> wishlist = new LinkedHashSet<>();
 	private final Deque<Location> history = new ArrayDeque<>();
 	private final StackPanel body = new StackPanel(5);
-	private final Map<TextBlock, Supplier<String>> petOdds = new LinkedHashMap<>();
+	private final Map<TextBlock, Supplier<String>> huntLabels = new LinkedHashMap<>();
 	private final RButton homeTab, huntTab, albumTab;
+	private final Runnable stopActivity;
 	private View view = View.HOME;
 	private String petKey, hunt, query = "", category = "";
 	private Status filter = Status.ALL;
@@ -105,6 +107,9 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 			@Override public void actionPerformed(ActionEvent event) { localBack(); }
 		});
 		context.onSnapshot(this::observationsChanged);
+		stopActivity = context.activityFeed().onChange(() -> {
+			if (currentScope()) updateHuntLabels();
+		});
 		render();
 	}
 
@@ -113,17 +118,24 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		if (view == View.ALBUM) {
 			updateTotals(totals);
 			updateResults();
-		} else if (view == View.HOME || view == View.PET || view == View.WISHLIST) {
+		} else if (view == View.HOME || view == View.PET || view == View.HUNT || view == View.WISHLIST) {
 			refresh();
 		}
-		petOdds.forEach((label, value) -> {
+		updateHuntLabels();
+	}
+
+	@Override public void dispose() { stopActivity.run(); }
+
+	private void updateHuntLabels() {
+		huntLabels.forEach((label, value) -> {
 			String updated = value.get();
 			if (!label.text().equals(updated)) label.setText(updated);
 		});
 	}
 
 	private Evidence<Ownership> evidence(String key) {
-		return currentScope() && scope.signedIn() ? context.snapshot().ownership(key) : Evidence.unknown();
+		return currentScope() && scope.signedIn()
+			? PetHuntEvidence.ownership(context.snapshot(), key, catalog.pet(key).itemIds) : Evidence.unknown();
 	}
 
 	private static Status status(Evidence<Ownership> evidence) {
@@ -142,11 +154,14 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		return status(evidence).label;
 	}
 
-	private boolean currentScope() { return scope.equals(context.snapshot().scope()); }
+	private boolean currentScope() {
+		var snapshot = context.snapshot();
+		return snapshot != null && scope.equals(snapshot.scope());
+	}
 
 	private void render() {
 		body.removeAll();
-		petOdds.clear();
+		huntLabels.clear();
 		totals = null;
 		results = null;
 		View primary = primary(view) ? view : view == View.METHODS ? View.HUNT : history.stream()
@@ -343,7 +358,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		}
 		Pet pet = catalog.pet(hunt);
 		body.add(profile(pet));
-		body.add(huntEvidence());
+		body.add(huntEvidence(pet));
 		body.add(methods(pet));
 		body.add(button("friends-manage-hunt", "Manage hunt", () -> open(View.PET, pet.key)));
 	}
@@ -373,7 +388,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 			collection.add(start);
 		}
 		body.add(collection);
-		body.add(huntEvidence());
+		body.add(huntEvidence(pet));
 		body.add(button("friends-methods", "See hunting methods", () -> open(View.METHODS, pet.key)));
 	}
 
@@ -382,15 +397,57 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 			pet.type + " pet" + (pet.key.equals(hunt) ? " · Active hunt" : ""), 54, 54));
 	}
 
-	private Card huntEvidence() {
-		return new Card(ui, "Hunt evidence").addAll(note("Observed actions · Unavailable"),
-			note("Estimated opportunities · Unavailable"),
-			button("friends-help", "About hunt evidence", () -> open(View.HELP)));
+	private Card huntEvidence(Pet pet) {
+		Card card = new Card(ui, "Hunt evidence");
+		int id = catalog.spriteId(pet.key);
+		boolean squirrel = PetHuntEvidence.SQUIRREL.equals(pet.key);
+		var progress = PetHuntEvidence.progress(context.snapshot(), pet.key);
+		String chance = unknownChance();
+		if (progress.observed) {
+			if (squirrel) {
+				card.add(note("Saved Ræun course · " + number(progress.recorded) + " completed laps"));
+			} else {
+				card.add(note("Rate coverage · " + number(progress.rated) + " of " + number(progress.recorded) + " recorded attempts"));
+			}
+			if (progress.chance().isPresent()) chance = percentage(progress.chance().getAsDouble());
+		} else if (pet.links.isEmpty()) {
+			card.add(note(squirrel ? "Saved Ræun lap history · Unknown" : "Verified roll history · Unknown"));
+		}
+		if (squirrel) {
+			card.add(huntLabel(() -> {
+				var laps = PetHuntEvidence.liveLaps(scope, context.activityFeed().view());
+				return "Live Ræun course · " + (laps.isPresent() ? number(laps.getAsLong()) + " completed laps" : "Unknown");
+			}));
+			card.add(note("Ræun pet rate · Unknown"));
+		}
+		card.add(note("Chance to have seen this pet by these recorded attempts"));
+		if (pet.links.isEmpty() || progress.observed) card.add(note(chance));
+		for (EncounterLink link : pet.links) {
+			card.add(huntLabel(() -> link.name + " · " + DropOdds.forAccount(context, link.key, id)
+				.map(result -> result.byKc).orElse("Unknown · eligible KC or rate unavailable")));
+		}
+		return card.addAll(button("friends-help", "About hunt evidence", () -> open(View.HELP)));
+	}
+
+	private static String unknownChance() { return "Unknown · eligible attempts or rates unavailable"; }
+
+	private static String percentage(double chance) {
+		if (chance >= 0.99995) return ">99.99%";
+		if (chance > 0 && chance < 0.000001) return "<0.0001%";
+		return String.format(Locale.ROOT, "%.4f%%", chance * 100);
+	}
+
+	private TextBlock huntLabel(Supplier<String> value) {
+		TextBlock label = note(value.get());
+		huntLabels.put(label, value);
+		return label;
 	}
 
 	private void help() {
 		body.add(new Card(ui, "Hunt evidence").addAll(
-			note("Boss pet odds use verified eligible kill counts for supported encounters. Skilling pet odds need verified eligible rolls."),
+			note("Collection status, recorded attempt odds and the next-roll rate are separate evidence."),
+			note("Odds cover the recorded attempts shown. Skilling rates use the level at each action. Boss odds use eligible official KC."),
+			note("Live and saved Ræun counts may overlap. Each count is shown separately."),
 			button("friends-close-help", "Close", this::localBack)));
 	}
 
@@ -408,11 +465,9 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 				StackPanel details = new StackPanel(3);
 				details.add(note(link.condition.isEmpty() ? "Roll conditions unavailable." : link.condition));
 				int itemId = catalog.spriteId(pet.key);
-				Supplier<String> odds = () -> "Cumulative pet chance · " + DropOdds.forAccount(context, link.key, itemId)
-					.map(result -> result.byKc).orElse("Unknown");
-				TextBlock label = note(odds.get());
-				petOdds.put(label, odds);
-				details.add(label);
+				String rate = context.combatAdvisor().dropOdds().byKills(link.key, itemId, 0)
+					.map(result -> result.eligibleRollRate).filter(value -> !value.isEmpty()).orElse("Unknown");
+				details.add(note("Next eligible roll rate · " + rate));
 				details.add(button("friends-chronicle-" + link.key, "Open Boss Chronicle",
 					() -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, link.key)));
 				Expandable e = new Expandable(ui, link.name, details);
@@ -426,16 +481,15 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 				details.add(note("Base drop rate · 1 / " + number(option.base)));
 				if (option.listed != null) details.add(note("Archived example per eligible roll · 1 / " + number(option.listed)));
 				details.add(note("Account access · Unconfirmed"));
-				details.add(note("Verified rolls / hour · Pending"));
-				details.add(note("Pet chance / hour · Unknown"));
+				details.add(huntLabel(() -> "Next eligible roll rate · "
+					+ PetHuntEvidence.nextRate(context.snapshot(), pet.key, option.name)));
 				addWiki(details, pet.methods.wiki, pet.name);
 				Expandable e = new Expandable(ui, option.name + " · " + option.requirement, details);
 				e.setName("friends-method-" + option.name);
 				where.add(e);
 			}
 		}
-		if (pet.methods != null || pet.links.isEmpty())
-			where.add(note("Verified eligible rolls and account odds are unavailable."));
+		if (PetHuntEvidence.SQUIRREL.equals(pet.key)) where.add(note("Prison of Ræun · Completed laps · Rate unknown"));
 		return where;
 	}
 
@@ -494,7 +548,7 @@ final class FriendsPanel extends StackPanel implements LocalBack {
 		refresh(focus);
 	}
 
-	private static String number(int value) { return NumberFormat.getIntegerInstance(Locale.US).format(value); }
+	private static String number(long value) { return NumberFormat.getIntegerInstance(Locale.US).format(value); }
 	private TextBlock title(String text) { return new TextBlock(ui, text, FontRole.TITLE, Tone.TEXT); }
 	private TextBlock note(String text) { return new TextBlock(ui, text, FontRole.SMALL, Tone.MUTED); }
 

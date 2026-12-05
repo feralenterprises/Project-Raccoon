@@ -27,9 +27,15 @@ public interface DropOdds {
 	final class Result {
 		public final String byKc;
 		public final List<String> includedDrops;
+		public final String eligibleRollRate;
 
 		public Result(String byKc, List<String> includedDrops) {
+			this(byKc, includedDrops, "");
+		}
+
+		public Result(String byKc, List<String> includedDrops, String eligibleRollRate) {
 			this.byKc = byKc;
+			this.eligibleRollRate = eligibleRollRate;
 			this.includedDrops = List.copyOf(includedDrops);
 		}
 	}

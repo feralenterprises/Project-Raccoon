@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
@@ -47,6 +49,19 @@ public class BurrowDropOddsTest {
 			"vorkath", 21992).isEmpty());
 	}
 
+	@Test void newPetRowsUseOnlyVerifiedEligibleKcAndExposeTheirOwnRate() {
+		var scope = AccountScope.of("test", 1);
+		var counts = FixtureSnapshot.builder(scope).officialKc("giant-mole", Evidence.count(3000, Instant.EPOCH, "official"))
+			.manualKc("giant-mole", Evidence.count(9999, Instant.EPOCH, "manual")).build();
+		var pet = DropOdds.forAccount(context(counts), "giant-mole", 12646).orElseThrow();
+		assertEquals("63.2% by 3,000 eligible KC", pet.byKc);
+		assertEquals("1/3,000", pet.eligibleRollRate);
+		assertTrue(BurrowDropOdds.byKills("giant-mole", null, 3000).isEmpty());
+		assertEquals("1/3,000", BurrowDropOdds.byKills("sarachnis", 23495, 1).orElseThrow().eligibleRollRate);
+		assertEquals("1/3,000", BurrowDropOdds.byKills("kraken", 12655, 1).orElseThrow().eligibleRollRate);
+		assertTrue(BurrowDropOdds.byKills("scurrius", 28801, 3000).isEmpty());
+	}
+
 	private static FixtureSnapshot snapshot(AccountScope scope, Evidence<Integer> count) {
 		return FixtureSnapshot.builder(scope).officialKc("vorkath", count)
 			.manualKc("vorkath", Evidence.count(100, Instant.EPOCH, "manual")).build();
@@ -62,7 +77,9 @@ public class BurrowDropOddsTest {
 			(proxy, method, args) -> {
 				switch (method.getName()) {
 					case "snapshot": return snapshot;
-					case "registry": return TestFixtures.registry();
+					case "registry": return new Registry(List.of(), List.of(
+						TestFixtures.registry().encounter("vorkath").orElseThrow(),
+						new EncounterDef("giant-mole", "Giant Mole", "Regular", "", "giant-mole")));
 					case "combatAdvisor": return advisor;
 					default: throw new AssertionError(method);
 				}
