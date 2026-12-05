@@ -1,0 +1,757 @@
+{
+  "version": 1,
+  "provisionalPairWindowTicks": 2,
+  "cases": [
+    {
+      "name": "slow full lap",
+      "events": [
+        {
+          "type": "mainChest",
+          "tick": 90,
+          "id": "c90",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "rewards": {
+            "35033": 1
+          }
+        },
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 1,
+        "xp": 950,
+        "chests": 1,
+        "treasure": 1
+      }
+    },
+    {
+      "name": "mixed route and reversed callbacks",
+      "events": [
+        {
+          "type": "lapMessage",
+          "tick": 99,
+          "id": "m99",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "finish",
+          "tick": 101,
+          "id": "e101",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        }
+      ],
+      "expected": {
+        "laps": 1,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "fast route same finish contract",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "xp",
+          "tick": 102,
+          "id": "x102",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        }
+      ],
+      "expected": {
+        "laps": 1,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "duplicate callbacks",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "lapMessage",
+          "tick": 102,
+          "id": "m102",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 1,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "two independent finishes",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "finish",
+          "tick": 300,
+          "id": "e300",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 301,
+          "id": "m301",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "xp",
+          "tick": 300,
+          "id": "x300",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        }
+      ],
+      "expected": {
+        "laps": 2,
+        "xp": 1900,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "chest before aborted lap",
+      "events": [
+        {
+          "type": "mainChest",
+          "tick": 90,
+          "id": "c90",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "rewards": {
+            "35033": 1
+          }
+        },
+        {
+          "type": "exit",
+          "tick": 100,
+          "id": "exit",
+          "scope": "A/1",
+          "course": "raeun"
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 1,
+        "treasure": 1
+      }
+    },
+    {
+      "name": "coins instead of treasure",
+      "events": [
+        {
+          "type": "mainChest",
+          "tick": 90,
+          "id": "c90",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "rewards": {
+            "995": 100
+          }
+        },
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        }
+      ],
+      "expected": {
+        "laps": 1,
+        "xp": 950,
+        "chests": 1,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "chest without lap and duplicate",
+      "events": [
+        {
+          "type": "mainChest",
+          "tick": 90,
+          "id": "c90",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "rewards": {
+            "35033": 1
+          }
+        },
+        {
+          "type": "mainChest",
+          "tick": 90,
+          "id": "c90",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "rewards": {
+            "35033": 1
+          }
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 1,
+        "treasure": 1
+      }
+    },
+    {
+      "name": "ghost chest separate",
+      "events": [
+        {
+          "type": "ghostChest",
+          "tick": 90,
+          "id": "g",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "rewards": {
+            "35031": 1
+          }
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "nearby scenery and quest XP",
+      "events": [
+        {
+          "type": "scene",
+          "tick": 99,
+          "id": "s",
+          "scope": "A/1",
+          "course": "raeun"
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": false
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "click failed not a finish",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": false
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "large XP alone",
+      "events": [
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 1500,
+          "admitted": true
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 1500,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "foreign course",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "rellekka",
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "rellekka",
+          "channel": "GAME",
+          "durationCs": 13540
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "rellekka",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "hop cancels pending",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "reset",
+          "tick": 101,
+          "id": "r101",
+          "scope": "A/1",
+          "course": "raeun"
+        },
+        {
+          "type": "lapMessage",
+          "tick": 102,
+          "id": "m102",
+          "scope": "A/2",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "wrong channel",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "PUBLIC",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "late message",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 104,
+          "id": "m104",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "missing XP at cap",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "bank withdrawal not loot",
+      "events": [
+        {
+          "type": "mainChest",
+          "tick": 90,
+          "id": "c90",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": false,
+          "rewards": {
+            "35033": 1
+          }
+        },
+        {
+          "type": "inventory",
+          "tick": 91,
+          "id": "i",
+          "scope": "A/1",
+          "course": "raeun",
+          "rewards": {
+            "35033": 4
+          }
+        }
+      ],
+      "expected": {
+        "laps": 0,
+        "xp": 0,
+        "chests": 0,
+        "treasure": 0
+      }
+    },
+    {
+      "name": "partial lap no measured whole-lap time",
+      "events": [
+        {
+          "type": "finish",
+          "tick": 100,
+          "id": "e100",
+          "scope": "A/1",
+          "course": "raeun",
+          "admitted": true,
+          "whole": false
+        },
+        {
+          "type": "xp",
+          "tick": 100,
+          "id": "x100",
+          "scope": "A/1",
+          "course": "raeun",
+          "skill": "Agility",
+          "delta": 950,
+          "admitted": true
+        },
+        {
+          "type": "lapMessage",
+          "tick": 101,
+          "id": "m101",
+          "scope": "A/1",
+          "course": "raeun",
+          "channel": "GAME",
+          "durationCs": 13540
+        }
+      ],
+      "expected": {
+        "laps": 1,
+        "xp": 950,
+        "chests": 0,
+        "treasure": 0
+      }
+    }
+  ]
+}
