@@ -32,6 +32,7 @@ public final class CompletedSessionHistory {
     // Schema 3 readers checksum a reserialization of known fields. They preserve arbitrary uncertainty strings,
     // so namespaced course entries in that existing field also survive a reader downgrade and subsequent write.
     private static final String RAEUN_METADATA = "raccoon.raeun.v1:";
+    private static final String RAEUN_TRAVERSALS = "raccoon.raeun.traversals.v1:";
     private static final long WEEK_RETENTION_MILLIS = java.time.Duration.ofDays(8).toMillis();
     public static final String CONFIRMED_LOGOUT = "CONFIRMED_LOGOUT";
     public static final String CLIENT_CLOSED = "CLIENT_CLOSED";
@@ -350,10 +351,48 @@ public final class CompletedSessionHistory {
     private void load() {
         Path f = file(), bak = dir.resolve(accountFile + ".bak");
         if (!Files.exists(f) && !Files.exists(bak)) { loadState = LoadState.EMPTY_NEW; return; }
-        try { newestFirst.addAll(read(f)); loadState = LoadState.LOADED; return; }
-        catch (IOException | RuntimeException e) { lastError = e.getClass().getSimpleName(); quarantine(f); }
-        try { newestFirst.addAll(read(bak)); loadState = LoadState.RECOVERED_FROM_BACKUP; }
-        catch (IOException | RuntimeException e) { newestFirst.clear(); loadState = LoadState.RECOVERED_EMPTY; quarantine(bak); }
+        Archive primary = readOrQuarantine(f);
+        if (primary != null) {
+            newestFirst.addAll(primary.sessions);
+            loadState = LoadState.LOADED;
+            if (primary.inlineTraversals) {
+                migrateBackup(bak);
+                migrate(f, primary);
+            }
+            return;
+        }
+        Archive backup = readOrQuarantine(bak);
+        if (backup == null) {
+            loadState = LoadState.RECOVERED_EMPTY;
+        } else {
+            newestFirst.addAll(backup.sessions);
+            loadState = LoadState.RECOVERED_FROM_BACKUP;
+            migrate(bak, backup);
+        }
+    }
+
+    private Archive readOrQuarantine(Path path) {
+        try { return read(path); }
+        catch (IOException | RuntimeException e) {
+            if (lastError == null) lastError = e.getClass().getSimpleName();
+            quarantine(path);
+            return null;
+        }
+    }
+
+    private void migrateBackup(Path path) {
+        if (!Files.isRegularFile(path)) return;
+        Archive backup;
+        try { backup = read(path); }
+        catch (IOException | RuntimeException damaged) { return; } // Regular recovery handles a damaged backup.
+        migrate(path, backup);
+    }
+
+    /** Normalize only after the original checksum has passed. Failed normalization leaves the source in place. */
+    private void migrate(Path path, Archive archive) {
+        if (!archive.inlineTraversals) return;
+        try { replaceArchive(path, archive.sessions, null); }
+        catch (IOException | SecurityException e) { lastError = "archive migration: " + e.getClass().getSimpleName(); }
     }
     private void quarantine(Path p) {
         if (!Files.exists(p)) return;
@@ -364,7 +403,17 @@ public final class CompletedSessionHistory {
             return;
         }
     }
-    private static List<Summary> read(Path f) throws IOException {
+    private static final class Archive {
+        final List<Summary> sessions;
+        final boolean inlineTraversals;
+
+        Archive(List<Summary> sessions, boolean inlineTraversals) {
+            this.sessions = sessions;
+            this.inlineTraversals = inlineTraversals;
+        }
+    }
+
+    private static Archive read(Path f) throws IOException {
         String text = Files.readString(f, StandardCharsets.UTF_8);
         Object root = MiniJson.parse(text);
         if (!(root instanceof Map<?,?>)) throw new IOException("root");
@@ -377,22 +426,35 @@ public final class CompletedSessionHistory {
         List<?> list = (List<?>) body;
         List<Summary> out = new ArrayList<>();
         for (Object o : list) out.add(fromJson((Map<?,?>) o));
-        if (!sha256(sessionsJson(out)).equals(digest)) throw new IOException("integrity");
+        // The unpromoted writer placed traversal stats inline. Validate that complete, original representation
+        // before migrating it. Both representations checksum every typed traversal stat.
+        boolean inlineTraversals = !sha256(sessionsJson(out)).equals(digest);
+        if (inlineTraversals && !sha256(sessionsJson(out, true)).equals(digest)) throw new IOException("integrity");
         if (n.intValue() < 3 && out.size() > CAPACITY) throw new IOException("capacity");
         Set<String> ids = new HashSet<>();
         for (Summary s : out) if (!ids.add(s.loginId())) throw new IOException("duplicate login");
-        return out;
+        return new Archive(out, inlineTraversals);
     }
+
     private void write(List<Summary> sessions) throws IOException {
+        replaceArchive(file(), sessions, dir.resolve(accountFile + ".bak"));
+    }
+
+    private static void replaceArchive(Path file, List<Summary> sessions, Path backup) throws IOException {
         String body = sessionsJson(sessions);
         String text = "{\"schema\":" + SCHEMA + ",\"sha256\":\"" + sha256(body) + "\",\"sessions\":" + body + "}\n";
-        Path f = file(), tmp = dir.resolve(accountFile + ".tmp"), bak = dir.resolve(accountFile + ".bak");
-        try (var ch = java.nio.channels.FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            ch.write(java.nio.ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
-            ch.force(true);
+        Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
+        try {
+            try (var ch = java.nio.channels.FileChannel.open(tmp, StandardOpenOption.WRITE)) {
+                var bytes = java.nio.ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8));
+                while (bytes.hasRemaining()) ch.write(bytes);
+                ch.force(true);
+            }
+            if (backup != null && Files.exists(file)) Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+            move(tmp, file);
+        } finally {
+            Files.deleteIfExists(tmp);
         }
-        if (Files.exists(f)) Files.copy(f, bak, StandardCopyOption.REPLACE_EXISTING);
-        move(tmp, f);
     }
 
     private static void move(Path tmp, Path destination) throws IOException {
@@ -402,11 +464,19 @@ public final class CompletedSessionHistory {
 
     // ---------------- canonical JSON ----------------
     static String sessionsJson(List<Summary> list) {
+        return sessionsJson(list, false);
+    }
+
+    private static String sessionsJson(List<Summary> list, boolean inlineTraversals) {
         StringBuilder b = new StringBuilder("[");
-        for (int i = 0; i < list.size(); i++) { if (i > 0) b.append(','); toJson(b, list.get(i)); }
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) b.append(',');
+            toJson(b, list.get(i), inlineTraversals);
+        }
         return b.append(']').toString();
     }
-    private static void toJson(StringBuilder b, Summary s) {
+
+    private static void toJson(StringBuilder b, Summary s, boolean inlineTraversals) {
         b.append('{');
         kv(b, "schema", s.schema()).append(',');
         kv(b, "loginId", s.loginId()).append(',');
@@ -428,10 +498,20 @@ public final class CompletedSessionHistory {
             firstNote = false;
             str(b, note);
         }
+        // The rollback reader keeps ordinary uncertainty strings in order before writing the course rows.
+        if (!inlineTraversals) for (RaeunSession course : s.activity().raeunSessions()) {
+            if (course.traversalStats.isEmpty()) continue;
+            if (!firstNote) b.append(',');
+            firstNote = false;
+            StringBuilder metadata = new StringBuilder("{");
+            kv(metadata, "id", course.id).append(',');
+            map(metadata, "stats", course.traversalStats).append('}');
+            str(b, RAEUN_TRAVERSALS + metadata);
+        }
         for (RaeunSession course : s.activity().raeunSessions()) {
             if (!firstNote) b.append(',');
             firstNote = false;
-            str(b, RAEUN_METADATA + raeunJson(course));
+            str(b, RAEUN_METADATA + raeunJson(course, inlineTraversals));
         }
         b.append(']');
         if(s.schema()>=2) {
@@ -455,7 +535,7 @@ public final class CompletedSessionHistory {
         }
         b.append('}');
     }
-    private static String raeunJson(RaeunSession r) {
+    private static String raeunJson(RaeunSession r, boolean inlineTraversals) {
         StringBuilder b = new StringBuilder("{");
         kv(b, "id", r.id).append(',');
         kv(b, "firstSeen", r.firstSeenMillis).append(',');
@@ -465,7 +545,7 @@ public final class CompletedSessionHistory {
         kv(b, "unfinishedLaps", r.unfinishedLaps).append(',');
         kv(b, "chestOpens", r.chestOpens).append(',');
         map(b, "xp", r.xp);
-        if (!r.traversalStats.isEmpty()) { b.append(','); map(b, "traversalStats", r.traversalStats); }
+        if (inlineTraversals && !r.traversalStats.isEmpty()) { b.append(','); map(b, "traversalStats", r.traversalStats); }
         if (r.sunkenTreasure > 0) {
             b.append(',');
             kv(b, "sunkenTreasure", r.sunkenTreasure);
@@ -528,10 +608,26 @@ default: { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.app
     private static Summary fromJson(Map<?,?> m) {
         List<String> uncertainty = new ArrayList<>();
         List<RaeunSession> raeunSessions = new ArrayList<>();
+        Map<String, Map<String, Long>> traversals = new HashMap<>();
         for (String note : strings(m.get("uncertainty"))) {
-            if (note.startsWith(RAEUN_METADATA)) raeunSessions.add(readRaeunSession(note.substring(RAEUN_METADATA.length())));
-            else uncertainty.add(note);
+            if (note.startsWith(RAEUN_METADATA)) {
+                raeunSessions.add(readRaeunSession(note.substring(RAEUN_METADATA.length())));
+            } else if (note.startsWith(RAEUN_TRAVERSALS)) {
+                Map<?, ?> metadata = (Map<?, ?>) MiniJson.parse(note.substring(RAEUN_TRAVERSALS.length()));
+                Map<String, Long> stats = longs(metadata.get("stats"));
+                if (stats.isEmpty() || traversals.putIfAbsent((String) metadata.get("id"), stats) != null)
+                    throw new IllegalArgumentException("duplicate or empty traversal metadata");
+            } else uncertainty.add(note);
         }
+        for (int i = 0; i < raeunSessions.size(); i++) {
+            RaeunSession course = raeunSessions.get(i);
+            Map<String, Long> stats = traversals.remove(course.id);
+            if (stats == null) continue;
+            if (!course.traversalStats.isEmpty()) throw new IllegalArgumentException("conflicting traversal metadata");
+            raeunSessions.set(i, new RaeunSession(course.id, course.firstSeenMillis, course.activeSeconds,
+                course.bestLapMillis, course.laps, course.unfinishedLaps, course.chestOpens, course.xp, course.sunkenTreasure, stats));
+        }
+        if (!traversals.isEmpty()) throw new IllegalArgumentException("traversal metadata without course");
         return new Summary(num(m, "schema").intValue(), (String) m.get("loginId"), num(m, "start").longValue(), num(m, "end").longValue(),
             (String) m.get("terminal"), FeedState.valueOf((String) m.get("xpFeed")), longs(m.get("xp")),
             FeedState.valueOf((String) m.get("kcFeed")), longs(m.get("kc")), longs(m.get("lootEstimates")),
