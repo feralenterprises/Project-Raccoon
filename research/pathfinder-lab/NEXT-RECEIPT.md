@@ -1,20 +1,13 @@
-# PF-L06 · Independent DS1 qualification receipt
+# PF-L07-PREP · Independent numeric lab preparation
 
-**Execution BLOCKED. Qualification recommendation INDETERMINATE.**
+**Preparation complete. Hold for a dispatched, frozen PF-E03 candidate and compatible adapter.**
 
-The assigned branch is `dev/pathfinder-lab`. Lab base and executable oracle/scoring source is `8af2f9a52aee534c2ffacb559aea5c6aa2616204`. The project-owned [gate manifest](https://github.com/feralenterprises/Project-Raccoon/blob/37ed8164dcd11cf1c6a3ccb57a14d8e891c4eedf/research/pathfinder-lab/PF-L06-GATE.md) was committed at `37ed8164dcd11cf1c6a3ccb57a14d8e891c4eedf` before preflight execution and before any restricted outcome access. Its exact candidate is `d929b8b240188fc76df0287921bd1cfe5dacbef7`; reference is `e01947624e43a96003d3d47158ec46a681da062b`. The gate contains both catalog and both action-model digests, original scoring definitions, budget, invariants and custody requirements. The two changed paths for this pass are the gate and this receipt.
+Lab branch `dev/pathfinder-lab`, base `70346d1b9bfdeb1c6bd51081fe5d2cfbaad4560f`. The [numeric gate and reference instructions](numeric/README.md) pin proposal `d9998dece8be4b9e5c3f6188483e7bce6a37f108` and binding planning-only decision `407d9661929b0d031200106963b932c8d6bbceb4`. The receipt commit freezes the evaluator, public synthetic tests and acceptance criteria together.
 
-## Verification actually performed
+## Verification actually run
 
-- Checked the exact engine source revisions. All four catalog/action-model digests matched the gate both in tracked source and when read back from the rebuilt JARs.
-- Built both engines with Amazon Corretto `11.0.33.1+1-LTS`, release 11, C locale and frozen JVM flags. The public Java suites passed on both pins. Each matched its seven public plan goldens and passed ten ship/transport checks. The R1 pin passed 14 focused hull checks. In-process public route checks passed in both arms. Restricted PF1D-G02 remained unavailable in both.
-- Ran `LC_ALL=C python3 -O -m unittest discover -s research/pathfinder-lab` on Python 3.12.16. All 40 lab tests passed.
-- No restricted fixture, seed, outcome or trace was opened. No paired qualification run or fresh matched development run was started. No qualification denominator or outcome metrics are recorded.
+- Python 3.12.16, C locale. The new suite passed 12 tests, including 3,291 target comparisons across 972 start/stock pairs against literal sequence enumeration and replay of the reference witnesses.
+- The unchanged DS1 lab suite passed 40 tests.
+- The bounded oracle reports fewest burns and maximum reachable XP independently. Tests cover exact and adjacent level thresholds, cap clipping, mixed gated stock, observed versus projected completion, missing/stale/conflicting observations, known versus unknown coverage, isolated historical estimates, noted stock, reusable tool state, conservation and duplicate transfer evidence. The planning request needs no scene or slot prerequisite.
 
-## Dependency and recommendation
-
-No coordinator-authorized, independently controlled and genuinely unopened holdout with evaluator-local bytes, custody confirmation and unchanged qualification rules was available. The older dated holdout identified in metadata has already been reported and is ineligible for fresh blind evidence. The required dependency is a private handoff from the independent custodian, confirming the unopened bundle and associated frozen rules for the pinned evaluator. Restricted G02 inputs also remained unavailable.
-
-The [prior PF-L05 receipt](https://github.com/feralenterprises/Project-Raccoon/blob/8af2f9a52aee534c2ffacb559aea5c6aa2616204/research/pathfinder-lab/NEXT-RECEIPT.md) remains development evidence: 155/171 feasible unfinished cases completed by R1 versus 154/171 by the reference, with all prior completions retained. It reports residual fixture-limited repeat stops, one suppressed legal stochastic retry after restored access, and an indeterminate missing-hammer witness. These remain open framework risks and do not substitute for qualification. Resume only with the private custody and gate prerequisites verified. PF-E03 and PF-N01 remain gated; the coordinator owns any decision to advance.
-
-No engine, canonical playtest, main or shared queue edits. No restricted materials, private digests or binaries published. ACT-01 remains in PR #78 for separate review.
+Only this receipt and `numeric/{README.md,reference.py,test_reference.py}` changed. No engine, engine goldens, DS1 oracle/scoring/gate, restricted input or native changes. No engine was evaluated in this pass. The ten-usable-log bound is a laboratory limit. Next pass needs an exact dispatched candidate, compatible lab adapter and explicit observed-to-model and precedence mapping before comparison. PF-L06 remains blocked/indeterminate pending the independent custodian handoff. The [prior PF-L06 receipt](https://github.com/feralenterprises/Project-Raccoon/blob/70346d1b9bfdeb1c6bd51081fe5d2cfbaad4560f/research/pathfinder-lab/NEXT-RECEIPT.md) remains in history.
