@@ -511,6 +511,8 @@ public final class HostTests {
 			"net/runelite/api/WorldType",
 			// Session recovery reads native loot, item menu observations and the active RS profile.
 			"net/runelite/api/events/MenuOptionClicked", "net/runelite/client/game/ItemStack",
+			// ACT-02 Prison of Ræun: the clicked menu action type and game-object id, read only; nothing consumed or reprioritised.
+			"net/runelite/api/MenuAction",
 			"net/runelite/client/events/ClientShutdown",
 			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
 			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
@@ -566,7 +568,9 @@ public final class HostTests {
 		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
 			"net/runelite/client/events/ClientShutdown.", "waitFor"));
 		T.that("scan: item menu observations are read-only", subset(glue.methods,
-			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp"));
+			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp",
+			// ACT-02: Ræun course-object evidence reads the game-object id and menu action of an already-delivered click.
+			"getId", "getMenuAction"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 
