@@ -110,7 +110,27 @@ final class ActivityModel {
 		recordId = b.recordId;
 	}
 
-	boolean itemPortrait() { return portraitItem != null || portraitSkill != null; }
+	boolean itemPortrait() { return heroImage == null && (portraitItem != null || portraitSkill != null); }
+
+	/** Exact live adapter identities from Activities.all(); no title or incidental XP inference. */
+	static boolean rogueActivity(String id) {
+		return "agility".equals(id) || "thieving".equals(id) || "sepulchre".equals(id)
+			|| "pyramid-plunder".equals(id) || "prison_of_raeun".equals(id);
+	}
+
+	static boolean rogueSkill(String skill) {
+		return "agility".equalsIgnoreCase(skill) || "thieving".equalsIgnoreCase(skill);
+	}
+
+	/** Use the bundled Rogue hero, without coupling it to the cave environment. */
+	private static java.awt.image.BufferedImage sharedRogue(ActivityInputs in) {
+		return in == null ? null : in.rogueHero();
+	}
+
+	static java.awt.image.BufferedImage defaultRogue(boolean eligible, java.awt.image.BufferedImage specific,
+			java.awt.image.BufferedImage shared) {
+		return specific != null || !eligible ? specific : shared;
+	}
 
 	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now) { return of(s, registry, in, now, null); }
 
@@ -180,7 +200,7 @@ final class ActivityModel {
 					environment = cave.name;
 					ambient = "wisps";
 				}
-				coverage = "Ræun portrait pack " + in.overridesStatus() + ".";
+				coverage = "Ræun environment override pack " + in.overridesStatus() + ".";
 			}
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";
@@ -188,6 +208,7 @@ final class ActivityModel {
 			subtitle = v.active ? "Observed this session" : "Active time paused";
 			status = v.state.isEmpty() ? (v.active ? "Active" : "Paused") : v.state;
 			heading = "Session progress";
+			heroImage = defaultRogue(rogueActivity(v.activityId), heroImage, sharedRogue(in));
 			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
 			for (ActivityFeed.Row r : v.rows) {
 				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
@@ -282,6 +303,10 @@ final class ActivityModel {
 			if (e.boss != null) {
 				if (!ActivityInputs.HIDDEN_PORTRAITS.contains(e.boss)) portraitBoss = e.boss;
 				return;
+			}
+			if (rogueSkill(e.skill) || rogueActivity(e.adapter) || rogueActivity(e.id)) {
+				heroImage = sharedRogue(in);
+				if (heroImage != null) return;
 			}
 			if (l != null && l.art != null) { portraitArt = l.art; return; }
 			if (l != null && l.itemIcon != null) { portraitItem = Integer.parseInt(l.itemIcon.substring(1)); return; }

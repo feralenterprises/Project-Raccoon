@@ -122,10 +122,30 @@ public final class ActivityRaeunTests {
 		check("live model is never labelled simulated", "Live".equals(model.sourceTag) && !"Session simulator".equals(model.footer));
 		check("live details acknowledge supported observations without denying an adapter", ActivityModel.dataDetails(live).contains("supported game observations")
 			&& !ActivityModel.dataDetails(live).contains("no activity adapter"));
-		check("without the overrides pack the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
+		check("without any ActivityInputs the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
 		ActivityFeed.View other = new ActivityFeed.View(live.account(), "Woodcutting", "Active", true, Collections.emptyList(), List.of(), 0);
 		check("other activities carry no course", ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null,
 			Instant.EPOCH, other).course == null);
+
+		// #94: the actual playtest resource must be present even without the optional override pack.
+		java.awt.image.BufferedImage bundled = ActivityInputs.loadBundledRogue();
+		check("Packaged Rogue PNG loads with its original dimensions and alpha", bundled != null
+			&& bundled.getWidth() == 190 && bundled.getHeight() == 192 && bundled.getColorModel().hasAlpha());
+		// #94: a shared verified portrait for the five existing live Agility/Thieving adapters.
+		java.awt.image.BufferedImage rogue = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.image.BufferedImage specific = new java.awt.image.BufferedImage(3, 3, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		for (String id : List.of("agility", "thieving", "sepulchre", "pyramid-plunder", "prison_of_raeun")) {
+			check("Rogue default for " + id, ActivityModel.defaultRogue(ActivityModel.rogueActivity(id), null, rogue) == rogue);
+		}
+		for (String id : List.of("", "woodcutting", "spindel", "agility-unrecognized", "combat-thieving")) {
+			check("Unrelated/unknown activity keeps its own portrait: " + id,
+				ActivityModel.defaultRogue(ActivityModel.rogueActivity(id), null, rogue) == null);
+		}
+		check("Null activity identity is not eligible", !ActivityModel.rogueActivity(null));
+		check("Future explicitly supplied activity hero wins", ActivityModel.defaultRogue(true, specific, rogue) == specific);
+		check("Missing shared art preserves fallback", ActivityModel.defaultRogue(true, null, null) == null);
+		check("Replay uses exact skill family", ActivityModel.rogueSkill("Agility") && ActivityModel.rogueSkill("Thieving")
+			&& !ActivityModel.rogueSkill("Fishing") && !ActivityModel.rogueSkill(null));
 
 		System.out.println("ACT-02 Raeun presentation: " + (checks - failures) + "/" + checks + " checks passed");
 		if (failures > 0) System.exit(1);

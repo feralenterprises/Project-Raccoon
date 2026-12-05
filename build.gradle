@@ -34,7 +34,7 @@ sourceSets {
 	}
 	// R02 playtest (dispatch Assignment 0): dev-only module, never packaged into the framework or production JARs.
 	r02 {
-		java.srcDirs = ['src/r02/java']; resources.srcDirs = []
+		java.srcDirs = ['src/r02/java']; resources.srcDirs = ['src/r02/resources']
 		compileClasspath += main.output; runtimeClasspath += main.output
 	}
 	r02test {

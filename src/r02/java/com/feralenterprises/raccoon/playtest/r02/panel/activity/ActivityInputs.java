@@ -115,6 +115,7 @@ public final class ActivityInputs {
 	private static final java.util.Set<String> AMBIENTS = java.util.Set.of("snow", "embers", "bubbles", "wisps", "spores", "motes", "none");
 
 	private final Map<String, Override> overrides = new HashMap<>();
+	private final BufferedImage bundledRogue = loadBundledRogue();
 	/** Human-readable state of the overrides pack: "not installed", "<version>", or the reason it was refused. */
 	private String overridesStatus = "not installed";
 
@@ -165,6 +166,24 @@ public final class ActivityInputs {
 	public Override override(String adapterId) { return adapterId == null ? null : overrides.get(adapterId); }
 
 	public String overridesStatus() { return overridesStatus; }
+
+	/** Owner-authorized playtest hero, recovered unchanged from the approved Ræun HTML v-explorer PNG. */
+	static BufferedImage loadBundledRogue() {
+		try (java.io.InputStream stream = ActivityInputs.class.getResourceAsStream("Raccoon-Rogue.png")) {
+			if (stream == null) return null;
+			BufferedImage img = ImageIO.read(stream);
+			return img != null && img.getWidth() == 190 && img.getHeight() == 192 && img.getColorModel().hasAlpha() ? img : null;
+		} catch (IOException ex) {
+			return null;
+		}
+	}
+
+	/** Shared default portrait, independent of the optional activity environment override pack. */
+	BufferedImage rogueHero() {
+		if (bundledRogue != null) return bundledRogue;
+		Override original = override("prison_of_raeun");
+		return original == null ? null : original.hero;
+	}
 
 	/** Reads and verifies the overrides pack; never throws: a refusal is recorded in {@link #overridesStatus()}. */
 	void loadOverrides(Path dir) {
