@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.combat;
 
+import gg.feral.burrow.core.activity.RaeunAdapter;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -365,6 +366,45 @@ public class BurrowActivityFeedTest {
 	}
 
 	@Test
+	public void raeunLoadingScreenMidObstacleKeepsTheLapAndThePendingClick() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63583); // final gap; the course shows a loading screen while it runs
+		g.to(12);
+		g.feed.pause(g.tick);
+		g.feed.resume(g.tick + 2);
+		g.to(30);
+		g.feed.xp(g.tick, "gap", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap", "Lap duration: 2:25.20");
+		g.to(g.tick + 1);
+		View v = view(g.feed);
+		ActivityFeed.Course c = course(v);
+		assertEquals(1, c.laps, "the lap still counts");
+		assertEquals(0, c.partialLaps, "a loading screen is not an unfinished lap");
+		assertEquals(0, c.strayCount, "the obstacle's XP still pairs with its click");
+		assertEquals(175 + 110 + 948, c.history.get(0).agilityXp, "the whole lap's XP");
+		assertTrue(v.rows.stream().noneMatch(r -> r.label.startsWith("Unmatched")), "no unmatched Agility XP: " + v.rows.size());
+	}
+
+	@Test
+	public void raeunLapLeftForFiveMinutesIsClosedByTheNextLap() throws Exception {
+		Glue g = raeunStarted();
+		g.to(5 + 501);
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(g.tick + 2);
+		g.feed.xp(g.tick, "again", "Agility", 175, 100460);
+		g.to(g.tick + 2);
+		g.feed.raeunInteraction(g.tick, 63589); // a second obstacle confirms the new session
+		g.to(g.tick + 1);
+		g.feed.xp(g.tick, "again-2", "Agility", 110, 100570);
+		g.to(g.tick + 1);
+		ActivityFeed.Course c = course(view(g.feed));
+		assertEquals(1, c.partialLaps, "the abandoned lap is reported, not merged");
+		assertEquals(2, c.lapClicks, "the new lap starts from the first click after the break");
+		assertEquals(175 + 110, c.lapAgilityXp);
+	}
+
+	@Test
 	public void raeunRatesAreAboutCourseTimeNotBankTrips() throws Exception {
 		View v = view(raeunStarted().feed);
 		assertTrue(v.notes.stream().noneMatch(n -> n.toLowerCase(java.util.Locale.ROOT).contains("bank trip")), String.valueOf(v.notes));
@@ -400,9 +440,11 @@ public class BurrowActivityFeedTest {
 		g.feed.raeunInteraction(g.tick, 63583);
 		g.feed.pause(g.tick);
 		g.feed.resume(g.tick);
+		// A pending click survives a pause (the course's own loading screens) but still expires after CLICK_WINDOW.
+		g.to(2 + RaeunAdapter.CLICK_WINDOW + 1);
 		g.feed.xp(g.tick, "after-hop", "Agility", 950, 101900);
 		g.feed.raeunLapReceipt(g.tick, "late", "Lap duration: 2:04.80");
-		g.to(3);
+		g.to(g.tick + 1);
 		assertNull(view(g.feed));
 	}
 
