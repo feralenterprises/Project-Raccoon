@@ -192,7 +192,8 @@ final class SessionRecorder {
                     activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE), Map.of(
                         "clicks", (long) course.courseClicks, "completed", (long) course.completedTraversals,
                         "fast", (long) course.fastObstacles, "slow", (long) course.slowGaps,
-                        "timedLaps", course.timedLaps, "timedMillis", course.timedLapMillis)));
+                        "timedLaps", course.timedLaps, "timedMillis", course.timedLapMillis,
+                        "elapsedSeconds", activity.elapsedSeconds())));
             }
         }
     }
@@ -364,7 +365,9 @@ final class SessionRecorder {
         Map<Integer, Long> treasure = course.sunkenTreasure > 0 ? Map.of(RaeunAdapter.SUNKEN_TREASURE, course.sunkenTreasure) : Map.of();
         String chest = "Ræun reward chest";
         return new ArchiveRecord(course.id, RaeunAdapter.ID, null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING,
-            firstSeen, Evidence.verified(Duration.ofSeconds(course.activeSeconds), firstSeen, source), Evidence.unavailable(),
+            firstSeen, Evidence.verified(Duration.ofSeconds(course.activeSeconds), firstSeen, source),
+            course.traversalStats.getOrDefault("elapsedSeconds", -1L) < 0 ? Evidence.unavailable()
+                : Evidence.verified(Duration.ofSeconds(course.traversalStats.get("elapsedSeconds")), firstSeen, source),
             Evidence.count(course.laps, firstSeen, source), Evidence.unavailable(), "Laps",
             course.xp.isEmpty() ? Evidence.unavailable() : Evidence.verified(xp, firstSeen, source),
             treasure.isEmpty() ? Evidence.unavailable() : Evidence.verified(treasure, firstSeen, chest),

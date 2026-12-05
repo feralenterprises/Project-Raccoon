@@ -243,6 +243,7 @@ public final class CurrentActivityText {
             }
         }
         if (s.course() != null) {
+            if (s.elapsedSeconds() >= 0) rows.add(new Row("Elapsed course time", duration(s.elapsedSeconds()), "", 0, false));
             var course = s.course();
             rows.add(new Row("XP-matched traversals", number(course.completedTraversals), "", 0, false));
             if (course.fastObstacles > 0) rows.add(new Row("Fast / advanced", number(course.fastObstacles)

@@ -538,7 +538,8 @@ public class BurrowActivityFeedTest {
 				assertTrue(course.notes().contains("Chests opened 1") && course.notes().contains("1:58.20"));
 				assertTrue(course.notes().contains("Observed obstacle clicks") && course.notes().contains("XP-matched traversals"));
 				assertTrue(course.notes().contains("Average of 1 timed laps"));
-				assertFalse(course.elapsedTime().hasValue());
+				assertTrue(course.elapsedTime().hasValue());
+				assertTrue(course.elapsedTime().value().compareTo(course.active()) >= 0);
 				assertTrue(course.active().getSeconds() > 0);
 				assertEquals(Map.of(RaeunAdapter.SUNKEN_TREASURE, 2L), course.loot());
 				assertEquals(Map.of("Ræun reward chest", course.loot()), course.lootBySource());
