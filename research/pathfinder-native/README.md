@@ -1,4 +1,4 @@
-# PF-N01-A · Isolated Firemaking evidence adapter
+# PF-N01-A-R1 · Isolated Firemaking evidence adapter
 
 This candidate consumes the existing immutable R02 `FixtureSnapshot`, `SkillObservation`, `Evidence` and `ContainerObservation` types. It creates a `pathfinder.numeric/2` request with an `account/3` planning snapshot or declines admission. The adapter is under research, outside the plugin source sets. It has no game client, storage, UI, worker, or transport dependency. The executable harness is the only caller. It uses synthetic snapshots made from the real fixture classes and runs the accepted numeric artifact in a separate test process.
 
@@ -14,6 +14,12 @@ This candidate consumes the existing immutable R02 `FixtureSnapshot`, `SkillObse
 | Asynchronous response | The consumer must call `publish` for each admitted publication and `invalidate` on raw sign-out, hop, account transition and authority retirement. Every publication or new request abandons the prior ticket. The adapter is consumer-thread confined. A response must match the live ticket, wire authority, account, epoch, revision, request ID and goal. Binding generation is retained on the locally bound publication and a rebind retires the ticket even when the four wire fence values are unchanged. A witness expires at its deadline. An observed backward clock sample retires the publication. |
 
 The injected witnesses are a boundary for a future producer-owned admission policy. Test witnesses explicitly assert the evidence for synthetic cases. They do not describe live RuneLite behavior.
+
+## R1 correction boundaries
+
+- **Evidence admission** — Two classifications for the same observed exact ID must agree. If an observed ID is marked both unrelated and noted, or linked to two noted aliases, exclude the disputed carried row and both implicated historical item groups. Mark coverage partial and keep disjoint stock. Unknown forms still use the original conservative overlap rules. Invalid skill values become unknown. A capture outside the pinned four-digit UTC wire grammar is omitted while qualified current evidence remains usable.
+- **Delivery and recovery** — Feed only the exact accepted dispatcher object and its qualified witness to the consumer. Keep the publisher authority constant for that adapter instance. Older or equal same-binding revisions are ignored, and raw retirement excludes the old binding. The observed clock high-water survives publication, rollback, expiry and raw invalidation. After clock rollback or expiry, recovery needs a newer accepted delivery with world and mode observations strictly newer than the retirement boundary and a clock sample at or beyond the observed high-water. After a raw lifecycle transition it also needs a new binding generation. Current XP, level and inventory each require their own fresh evidence. An unchanged source timestamp inherits its original deadline when republished within scope. A time reset below the high-water cannot recover in place. An eligible historical bank can be separately requalified with its original capture instant. The harness exercises the existing FixtureDispatcher and LiveDispatch, and the consumer-side replay guard is local defense against a caller bypass.
+- **Reply metadata** — Check the exact goal, derived threshold, accepted engine and method pins, scope fence and required response section types before consuming a ticket. Base-level thresholds are read-only values exported from the accepted engine's XpTable and tested against all 99 accepted numeric responses. Whole-XP goals use the exact requested amount. Invalid responses leave the genuine ticket available until it expires or is superseded.
 
 ## Remaining producer evidence
 
@@ -32,7 +38,7 @@ git fetch --no-tags origin 96f3919c1443e4b0f304d54ac2a474c973d204ec
 JAVA_HOME=/path/to/temurin-11 bash research/pathfinder-native/verify.sh
 ```
 
-The script exports the pinned fixture package and the admitted numeric build closure to temporary directories. It compiles the consumer against the real fixture classes, rebuilds the numeric-only JAR, checks the independently accepted SHA-256 and 17-entry allowlist, and verifies that the JAR depends only on `java.base`. Only the test uses the accepted artifact's JSON codec. The test sends synthetic evidence and validates the returned plan and fences. The script also compares all three numeric/1 and four numeric/2 public examples against the pinned responses after the repository's JSON normalization, and matches raw output across the two numeric-only CLI forms.
+The script exports the pinned fixture package and the admitted numeric build closure to temporary directories. It compiles the consumer against the real fixture classes, rebuilds the numeric-only JAR, checks the independently accepted SHA-256 and 17-entry allowlist, and verifies that the JAR depends only on `java.base`. Only the test uses the accepted artifact's JSON codec. The test sends synthetic evidence and validates returned plans, source deadlines, dispatcher ordering, recovery and reply metadata. The script also compares all three numeric/1 and four numeric/2 public examples against the pinned responses after the repository's JSON normalization, and matches raw output across the two numeric-only CLI forms.
 
 ## Pins and ownership
 

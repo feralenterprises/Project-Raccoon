@@ -21,7 +21,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/engine-source" "$work/native-source" "$work/classes"
 fixture_path=src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture
-git -C "$root" archive "$native_pin" "$fixture_path" | tar -x -C "$work/native-source"
+host_path=src/r02/java/com/feralenterprises/raccoon/playtest/r02/host
+git -C "$root" archive "$native_pin" "$fixture_path" "$host_path"/{ClientPhase,LiveDispatch,LiveObservation}.java \
+    | tar -x -C "$work/native-source"
 
 # Export only the independently reviewed numeric closure and public example files.
 mapfile -t engine_sources < <(git -C "$root" show "$engine_pin:$engine_dir/package/numeric/SOURCES")
@@ -43,8 +45,8 @@ mapfile -d '' -t test_sources < <(find "$here/src/test" -type f -name '*.java' -
 "$jdk/bin/javac" --release 11 -encoding UTF-8 -Xlint:all -Werror -classpath "$work/classes" \
     -sourcepath "$work/native-source/src/r02/java" -d "$work/classes" "${adapter_sources[@]}"
 "$jdk/bin/javac" --release 11 -encoding UTF-8 -Xlint:all -Werror -classpath "$work/classes:$jar" \
-    -d "$work/classes" "${test_sources[@]}"
-"$jdk/bin/java" -cp "$work/classes:$jar" com.feralenterprises.raccoon.pathfinder.nativebridge.NativeEvidenceAdapterTests "$jar"
+    -sourcepath "$work/native-source/src/r02/java" -d "$work/classes" "${test_sources[@]}"
+"$jdk/bin/java" -Djava.awt.headless=true -cp "$work/classes:$jar" com.feralenterprises.raccoon.pathfinder.nativebridge.NativeEvidenceAdapterTests "$jar"
 
 count=0
 for dir in "$engine/contract/numeric/examples" "$engine/contract/numeric/v2/examples"; do
