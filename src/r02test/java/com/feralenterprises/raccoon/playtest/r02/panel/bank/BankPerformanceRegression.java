@@ -15,6 +15,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
+import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.r02.R02Skin;
 import com.feralenterprises.raccoon.ui.r02.art.ArtCache;
@@ -178,8 +179,10 @@ public final class BankPerformanceRegression {
 		String uncategorized = "bank-item-" + SYNTHETIC_ID_BASE;
 		String itemId = Integer.toString(SYNTHETIC_ID_BASE);
 		String[] filters = {"bank-category-materials", "bank-category-gear", "bank-category-supplies", "bank-category-other", "bank-clear"};
-		check("the initial bank has no All button or selected category and renders uncategorized items",
-			BankPanel.find(comp.shell(), "bank-category-all") == null && BankPanel.find(comp.shell(), uncategorized) != null
+		TextBlock resultCount = (TextBlock) BankPanel.find(comp.shell(), "bank-result-count");
+		String fullBankCount = a.size() + " item types";
+		check("the initial bank has no All button or selected category and includes every item type",
+			BankPanel.find(comp.shell(), "bank-category-all") == null && resultCount.text().equals(fullBankCount)
 				&& Arrays.stream(filters).limit(filters.length - 1)
 					.noneMatch(name -> ((AbstractButton) BankPanel.find(comp.shell(), name)).isSelected()));
 		List<Long> cold = new ArrayList<>(), warm = new ArrayList<>();
@@ -206,9 +209,9 @@ public final class BankPerformanceRegression {
 		check("an active Gear filter excludes an uncategorized item",
 			BankPanel.find(comp.shell(), uncategorized) == null);
 		click(comp, "bank-clear");
-		check("Clear removes the category and query and restores uncategorized rows",
+		check("Clear removes the category and query and restores the full bank",
 			search.getText().isEmpty() && !((AbstractButton) BankPanel.find(comp.shell(), "bank-category-gear")).isSelected()
-				&& BankPanel.find(comp.shell(), uncategorized) != null);
+				&& resultCount.text().equals(fullBankCount));
 		search.setText("item " + itemId);
 		check("full-bank search finds the uncategorized item by name",
 			BankPanel.find(comp.shell(), uncategorized) != null && BankPanel.find(comp.shell(), "bank-item-20000") == null);
