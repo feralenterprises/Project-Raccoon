@@ -76,6 +76,12 @@ final class ActivityModel {
 	final String coverage, footer, recordId;
 	/** Right of the status line: "Simulated" for fixture scopes; a live account (PLAY) is never labelled simulated. */
 	final String sourceTag;
+	/** PLAY: the engine's activity id and, for Prison of Ræun, its typed course evidence (null otherwise). */
+	final String activityId;
+	final ActivityFeed.Course course;
+	/** PLAY: a verified overrides-pack hero (null: none) and ambient effect name (null: the environment's own). */
+	final java.awt.image.BufferedImage heroImage;
+	final String ambient;
 
 	private ActivityModel(Builder b) {
 		state = b.state;
@@ -95,7 +101,11 @@ final class ActivityModel {
 		lines = Collections.unmodifiableList(b.lines);
 		notes = Collections.unmodifiableList(b.notes);
 		coverage = b.coverage;
-		footer = state == State.UNAVAILABLE || b.live ? null : "Session simulator";
+		footer = state == State.UNAVAILABLE ? null : b.live ? b.liveFooter : "Session simulator";
+		activityId = b.activityId;
+		course = b.course;
+		heroImage = b.heroImage;
+		ambient = b.ambient;
 		sourceTag = b.live ? "Live" : "Simulated";
 		recordId = b.recordId;
 	}
@@ -113,7 +123,7 @@ final class ActivityModel {
 		Builder b = new Builder();
 		b.live = s.scope().live();
 		if (!s.scope().signedIn() || a.mode() == Mode.SIGNED_OUT) return b.unavailable(false).build();
-		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked).build() : b.unavailable(true).build();
+		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked, in).build() : b.unavailable(true).build();
 		if (a.mode() == Mode.REPLAY) {
 			Entry e = in.entry(a.activityKey());
 			if (e == null || e.group.equals("Session")) return b.unavailable(true).build();
@@ -129,6 +139,9 @@ final class ActivityModel {
 		String environment = "neutral-activity", kind, title, subtitle, status, heading, portraitBoss, portraitArt, portraitSkill,
 			coverage, recordId;
 		Integer portraitItem;
+		String activityId = "", ambient, liveFooter;
+		ActivityFeed.Course course;
+		java.awt.image.BufferedImage heroImage;
 		final List<Metric> metrics = new ArrayList<>();
 		final List<Line> lines = new ArrayList<>();
 		final List<String> notes = new ArrayList<>();
@@ -150,14 +163,26 @@ final class ActivityModel {
 		}
 
 		/** Burrow's engine view: its own words and evidence tags; unknown values stay unavailable; explicit rate warm-up remains pending, never zero. */
-		Builder tracked(ActivityFeed.View v) {
+		Builder tracked(ActivityFeed.View v, ActivityInputs in) {
+			activityId = v.activityId;
+			course = v.course;
+			// Scoped live rendering: only an activity with a verified overrides-pack entry changes its environment.
+			ActivityInputs.Override o = in == null ? null : in.override(v.activityId);
+			if (o != null) {
+				environment = o.environment;
+				ambient = o.ambient;
+				heroImage = o.hero;
+				liveFooter = o.area;
+			} else if (v.course != null && in != null) {
+				coverage = "Prison of Ræun art pack " + in.overridesStatus() + ": showing the neutral environment.";
+			}
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";
 			title = v.title.isEmpty() ? "Current activity" : v.title;
 			subtitle = v.active ? "Observed this session" : "Active time paused";
 			status = v.state.isEmpty() ? (v.active ? "Active" : "Paused") : v.state;
 			heading = "Session progress";
-			if (v.iconItemId > 0) portraitItem = v.iconItemId;
+			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
 			for (ActivityFeed.Row r : v.rows) {
 				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
 				String value = unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag;

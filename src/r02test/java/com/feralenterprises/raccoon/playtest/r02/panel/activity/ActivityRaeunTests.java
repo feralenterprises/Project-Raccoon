@@ -1,0 +1,126 @@
+package com.feralenterprises.raccoon.playtest.r02.panel.activity;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Course;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * ACT-02 public, headless, asset-free regressions of the Prison of Ræun presentation rules: every value comes from the
+ * engine's typed {@link Course}; unknown stays unavailable (never zero); estimates say so; nothing is invented.
+ */
+public final class ActivityRaeunTests {
+	private static int checks, failures;
+
+	private static void check(String name, boolean ok) {
+		checks++;
+		if (!ok) { failures++; System.out.println("FAIL " + name); }
+	}
+
+	static Course course(int laps, int partial, long courseTicks, long handsFree, int chest, long chestXp, boolean pending, int lapClicks,
+			long lapXp, List<Course.Lap> history, List<Course.Stray> strays) {
+		long best = -1, timed = 0, timedSum = 0, clicks = 0;
+		for (Course.Lap l : history) {
+			clicks += l.clicks;
+			if (l.millis >= 0) { timed++; timedSum += l.millis; best = best < 0 ? l.millis : Math.min(best, l.millis); }
+		}
+		long strayXp = 0;
+		for (Course.Stray s : strays) strayXp += s.amount;
+		return new Course(laps, partial, (int) clicks + lapClicks, chest, lapClicks, strays.size(), best, timedSum, timed, courseTicks, handsFree,
+			chestXp, lapXp, 0, strayXp, pending, history, strays);
+	}
+
+	static Course.Lap lap(int i, long millis, long xp, int clicks, long ticks, long free, int chest) { return new Course.Lap(i, millis, xp, clicks, ticks, free, chest); }
+
+	private static String value(List<ActivityModel.Line> lines, String label) {
+		for (ActivityModel.Line l : lines) if (l.label.trim().equals(label)) return l.value;
+		return "<missing " + label + ">";
+	}
+
+	public static void main(String[] args) {
+		// formatting
+		check("lap time from receipt millis", "2:04.80".equals(RaeunSections.lapTime(124_800)) && "0:59.05".equals(RaeunSections.lapTime(59_050)));
+		check("unread receipt is unavailable, not 0:00", RaeunSections.lapTime(-1) == null);
+		check("ticks to time", "45s".equals(RaeunSections.duration(75)) && "1m 04s".equals(RaeunSections.duration(107)));
+		check("no course time is unknown (-1), never 0 %", RaeunSections.percent(0, 0) == -1);
+
+		// empty course: nothing observed yet
+		Course empty = course(0, 0, 0, 0, 0, 0, false, 0, 0, List.of(), List.of());
+		List<ActivityModel.Line> laps = RaeunSections.laps(empty);
+		check("no laps: count is an observed 0", "0".equals(value(laps, "Laps")));
+		check("no laps: rate, average and best are unavailable", value(laps, "Laps / hr") == null && value(laps, "Average lap") == null
+			&& value(laps, "Best lap") == null);
+		List<ActivityModel.Line> split = RaeunSections.split(empty);
+		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free · est.") == null);
+		check("zero course time: clicks per lap unavailable", value(split, "Clicks per lap") == null);
+		check("no chest XP: Thieving unavailable, loot not tracked", value(RaeunSections.chest(empty), "Thieving XP") == null
+			&& "Not tracked yet".equals(value(RaeunSections.chest(empty), "Loot")));
+		check("no laps: no history rows (no fake rows)", RaeunSections.history(empty).isEmpty());
+		check("no strays: no diagnostics", RaeunSections.diagnostics(empty).isEmpty());
+		check("now: waiting before any click", "Idle".equals(value(RaeunSections.now(empty), "Obstacle · waiting for a click"))
+			&& "Not started".equals(value(RaeunSections.now(empty), "This lap")) && "Lap 1".equals(value(RaeunSections.now(empty), "Lap")));
+
+		// high intensity, two timed laps
+		List<Course.Lap> high = List.of(lap(1, 124_800, 2_340, 34, 210, 16, 1), lap(2, 118_600, 2_340, 31, 200, 14, 1));
+		Course h = course(2, 0, 410, 30, 2, 300, true, 12, 525, high, List.of());
+		laps = RaeunSections.laps(h);
+		check("laps per hour of confirmed course time, labelled estimated", "29.3 · est.".equals(value(laps, "Laps / hr")));
+		check("average and best from receipts", "2:01.70".equals(value(laps, "Average lap")) && "1:58.60".equals(value(laps, "Best lap")));
+		split = RaeunSections.split(h);
+		check("hands-on and hands-free shares of course time", "3m 48s · 93%".equals(value(split, "Hands-on"))
+			&& "18s · 7%".equals(value(split, "Hands-free · est.")));
+		check("clicks per lap from counted laps only", "32.5".equals(value(split, "Clicks per lap")));
+		check("chest opens and observed Thieving XP", "2".equals(value(RaeunSections.chest(h), "Chest opens"))
+			&& "300".equals(value(RaeunSections.chest(h), "Thieving XP")));
+		List<ActivityModel.Line> hist = RaeunSections.history(h);
+		check("history newest first with PB on the fastest timed lap", hist.size() == 2 && hist.get(0).label.equals("Lap 2 · PB · 2,340 XP")
+			&& "1:58.60".equals(hist.get(0).value) && hist.get(1).label.equals("Lap 1 · 2,340 XP"));
+		check("now: obstacle in progress with this lap's observed progress", "In progress".equals(value(RaeunSections.now(h), "Obstacle"))
+			&& "525 XP".equals(value(RaeunSections.now(h), "This lap · 12 clicks")) && "Lap 3".equals(value(RaeunSections.now(h), "Lap")));
+
+		// a lap without a readable receipt never becomes a PB
+		Course untimed = course(1, 0, 200, 0, 0, 0, false, 0, 0, List.of(lap(1, -1, 2_960, 9, 380, 360, 0)), List.of());
+		check("unreadable receipt: no PB, no average", value(RaeunSections.laps(untimed), "Best lap") == null
+			&& value(RaeunSections.laps(untimed), "Average lap") == null && "No time".equals(RaeunSections.history(untimed).get(0).value)
+			&& "Lap 1 · 2,960 XP".equals(RaeunSections.history(untimed).get(0).label));
+		check("one lap: rate still warming up", "Warming up…".equals(value(RaeunSections.laps(untimed), "Laps / hr")));
+
+		// partial laps are reported, never counted
+		Course partial = course(0, 2, 40, 0, 0, 0, false, 0, 0, List.of(), List.of());
+		check("unfinished laps reported apart", "2 · not counted".equals(value(RaeunSections.laps(partial), "Unfinished laps"))
+			&& "0".equals(value(RaeunSections.laps(partial), "Laps")));
+
+		// history is bounded on screen
+		List<Course.Lap> many = new ArrayList<>();
+		for (int i = 1; i <= 9; i++) many.add(lap(i, 120_000 + i, 2_340, 30, 200, 10, 0));
+		Course m = course(9, 0, 1800, 90, 0, 0, false, 0, 0, many, List.of());
+		check("only the latest six laps shown, with a note", RaeunSections.history(m).size() == 6
+			&& RaeunSections.history(m).get(0).label.startsWith("Lap 9") && RaeunSections.historyNote(m).contains("6 of 9"));
+
+		// stray diagnostics
+		Course s = course(0, 0, 10, 0, 0, 0, false, 2, 285, List.of(), List.of(
+			new Course.Stray(3, 63589, "follows a claimed obstacle (possible chained auto-complete)"), new Course.Stray(5, 0, "no pending course click")));
+		List<String> d = RaeunSections.diagnostics(s);
+		check("diagnostics summarise and list newest first", d.size() == 3 && d.get(0).contains("2 drops, 8 XP") && d.get(1).startsWith("• 5 XP")
+			&& d.get(2).contains("last object 63589"));
+
+		// model: the live view carries the course and no simulated footer; no private inputs needed
+		AccountScope live = AccountScope.of("live-raeun", 1);
+		ActivityFeed.View v = new ActivityFeed.View(live.account(), "Prison of Ræun", "Active", true, Collections.emptyList(),
+			List.of("Active course time"), 11849, "prison_of_raeun", h);
+		ActivityModel model = ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null, Instant.EPOCH, v);
+		check("live Ræun model keeps the engine's course projection", model.course == h && "prison_of_raeun".equals(model.activityId));
+		check("live model is never labelled simulated", "Live".equals(model.sourceTag) && !"Session simulator".equals(model.footer));
+		check("without the overrides pack the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
+		ActivityFeed.View other = new ActivityFeed.View(live.account(), "Woodcutting", "Active", true, Collections.emptyList(), List.of(), 0);
+		check("other activities carry no course", ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null,
+			Instant.EPOCH, other).course == null);
+
+		System.out.println("ACT-02 Raeun presentation: " + (checks - failures) + "/" + checks + " checks passed");
+		if (failures > 0) System.exit(1);
+	}
+}
