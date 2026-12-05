@@ -72,6 +72,23 @@ public final class Main {
                 System.out.println(Json.write(reply));
                 return;
             }
+            if (args.length == 1 && args[0].equals("numeric")) {
+                // PF-E03: isolated pathfinder.numeric/1 planner (planning only); stdin one request, stdout one response.
+                byte[] methods;
+                try (InputStream in = Main.class.getResourceAsStream("/numeric/firemaking-owned-stock.json")) {
+                    if (in == null) throw new IOException("numeric methods unavailable");
+                    methods = in.readAllBytes();
+                }
+                Numeric planner = new Numeric(Json.parseObject(new String(methods, StandardCharsets.UTF_8)), digest(methods));
+                Map<String, Object> reply;
+                try {
+                    reply = planner.handle(Json.parseObject(new String(readRequest(), StandardCharsets.UTF_8)));
+                } catch (IllegalArgumentException | ArithmeticException parse) {
+                    reply = Numeric.error(null, "MALFORMED", parse.getMessage());
+                }
+                System.out.println(Json.write(reply));
+                return;
+            }
             if (args.length == 1 && args[0].equals("receipt")) {
                 // stdin: {"frame": pathfinder.engine.account/1, "receipt": pathfinder.engine.receipt/1}
                 Map<String, Object> request = Json.parseObject(new String(readRequest(), StandardCharsets.UTF_8));
@@ -84,7 +101,7 @@ public final class Main {
                 return;
             }
             if (args.length != 2 || !args[0].equals("plan"))
-                throw new IllegalArgumentException("usage: plan GOAL_ID < snapshot.json | receipt < request.json | interface < message.json | catalog-sha | action-model-sha");
+                throw new IllegalArgumentException("usage: plan GOAL_ID < snapshot.json | receipt < request.json | interface < message.json | numeric < request.json | catalog-sha | action-model-sha");
             Map<String, Object> input = Json.parseObject(new String(readRequest(), StandardCharsets.UTF_8));
             byte[] bytes = catalogBytes();
             Catalog catalog = new Catalog(Json.parseObject(new String(bytes, StandardCharsets.UTF_8)));

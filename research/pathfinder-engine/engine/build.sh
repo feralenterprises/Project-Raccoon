@@ -7,6 +7,7 @@ mkdir -p build/classes
 "${jdk}javac" --release 11 -encoding UTF-8 -Xlint:all -Werror -d build/classes src/main/java/pf/*.java
 cp data/catalog.json build/classes/catalog.json
 cp data/action-model.json build/classes/action-model.json
+mkdir -p build/classes/numeric && cp data/numeric/firemaking-owned-stock.json build/classes/numeric/
 "${jdk}jar" --create --file build/pathfinder-engine.jar --main-class pf.Main -C build/classes .
 if [[ "${1:-}" == "test" ]]; then
   rm -rf build/test
@@ -22,4 +23,5 @@ if [[ "${1:-}" == "test" ]]; then
   "${jdk}java" -cp build/classes:build/test pf.Pf01dGuardTests
   "${jdk}java" -cp build/classes:build/test pf.Pfe02ShipTransportTests
   "${jdk}java" -cp build/classes:build/test pf.Pfe02r1HullTests
+  "${jdk}java" -cp build/classes:build/test pf.Pfe03NumericTests
 fi

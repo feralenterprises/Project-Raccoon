@@ -42,6 +42,11 @@ jobs:
         run: |
           test "$(java -jar build/pathfinder-engine.jar catalog-sha)" = f3f7a1e0e5643b155dc5f67140de7c2be8501ff1b376c13eb4bfd36af2b67091
           java -jar build/pathfinder-engine.jar action-model-sha
+      - name: PF-E03 numeric examples replay byte-identically (separate JVM)
+        run: |
+          for r in contract/numeric/examples/*.request.json; do
+            diff <(java -jar build/pathfinder-engine.jar numeric < "$r" | python -c 'import json,sys; print(json.dumps(json.load(sys.stdin), indent=1, ensure_ascii=False))') "${r%.request.json}.response.json"
+          done
       - name: Adapter and interface conformance
         working-directory: research/pathfinder-engine/engine/tools
         run: python -O test_adapter.py && python -O test_interface.py

@@ -1,0 +1,51 @@
+{
+ "schema": "pathfinder.numeric/1",
+ "type": "NUMERIC_PLAN_REQUEST",
+ "requestId": "example-2",
+ "goal": {
+  "skill": "firemaking",
+  "baseLevel": 15
+ },
+ "account": {
+  "schema": "pathfinder.engine.account/2",
+  "authority": "synthetic",
+  "account": "example",
+  "epoch": 1,
+  "revision": 7,
+  "skills": {
+   "firemaking": {
+    "level": {
+     "status": "VERIFIED",
+     "value": 1
+    }
+   }
+  },
+  "containers": {
+   "inventory": {
+    "scope": "CURRENT",
+    "coverage": "COMPLETE",
+    "items": {
+     "item:590": {
+      "unnoted": 1
+     },
+     "item:1511": {
+      "unnoted": 20
+     }
+    }
+   },
+   "bank": {
+    "scope": "HISTORICAL",
+    "coverage": "COMPLETE",
+    "capturedRevision": 3,
+    "items": {
+     "item:1511": {
+      "unnoted": 70
+     },
+     "item:1521": {
+      "noted": 40
+     }
+    }
+   }
+  }
+ }
+}

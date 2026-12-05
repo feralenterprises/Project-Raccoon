@@ -1,0 +1,153 @@
+{
+ "schema": "pathfinder.numeric/1",
+ "type": "NUMERIC_PLAN_RESPONSE",
+ "requestId": "example-2",
+ "fence": {
+  "authority": "synthetic",
+  "account": "example",
+  "epoch": 1,
+  "revision": 7
+ },
+ "knowledge": {
+  "engine": "pf-e03",
+  "methodsVersion": "pf-e03.1",
+  "methodsSha256": "a62d511d8b5d0186e2ba968faf5920799755b2e044adaf45105bc2faf56b58dd"
+ },
+ "goal": {
+  "skill": "firemaking",
+  "baseLevel": 15,
+  "thresholdXp": 2411
+ },
+ "xpPrecision": "UNKNOWN",
+ "observed": {
+  "status": "NOT_COMPLETE",
+  "facts": {
+   "xpObserved": {
+    "status": "UNKNOWN"
+   },
+   "level": {
+    "status": "VERIFIED",
+    "value": 1
+   }
+  },
+  "xpBounds": {
+   "lower": 0,
+   "upper": 82
+  },
+  "basis": "LEVEL_LOWER_BOUND",
+  "conflicts": []
+ },
+ "remaining": {
+  "atLeast": 2329,
+  "atMost": 2411
+ },
+ "reachability": "CONDITIONAL_REACHABLE",
+ "projection": {
+  "baselineXp": 0,
+  "baselineBasis": "LEVEL_LOWER_BOUND",
+  "objective": "FEWEST_ACTIONS",
+  "confirmed": {
+   "groups": [
+    {
+     "method": "fm:burn:normal",
+     "item": "item:1511",
+     "quantity": 20,
+     "fromLevel": 1,
+     "xpTenthsEach": 400
+    }
+   ],
+   "burns": 20,
+   "projectedXpTenths": 8000,
+   "projectedXp": 800,
+   "projectedLevel": 7,
+   "reachesTarget": false,
+   "unusableStock": {},
+   "unusedStock": {},
+   "maximumReachableXpTenths": 8000,
+   "maximumReachableLevel": 7
+  },
+  "conditional": {
+   "groups": [
+    {
+     "method": "fm:burn:normal",
+     "item": "item:1511",
+     "quantity": 61,
+     "fromLevel": 1,
+     "xpTenthsEach": 400
+    }
+   ],
+   "burns": 61,
+   "projectedXpTenths": 24400,
+   "projectedXp": 2440,
+   "projectedLevel": 15,
+   "reachesTarget": true,
+   "unusableStock": {},
+   "unusedStock": {
+    "item:1511": 9
+   },
+   "maximumReachableXpTenths": 28000,
+   "maximumReachableLevel": 16,
+   "historicalUnitsRelied": {
+    "item:1511": 50
+   },
+   "overlapNotSummed": [
+    "item:1511"
+   ]
+  },
+  "note": "Projection only: grouped quantities of owned stock from the observed lower bound; never completion. Projected XP uses nominal tenths; client rounding is unknown."
+ },
+ "prerequisites": [
+  {
+   "item": "item:590",
+   "role": "reusable-tool",
+   "status": "AVAILABLE"
+  }
+ ],
+ "stock": {
+  "coverage": {
+   "bank": "HISTORICAL_COMPLETE",
+   "inventory": "CURRENT_COMPLETE"
+  },
+  "usableCurrent": {
+   "item:1511": 20,
+   "item:590": 1
+  },
+  "usableHistorical": {
+   "item:1511": 70
+  },
+  "notedOwned": {
+   "item:1521": 40
+  },
+  "notedNote": "Noted units are owned but not usable as fuel without unnoting (out of scope); they are not counted in projections."
+ },
+ "alternatives": [
+  {
+   "method": "fm:burn:normal",
+   "item": "item:1511",
+   "sufficientAlone": true,
+   "additionalQuantity": 41
+  },
+  {
+   "method": "fm:burn:oak",
+   "item": "item:1521",
+   "sufficientAlone": false,
+   "reason": "level 15 gate not reached with the other stock"
+  },
+  {
+   "method": "fm:burn:willow",
+   "item": "item:1519",
+   "sufficientAlone": false,
+   "reason": "level 30 gate not reached with the other stock"
+  },
+  {
+   "method": "fm:burn:maple",
+   "item": "item:1517",
+   "sufficientAlone": false,
+   "reason": "level 45 gate not reached with the other stock"
+  }
+ ],
+ "observe": [
+  "xpObserved:firemaking",
+  "container:bank (current)"
+ ]
+}

@@ -1,0 +1,13 @@
+M1-lowest-reward-first => CAUGHT: FAIL PFE03-N05 mixed stock: 61 normal to level 15, then oak to level 3 FAIL PFE03-N21 fewest-burns procedure equals exhaustive minimum on 600 
+M2-sum-overlap => CAUGHT: FAIL PFE03-N13 current 40 + historical 50 of the same log: conditional 
+M3-forecast-completes => CAUGHT: FAIL PFE03-N04 projected reach is CONFIRMED_REACHABLE with observed NO FAIL PFE03-N07 shortage alternatives are per type, each alone sufficie 
+M4-no-level-xp-conflict => CAUGHT: FAIL PFE03-N09 contradictory XP and level: CONFLICT, no completion eve 
+M5-noted-counted => CAUGHT: FAIL PFE03-N12 noted logs reported as owned (notedOwned) but not count 
+M6-historical-confirmed => CAUGHT: FAIL PFE03-N13 current 40 + historical 50 of the same log: conditional FAIL PFE03-N14 target reachable only with historical bank: CONDITIONAL 
+M7-no-cap-saturation => CAUGHT (suite crashed: Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.lang.Number)
+M8-ignore-gate => CAUGHT: FAIL PFE03-N05 mixed stock: 61 normal to level 15, then oak to level 3 
+M9-shortage-when-unknown => CAUGHT: FAIL PFE03-N13 current 40 + historical 50 of the same log: conditional FAIL PFE03-N15 bank unobserved and stock short: UNKNOWN_COVERAGE (not  
+M10-tool-ignored => CAUGHT: FAIL PFE03-N16 tinderbox missing: PREREQUISITE_MISSING with materials  
+M11-partial-xp-exact => CAUGHT: FAIL PFE03-N11 target inside the observed range is INDETERMINATE (not  
+M12-stale-used => CAUGHT: FAIL PFE03-N08 no XP/level evidence or only stale evidence: UNKNOWN_PR 
+M13-indeterminate-as-complete => CAUGHT: FAIL PFE03-N11 target inside the observed range is INDETERMINATE (not  

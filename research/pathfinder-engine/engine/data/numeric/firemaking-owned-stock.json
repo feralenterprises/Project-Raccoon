@@ -1,0 +1,18 @@
+{
+ "schema": "pathfinder.numeric-methods/1",
+ "version": "pf-e03.1",
+ "skill": "firemaking",
+ "rewardUnit": "xp-tenths",
+ "provenance": {
+  "facts": "PF-K03 research facts, dev/pathfinder-knowledge@449426b315dfdcb9c66935e7992a12bf811f8339, research/pathfinder-knowledge/firemaking-owned-stock/v0.1.0/facts.json",
+  "attribution": "Level/XP values and item IDs from RuneLite (contributors incl. Jordan Atwood) and the reusable-tinderbox/one-log requirement from Quest Helper (contributors incl. Zoinkwiz, Trevor), both BSD-2-Clause, as recorded with pinned source links in the PF-K03 record. This file is a project-authored selection of those four tuples; it contains no upstream source, guide wording, Wiki material or held-catalog content.",
+  "liveObserved": false
+ },
+ "tool": {"item": "item:590", "role": "reusable-tool"},
+ "methods": [
+  {"id": "fm:burn:normal", "consumes": "item:1511", "requiredLevel": 1, "xpTenths": 400},
+  {"id": "fm:burn:oak", "consumes": "item:1521", "requiredLevel": 15, "xpTenths": 600},
+  {"id": "fm:burn:willow", "consumes": "item:1519", "requiredLevel": 30, "xpTenths": 900},
+  {"id": "fm:burn:maple", "consumes": "item:1517", "requiredLevel": 45, "xpTenths": 1350}
+ ]
+}

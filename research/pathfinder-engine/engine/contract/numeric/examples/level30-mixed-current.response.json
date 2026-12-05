@@ -1,0 +1,137 @@
+{
+ "schema": "pathfinder.numeric/1",
+ "type": "NUMERIC_PLAN_RESPONSE",
+ "requestId": "example-1",
+ "fence": {
+  "authority": "synthetic",
+  "account": "example",
+  "epoch": 1,
+  "revision": 7
+ },
+ "knowledge": {
+  "engine": "pf-e03",
+  "methodsVersion": "pf-e03.1",
+  "methodsSha256": "a62d511d8b5d0186e2ba968faf5920799755b2e044adaf45105bc2faf56b58dd"
+ },
+ "goal": {
+  "skill": "firemaking",
+  "baseLevel": 30,
+  "thresholdXp": 13363
+ },
+ "xpPrecision": "UNKNOWN",
+ "observed": {
+  "status": "NOT_COMPLETE",
+  "facts": {
+   "xpObserved": {
+    "status": "VERIFIED",
+    "value": 0
+   },
+   "level": {
+    "status": "VERIFIED",
+    "value": 1
+   }
+  },
+  "xpBounds": {
+   "lower": 0,
+   "upper": 0
+  },
+  "basis": "XP_OBSERVED",
+  "conflicts": []
+ },
+ "remaining": {
+  "atLeast": 13363,
+  "atMost": 13363
+ },
+ "reachability": "CONFIRMED_REACHABLE",
+ "projection": {
+  "baselineXp": 0,
+  "baselineBasis": "XP_OBSERVED",
+  "objective": "FEWEST_ACTIONS",
+  "confirmed": {
+   "groups": [
+    {
+     "method": "fm:burn:normal",
+     "item": "item:1511",
+     "quantity": 61,
+     "fromLevel": 1,
+     "xpTenthsEach": 400
+    },
+    {
+     "method": "fm:burn:oak",
+     "item": "item:1521",
+     "quantity": 183,
+     "fromLevel": 15,
+     "xpTenthsEach": 600
+    }
+   ],
+   "burns": 244,
+   "projectedXpTenths": 134200,
+   "projectedXp": 13420,
+   "projectedLevel": 30,
+   "reachesTarget": true,
+   "unusableStock": {},
+   "unusedStock": {
+    "item:1511": 39,
+    "item:1521": 117
+   },
+   "maximumReachableXpTenths": 220000,
+   "maximumReachableLevel": 34
+  },
+  "conditional": {
+   "groups": [
+    {
+     "method": "fm:burn:normal",
+     "item": "item:1511",
+     "quantity": 61,
+     "fromLevel": 1,
+     "xpTenthsEach": 400
+    },
+    {
+     "method": "fm:burn:oak",
+     "item": "item:1521",
+     "quantity": 183,
+     "fromLevel": 15,
+     "xpTenthsEach": 600
+    }
+   ],
+   "burns": 244,
+   "projectedXpTenths": 134200,
+   "projectedXp": 13420,
+   "projectedLevel": 30,
+   "reachesTarget": true,
+   "unusableStock": {},
+   "unusedStock": {
+    "item:1511": 39,
+    "item:1521": 117
+   },
+   "maximumReachableXpTenths": 220000,
+   "maximumReachableLevel": 34,
+   "historicalUnitsRelied": {},
+   "overlapNotSummed": []
+  },
+  "note": "Projection only: grouped quantities of owned stock from the observed lower bound; never completion. Projected XP uses nominal tenths; client rounding is unknown."
+ },
+ "prerequisites": [
+  {
+   "item": "item:590",
+   "role": "reusable-tool",
+   "status": "AVAILABLE"
+  }
+ ],
+ "stock": {
+  "coverage": {
+   "bank": "CURRENT_COMPLETE",
+   "inventory": "CURRENT_COMPLETE"
+  },
+  "usableCurrent": {
+   "item:1511": 100,
+   "item:1521": 300,
+   "item:590": 1
+  },
+  "usableHistorical": {},
+  "notedOwned": {},
+  "notedNote": "Noted units are owned but not usable as fuel without unnoting (out of scope); they are not counted in projections."
+ },
+ "alternatives": [],
+ "observe": []
+}
