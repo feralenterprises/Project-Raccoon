@@ -344,7 +344,7 @@ public class BurrowActivityFeedTest {
 	@Test
 	public void raeunStrayDiagnosticsAreBounded() throws Exception {
 		Glue g = raeunStarted();
-		for (int i = 0; i < 40; i++) { g.to(g.tick + 1); g.feed.xp(g.tick, "s" + i, "Agility", 1, 100_285 + i + 1); }
+		for (int i = 0; i < 40; i++) { g.to(g.tick + 1); g.feed.xp(g.tick, "stray-" + i, "Agility", 1, 100_285 + i + 1); }
 		g.to(g.tick + 1);
 		ActivityFeed.Course c = course(view(g.feed));
 		assertEquals(40, c.strayCount, "every stray is counted");
