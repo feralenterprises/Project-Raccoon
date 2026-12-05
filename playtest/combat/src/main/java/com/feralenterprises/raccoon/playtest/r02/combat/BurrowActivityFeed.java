@@ -230,8 +230,8 @@ public final class BurrowActivityFeed implements ActivityFeed {
 
 	@Override public synchronized void xp(long tick, String eventId, String skill, long delta, long total) {
 		if (scope == null || eventId == null || skill == null || delta <= 0) return;
-		if (sessions != null) sessions.xp(skill, delta);
-		engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total)));
+		boolean accepted = engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total)));
+		if (accepted && sessions != null) sessions.xp(skill, delta);
 	}
 
 	@Override public synchronized void sessionCounts(String account, Map<String, Long> counts) {

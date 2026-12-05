@@ -55,7 +55,7 @@ public final class ActivityRaeunTests {
 		check("no laps: rate, average and best are unavailable", value(laps, "Laps / hr") == null && value(laps, "Average lap") == null
 			&& value(laps, "Best lap") == null);
 		List<ActivityModel.Line> split = RaeunSections.split(empty);
-		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free · est.") == null);
+		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free") == null);
 		check("zero course time: clicks per lap unavailable", value(split, "Clicks per lap") == null);
 		check("unobserved chest XP and loot stay unavailable", value(RaeunSections.chest(empty), "Thieving XP") == null
 			&& value(RaeunSections.chest(empty), "Sunken treasure") == null);
@@ -68,11 +68,16 @@ public final class ActivityRaeunTests {
 		List<Course.Lap> high = List.of(lap(1, 124_800, 2_340, 34, 210, 16, 1), lap(2, 118_600, 2_340, 31, 200, 14, 1));
 		Course h = course(2, 0, 410, 30, 2, 300, true, 12, 525, high, List.of());
 		laps = RaeunSections.laps(h);
-		check("laps per hour of confirmed course time, labelled estimated", "29.3 · est.".equals(value(laps, "Laps / hr")));
+		check("lap pace from completed receipts, labelled estimated", "29.6 · est.".equals(value(laps, "Laps / hr")));
+		Course brokenTicks = course(2, 26, 162, 120, 2, 300, true, 12, 525, high, List.of());
+		check("partial course ticks cannot inflate completed-lap pace", "29.6 · est.".equals(value(RaeunSections.laps(brokenTicks), "Laps / hr")));
+		Course mixedTiming = course(2, 0, 410, 30, 0, 0, false, 0, 0, List.of(high.get(0), lap(2, -1, 100, 4, 50, 20, 0)), List.of());
+		check("two laps but only one timed receipt: rate remains unavailable", "Warming up…".equals(value(RaeunSections.laps(mixedTiming), "Laps / hr")));
 		check("average and best from receipts", "2:01.70".equals(value(laps, "Average lap")) && "1:58.60".equals(value(laps, "Best lap")));
 		split = RaeunSections.split(h);
-		check("hands-on and hands-free shares of course time", "3m 48s · 93%".equals(value(split, "Hands-on"))
-			&& "18s · 7%".equals(value(split, "Hands-free · est.")));
+		check("unqualified click gaps never appear as hands-on or hands-free percentages", value(split, "Hands-on") == null
+			&& value(split, "Hands-free") == null);
+		check("timed laps stay unclassified for attention", "4:03.40".equals(value(split, "Unclassified lap time")));
 		check("clicks per lap from counted laps only", "32.5".equals(value(split, "Clicks per lap")));
 		check("chest opens and observed Thieving XP", "2".equals(value(RaeunSections.chest(h), "Chest opens"))
 			&& "300".equals(value(RaeunSections.chest(h), "Thieving XP")));
@@ -115,6 +120,8 @@ public final class ActivityRaeunTests {
 		ActivityModel model = ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null, Instant.EPOCH, v);
 		check("live Ræun model keeps the engine's course projection", model.course == h && "prison_of_raeun".equals(model.activityId));
 		check("live model is never labelled simulated", "Live".equals(model.sourceTag) && !"Session simulator".equals(model.footer));
+		check("live details acknowledge supported observations without denying an adapter", ActivityModel.dataDetails(live).contains("supported game observations")
+			&& !ActivityModel.dataDetails(live).contains("no activity adapter"));
 		check("without the overrides pack the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
 		ActivityFeed.View other = new ActivityFeed.View(live.account(), "Woodcutting", "Active", true, Collections.emptyList(), List.of(), 0);
 		check("other activities carry no course", ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null,

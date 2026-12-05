@@ -186,6 +186,12 @@ public final class HomeLaneTests {
 			&& l.recent.get(2).subtitle.equals(HomeModel.SAVED) && l.recent.get(1).payload.equals("a6") && l.recent.get(2).payload.equals("a1"));
 		check("saved rows open the typed Feral Files session", l.recent.get(1).route == RouteId.FILES
 			&& l.recent.get(1).param == RouteRequest.Param.SESSION);
+		ArchiveRecord raeun = new ArchiveRecord("native-raeun", null, null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING,
+			T0, Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(),
+			"Laps", Evidence.verified(3579L, T0, "session"), Evidence.unavailable(), Evidence.unavailable(), null);
+		HomeModel archivedRaeun = HomeModel.of(account("A").archive(Evidence.verified(true, T0, "archive"), List.of(raeun)).build(), reg, in);
+		check("native archive uses its saved title when the activity has no registry key",
+			archivedRaeun.recent.get(0).title.equals("Prison of Ræun") && archivedRaeun.recent.get(0).end.equals("3,579 XP"));
 		FixtureSnapshot replayFirst = account("A").activity(new ActivityObservation(ActivityObservation.Mode.REPLAY, "vorkath", "a1", T0, T0, 0,
 			Evidence.unavailable())).archive(Evidence.verified(true, T0, "archive"), Arrays.asList(
 			record("a1", "vorkath", "vorkath", 12, "kills", 38_400L), record("a2", "barrows", "barrows", 8, "chests", 12_600L),

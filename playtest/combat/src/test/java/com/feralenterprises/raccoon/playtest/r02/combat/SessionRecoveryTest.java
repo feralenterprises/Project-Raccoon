@@ -70,6 +70,37 @@ public final class SessionRecoveryTest {
         } finally { deleteTree(dir); }
     }
 
+    @Test public void loginAndArchiveCountEachAcceptedXpObservationOnce() throws Exception {
+        Path dir = Files.createTempDirectory("r02-session-xp");
+        AccountStore store = new AccountStore(dir, (event, detail) -> { });
+        try {
+            BurrowActivityFeed feed = new BurrowActivityFeed((event, detail) -> { });
+            feed.attachHistory(store, new Registry(List.of(), List.of()), () -> { });
+            feed.login(A, 10);
+            feed.xp(10, "first", "Agility", 3, 80_508_793);
+            feed.xp(10, "first", "Agility", 3, 80_508_793);
+            feed.xp(9, "stale", "Agility", 100, 80_508_893);
+            feed.tick(11, false, null, -1, -1, 0, -1, Map.of());
+
+            FixtureSnapshot.Builder live = FixtureSnapshot.builder(AccountScope.of(A, 1));
+            feed.projectHistory(A, live);
+            check(live.build().currentLogin().orElseThrow().xpBySkill().equals(Map.of("Agility", 3L)),
+                "the login projection contains only accepted observation deltas");
+
+            feed.logout();
+            feed.login(A, 12);
+            store.flush();
+            FixtureSnapshot.Builder restored = FixtureSnapshot.builder(AccountScope.of(A, 1));
+            feed.projectHistory(A, restored);
+            check(restored.build().archive().get(0).xpBySkill().equals(Map.of("Agility", 3L)),
+                "persisted XP agrees with the observed login delta");
+            feed.close();
+        } finally {
+            store.close();
+            deleteTree(dir);
+        }
+    }
+
     @Test public void chronicleCompatibilityRequiresVerifiedCountAndScopedLoot() throws Exception {
         Path dir = Files.createTempDirectory("r02-session-chronicle");
         AccountStore store = new AccountStore(dir, (event, detail) -> { });
