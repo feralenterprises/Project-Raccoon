@@ -122,10 +122,9 @@ final class ActivityModel {
 		return "agility".equalsIgnoreCase(skill) || "thieving".equalsIgnoreCase(skill);
 	}
 
-	/** Reuse the hash-verified Ræun hero, not its cave environment or its other override metadata. */
+	/** Use the bundled Rogue hero, without coupling it to the cave environment. */
 	private static java.awt.image.BufferedImage sharedRogue(ActivityInputs in) {
-		ActivityInputs.Override original = in == null ? null : in.override("prison_of_raeun");
-		return original == null ? null : original.hero;
+		return in == null ? null : in.rogueHero();
 	}
 
 	static java.awt.image.BufferedImage defaultRogue(boolean eligible, java.awt.image.BufferedImage specific,
@@ -201,7 +200,7 @@ final class ActivityModel {
 					environment = cave.name;
 					ambient = "wisps";
 				}
-				coverage = "Ræun portrait pack " + in.overridesStatus() + ".";
+				coverage = "Ræun environment override pack " + in.overridesStatus() + ".";
 			}
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";
