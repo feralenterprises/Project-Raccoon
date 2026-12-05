@@ -122,11 +122,15 @@ public final class ActivityRaeunTests {
 		check("live model is never labelled simulated", "Live".equals(model.sourceTag) && !"Session simulator".equals(model.footer));
 		check("live details acknowledge supported observations without denying an adapter", ActivityModel.dataDetails(live).contains("supported game observations")
 			&& !ActivityModel.dataDetails(live).contains("no activity adapter"));
-		check("without the overrides pack the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
+		check("without any ActivityInputs the item portrait remains", model.heroImage == null && Integer.valueOf(11849).equals(model.portraitItem));
 		ActivityFeed.View other = new ActivityFeed.View(live.account(), "Woodcutting", "Active", true, Collections.emptyList(), List.of(), 0);
 		check("other activities carry no course", ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null,
 			Instant.EPOCH, other).course == null);
 
+		// #94: the actual playtest resource must be present even without the optional override pack.
+		java.awt.image.BufferedImage bundled = ActivityInputs.loadBundledRogue();
+		check("Packaged Rogue PNG loads with its original dimensions and alpha", bundled != null
+			&& bundled.getWidth() == 190 && bundled.getHeight() == 192 && bundled.getColorModel().hasAlpha());
 		// #94: a shared verified portrait for the five existing live Agility/Thieving adapters.
 		java.awt.image.BufferedImage rogue = new java.awt.image.BufferedImage(2, 2, java.awt.image.BufferedImage.TYPE_INT_ARGB);
 		java.awt.image.BufferedImage specific = new java.awt.image.BufferedImage(3, 3, java.awt.image.BufferedImage.TYPE_INT_ARGB);
