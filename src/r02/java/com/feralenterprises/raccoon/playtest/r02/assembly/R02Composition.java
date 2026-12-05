@@ -51,6 +51,11 @@ public final class R02Composition implements Disposable {
 
 	private com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed = com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE;
 	/** PLAY: Current Activity from Burrow's engine; NONE in REVIEW, demo and tests. EDT, before pages read it. */
+	private com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives = com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE;
+	/** OBJ-001: the host's objective service for every page; NONE keeps REVIEW and demo unchanged. EDT. */
+	public void setObjectives(com.feralenterprises.raccoon.playtest.r02.objective.Objectives o) {
+		objectives = o == null ? com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE : o;
+	}
 	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { activityFeed = java.util.Objects.requireNonNull(f); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { combatAdvisor = java.util.Objects.requireNonNull(a); }
 	/** PLAY (BIB-001.4): the bank-preparation offer; cleared whenever the page changes, so it is only ever what is shown. */
@@ -175,6 +180,7 @@ public final class R02Composition implements Disposable {
 		@Override public R02Assets assets() { return assets; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor() { return combatAdvisor; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed() { return activityFeed; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() { return objectives; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public Appearance appearance() { return fixtures.appearance(); }

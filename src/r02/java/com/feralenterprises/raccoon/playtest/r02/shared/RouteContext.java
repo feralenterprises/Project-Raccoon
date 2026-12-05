@@ -55,4 +55,9 @@ public interface RouteContext {
 
 	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
 	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }
+
+	/** OBJ-001: the account's persistent objectives (Feral Files manages, Current Activity reads); NONE in REVIEW and demo. */
+	default com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() {
+		return com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE;
+	}
 }

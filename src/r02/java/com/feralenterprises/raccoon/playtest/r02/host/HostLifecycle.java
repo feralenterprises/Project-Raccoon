@@ -372,6 +372,14 @@ public final class HostLifecycle {
 				if (running && session == s) s.refreshLive();
 			});
 			s.setActivityFeed(activityFeed);
+			// OBJ-001: persistent objectives over Central Intelligence snapshots and ACT-02 evidence; reads and writes
+			// share the account store's single worker. Wall time stamps objectives (archived sessions carry wall time).
+			com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService objectives =
+				new com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService(accountStore, fixtures::current, activityFeed,
+					java.time.Instant::now, diagnostics);
+			// Same-scope revisions credit new evidence even with no page open; a new scope binds on its first revision.
+			fixtures.onSnapshot(snapshot -> { if (running && session == s) objectives.sync(); });
+			s.setObjectives(objectives);
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();

@@ -60,11 +60,19 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		ui.addChangeListener(textScaleChanged);
 		// PLAY: Burrow's engine publishes a new view only when its words change (EDT).
 		stopFeed = context.activityFeed().onChange(() -> onSnapshot(context.snapshot()));
+		// OBJ-001: persistent objectives change (created, paused, credited, completed) independently of the feed.
+		// Coalesced and deferred: a change can be announced while this page is reading the board.
+		stopObjectives = context.objectives().onChange(() -> {
+			if (objectivesQueued || disposed) return;
+			objectivesQueued = true;
+			javax.swing.SwingUtilities.invokeLater(() -> { objectivesQueued = false; if (!disposed) rebuild(); });
+		});
 	}
 
-	private final Runnable stopFeed;
+	private final Runnable stopFeed, stopObjectives;
+	private boolean objectivesQueued, disposed;
 
-	@Override public void dispose() { ui.removeChangeListener(textScaleChanged); stopFeed.run(); }
+	@Override public void dispose() { disposed = true; ui.removeChangeListener(textScaleChanged); stopFeed.run(); stopObjectives.run(); }
 
 	private void onSnapshot(FixtureSnapshot s) {
 		model = ActivityModel.of(s, context.registry(), in, context.clock().now(), context.activityFeed().view());
@@ -83,6 +91,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.add(new StatusRow());
 		main.add(card());
 		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
+		objectives(main);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
 		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
 		main.add(details());
@@ -627,6 +636,90 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.add(section("Reward chest", "activity-raeun-chest", RaeunSections.chest(c), null));
 		List<ActivityModel.Line> history = RaeunSections.history(c);
 		if (!history.isEmpty()) main.add(section("Lap history", "activity-raeun-history", history, RaeunSections.historyNote(c)));
+	}
+
+	// ------------------------------------------------------------------ OBJ-001 persistent objectives
+
+	/** The completed-objective gold (approved design language); also the meter fill once verified. */
+	static final Color OBJECTIVE_GOLD = new Color(0xe8c46a);
+
+	/** One card for every open objective this activity contributes to; nothing when there are none. */
+	private void objectives(StackPanel main) {
+		if (model.state == ActivityModel.State.UNAVAILABLE || model.activityId == null || model.activityId.isEmpty()) return;
+		List<com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress> entries = context.objectives().relevantTo(model.activityId);
+		if (entries.isEmpty()) return;
+		ThemedCard card = new ThemedCard("Objectives");
+		card.setName("activity-objectives");
+		StackPanel sub = new StackPanel(0);
+		sub.setOpaque(false);
+		sub.setBorder(new EmptyBorder(2, 8, 7, 8));
+		for (com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress p : entries) {
+			sub.add(new ObjectiveHead(p));
+			for (ActivityModel.Line l : ObjectiveSections.lines(p)) sub.add(new LineRow(l));
+		}
+		Label n = new Label(ui, ObjectiveSections.note(entries), Style.SMALL, env.text);
+		n.setName("activity-objectives-note");
+		n.setBorder(new EmptyBorder(5, 0, 0, 0));
+		sub.add(n);
+		card.body.add(sub);
+		main.add(card);
+	}
+
+	/** Title and progress on one line, then a thin meter: gold once completion is verified. */
+	private final class ObjectiveHead extends JComponent implements HeightForWidth {
+		private final String title, value;
+		private final double fraction;
+		private final boolean gold, paused;
+
+		ObjectiveHead(com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress p) {
+			title = p.objective.title;
+			value = com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText.summary(p);
+			fraction = com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText.fraction(p);
+			gold = com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText.gold(p);
+			paused = p.objective.state == com.feralenterprises.raccoon.playtest.r02.objective.Objective.State.PAUSED;
+			setName("activity-objective-" + p.objective.templateId);
+		}
+
+		private String shownValue() { return paused ? "Paused · " + value : value; }
+
+		@Override public int heightForWidth(int width) {
+			FontMetrics t = getFontMetrics(font(Style.VALUE)), v = getFontMetrics(font(Style.SMALL));
+			return 7 + TextWrap.wrap(title, t, width).size() * t.getHeight() + TextWrap.wrap(shownValue(), v, width).size() * v.getHeight() + 9;
+		}
+
+		@Override public Dimension getPreferredSize() { return new Dimension(193, heightForWidth(193)); }
+
+		@Override protected void paintComponent(Graphics g) {
+			Graphics2D g2 = AdventureUi.prepare(g);
+			int w = getWidth(), y = 6;
+			g2.setFont(font(Style.VALUE));
+			FontMetrics t = g2.getFontMetrics();
+			g2.setColor(gold ? OBJECTIVE_GOLD : env.light);
+			for (String line : TextWrap.wrap(title, t, w)) { g2.drawString(line, 0, y + t.getAscent()); y += t.getHeight(); }
+			g2.setFont(font(Style.SMALL));
+			FontMetrics v = g2.getFontMetrics();
+			g2.setColor(env.text);
+			for (String line : TextWrap.wrap(shownValue(), v, w)) { g2.drawString(line, 0, y + v.getAscent()); y += v.getHeight(); }
+			y += 3;
+			g2.setColor(alpha(env.ink, 0.9f));
+			g2.fillRoundRect(0, y, w, 5, 4, 4);
+			if (fraction > 0) {
+				Color fill = gold ? OBJECTIVE_GOLD : paused ? mix(env.glint, env.ink, 0.45f) : env.glint;
+				g2.setColor(fill);
+				g2.fillRoundRect(0, y, Math.max(3, (int) Math.round(w * fraction)), 5, 4, 4);
+			}
+			g2.setColor(mix(env.edge, new Color(0x1d1c16), 0.7f));
+			g2.drawRoundRect(0, y, w - 1, 4, 4, 4);
+			g2.dispose();
+		}
+
+		@Override public AccessibleContext getAccessibleContext() {
+			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
+				@Override public AccessibleRole getAccessibleRole() { return AccessibleRole.PROGRESS_BAR; }
+				@Override public String getAccessibleName() { return title + ": " + shownValue() + (gold ? ", complete" : ""); }
+			};
+			return accessibleContext;
+		}
 	}
 
 	private ThemedCard section(String heading, String name, List<ActivityModel.Line> lines, String note) {
