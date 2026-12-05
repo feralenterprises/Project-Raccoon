@@ -44,6 +44,8 @@ public final class RaeunAdapter implements ActivityAdapter {
     /** Unmatched Agility XP this soon after a claimed drop may be a chained auto-complete. */
     static final int CHAIN_WINDOW = 6;
     static final int STRAY_KEEP = 16;
+    /** A lap with no course evidence for this long (5 min) is abandoned when the next course click starts a new one. */
+    static final int ABANDON_TICKS = 500;
     static final int HISTORY_KEEP = 200;
     private static final Pattern DURATION = Pattern.compile("Lap duration:\\s*(?:@\\w+@)?(?:([0-9]{1,2}):)?([0-9]{1,2}):([0-5][0-9])(?:\\.([0-9]{1,2}))?");
     private static final Pattern LAP = Pattern.compile("^Lap duration:\\s*(?:@\\w+@)?(?:[0-9]{1,2}:)?[0-9]{1,2}:[0-5][0-9](?:\\.[0-9]{1,2})?(?=\\s|[.,!]|$).*");
@@ -153,6 +155,8 @@ public final class RaeunAdapter implements ActivityAdapter {
                 // A fresh final interaction is a new attempt, never a second count for old evidence.
                 if (id == END) { finishXp = -1; receipt = -1; }
                 if (click >= 0) {
+                    // A lap left without course evidence for 5 minutes (a hop, a break) is reported unfinished, never merged.
+                    if (lapStart >= 0 && lastCourse >= 0 && tick - lastCourse > ABANDON_TICKS) abandonLap();
                     if (lapStart < 0) lapStart = tick;
                     courseClicks++; lapClicks++;
                     lastCourse = tick; lastObject = id;
@@ -229,15 +233,22 @@ public final class RaeunAdapter implements ActivityAdapter {
          */
         public boolean traversing(long tick) { return click >= 0 && tick >= click && tick - click <= CLICK_WINDOW; }
         public Object detail(long tick) { return new CourseDetail(this, tick); }
-        /** Pending pairings close; an unfinished lap is reported as partial, never counted. */
+        /** A bank: pending pairings close and an unfinished lap is reported as partial, never counted. */
         private void reset() {
             click = -1; object = 0; finishXp = -1; receipt = -1; recentCourseAction = false; chestClick = -1; receiptMillis = -1;
-            if (lapStart >= 0) {
-                partialLaps++;
-                lapStart = -1; lapXp = 0; lapClicks = 0; lapHandsFree = 0; lapChest = 0;
-            }
+            abandonLap();
         }
-        public List<Resolution> flush() { reset(); return List.of(); }
-        public void rebaseline() { reset(); }
+        private void abandonLap() {
+            if (lapStart < 0) return;
+            partialLaps++;
+            lapStart = -1; lapXp = 0; lapClicks = 0; lapHandsFree = 0; lapChest = 0; receiptMillis = -1;
+        }
+        /**
+         * The engine flushes and rebaselines on every pause, including the loading screens the course itself triggers.
+         * A lap and its pending obstacle survive a pause: the click still expires after CLICK_WINDOW, a bank still ends
+         * the lap, and a lap left for ABANDON_TICKS is closed by the next lap. Nothing here depends on carried items.
+         */
+        public List<Resolution> flush() { recentCourseAction = false; return List.of(); }
+        public void rebaseline() { recentCourseAction = false; }
     }
 }
