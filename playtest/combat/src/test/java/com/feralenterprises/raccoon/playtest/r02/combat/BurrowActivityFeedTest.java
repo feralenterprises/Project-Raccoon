@@ -428,6 +428,8 @@ public class BurrowActivityFeedTest {
 	public void raeunLapLeftForFiveMinutesIsClosedByTheNextLap() throws Exception {
 		Glue g = raeunStarted();
 		g.to(5 + 501);
+		ActivityFeed.Course ended = course(view(g.feed));
+		assertEquals(1, ended.partialLaps, "the abandoned lap belongs to the ended session");
 		g.feed.raeunInteraction(g.tick, 63570);
 		g.to(g.tick + 2);
 		g.feed.xp(g.tick, "again", "Agility", 175, 100460);
@@ -437,9 +439,44 @@ public class BurrowActivityFeedTest {
 		g.feed.xp(g.tick, "again-2", "Agility", 110, 100570);
 		g.to(g.tick + 1);
 		ActivityFeed.Course c = course(view(g.feed));
-		assertEquals(1, c.partialLaps, "the abandoned lap is reported, not merged");
+		assertEquals(0, c.partialLaps, "the new session starts with no abandoned laps");
 		assertEquals(2, c.lapClicks, "the new lap starts from the first click after the break");
 		assertEquals(175 + 110, c.lapAgilityXp);
+	}
+
+	@Test
+	public void raeunLapsAndChestXpBelongToTheSameSessionAsTheProgressRows() throws Exception {
+		Glue g = raeunStarted();
+		g.to(9);
+		g.feed.raeunInteraction(g.tick, 63481);
+		g.to(10);
+		g.feed.xp(g.tick, "chest-before-expiry", "Thieving", 150, 50150);
+		g.to(11);
+		g.feed.raeunInteraction(g.tick, 63583);
+		g.to(12);
+		g.feed.xp(g.tick, "finish-before-expiry", "Agility", 948, 101233);
+		g.feed.raeunLapReceipt(g.tick, "lap-before-expiry", "Lap duration: 1:58.20");
+		g.to(520);
+
+		View ended = view(g.feed);
+		assertEquals(1, course(ended).laps);
+		assertEquals(150, course(ended).chestThievingXp);
+		assertTrue(ended.rows.stream().anyMatch(r -> r.label.equals("Laps") && r.value.equals("1")));
+		assertTrue(ended.rows.stream().anyMatch(r -> r.label.equals("Thieving XP") && r.value.equals("150")));
+
+		g.feed.raeunInteraction(g.tick, 63570);
+		g.to(521);
+		g.feed.xp(g.tick, "first-after-expiry", "Agility", 175, 101408);
+		g.feed.raeunInteraction(g.tick, 63589);
+		g.to(522);
+		g.feed.xp(g.tick, "second-after-expiry", "Agility", 110, 101518);
+		g.to(523);
+
+		View next = view(g.feed);
+		assertEquals(0, course(next).laps);
+		assertEquals(0, course(next).chestThievingXp);
+		assertTrue(next.rows.stream().noneMatch(r -> r.label.equals("Laps") || r.label.equals("Thieving XP")));
+		assertTrue(next.rows.stream().anyMatch(r -> r.label.equals("Agility XP") && r.value.equals("285")));
 	}
 
 	@Test
