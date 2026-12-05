@@ -264,7 +264,7 @@ public class BurrowActivityFeedTest {
 		assertEquals(124_800, lap.millis);
 		assertEquals(175 + 110 + 948, lap.agilityXp, "only the lap's claimed Agility XP");
 		assertEquals(3, lap.clicks);
-		assertEquals(64, lap.handsFreeTicks, "only the long click-to-XP stretch is estimated hands-free");
+		assertEquals(0, lap.handsFreeTicks, "a long click-to-XP stretch does not establish hands-free time");
 		assertEquals(0, c.lapClicks, "the next lap starts empty");
 		assertFalse(c.obstaclePending);
 	}
@@ -571,6 +571,28 @@ public class BurrowActivityFeedTest {
 		g.feed.inventory(g.tick, Map.of(treasure, 8), Map.of());
 		g.to(16);
 		assertEquals(2, course(view(g.feed)).sunkenTreasure, "a late transfer or pickup remains unclaimed");
+	}
+
+	@Test
+	public void raeunKnownRouteObstaclesMeasureTraversalWithoutGuessingAttention() throws Exception {
+		Glue g = raeunStarted();
+		g.to(10);
+		g.feed.raeunInteraction(g.tick, 63577);
+		g.to(40);
+		g.feed.xp(g.tick, "slow", "Agility", 383, 100668);
+		g.to(41);
+		g.feed.raeunInteraction(g.tick, 63595);
+		g.to(52);
+		g.feed.xp(g.tick, "stone", "Agility", 3, 100671);
+		g.to(53);
+		g.feed.xp(g.tick, "unmatched", "Agility", 3, 100674);
+		g.to(54);
+
+		View v = view(g.feed);
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Slow gaps") && r.value.equals("1 · 18s")));
+		assertTrue(v.rows.stream().anyMatch(r -> r.label.equals("Fast obstacles") && r.value.equals("1 · 0s")));
+		assertEquals(0, course(v).handsFreeTicks);
+		assertEquals(3, course(v).strayXp, "a subsequent no-click gain remains observed and unclaimed");
 	}
 
 	@Test
