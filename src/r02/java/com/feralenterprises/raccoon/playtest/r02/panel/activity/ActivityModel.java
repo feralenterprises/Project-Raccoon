@@ -174,7 +174,13 @@ final class ActivityModel {
 				heroImage = o.hero;
 				liveFooter = o.area;
 			} else if (v.course != null && in != null) {
-				coverage = "Prison of Ræun art pack " + in.overridesStatus() + ": showing the neutral environment.";
+				// The frozen review is hash-verified independently of the optional portrait pack.
+				ActivityInputs.Environment cave = in.environment("tidal-cave");
+				if ("tidal-cave".equals(cave.name) && cave.scene != null) {
+					environment = cave.name;
+					ambient = "wisps";
+				}
+				coverage = "Ræun portrait pack " + in.overridesStatus() + ".";
 			}
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";
