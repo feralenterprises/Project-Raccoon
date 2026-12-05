@@ -110,7 +110,28 @@ final class ActivityModel {
 		recordId = b.recordId;
 	}
 
-	boolean itemPortrait() { return portraitItem != null || portraitSkill != null; }
+	boolean itemPortrait() { return heroImage == null && (portraitItem != null || portraitSkill != null); }
+
+	/** Exact live adapter identities from Activities.all(); no title or incidental XP inference. */
+	static boolean rogueActivity(String id) {
+		return "agility".equals(id) || "thieving".equals(id) || "sepulchre".equals(id)
+			|| "pyramid-plunder".equals(id) || "prison_of_raeun".equals(id);
+	}
+
+	static boolean rogueSkill(String skill) {
+		return "agility".equalsIgnoreCase(skill) || "thieving".equalsIgnoreCase(skill);
+	}
+
+	/** Reuse the hash-verified Ræun hero, not its cave environment or its other override metadata. */
+	private static java.awt.image.BufferedImage sharedRogue(ActivityInputs in) {
+		ActivityInputs.Override original = in == null ? null : in.override("prison_of_raeun");
+		return original == null ? null : original.hero;
+	}
+
+	static java.awt.image.BufferedImage defaultRogue(boolean eligible, java.awt.image.BufferedImage specific,
+			java.awt.image.BufferedImage shared) {
+		return specific != null || !eligible ? specific : shared;
+	}
 
 	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now) { return of(s, registry, in, now, null); }
 
@@ -188,6 +209,7 @@ final class ActivityModel {
 			subtitle = v.active ? "Observed this session" : "Active time paused";
 			status = v.state.isEmpty() ? (v.active ? "Active" : "Paused") : v.state;
 			heading = "Session progress";
+			heroImage = defaultRogue(rogueActivity(v.activityId), heroImage, sharedRogue(in));
 			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
 			for (ActivityFeed.Row r : v.rows) {
 				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
@@ -282,6 +304,10 @@ final class ActivityModel {
 			if (e.boss != null) {
 				if (!ActivityInputs.HIDDEN_PORTRAITS.contains(e.boss)) portraitBoss = e.boss;
 				return;
+			}
+			if (rogueSkill(e.skill) || rogueActivity(e.adapter) || rogueActivity(e.id)) {
+				heroImage = sharedRogue(in);
+				if (heroImage != null) return;
 			}
 			if (l != null && l.art != null) { portraitArt = l.art; return; }
 			if (l != null && l.itemIcon != null) { portraitItem = Integer.parseInt(l.itemIcon.substring(1)); return; }
