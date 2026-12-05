@@ -84,7 +84,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.add(card());
 		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
-		if (model.coverage != null) main.add(note(model.coverage, "activity-coverage"));
+		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
 		main.add(details());
 		add(main);
 		if (model.footer != null) add(new Footer());
@@ -135,32 +135,32 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		p.setBorder(new EmptyBorder(0, 3, 0, 3));
 		TextAction summary = new TextAction(ui, "Data details ›", env.light);
 		summary.setName("activity-details");
-		Label a = new Label(ui, ActivityModel.dataDetails(context.snapshot().scope()), Style.SMALL, env.text), b = new Label(ui, ActivityModel.DATA_DETAILS_2, Style.SMALL, env.text);
-		a.setName("activity-details-text");
-		a.setVisible(detailsOpen);
-		b.setVisible(detailsOpen);
+		StackPanel body = new StackPanel(3);
+		body.setOpaque(false);
+		body.setVisible(detailsOpen);
+		Label source = new Label(ui, ActivityModel.dataDetails(context.snapshot().scope()), Style.SMALL, env.text);
+		source.setName("activity-details-text");
+		body.add(source);
+		body.add(new Label(ui, model.course == null ? ActivityModel.DATA_DETAILS_2
+			: "Course metrics follow the activity session. Finished records are available in Feral Files.", Style.SMALL, env.text));
+		if (model.course != null) {
+			if (model.coverage != null) body.add(note(model.coverage, "activity-coverage"));
+			for (String text : List.of(RaeunSections.PACE_NOTE, RaeunSections.SPLIT_NOTE, RaeunSections.CHEST_NOTE))
+				body.add(new Label(ui, text, Style.SMALL, env.text));
+			for (String text : RaeunSections.diagnostics(model.course)) {
+				Label diagnostic = new Label(ui, text, Style.SMALL, env.text);
+				diagnostic.setName("activity-raeun-diagnostic");
+				body.add(diagnostic);
+			}
+		}
 		summary.addActionListener(e -> {
 			detailsOpen = !detailsOpen;
-			a.setVisible(detailsOpen);
-			b.setVisible(detailsOpen);
+			body.setVisible(detailsOpen);
 			revalidate();
 			repaint();
 		});
 		p.add(summary);
-		p.add(a);
-		p.add(b);
-		if (model.course != null) {
-			List<Label> diag = new java.util.ArrayList<>();
-			for (String s : RaeunSections.diagnostics(model.course)) {
-				Label d = new Label(ui, s, Style.SMALL, env.text);
-				d.setName("activity-raeun-diagnostic");
-				d.setVisible(detailsOpen);
-				diag.add(d);
-				p.add(d);
-			}
-			// Listeners run last-added first: read the toggled state after the shared handler has run.
-			summary.addActionListener(e -> javax.swing.SwingUtilities.invokeLater(() -> { for (Label d : diag) d.setVisible(detailsOpen); revalidate(); }));
-		}
+		p.add(body);
 		return p;
 	}
 
@@ -560,12 +560,16 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 		private int valueWidth() { return getFontMetrics(font(Style.VALUE)).stringWidth(value); }
 
+		private boolean stackValue(int width) { return model.course != null && width - valueWidth() < 55; }
+
 		@Override public int heightForWidth(int width) {
 			FontMetrics l = getFontMetrics(font(Style.SMALL)), v = getFontMetrics(font(Style.VALUE));
+			if (stackValue(width)) return 9 + TextWrap.wrap(label, l, width).size() * l.getHeight()
+				+ TextWrap.wrap(value, v, width).size() * v.getHeight();
 			return 8 + Math.max(TextWrap.wrap(label, l, Math.max(1, width - valueWidth() - 7)).size() * l.getHeight(), v.getHeight());
 		}
 
-		@Override public int minimumContentWidth() { return valueWidth() + 30; }
+		@Override public int minimumContentWidth() { return model.course == null ? valueWidth() + 30 : 55; }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(193, heightForWidth(193)); }
 
@@ -574,12 +578,22 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			g2.setFont(font(Style.SMALL));
 			FontMetrics l = g2.getFontMetrics();
 			g2.setColor(env.text);
+			boolean stacked = stackValue(getWidth());
+			int labelWidth = stacked ? getWidth() : getWidth() - valueWidth() - 7;
 			int y = 4;
-			for (String s : TextWrap.wrap(label, l, Math.max(1, getWidth() - valueWidth() - 7))) { g2.drawString(s, 0, y + l.getAscent()); y += l.getHeight(); }
+			for (String line : TextWrap.wrap(label, l, labelWidth)) {
+				g2.drawString(line, 0, y + l.getAscent());
+				y += l.getHeight();
+			}
 			g2.setFont(font(Style.VALUE));
 			g2.setColor(env.light);
 			FontMetrics v = g2.getFontMetrics();
-			g2.drawString(value, getWidth() - valueWidth(), 4 + v.getAscent());
+			y = stacked ? y + 1 : 4;
+			List<String> values = stacked ? TextWrap.wrap(value, v, getWidth()) : List.of(value);
+			for (String line : values) {
+				g2.drawString(line, getWidth() - v.stringWidth(line), y + v.getAscent());
+				y += v.getHeight();
+			}
 			g2.dispose();
 		}
 
@@ -606,10 +620,11 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 	private void raeun(StackPanel main, com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Course c) {
 		main.add(section("Right now", "activity-raeun-now", RaeunSections.now(c), null));
 		main.add(section("Laps", "activity-raeun-laps", RaeunSections.laps(c), null));
-		ThemedCard split = section("Hands-on vs AFK", "activity-raeun-split", RaeunSections.split(c), RaeunSections.SPLIT_NOTE);
-		split.body.add(new SplitBar(RaeunSections.handsOn(c), c.handsFreeTicks), 0);
+		ThemedCard split = section("Hands-on vs AFK", "activity-raeun-split", RaeunSections.split(c), null);
+		// No route-qualified split is available. Do not draw a misleading proportion.
+		split.body.add(new SplitBar(0, 0), 0);
 		main.add(split);
-		main.add(section("Reward chest", "activity-raeun-chest", RaeunSections.chest(c), RaeunSections.CHEST_NOTE));
+		main.add(section("Reward chest", "activity-raeun-chest", RaeunSections.chest(c), null));
 		List<ActivityModel.Line> history = RaeunSections.history(c);
 		if (!history.isEmpty()) main.add(section("Lap history", "activity-raeun-history", history, RaeunSections.historyNote(c)));
 	}

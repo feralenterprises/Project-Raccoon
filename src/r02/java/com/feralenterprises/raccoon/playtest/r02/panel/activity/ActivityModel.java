@@ -31,9 +31,9 @@ final class ActivityModel {
 		+ "boss-trip support is conditional on verified encounter observations. Visual-only entries do not establish detection. "
 		+ "Rates and loot valuation are estimates where marked. Unknown values are unavailable, not zero. No live account records "
 		+ "or tracking services are connected.";
-	/** A live account (PLAY): this candidate has no activity adapter, so nothing is observed and no sample is shown as yours. */
-	static final String DATA_DETAILS_LIVE = "This build has no activity adapter for your account yet: nothing here is observed from the game. "
-		+ "Unknown values are unavailable, not zero. No tracking services are connected.";
+	/** Live scope may have supported observations, or no recognized activity. Neither implies a service connection state. */
+	static final String DATA_DETAILS_LIVE = "Live activity shows supported game observations for this account when available. "
+		+ "Unknown values are unavailable, not zero. Estimates are labelled.";
 	/** The data-details wording for this scope: a live account never sees the offline-sample text. */
 	static String dataDetails(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scope) {
 		return scope != null && scope.live() ? DATA_DETAILS_LIVE : DATA_DETAILS_1;
@@ -174,7 +174,13 @@ final class ActivityModel {
 				heroImage = o.hero;
 				liveFooter = o.area;
 			} else if (v.course != null && in != null) {
-				coverage = "Prison of Ræun art pack " + in.overridesStatus() + ": showing the neutral environment.";
+				// The frozen review is hash-verified independently of the optional portrait pack.
+				ActivityInputs.Environment cave = in.environment("tidal-cave");
+				if ("tidal-cave".equals(cave.name) && cave.scene != null) {
+					environment = cave.name;
+					ambient = "wisps";
+				}
+				coverage = "Ræun portrait pack " + in.overridesStatus() + ".";
 			}
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";

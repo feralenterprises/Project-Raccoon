@@ -242,6 +242,13 @@ public final class CurrentActivityText {
                 }
             }
         }
+        if (s.course() != null) {
+            var course = s.course();
+            if (course.fastObstacles > 0) rows.add(new Row("Fast obstacles", number(course.fastObstacles)
+                + " · " + duration(course.fastTicks * 3 / 5), "", 0, false));
+            if (course.slowGaps > 0) rows.add(new Row("Slow gaps", number(course.slowGaps)
+                + " · " + duration(course.slowTicks * 3 / 5), "", 0, false));
+        }
         if (s.estimatedValue().present()) {
             rows.add(new Row("Est. value", gp(s.estimatedValue().value()), ESTIMATE, 0, false));
             if (s.valuePerHour().present()) rows.add(new Row("Value/hr", gp(s.valuePerHour().value()), ESTIMATE, 0, true));

@@ -51,6 +51,8 @@ public interface ActivityAdapter {
     enum ResolutionType {
         /** A rise in a gathered item corroborated by a second witness. Counted. */
         GAIN,
+        /** An activity-specific reward backed by a separate item observation. */
+        LOOT,
         /** A rise with no second witness (pickup, unknown source). Not counted. */
         UNVERIFIED_RISE,
         /** The game announced a gain but no item appeared (container, full inventory, burned). Not counted. */
@@ -129,6 +131,8 @@ public interface ActivityAdapter {
         List<Resolution> flush();
         /** Forget the carried-item baseline; the next inventory snapshot is a baseline, never a change. */
         void rebaseline();
+        /** Break pending activity-specific evidence across a hop, a disconnect, or an explicit pause. */
+        default void interrupt() { }
         /**
          * True while the player is in this activity's place. Then accepted XP in its skills counts as an activity
          * signal (it starts and corroborates the session). Place-free activities return false.

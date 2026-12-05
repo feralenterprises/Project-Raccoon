@@ -210,7 +210,10 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		else {
 			activityFence++;
-			if (h != null && activityAccount != null) h.activityFeed().pause(tick);
+			if (h != null && activityAccount != null) {
+				if (e.getGameState() == GameState.LOADING) h.activityFeed().pauseForLoading(tick);
+				else h.activityFeed().pause(tick);
+			}
 		}
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.LOGIN_SCREEN_AUTHENTICATOR) {
@@ -239,12 +242,25 @@ public class R02PlaytestPlugin extends Plugin {
 	private void activityXp(Skill skill) {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || skill == null || !activityBound()) return;
-		int total;
-		try { total = client.getSkillExperience(skill); } catch (RuntimeException e) { return; }
-		Integer before = activityXp.put(skill.getName(), total);
-		// The first total seen after login is a baseline, never a gain; a lower total is a reset, not negative XP.
-		if (before == null || total <= before) return;
-		h.activityFeed().xp(tick, "xp" + (++activityEventId), skill.getName(), total - before, total);
+		int total = readActivityXp(skill);
+		if (total < 0) return;
+		String name = skill.getName();
+		Integer before = activityXp.get(name);
+		// XP is monotonic for a bound account. Keep the baseline through transient lower readings.
+		if (before != null && total <= before) return;
+		activityXp.put(name, total);
+		// A first readable total is a baseline, even if it arrives through a stat-change callback.
+		if (before != null) h.activityFeed().xp(tick, "xp" + (++activityEventId), name, total - before, total);
+	}
+
+	private int readActivityXp(Skill skill) {
+		try {
+			int xp = client.getSkillExperience(skill);
+			// A level-one skill can have zero XP. Zero with unreadable or higher base level is not a baseline.
+			return xp == 0 && client.getRealSkillLevel(skill) != 1 ? -1 : xp;
+		} catch (RuntimeException e) {
+			return -1;
+		}
 	}
 
 	/** PLAY, client thread: game messages only (game, spam and message-box channels), for the bound account. */
@@ -282,7 +298,8 @@ public class R02PlaytestPlugin extends Plugin {
 			activityXp.clear();
 			h.activityFeed().login(key, tick);
 			for (Skill s : Skill.values()) {
-				try { activityXp.put(s.getName(), client.getSkillExperience(s)); } catch (RuntimeException e) { /* baseline later */ }
+				int xp = readActivityXp(s);
+				if (xp >= 0) activityXp.put(s.getName(), xp);
 			}
 			activityInventory(h);
 		}
