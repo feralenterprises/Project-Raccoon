@@ -404,8 +404,8 @@ Owner asks for parallel work. The isolated numeric development scope and integra
 
 | ID | Scope | State |
 |---|---|---|
-| ACT-02-P0A | Fence login XP observations against unreadable and regressing totals, count accepted events once, and preserve archived activity names on Home. | CLAIMED — Codex, base `bf347e64e49ddd4a6eddeee25993f9a1f64d0133`, branch `recovery/solis/act-02-session-observation` |
-| ACT-02-P0B | Validate #82 and distinguish local loading from world changes and terminal transitions. | Existing candidate #82. Coordinate before replacing its lifecycle behavior. |
+| ACT-02-P0A | Fence login XP observations against unreadable and regressing totals, count accepted events once, and preserve archived activity names on Home. | CANDIDATE — Codex, [#84](https://github.com/feralenterprises/Project-Raccoon/pull/84), `3a787c64f53c8055084ed9f431afbd02e78d18c9` |
+| ACT-02-P0B | Validate #82 and distinguish local loading from world changes and terminal transitions. | CLAIMED — Codex follow-up stacked on #82 `86367e89b01f42b4b7c8ec77f6d5437d5ae95ba9`, branch `recovery/solis/act-02-transition-fence`. #82 and #78 branches remain owner-managed. |
 | ACT-02-P0C | Align Ræun metrics with activity-session identity, then project and persist through existing activity/history infrastructure. | Pending lifecycle integration. Coordinate shared seams with #78. |
 | ACT-02-P1A | Verify route identities/windows, keep observed XP separate, and qualify chained or no-click completions. | Awaiting route and XP receipts. Keep #83 percentage suppression. |
 | ACT-02-P1B | Verify reward source and item evidence, then route it through shared acquisitions and archive. | Awaiting a verified native reward source. |
