@@ -45,3 +45,8 @@ The script exports the pinned fixture package and the admitted numeric build clo
 - Canonical source `fca4488e9fa62cb8dbd1e06f79a6afa51d16f69a`. Shared Chronicle/Activity producer paths in PRs #54, #55, #60, #78 and #80 stay with their owners. This branch adds only files below `research/pathfinder-native`.
 - Accepted numeric source `96f3919c1443e4b0f304d54ac2a474c973d204ec` and artifact SHA-256 `717e19afce9105d71cc37d20be2b1362c386e25c84588e307a879319552c090c`. The isolated artifact includes the original project license, notices and attributed Firemaking facts. No artifact, engine source, held catalog or private input is published here. [Independent lab receipt](https://github.com/feralenterprises/Project-Raccoon/blob/22e99f95e0838d6322c0b8f4408d431a7adc1ddc/research/pathfinder-lab/NEXT-RECEIPT.md)
 - Knowledge pins `5e88d57b216431ce60f130ec685637b576f132cd` and `2c4c194d3412815eb69239152ff6a7d2e02d3678`. The exact base item IDs and attribution are in [PF-K03](https://github.com/feralenterprises/Project-Raccoon/tree/449426b315dfdcb9c66935e7992a12bf811f8339/research/pathfinder-knowledge/firemaking-owned-stock/v0.1.0). The synthetic noted ID is expressly not a game-data record.
+
+
+## PF-N01-B producer qualification checkpoint
+
+See [producer qualification](producer/QUALIFICATION.md) and the opt-in [verifier](producer/verify.py). The approved blocked-seam fallback now executes actual capture/store/publication classes and pinned observe methods. It does not change this accepted adapter, issue trusted Admissions, modify shared producer paths, or connect production startup. Existing independent dispatcher/raw-retirement and native admission gates remain. The original verify.sh is unchanged.
