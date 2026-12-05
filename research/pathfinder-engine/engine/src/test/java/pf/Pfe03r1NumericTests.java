@@ -171,11 +171,15 @@ public final class Pfe03r1NumericTests {
         Map<String, Object> locked = run(req(xpGoal(40), v(0), null, stock(0, 0, 0, 7)));
         check("PFE03R1-K03 genuinely locked maple below level 45 stays unusable", m(get(locked, "projection", "confirmed", "unusableStock")).equals(Map.of(MAPLE, 7L))
                 && m(get(locked, "projection", "confirmed", "unusedStock")).isEmpty(), get(locked, "projection", "confirmed"));
-        Map<String, Object> mixedCap = run(req(xpGoal(XpTable.CAP_XP), v(near), null, stock(0, 0, 0, 0)));
         Map<String, Object> mixedLock = run(req(xpGoal(XpTable.CAP_XP), v(XpTable.threshold(44)), null, stock(0, 0, 4, 2)));
-        check("PFE03R1-K04 locked vs surplus kept distinct: willow used toward 45 then maple; nothing reported unusable once the gate is reached",
-                m(get(mixedCap, "projection", "confirmed", "unusableStock")).isEmpty()
-                        && m(get(mixedLock, "projection", "confirmed", "unusableStock")).isEmpty(), get(mixedLock, "projection", "confirmed"));
+        Map<String, Object> mixedReach = run(req(xpGoal(XpTable.CAP_XP), v(XpTable.threshold(45) - 200), null, stock(0, 0, 4, 2)));
+        check("PFE03R1-K04 locked vs reached kept distinct: willow short of 45 leaves maple unusable; willow crossing 45 uses maple too",
+                m(get(mixedLock, "projection", "confirmed", "unusableStock")).equals(Map.of(MAPLE, 2L))
+                        && m(get(mixedLock, "projection", "confirmed", "unusedStock")).isEmpty()
+                        && m(get(mixedReach, "projection", "confirmed", "unusableStock")).isEmpty()
+                        && m(get(mixedReach, "projection", "confirmed", "unusedStock")).isEmpty()
+                        && ((Number) get(mixedReach, "projection", "confirmed", "burns")).longValue() == 6,
+                get(mixedLock, "projection", "confirmed") + " / " + get(mixedReach, "projection", "confirmed"));
         Map<String, Object> histCap = Json.parseObject(Json.write(base()));
         at(histCap, "account", "skills", "firemaking").put("xpObserved", v(XpTable.CAP_XP));
         at(histCap, "account", "skills", "firemaking").put("level", v(99));

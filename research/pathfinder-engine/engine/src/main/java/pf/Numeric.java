@@ -78,15 +78,28 @@ public final class Numeric {
     /** Observed progress bounds for the skill, whole client XP. */
     static final class Evidence {
         Long lower, upper;          // null = unknown
+        Long verifiedXp;            // whole client XP, VERIFIED only
+        Integer verifiedLevel;      // base level, VERIFIED only
         String basis = "NONE";
         boolean exact;
         final List<String> conflicts = new ArrayList<>(), observe = new ArrayList<>();
         final Map<String, Object> facts = new LinkedHashMap<>();
     }
 
-    private static Map<String, Object> cell(Map<String, Object> skill, String key) {
+    /**
+     * Strict evidence cell: only {@code status} and {@code value}; status from the allowed set; {@code value} required for
+     * statuses that carry an observation and, when present, a nonnegative JSON integer (PF-E03-R1).
+     */
+    private static Map<String, Object> cell(Map<String, Object> skill, String key, Set<String> statuses, Set<String> valued) {
         Object raw = skill.get(key);
-        return raw == null ? null : Catalog.object(raw);
+        if (raw == null) return null;
+        Map<String, Object> c = Catalog.object(raw);
+        for (String k : c.keySet()) if (!Set.of("status", "value").contains(k)) throw new IllegalArgumentException("unknown " + key + " field " + k);
+        String status = Catalog.text(c.get("status"));
+        if (!statuses.contains(status)) throw new IllegalArgumentException(key + " status " + status);
+        if (valued.contains(status) && !c.containsKey("value")) throw new IllegalArgumentException(key + " " + status + " needs a value");
+        if (c.containsKey("value")) Catalog.unsigned(c.get("value"));
+        return c;
     }
 
     Evidence evidence(Map<String, Object> account) {
@@ -95,11 +108,12 @@ public final class Numeric {
         Map<String, Object> s = skills.containsKey(skill) ? Catalog.object(skills.get(skill)) : Map.of();
         for (String k : s.keySet())
             if (!Set.of("xpObserved", "level", "boostedLevel").contains(k)) throw new IllegalArgumentException("unknown skill field " + k);
-        Map<String, Object> xp = cell(s, "xpObserved"), level = cell(s, "level");
+        Set<String> levelStatuses = Set.of("VERIFIED", "STALE", "UNKNOWN");
+        Map<String, Object> xp = cell(s, "xpObserved", Set.of("VERIFIED", "PARTIAL", "STALE", "UNKNOWN"), Set.of("VERIFIED", "PARTIAL"));
+        Map<String, Object> level = cell(s, "level", levelStatuses, Set.of("VERIFIED"));
+        cell(s, "boostedLevel", levelStatuses, Set.of("VERIFIED")); // validated for admission only; boosts never unlock or complete
         String xpStatus = xp == null ? "UNKNOWN" : Catalog.text(xp.get("status"));
         String levelStatus = level == null ? "UNKNOWN" : Catalog.text(level.get("status"));
-        if (!Set.of("VERIFIED", "PARTIAL", "STALE", "UNKNOWN").contains(xpStatus)) throw new IllegalArgumentException("xp status " + xpStatus);
-        if (!Set.of("VERIFIED", "STALE", "UNKNOWN").contains(levelStatus)) throw new IllegalArgumentException("level status " + levelStatus);
         e.facts.put("xpObserved", xp == null ? Map.of("status", "UNKNOWN") : new TreeMap<>(xp));
         e.facts.put("level", level == null ? Map.of("status", "UNKNOWN") : new TreeMap<>(level));
         Long xpValue = null;
@@ -115,6 +129,8 @@ public final class Numeric {
             else levelValue = (int) v;
         } else e.observe.add("level:" + skill + (levelStatus.equals("STALE") ? " (stale)" : ""));
         if (!e.conflicts.isEmpty()) return e;
+        if (xpValue != null && xpStatus.equals("VERIFIED")) e.verifiedXp = xpValue;
+        e.verifiedLevel = levelValue;
         if (xpValue != null && xpStatus.equals("VERIFIED")) {
             e.lower = xpValue;
             e.upper = xpValue;
@@ -149,6 +165,7 @@ public final class Numeric {
 
     Stock stock(Map<String, Object> account) {
         Stock st = new Stock();
+        long accountRevision = Catalog.unsigned(account.get("revision"));
         Map<String, Object> containers = Catalog.object(account.getOrDefault("containers", Map.of()));
         for (String name : RELEVANT) if (!containers.containsKey(name)) {
             st.coverage.put(name, "UNKNOWN");
@@ -157,15 +174,22 @@ public final class Numeric {
         }
         for (Map.Entry<String, Object> c : containers.entrySet()) {
             String name = Catalog.key(c.getKey());
+            if (!RELEVANT.contains(name)) throw new IllegalArgumentException("container " + name + " is not admitted (inventory, bank)");
             Map<String, Object> box = Catalog.object(c.getValue());
             for (String k : box.keySet())
                 if (!Set.of("scope", "coverage", "capturedRevision", "items").contains(k)) throw new IllegalArgumentException("unknown container field " + k);
             String scope = Catalog.text(box.get("scope")), coverage = Catalog.text(box.get("coverage"));
             if (!Set.of("CURRENT", "HISTORICAL").contains(scope)) throw new IllegalArgumentException("container scope " + scope);
             if (!Set.of("COMPLETE", "PARTIAL").contains(coverage)) throw new IllegalArgumentException("container coverage " + coverage);
-            if (scope.equals("HISTORICAL") && !box.containsKey("capturedRevision")) throw new IllegalArgumentException("historical container needs capturedRevision: " + name);
+            if (scope.equals("HISTORICAL")) {
+                if (!box.containsKey("capturedRevision")) throw new IllegalArgumentException("historical container needs capturedRevision: " + name);
+                long captured = Catalog.unsigned(box.get("capturedRevision"));
+                if (captured > accountRevision)
+                    throw new IllegalArgumentException("capturedRevision " + captured + " is after the account revision " + accountRevision + ": " + name);
+            } else if (box.containsKey("capturedRevision"))
+                throw new IllegalArgumentException("current container must not carry capturedRevision: " + name);
             st.coverage.put(name, scope + "_" + coverage);
-            if (!(scope.equals("CURRENT") && coverage.equals("COMPLETE")) && RELEVANT.contains(name)) {
+            if (!(scope.equals("CURRENT") && coverage.equals("COMPLETE"))) {
                 st.completeCurrent = false;
                 st.observe.add("container:" + name + (scope.equals("HISTORICAL") ? " (current)" : " (complete)"));
             }
@@ -302,10 +326,12 @@ public final class Numeric {
         // (B) observed progress
         String observedStatus;
         if (!ev.conflicts.isEmpty()) observedStatus = "CONFLICT";
-        else if (ev.lower == null) observedStatus = "UNKNOWN";
-        else if (ev.lower >= thresholdXp) observedStatus = "COMPLETE";
-        else if (ev.upper != null && ev.upper < thresholdXp) observedStatus = "NOT_COMPLETE";
-        else observedStatus = "INDETERMINATE";
+        else if (goal.containsKey("baseLevel") ? ev.verifiedLevel != null : ev.verifiedXp != null) {
+            // Completion and incompletion are decided only by a verified fact of the goal's own kind (PF-E03-R1).
+            boolean met = goal.containsKey("baseLevel") ? ev.verifiedLevel >= ((Number) goal.get("baseLevel")).longValue()
+                    : ev.verifiedXp >= thresholdXp;
+            observedStatus = met ? "COMPLETE" : "NOT_COMPLETE";
+        } else observedStatus = ev.lower == null ? "UNKNOWN" : "INDETERMINATE";
         Map<String, Object> observed = new LinkedHashMap<>();
         observed.put("status", observedStatus);
         observed.put("facts", ev.facts);
@@ -456,7 +482,7 @@ public final class Numeric {
         return project(base, target, s).reaches;
     }
 
-    private static Map<String, Object> describe(Projection p, Projection potential) {
+    private Map<String, Object> describe(Projection p, Projection potential) {
         Map<String, Object> d = new LinkedHashMap<>();
         List<Object> groups = new ArrayList<>();
         for (Group g : p.groups) {
@@ -475,8 +501,12 @@ public final class Numeric {
         d.put("projectedLevel", XpTable.levelFor(p.endTenths / 10));
         d.put("reachesTarget", p.reaches);
         Map<String, Long> unusable = new TreeMap<>(), unused = new TreeMap<>();
-        // After using all stock (potential), units whose gate was never reached are unusable; otherwise merely unused.
-        potential.left.forEach((item, n) -> { if (n > 0) unusable.put(item, n); });
+        // Units left after using all stock (potential) are unusable only if their level gate is above the maximum reachable
+        // XP; units left because the cap was reached (or the target met) are merely unused (PF-E03-R1).
+        for (Method m : methods) {
+            long n = potential.left.getOrDefault(m.item, 0L);
+            if (n > 0 && m.gateTenths() > potential.endTenths) unusable.put(m.item, n);
+        }
         p.left.forEach((item, n) -> { if (n > 0 && n > unusable.getOrDefault(item, 0L)) unused.put(item, n - unusable.getOrDefault(item, 0L)); });
         d.put("unusableStock", unusable);
         d.put("unusedStock", unused);

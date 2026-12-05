@@ -1,0 +1,24 @@
+FAIL PFE03R1-C01 level goal, XP 2411 verified, level unobserved: not COMPLETE; reachable with zero burns :: COMPLETE OBSERVED_COMPLETE
+FAIL PFE03R1-C02 level 99 goal, XP at the cap verified, level unobserved: not COMPLETE (no base-level COMPLETE without verified level) :: COMPLETE OBSERVED_COMPLETE
+FAIL PFE03R1-C03 XP goal, base level 15 verified, XP unobserved: not COMPLETE; reachable with zero burns :: COMPLETE OBSERVED_COMPLETE
+FAIL PFE03R1-C04 XP goal met only by a PARTIAL lower bound: not COMPLETE; reachable :: COMPLETE OBSERVED_COMPLETE
+PASS PFE03R1-C05 retained: verified level below is NOT_COMPLETE; verified level met is COMPLETE even without the tool; verified XP met/below; contradiction is CONFLICT
+PASS PFE03R1-C06 retained: stale XP is no starting point
+FAIL PFE03R1-S xp-extra-field is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S level-extra-field is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S unknown-container is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S history-negative-revision is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S history-future-revision is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S history-string-revision is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S history-fractional-revision is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S current-capture-metadata is MALFORMED (no projection, no completion) :: NUMERIC_PLAN_RESPONSE null
+FAIL PFE03R1-S boost-extra-field is MALFORMED :: null
+FAIL PFE03R1-S boostedLevel with an unsupported status is MALFORMED :: null
+PASS PFE03R1-S retained: a valid boostedLevel is accepted and never unlocks oak; capture revisions 0 and = account revision accepted; overlap max-not-sum kept
+FAIL PFE03R1-S only inventory and bank are admitted (other names, even plausible ones, are MALFORMED) :: 
+FAIL PFE03R1-K01 at the cap: all four logs are unused surplus, none unusable :: {groups=[], burns=0, projectedXpTenths=2000000000, projectedXp=200000000, projectedLevel=99, reachesTarget=true, unusabl
+FAIL PFE03R1-K02 near the cap: one maple reaches the cap; remaining maple and normal are unused, not unusable; conservation holds :: {groups=[{method=fm:burn:maple, item=item:1517, quantity=1, fromLev
+PASS PFE03R1-K03 genuinely locked maple below level 45 stays unusable
+FAIL PFE03R1-K04 locked vs surplus kept distinct: willow used toward 45 then maple; nothing reported unusable once the gate is reached :: {groups=[{method=fm:burn:willow, item=item:1519, quantity=4, f
+FAIL PFE03R1-K05 conditional tier at the cap: historical surplus is unused, not unusable :: {groups=[], burns=0, projectedXpTenths=2000000000, projectedXp=200000000, projectedLevel=99, reachesTarget=t
+4 PF-E03-R1 numeric checks passed, 19 failed.

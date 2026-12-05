@@ -1,6 +1,8 @@
 # PF-E03 addendum · planning-only numeric contract (binding for the first build)
 
-This records the coordinator's binding scope decision (`engineering/queue@407d966`) over the R1 proposal (`PROPOSAL.md` @ `d9998de`). Where the two differ, **this addendum wins for PF-E03**. Everything in R1 about per-action legality (part C) stays design only and is deferred.
+This records the coordinator's binding scope decision (`engineering/queue@407d966`) over the R1 proposal (`PROPOSAL.md` @ `d9998de`). Where the two differ, **this addendum wins for PF-E03**.
+
+**PF-E03-R1 correction** (`engineering/queue@9e8edce`, gate `dev/pathfinder-lab` PF-L07). The completion rule, admission rules and stock classification below were corrected to match the pinned gate; the first candidate (`7429ca3`) completed from cross-kind and lower-bound evidence, admitted arbitrary container names and unchecked capture revisions, and labelled cap surplus unusable. That candidate stays as immutable evidence. Everything in R1 about per-action legality (part C) stays design only and is deferred.
 
 ## 1. Product boundary
 
@@ -41,12 +43,16 @@ The command is `java -jar pathfinder-engine.jar numeric`: one JSON request on st
 
 | Field | Allowed |
 |---|---|
+| Evidence cell fields | Exactly `status` and optional `value`; nothing else. `value` is a nonnegative JSON integer and is required for `VERIFIED` and `PARTIAL` |
 | `xpObserved` status | `VERIFIED`, `PARTIAL` (lower bound), `STALE`, `UNKNOWN` |
 | `level` status (base level) | `VERIFIED`, `STALE`, `UNKNOWN` |
-| `boostedLevel` | Accepted and ignored |
-| Container `scope` | `CURRENT`, or `HISTORICAL` with `capturedRevision` |
+| `boostedLevel` | Validated as a level cell, then ignored: a boost never unlocks a method or proves completion |
+| Container names | `inventory` and `bank` only; any other name is `MALFORMED` |
+| Container `scope` | `CURRENT` (no `capturedRevision` allowed), or `HISTORICAL` with `capturedRevision`: a nonnegative JSON integer not above the account `revision` |
 | Container `coverage` | `COMPLETE`, `PARTIAL` |
 | Container items | `{unnoted, noted}` counts |
+
+Malformed input returns `ERROR`/`MALFORMED` only: no projection, no completion. Legitimately unknown, partial or stale cells are not malformed. An omitted container is unknown coverage.
 
 **Goals.** Exactly one of:
 - `baseLevel` 1–99 (a virtual level above 99 is `LIMIT`);
@@ -61,17 +67,17 @@ Exact-tenths and count goals, other skills, and any `xpPrecision` other than `UN
 - partial XP is a lower bound;
 - a verified base level gives `[threshold(L), threshold(L+1) − 1]`.
 
-`status` is one of:
+`status` is decided by the verified fact **of the goal's own kind**: verified whole client XP for an `xpClientAtLeast` goal, verified base level for a `baseLevel` goal. Conflict is checked first.
 
 | Status | Meaning |
 |---|---|
-| `COMPLETE` | The lower bound meets the threshold |
-| `NOT_COMPLETE` | The upper bound is below the threshold |
-| `INDETERMINATE` | The threshold is inside the observed range |
-| `UNKNOWN` | No current evidence (stale evidence is not used) |
 | `CONFLICT` | Out-of-range values, or XP and level that disagree. Never completion |
+| `COMPLETE` | The verified same-kind value meets the goal |
+| `NOT_COMPLETE` | The verified same-kind value is below the goal |
+| `INDETERMINATE` | No verified same-kind value, but other evidence gives XP bounds (cross-kind or partial). Such bounds never certify completion, even when they meet the threshold |
+| `UNKNOWN` | No usable evidence (stale evidence is not used) |
 
-Completion comes **only** from this observation.
+Completion comes **only** from this observation. A projection that reaches the target with zero additional burns is a projection, not completion.
 
 **`remaining`.** `{atLeast?, atMost}` in whole client XP, with only the bounds the evidence supports.
 
@@ -84,7 +90,8 @@ Completion comes **only** from this observation.
   - `groups`: in order, `{method, item, quantity, fromLevel}`;
   - `burns`, `projectedXp`, `projectedLevel` and `reachesTarget`;
   - `maximumReachableXp`/`Level` using all of that tier's stock;
-  - `unusableStock` (level gate never reached) and `unusedStock`.
+  - `unusableStock`: units whose level gate is above the tier's maximum reachable XP (genuinely inaccessible);
+  - `unusedStock`: the remaining units not burned, including surplus left because the 200,000,000 XP cap was reached. Cap surplus is unused, not level-locked.
 - Projected XP uses nominal tenths, labelled as such; client rounding is unknown. A projection never produces COMPLETE.
 
 **`reachability`.** Mutually exclusive, first match wins:
@@ -92,7 +99,7 @@ Completion comes **only** from this observation.
 | Order | Value | Condition |
 |---|---|---|
 | 1 | `CONFLICT` | Contradictory evidence |
-| 2 | `OBSERVED_COMPLETE` | Observed status is COMPLETE |
+| 2 | `OBSERVED_COMPLETE` | Observed status is COMPLETE (same-kind verified evidence only) |
 | 3 | `UNKNOWN_PROGRESS` | No usable XP or level evidence |
 | 4 | `PREREQUISITE_MISSING` | Complete current coverage and no usable tinderbox (`MISSING` or `NOTED_ONLY`) |
 | 5 | `CONFIRMED_REACHABLE` | Confirmed tier reaches the target and the tool is current |
