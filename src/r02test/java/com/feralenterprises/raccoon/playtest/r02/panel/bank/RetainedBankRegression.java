@@ -162,6 +162,7 @@ public final class RetainedBankRegression {
 				writer.request(account, null);
 				writer.flush();
 				SwingUtilities.invokeAndWait(() -> writer.update(account, capture));
+				writer.flush();
 			} finally {
 				writer.close();
 			}
