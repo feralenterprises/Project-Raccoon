@@ -1,0 +1,43 @@
+FAIL PFE05-V1 bank-only 80 logs: conditional up to 80, confirmed zero, CONDITIONAL_REACHABLE with a current tool :: {schema=pathfinder.numeric/1, type=ERROR, re
+FAIL PFE05-V1b no current tool proof: tool UNKNOWN limits the result to UNKNOWN_COVERAGE :: null
+PASS PFE05-V1c numeric/1 still refuses a timed bank without a genuine capture revision (MALFORMED, numeric/1 schema)
+FAIL PFE05-V2 current 30 + bank 80 same item: confirmed 30, conditional max 80 (not 110), 50 historical relied :: null
+FAIL PFE05-V3 mixed forms: current 30 usable and 20 noted kept; historical group excluded; no historical notes added :: null
+FAIL PFE05-V3b noted units on either side suppress the overlapping historical group; a non-overlapping item keeps its historical notes separately :: null / null
+FAIL PFE05-V4 partial bank 20: HISTORICAL_PARTIAL coverage, conditional 20, never totals with another view (one bank key only) :: null
+FAIL PFE05-V5 hop/rebind: fence echoes the new epoch/revision; estimate and original capture time unchanged (no revision-derived freshness) :: null
+FAIL PFE05-V6 restore origin admitted as a conditional estimate only, with original time and origin reported :: null
+FAIL PFE05-V7 omitted bank: UNKNOWN_COVERAGE (never KNOWN_SHORTAGE from inventory alone), bank listed to observe :: null
+FAIL PFE05-V7b complete historical bank with no logs still never proves current absence: UNKNOWN_COVERAGE :: null
+FAIL PFE05-T capturedAtUtc no zone is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc offset is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc month 13 is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc Feb 30 is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc space is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc blank is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc number is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc 10 fraction digits is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc signed year is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc no seconds is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc hour 24 is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-T capturedAtUtc lowercase z is MALFORMED :: SCHEMA pathfinder.numeric/1
+FAIL PFE05-S origin LIVE is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S kind BANK is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S provenance extra field is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S bank extra field is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S capturedRevision on timed bank is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S current bank is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S historical inventory is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S inventory provenance is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S bank coverage UNKNOWN is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S unknown container is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S cell extra field is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S item extra field is MALFORMED (numeric/2 schema, no projection) :: SCHEMA expected schema pathfinder.numeric/1
+FAIL PFE05-S missing provenance or origin is MALFORMED :: expected schema pathfinder.numeric/1
+FAIL PFE05-S version pairing: numeric/2 needs account/3 (SCHEMA, numeric/2); numeric/1 with account/3 is SCHEMA under numeric/1 :: {schema=pathfinder.numeric/1,
+FAIL PFE05-K01 historical tinderbox is HISTORICAL_ONLY (CONDITIONAL_REACHABLE, never CONFIRMED); a historical noted tinderbox proves nothing :: null null
+FAIL PFE05-K02 same-kind completion and conflict unchanged on numeric/2 :: null null null
+FAIL PFE05-K03 cap: historical surplus is unused, not unusable, in the conditional tier :: null
+FAIL PFE05-K04 the conditional tier is labelled an estimate, never a guaranteed lower bound or current stock; engine pf-e05 :: null
+PASS PFE05-K05 deterministic output
+2 PF-E05 numeric/2 checks passed, 40 failed.
