@@ -98,7 +98,7 @@ public final class RaeunAdapter implements ActivityAdapter {
         Stray(long tick, long amount, int lastObject, String reason) { this.tick = tick; this.amount = amount; this.lastObject = lastObject; this.reason = reason; }
     }
 
-    /** Immutable projection of this login's course evidence (no account identifiers). */
+    /** Immutable projection of this session's course evidence (no account identifiers). */
     public static final class CourseDetail {
         public final int laps, partialLaps, courseClicks, chestOpens, pendingObject, lapClicks, strayCount;
         public final long bestLapMillis, timedLapMillis, timedLaps, courseTicks, handsFreeTicks, chestThievingXp, pendingSinceTick,
@@ -121,13 +121,30 @@ public final class RaeunAdapter implements ActivityAdapter {
             history = Collections.unmodifiableList(new ArrayList<>(t.history));
             strays = Collections.unmodifiableList(new ArrayList<>(t.strays));
         }
+
+        @Override public boolean equals(Object other) {
+            if (!(other instanceof CourseDetail)) return false;
+            CourseDetail c = (CourseDetail) other;
+            return laps == c.laps && partialLaps == c.partialLaps && courseClicks == c.courseClicks
+                && chestOpens == c.chestOpens && pendingObject == c.pendingObject && lapClicks == c.lapClicks
+                && strayCount == c.strayCount && bestLapMillis == c.bestLapMillis && timedLapMillis == c.timedLapMillis
+                && timedLaps == c.timedLaps && courseTicks == c.courseTicks && handsFreeTicks == c.handsFreeTicks
+                && chestThievingXp == c.chestThievingXp && pendingSinceTick == c.pendingSinceTick
+                && lapAgilityXp == c.lapAgilityXp && lapTicks == c.lapTicks && strayXp == c.strayXp && tick == c.tick
+                && history.equals(c.history) && strays.equals(c.strays);
+        }
+        @Override public int hashCode() {
+            return java.util.Objects.hash(laps, partialLaps, courseClicks, chestOpens, pendingObject, lapClicks, strayCount,
+                bestLapMillis, timedLapMillis, timedLaps, courseTicks, handsFreeTicks, chestThievingXp, pendingSinceTick,
+                lapAgilityXp, lapTicks, strayXp, tick, history, strays);
+        }
     }
 
     private static final class CourseTracker implements Tracker {
         private long click = -1, finishXp = -1, receipt = -1;
         private int object;
         private boolean recentCourseAction;
-        // ---- this login's evidence (survives banks, hops and session ends; a new login is a new tracker)
+        // ---- this session's evidence; bank and hop cancel the current lap
         private int laps, partialLaps, courseClicks, chestOpens, lapClicks, lapChest, strayCount;
         private long bestLapMillis = -1, timedLapMillis, timedLaps, courseTicks, handsFreeTicks, chestXp, strayXp;
         private long lapStart = -1, lapXp, lapHandsFree, receiptMillis = -1, chestClick = -1;

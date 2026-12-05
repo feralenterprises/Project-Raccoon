@@ -323,6 +323,7 @@ public final class ActivityEngine {
                 && (trackers.get(adapter.id()).present() || recentlyActive(adapter, tick)));
         boolean raeunClaimed = false;
         for (ActivityAdapter adapter : adapters) {
+            if (adapter instanceof RaeunAdapter && blocked.containsKey(adapter.id())) continue;
             if (adapter instanceof ProductionAdapter && o instanceof Observation.XpGain && !conversionXp) continue;
             Result result = trackers.get(adapter.id()).observe(o, transfer);
             // Exact course interaction plus the accepted XP is a paired activity signal, not simulated chat.
@@ -690,7 +691,14 @@ case COUNT: {
             if (tick - p.tick() > 2L * policy.pairingWindowTicks() + 1) { stray(p.skill(), p.delta()); it.remove(); }
         }
         // A candidate that never got its confirming action is dropped silently (one stray log on the way past).
-        candidates.values().removeIf(c -> tick - c.lastSignalTick > policy.promoteWindowTicks());
+        candidates.values().removeIf(c -> {
+            if (tick - c.lastSignalTick <= policy.promoteWindowTicks()) return false;
+            if (c.adapter instanceof RaeunAdapter) {
+                if (trackers.get(c.adapter.id()).traversing(tick)) return false;
+                trackers.put(c.adapter.id(), c.adapter.newTracker());
+            }
+            return true;
+        });
         for (ActivitySession candidate : new ArrayList<>(candidates.values()))
             if (promotable(candidate)) promote(candidate, tick);
         if (foreground != null) {
@@ -813,7 +821,10 @@ case COUNT: {
         s.end = reason;
         s.endTick = tick;
         s.log(tick, "Ended (" + reason.name().toLowerCase(java.util.Locale.ROOT) + ")");
+        boolean course = s.adapter instanceof RaeunAdapter;
+        if (course) trackers.get(s.adapter.id()).interrupt();
         CurrentActivitySnapshot snapshot = build(s, tick);
+        if (course) trackers.put(s.adapter.id(), s.adapter.newTracker());
         if (policy.historyCap() > 0) {
             history.addFirst(snapshot);
             while (history.size() > policy.historyCap()) history.pollLast();
@@ -904,13 +915,6 @@ case COUNT: {
         for (ActivitySession c : candidates.values()) candidate = c;
         if (candidate != null) return build(candidate, lastTick);
         return CurrentActivitySnapshot.inactive(xpFeed, xpFeedReason, List.copyOf(assignments.values()));
-    }
-
-    /** The foreground activity's own evidence projection (for example Ræun's course detail); null when none. */
-    public synchronized Object foregroundDetail(Object s) {
-        if (!owns(s) || foreground == null) return null;
-        Tracker t = trackers.get(foreground.adapter.id());
-        return t == null ? null : t.detail(lastTick);
     }
 
     /** Observed count on the current foreground activity of this login. */
@@ -1037,10 +1041,12 @@ case COUNT: {
         if (rateTime && rateSeconds < policy.earlySeconds())
             notices.add(s.state == State.ENDED ? "Rates are from a short session." : "Rates are early and will settle.");
 
+        RaeunAdapter.CourseDetail course = s.adapter instanceof RaeunAdapter && tracker != null
+            ? (RaeunAdapter.CourseDetail) tracker.detail(tick) : null;
         return new CurrentActivitySnapshot(s.id, s.adapter.id(), s.adapter.displayName(), s.adapter.iconItemId(),
             s.state, s.suspend, s.end, s.detection, seconds(activeTicks), seconds(s.bankingTicks), rateSeconds,
             basisLabel, bankOpen, new XpSection(xpFeed, xpFeedReason, skills, s.unattributedXp, s.otherXp), details, s.currentTrip().summary(),
             s.trips.size(), List.copyOf(assignments.values()), notices, goal(s, details, rateSeconds, rateTime, rateWait),
-            rareRows(s), drops(s), value(s), valuePerHour(s, rateSeconds, rateTime, rateWait), timeline(s));
+            rareRows(s), drops(s), value(s), valuePerHour(s, rateSeconds, rateTime, rateWait), timeline(s), course);
     }
 }

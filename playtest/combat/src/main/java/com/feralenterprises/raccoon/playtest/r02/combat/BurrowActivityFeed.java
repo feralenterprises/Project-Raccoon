@@ -302,9 +302,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
 		if (sessions != null) sessions.tick(snap == null ? null : snap.displayName());
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
-		Object detail = engine.foregroundDetail(scope);
-		ActivityFeed.Course course = detail instanceof gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail
-			? course((gg.feral.burrow.core.activity.RaeunAdapter.CourseDetail) detail) : null;
+		ActivityFeed.Course course = snap.course() == null ? null : course(snap.course());
 		if (text.equals(lastText) && Objects.equals(course, lastCourse)) return;
 		lastText = text;
 		lastCourse = course;

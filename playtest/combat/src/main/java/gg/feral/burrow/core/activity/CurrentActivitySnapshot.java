@@ -42,6 +42,7 @@ public final class CurrentActivitySnapshot {
 	private final Fact estimatedValue;
 	private final Fact valuePerHour;
 	private final List<Event> timeline;
+	private final RaeunAdapter.CourseDetail course;
 	public String sessionId() { return sessionId; }
 	public String activityId() { return activityId; }
 	public String displayName() { return displayName; }
@@ -67,16 +68,17 @@ public final class CurrentActivitySnapshot {
 	public Fact estimatedValue() { return estimatedValue; }
 	public Fact valuePerHour() { return valuePerHour; }
 	public List<Event> timeline() { return timeline; }
+	public RaeunAdapter.CourseDetail course() { return course; }
 	@Override public boolean equals(Object other) {
 		if (this == other) return true;
 		if (!(other instanceof CurrentActivitySnapshot)) return false;
 		CurrentActivitySnapshot o = (CurrentActivitySnapshot) other;
-		return java.util.Objects.equals(sessionId, o.sessionId) && java.util.Objects.equals(activityId, o.activityId) && java.util.Objects.equals(displayName, o.displayName) && iconItemId == o.iconItemId && java.util.Objects.equals(state, o.state) && java.util.Objects.equals(suspendReason, o.suspendReason) && java.util.Objects.equals(endReason, o.endReason) && java.util.Objects.equals(detection, o.detection) && activeSeconds == o.activeSeconds && bankingSeconds == o.bankingSeconds && rateSeconds == o.rateSeconds && java.util.Objects.equals(rateBasis, o.rateBasis) && bankOpen == o.bankOpen && java.util.Objects.equals(xp, o.xp) && java.util.Objects.equals(details, o.details) && java.util.Objects.equals(currentTrip, o.currentTrip) && tripCount == o.tripCount && java.util.Objects.equals(assignments, o.assignments) && java.util.Objects.equals(notices, o.notices) && java.util.Objects.equals(goal, o.goal) && java.util.Objects.equals(rares, o.rares) && java.util.Objects.equals(loot, o.loot) && java.util.Objects.equals(estimatedValue, o.estimatedValue) && java.util.Objects.equals(valuePerHour, o.valuePerHour) && java.util.Objects.equals(timeline, o.timeline);
+		return java.util.Objects.equals(sessionId, o.sessionId) && java.util.Objects.equals(activityId, o.activityId) && java.util.Objects.equals(displayName, o.displayName) && iconItemId == o.iconItemId && java.util.Objects.equals(state, o.state) && java.util.Objects.equals(suspendReason, o.suspendReason) && java.util.Objects.equals(endReason, o.endReason) && java.util.Objects.equals(detection, o.detection) && activeSeconds == o.activeSeconds && bankingSeconds == o.bankingSeconds && rateSeconds == o.rateSeconds && java.util.Objects.equals(rateBasis, o.rateBasis) && bankOpen == o.bankOpen && java.util.Objects.equals(xp, o.xp) && java.util.Objects.equals(details, o.details) && java.util.Objects.equals(currentTrip, o.currentTrip) && tripCount == o.tripCount && java.util.Objects.equals(assignments, o.assignments) && java.util.Objects.equals(notices, o.notices) && java.util.Objects.equals(goal, o.goal) && java.util.Objects.equals(rares, o.rares) && java.util.Objects.equals(loot, o.loot) && java.util.Objects.equals(estimatedValue, o.estimatedValue) && java.util.Objects.equals(valuePerHour, o.valuePerHour) && java.util.Objects.equals(timeline, o.timeline) && java.util.Objects.equals(course, o.course);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(sessionId, activityId, displayName, iconItemId, state, suspendReason, endReason, detection, activeSeconds, bankingSeconds, rateSeconds, rateBasis, bankOpen, xp, details, currentTrip, tripCount, assignments, notices, goal, rares, loot, estimatedValue, valuePerHour, timeline); }
+	@Override public int hashCode() { return java.util.Objects.hash(sessionId, activityId, displayName, iconItemId, state, suspendReason, endReason, detection, activeSeconds, bankingSeconds, rateSeconds, rateBasis, bankOpen, xp, details, currentTrip, tripCount, assignments, notices, goal, rares, loot, estimatedValue, valuePerHour, timeline, course); }
 	@Override public String toString() { return "CurrentActivitySnapshot[" + "sessionId=" + sessionId + ", " + "activityId=" + activityId + ", " + "displayName=" + displayName + ", " + "iconItemId=" + iconItemId + ", " + "state=" + state + ", " + "suspendReason=" + suspendReason + ", " + "endReason=" + endReason + ", " + "detection=" + detection + ", " + "activeSeconds=" + activeSeconds + ", " + "bankingSeconds=" + bankingSeconds + ", " + "rateSeconds=" + rateSeconds + ", " + "rateBasis=" + rateBasis + ", " + "bankOpen=" + bankOpen + ", " + "xp=" + xp + ", " + "details=" + details + ", " + "currentTrip=" + currentTrip + ", " + "tripCount=" + tripCount + ", " + "assignments=" + assignments + ", " + "notices=" + notices + ", " + "goal=" + goal + ", " + "rares=" + rares + ", " + "loot=" + loot + ", " + "estimatedValue=" + estimatedValue + ", " + "valuePerHour=" + valuePerHour + ", " + "timeline=" + timeline + "]"; }
 
-    public CurrentActivitySnapshot(String sessionId, String activityId, String displayName, int iconItemId, State state, SuspendReason suspendReason, EndReason endReason, Detection detection, long activeSeconds, long bankingSeconds, long rateSeconds, String rateBasis, boolean bankOpen, XpSection xp, List<Metric> details, Trip.Summary currentTrip, int tripCount, List<Assignment> assignments, List<String> notices, Goal goal, List<Rare> rares, List<Drop> loot, Fact estimatedValue, Fact valuePerHour, List<Event> timeline) {
+    public CurrentActivitySnapshot(String sessionId, String activityId, String displayName, int iconItemId, State state, SuspendReason suspendReason, EndReason endReason, Detection detection, long activeSeconds, long bankingSeconds, long rateSeconds, String rateBasis, boolean bankOpen, XpSection xp, List<Metric> details, Trip.Summary currentTrip, int tripCount, List<Assignment> assignments, List<String> notices, Goal goal, List<Rare> rares, List<Drop> loot, Fact estimatedValue, Fact valuePerHour, List<Event> timeline, RaeunAdapter.CourseDetail course) {
         rares = List.copyOf(rares);
         loot = List.copyOf(loot);
         timeline = List.copyOf(timeline);
@@ -108,6 +110,7 @@ public final class CurrentActivitySnapshot {
 		this.estimatedValue = estimatedValue;
 		this.valuePerHour = valuePerHour;
 		this.timeline = timeline;
+		this.course = course;
 	}
 
     /**
@@ -338,6 +341,6 @@ public final class CurrentActivitySnapshot {
         return new CurrentActivitySnapshot("", "", "", 0, State.INACTIVE, SuspendReason.NONE, EndReason.NONE,
             Detection.CANDIDATE, 0, 0, 0, "", false, new XpSection(feedAvailable, feedReason, List.of(), Map.of(), Map.of()),
             List.of(), null, 0, assignments, List.of(), null, List.of(), List.of(),
-            Fact.unavailable("Nothing tracked"), Fact.unavailable("Nothing tracked"), List.of());
+            Fact.unavailable("Nothing tracked"), Fact.unavailable("Nothing tracked"), List.of(), null);
     }
 }

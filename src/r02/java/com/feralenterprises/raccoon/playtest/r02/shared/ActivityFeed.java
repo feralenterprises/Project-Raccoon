@@ -83,7 +83,7 @@ public interface ActivityFeed {
 		public final int iconItemId;
 		/** The activity's engine identifier (for example {@code prison_of_raeun}); empty when the engine gave none. */
 		public final String activityId;
-		/** Prison of Ræun course evidence for this login; null for every other activity. */
+		/** Prison of Ræun course evidence for this activity session; null for every other activity. */
 		public final Course course;
 
 		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId) {
