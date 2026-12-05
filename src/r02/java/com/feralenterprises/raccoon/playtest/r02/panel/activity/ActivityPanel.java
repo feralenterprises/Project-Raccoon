@@ -82,6 +82,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.setBorder(new EmptyBorder(7, 7, 10, 7));
 		main.add(new StatusRow());
 		main.add(card());
+		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
 		if (model.coverage != null) main.add(note(model.coverage, "activity-coverage"));
 		main.add(details());
@@ -148,6 +149,18 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		p.add(summary);
 		p.add(a);
 		p.add(b);
+		if (model.course != null) {
+			List<Label> diag = new java.util.ArrayList<>();
+			for (String s : RaeunSections.diagnostics(model.course)) {
+				Label d = new Label(ui, s, Style.SMALL, env.text);
+				d.setName("activity-raeun-diagnostic");
+				d.setVisible(detailsOpen);
+				diag.add(d);
+				p.add(d);
+			}
+			// Listeners run last-added first: read the toggled state after the shared handler has run.
+			summary.addActionListener(e -> javax.swing.SwingUtilities.invokeLater(() -> { for (Label d : diag) d.setVisible(detailsOpen); revalidate(); }));
+		}
 		return p;
 	}
 
@@ -191,7 +204,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			// rp-idle, .rp-fx). Registered on the shared clock only while this hero is displayed.
 			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ActivityPanel.this.ui, null);
 			R02Assets a = context.assets();
-			portrait = model.portraitBoss != null ? a.portrait(model.portraitBoss) : model.portraitArt != null ? in.activityArt.get(model.portraitArt)
+			portrait = model.heroImage != null ? model.heroImage : model.portraitBoss != null ? a.portrait(model.portraitBoss) : model.portraitArt != null ? in.activityArt.get(model.portraitArt)
 				: model.portraitItem != null ? a.item(model.portraitItem) : model.portraitSkill != null ? a.skillIcon(model.portraitSkill) : null;
 		}
 
@@ -232,7 +245,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			if (hasPortrait()) {
 				// rp-idle: up 2 px and scale 1.015 about the portrait box, 4.6 s
 				double k = still ? 0 : com.feralenterprises.raccoon.ui.r02.env.Motion.wave(t, 4.6, 0), sc = 1 + 0.015 * k;
-				int[] box = model.itemPortrait() ? new int[] {20, h - 24 - 48, 48, 48} : new int[] {6, h - 5 - 88, 78, 88};
+				int[] box = model.heroImage == null && model.itemPortrait() ? new int[] {20, h - 24 - 48, 48, 48} : new int[] {6, h - 5 - 88, 78, 88};
 				Graphics2D pg = (Graphics2D) g2.create();
 				pg.translate(box[0] + box[2] / 2.0, box[1] + box[3] / 2.0 - 2 * k);
 				pg.scale(sc, sc);
@@ -240,7 +253,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 				AdventureUi.contain(pg, portrait, box[0], box[1], box[2], box[3]);
 				pg.dispose();
 			}
-			if (!still) com.feralenterprises.raccoon.ui.r02.env.Ambient.paint(g2, com.feralenterprises.raccoon.ui.r02.env.Motion.fxFor(env.name),
+			if (!still) com.feralenterprises.raccoon.ui.r02.env.Ambient.paint(g2, ambient(),
 				new java.awt.geom.Rectangle2D.Double(0, 0, w, h - 1), t, env.glint);
 			int x = copyX(), cw = Math.max(1, w - x - 6), y = h - 11 - copyHeight(w);
 			y = text(g2, model.kind.toUpperCase(Locale.ROOT), font(Style.TINY), env.light, x, y, cw) + 5;
@@ -574,6 +587,96 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
 				@Override public AccessibleRole getAccessibleRole() { return AccessibleRole.LABEL; }
 				@Override public String getAccessibleName() { return label + ": " + value; }
+			};
+			return accessibleContext;
+		}
+	}
+
+	/** The hero's ambient: the overrides pack's named effect, else the environment's own (Motion.fxFor). */
+	private com.feralenterprises.raccoon.ui.r02.env.Environment.Ambient ambient() {
+		if (model.ambient != null)
+			try { return com.feralenterprises.raccoon.ui.r02.env.Environment.Ambient.valueOf(model.ambient.toUpperCase(Locale.ROOT)); }
+			catch (IllegalArgumentException ignored) { }
+		return com.feralenterprises.raccoon.ui.r02.env.Motion.fxFor(env.name);
+	}
+
+	// ------------------------------------------------------------------ ACT-02 Prison of Ræun
+
+	/** Right now, Laps, Hands-on vs AFK, Reward chest and Lap history: the engine's typed course evidence only. */
+	private void raeun(StackPanel main, com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.Course c) {
+		main.add(section("Right now", "activity-raeun-now", RaeunSections.now(c), null));
+		main.add(section("Laps", "activity-raeun-laps", RaeunSections.laps(c), null));
+		ThemedCard split = section("Hands-on vs AFK", "activity-raeun-split", RaeunSections.split(c), RaeunSections.SPLIT_NOTE);
+		split.body.add(new SplitBar(RaeunSections.handsOn(c), c.handsFreeTicks), 0);
+		main.add(split);
+		main.add(section("Reward chest", "activity-raeun-chest", RaeunSections.chest(c), RaeunSections.CHEST_NOTE));
+		List<ActivityModel.Line> history = RaeunSections.history(c);
+		if (!history.isEmpty()) main.add(section("Lap history", "activity-raeun-history", history, RaeunSections.historyNote(c)));
+	}
+
+	private ThemedCard section(String heading, String name, List<ActivityModel.Line> lines, String note) {
+		ThemedCard card = new ThemedCard(heading);
+		card.setName(name);
+		StackPanel sub = new StackPanel(0);
+		sub.setOpaque(false);
+		sub.setBorder(new EmptyBorder(4, 8, 7, 8));
+		for (ActivityModel.Line l : lines) sub.add(new LineRow(l));
+		if (note != null) {
+			Label n = new Label(ui, note, Style.SMALL, env.text);
+			n.setName(name + "-note");
+			n.setBorder(new EmptyBorder(5, 0, 0, 0));
+			sub.add(n);
+		}
+		card.body.add(sub);
+		return card;
+	}
+
+	/** The supplied visual direction's hands-on amber; hands-free uses the environment's glint so the two always contrast. */
+	static final Color HANDS_ON = new Color(0xe6b45a);
+
+	/** Hands-on (amber) and estimated hands-free (glint) as one bar of confirmed course time; empty and labelled when unknown. */
+	private final class SplitBar extends JComponent implements HeightForWidth {
+		private final long on, free;
+
+		SplitBar(long on, long free) {
+			this.on = on;
+			this.free = free;
+			setName("activity-raeun-splitbar");
+			setBorder(new EmptyBorder(8, 8, 0, 8));
+		}
+
+		@Override public int heightForWidth(int width) { return 8 + 12; }
+
+		@Override public Dimension getPreferredSize() { return new Dimension(211, 20); }
+
+		@Override protected void paintComponent(Graphics g) {
+			Graphics2D g2 = AdventureUi.prepare(g);
+			int x = 8, y = 8, w = Math.max(1, getWidth() - 16), h = 10;
+			g2.setColor(alpha(env.ink, 0.9f));
+			g2.fillRoundRect(x, y, w, h, 4, 4);
+			long total = on + free;
+			if (total > 0) {
+				int wOn = (int) Math.round(w * on / (double) total);
+				g2.setPaint(new GradientPaint(0, y, HANDS_ON, 0, y + h, mix(HANDS_ON, env.ink, 0.6f)));
+				g2.fillRect(x, y, wOn, h);
+				g2.setPaint(new GradientPaint(0, y, env.glint, 0, y + h, mix(env.glint, env.ink, 0.6f)));
+				g2.fillRect(x + wOn, y, w - wOn, h);
+				g2.setColor(new Color(255, 255, 255, 0x30));
+				g2.fillRect(x, y, w, h / 2);
+			}
+			g2.setColor(mix(env.edge, new Color(0x1d1c16), 0.7f));
+			g2.drawRoundRect(x, y, w - 1, h - 1, 4, 4);
+			g2.dispose();
+		}
+
+		@Override public AccessibleContext getAccessibleContext() {
+			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
+				@Override public AccessibleRole getAccessibleRole() { return AccessibleRole.PROGRESS_BAR; }
+				@Override public String getAccessibleName() {
+					long t = on + free;
+					return t <= 0 ? "Hands-on versus hands-free: unavailable"
+						: "Hands-on " + RaeunSections.percent(on, t) + " percent, hands-free estimated " + RaeunSections.percent(free, t) + " percent";
+				}
 			};
 			return accessibleContext;
 		}

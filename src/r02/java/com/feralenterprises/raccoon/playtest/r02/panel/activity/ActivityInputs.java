@@ -94,7 +94,31 @@ public final class ActivityInputs {
 		}
 	}
 
-	private static final Pattern STYLE = Pattern.compile("<style[^>]*>(.*?)</style>", Pattern.DOTALL);
+	/**
+	 * ACT-02 local activity overrides pack ({@code inputs/Raccoon-Activity-Overrides/pack.json}, schema
+	 * {@code raccoon-activity-overrides/1}): for one live adapter id, an existing frozen environment preset, an ambient
+	 * effect and a hero image verified by SHA-256. Optional; private; never committed. A failed entry is reported, not shown.
+	 */
+	public static final class Override {
+		public final String adapter, environment, ambient, area, heroSource, heroSha256;
+		public final BufferedImage hero;
+
+		Override(String adapter, String environment, String ambient, String area, BufferedImage hero, String heroSource, String heroSha256) {
+			this.adapter = adapter; this.environment = environment; this.ambient = ambient; this.area = area; this.hero = hero;
+			this.heroSource = heroSource; this.heroSha256 = heroSha256;
+		}
+	}
+
+	public static final String OVERRIDES_DIR = "Raccoon-Activity-Overrides";
+	public static final String OVERRIDES_SCHEMA = "raccoon-activity-overrides/1";
+	static final int HERO_MAX = 256;
+	private static final java.util.Set<String> AMBIENTS = java.util.Set.of("snow", "embers", "bubbles", "wisps", "spores", "motes", "none");
+
+	private final Map<String, Override> overrides = new HashMap<>();
+	/** Human-readable state of the overrides pack: "not installed", "<version>", or the reason it was refused. */
+	private String overridesStatus = "not installed";
+
+		private static final Pattern STYLE = Pattern.compile("<style[^>]*>(.*?)</style>", Pattern.DOTALL);
 	private static final Pattern RULE = Pattern.compile("([^{}]+)\\{([^{}]*)\\}");
 	private static final Pattern ROOT = Pattern.compile("^(?::is\\(#route,#activity\\)|#activity)(?:\\[data-environment=\"([a-z0-9-]+)\"\\])?$");
 	private static final Pattern VAR = Pattern.compile("var\\((--[a-z0-9-]+)(?:,([^()]*(?:\\([^()]*\\))?))?\\)");
@@ -131,7 +155,55 @@ public final class ActivityInputs {
 	public static ActivityInputs load(LaneInputs lane, Path frozenReview) throws IOException {
 		byte[] html = Files.readAllBytes(frozenReview.resolve("Project-Raccoon-R02.html"));
 		if (!FROZEN_HTML_SHA256.equals(LaneInputs.sha256(html))) throw new IOException("Frozen R02 review SHA-256 mismatch");
-		return new ActivityInputs(lane, new String(html, StandardCharsets.UTF_8));
+		ActivityInputs in = new ActivityInputs(lane, new String(html, StandardCharsets.UTF_8));
+		Path parent = frozenReview.toAbsolutePath().getParent();
+		if (parent != null) in.loadOverrides(parent.resolve(OVERRIDES_DIR));
+		return in;
+	}
+
+	/** The verified override for a live adapter id, or null (not installed, refused, or another activity). */
+	public Override override(String adapterId) { return adapterId == null ? null : overrides.get(adapterId); }
+
+	public String overridesStatus() { return overridesStatus; }
+
+	/** Reads and verifies the overrides pack; never throws: a refusal is recorded in {@link #overridesStatus()}. */
+	void loadOverrides(Path dir) {
+		overrides.clear();
+		Path packFile = dir.resolve("pack.json");
+		if (!Files.isRegularFile(packFile)) { overridesStatus = "not installed"; return; }
+		try {
+			Object pack = MiniJson.parse(new String(Files.readAllBytes(packFile), StandardCharsets.UTF_8));
+			if (!OVERRIDES_SCHEMA.equals(MiniJson.str(pack, "schema"))) throw new IOException("unsupported schema");
+			String version = MiniJson.str(pack, "version");
+			if (version == null || version.isEmpty()) throw new IOException("missing version");
+			Object entries = pack instanceof Map ? ((Map<?, ?>) pack).get("entries") : null;
+			if (!(entries instanceof List)) throw new IOException("missing entries");
+			List<String> refused = new ArrayList<>();
+			for (Object e : (List<?>) entries) {
+				String adapter = MiniJson.str(e, "adapter"), environment = MiniJson.str(e, "environment"), ambient = MiniJson.str(e, "ambient"),
+					area = MiniJson.str(e, "area");
+				Object hero = e instanceof Map ? ((Map<?, ?>) e).get("hero") : null;
+				String file = MiniJson.str(hero, "file"), sha = MiniJson.str(hero, "sha256"), source = MiniJson.str(hero, "source");
+				try {
+					if (adapter == null || adapter.isEmpty()) throw new IOException("entry without adapter");
+					if (environment == null || !envVars.containsKey(environment)) throw new IOException(adapter + ": unknown environment " + environment);
+					if (ambient != null && !AMBIENTS.contains(ambient)) throw new IOException(adapter + ": unknown ambient " + ambient);
+					if (file == null || file.contains("/") || file.contains("\\") || file.contains("..")) throw new IOException(adapter + ": bad hero file name");
+					byte[] bytes = Files.readAllBytes(dir.resolve(file));
+					if (sha == null || !sha.equalsIgnoreCase(LaneInputs.sha256(bytes))) throw new IOException(adapter + ": hero SHA-256 mismatch");
+					BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+					if (img == null) throw new IOException(adapter + ": hero is not a readable image");
+					if (img.getWidth() > HERO_MAX || img.getHeight() > HERO_MAX) throw new IOException(adapter + ": hero exceeds " + HERO_MAX + " px");
+					overrides.put(adapter, new Override(adapter, environment, ambient, area, img, source, sha.toLowerCase(java.util.Locale.ROOT)));
+				} catch (IOException ex) {
+					refused.add(ex.getMessage());
+				}
+			}
+			overridesStatus = refused.isEmpty() ? version : version + " (refused: " + String.join("; ", refused) + ")";
+		} catch (IOException | RuntimeException ex) {
+			overrides.clear();
+			overridesStatus = "refused: " + (ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+		}
 	}
 
 	Entry entry(String id) { return id == null ? null : catalog.get(id); }

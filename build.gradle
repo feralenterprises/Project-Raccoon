@@ -425,4 +425,20 @@ tasks.register('activityParityTests', JavaExec) {
 	headless(it)
 }
 
-tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.register('activityRaeunTests', JavaExec) {
+	group = 'verification'
+	description = 'ACT-02: Prison of Raeun presentation rules from the typed course projection, without private art'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityRaeunTests'
+	headless(it)
+}
+tasks.register('raeunNativeEvidence', JavaExec) {
+	group = 'verification'
+	description = 'ACT-02 owner-run native evidence: -PlaneInputs=ZIP -Pr02Package=DIR (its sibling Raccoon-Activity-Overrides is the installed pack) -PraeunEvidence=DIR'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityRaeunEvidence'
+	args = [project.findProperty('laneInputs') ?: 'missing-laneInputs', project.findProperty('r02Package') ?: 'missing-r02Package',
+		project.findProperty('raeunEvidence') ?: layout.buildDirectory.dir('raeun-evidence').get().asFile.path]
+	headless(it)
+}
+tasks.named('check') { dependsOn 'activityParityTests', 'activityRaeunTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
