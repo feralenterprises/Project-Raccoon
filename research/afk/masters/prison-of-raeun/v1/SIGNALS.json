@@ -1,0 +1,96 @@
+{
+  "state": "SOURCE_IDENTITY_VERIFIED_RUNTIME_WITNESS_PENDING",
+  "source": "ba34df51158d41e86365be1250ae018e62b96d14",
+  "pinnedCompile": "RuneLite 1.13.8 (symbols absent)",
+  "candidateActivityKey": "agility.raeun (review registry before freezing)",
+  "identity": {
+    "start": 63570,
+    "normalObstacles": [
+      63571,
+      63572,
+      63573,
+      63574,
+      63575,
+      63576,
+      63577,
+      63578,
+      63579,
+      63580,
+      63581,
+      63582
+    ],
+    "finish": 63583,
+    "fast": [
+      63584,
+      63585,
+      63586,
+      63587,
+      63588,
+      63590,
+      63591,
+      63592,
+      63594
+    ],
+    "advanced": [
+      63589,
+      63593
+    ],
+    "steppingstoneClicks": [
+      63595,
+      63596
+    ],
+    "mainChest": {
+      "parent": 63481,
+      "closed": 63482,
+      "open": 63483
+    },
+    "otherChest": {
+      "closed": 63479,
+      "open": 63480,
+      "role": "distinct Graveyard chest; ghost-fabric exact mapping requires native check"
+    },
+    "sceneryExcluded": [
+      63476,
+      63477,
+      63484,
+      63485,
+      63597,
+      63598,
+      63599
+    ],
+    "questObstaclesExcluded": [
+      63608,
+      63609,
+      63610,
+      63611
+    ]
+  },
+  "rewards": {
+    "sunkenTreasure": 35033,
+    "fremennikGracefulKit": 35027,
+    "fremennikSailFabric": 35029,
+    "ghostlySailFabric": 35031,
+    "coins": 995,
+    "otherTreasureVariants": {
+      "ids": [
+        35035,
+        35036,
+        35037,
+        35038
+      ],
+      "disposition": "withhold until observed semantics, not automatically four rewards"
+    }
+  },
+  "nativeGates": {
+    "regionAndPlane": null,
+    "finalLanding": null,
+    "actualSuccessfulTransition": null,
+    "chatExactText": null,
+    "callbackWindow": {
+      "ticks": 2,
+      "status": "provisional synthetic window, not proven"
+    },
+    "chestRewardWitness": null,
+    "slowTraversalKeepalive": null
+  }
+}
