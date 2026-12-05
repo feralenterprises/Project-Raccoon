@@ -30,9 +30,13 @@ public final class Numeric {
     public static final String ACCOUNT3 = "pathfinder.engine.account/3";
     public static final String ENGINE2 = "pf-e05";
     static final Set<String> ORIGINS = Set.of("ACCEPTED_HOST_CAPTURE", "SAME_ACCOUNT_STORE_RESTORE");
-    /** ISO-8601 UTC instant, 'Z' only, seconds required, up to nine fraction digits, four-digit unsigned year. */
+    /**
+     * ISO-8601 UTC instant: seconds required, up to nine fraction digits, four-digit unsigned year, and an explicit UTC
+     * designator, either 'Z' or the equivalent '+00:00' (PF-E05-R1, coordinator decision a7e1ed48). '-00:00' and every
+     * nonzero offset are refused.
+     */
     private static final java.util.regex.Pattern UTC_INSTANT =
-            java.util.regex.Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z");
+            java.util.regex.Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?(Z|\\+00:00)");
     static final long CAP_TENTHS = XpTable.CAP_XP * 10;
     static final List<String> RELEVANT = List.of("inventory", "bank");
     private static final Set<String> REQUEST_FIELDS = Set.of("schema", "type", "requestId", "xpPrecision", "goal", "account");
@@ -256,9 +260,12 @@ public final class Numeric {
                 String origin = Values.text(p.get("origin"));
                 if (!ORIGINS.contains(origin)) throw new IllegalArgumentException("provenance origin " + origin);
                 String at = Values.text(p.get("capturedAtUtc"));
-                if (!UTC_INSTANT.matcher(at).matches()) throw new IllegalArgumentException("capturedAtUtc must be an ISO-8601 UTC instant ending in Z");
+                if (!UTC_INSTANT.matcher(at).matches())
+                    throw new IllegalArgumentException("capturedAtUtc must be an ISO-8601 UTC instant ending in Z or +00:00");
                 try {
-                    java.time.format.DateTimeFormatter.ISO_INSTANT.withResolverStyle(java.time.format.ResolverStyle.STRICT).parse(at);
+                    // Validate the same instant in its Z spelling (Java 11 ISO_INSTANT parses Z only); the original is echoed.
+                    String zulu = at.endsWith("+00:00") ? at.substring(0, at.length() - 6) + "Z" : at;
+                    java.time.format.DateTimeFormatter.ISO_INSTANT.withResolverStyle(java.time.format.ResolverStyle.STRICT).parse(zulu);
                     // Rejects hour 24 and second 60, which ISO_INSTANT would otherwise roll over or smear.
                     java.time.LocalDateTime.parse(at.substring(0, 19), java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss")
                             .withResolverStyle(java.time.format.ResolverStyle.STRICT));

@@ -4,6 +4,8 @@ Sources:
 - the binding decisions in `engineering/queue@f5dbf93` (PF-E05);
 - PF-K09 option B (`dev/pathfinder-knowledge@2c4c194`, `BANK-PROVENANCE.md`).
 
+**PF-E05-R1** (`engineering/queue@63bd942`): `capturedAtUtc` also admits the explicit `+00:00` spelling of UTC, as bound before scoring at `a7e1ed48`; the raw-parse error behaviour is clarified. Nothing else changed. The original candidate `96f759c` stays as the independent evidence of the wire FAIL.
+
 `pathfinder.numeric/1`, `pathfinder.engine.account/2`, [ADDENDUM-PF-E03](ADDENDUM-PF-E03.md), `pathfinder.interface/1`, and the accepted outputs and packaging source stay frozen as compatibility references. A request opts in only through `"schema": "pathfinder.numeric/2"`. Everything else takes the unchanged `numeric/1` path, byte for byte.
 
 ## Request
@@ -18,18 +20,18 @@ Same envelope, goals and evidence cells as `numeric/1` (ADDENDUM-PF-E03 §2, inc
 | `inventory` | `{scope: "CURRENT", coverage: "COMPLETE"\|"PARTIAL", items}`. No other fields |
 | `bank` | `{scope: "HISTORICAL", coverage: "COMPLETE"\|"PARTIAL", provenance, items}`. No other fields, **no `capturedRevision`** |
 | `bank.provenance` | Exactly `{kind: "TIMED_BANK_CAPTURE", capturedAtUtc, origin}` |
-| `capturedAtUtc` | The original source time, a string `YYYY-MM-DDTHH:MM:SS[.f{1,9}]Z`. It must be a valid calendar instant (strict: no hour 24, no second 60, no offsets, no lowercase `z`). It is echoed exactly as given |
+| `capturedAtUtc` | The original source time, a string `YYYY-MM-DDTHH:MM:SS[.f{1,9}]` followed by an explicit UTC designator: `Z` or the equivalent `+00:00` (PF-E05-R1). It must be a valid calendar instant. Strict: no hour 24, no second 60, no empty fraction or more than nine digits, no signed year. `-00:00`, any nonzero offset, other offset spellings (`+0000`, `+00`), a missing designator and lowercase `z` are refused. It is echoed exactly as given; the `Z` and `+00:00` spellings of one instant plan identically |
 | `origin` | `ACCEPTED_HOST_CAPTURE` or `SAME_ACCOUNT_STORE_RESTORE` |
 | `items` | `{"item:N": {unnoted?, noted?}}`, as in numeric/1 |
 
-**Errors.** Every error for a `numeric/2` request carries `schema: pathfinder.numeric/2`. Each of these is `MALFORMED`:
+**Errors.** Every error for a parsed `numeric/2` request carries `schema: pathfinder.numeric/2`. A body that is not a single valid JSON object (truncated, unparsable, or with duplicate keys) has no reliable schema. It gets the generic `pathfinder.numeric/1` `ERROR`/`MALFORMED` before schema identification and never a usable plan (accepted at PF-L09, `engineering/queue@63bd942`). Each of these is `MALFORMED`:
 - unknown fields anywhere;
 - a current bank, or a historical inventory;
 - provenance on the inventory;
 - a missing or invalid provenance, kind, origin or time;
 - `capturedRevision` on the timed bank;
 - any other container name;
-- duplicate JSON keys, so a request can never hold two bank views.
+- duplicate JSON keys (rejected by the parser, with the generic error above), so a request can never hold two bank views.
 
 Pairing `numeric/2` with `account/2` is `SCHEMA` under numeric/2. Pairing `numeric/1` with `account/3` is `SCHEMA` under numeric/1. The goal, mode and limit errors keep their numeric/1 codes.
 
