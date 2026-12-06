@@ -44,6 +44,7 @@ public final class HostLifecycle {
 	private final ClassLoader laneLoader;
 	private final Container shellTarget;
 	private final Container controlsTarget;
+	private java.util.function.Consumer<com.feralenterprises.raccoon.ui.shell.RaccoonShell> sidebarWidthMount = shell -> { };
 	private volatile RunRecord record;
 	private java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> nativeByName = (n, r) -> null;
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
@@ -176,6 +177,11 @@ public final class HostLifecycle {
 	public void setTypographyPreferences(java.util.function.Function<String, String> read,
 		java.util.function.BiConsumer<String, String> write) {
 		typographyPreferences = new TypographyPreferences(read, write);
+	}
+
+	/** Bind the native width preference to the new shell before placing it in its host panel. EDT. */
+	public void setSidebarWidthMount(java.util.function.Consumer<com.feralenterprises.raccoon.ui.shell.RaccoonShell> bind) {
+		sidebarWidthMount = Objects.requireNonNull(bind);
 	}
 
 	/** Set before mount. The host passes existing account-scoped RuneLite configuration to Friends in PLAY. */
@@ -413,6 +419,7 @@ public final class HostLifecycle {
 				}
 			}
 		}
+		sidebarWidthMount.accept(s.shell());
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);
 		session = s;
