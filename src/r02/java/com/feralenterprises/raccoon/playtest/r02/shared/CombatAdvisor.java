@@ -74,6 +74,9 @@ public interface CombatAdvisor {
 	 */
 	default BankShelf prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
 
+	/** Refresh capability. A verified empty bank can produce a blank shelf with the previous allocation. */
+	default BankShelf prePotShelf(java.util.Map<Integer, ? extends Number> bank, BankShelf previous) { return null; }
+
 	/**
 	 * WILD-001: the account's Never Risk item IDs (EDT): an absolute exclusion from every Wilderness activity, objective,
 	 * equipment, inventory and switch. Empty for a new account; null while the account's Wilderness settings are read.

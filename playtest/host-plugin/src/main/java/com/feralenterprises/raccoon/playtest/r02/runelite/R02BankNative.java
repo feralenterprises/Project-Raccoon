@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -55,6 +56,16 @@ final class R02BankNative implements BankControls.Native {
 	private final Client client;
 	private final PluginManager plugins;
 	private final Consumer<String> record;
+	private final ReplacementUi replacementUi;
+	private boolean replacing;
+
+	/** Requires a source-approved, non-persisting redraw and client-thread interaction/scroll access. */
+	interface ReplacementUi {
+		boolean interacting();
+		void redraw(BankTagsPlugin plugin, String name, Layout layout);
+		int maxScroll(Widget items);
+		void scrollTo(Widget items, int position);
+	}
 	/** Our two header widgets, created in the bank root; null when not shown. */
 	private Widget root, outfit, prePot;
 	private boolean compact, outfitEnabled;
@@ -64,9 +75,14 @@ final class R02BankNative implements BankControls.Native {
 	private String placement = "", besideWrench = "", lastGeometry = "";
 
 	R02BankNative(Client client, PluginManager plugins, Consumer<String> record) {
+		this(client, plugins, record, null);
+	}
+
+	R02BankNative(Client client, PluginManager plugins, Consumer<String> record, ReplacementUi replacementUi) {
 		this.client = client;
 		this.plugins = plugins;
 		this.record = record;
+		this.replacementUi = replacementUi;
 	}
 
 	// ------------------------------------------------------------------ state
@@ -285,9 +301,13 @@ final class R02BankNative implements BankControls.Native {
 		final String previousTab;
 		final Layout layout;
 		final List<BankShelf.Heading> headings;
+		final int[] expectedSlots;
 		final Widget originalTitleWidget;
 		final String originalTitle, displayTitle;
-		boolean bankTagClosed, copyRemoved, filterReleased;
+		Owned previous;
+		Widget openingRoot;
+		BooleanSupplier headingsCurrent;
+		boolean retiring, bankTagClosed, restoreTab, copyRemoved, filterReleased;
 
 		Owned(String base, String name, BankTagsPlugin plugin, TagManager tags, LayoutManager layouts, BankTagsConfig config,
 				net.runelite.client.config.ConfigManager configManager, Object profile, String previousTab, Layout layout, Widget titleWidget,
@@ -295,9 +315,18 @@ final class R02BankNative implements BankControls.Native {
 			this.base = base; this.name = name; this.plugin = plugin; this.tags = tags; this.layouts = layouts; this.config = config;
 			this.configManager = configManager; this.profile = profile; this.previousTab = previousTab; this.layout = layout;
 			this.headings = headings;
+			expectedSlots = layout.getLayout().clone();
 			originalTitleWidget = titleWidget;
 			originalTitle = titleWidget == null ? null : titleWidget.getText();
 			displayTitle = BankControls.PRE_POT_VIEW.equals(base) ? "TPT Pre-Pot" : "TPT Outfitter";
+		}
+
+		Owned(Owned old, Layout replacement, String name, List<BankShelf.Heading> headings) {
+			base = old.base; this.name = name; plugin = old.plugin; tags = old.tags; layouts = old.layouts;
+			config = old.config; configManager = old.configManager; profile = old.profile; previousTab = old.previousTab;
+			layout = replacement; this.headings = headings; expectedSlots = layout.getLayout().clone();
+			originalTitleWidget = old.originalTitleWidget; originalTitle = old.originalTitle; displayTitle = old.displayTitle;
+			openingRoot = old.openingRoot; headingsCurrent = old.headingsCurrent; previous = old;
 		}
 	}
 
@@ -316,14 +345,18 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	@Override public boolean openView(String base, int[] itemIds) {
-		return openView(base, itemIds, List.of());
+		return openView(base, itemIds, List.of(), null);
 	}
 
 	@Override public boolean openPrePot(BankShelf shelf) {
-		return openView(BankControls.PRE_POT_VIEW, shelf.items(), shelf.headings);
+		return openView(BankControls.PRE_POT_VIEW, shelf.items(), shelf.headings, null);
 	}
 
-	private boolean openView(String base, int[] itemIds, List<BankShelf.Heading> headings) {
+	@Override public boolean openPrePot(BankShelf shelf, BooleanSupplier headingsCurrent) {
+		return replacementUi != null && openView(BankControls.PRE_POT_VIEW, shelf.items(), shelf.headings, headingsCurrent);
+	}
+
+	private boolean openView(String base, int[] itemIds, List<BankShelf.Heading> headings, BooleanSupplier headingsCurrent) {
 		BankTagsPlugin plugin = bankTags();
 		if (plugin == null || owned != null) return false;
 		if (plugin.getActiveTag() != null) return false; // the player has a tag or setup open: never replace theirs
@@ -334,16 +367,15 @@ final class R02BankNative implements BankControls.Native {
 		net.runelite.client.config.ConfigManager configManager = in.getInstance(net.runelite.client.config.ConfigManager.class);
 		// A unique name per open: TagManager's registered-filter lookup is not public at the pinned RuneLite, so no other
 		// party can hold this name. A saved layout or tag of that name (never expected) still refuses with nothing changed.
-		String name = base + "-" + Long.toHexString(names.nextLong() & Long.MAX_VALUE);
-		if (layouts.loadLayout(name) != null || !tags.getItemsForTag(name).isEmpty()) return false;
-		Set<Integer> members = new HashSet<>();
-		for (int id : itemIds) if (id > 0) members.add(id);
-		Set<Integer> exact = java.util.Collections.unmodifiableSet(members);
+		String name = availableName(base, layouts, tags);
+		if (name == null) return false;
 		Layout layout = new Layout(name, itemIds.clone());
 		Owned o = new Owned(base, name, plugin, tags, layouts, config, configManager, configManager.getProfile(), config.tab(), layout, client.getWidget(BANK_TITLE), headings);
-		tags.registerTag(name, exact::contains);
-		owned = o; // ours from the moment anything is registered
+		o.openingRoot = client.getWidget(BANK_UNIVERSE);
+		o.headingsCurrent = headingsCurrent;
+		owned = o; // retain cleanup authority even if registration fails after changing the provider
 		try {
+			register(o, itemIds);
 			plugin.openTag(name, layout, OPTION_HIDE_TAG_NAME);
 		} catch (RuntimeException | Error failure) {
 			try { release(o); } catch (RuntimeException ignored) { /* still owned; the controls retry the release */ }
@@ -351,6 +383,77 @@ final class R02BankNative implements BankControls.Native {
 		}
 		if (!name.equals(plugin.getActiveTag()) || plugin.getActiveLayout() != layout) { release(o); return false; }
 		return true;
+	}
+
+	private String availableName(String base, LayoutManager layouts, TagManager tags) {
+		String name = base + "-" + Long.toHexString(names.nextLong() & Long.MAX_VALUE);
+		return layouts.loadLayout(name) == null && tags.getItemsForTag(name).isEmpty() ? name : null;
+	}
+
+	private static void register(Owned o, int[] items) {
+		Set<Integer> members = new HashSet<>();
+		for (int id : items) if (id > 0) members.add(id);
+		Set<Integer> exact = Set.copyOf(members);
+		o.tags.registerTag(o.name, exact::contains);
+	}
+
+	/** Swap owned layouts in one redraw. The bridge is deliberately absent from the shipping constructor. */
+	@Override public BankControls.Replacement replaceView(String base, BankShelf shelf, BooleanSupplier current) {
+		if (replacing || replacementUi == null) return BankControls.Replacement.DEFERRED;
+		Owned old = owned;
+		if (old == null || !old.base.equals(base)) return BankControls.Replacement.RETIRED;
+		replacing = true;
+		try {
+			if (!replaceable(old, current)) return retireReplacement(old);
+			int[] slots = shelf.items();
+			if (java.util.Arrays.equals(slots, old.layout.getLayout()) && shelf.headings.equals(old.headings))
+				return BankControls.Replacement.APPLIED;
+			if (replacementUi.interacting()) return BankControls.Replacement.DEFERRED;
+			Widget items = client.getWidget(BANK_ITEMS);
+			if (items == null || items.isHidden()) return BankControls.Replacement.DEFERRED;
+			int scroll = items.getScrollY();
+			String name = availableName(base, old.layouts, old.tags);
+			if (name == null) return retireReplacement(old);
+			Owned next = new Owned(old, new Layout(name, slots.clone()), name, shelf.headings);
+			if (!replaceable(old, current)) return retireReplacement(old);
+			String remembered = old.config.tab();
+			owned = next;
+			register(next, slots);
+			if (!replaceable(old, current)) return retireReplacement(next);
+			replacementUi.redraw(next.plugin, name, next.layout);
+			if (!replaceable(next, current) || !java.util.Objects.equals(remembered, next.config.tab()))
+				return retireReplacement(next);
+			Widget rebuilt = client.getWidget(BANK_ITEMS);
+			if (rebuilt != null && !rebuilt.isHidden())
+				replacementUi.scrollTo(rebuilt, Math.max(0, Math.min(scroll, replacementUi.maxScroll(rebuilt))));
+			if (!replaceable(next, current)) return retireReplacement(next);
+			releaseResources(old);
+			if (!replaceable(next, current)) return retireReplacement(next);
+			next.previous = null;
+			return BankControls.Replacement.APPLIED;
+		} catch (RuntimeException failure) {
+			record.accept("bank replacement failed (" + failure.getClass().getSimpleName() + ")");
+			return retireReplacement(owned);
+		} finally {
+			replacing = false;
+		}
+	}
+
+	private boolean replaceable(Owned o, BooleanSupplier current) {
+		return !o.retiring && bankOpen() && o.openingRoot == client.getWidget(BANK_UNIVERSE)
+			&& bankTags() == o.plugin && o.configManager.getProfile() == o.profile && exactActive(o) && current.getAsBoolean()
+			&& bankOpen() && o.openingRoot == client.getWidget(BANK_UNIVERSE)
+			&& bankTags() == o.plugin && exactActive(o) && o.configManager.getProfile() == o.profile;
+	}
+
+	private BankControls.Replacement retireReplacement(Owned o) {
+		try { release(o); }
+		catch (RuntimeException failure) { record.accept("bank replacement cleanup pending retry"); }
+		return BankControls.Replacement.RETIRED;
+	}
+
+	private static boolean exactActive(Owned o) {
+		return o.name.equals(o.plugin.getActiveTag()) && o.plugin.getActiveLayout() == o.layout;
 	}
 
 	/** Bank Tags writes its internal identity into the title on each rebuild. Only replace our own title. */
@@ -365,12 +468,16 @@ final class R02BankNative implements BankControls.Native {
 	@Override public boolean viewShown(String base) {
 		Owned o = owned;
 		BankTagsPlugin plugin = bankTags();
-		return o != null && o.base.equals(base) && plugin == o.plugin && o.name.equals(plugin.getActiveTag()) && plugin.getActiveLayout() == o.layout;
+		return o != null && !o.retiring && o.base.equals(base) && plugin == o.plugin && exactActive(o)
+			&& (replacementUi == null || (bankOpen() && o.openingRoot == client.getWidget(BANK_UNIVERSE)
+				&& o.configManager.getProfile() == o.profile));
 	}
 
 	List<BankShelf.Heading> prePotHeadings() {
 		Owned o = owned;
-		if (o == null || o.headings.isEmpty() || !bankOpen() || !viewShown(BankControls.PRE_POT_VIEW)) return List.of();
+		if (replacing || o == null || o.headings.isEmpty() || !bankOpen() || !viewShown(BankControls.PRE_POT_VIEW)
+				|| (o.headingsCurrent != null && (!o.headingsCurrent.getAsBoolean()
+					|| !java.util.Arrays.equals(o.expectedSlots, o.layout.getLayout())))) return List.of();
 		int[] slots = o.layout.getLayout();
 		int columns = BankTagsPlugin.BANK_ITEMS_PER_ROW;
 		List<BankShelf.Heading> visible = new ArrayList<>(o.headings.size());
@@ -387,24 +494,43 @@ final class R02BankNative implements BankControls.Native {
 	@Override public void closeView(String base) {
 		Owned o = owned;
 		if (o == null || !o.base.equals(base)) return;
+		if (replacing) throw new IllegalStateException("Bank replacement is in progress");
 		release(o);
 	}
 
-	/** Every step at most once; throws (leaving the view ours) if any step fails. */
+	@Override public void finishRetirement() {
+		if (!replacing && owned != null && owned.retiring) release(owned);
+	}
+
+	/** Keep every generation until close, remembered-tab restoration and all captured cleanup steps succeed. */
 	private void release(Owned o) {
+		if (o == null) return;
+		o.retiring = true;
 		if (!o.bankTagClosed) {
-			// Only our own tag, only if it is still the active one and the plugin is still running.
-			if (plugins.isPluginEnabled(o.plugin) && o.name.equals(o.plugin.getActiveTag()) && o.plugin.getActiveLayout() == o.layout) {
+			Owned active = exactActive(o) ? o : o.previous != null && exactActive(o.previous) ? o.previous : null;
+			boolean sameProfile = o.configManager.getProfile() == o.profile;
+			if (active != null && plugins.isPluginEnabled(o.plugin)
+					&& (sameProfile || (o.previous == null && o.headingsCurrent == null && replacementUi == null))) {
+				o.restoreTab = sameProfile;
 				o.plugin.closeBankTag();
-				// closeBankTag forgets the remembered tab; give the player's own tab back (same profile only).
-				if (o.configManager.getProfile() == o.profile && o.previousTab != null && !o.previousTab.isEmpty() && o.config.tab().isEmpty())
-					o.config.tab(o.previousTab);
 			}
-			Widget title = client.getWidget(BANK_TITLE);
-			if (o.plugin.getActiveTag() == null && title != null && title == o.originalTitleWidget && o.originalTitle != null
-					&& o.displayTitle.equals(title.getText())) title.setText(o.originalTitle);
 			o.bankTagClosed = true;
 		}
+		if (o.restoreTab) {
+			if (o.configManager.getProfile() == o.profile && o.plugin.getActiveTag() == null
+					&& o.previousTab != null && !o.previousTab.isEmpty() && o.config.tab().isEmpty())
+				o.config.tab(o.previousTab);
+			o.restoreTab = false;
+		}
+		Widget title = client.getWidget(BANK_TITLE);
+		if (o.plugin.getActiveTag() == null && title != null && title == o.originalTitleWidget && o.originalTitle != null
+				&& o.displayTitle.equals(title.getText())) title.setText(o.originalTitle);
+		releaseResources(o);
+		if (o.previous != null) releaseResources(o.previous);
+		if (owned == o) owned = null;
+	}
+
+	private void releaseResources(Owned o) {
 		if (!o.copyRemoved) {
 			// Native dragging can persist even our temporary layout: remove only an exact copy of ours (same profile).
 			if (o.configManager.getProfile() == o.profile) {
@@ -417,6 +543,5 @@ final class R02BankNative implements BankControls.Native {
 			o.tags.unregisterTag(o.name); // the captured manager: works even if Bank Tags was disabled meanwhile
 			o.filterReleased = true;
 		}
-		if (owned == o) owned = null;
 	}
 }

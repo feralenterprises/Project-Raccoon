@@ -5,6 +5,8 @@ import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
@@ -26,6 +28,25 @@ import java.util.function.Function;
  */
 public final class BankControls {
 	public enum Button { OUTFIT, PRE_POT }
+	public enum Replacement { APPLIED, DEFERRED, RETIRED }
+
+	/** Client-thread projection of the existing collector. Each usable opening has a new identity. */
+	public interface PrePotSource {
+		Object opening();
+		/** Null while stock is settling, stale, hidden or otherwise unqualified. */
+		QualifiedStock stock();
+	}
+
+	/** A qualified BANK capture and its original observation time, tied to the opening that accepted it. */
+	public static final class QualifiedStock {
+		public final Object opening;
+		public final BankCapture.Accepted capture;
+
+		public QualifiedStock(Object opening, BankCapture.Accepted capture) {
+			this.opening = Objects.requireNonNull(opening);
+			this.capture = Objects.requireNonNull(capture);
+		}
+	}
 
 	/** What the open bank can do; client thread only. */
 	public interface Native {
@@ -45,6 +66,11 @@ public final class BankControls {
 		boolean openView(String name, int[] itemIds);
 		/** Opens the standalone Pre-Pot view, including the headings for its reserved rows. */
 		boolean openPrePot(BankShelf shelf);
+		/** Live callers supply an authority check for the headings; legacy open remains supported. */
+		default boolean openPrePot(BankShelf shelf, BooleanSupplier headingsCurrent) { return false; }
+		/** Swap the exact owned active tag/layout. The caller rechecks current opening and publication. */
+		default Replacement replaceView(String name, BankShelf shelf, BooleanSupplier current) { return Replacement.DEFERRED; }
+		default void finishRetirement() { }
 		/** True while our view {@code name} is the bank's active view. */
 		boolean viewShown(String name);
 		/** Releases our view {@code name} completely (closes it if still active, drops its membership); throws if it could not. */
@@ -92,14 +118,34 @@ public final class BankControls {
 	/** The last open bank's items and its shelf (client thread), so a tick with an unchanged bank does no work. */
 	private Map<Integer, Long> shelfBank;
 	private BankShelf cachedShelf;
+	private final PrePotSource liveSource;
+	private final BiFunction<Map<Integer, Long>, BankShelf, BankShelf> livePlanner;
+	private Object shelfOpening;
+	private BankShelf liveShelf;
+	private BankCapture.Accepted displayedStock;
+	private boolean refreshing, stopped;
 
 	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) { this(board, host, record, null); }
 
 	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record, Function<Map<Integer, Long>, BankShelf> prePotShelf) {
+		this(board, host, record, prePotShelf, null, null);
+	}
+
+	/** Opt-in only after an authenticated same-opening projection and the native bridge are cleared. */
+	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record, PrePotSource source,
+			BiFunction<Map<Integer, Long>, BankShelf, BankShelf> planner) {
+		this(board, host, record, null, Objects.requireNonNull(source), Objects.requireNonNull(planner));
+	}
+
+	private BankControls(BankPreparation.Board board, Native host, Consumer<String> record,
+			Function<Map<Integer, Long>, BankShelf> prePotShelf, PrePotSource source,
+			BiFunction<Map<Integer, Long>, BankShelf, BankShelf> planner) {
 		this.board = Objects.requireNonNull(board);
 		this.host = Objects.requireNonNull(host);
 		this.record = record == null ? m -> { } : record;
 		this.prePotShelf = prePotShelf;
+		this.liveSource = source;
+		this.livePlanner = planner;
 	}
 
 	/** BIB-003.3: the standalone Pre-pot shelf of the bank open now, or null when it holds nothing for the shelf. */
@@ -117,6 +163,13 @@ public final class BankControls {
 
 	/** Each tick and after each bank build (client thread): keep the buttons and any open view truthful. */
 	public void refresh() {
+		if (refreshing) return;
+		refreshing = true;
+		try { refreshControls(); }
+		finally { refreshing = false; }
+	}
+
+	private void refreshControls() {
 		String account = host.account();
 		BankPreparation.Offered o = usable(account);
 		if (shown != null) {
@@ -124,12 +177,48 @@ public final class BankControls {
 				: !host.bankOpen() ? "bank closed"
 				: !Objects.equals(account, shownAccount) ? "another account"
 				: host.logouts() != shownLogouts ? "a new login"
+				: shown == Button.PRE_POT && liveSource != null && liveSource.opening() != shelfOpening ? "bank opening changed"
 				: shown == Button.OUTFIT && (o == null || o.version != shownVersion) ? "the Outfitter changed"
 				: !host.viewShown(view(shown)) ? "another bank view was opened" : null;
 			if (why != null) close(why);
+			else if (shown == Button.PRE_POT && liveSource != null) refreshShelf();
 		}
+		if (shown == null) host.finishRetirement();
+		if (stopped) return;
 		if (!host.bankOpen()) { status = ""; return; }
 		host.showButtons(label(Button.OUTFIT, o), label(Button.PRE_POT, o), this::press);
+	}
+
+	private BankCapture.Accepted stock(Object opening) {
+		if (opening == null || stopped || !host.bankOpen() || liveSource.opening() != opening) return null;
+		QualifiedStock stock = liveSource.stock();
+		return stock != null && stock.opening == opening && liveSource.opening() == opening
+			&& Objects.equals(host.account(), LiveObservation.accountKey(stock.capture.account)) ? stock.capture : null;
+	}
+
+	private boolean headingsCurrent(Object opening) {
+		return shown == Button.PRE_POT && !releasing && opening == shelfOpening && displayedStock != null
+			&& host.logouts() == shownLogouts && stock(opening) == displayedStock;
+	}
+
+	private void refreshShelf() {
+		Object opening = shelfOpening;
+		BankCapture.Accepted newest = stock(opening);
+		if (newest == null || newest == displayedStock || !newest.at.isAfter(displayedStock.at)) return;
+		try {
+			BankShelf next = livePlanner.apply(newest.items, liveShelf);
+			if (next == null || stock(opening) != newest) return;
+			if (!next.sameLayout(liveShelf)) {
+				Replacement result = host.replaceView(PRE_POT_VIEW, next, () -> shown == Button.PRE_POT && !releasing
+					&& shelfOpening == opening && host.logouts() == shownLogouts && stock(opening) == newest);
+				if (result == Replacement.DEFERRED) return;
+				if (result == Replacement.RETIRED) { close("replacement ownership ended"); return; }
+			}
+			liveShelf = next;
+			displayedStock = newest;
+		} catch (RuntimeException failure) {
+			close("Pre-Pot refresh failed");
+		}
 	}
 
 	/** The offer usable now: this account, bound to this login, on the kind of world it was made for; else null. */
@@ -144,20 +233,35 @@ public final class BankControls {
 
 	/** A button press (client thread): open this view, or close it when it is already open. */
 	void press(Button b) {
-		if (!host.bankOpen()) return;
+		if (refreshing || stopped || !host.bankOpen()) return;
 		if (shown == b && !releasing) { close("closed by the player"); refresh(); return; }
 		if (shown != null) { close("switched view"); if (shown != null) { refresh(); return; } }
 		String account = host.account();
 		BankPreparation.Offered o = b == Button.OUTFIT ? usable(account) : null;
-		BankShelf supplies = b == Button.PRE_POT ? shelf() : null;
+		Object opening = b == Button.PRE_POT && liveSource != null ? liveSource.opening() : null;
+		BankCapture.Accepted verified = opening == null ? null : stock(opening);
+		long login = host.logouts();
+		BankShelf supplies;
+		try {
+			supplies = b != Button.PRE_POT ? null : liveSource == null ? shelf()
+				: verified == null ? null : livePlanner.apply(verified.items, null);
+		} catch (RuntimeException failure) {
+			status = "Pre-Pot shelf unavailable";
+			refresh(); return;
+		}
 		int[] outfit = o == null ? null : o.preparation.outfit();
 		if (supplies == null && outfit == null) { status = "Nothing to prepare"; refresh(); return; }
 		if (!host.bankTagsAvailable()) { status = "Enable RuneLite's Bank Tags plugin to show this view"; refresh(); return; }
 		boolean opened;
-		try { opened = supplies == null ? host.openView(OUTFIT_VIEW, outfit) : host.openPrePot(supplies); }
+		try { opened = supplies == null ? host.openView(OUTFIT_VIEW, outfit) : liveSource == null ? host.openPrePot(supplies)
+			: stock(opening) == verified && host.openPrePot(supplies, () -> headingsCurrent(opening)); }
 		catch (RuntimeException e) { opened = false; record.accept("bank view refused (" + e.getClass().getSimpleName() + ")"); }
 		if (!opened) { status = "Close the bank tag or setup that is open, then try again"; refresh(); return; }
 		shown = b; shownAccount = account; shownVersion = o == null ? -1 : o.version; shownLogouts = host.logouts(); releasing = false;
+		if (verified != null) {
+			shelfOpening = opening; displayedStock = verified; liveShelf = supplies;
+			if (host.logouts() != login || stock(opening) != verified) { close("opening changed during Pre-Pot open"); refresh(); return; }
+		}
 		// The offer is read again after opening: a plan that changed meanwhile is never left on screen. The Pre-pot shelf
 		// is the bank's own contents, not an offer.
 		BankPreparation.Offered after = b == Button.OUTFIT ? usable(account) : null;
@@ -177,6 +281,7 @@ public final class BankControls {
 			return;
 		}
 		shown = null; shownAccount = null; releasing = false;
+		shelfOpening = null; displayedStock = null; liveShelf = null;
 		record.accept("bank view closed: " + was + " (" + why + ")");
 	}
 
@@ -184,7 +289,7 @@ public final class BankControls {
 	public void loggedOut() { close("logged out"); status = ""; }
 
 	/** Host stop or bank controls switched off (client thread): releases any view we own. */
-	public void stop() { close("stopped"); status = ""; }
+	public void stop() { stopped = true; close("stopped"); if (shown == null) host.finishRetirement(); status = ""; }
 
 	/** The view we own, or null (tests). */
 	Button shown() { return shown; }
@@ -192,6 +297,11 @@ public final class BankControls {
 	private Label label(Button b, BankPreparation.Offered o) {
 		boolean open = shown == b && !releasing;
 		if (b == Button.PRE_POT) {
+			if (liveSource != null) {
+				String tooltip = open ? (headingsCurrent(shelfOpening) ? "Close the pre-pot view" : "Verifying bank stock · Close the pre-pot view")
+					: "Show your pre-pot shelf from verified bank stock";
+				return new Label("Pre-pot", tooltip, open || stock(liveSource.opening()) != null, open);
+			}
 			BankShelf supplies = shelf();
 			String tooltip = open ? "Close the pre-pot view"
 				: supplies == null ? (prePotShelf == null ? "Pre-pot is not available in this build" : "No potions, food, boosts or teleports in this bank")
