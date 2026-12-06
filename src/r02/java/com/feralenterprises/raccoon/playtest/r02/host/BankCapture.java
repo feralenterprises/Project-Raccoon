@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.AccountType;
@@ -60,6 +61,16 @@ public final class BankCapture {
 	/** Ordinary-world classification supplied by the client-thread collector. */
 	public enum World { FREE, MEMBERS }
 
+	private static final Set<Integer> FIREMAKING_ITEMS = Set.of(590, 1511, 1517, 1519, 1521);
+
+	/** Exact cache metadata only. A placeholder, missing definition, or inconsistent form stays unknown. */
+	public static Integer firemakingForm(int observed, int definition, int note, int linked, int placeholderTemplate) {
+		if (observed <= 0 || observed != definition || placeholderTemplate != -1 || note < -1) return null;
+		if (note == -1) return FIREMAKING_ITEMS.contains(observed) ? observed : 0;
+		if (linked <= 0 || linked == observed || FIREMAKING_ITEMS.contains(observed)) return null;
+		return FIREMAKING_ITEMS.contains(linked) ? linked : 0;
+	}
+
 	/** Source facts from one bank read. Forms map exact IDs to their base ID, or 0 for verified unrelated IDs.
 	 * Missing entries stay unknown. The collector must establish world, mode and binding at the source. */
 	public static final class Source {
@@ -68,21 +79,31 @@ public final class BankCapture {
 		public final World world;
 		public final AccountType mode;
 		public final Map<Integer, Integer> forms;
+		public final Instant modeObservedAt;
+		public final String account;
 
 		public Source(UUID run, long binding, World world, AccountType mode, Map<Integer, Integer> forms) {
+			this(run, binding, world, mode, forms, null, null);
+		}
+
+		public Source(UUID run, long binding, World world, AccountType mode, Map<Integer, Integer> forms, Instant modeObservedAt,
+				String account) {
 			this.run = Objects.requireNonNull(run);
 			this.binding = binding;
 			this.world = Objects.requireNonNull(world);
 			this.mode = Objects.requireNonNull(mode);
 			this.forms = Map.copyOf(forms);
-			if (binding < 0 || this.forms.size() > MAX_ENTRIES
+			this.modeObservedAt = modeObservedAt;
+			this.account = account;
+			if ((account == null) != (modeObservedAt == null) || (account != null && binding < 1) || binding < 0 || this.forms.size() > MAX_ENTRIES
 					|| this.forms.entrySet().stream().anyMatch(e -> e.getKey() < 1 || e.getValue() < 0))
 				throw new IllegalArgumentException("invalid bank source");
 		}
 
 		private boolean sameSource(Source other) {
 			return run.equals(other.run) && binding == other.binding && world == other.world
-				&& mode == other.mode && forms.equals(other.forms);
+				&& mode == other.mode && Objects.equals(modeObservedAt, other.modeObservedAt)
+				&& Objects.equals(account, other.account) && forms.equals(other.forms);
 		}
 	}
 
@@ -165,11 +186,16 @@ public final class BankCapture {
 	private void advanceSource(Raw raw, Map<Integer, Long> bank, boolean same, long tick, Instant at,
 			Instant checkedAt, Source source) {
 		if (source == null || tick < 0 || at == null || checkedAt == null || at.isAfter(checkedAt)
+				|| (source.modeObservedAt != null && source.modeObservedAt.isAfter(at))
 				|| !bank.keySet().containsAll(source.forms.keySet())) {
 			clearSourceCandidate();
 			return;
 		}
 		String account = LiveObservation.accountKey(raw.accountBefore);
+		if (source.account != null && !account.equals(source.account)) {
+			clearSourceCandidate();
+			return;
+		}
 		if (latestSource != null) {
 			if (!latestSource.run.equals(source.run) || source.binding < latestSource.binding || at.isBefore(latestSourceAt)
 					|| (source.binding == latestSource.binding && !account.equals(latestSourceAccount))) {
@@ -195,8 +221,14 @@ public final class BankCapture {
 	/** The bank interface closed: an unfinished witness is discarded; the next witnessed opening refreshes the time. */
 	public void closed() { resetCandidate(); reopened = true; last = null; }
 
-	/** While the bank is open: keep reading (on later ticks) until the newest read is accepted. */
-	public boolean awaitingWitness() { return last != Outcome.ACCEPTED; }
+	/** Raw transition: discard any unfinished source witness while retaining Bank Memory display data. */
+	public void retireSource() { clearSourceCandidate(); }
+
+	/** While open, finish display corroboration and any eligible custody already in progress. */
+	public boolean awaitingWitness() {
+		return last != Outcome.ACCEPTED || (candidateSource != null && accepted != null
+			&& (accepted.custody == null || !accepted.custody.source.sameSource(candidateSource)));
+	}
 
 	/** The last accepted bank (any account; callers check {@link Accepted#account}), or null. */
 	public Accepted accepted() { return accepted; }

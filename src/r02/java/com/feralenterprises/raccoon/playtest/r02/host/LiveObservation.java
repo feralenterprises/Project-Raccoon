@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.ModeWitness;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,6 +28,7 @@ public final class LiveObservation {
 	private final Map<Integer, Long> equipment, inventory, bank;
 	private final Instant bankObservedAt;
 	private final BankCapture.Accepted bankCapture;
+	private final FiremakingEvidence firemaking;
 	/** The current world's members flag (true members, false free-to-play); null when not read. */
 	private final Boolean membersWorld;
 
@@ -44,6 +46,10 @@ public final class LiveObservation {
 		bankCapture = b.bankCapture != null && accountKey.equals(accountKey(b.bankCapture.account))
 			? b.bankCapture : null;
 		membersWorld = b.membersWorld;
+		FiremakingEvidence evidence = b.firemaking;
+		firemaking = evidence != null && evidence.source.mode.scope().account().equals(accountKey)
+			&& Objects.equals(levels.get("firemaking"), evidence.level) && Objects.equals(xp.get("firemaking"), evidence.xp)
+			&& (evidence.inventory == null || Objects.equals(inventory, evidence.inventory.items)) ? evidence : null;
 	}
 
 	private static Map<Integer, Long> copy(Map<Integer, Long> m) { return m == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(m)); }
@@ -78,6 +84,77 @@ public final class LiveObservation {
 	/** The exact producer record, when supplied by the bank collector. */
 	public BankCapture.Accepted bankCapture() { return bankCapture; }
 
+	/** Collector evidence for C3 qualification. This is not a dispatcher admission. */
+	public FiremakingEvidence firemaking() { return firemaking; }
+
+	/** Read-only provenance from the same authenticated client-thread read. */
+	public static final class SourceStamp {
+		public final ModeWitness mode;
+		public final BankCapture.World world;
+		public final long sequence;
+		public final Instant at;
+
+		private SourceStamp(ModeWitness mode, BankCapture.World world, long sequence, Instant at) {
+			this.mode = mode; this.world = world; this.sequence = sequence; this.at = at;
+		}
+
+		public static SourceStamp match(String account, ModeWitness before, ModeWitness after, BankCapture.World beforeWorld,
+				BankCapture.World afterWorld, long sequence, Instant at, Instant checkedAt) {
+			if (before == null || after == null || !before.equals(after) || beforeWorld == null || beforeWorld != afterWorld
+					|| sequence < 1 || at == null || checkedAt == null || at.isAfter(checkedAt) || before.observedAt().isAfter(at)
+					|| !after.witnesses(before.run(), before.binding(), account)) return null;
+			return new SourceStamp(before, beforeWorld, sequence, at);
+		}
+
+		public boolean carries(SourceStamp original) {
+			return mode.equals(original.mode) && world == original.world
+				&& original.sequence <= sequence && !original.at.isAfter(at);
+		}
+
+		public BankCapture.Source bankSource(Map<Integer, Integer> forms) {
+			return new BankCapture.Source(mode.run(), mode.binding(), world, mode.mode(), forms, mode.observedAt(), mode.scope().account());
+		}
+	}
+
+	public enum InventoryOrigin { DIRECT, EVENT, SETTLED_EMPTY }
+
+	/** The container receipt stays bound to its original copy, time, mode, and item definitions. */
+	public static final class InventoryEvidence {
+		public final SourceStamp source;
+		public final InventoryOrigin origin;
+		public final Map<Integer, Long> items;
+		public final Map<Integer, Integer> forms;
+
+		public InventoryEvidence(SourceStamp source, InventoryOrigin origin, Map<Integer, Long> items, Map<Integer, Integer> forms) {
+			this.source = Objects.requireNonNull(source);
+			this.origin = Objects.requireNonNull(origin);
+			this.items = Map.copyOf(items);
+			this.forms = Map.copyOf(forms);
+			if (!this.items.keySet().containsAll(this.forms.keySet())
+					|| (origin == InventoryOrigin.SETTLED_EMPTY && !this.items.isEmpty()))
+				throw new IllegalArgumentException("invalid inventory evidence");
+		}
+
+		public boolean belongsTo(SourceStamp reading, Map<Integer, Long> shown) {
+			return reading.carries(source) && items.equals(shown);
+		}
+	}
+
+	public static final class FiremakingEvidence {
+		public final SourceStamp source;
+		public final long xp;
+		public final int level;
+		public final InventoryEvidence inventory;
+
+		public FiremakingEvidence(SourceStamp source, long xp, int level, InventoryEvidence inventory) {
+			this.source = Objects.requireNonNull(source);
+			if (level < 1 || level > 99 || xp < 0 || xp > 200_000_000L) throw new IllegalArgumentException("invalid Firemaking totals");
+			this.xp = xp;
+			this.level = level;
+			this.inventory = inventory != null && source.carries(inventory.source) ? inventory : null;
+		}
+	}
+
 	/** True on a members world, false on a free-to-play world, null when the world type was not read. */
 	public Boolean membersWorld() { return membersWorld; }
 
@@ -90,6 +167,7 @@ public final class LiveObservation {
 		b.xp.putAll(xp);
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
 		b.bankCapture = bankCapture;
+		b.firemaking = firemaking;
 		b.membersWorld = membersWorld;
 		return b;
 	}
@@ -104,6 +182,7 @@ public final class LiveObservation {
 		private Map<Integer, Long> equipment, inventory, bank;
 		private Instant bankObservedAt;
 		private BankCapture.Accepted bankCapture;
+		private FiremakingEvidence firemaking;
 		private Boolean membersWorld;
 
 		private Builder(String accountKey, Instant observedAt) { this.accountKey = accountKey; this.observedAt = observedAt; }
@@ -128,6 +207,7 @@ public final class LiveObservation {
 			bankCapture = capture;
 			return this;
 		}
+		public Builder firemaking(FiremakingEvidence evidence) { firemaking = evidence; return this; }
 		public Builder membersWorld(Boolean members) { membersWorld = members; return this; }
 		public LiveObservation build() { return new LiveObservation(this); }
 	}

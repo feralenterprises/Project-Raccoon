@@ -406,9 +406,11 @@ public final class AccountStore {
 			BankCapture.Custody c = s.bankCustody;
 			StringBuilder forms = new StringBuilder();
 			new TreeMap<>(c.source.forms).forEach((id, base) -> forms.append(',').append(id).append(':').append(base));
-			p.setProperty("bank.custody", String.join("|", "1", c.account, c.capture.toString(), c.source.run.toString(),
+			String metadata = String.join("|", c.source.modeObservedAt == null ? "1" : "2", c.account, c.capture.toString(), c.source.run.toString(),
 				Long.toString(c.source.binding), Long.toString(c.tick), c.source.world.name(), c.source.mode.name(),
-				s.bankAt.toString(), bankDigest(s.bank), forms.toString()));
+				s.bankAt.toString(), bankDigest(s.bank), forms.toString());
+			if (c.source.modeObservedAt != null) metadata += "|" + c.source.modeObservedAt;
+			p.setProperty("bank.custody", metadata);
 		}
 		s.items.forEach((id, d) -> p.setProperty("item." + id, (d.group() == null ? "" : d.group()) + "|" + (d.name() == null ? "" : d.name())));
 		return p;
@@ -454,10 +456,13 @@ public final class AccountStore {
 		if (metadata == null || bank == null || at == null || bank.size() > BankCapture.MAX_ENTRIES) return null;
 		try {
 			String[] v = metadata.split("\\|", -1);
-			if (v.length != 11 || !"1".equals(v[0]) || !key.equals(v[1])
+			boolean hasModeTime = v.length == 12 && "2".equals(v[0]);
+			boolean legacy = v.length == 11 && "1".equals(v[0]);
+			if ((!hasModeTime && !legacy) || !key.equals(v[1])
 					|| !at.equals(Instant.parse(v[8])) || !bankDigest(bank).equals(v[9])) return null;
 			long tick = Long.parseLong(v[5]);
-			if (tick < 0) return null;
+			Instant modeAt = hasModeTime ? Instant.parse(v[11]) : null;
+			if (tick < 0 || (modeAt != null && modeAt.isAfter(at))) return null;
 			Map<Integer, Integer> forms = new LinkedHashMap<>();
 			if (!v[10].isEmpty()) {
 				if (v[10].charAt(0) != ',') return null;
@@ -469,7 +474,7 @@ public final class AccountStore {
 				}
 			}
 			return new BankCapture.Custody(UUID.fromString(v[2]), key, tick, new BankCapture.Source(UUID.fromString(v[3]),
-				Long.parseLong(v[4]), BankCapture.World.valueOf(v[6]), AccountType.valueOf(v[7]), forms));
+				Long.parseLong(v[4]), BankCapture.World.valueOf(v[6]), AccountType.valueOf(v[7]), forms, modeAt, hasModeTime ? key : null));
 		} catch (IllegalArgumentException | java.time.DateTimeException e) {
 			// Corrupt or unknown custody must not hide an otherwise readable Bank Memory record.
 			return null;
