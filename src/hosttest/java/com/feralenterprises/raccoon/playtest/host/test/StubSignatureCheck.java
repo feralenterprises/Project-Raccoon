@@ -32,6 +32,7 @@ public final class StubSignatureCheck {
 		// Fact: plugins start on the EDT (startPlugins wraps startPlugin in invokeAndWait), so startUp must not invokeAndWait.
 		{C + "plugins/PluginManager.java", "d7ee2a375aab56aacc093819b3c223d0667a2a30",
 			"public void startPlugins()", "SwingUtilities.invokeAndWait(() ->", "plugin.startUp();", "eventBus.register(plugin);"},
+		{C + "events/ProfileChanged.java", "12e5124575ea5bf40bc47d70573862f127e5be2a", "public class ProfileChanged"},
 		{C + "eventbus/Subscribe.java", "dae4eb4597e2008c11bfeebba35ee97d7ec753c3", "public @interface Subscribe"},
 		{C + "eventbus/EventBus.java", "2786e619472d2aaa3e8011c4d9ce348f02dbf610",
 			"public synchronized void register(@Nonnull final Object object)", "public synchronized void unregister(@Nonnull final Object object)"},

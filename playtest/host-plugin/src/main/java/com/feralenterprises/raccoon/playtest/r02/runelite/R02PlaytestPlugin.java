@@ -35,6 +35,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.client.RuneLite;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
@@ -153,6 +154,7 @@ public class R02PlaytestPlugin extends Plugin {
 			String saved = configManager.getConfiguration(TYPOGRAPHY_GROUP, key);
 			return saved != null || !inheritBurrow ? saved : configManager.getConfiguration(BURROW_APPEARANCE_GROUP, key);
 		}, (key, value) -> configManager.setConfiguration(TYPOGRAPHY_GROUP, key, value));
+		bindSidebarOrderPreferences();
 		if (configManager != null && host.play()) {
 			String group = "raccoonFeralFriends";
 			host.setFriendsPreferences(new FriendsPreferences(
@@ -206,6 +208,33 @@ public class R02PlaytestPlugin extends Plugin {
 		};
 		if (SwingUtilities.isEventDispatchThread()) stop.run();
 		else SwingUtilities.invokeAndWait(stop);
+	}
+
+	@Subscribe
+	public void onProfileChanged(ProfileChanged event) {
+		// RuneLite publishes this after replacing the active config. Swing owns the shell binding.
+		SwingUtilities.invokeLater(this::bindSidebarOrderPreferences);
+	}
+
+	private void bindSidebarOrderPreferences() {
+		HostLifecycle h = host;
+		if (h == null || configManager == null) return;
+		final net.runelite.client.config.ConfigProfile profile;
+		synchronized (configManager) {
+			profile = configManager.getProfile();
+		}
+		String key = com.feralenterprises.raccoon.ui.shell.RaccoonShell.SIDEBAR_ORDER_KEY;
+		h.setSidebarOrderPreferences(() -> {
+			synchronized (configManager) {
+				return configManager.getProfile() == profile ? configManager.getConfiguration(TYPOGRAPHY_GROUP, key) : null;
+			}
+		}, value -> {
+			// Use the same lock as ConfigManager.switchProfile so a queued rebind cannot race this write.
+			synchronized (configManager) {
+				if (configManager.getProfile() != profile) throw new IllegalStateException("sidebar configuration profile changed");
+				configManager.setConfiguration(TYPOGRAPHY_GROUP, key, value);
+			}
+		});
 	}
 
 	@Subscribe

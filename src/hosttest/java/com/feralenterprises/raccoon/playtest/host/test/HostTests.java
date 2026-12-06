@@ -514,7 +514,7 @@ public final class HostTests {
 			"net/runelite/api/events/MenuOptionClicked", "net/runelite/client/game/ItemStack",
 			// ACT-02 Prison of Ræun: the clicked menu action type and game-object id, read only; nothing consumed or reprioritised.
 			"net/runelite/api/MenuAction",
-			"net/runelite/client/events/ClientShutdown",
+			"net/runelite/client/events/ClientShutdown", "net/runelite/client/events/ProfileChanged",
 			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
 			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
 			// BIB-001.4 (PAR-05, owner request): the player's own bank preparation controls. Two client-only header

@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -50,6 +51,8 @@ public final class HostLifecycle {
 	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
 	private TypographyPreferences typographyPreferences;
+	private Supplier<String> sidebarOrderRead;
+	private Consumer<String> sidebarOrderWrite;
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private int token;
@@ -199,6 +202,14 @@ public final class HostLifecycle {
 	/** Set before mount. The host passes existing account-scoped RuneLite configuration to Friends in PLAY. */
 	public void setFriendsPreferences(FriendsPreferences preferences) {
 		friendsPreferences = Objects.requireNonNull(preferences);
+	}
+
+	/** EDT. Bind before mounting and rebind the mounted shell when the active profile changes. */
+	public void setSidebarOrderPreferences(Supplier<String> read, Consumer<String> write) {
+		requireEdt();
+		sidebarOrderRead = Objects.requireNonNull(read);
+		sidebarOrderWrite = Objects.requireNonNull(write);
+		if (running && session != null) session.shell().setSidebarOrderPreferences(read, write);
 	}
 
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
@@ -449,6 +460,7 @@ public final class HostLifecycle {
 		PlaytestControls c = play() ? null : new PlaytestControls(s);
 		session = s;
 		if (watchdog == null) { watchdog = new EdtWatchdog(record.watchdogRecord()::event); watchdog.start(); }
+		if (sidebarOrderRead != null) s.shell().setSidebarOrderPreferences(sidebarOrderRead, sidebarOrderWrite);
 		place(shellTarget, s.shell());
 		if (c != null) place(controlsTarget, c);
 		phase = initialPhase.get();
