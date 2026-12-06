@@ -109,3 +109,4 @@ com.feralenterprises.raccoon.playtest.r02.combat.CompactHeadlineTest
 gg.feral.burrow.core.OutfitterBankRecoveryJUnitTest
 com.feralenterprises.raccoon.playtest.r02.combat.BurrowDropOddsTest
 gg.feral.burrow.core.SessionArchiveRollbackTest
+com.feralenterprises.raccoon.playtest.r02.combat.ObjectiveArchiveCompatibilityTest
