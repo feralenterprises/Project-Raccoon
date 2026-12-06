@@ -145,6 +145,7 @@ public final class ObjectiveTests {
 		regroupPendingWritesAtShutdown();
 		feralFilesRecordsCompatibility();
 		nonRaeunObjectives();
+		archiveRollbackConsumerContract();
 	}
 
 	/** Catalog: item ids checked against RuneLite gameval (master 53b7a5ec), mark costs against the wiki. */
@@ -701,4 +702,116 @@ public final class ObjectiveTests {
 		for (int i = 0; i < kv.length; i += 2) m.put(kv[i], kv[i + 1]);
 		return m;
 	}
+
+	// ------------------------------------------------------------------ ACT-02 schema 3 rollback archive (PR #99)
+
+	/**
+	 * A course record as ACT-02's SessionRecorder projects it: the producer's stable {@code prison_of_raeun-<n>-<hex8>}
+	 * id, typed per-skill XP, and elapsed wall time only when the archive kept it (candidate writes keep it in the
+	 * checksummed companion; the previous writer has none, so {@code elapsedSeconds < 0}).
+	 */
+	static ArchiveRecord course(String id, Instant started, long activeSeconds, long elapsedSeconds, long agilityXp) {
+		String src = "Ræun activity session";
+		return new ArchiveRecord(id, "prison_of_raeun", null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING, started,
+			Evidence.verified(Duration.ofSeconds(activeSeconds), started, src),
+			elapsedSeconds < 0 ? Evidence.unavailable() : Evidence.verified(Duration.ofSeconds(elapsedSeconds), started, src),
+			Evidence.count(3, started, src), Evidence.unavailable(), "Laps", Evidence.verified(agilityXp, started, src),
+			Evidence.unavailable(), Evidence.unavailable(), "", Map.of("agility", agilityXp), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+	}
+
+	/** The login aggregate SessionRecorder archives beside its courses: no activity key, whole-login typed XP. */
+	static ArchiveRecord loginAggregate(String id, Instant started, Instant ended, long agilityXp) {
+		String src = "Raccoon session ledger";
+		return new ArchiveRecord(id, null, null, "Login session", ArchiveRecord.Kind.SKILLING, started, Evidence.unavailable(),
+			Evidence.verified(Duration.between(started, ended), ended, src), Evidence.unavailable(), Evidence.unavailable(), "Verified kills",
+			Evidence.verified(agilityXp, ended, src), Evidence.unavailable(), Evidence.unavailable(), null,
+			Map.of("agility", agilityXp), Map.of(), Map.of(), Map.of(), Map.of(), Map.of("Prison of Ræun", 600L));
+	}
+
+	static Instant m(int minutes) { return T0.plusSeconds(60L * minutes); }
+
+	/**
+	 * PR #96 / PR #99 consumer contract after archive rollback: the rollback writer appends sessions (no elapsed time),
+	 * may replay an existing course id, restarts the per-client course counter, and keeps the candidate's elapsed time.
+	 * Course XP is a distinct power of two times ten, so a missed or repeated credit changes the total. The executed
+	 * cross-version run (real previous reader in a separate JVM) is recorded in the PR #96 compatibility receipt.
+	 */
+	static void archiveRollbackConsumerContract() throws Exception {
+		String c1 = "prison_of_raeun-1-3fa85f64", c2 = "prison_of_raeun-2-9b2c11d0", c3 = "prison_of_raeun-1-7d1e0a42";
+		String c4 = "prison_of_raeun-3-0c4a7b19", c6 = "prison_of_raeun-4-61f0e2aa", c7 = "prison_of_raeun-5-a83d55c1";
+		String c10 = "prison_of_raeun-1-5be9d6f3", c11 = "prison_of_raeun-2-e4407c2d", c12 = "prison_of_raeun-3-19aa0b7e";
+		String c13 = "prison_of_raeun-1-d2b6f084", b2 = "prison_of_raeun-2-b0b0b0b0";
+		ArchiveRecord r1 = course(c1, m(2), 600, 700, 10), r2 = course(c2, m(15), 300, 360, 20);
+		ArchiveRecord login1 = loginAggregate("4b0e7a52-0d6e-4f7a-9c1f-1f3c1a2b3c01", m(1), m(30), 35);
+		List<ArchiveRecord> history = new ArrayList<>(List.of(r2, r1, login1));
+		ObjectiveBook a = ObjectiveBook.empty(A).add(agility(X, T0, null));
+		a = a.observe(new Snap(A, 1).archive(history.toArray(new ArchiveRecord[0])).build(), m(31));
+		check("rollback: candidate history credits both courses", a.ledger(X).contributions.keySet().equals(Set.of(c1, c2)));
+
+		// Rollback appends: a new course whose per-client counter restarted, an identical replay of c1 without its
+		// elapsed time, and a conflicting replay of c2. Newest first, as the producer projects it.
+		history.addAll(0, List.of(course(c3, m(40), 400, -1, 40), loginAggregate("4b0e7a52-0d6e-4f7a-9c1f-1f3c1a2b3c02", m(32), m(45), 45),
+			course(c1, m(2), 600, -1, 10), course(c2, m(15), 999, -1, 200), loginAggregate("4b0e7a52-0d6e-4f7a-9c1f-1f3c1a2b3c03", m(33), m(45), 215)));
+		FixtureSnapshot extended = new Snap(A, 1).archive(history.toArray(new ArchiveRecord[0])).build();
+		ObjectiveBook beforeAppend = a;
+		a = a.observe(extended, m(46));
+		check("rollback: same counter, different hex is a distinct session", a.ledger(X).credited(c3) && a.ledger(X).contributions.size() == 3);
+		check("rollback: replayed ids keep their first credit", a.ledger(X).contributions.get(c2).xp.equals(Map.of("agility", 20L))
+			&& a.ledger(X).contributions.get(c1).equals(beforeAppend.ledger(X).contributions.get(c1)));
+		check("rollback: eligible XP credited exactly once (70)", a.ledger(X).total("xp", "agility") == 70);
+		check("rollback: re-observing the extended history is a no-op", a.observe(extended, m(47)) == a);
+		ObjectiveBook fresh = ObjectiveBook.empty(A).add(agility(X, T0, null)).observe(extended, m(46));
+		check("rollback: a book first seeing replays credits each id once", fresh.ledger(X).contributions.keySet().equals(Set.of(c1, c2, c3)));
+
+		// Pause 1 (60..90): the rollback writer archives a login spanning it. Without elapsed time, a course that
+		// began before the pause is not credited; one inside it is not; one after the resume is.
+		a = a.setState(X, State.PAUSED, m(60)).setState(X, State.ACTIVE, m(90));
+		history.addAll(0, List.of(course(c4, m(50), 120, -1, 80), course(c6, m(70), 120, -1, 160), course(c7, m(92), 300, -1, 320),
+			loginAggregate("4b0e7a52-0d6e-4f7a-9c1f-1f3c1a2b3c04", m(48), m(100), 565)));
+		a = a.observe(new Snap(A, 1).archive(history.toArray(new ArchiveRecord[0])).build(), m(100));
+		check("rollback: pause 1 credits only the course after the resume", a.ledger(X).contributions.keySet().equals(Set.of(c1, c2, c3, c7))
+			&& a.ledger(X).total("xp", "agility") == 390);
+
+		// Pause 2 (110..115) inside a candidate-written login whose courses keep elapsed time; then a rollback append.
+		a = a.setState(X, State.PAUSED, m(110)).setState(X, State.ACTIVE, m(115));
+		history.addAll(0, List.of(course(c10, m(102), 240, 360, 640), course(c11, m(105), 300, 900, 1280), course(c12, m(116), 600, 700, 2560),
+			loginAggregate("4b0e7a52-0d6e-4f7a-9c1f-1f3c1a2b3c05", m(101), m(130), 4485)));
+		history.addAll(0, List.of(course(c13, m(131), 200, -1, 5120), loginAggregate("4b0e7a52-0d6e-4f7a-9c1f-1f3c1a2b3c06", m(131), m(135), 5125)));
+		FixtureSnapshot last = new Snap(A, 1).archive(history.toArray(new ArchiveRecord[0])).build();
+		ObjectiveBook lostElapsed = a.observe(new Snap(A, 1).archive(history.stream().map(r -> c10.equals(r.id())
+			? course(c10, m(102), 240, -1, 640) : r).toArray(ArchiveRecord[]::new)).build(), m(140));
+		a = a.observe(last, m(140));
+		check("rollback: kept elapsed time admits a course that ended before pause 2", a.ledger(X).credited(c10) && !a.ledger(X).credited(c11));
+		check("rollback: if elapsed time were lost the same course is withheld, never split", !lostElapsed.ledger(X).credited(c10)
+			&& lostElapsed.ledger(X).total("xp", "agility") == 8070);
+		check("rollback: final credit is exact (8,710)", a.ledger(X).contributions.keySet().equals(Set.of(c1, c2, c3, c7, c10, c12, c13))
+			&& a.ledger(X).total("xp", "agility") == 8710);
+		final ObjectiveBook finalA = a;
+		check("rollback: login aggregates carry Agility XP and are never credited", history.stream().filter(r -> r.activityKey() == null)
+			.allMatch(r -> r.xpBySkill().get("agility") > 0 && !finalA.ledger(X).credited(r.id())));
+		check("rollback: cumulative Agility XP is the credited course total", eval(a, X, last, null).cumulative.agilityXp == 8710);
+
+		// Account isolation with a course id that repeats across accounts, A -> B -> A and restart.
+		ObjectiveBook b = ObjectiveBook.empty(B).add(agility(X, T0, null));
+		FixtureSnapshot bSnap = new Snap(B, 2).archive(course(b2, m(35), 300, -1, 3000), course(c1, m(3), 300, 400, 1000),
+			loginAggregate("5c1f8b63-1e7f-4a8b-8d20-2a4d2b3c4d01", m(1), m(45), 4005)).build();
+		b = b.observe(bSnap, m(46));
+		check("rollback: B credits its own course even when its id matches A's", b.ledger(X).contributions.keySet().equals(Set.of(c1, b2))
+			&& b.ledger(X).total("xp", "agility") == 4000);
+		check("rollback: A->B->A credits nothing across accounts", a.observe(bSnap, m(150)) == a && b.observe(last, m(150)) == b
+			&& a.observe(last, m(151)) == a);
+		Path dir = Files.createTempDirectory("obj001-rollback");
+		try {
+			ObjectiveBookFile.write(dir, a);
+			ObjectiveBookFile.write(dir, b);
+			ObjectiveBook ra = ObjectiveBookFile.read(dir, A).book, rb = ObjectiveBookFile.read(dir, B).book;
+			check("rollback: both books restore exactly after restart", ra.equals(a) && rb.equals(b));
+			check("rollback: reopened books credit nothing new", ra.observe(last, m(160)) == ra && rb.observe(bSnap, m(160)) == rb);
+		} finally {
+			try (var files = Files.walk(dir)) {
+				for (Path f : files.sorted(java.util.Comparator.reverseOrder()).toArray(Path[]::new)) Files.deleteIfExists(f);
+			}
+		}
+	}
+
 }
