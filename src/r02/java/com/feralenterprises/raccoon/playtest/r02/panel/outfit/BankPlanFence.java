@@ -16,13 +16,25 @@ final class BankPlanFence {
 	static final class Request {
 		final String planKey;
 		final Object evidence;
-		Request(String planKey, Object evidence) { this.planKey = planKey; this.evidence = evidence; }
+		final long id;
+
+		Request(String planKey, Object evidence, long id) {
+			this.planKey = planKey;
+			this.evidence = evidence;
+			this.id = id;
+		}
+
+		boolean matches(String key, Object currentEvidence) {
+			return planKey.equals(key) && Objects.equals(evidence, currentEvidence);
+		}
 	}
 
 	private CombatAdvisor.Plan plan;
 	private String planKey;
 	private Object evidence;
 	private String signature = "";
+	private long nextRequest;
+	private Request latest, accepted;
 	/**
 	 * BIB-001.2: the last plan retired by a content-only change (bank or carried items), display only. Solis review of
 	 * #32: kept only while eligibility and authority are unchanged ({@link CombatEvidence#authority}); retired by any
@@ -34,14 +46,23 @@ final class BankPlanFence {
 
 	Request request(String planKey, Object evidence) {
 		if (previous != null && !planKey.equals(previousKey)) forgetPrevious(); // never resurrected by switching back
-		return new Request(Objects.requireNonNull(planKey), evidence);
+		return latest = new Request(Objects.requireNonNull(planKey), evidence, ++nextRequest);
+	}
+
+	void retireRequest() { latest = null; }
+
+	long requestId(String key, Object currentEvidence) {
+		if (latest != null && latest.matches(key, currentEvidence)) return latest.id;
+		return accepted != null && accepted.matches(key, currentEvidence) ? accepted.id : 0;
 	}
 
 	void forgetPrevious() { previous = null; previousKey = null; previousAuthority = null; }
 
 	/** Accept a delivery; null = refused (stale boss/style or evidence), TRUE = the shown plan changed, FALSE = same. */
 	Boolean deliver(Request r, CombatAdvisor.Plan p, String currentPlanKey, Object currentEvidence) {
-		if (!r.planKey.equals(currentPlanKey) || !Objects.equals(r.evidence, currentEvidence)) return null;
+		if (r != latest || !r.matches(currentPlanKey, currentEvidence)) return null;
+		latest = null;
+		accepted = r;
 		String sig = signature(p);
 		boolean changed = plan == null || !r.planKey.equals(planKey) || !sig.equals(signature);
 		plan = p;
@@ -82,7 +103,15 @@ final class BankPlanFence {
 
 	boolean holds() { return plan != null; }
 
-	void clear() { plan = null; planKey = null; evidence = null; signature = ""; forgetPrevious(); }
+	void clear() {
+		plan = null;
+		planKey = null;
+		evidence = null;
+		signature = "";
+		accepted = null;
+		retireRequest();
+		forgetPrevious();
+	}
 
 	/** Everything the page shows from a plan: validity, words, cells and the pre-pot routine. */
 	static String signature(CombatAdvisor.Plan p) {

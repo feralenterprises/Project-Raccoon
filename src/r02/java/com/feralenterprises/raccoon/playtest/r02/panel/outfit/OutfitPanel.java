@@ -101,7 +101,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private BankPlanFence.Request pendingPlan;
 	/** The current snapshot's evidence key, computed once per snapshot. */
 	private FixtureSnapshot evidenceOf;
-	private Object evidence;
+	private List<Object> evidence;
+	private FixtureSnapshot planningScope;
 	/** PLAY: the live account's saved setups (null until read), the chosen setup per encounter and style, the last store message. */
 	private CombatAdvisor.Loadouts saved;
 	private boolean savedRequested;
@@ -142,6 +143,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			@Override public void actionPerformed(java.awt.event.ActionEvent e) { if (hasLocalBack()) localBack(); }
 		});
 		context.onSnapshot(s -> {
+			trackPlanningScope(s);
 			if (saved != null && !saved.account.equals(s.scope().account()) || savedRequested && !s.scope().live()) {
 				saved = null; savedRequested = false; setupMessage = ""; chosenSetup.clear();
 				if (source == Source.CUSTOM) refreshBody();
@@ -149,9 +151,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			// A relevant change (another account, a bank, carried-item or level change; not an XP drop) retires the plan
 			// and any outstanding request; Best in Bank and Custom (which saves from it) replan from the new evidence.
 			boolean dropped = bankPlan.invalidate(evidence(s));
-			if (pendingPlan != null && !java.util.Objects.equals(pendingPlan.evidence, evidence(s))) pendingPlan = null;
+			if (dropped || pendingPlan != null && !pendingPlan.matches(bankKey(), evidence(s))) retirePlanRequest();
 			if (source != Source.BANK && source != Source.CUSTOM) return;
-			offerBankPreparation(); // a retired plan is withdrawn from the bank controls at once
+			offerBankPreparation(); // publish the current preparation or its status in one update
 			if (dropped || showingUpdatingPlan && updatingBankPlan() == null) {
 				refreshBody();
 				restore(this, bodyControl("outfit-source"), null);
@@ -254,7 +256,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (selected != encounter) {
 			riskOpen = false;
 			planDetailsOpen = false;
-			pendingPlan = null;
+			retirePlanRequest();
 		}
 		selected = encounter;
 		if (activity()) source = Source.WIKI;
@@ -380,6 +382,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
 			if (source != s) {
+				retirePlanRequest();
 				bankPlan.forgetPrevious(); // another gear source retires any Updating display
 				planDetailsOpen = false;
 			}
@@ -527,23 +530,53 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private void offerBankPreparation() {
 		BankPreparation.Board board = context.bankPreparation();
 		FixtureSnapshot s = context.snapshot();
-		BankPreparation p = null;
-		if (s.scope().live() && !activity() && bankPermitted()) {
-			String account = s.scope().account(), where = name(selected) + " · " + styleLabel();
-			if (source == Source.BANK) {
-				CombatAdvisor.Plan plan = currentBankPlan();
-				CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
-				if (plan != null && plan.showsEquipment() && world(s) != null) // a plan is always for a verified world
-					// BIB-003.3: Pre-pot is standalone (the bank's own shelf); the outfit offer carries no pre-pot routine.
-					p = BankPreparation.of(account, s.scope().epoch(), world(s), where + " · Best in Bank" + (mode == null ? "" : " (" + mode.label + ")"),
-						plan.gear, plan.inventory, null);
-			} else if (source == Source.CUSTOM && storesSetups()) {
-				CombatAdvisor.Loadout l = chosenSetup();
-				if (l != null) p = BankPreparation.of(account, s.scope().epoch(), null, l.name, l.gear, l.inventory, null);
+		trackPlanningScope(s);
+		if (!s.scope().live() || activity() || !bankPermitted()) {
+			retirePlanRequest();
+			board.retract();
+			return;
+		}
+
+		String account = s.scope().account();
+		if (source == Source.CUSTOM && storesSetups()) {
+			CombatAdvisor.Loadout loadout = chosenSetup();
+			BankPreparation savedPreparation = loadout == null ? null : BankPreparation.of(account, s.scope().epoch(),
+				null, loadout.name, loadout.gear, loadout.inventory, null);
+			if (savedPreparation != null) {
+				board.savedSetup(savedPreparation);
+				return;
 			}
 		}
-		if (p == null) board.retract();
-		else board.offer(p);
+		if (source != Source.BANK || !bankSupportsSelectedStyles()) {
+			board.retract();
+			return;
+		}
+
+		Boolean world = world(s);
+		CombatAdvisor.Plan plan = currentBankPlan();
+		CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
+		boolean qualified = world != null && s.container(Container.BANK).state() == ContainerState.CURRENT;
+		BankPreparation preparation = null;
+		if (qualified && plan != null && plan.showsEquipment()) {
+			String title = name(selected) + " · " + styleLabel() + " · Best in Bank";
+			preparation = BankPreparation.of(account, s.scope().epoch(), world,
+				title + (mode == null ? "" : " (" + mode.label + ")"), plan.gear, plan.inventory, null);
+		}
+		BankPreparation.State state = preparationState(qualified, plan != null, preparation);
+		if (state == BankPreparation.State.RETRACTED) {
+			board.retract();
+			return;
+		}
+		String key = bankKey();
+		List<Object> evidence = evidence(s);
+		board.bestInBank(state, new BankPreparation.PlanInput(s.scope(), s.generation(), bankPlan.requestId(key, evidence),
+			key, evidence, s.container(Container.BANK).observedAt(), world), preparation);
+	}
+
+	static BankPreparation.State preparationState(boolean qualified, boolean delivered, BankPreparation preparation) {
+		if (!qualified) return BankPreparation.State.VERIFYING;
+		if (preparation != null) return BankPreparation.State.READY;
+		return delivered ? BankPreparation.State.RETRACTED : BankPreparation.State.PENDING;
 	}
 
 	/** The verified world kind of this reading (true = members), or null when not observed. */
@@ -821,7 +854,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	/** The evidence key of a snapshot (cached for the current one). */
-	private Object evidence(FixtureSnapshot s) {
+	private List<Object> evidence(FixtureSnapshot s) {
 		if (s != evidenceOf) { evidenceOf = s; evidence = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(s); }
 		return evidence;
 	}
@@ -837,7 +870,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return bankPermitted() ? bankPlan.updating(bankKey(), evidence(context.snapshot())) : null;
 	}
 
+	private void trackPlanningScope(FixtureSnapshot s) {
+		if (planningScope != null && (!s.scope().equals(planningScope.scope()) || s.generation() != planningScope.generation())) {
+			pendingPlan = null;
+			bankPlan.clear();
+		}
+		planningScope = s;
+	}
+
+	private void retirePlanRequest() {
+		pendingPlan = null;
+		bankPlan.retireRequest();
+	}
+
 	private void requestBankPlan(FixtureSnapshot s) {
+		trackPlanningScope(s);
 		if (!bankPermitted()) return;
 		CombatAdvisor advisor = context.combatAdvisor();
 		String boss = name(selected), key = bankKey();
@@ -850,7 +897,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}
 		Object ev = evidence(s);
 		if (bankPlan.current(key, ev) != null) return; // already planned from this evidence
-		if (pendingPlan != null && pendingPlan.planKey.equals(key) && java.util.Objects.equals(pendingPlan.evidence, ev)) return;
+		if (pendingPlan != null && pendingPlan.matches(key, ev)) return;
 		BankPlanFence.Request r = bankPlan.request(key, ev);
 		pendingPlan = r;
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
@@ -864,6 +911,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			if (Boolean.TRUE.equals(changed)) {
 				refreshBody();
 				restore(this, bodyControl("outfit-source"), null);
+			} else if (changed != null) {
+				offerBankPreparation();
 			}
 		}));
 	}
@@ -996,7 +1045,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private void chooseStyles(List<String> chosen, String focus) {
 		if (!chosen.equals(selectedStyles())) {
-			pendingPlan = null;
+			retirePlanRequest();
 			planDetailsOpen = false;
 			bankPlan.forgetPrevious();
 		}
@@ -1280,6 +1329,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
 			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(request.paramId());
 		if (target == null) return;
+		if (source != Source.WIKI) retirePlanRequest();
 		source = Source.WIKI;
 		select(target);
 	}

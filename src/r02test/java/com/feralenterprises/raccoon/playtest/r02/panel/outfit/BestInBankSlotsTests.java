@@ -1,5 +1,11 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
+import com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention;
+import com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention.Decision;
+import com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention.Episode;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.PlanInput;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.State;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog.Slot;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell;
@@ -48,6 +54,10 @@ public final class BestInBankSlotsTests {
 		check("the default advisor supports nothing", !CombatAdvisor.NONE.supports("Vorkath", "ranged"));
 		statuses();
 		fence();
+		requestGenerations();
+		retentionPublications();
+		retentionDecisions();
+		retentionTimeouts();
 		System.out.println("BestInBankSlotsTests: " + checks + " passed, 0 failed");
 	}
 
@@ -152,6 +162,148 @@ public final class BestInBankSlotsTests {
 		check("same plan again: no refresh", Boolean.FALSE.equals(g.deliver(g.request(key, e1), plan("trust one", "d"), key, e1)));
 		check("trust wording changed: refresh", Boolean.TRUE.equals(g.deliver(g.request(key, e1), plan("trust two", "d"), key, e1)));
 		check("pre-pot detail changed: refresh", Boolean.TRUE.equals(g.deliver(g.request(key, e1), plan("trust two", "other"), key, e1)));
+	}
+
+	private static final String ACCOUNT = "live-aaaaaaaaaaaa";
+	private static final String OTHER_ACCOUNT = "live-bbbbbbbbbbbb";
+	private static final String SELECTION = "vorkath|ranged|BALANCED|0";
+
+	private static BankPreparation preparation(int item, String label) {
+		List<Cell> gear = new ArrayList<>(java.util.Collections.nCopies(11, new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", "")));
+		gear.set(0, new Cell(Cell.Kind.OWNED, item, 1, item, "Owned item", ""));
+		return BankPreparation.of(ACCOUNT, live(ACCOUNT, Map.of(), Map.of(), 70, 0).scope().epoch(), true, label, gear,
+			java.util.Collections.nCopies(28, new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", "")), null);
+	}
+
+	private static PlanInput input(long request, String account, int binding) {
+		return new PlanInput(live(account, Map.of(), Map.of(), 70, 0).scope(), binding, request, SELECTION, List.of("evidence"), T, true);
+	}
+
+	private static void requestGenerations() {
+		BankPlanFence fence = new BankPlanFence();
+		BankPlanFence.Request first = fence.request(SELECTION, "stock A");
+		BankPlanFence.Request other = fence.request("zulrah|magic|BALANCED|0", "stock B");
+		BankPlanFence.Request latest = fence.request(SELECTION, "stock A");
+		check("A to B to A gives distinct increasing tokens", first.id < other.id && other.id < latest.id);
+		check("identical-key old A callback is rejected", fence.deliver(first, plan("old", ""), SELECTION, "stock A") == null);
+		check("out-of-order B callback is rejected", fence.deliver(other, plan("old", ""), other.planKey, "stock B") == null);
+		check("fresh A callback is accepted", Boolean.TRUE.equals(fence.deliver(latest, plan("new", ""), SELECTION, "stock A")));
+		check("duplicate callback is rejected", fence.deliver(latest, plan("duplicate", ""), SELECTION, "stock A") == null);
+		BankPlanFence.Request cancelled = fence.request(SELECTION, "stock A");
+		fence.retireRequest();
+		check("retirement rejects an outstanding same-key answer", fence.deliver(cancelled, plan("retired", ""), SELECTION, "stock A") == null);
+		BankPlanFence.Request beforeRebind = fence.request(SELECTION, "stock A");
+		fence.clear();
+		check("binding retirement clears cached and in-flight authority", fence.current(SELECTION, "stock A") == null
+			&& fence.deliver(beforeRebind, plan("old binding", ""), SELECTION, "stock A") == null);
+	}
+
+	private static void retentionPublications() {
+		BankPreparation.Live board = new BankPreparation.Live();
+		BankPreparation ready = preparation(9185, "Vorkath");
+		check("accepted owned slots are READY", OutfitPanel.preparationState(true, true, ready) == State.READY);
+		check("eligible unfinished plan is PENDING", OutfitPanel.preparationState(true, false, null) == State.PENDING);
+		check("missing or stale evidence is VERIFYING even with an earlier plan", OutfitPanel.preparationState(false, true, ready) == State.VERIFYING);
+		check("qualified result with no equipment is RETRACTED", OutfitPanel.preparationState(true, true, null) == State.RETRACTED);
+
+		board.bestInBank(State.PENDING, input(1, ACCOUNT, 1), null);
+		BankPreparation.Publication pending = board.publication(ACCOUNT);
+		check("pending is payload-free and legacy consumers see no offer", pending.state == State.PENDING && pending.preparation == null
+			&& board.current(ACCOUNT) == null && board.publication(OTHER_ACCOUNT) == null);
+		board.bestInBank(State.VERIFYING, input(2, ACCOUNT, 1), null);
+		check("verifying is payload-free with original evidence time", board.publication(ACCOUNT).state == State.VERIFYING
+			&& board.publication(ACCOUNT).input.observedAt.equals(T) && board.current(ACCOUNT) == null);
+		board.bestInBank(State.READY, input(3, ACCOUNT, 1), ready);
+		BankPreparation.Publication before = board.publication(ACCOUNT);
+		long legacyVersion = board.current(ACCOUNT).version;
+		check("ready legacy projection exposes only its signed-in account", board.current(ACCOUNT).preparation == ready
+			&& board.current(OTHER_ACCOUNT) == null);
+		board.bestInBank(State.READY, input(3, ACCOUNT, 1), ready);
+		check("identical publication is deduplicated", board.publication(ACCOUNT) == before);
+		board.bestInBank(State.READY, input(4, ACCOUNT, 1), ready);
+		check("new request metadata advances publication but not legacy layout version",
+			board.publication(ACCOUNT).revision > before.revision && board.current(ACCOUNT).version == legacyVersion);
+		board.retract();
+		check("true retraction has no old authority or payload", board.publication(ACCOUNT).state == State.RETRACTED
+			&& board.current(ACCOUNT) == null);
+		board.bestInBank(State.READY, input(5, ACCOUNT, 1), ready);
+		check("a retract and reoffer between reads retires the first view", board.publication(ACCOUNT).authorizationEpoch > before.authorizationEpoch);
+		long epoch = board.publication(ACCOUNT).authorizationEpoch;
+		board.bestInBank(State.PENDING, input(6, OTHER_ACCOUNT, 1), null);
+		board.bestInBank(State.READY, input(7, ACCOUNT, 1), ready);
+		check("account A to B to A never restores the previous authorization", board.publication(ACCOUNT).authorizationEpoch > epoch);
+		epoch = board.publication(ACCOUNT).authorizationEpoch;
+		board.bestInBank(State.READY, input(8, ACCOUNT, 2), ready);
+		check("same-account rebind retires the previous authorization", board.publication(ACCOUNT).authorizationEpoch > epoch);
+		board.savedSetup(ready);
+		check("saved setup keeps ready legacy semantics but has its own source", board.current(ACCOUNT).preparation == ready
+			&& board.publication(ACCOUNT).source == BankPreparation.Source.SAVED_SETUP);
+	}
+
+	private static void retentionDecisions() {
+		BankPreparation.Live board = new BankPreparation.Live();
+		BankPreparation original = preparation(9185, "First layout");
+		board.bestInBank(State.READY, input(1, ACCOUNT, 1), original);
+		BankPreparation.Publication open = board.publication(ACCOUNT);
+		Episode active = new Episode(open.authorizationEpoch, 0, open.revision);
+		board.bestInBank(State.READY, input(2, ACCOUNT, 1), preparation(9185, "New label"));
+		check("same slots adopt metadata without a redraw",
+			active.evaluate(1, board.publication(ACCOUNT), true, true, original.outfit()).decision == Decision.MAINTAIN);
+		board.bestInBank(State.READY, input(3, ACCOUNT, 1), preparation(12926, "New slots"));
+		check("new verified slots replace in place",
+			active.evaluate(1, board.publication(ACCOUNT), true, true, original.outfit()).decision == Decision.REPLACE);
+		check("even READY holds when native bank qualification is missing",
+			active.evaluate(1, board.publication(ACCOUNT), true, false, original.outfit()).decision == Decision.HOLD_UNVERIFIED);
+		check("loss of owned opening wins over ready", active.evaluate(1, board.publication(ACCOUNT), false, true, original.outfit()).decision == Decision.CLOSE);
+		board.bestInBank(State.PENDING, input(4, ACCOUNT, 1), null);
+		check("eligible pending plan holds", active.evaluate(1, board.publication(ACCOUNT), true, true, original.outfit()).decision == Decision.HOLD_PENDING);
+		board.retract();
+		Episode retired = active.evaluate(1, board.publication(ACCOUNT), true, true, original.outfit()).next;
+		board.bestInBank(State.READY, input(5, ACCOUNT, 1), original);
+		check("retraction closes even when the same slots come back between reads",
+			active.evaluate(2, board.publication(ACCOUNT), true, true, original.outfit()).decision == Decision.CLOSE);
+		check("late readiness cannot reopen a closed view", retired.evaluate(2, board.publication(ACCOUNT), true, true, original.outfit()).decision == Decision.CLOSE);
+		board.savedSetup(original);
+		check("explicit mode switch closes owned Best in Bank retention",
+			active.evaluate(2, board.publication(ACCOUNT), true, true, original.outfit()).decision == Decision.CLOSE);
+	}
+
+	private static void retentionTimeouts() {
+		BankPreparation.Live board = new BankPreparation.Live();
+		BankPreparation original = preparation(9185, "Installed");
+		board.bestInBank(State.READY, input(1, ACCOUNT, 1), original);
+		BankPreparation.Publication open = board.publication(ACCOUNT);
+		Episode initial = new Episode(open.authorizationEpoch, 0, open.revision);
+		Episode active = initial;
+		for (int tick = 1; tick <= 58; tick++) {
+			long request = tick + 1;
+			boolean verifying = tick % 6 == 0;
+			board.bestInBank(verifying ? State.VERIFYING : State.PENDING, input(request, ACCOUNT, 1), null);
+			BankTagRetention.Step step = active.evaluate(tick, board.publication(ACCOUNT), true, !verifying, original.outfit());
+			Decision expected = tick == 58 ? Decision.CLOSE : verifying ? Decision.HOLD_UNVERIFIED : Decision.HOLD_PENDING;
+			check("distinct tick " + tick + " counts once across alternating states and new requests", step.decision == expected);
+			active = step.next;
+			for (int redraw = 0; redraw < 3; redraw++)
+				active = active.evaluate(tick, board.publication(ACCOUNT), true, !verifying, original.outfit()).next;
+		}
+
+		active = initial;
+		for (int tick = 1; tick <= 9; tick++) {
+			board.bestInBank(State.VERIFYING, input(70 + tick, ACCOUNT, 1), null);
+			BankTagRetention.Step step = active.evaluate(tick, board.publication(ACCOUNT), true, false, original.outfit());
+			check("verification remains bounded through tick " + tick, step.decision == Decision.HOLD_UNVERIFIED);
+			active = step.next;
+		}
+		check("duplicate READY does not reset the verification budget", active.evaluate(9, open, true, true, original.outfit())
+			.adopted().evaluate(10, board.publication(ACCOUNT), true, false, original.outfit()).decision == Decision.CLOSE);
+		board.bestInBank(State.READY, input(80, ACCOUNT, 1), original);
+		Episode adopted = active.evaluate(9, board.publication(ACCOUNT), true, true, original.outfit()).adopted();
+		check("unqualified READY cannot reset the budget",
+			active.evaluate(10, board.publication(ACCOUNT), true, false, original.outfit()).adopted()
+				.evaluate(10, board.publication(ACCOUNT), true, false, original.outfit()).decision == Decision.CLOSE);
+		board.bestInBank(State.VERIFYING, input(81, ACCOUNT, 1), null);
+		check("qualified latest READY adoption resets both budgets",
+			adopted.evaluate(10, board.publication(ACCOUNT), true, false, original.outfit()).decision == Decision.HOLD_UNVERIFIED);
 	}
 
 	private static void check(String name, boolean ok) {
