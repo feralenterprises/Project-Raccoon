@@ -760,3 +760,88 @@ Then an exact combined candidate, owner promotion authorization and signed-in Wi
 **Producer ownership unchanged.** PF-N01-C2 (Solis) is in progress: `dev/pathfinder-native` was fast-forwarded to the C2 base `906ef0e78cd170f34fafe4d3faf17b13f8974bf4`. The C2 fence, the C3 order, #78 HOLD, PF-L11 after C3, Dragon Slayer I FROZEN `d929b8b`, XP Stash #98 HOLD with its private catalogue gate, and the lab/engine/knowledge holds are unchanged. No overlapping host change is authorized. No code, merge or main change in this pass.
 
 Next owner action: none for UI-A04 until the C3 receipt. The NEXT to Solis for PF-N01-C2 stays active.
+
+
+### PF-N01-C2 acceptance, inventory projection contract and PF-N01-C3 dispatch — Dec 6 Pacific
+
+**PF-N01-C2 ACCEPTED (collector and custody; synthetic and headless), not merged.**
+- **Candidate:** [PR #102](https://github.com/feralenterprises/Project-Raccoon/pull/102), draft, `dev/pathfinder-native` @ `0ff20ca7c3c9564443b979d239cbf0068fea251a`. It is 2 ahead / 0 behind the combined base `906ef0e78cd170f34fafe4d3faf17b13f8974bf4`, via packaging checkpoint `cd5374c70695647ef80e94574b63b57f24382daf` ([run 47650153466](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47650153466), 5/5).
+- **Review:** [coordinator review](https://github.com/feralenterprises/Project-Raccoon/pull/102#issuecomment-7458257082).
+- **Fence:** the eight paths are exactly the cleared fence. The account-observation include is a single line. The `AccountIntelligence` default method comes with a doc-only class-Javadoc clarification (accepted). The `HostLifecycle` hunks are exactly the released field, accessor, set and clear. The plugin changes are collector surface only, with typography, Friends and config startup lines untouched. Custody files only otherwise.
+- **Guards:** stamps are built only when the C1 witness and world are equal before and after the read, with `witnesses(run, binding, account)` and `witness.observedAt ≤ at ≤ checkedAt`. The bank source carries C1 run, binding, mode, `modeObservedAt` and account. Raw transitions and account changes retire the collector epoch, the event receipt and the bank source. Missing forms are unknown.
+- **Hosted:** [run 47651097388](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47651097388), exact head SHA via the CI mirror ref, 5/5. The only difference from canonical's exact-tree run 47606493340 is C1's AccountObservation 231 → 238.
+- **Local:** the coordinator reproduced BankCustodyTests **56/56**, BankCapture 28, AccountCache 30, P0Live 54 and Contract 154 (JDK 21 `--release 11 -Werror` stand-in).
+- **Gap carried to C3:** BankCustodyTests is not in hosted `check`.
+- **Not authorized:** promotion. #78 stays HOLD and reconciles onto this collector later.
+
+**Inventory projection contract: DECIDED; admission WITHHELD pending Feral.** This uses source facts at `0ff20ca`:
+- **Frozen adapter `28129693`:** `qualifiedInventory` admits inventory only when `InventoryWitness.observation == admission.snapshot.container(Container.INVENTORY)`, the same object. It then times freshness windows from that object's `observedAt()`.
+- **`LiveSnapshots` (`3ac1e999`, ~L99):** builds the display `INVENTORY` container as `CURRENT` at the observation's `o.observedAt()`.
+- **`readLive` (C2):** for DIRECT and SETTLED_EMPTY receipts, one instant `at` stamps the collector read, the observation and `toBuilder(at)`. The display container's time therefore *is* the receipt time.
+- **EVENT receipts:** these keep an earlier `source.at`, so the display container would overstate their freshness.
+
+Decision. Display semantics and the frozen adapter stay unchanged:
+1. **INV-1, the only admissible mapping.** C3 passes the accepted snapshot's own `container(INVENTORY)` object, and only when all of these hold:
+   - `firemaking().inventory` has origin DIRECT or SETTLED_EMPTY;
+   - the container is `CURRENT`;
+   - `container.observedAt()` equals both `inventory.source.at` and `firemaking().source.at` exactly;
+   - the container's items equal `inventory.items`;
+   - the stamp's mode equals the accepted snapshot's `modeWitness()`, with `witnesses(run, binding, account)` for the scope's account;
+   - every present item ID has a verified form row and none is disputed.
+2. **INV-2.** EVENT-origin inventory never qualifies through the display container. No substitute qualification-view object is allowed: the frozen identity rule forbids it, and building one would weaken that rule. No `LiveSnapshots` planner-facing seam is authorized. Supporting event-carried stock later would need a separate owner-scoped decision covering a display-preserving projection and adapter re-qualification.
+3. **INV-3, unresolved forms.** A container (inventory or bank) with any present ID whose form row is absent or disputed is withheld whole. That includes supported base IDs whose exact form was not verified, because the frozen stock reader would otherwise count them directly. No classification is inferred.
+4. **Status.** INV-1 is a defined contract, **not cleared for admission**. C3 implements and tests the INV-1/INV-3 predicate, but always passes `inventory = null`. Carried inventory is enabled later only after Feral (PF-L11) independently accepts the INV-1 identity and exact-time mapping against the frozen adapter, followed by a separate one-hunk coordinator clearance (C3-INV).
+
+**PF-N01-C3 READY on NEXT for Claude (existing host delivery engineer).**
+
+Base: `0ff20ca7c3c9564443b979d239cbf0068fea251a`. New branch `recovery/claude/pf-n01-c3-host-delivery`. Open a draft PR stacked on `dev/pathfinder-native` (base `dev/pathfinder-native`), and do not merge. Pins:
+- the C1 contract (`53fcab1`);
+- C2 above;
+- adapter `28129693fc770d5a92d865eb3762cbe27a30a2d3`, engine `96f3919c1443e4b0f304d54ac2a474c973d204ec`, artifact SHA-256 `717e19afce9105d71cc37d20be2b1362c386e25c84588e307a879319552c090c`, K08 `5e88d57b216431ce60f130ec685637b576f132cd`, K09 `2c4c194d3412815eb69239152ff6a7d2e02d3678`, all unchanged.
+
+**Write fence (one writer: Claude; blobs at the base):**
+- `host/HostLifecycle.java` (`9a7ebc46`), delivery hunks only:
+  - a sink setter, default `null` = disabled: no work, no adapter call, no planner startup;
+  - wiring to the `LiveFrame` acceptance hook;
+  - synchronous retirement at the existing raw game-state and `stop` paths.
+
+  Preserve C2's `accountModeWitness`/`modeWitnessSource`, the Friends preferences, objective service, typography, activity feed and ACT-02 loading. Do not touch the `mount` shell-placement lines, which are reserved for A04-W.
+- `host/LiveFrame.java` (`f6049636`): **newly cleared, narrow.** One acceptance hook used only after `fixtures.publish(...)` returns true in its existing `publish`, `refresh` and restore paths. It hands the sink the exact accepted `FixtureSnapshot`, the originating `LiveObservation` and the restored `AccountStore.Saved` record used. No change to snapshot building or refusal behavior. No open PR touches this file.
+- `host/LiveDispatch.java` (`6206431f`): raw-retirement ordering for the sink only.
+- `fixture/FixtureDispatcher.java` (`bd5d6685`): **read-only.** Its acceptance boundary is used through `publish(...) == true`. Any needed change returns an exact patch request.
+- New: `host/PlannerQualification.java`, an immutable host envelope plus the INV-1/INV-3 and bank predicates. It uses no adapter types.
+- New: `src/r02test/.../host/PlannerQualificationTests.java`.
+- Root `build.gradle` (`227bbf18`): one additive JavaExec task `pathfinderQualificationTests` that runs `BankCustodyTests` and `PlannerQualificationTests`, added to `check`. Additive only; #98 reconciles later.
+
+**Read-only:** `R02PlaytestPlugin`, `BankCapture`, `LiveObservation`, `AccountStore`, `LiveSnapshots`, `FixtureSnapshot`, intelligence, observers, UI shell, Settings, `research/` (adapter, engine, knowledge, lab), XP Stash, Dragon Slayer I.
+
+Three requirements:
+1. **Default-disabled callback at the exact accepted publication.**
+   - **Firing:** fires on the EDT only for dispatcher-accepted live publications, for new and continuing scopes. It carries the identical accepted snapshot object and its originating `LiveObservation`.
+   - **Source times:** intelligence-only refreshes and load completions keep the original stamps and never refresh source times.
+   - **Qualification:** a publication qualifies only when `firemaking().source.mode` equals `snapshot.modeWitness()` and `witnesses(run, binding, account)` holds for the scope account. A first publication without a matching C1 witness stays unqualified.
+   - **Envelope contents:** original XP, base level, sequence and `source.at`; ordinary-world verification from the stamp; and `inventory = null` (INV-4).
+2. **Bank custody and same-account restore.**
+   - **Sources:** use `LiveObservation.bankCapture()` as the exact accepted capture, or `AccountStore.Saved.bankCustody(checkedAt)` for a same-account restore.
+   - **Lineage kept:** capture UUID, account, world, mode, `modeObservedAt`, run and binding, `bankAt` and the payload.
+   - **Required:** an eligible world and mode, a qualifying age and clock continuity, using the windows already pinned by the PF-N01-A-R1/PF-N01-B contract (cite them, no new constants).
+   - **Refused:** display-only banks, a fresh witness applied to an old bank, and custody from another account.
+   - **Forms:** bank forms are subject to INV-3.
+3. **Retirement and staleness.**
+   - **Synchronous retirement:** raw hop, sign-out, account replacement and stop retire admission and pending replies before any queued delivery, using an epoch fence on the sink.
+   - **Rejected:** delayed, out-of-order or retired-binding publications; replies after retirement; clock regression.
+   - **Recovery:** requires a new dispatcher-accepted publication with fresh source stamps.
+   - **ACT-02 local loading:** keeps the scope but conservatively fences qualification.
+   - **Tests:** Java 11 red/green tests for each case, plus the INV-1/INV-3 predicate (DIRECT/SETTLED_EMPTY equality, EVENT refusal, item and witness mismatch, unresolved and disputed forms).
+   - **Regression:** rerun HostTests, LiveTests, LifecycleBinding, StaleSnapshot, Exposure, P0Live, BankCapture, AccountCache, Contract, the account-observation and combat suites, plus the new task (with BankCustody ≥ 56) at exact-head 5/5.
+   - **Receipt:** exact SHAs, changed paths (fence only), actual results, and the envelope-to-`Admission` mapping notes for Feral. HOLD.
+
+**Sequencing after C3.**
+- **PF-L11 (Feral)** opens on the C3 receipt. Independent qualification of the frozen producer and native boundary (C1+C2+C3), including the INV-1 mapping decision. No repeat of PF-L10/L10-R1/PF-N01-B. Feral HOLD `455d0d1` until then.
+- **C3-INV** (one-hunk inventory enablement) only after PF-L11 accepts INV-1.
+- **UI-A04 native wiring (A04-W):** stays **BLOCKED** until the C3 receipt, then rebases onto C3's exact head (plugin startup config pair plus the `mount` shell bind).
+- **Live activation:** a separate owner decision; not authorized.
+
+**Unchanged.** Dragon Slayer I FROZEN `d929b8b240188fc76df0287921bd1cfe5dacbef7`. XP Stash #98 HOLD `c714ab8652e2e1f3ff3659effdbebff0ec10504c`, with its private catalogue gate intact. Claude engine HOLD `04fe81e`, knowledge HOLD `2c4c194`. Canonical `3c7335a` and main `cd59a8c` unchanged. No merge, no Pathfinder activation, no laboratory rerun.
+
+Next owner action: **NEXT to Claude for PF-N01-C3** (host delivery session).
