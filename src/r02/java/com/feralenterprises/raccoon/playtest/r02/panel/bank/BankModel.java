@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -31,7 +32,22 @@ import java.util.stream.Collectors;
 final class BankModel {
 	enum State { POPULATED, EMPTY, HISTORICAL, AWAITING, INCOMPLETE, LOGOUT }
 
-	static final String[] CATEGORIES = {"All", "Materials", "Gear", "Supplies", "Other"};
+	static final String UNFILTERED = "All";
+	static final String[] CATEGORIES = {"Materials", "Gear", "Supplies", "Other"};
+
+	// Exact game IDs from RuneLite 1.13.8 gamevals (including certificates where listed).
+	private static final Set<Integer> SPELL_RUNES = Set.of(
+		554, 555, 556, 557, 558, 559, 560, 561, 562, 563, 564, 565, 566, // standard runes
+		4694, 4695, 4696, 4697, 4698, 4699, // combination runes
+		9075, 21880, 28929, 30843); // astral, wrath, sunfire, aether
+	private static final Set<Integer> CANNON_PARTS = Set.of(
+		6, 7, 8, 9, 10, 11, 12, 13, // standard
+		26520, 26521, 26522, 26523, 26524, 26525, 26526, 26527); // shattered relics
+	private static final Set<Integer> MACES = Set.of(
+		1420, 1421, 1422, 1423, 1424, 1425, 1426, 1427, 1428, 1429, 1430, 1431, 1432, 1433, 1434, 1435,
+		6527, 6539, 6601, 6602, 24417, 24498, 25641);
+	private static final Set<Integer> HERBLORE_VIALS = Set.of(227, 228, 229, 230, 22446, 22447); // water, empty, blood
+
 	enum Sort {
 		ID("Item ID ↑"), NAME("Name A–Z"), QUANTITY("Quantity ↓"), VALUE("Est. value ↓");
 
@@ -144,18 +160,24 @@ final class BankModel {
 		ObservedItem o = live ? s.observedItem(id) : null;
 		String name = o != null && o.name() != null ? o.name() : c != null ? c.name : d != null ? d.name() : "Item " + id;
 		String recordedCategory = c != null ? c.category : d != null ? d.category() : null;
-		String category = group(recordedCategory);
-		if (live) {
-			if (o != null && o.group() != null) category = o.group();
-			else if ("Other".equals(category) && !"Other".equals(recordedCategory) && in.materialItemIds.contains(id))
-				category = "Materials";
-		}
+		String category = category(id, o, recordedCategory, live && in.materialItemIds.contains(id));
 		Long price = live ? (o == null ? null : o.unitPrice()) : c == null ? null : c.unitPrice;
 		return new Row(id, name, category, quantity, price);
 	}
 
+	/** Shared by every displayed capture, including older saved rows with no inventory-action group. */
+	private static String category(int id, ObservedItem observed, String recordedCategory, boolean recipeIngredient) {
+		if (SPELL_RUNES.contains(id)) return "Supplies";
+		if (CANNON_PARTS.contains(id) || MACES.contains(id)) return "Gear";
+		if (HERBLORE_VIALS.contains(id)) return "Materials";
+		if (observed != null && observed.group() != null) return observed.group();
+		String category = group(recordedCategory);
+		if ("Other".equals(category) && !"Other".equals(recordedCategory) && recipeIngredient) return "Materials";
+		return category;
+	}
+
 	/** Frozen {@code bankCategory}. */
-	static String group(String category) {
+	private static String group(String category) {
 		if ("Equipment".equals(category) || "Weapons".equals(category) || "Gear".equals(category)) return "Gear";
 		if ("Materials".equals(category) || "Resources".equals(category)) return "Materials";
 		if ("Supplies".equals(category)) return "Supplies";
@@ -211,7 +233,7 @@ final class BankModel {
 			case VALUE: order = Comparator.comparing(Row::stackValue, Comparator.nullsLast(Comparator.reverseOrder())).thenComparing(byId); break;
 			default: order = byId;
 		}
-		return items.stream().filter(r -> (category.equals("All") || r.category.equals(category))
+		return items.stream().filter(r -> (UNFILTERED.equals(category) || r.category.equals(category))
 			&& (term.isEmpty() || r.name.toLowerCase(Locale.ROOT).contains(term) || String.valueOf(r.id).equals(term)))
 			.sorted(order).collect(Collectors.toList());
 	}

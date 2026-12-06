@@ -355,10 +355,9 @@ public final class CompletedSessionHistory {
         if (primary != null) {
             newestFirst.addAll(primary.sessions);
             loadState = LoadState.LOADED;
-            if (primary.inlineTraversals) {
-                migrateBackup(bak);
-                migrate(f, primary);
-            }
+            // A previous open may have normalized the primary while leaving a valid inline backup.
+            migrateBackup(bak);
+            migrate(f, primary);
             return;
         }
         Archive backup = readOrQuarantine(bak);

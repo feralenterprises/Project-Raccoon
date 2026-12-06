@@ -90,6 +90,35 @@ public final class SessionArchiveRollbackTest {
         assertCandidateRecord(reopened);
     }
 
+    @Test
+    void normalizedPrimaryRetriesLegacyBackupMigration(@TempDir Path dir) throws Exception {
+        String previous = compilePreviousReader(dir);
+        Path archive = dir.resolve("mixed");
+        Path legacy = dir.resolve("legacy");
+        installOriginalArchive(legacy);
+        CompletedSessionHistory primary = CompletedSessionHistory.open(archive, ACCOUNT);
+        check(primary.commit(summary("new-3", 3, List.of())), "write distinct normalized primary");
+        Path file = archiveFile(archive);
+        byte[] originalPrimary = Files.readAllBytes(file);
+        Path backup = file.resolveSibling(file.getFileName() + ".bak");
+        Files.copy(archiveFile(legacy), backup);
+
+        CompletedSessionHistory retried = CompletedSessionHistory.open(archive, ACCOUNT);
+        check(retried.loadState() == LoadState.LOADED && retried.lastError() == null, "mixed archive opens cleanly");
+        assertIds(retried, "new-3");
+        check(java.util.Arrays.equals(originalPrimary, Files.readAllBytes(file)), "retry leaves primary bytes intact");
+        check(CompletedSessionHistory.open(archive, "different-account").loadState() == LoadState.EMPTY_NEW,
+            "mixed archive remains account-scoped");
+
+        Files.delete(file); // Simulate loss of primary after retry, then launch the actual rollback reader.
+        rollback(previous, dir, "recover", archive);
+        CompletedSessionHistory recovered = CompletedSessionHistory.open(archive, ACCOUNT);
+        check(recovered.loadState() == LoadState.RECOVERED_FROM_BACKUP, "normalized backup recovers cleanly");
+        assertIds(recovered, "new-2");
+        assertCandidateRecord(recovered);
+        assertNoQuarantine(archive);
+    }
+
     /** This entry point is run with the byte-pinned reader ahead of the candidate on the classpath. */
     public static void main(String[] args) throws Exception {
         try {
