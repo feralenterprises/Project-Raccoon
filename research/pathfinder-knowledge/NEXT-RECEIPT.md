@@ -1,22 +1,37 @@
-# PF-K10-RECON · NEXT receipt (revision R3, final correction)
+# PF-K10-RECON · NEXT receipt (revision R4, pin refresh)
 
-- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. R2 was accepted substantively by the coordinator. R3 is the final documentation-only correction. **HOLD for final coordinator acceptance.**
-- **Lineage.** Base `2c4c194` (knowledge HOLD pin), then R0 `528c3d5`, R1 `ecdf151`, R2 `767d283`, then R3 (this commit). All prior revisions are preserved. This is a local commit only; nothing was pushed or published.
-- **Deliverable.** [Reconciliation report R3](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
-- **R3 changes.**
-  - Register count resolved: **696** data records, 14 columns, 697 physical lines, SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598`, 372,521 bytes. The coordinator independently confirmed the identical digest. The earlier 575 came from an incomplete view of the same file. The digest blocker is closed.
-  - Ranges such as 0–695 are zero-based parser row positions, not an explicit CSV index column.
-  - Queue pin refreshed to `c7c117d11b4afd33970f57b7d78765a65581e37d`. Current state: Firemaking is the only active slice; DS1 frozen; PF-L11 complete; C3-INV owner clearance pending; PREP-T01-R2 CANDIDATE/HOLD in draft PR #109 at `7347b494a59e6f25f03a8e11d7121269200b0264`; signed-in Windows acceptance pending; PREP-T02 blocked.
-- **Preserved unchanged.** The 696-row tier partition (A 325 verified, B 113, C 20, D 238 including 98 saved files and 42 split parts). Conflicts C-1 to C-6. Rights and provenance classes. The shared-resource proposal. The unexecuted XP Stash divergence finding. Firemaking activation gates. The roadmap. No new assignments.
-- **Private inputs, not committed.** Recovery report, SHA-256 `76d2ad61e83312b5816a250f3a6739eca7371274afefebb5b59761a55213d4c6`, and the register above.
-- **Verification in R3.**
-  - Re-fetched all pins. The queue `c7c117d` and the PR #109 SHA resolve, and the queue text records the stated states.
-  - Knowledge `2c4c194`, engine `04fe81e`, lab `af386ab`, native `0ff20ca`, canonical `1267383` and main `cd59a8c` are unchanged.
-  - Earlier results stand as recorded in the report. No game-fact, lab, native, hosted CI or XP Stash test.
+- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. R4 is a narrow coordination-state correction after the PREP-T01-R2 promotion. Documentation only. **HOLD for final coordinator acceptance.**
+- **Lineage.** Base `2c4c194` (knowledge HOLD pin), then R0 `528c3d5`, R1 `ecdf151`, R2 `767d283`, R3 `4377b4e`, then R4 (this commit). All prior revisions are preserved. This is a local commit only; nothing was pushed or published.
+- **Deliverable.** [Reconciliation report R4](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
+- **Refreshed pins.**
+  - Queue `bda426108eb0e75677701ebad6477396290d5167`.
+  - Windows playtest `7347b494a59e6f25f03a8e11d7121269200b0264`, a 3-commit fast-forward from `1267383`.
+  - Unchanged: `main` `cd59a8c`, knowledge `2c4c194`, engine `04fe81e`, lab `af386ab`, native `0ff20ca`.
+- **Coordination state at `bda4261`.**
+  - Firemaking is the only active Pathfinder slice. DS1 frozen.
+  - PF-L11 independently complete. C3-INV owner clearance pending.
+  - PREP-T01-R2 is ON_PLAYTEST via PR #109 at `7347b49`.
+  - Native and signed-in Windows acceptance pending.
+  - PREP-T02 blocked pending accepted native qualification.
+  - Pathfinder activation is a separate hold.
+- **Historical evidence pins kept.** Inspection performed at `1267383` (the §2.1 XP Stash reading) keeps that pin. The 9 paths changed in `1267383..7347b49` touch none of the inspected code.
+- **Preserved unchanged.**
+  - The 696-record register findings and the four verification tiers (A 325 verified, B 113, C 20, D 238).
+  - The 325/325 result. Conflicts C-1 to C-6. Rights classes.
+  - The shared-resource proposal and the unexecuted XP Stash finding.
+  - Firemaking gates, the roadmap and ownership.
+  - No new assignments.
+- **Verification in R4.**
+  - Re-fetched all heads.
+  - `refs/pull/109/head`, the PR branch and the playtest head all equal `7347b49`.
+  - Ancestry `1267383` → `7347b49` confirmed.
+  - Queue text checked for every stated state.
+  - The PR `merged` flag was not readable (no GitHub API in this read-only session). The promotion is confirmed from refs and the queue receipt.
+  - No game-fact, lab, native, hosted CI or XP Stash test.
 - **Remaining blockers.**
-  - Tiers B–D unverified (113 + 20 + 238 rows).
+  - Tiers B–D unverified.
   - Two open-provenance items.
   - Shared-resource (D5) decisions.
   - Burrow relicensing confirmation.
-  - Firemaking activation gates (existing owners).
+  - C3-INV, activation gaps 1–4, policy windows and signed-in Windows acceptance (existing owners).
   - Read-only session, so no push.

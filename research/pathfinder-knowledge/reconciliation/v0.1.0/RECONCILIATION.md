@@ -1,4 +1,4 @@
-# PF-K10-RECON · Pathfinder knowledge reconciliation (v0.1.0, revision R3)
+# PF-K10-RECON · Pathfinder knowledge reconciliation (v0.1.0, revision R4)
 
 **Status: documentation and reconciliation only. HOLD for coordinator review.** This is an owner-authorized exception to the knowledge HOLD, limited to this report. No catalog, schema, engine, lab, native, playtest or `main` change accompanies it. Pathfinder stays default-disabled. Dragon Slayer I stays frozen.
 
@@ -8,23 +8,24 @@
 | R1 | R-1 cleared. Folds in the recovery report and source register, verifies the register against Git, and revises §1–§8. |
 | R2 | Coordinator corrections. Adds the record-count reconciliation (696 versus 575, §1.0) and an exclusive verification-tier partition of all 696 rows (§1.1). Specifies the shared-resource architecture (§2.1). Replaces §5 with a source-specific rights classification. Adds a preserved gap register (§5.1). Softens R1 confidence wording that could read as verified game facts. |
 | R3 | Final documentation correction after coordinator acceptance of R2. The register count is resolved at 696; the 575 figure came from an incomplete view of the same file (§1.0). Clarifies row positions. Closes the digest blocker. Refreshes the queue pin to `c7c117d` and the coordination state (§0.1). All other content unchanged. |
+| R4 | Coordination pin refresh after PREP-T01-R2 promotion. Queue `bda4261`. Windows playtest `7347b49` (fast-forward from `1267383`). §0, §0.1, §8 and the verification record are updated. Historical evidence pins at `1267383` are kept where they describe inspection of that revision. No research content changed. |
 
 ## 0. Pins and inputs
 
 | Ref | SHA | Notes |
 | --- | --- | --- |
-| `engineering/queue` | `c7c117d11b4afd33970f57b7d78765a65581e37d` | Refreshed in R3. R0–R2 used `2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. The binding launch scope is unchanged. |
+| `engineering/queue` | `bda426108eb0e75677701ebad6477396290d5167` | Refreshed in R4. R3 used `c7c117d11b4afd33970f57b7d78765a65581e37d`; R0–R2 used `2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. The binding launch scope is unchanged. |
 | `dev/pathfinder-knowledge` (R0 base) | `2c4c194d3412815eb69239152ff6a7d2e02d3678` | Recorded knowledge HOLD pin. No concurrent writer. |
 | `dev/pathfinder-engine` | `04fe81eb3387aee2096dee512c3cbd08cf4e60d9` | Engine HOLD. |
 | `dev/pathfinder-lab` | `af386abf4c536812f056741e3f13ff70d23ac606` | PF-L11. |
 | `dev/pathfinder-native` | `0ff20ca7c3c9564443b979d239cbf0068fea251a` | PF-N01-C2. |
-| `test/r02-windows-playtest` | `1267383da2aa98f99ff0d2da653ce65b45fd8f24` | Not touched. |
+| `test/r02-windows-playtest` | `7347b494a59e6f25f03a8e11d7121269200b0264` | Current canonical as of R4: PREP-T01-R2 promotion, a 3-commit fast-forward from `1267383da2aa98f99ff0d2da653ce65b45fd8f24`. Not touched by this lane. **Research and code inspection in R0–R2 was performed at `1267383`; those evidence pins are kept unchanged below.** |
 | `main` | `cd59a8cea0430b87313aed0caccd29e7d11a2116` | Not touched. |
 | Burrow donor (private repository) | `eb962df3962eb56b258ee065e50c9ee1d457e479`, `f2c8f70a118a4c681c8c9ff598ea1ae8196c1415` | Main donor pins named in the register. |
 
-All other pins above were re-fetched in R3 and are unchanged.
+All other pins above were re-fetched in R4 and are unchanged since R3.
 
-### 0.1 Coordination state at `engineering/queue@c7c117d`
+### 0.1 Coordination state at `engineering/queue@bda4261`
 
 | Item | State |
 | --- | --- |
@@ -32,8 +33,8 @@ All other pins above were re-fetched in R3 and are unchanged.
 | Dragon Slayer I | **Frozen** at `d929b8b240188fc76df0287921bd1cfe5dacbef7`. PF-L06 BLOCKED/INDETERMINATE. |
 | PF-L11 | **Independently complete** at `af386abf4c536812f056741e3f13ff70d23ac606`: INV-1 accepted (DIRECT, SETTLED_EMPTY), C3-W mounted wiring verified. |
 | C3-INV | **Owner implementation clearance pending.** INV-4 still withholds carried inventory. |
-| PREP-T01-R2 | **CANDIDATE / HOLD** in draft PR #109 at `7347b494a59e6f25f03a8e11d7121269200b0264`. Native disposable-profile qualification pending. |
-| Signed-in Windows acceptance | **Pending.** |
+| PREP-T01-R2 | **ON_PLAYTEST.** PR #109 was promoted by an owner-authorized fast-forward of `test/r02-windows-playtest` to `7347b494a59e6f25f03a8e11d7121269200b0264`. The proof is off by default. **Native Windows acceptance pending.** |
+| Signed-in Windows acceptance | **Pending**, for both PREP-T01-R2 and Pathfinder. Promotion, activation and signed-in acceptance remain separate owner gates. |
 | PREP-T02 | **Blocked**, pending accepted native Pre-Pot qualification. |
 | Pathfinder activation | Separate owner decision. The four activation gaps and policy windows remain open. |
 
@@ -331,7 +332,7 @@ Firemaking is the only executable slice. All other work is preparation, dependen
 
 ## 8. Recommended next assignments
 
-1. **Next engineering dispatch (critical path):** D1 within existing native ownership, once the PREP-T01-R2 candidate (draft PR #109, `7347b49`, HOLD) is resolved by its owner. No knowledge-lane dependency. R3 creates no new assignment.
+1. **Next engineering dispatch (critical path):** D1 within existing native ownership, after the owner clears C3-INV. PREP-T01-R2 is now ON_PLAYTEST at `7347b49`, with native Windows acceptance pending under its existing owner. Sequencing between that acceptance and D1 is the coordinator's decision. No knowledge-lane dependency. R4 creates no new assignment.
 2. **Next knowledge dispatch, after coordinator review:** PF-K11-PREP, a source-only mapping of quest, unlock and diary-completion evidence through Central Intelligence. It uses K04, K06 and K13 as donors and K06's Desert Hard regressions as test lineage, in the shape of PF-K08. No data import.
 3. **Owner:** D9. Recover the December 6 voice details and the Fresh Account to SotE plugin citation. Decide Burrow relicensing intent (D8).
 4. **Coordinator:** the D5 decision in §2.1 before any second skill is designed, and routing the XP Stash divergence finding to the #98 owner for executed confirmation or rebuttal.
@@ -356,6 +357,13 @@ Firemaking is the only executable slice. All other work is preparation, dependen
   - Confirmed the queue text records the §0.1 states.
   - Confirmed the knowledge, engine, lab, native, canonical and `main` heads are unchanged.
   - The coordinator's independent register hash matches this report's input exactly.
+- R4:
+  - Re-fetched every head. Queue `bda4261`, playtest `7347b49`, `main` `cd59a8c` unchanged, knowledge `2c4c194`, engine `04fe81e`, lab `af386ab`, native `0ff20ca`.
+  - `refs/pull/109/head`, `recovery/solis/prep-t01-saved-prepot` and `test/r02-windows-playtest` all equal `7347b49`.
+  - `1267383` is an ancestor of `7347b49`, 3 commits behind it.
+  - The PR's `merged` flag could not be read: the GitHub REST API is unavailable to this read-only session. The promotion is confirmed from the refs and from the queue's promotion receipt.
+  - Queue text at `bda4261` confirms each §0.1 state.
+  - The 9 paths changed `1267383..7347b49` are host bank-native, plugin, typecheck stubs and host tests. None is under XP Stash, `LiveSnapshots`, `AccountStore`, `AccountIntelligence` or Pathfinder. The §2.1 source reading at `1267383` therefore describes unchanged code at `7347b49`. The finding itself is unchanged and still unexecuted.
 - Shared-resource finding (R2): read `XpEngine.source` and its balance merge at canonical `1267383`, and compared them to `numeric/2` tier rules. Source reading only; not executed.
 - Not performed:
   - Bytes for tiers B–D, including the **98 saved files** and **42 split transfer parts**.
