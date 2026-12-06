@@ -52,6 +52,15 @@ public final class PlannerQualificationTests {
 	private static int passed;
 
 	public static void main(String[] args) throws Exception {
+		try { run(args); }
+		catch (Throwable t) {
+			// Fail the task instead of hanging it: an open store's writer thread and the EDT are not daemons.
+			t.printStackTrace();
+			System.exit(1);
+		}
+	}
+
+	private static void run(String[] args) throws Exception {
 		BankCustodyTests.main(args);
 		SwingUtilities.invokeAndWait(PlannerQualificationTests::disabledByDefault);
 		SwingUtilities.invokeAndWait(PlannerQualificationTests::exactAcceptedPublication);
@@ -377,7 +386,12 @@ public final class PlannerQualificationTests {
 				bank[0] = capture(r1, T.minusSeconds(120), LOGS, AccountType.IRONMAN);
 				r1.frame.publish(reading(r1, KEY, 1, T.minusSeconds(100), Map.of(), null, Map.of(), bank[0]));
 			});
+			// Let the first session's record load complete on the EDT so the held capture is merged and written
+			// through the normal update path; close() itself never waits for its writer.
 			first.flush();
+			SwingUtilities.invokeAndWait(() -> { });
+			first.flush();
+			check(first.cached(KEY) != null && first.cached(KEY).bank != null, "the first session persisted its accepted capture");
 			first.close();
 
 			AccountStore second = new AccountStore(dir, (e, d) -> { });
@@ -394,7 +408,8 @@ public final class PlannerQualificationTests {
 				SwingUtilities.invokeAndWait(() -> { });
 			}
 			Envelope restored = r2.envelopes.stream().filter(e -> e.bank.origin == BankOrigin.RESTORE).findFirst().orElse(null);
-			check(restored != null && restored.bank.decision == Bank.ELIGIBLE, "same-account restore is a bank witness");
+			check(restored != null && restored.bank.decision == Bank.ELIGIBLE, "same-account restore is a bank witness "
+				+ r2.envelopes.stream().map(e -> e.bank.origin + "/" + e.bank.decision + e.refusals).collect(java.util.stream.Collectors.toList()));
 			check(restored.bank.capture().equals(bank[0].custody.capture) && restored.bank.capturedAt.equals(bank[0].at)
 				&& restored.bank.custody.source.binding == 1
 				&& restored.bank.custody.source.modeObservedAt.equals(bank[0].custody.source.modeObservedAt)
