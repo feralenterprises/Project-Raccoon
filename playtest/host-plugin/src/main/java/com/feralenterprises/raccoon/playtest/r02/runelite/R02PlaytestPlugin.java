@@ -171,7 +171,7 @@ public class R02PlaytestPlugin extends Plugin {
 			HostLifecycle h = host;
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
 			bankNative = new R02BankNative(client, pluginManager, record, null, h.prePotShelf(),
-				System.getProperty(R02BankNative.PRE_POT_PROOF));
+				System.getProperty(R02BankNative.PRE_POT_PROOF, System.getenv("RACCOON_R02_PRE_POT_RAIL_PROOF")));
 			if (overlayManager != null) {
 				bankIcons = new R02BankIcons(client, bankNative);
 				overlayManager.add(bankIcons);
