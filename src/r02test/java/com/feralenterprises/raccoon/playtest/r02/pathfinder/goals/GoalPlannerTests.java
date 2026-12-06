@@ -28,6 +28,7 @@ public final class GoalPlannerTests {
 		deterministic();
 		layoutGoalOnTop();
 		livingMap();
+		alternativesNeverMandatory();
 		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
 			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
 				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
@@ -44,7 +45,7 @@ public final class GoalPlannerTests {
 			+ "\"prerequisites\":{\"toStart\":{\"skills\":[{\"skill\":\"MAGIC\",\"level\":75,\"boostable\":false}],\"spellbook\":{\"spellbook\":\"ANCIENT\"}}},"
 			+ "\"itemsToBring\":{\"items\":[{\"name\":\"Death runes\",\"itemIds\":[560],\"quantity\":8,\"consumed\":true,\"neededLater\":true,"
 			+ "\"whereToGet\":[{\"how\":\"Buy from a rune shop\",\"price\":\"180 coins each\"},{\"how\":\"Buy on the Grand Exchange\",\"notFor\":[\"IRONMAN\",\"ULTIMATE\",\"HARDCORE\"]},"
-			+ "{\"how\":\"Craft at an altar\",\"requires\":[{\"kind\":\"skill\",\"skill\":\"RUNECRAFT\",\"level\":65}]}]}],"
+			+ "{\"how\":\"Craft at an altar\",\"requires\":[{\"kind\":\"skill\",\"skill\":\"RUNECRAFT\",\"level\":65}]},{\"how\":\"Brew something (test route)\",\"requires\":[{\"kind\":\"skill\",\"skill\":\"HERBLORE\",\"level\":90}]}]}],"
 			+ "\"general\":[{\"name\":\"Food\",\"why\":\"player's choice\"}]},"
 			+ "\"recommendations\":{\"wiki\":[{\"name\":\"Stamina potions\",\"itemIds\":[12625]}]},"
 			+ "\"combatPrep\":{\"hardGates\":[{\"enemy\":\"Vardorvis\",\"level\":572}],\"bossAdvice\":[{\"boss\":\"Vardorvis\",\"attacks\":\"slash\"}]},"
@@ -151,6 +152,21 @@ public final class GoalPlannerTests {
 		check("TYPE-1 a route the sheet rules out for the account type is locked for an Ironman, open for a regular account",
 			"BLOCKED".equals(node(ironPlan, "source:[560]:1").get("status")) && "READY".equals(node(usedUp, "source:[560]:1").get("status"))
 				&& "READY".equals(node(ironPlan, "source:[560]:0").get("status")));
+		// Owner response: alternative acquisition routes must never become false mandatory requirements.
+		Map<String, Object> herbs = acct(bank(0), true);
+		((Map<String, Object>) herbs.get("bank")).put("257", 100000L);
+		((Map<String, Object>) herbs.get("bank")).put("227", 100000L);
+		((Map<String, Object>) ((Map<String, Object>) herbs.get("skills")).get("HERBLORE")).put("level", 50L);
+		Map<String, Object> herbPlan = pf.plan("DESERT_TREASURE_II", new Account(herbs), false);
+		Map<String, Object> bank62 = option(node(herbPlan, "skill:HERBLORE:62"), "bank");
+		Map<String, Object> bank90 = option(node(herbPlan, "skill:HERBLORE:90"), "bank");
+		check("ALT-1 shared supplies are reserved only up to the required level, never for a level only an alternative route needs",
+			Integer.valueOf(62).equals(bank62.get("reachesLevel")) && Boolean.TRUE.equals(bank62.get("coversGap"))
+				&& Boolean.FALSE.equals(bank90.get("coversGap")) && !String.valueOf(bank90.get("text")).contains("(enough)")
+				&& Boolean.TRUE.equals(node(herbPlan, "skill:HERBLORE:90").get("alternative")));
+		((Map<String, Object>) herbs.get("quests")).put("DESERT_TREASURE_II", "FINISHED");
+		Map<String, Object> herbDone = pf.plan("DESERT_TREASURE_II", new Account(herbs), false);
+		check("ALT-2 a finished quest's own levels reserve nothing", option(node(herbDone, "skill:HERBLORE:62"), "bank") == null);
 		Map<String, Object> close = (Map<String, Object>) ((Map<String, Object>) shortPlan.get("views")).get("closeGoal");
 		check("VIEW-1 the close-goal view is the same plan: actionable equals next steps; benefits are the rewards",
 			close.get("actionable").equals(shortPlan.get("nextSteps")) && ((List<?>) close.get("benefits")).contains("reward:DESERT_TREASURE_II:0")
@@ -161,6 +177,36 @@ public final class GoalPlannerTests {
 		int total = 0;
 		for (Map<String, Object> n : nodes(shortPlan)) if (n.get("relevance") == null) total++;
 		check("VIEW-3 every node carries a relevance", total == 0);
+	}
+
+	/** Over every goal the planner offers: route, next steps and outstanding never contain a node the goal doesn't require. */
+	@SuppressWarnings("unchecked")
+	static void alternativesNeverMandatory() throws Exception {
+		Account fresh = account("fresh-account.json");
+		int goals = 0, bad = 0;
+		String first = null;
+		for (Map<String, Object> g : p.goals()) {
+			Map<String, Object> plan = p.plan((String) g.get("id"), fresh, false);
+			goals++;
+			Map<String, Map<String, Object>> by = new java.util.HashMap<>();
+			for (Map<String, Object> n : nodes(plan)) by.put((String) n.get("id"), n);
+			java.util.Set<String> mand = new java.util.HashSet<>();
+			java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>(java.util.Collections.singletonList((String) plan.get("goal")));
+			while (!q.isEmpty()) {
+				Map<String, Object> n = by.get(q.poll());
+				if (n == null || !mand.add((String) n.get("id"))) continue;
+				q.addAll((List<String>) n.get("requires"));
+				if (n.get("prepares") != null) q.addAll((List<String>) n.get("prepares"));
+			}
+			List<String> leaks = new ArrayList<>();
+			for (String s : (List<String>) plan.get("route")) if (!mand.contains(s)) leaks.add(s);
+			for (String s : (List<String>) plan.get("nextSteps")) if (!mand.contains(s)) leaks.add(s);
+			Map<String, Object> close = (Map<String, Object>) ((Map<String, Object>) plan.get("views")).get("closeGoal");
+			for (String s : (List<String>) close.get("outstanding")) if (!mand.contains(s)) leaks.add(s);
+			if (!leaks.isEmpty()) { bad++; if (first == null) first = g.get("id") + " " + leaks; }
+		}
+		check("ALT-INV over all " + goals + " goals: no alternative-only node is ever a route step, next step or outstanding requirement"
+			+ (first == null ? "" : " (first leak: " + first + ")"), bad == 0 && goals > 250);
 	}
 
 	static void check(String name, boolean ok) {

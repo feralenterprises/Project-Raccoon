@@ -533,10 +533,16 @@ public final class GoalPlanner {
 		addSkillMilestones(b, spicyStew);
 		Ledger ledger = new Ledger(a);
 		Map<String, Map<String, Object>> banked = new TreeMap<>();
+		// Shared supplies are reserved only for levels the destination really requires now: a level asked for only by an
+		// alternative route, or only by an already finished quest, must never consume the plan-wide ledger.
+		Set<String> active = activeOwners(b, goal, a);
 		for (Map.Entry<String, TreeMap<Integer, List<Object[]>>> e : b.skillNeeds.entrySet()) {
 			String skill = e.getKey();
 			Integer have = a.levels.get(skill);
-			int top = e.getValue().lastKey();
+			int top = -1;
+			for (Map.Entry<Integer, List<Object[]>> lv : e.getValue().entrySet())
+				for (Object[] need : lv.getValue()) if (active.contains((String) need[0])) top = Math.max(top, lv.getKey());
+			if (top < 0) continue;
 			if (have == null || have >= top || !k.recipes.containsKey(skill)) continue;
 			long fromXp = a.xp.containsKey(skill) ? a.xp.get(skill) : xpForLevel(have);
 			banked.put(skill, bankedXp(skill, have, fromXp, xpForLevel(top), ledger));
@@ -547,6 +553,26 @@ public final class GoalPlanner {
 		relevance(b, goal);
 		layout(b, goal);
 		return output(b, goal, a);
+	}
+
+	/**
+	 * Nodes on the destination's live mandatory path: reached through requirements and items to bring, never through
+	 * alternatives or optional branches, and not below a quest already finished or a diary tier already complete.
+	 */
+	private Set<String> activeOwners(Build b, N goal, Account a) {
+		Set<String> out = new HashSet<>();
+		java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>(Collections.singletonList(goal.id));
+		while (!q.isEmpty()) {
+			N n = b.nodes.get(q.poll());
+			if (n == null || out.contains(n.id)) continue;
+			// A finished quest or complete tier needs nothing more: neither it nor anything below it reserves supplies.
+			if (("QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind)) && "FINISHED".equals(n.detail.get("questState"))) continue;
+			if ("DIARY_TIER".equals(n.kind) && Boolean.TRUE.equals(n.detail.get("complete"))) continue;
+			out.add(n.id);
+			q.addAll(n.requires);
+			q.addAll(n.prepares);
+		}
+		return out;
 	}
 
 	/** One node per distinct (skill, level) required; each milestone requires the previous one for the same skill. */
@@ -656,9 +682,15 @@ public final class GoalPlanner {
 		options.add(bo);
 		// Option: banked supplies.
 		if (bankedBySkill.containsKey(skill)) {
-			// Computed once per skill toward its highest milestone, so supplies are never counted twice.
+			// Computed once per skill toward its highest level the destination requires now (never toward a level only
+			// an alternative route asks for), so supplies are never counted twice or reserved for an optional path.
 			Map<String, Object> banked = new LinkedHashMap<>(bankedBySkill.get(skill));
-			if (banked.containsKey("reachesLevel")) banked.put("coversGap", (Integer) banked.get("reachesLevel") >= target);
+			if (banked.containsKey("reachesLevel")) {
+				int reaches = (Integer) banked.get("reachesLevel");
+				banked.put("coversGap", reaches >= target);
+				if (reaches < target && banked.get("text") instanceof String)
+					banked.put("text", ((String) banked.get("text")).replace(" (enough)", "") + "; not enough for " + target);
+			}
 			options.add(banked);
 		}
 		// Option: training methods available now and those unlocked along the way.
@@ -1052,8 +1084,9 @@ public final class GoalPlanner {
 	private void collectRequires(Build b, String id, Set<String> out) {
 		N n = b.nodes.get(id);
 		if (n == null) return;
+		// Mandatory edges only: a quest reachable only through an alternative is not "planned" (owner directive).
 		for (String r : n.requires) if (out.add(r)) collectRequires(b, r, out);
-		for (List<String> alt : n.alternatives) for (String r : alt) if (out.add(r)) collectRequires(b, r, out);
+		for (String r : n.prepares) if (out.add(r)) collectRequires(b, r, out);
 	}
 
 	private boolean met(Account a, Knowledge.Req r) {
