@@ -18,7 +18,7 @@ import java.util.Map;
 public final class Knowledge {
 	/** One requirement as extracted. Unclassified requirements keep kind {@code other} and their source text. */
 	public static final class Req {
-		public final String kind, quest, state, skill, name, text, logic, collection, sourceFile;
+		public final String kind, quest, state, skill, name, text, logic, collection, sourceFile, spellbook;
 		public final Integer level, points, sourceLine;
 		public final Boolean boostable, consumed;
 		public final long quantity;
@@ -26,11 +26,12 @@ public final class Knowledge {
 		public final List<Req> of;
 
 		@SuppressWarnings("unchecked")
-		Req(Map<String, Object> m) {
+		public Req(Map<String, Object> m) {
 			kind = (String) m.get("kind");
 			quest = (String) m.get("quest");
 			state = (String) m.get("state");
 			skill = (String) m.get("skill");
+			spellbook = (String) m.get("spellbook");
 			name = (String) m.get("name");
 			Object t = m.get("text") != null ? m.get("text") : m.get("class");
 			text = t == null ? null : String.valueOf(t);
@@ -181,6 +182,14 @@ public final class Knowledge {
 	/** Skill to its unlock entry (requiresQuest, routeNote, alternativeQuest, source), from skill-unlocks.json. */
 	public final Map<String, Map<String, Object>> skillUnlocks = new LinkedHashMap<>();
 	public final String questHelperCommit;
+	/** Item id to the Banked Experience recipes that make it: generic crafting routes for any item. */
+	public final Map<Integer, List<Recipe>> producers = new LinkedHashMap<>();
+	/**
+	 * Quest id to its fact sheet ({@code pathfinder.reference-map/1}): start/later timing, items to bring with sources,
+	 * optional combat prep, recommendations, rewards and unlocks. Empty in the bundled knowledge: sheets carry
+	 * Wiki-derived facts that are held for owner clearance before they ship, so they are supplied with {@link #withFacts}.
+	 */
+	public final Map<String, Map<String, Object>> facts;
 
 	@SuppressWarnings("unchecked")
 	public Knowledge(String graphJson, String methodsJson) {
@@ -189,6 +198,7 @@ public final class Knowledge {
 
 	@SuppressWarnings("unchecked")
 	public Knowledge(String graphJson, String methodsJson, String unlocksJson) {
+		facts = Collections.emptyMap();
 		Map<String, Object> g = (Map<String, Object>) Json.parse(graphJson);
 		questHelperCommit = (String) ((Map<String, Object>) g.get("upstream")).get("commit");
 		for (Object o : (List<Object>) g.get("nodes")) {
@@ -203,6 +213,7 @@ public final class Knowledge {
 		for (Object o : (List<Object>) m.get("bankedRecipes")) {
 			Recipe r = new Recipe((Map<String, Object>) o);
 			recipes.computeIfAbsent(r.skill, k -> new ArrayList<>()).add(r);
+			if (r.outputId != null) producers.computeIfAbsent(r.outputId, k -> new ArrayList<>()).add(r);
 		}
 		for (Map.Entry<String, Object> e : ((Map<String, Object>) m.get("boosts")).entrySet())
 			boosts.put(e.getKey(), ((Long) e.getValue()).intValue());
@@ -211,6 +222,48 @@ public final class Knowledge {
 			for (Map.Entry<String, Object> e : ((Map<String, Object>) u.get("skills")).entrySet())
 				skillUnlocks.put(e.getKey(), (Map<String, Object>) e.getValue());
 		}
+	}
+
+	/** A copy sharing this knowledge with added fact sheets; this instance (possibly the shared bundle) is unchanged. */
+	private Knowledge(Knowledge base, Map<String, Map<String, Object>> sheets) {
+		nodes.putAll(base.nodes);
+		methods.putAll(base.methods);
+		recipes.putAll(base.recipes);
+		boosts.putAll(base.boosts);
+		skillUnlocks.putAll(base.skillUnlocks);
+		producers.putAll(base.producers);
+		questHelperCommit = base.questHelperCommit;
+		Map<String, Map<String, Object>> f = new LinkedHashMap<>(base.facts);
+		f.putAll(sheets);
+		facts = Collections.unmodifiableMap(f);
+	}
+
+	/** Adds fact sheets (parsed {@code pathfinder.reference-map/1} documents), keyed by their goal id. */
+	@SuppressWarnings("unchecked")
+	public Knowledge withFacts(List<Map<String, Object>> sheets) {
+		Map<String, Map<String, Object>> byQuest = new LinkedHashMap<>();
+		for (Map<String, Object> sheet : sheets) {
+			if (!"pathfinder.reference-map/1".equals(sheet.get("schema"))) throw new IllegalArgumentException("not a reference map");
+			String id = (String) ((Map<String, Object>) sheet.get("goal")).get("id");
+			if (!nodes.containsKey(id)) throw new IllegalArgumentException("fact sheet for unknown quest " + id);
+			byQuest.put(id, sheet);
+		}
+		return new Knowledge(this, byQuest);
+	}
+
+	/** Reads every {@code pathfinder.reference-map/1} JSON file under {@code dir} (other JSON files are ignored). */
+	@SuppressWarnings("unchecked")
+	public Knowledge withFacts(Path dir) throws IOException {
+		List<Map<String, Object>> sheets = new ArrayList<>();
+		List<Path> files;
+		try (java.util.stream.Stream<Path> walk = Files.walk(dir)) {
+			files = walk.filter(x -> x.toString().endsWith(".json")).sorted().collect(java.util.stream.Collectors.toList());
+		}
+		for (Path p : files) {
+			Object o = Json.parse(Files.readString(p, StandardCharsets.UTF_8));
+			if (o instanceof Map && "pathfinder.reference-map/1".equals(((Map<String, Object>) o).get("schema"))) sheets.add((Map<String, Object>) o);
+		}
+		return withFacts(sheets);
 	}
 
 	private static volatile Knowledge bundled;

@@ -36,6 +36,8 @@ public final class Account {
 	/** Quest points the client itself reported, or null; preferred over summing quest rewards. */
 	public final Integer questPointsObserved;
 	public final Integer combatLevel;
+	/** Verified account type (REGULAR, IRONMAN, ULTIMATE, HARDCORE, GROUP, ...), or null when unknown. */
+	public final String accountType;
 
 	@SuppressWarnings("unchecked")
 	public Account(Map<String, Object> m) {
@@ -71,6 +73,7 @@ public final class Account {
 		members = (Boolean) m.get("members");
 		questPointsObserved = m.get("questPoints") == null ? null : ((Long) m.get("questPoints")).intValue();
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
+		accountType = (String) m.get("accountType");
 	}
 
 	@SuppressWarnings("unchecked")
@@ -112,6 +115,24 @@ public final class Account {
 			if (n != null && "FINISHED".equals(e.getValue())) qp += n.questPointReward;
 		}
 		return qp;
+	}
+
+	/**
+	 * Quantity proven owned now: the bank counts only when it is current and complete, carried items only when inventory
+	 * and equipment are both current. A saved or partial container proves nothing about now, so it adds nothing here.
+	 */
+	public long ownedNow(List<Integer> ids) {
+		long n = 0;
+		for (int id : ids) {
+			if (bank != null && bankComplete) n += bank.getOrDefault(id, 0L);
+			if (carried != null && carriedComplete) n += carried.getOrDefault(id, 0L);
+		}
+		return n;
+	}
+
+	/** True when a shortfall is proven: both the bank and carried items are current and complete. */
+	public boolean ownershipComplete() {
+		return bank != null && bankComplete && carried != null && carriedComplete;
 	}
 
 	/** Owned quantity across bank and carried items for any of the ids, or null when neither container is known. */

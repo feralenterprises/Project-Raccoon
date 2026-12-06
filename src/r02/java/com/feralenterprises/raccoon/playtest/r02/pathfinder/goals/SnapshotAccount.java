@@ -44,20 +44,6 @@ public final class SnapshotAccount {
 		return region + " " + tier.charAt(0) + tier.substring(1).toLowerCase(Locale.ROOT);
 	}
 
-	/**
-	 * Diary completion readings for the live client: snapshot diary key ("Ardougne Easy") to {varbit id, value that
-	 * means complete}, from the same varbits Quest Helper reads.
-	 */
-	public static Map<String, int[]> diaryVarbits(Knowledge k) {
-		Map<String, int[]> out = new LinkedHashMap<>();
-		for (Knowledge.Node n : k.nodes.values()) {
-			if (!n.isDiary() || n.completionVarbit == null) continue;
-			String key = diaryKey(n.id);
-			if (key != null) out.put(key, new int[]{n.completionVarbit, n.completionAtLeast});
-		}
-		return out;
-	}
-
 	public static Account of(FixtureSnapshot s, Knowledge k, Instant now) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("name", s.scope().signedIn() ? s.scope().label() : "Signed out");
@@ -106,6 +92,8 @@ public final class SnapshotAccount {
 		Evidence<Integer> qp = s.questPoints();
 		if (s.scope().signedIn() && qp.status() == EvidenceStatus.VERIFIED) m.put("questPoints", (long) qp.value());
 		m.put("diaries", diaries);
+		Evidence<FixtureSnapshot.AccountType> type = s.accountType();
+		if (s.scope().signedIn() && type.status() == EvidenceStatus.VERIFIED) m.put("accountType", type.value().name());
 		m.put("diariesComplete", diaryRows == diaryTiers);
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank != null && bank.state() != ContainerState.UNAVAILABLE && s.scope().signedIn()) {

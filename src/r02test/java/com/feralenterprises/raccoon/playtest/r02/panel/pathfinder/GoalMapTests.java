@@ -73,33 +73,64 @@ public final class GoalMapTests {
 		Account signedOut = SnapshotAccount.of(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), k, T0);
 		check("ADAPT-4 signed out: no quests, bank or levels are claimed", signedOut.quests.isEmpty() && signedOut.bank == null && !signedOut.questsComplete);
 
-		// 1b. Live chain: host observation -> LiveSnapshots -> adapter. Quest names exactly as the pinned client lists them.
-		java.util.Map<String, String> listed = new java.util.LinkedHashMap<>();
+		// 1b. Central chain: rows exactly as Native Account Intelligence's QuestDiaryProjection writes them -> adapter.
+		// Pathfinder has no collector of its own; quest names are the pinned client's.
+		FixtureSnapshot.Builder cb = FixtureSnapshot.builder(AccountScope.of("central-chain", 1));
+		int listedCount = 0;
 		for (Knowledge.Node n : k.nodes.values()) {
 			if (!(n.isQuest() || n.isMiniquest()) || n.name.contains(" - ")) continue; // sub-entries are not client quests
-			listed.put(n.name, "NOT_STARTED");
+			cb.quest(n.name, Evidence.verified(QuestState.NOT_STARTED, T0, "Game observation"));
+			listedCount++;
 		}
-		listed.put("Shield of Arrav", "FINISHED");
-		listed.put("Recipe for Disaster", "IN_PROGRESS");
-		listed.put("Druidic Ritual", "FINISHED");
-		com.feralenterprises.raccoon.playtest.r02.host.LiveObservation obs = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation
-			.builder("live-chain", T0).skill("HERBLORE", 30, 13363L).quests(listed, T0).questPoints(37)
-			.diariesComplete(new java.util.LinkedHashSet<>(java.util.Arrays.asList("Ardougne Easy"))).build();
-		FixtureSnapshot live = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(obs, AccountScope.of("live-chain", 1), 1, 1);
-		Account la = SnapshotAccount.of(live, k, T0);
-		check("LIVE-1 client quest states become verified states; a finished parent finishes its split entries",
-			"FINISHED".equals(la.questState("DRUIDIC_RITUAL")) && "NOT_STARTED".equals(la.questState("COOKS_ASSISTANT"))
+		cb.quest("Shield of Arrav", Evidence.verified(QuestState.COMPLETE, T0, "Game observation"));
+		cb.quest("Recipe for Disaster", Evidence.verified(QuestState.IN_PROGRESS, T0, "Game observation"));
+		cb.quest("Druidic Ritual", Evidence.verified(QuestState.COMPLETE, T0, "Game observation"));
+		cb.quest("Dragon Slayer I", Evidence.stale(QuestState.COMPLETE, T0.minusSeconds(86400), "Saved observation"));
+		cb.questPoints(Evidence.verified(37, T0, "Game observation"));
+		cb.questCoverage(Evidence.verified(com.feralenterprises.raccoon.playtest.r02.fixture.Coverage.COMPLETE, T0, "Game observation coverage"));
+		cb.diary("Ardougne Easy", Evidence.verified(QuestState.COMPLETE, T0, "Game observation"));
+		cb.diary("Ardougne Medium", Evidence.stale(QuestState.COMPLETE, T0.minusSeconds(86400), "Saved observation"));
+		Account la = SnapshotAccount.of(cb.build(), k, T0);
+		check("CENTRAL-1 projected quest states become verified states; a finished parent finishes its split entries",
+			listedCount > 150 && "FINISHED".equals(la.questState("DRUIDIC_RITUAL")) && "NOT_STARTED".equals(la.questState("COOKS_ASSISTANT"))
 				&& "FINISHED".equals(la.questState("SHIELD_OF_ARRAV_PHOENIX_GANG")) && la.questState("RECIPE_FOR_DISASTER_EVIL_DAVE") == null);
-		check("LIVE-2 entries the client does not list stay unknown even though the client's own list is complete",
+		check("CENTRAL-2 a stale (saved) quest row stays unknown, never finished or not started", la.questState("DRAGON_SLAYER_I") == null);
+		check("CENTRAL-3 entries the client does not list stay unknown even with complete coverage",
 			la.questsComplete && la.questState("RECIPE_FOR_DISASTER_EVIL_DAVE") == null && la.questState("BALLOON_TRANSPORT_VARROCK") == null);
-		check("LIVE-3 quest points come from the client's own total", Integer.valueOf(37).equals(la.questPoints(k)));
-		check("LIVE-4 a diary tier the client reports complete is complete; others stay unknown, never 'not done'",
-			Boolean.TRUE.equals(la.diaryComplete("ARDOUGNE_EASY")) && la.diaryComplete("ARDOUGNE_MEDIUM") == null);
-		check("LIVE-5 the capture panel shows quests read and diaries partly read",
-			live.capture("quests").status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED
-				&& live.capture("diaries").value() == com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState.PARTIAL);
-		check("LIVE-6 diary varbits for all 48 tiers come from the bundled knowledge", SnapshotAccount.diaryVarbits(k).size() == 48
-			&& SnapshotAccount.diaryVarbits(k).get("Ardougne Easy")[0] == 4499);
+		check("CENTRAL-4 quest points come from the projected client total", Integer.valueOf(37).equals(la.questPoints(k)));
+		check("CENTRAL-5 a verified complete tier is complete; a stale or missing tier stays unknown, never 'not done'",
+			Boolean.TRUE.equals(la.diaryComplete("ARDOUGNE_EASY")) && la.diaryComplete("ARDOUGNE_MEDIUM") == null
+				&& la.diaryComplete("ARDOUGNE_HARD") == null);
+
+		// 1c. Living map in the client view: fact sheet items, faded routes kept, rewards in the dock.
+		Knowledge withSheet = KNOWLEDGE.withFacts(java.util.Collections.singletonList(
+			com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.GoalPlannerTests.sheet()));
+		GoalSession shortRunes = new GoalSession(freshSnapshot(), clock, withSheet);
+		shortRunes.setGoal("DESERT_TREASURE_II");
+		GoalMapModel sm = shortRunes.model();
+		check("LIVING-1 the client map draws items to bring under the quest, with their acquisition routes",
+			sm.nodes.containsKey("item:[560]:8") && sm.nodes.containsKey("source:[560]:0")
+				&& "RELEVANT".equals(sm.nodes.get("source:[560]:0").relevance));
+		java.util.List<String> titles = new java.util.ArrayList<>();
+		for (GoalMapModel.Section sec : sm.sections(sm.goal())) titles.add(sec.title);
+		check("LIVING-2 the destination's dock lists items to bring and rewards", titles.contains("Bring (needed later)") && titles.contains("Rewards & unlocks"));
+		FixtureSnapshot.Builder rb = FixtureSnapshot.builder(AccountScope.of("live-runes", 1));
+		Map<Integer, Long> runeBank = new LinkedHashMap<>();
+		runeBank.put(560, 500L);
+		rb.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, SRC, runeBank));
+		rb.container(new ContainerObservation(Container.INVENTORY, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
+		rb.container(new ContainerObservation(Container.EQUIPMENT, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
+		GoalSession owned = new GoalSession(rb.build(), clock, withSheet);
+		owned.setGoal("DESERT_TREASURE_II");
+		GoalMapModel om = owned.model();
+		check("LIVING-3 owned now: the item is completed and its routes fade but are still drawn",
+			om.nodes.get("item:[560]:8").status == Status.DONE && om.nodes.containsKey("source:[560]:0")
+				&& "UNNECESSARY".equals(om.nodes.get("source:[560]:0").relevance));
+		check("LIVING-4 the shared bundled knowledge is untouched by a preview's fact sheets", KNOWLEDGE.facts.isEmpty());
+		if (out != null) {
+			PathfinderGoalMap lm = new PathfinderGoalMap(ui, owned);
+			save(lm.render(1400, 900), out.resolve("07-living-map-dt2-sheet.png"));
+		}
 
 		// 2. Fresh account, Song of the Elves.
 		GoalSession session = new GoalSession(freshSnapshot(), clock);

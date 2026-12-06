@@ -20,6 +20,17 @@ QUEST_NAMES = {}
 VARBIT_IDS = {}
 
 
+def java_string(arg):
+    """Value of a Java string expression made only of literals joined with +; escapes are decoded, newlines become spaces."""
+    parts = re.findall(r'"((?:[^"\\]|\\.)*)"', arg)
+    if not parts or re.sub(r'"(?:[^"\\]|\\.)*"|\s|\+', "", arg):
+        return arg.strip('"')
+    text = "".join(parts)
+    text = re.sub(r"\\n", " ", text)
+    text = re.sub(r"\\(.)", r"\1", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
 def strip_comments(src):
     out, i, n = [], 0, len(src)
     while i < n:
@@ -184,16 +195,16 @@ def parse_req(expr, fm, line, depth=0):
         rest = args
         if rest and rest[0].startswith("LogicType."):
             logic = rest[0].split(".")[1]; rest = rest[1:]
-        name = rest[0].strip('"') if rest and rest[0].startswith('"') else None
+        name = java_string(rest[0]) if rest and rest[0].startswith('"') else None
         if name is not None:
             rest = rest[1:]
         return {"kind": "any" if logic == "OR" else "all", "logic": logic, "name": name,
                 "of": [parse_req(a, fm, line, depth + 1) for a in rest], "source": src}
     if cls in ("ItemRequirement", "KeyringRequirement", "TeleportItemRequirement", "ItemRequirements", "FollowerItemRequirement"):
-        name = args[0].strip('"') if args and args[0].startswith('"') else (
-            args[1].strip('"') if cls == "ItemRequirements" and len(args) > 1 and args[1].startswith('"') else None)
+        name = java_string(args[0]) if args and args[0].startswith('"') else (
+            java_string(args[1]) if cls == "ItemRequirements" and len(args) > 1 and args[1].startswith('"') else None)
         if cls == "ItemRequirements" and args and args[0].startswith("LogicType."):
-            name = args[1].strip('"') if len(args) > 1 and args[1].startswith('"') else name
+            name = java_string(args[1]) if len(args) > 1 and args[1].startswith('"') else name
         q = quantity_of(tail)
         if q is None and cls == "ItemRequirement" and len(args) >= 3 and re.match(r"\d+$", args[2]):
             q = int(args[2])
@@ -218,6 +229,10 @@ def parse_req(expr, fm, line, depth=0):
     for a in args:
         if a.startswith('"'):
             text = a.strip('"'); break
+    if cls == "SpellbookRequirement" and args:
+        sb = re.match(r"\s*Spellbook\.(\w+)\s*$", args[0])
+        if sb:
+            return {"kind": "spellbook", "spellbook": sb.group(1), "source": src}
     return {"kind": "other", "class": cls, "text": text, "source": src}
 
 
