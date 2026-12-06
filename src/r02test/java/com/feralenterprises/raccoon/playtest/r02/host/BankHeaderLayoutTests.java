@@ -91,7 +91,55 @@ public final class BankHeaderLayoutTests {
 		BankHeaderLayout.Placement a = place(HEADER, owner, obstacles);
 		BankHeaderLayout.Placement b = place(HEADER, owner, obstacles);
 		check("deterministic placement", a.outfit.equals(b.outfit) && a.prePot.equals(b.prePot));
+		stableReservation(obstacles, compactObstacles, blockedSecondSlot);
 		System.out.println("BankHeaderLayoutTests: " + checks + " passed, 0 failed");
+	}
+
+	private static void stableReservation(List<Rectangle> obstacles, List<Rectangle> compactObstacles,
+			List<Rectangle> blockedSecondSlot) {
+		int start = SETTINGS.x + SETTINGS.width + GAP;
+		BankHeaderLayout.Placement initial = BankHeaderLayout.place(
+			HEADER, text(112), obstacles, start, 2, 20, ICON_WIDTH, GAP, HEADER);
+		check("initial pair has no reservation", initial.titleReservation == null);
+		for (int width : new int[] {318, 185, 349, 112, 281, 318}) {
+			Rectangle original = text(width);
+			BankHeaderLayout.Placement next = BankHeaderLayout.place(
+				HEADER, original, obstacles, start, 2, 20, ICON_WIDTH, GAP, HEADER);
+			check("tab, valuation and search retain the original pair at title width " + width,
+				initial.outfit.equals(next.outfit) && initial.prePot.equals(next.prePot));
+			Rectangle lane = next.titleReservation;
+			Rectangle ink = original;
+			if (original.intersects(next.prePot)) {
+				check("reservation fits the full padded title", lane != null && lane.width >= original.width);
+				check("reservation stays past the pair and before the close control",
+					HEADER.contains(lane) && lane.x >= next.prePot.getMaxX() + GAP && lane.getMaxX() <= CLOSE.x - GAP);
+				ink = new Rectangle(lane.x + (lane.width - original.width) / 2, original.y, original.width, original.height);
+			} else {
+				check("clear title keeps native geometry", lane == null);
+			}
+			clean("stable width " + width, next, ink, obstacles);
+		}
+
+		Rectangle valuation = text(325);
+		BankHeaderLayout.Placement compact = BankHeaderLayout.place(
+			HEADER, valuation, compactObstacles, start, 2, 20, ICON_WIDTH, GAP, HEADER);
+		check("compact when neither the reserved title nor an alternate pair fits",
+			compact.isCompact() && initial.outfit.equals(compact.outfit) && compact.titleReservation == null);
+		clean("compact with reservation available", compact, valuation, compactObstacles);
+
+		BankHeaderLayout.Placement blocked = BankHeaderLayout.place(
+			HEADER, valuation, blockedSecondSlot, start, 2, 20, ICON_WIDTH, GAP, HEADER);
+		check("a native control in the preferred pair still allows a free alternate pair",
+			blocked.outfit != null && blocked.prePot != null && blocked.outfit.x >= valuation.getMaxX()
+				&& blocked.titleReservation == null);
+		clean("blocked preferred pair", blocked, valuation, blockedSecondSlot);
+
+		Rectangle narrowLane = new Rectangle(110, 0, 318, HEADER.height);
+		BankHeaderLayout.Placement constrained = BankHeaderLayout.place(
+			HEADER, valuation, obstacles, start, 2, 20, ICON_WIDTH, GAP, narrowLane);
+		check("a limited title parent prevents reservation beyond its bounds",
+			constrained.outfit != null && constrained.prePot != null && constrained.outfit.x >= valuation.getMaxX()
+				&& constrained.titleReservation == null);
 	}
 
 	private static void clean(String what, BankHeaderLayout.Placement p, Rectangle text, List<Rectangle> obstacles) {
