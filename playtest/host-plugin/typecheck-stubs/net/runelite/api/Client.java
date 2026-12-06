@@ -1,5 +1,7 @@
 package net.runelite.api;
 public interface Client {
+	default boolean isMenuOpen() { return false; }
+	default net.runelite.api.widgets.Widget getDraggedWidget() { return null; }
 	GameState getGameState();
 	default Point getMouseCanvasPosition() { return null; }
 	default int getMouseCurrentButton() { return 0; }

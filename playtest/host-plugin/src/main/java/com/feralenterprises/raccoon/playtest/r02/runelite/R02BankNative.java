@@ -8,6 +8,7 @@ import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -18,6 +19,8 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetPositionMode;
 import net.runelite.api.widgets.WidgetSizeMode;
 import net.runelite.api.widgets.WidgetType;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.ConfigProfile;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.banktags.BankTagsConfig;
@@ -49,6 +52,7 @@ final class R02BankNative implements BankControls.Native {
 	private static final int GAP = 2;
 	private static final int CLOSE_CORNER_WIDTH = 26;
 	private static final int HEADER_DEPTH = 8;
+	private static final Widget[] EMPTY_RAIL = {};
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */
 	static final int BANK_UNIVERSE = 0x000c_0001, BANK_FRAME = 0x000c_0002, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
@@ -58,6 +62,10 @@ final class R02BankNative implements BankControls.Native {
 	private final PluginManager plugins;
 	private final Consumer<String> record;
 	private final ReplacementUi replacementUi;
+
+	static final int BANK_RAIL = 0x000c_0009; // InterfaceID.Bankmain.ITEMS_CONTAINER
+	private R02SavedBankTabs savedTabs;
+	private boolean compactPair;
 	private boolean replacing;
 
 	/** Requires a source-approved, non-persisting redraw and client-thread interaction/scroll access. */
@@ -72,7 +80,7 @@ final class R02BankNative implements BankControls.Native {
 	private List<Widget> shownTitles = List.of();
 	private final List<TitleReservation> titleReservations = new ArrayList<>();
 	private Rectangle shownOutfit, shownPrePot;
-	private boolean compact, outfitEnabled;
+	private boolean outfitEnabled;
 	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
@@ -88,6 +96,12 @@ final class R02BankNative implements BankControls.Native {
 		this.record = record;
 		this.replacementUi = replacementUi;
 	}
+
+	void savedTabs(R02SavedBankTabs tabs) { this.savedTabs = tabs; }
+	Widget opening() { return client.getWidget(BANK_UNIVERSE); }
+	boolean onClientThread() { return client.isClientThread(); }
+	boolean interacting() { return client.isMenuOpen() || client.getDraggedWidget() != null; }
+
 
 	// ------------------------------------------------------------------ state
 
@@ -116,10 +130,37 @@ final class R02BankNative implements BankControls.Native {
 
 	@Override public boolean bankTagsAvailable() { return bankTags() != null; }
 
-	private BankTagsPlugin bankTags() {
+	BankTagsPlugin bankTags() {
 		for (Plugin p : plugins.getPlugins())
 			if (p instanceof BankTagsPlugin && plugins.isPluginEnabled(p)) return (BankTagsPlugin) p;
 		return null;
+	}
+
+
+	private Widget[] railChildren() {
+		Widget rail = client.getWidget(BANK_RAIL);
+		return rail == null || rail.getChildren() == null ? EMPTY_RAIL : rail.getChildren();
+	}
+
+	boolean nativeRailInitialized() {
+		for (Widget child : railChildren()) {
+			if (child != null && child.getActions() != null
+					&& java.util.Arrays.asList(child.getActions()).contains("New tag tab")) return true;
+		}
+		return false;
+	}
+
+	boolean nativeRailContains(String name) {
+		for (Widget child : railChildren()) {
+			if (child != null && child.getName() != null && child.getActions() != null
+					&& name.equals(net.runelite.client.util.Text.standardize(child.getName()))
+					&& java.util.Arrays.asList(child.getActions()).contains("View tag tab")) return true;
+		}
+		return false;
+	}
+
+	private boolean inRail(BankControls.Button button) {
+		return savedTabs != null && savedTabs.hasPlacement(button);
 	}
 
 	// ------------------------------------------------------------------ buttons
@@ -129,27 +170,33 @@ final class R02BankNative implements BankControls.Native {
 		outfitEnabled = o.enabled;
 		restoreTitles();
 		Widget bank = client.getWidget(BANK_UNIVERSE);
-		if (!bankOpen()) { clearButtonWidgets(); return; }
+		boolean wantOutfit = bankOpen() && !inRail(BankControls.Button.OUTFIT);
+		boolean wantPrePot = bankOpen() && !inRail(BankControls.Button.PRE_POT);
+		Widget title = client.getWidget(BANK_TITLE);
+		shortenSavedTitle(title);
+		if (!wantOutfit && !wantPrePot) { clearButtonWidgets(); return; }
 		List<Widget> titles = headerTitles(bank);
-		shortenTitle(client.getWidget(BANK_TITLE));
+		shortenTitle(title);
 		Rectangle bankBox = rootBounds(bank);
 		BankHeaderLayout.Placement at = place(bank, bankBox, titles);
 		if (at == null || at.none()) { clearButtonWidgets(); return; }
-		boolean wantCompact = at.isCompact();
-		if (bank != root || !sameTitles(titles) || wantCompact != compact || !attached(outfit)
-			|| (!wantCompact && !attached(prePot))) {
+		boolean pair = wantOutfit && wantPrePot && at.isCompact();
+		boolean separateSupplies = wantPrePot && !pair;
+		if (bank != root || !sameTitles(titles) || pair != compactPair
+				|| wantOutfit != attached(outfit) || separateSupplies != attached(prePot)) {
 			clearButtonWidgets();
 			root = bank;
-			compact = wantCompact;
-			outfit = create(bank, BankControls.Button.OUTFIT);
-			prePot = wantCompact ? null : create(bank, BankControls.Button.PRE_POT);
+			compactPair = pair;
+			outfit = wantOutfit ? create(bank, BankControls.Button.OUTFIT) : null;
+			prePot = separateSupplies ? create(bank, BankControls.Button.PRE_POT) : null;
 		}
-		style(outfit, at.outfit, bank, bankBox, o);
-		if (wantCompact) outfit.setAction(1, action(p));
-		else style(prePot, at.prePot, bank, bankBox, p);
+		Rectangle suppliesBox = wantOutfit ? at.prePot : at.outfit;
+		if (outfit != null) style(outfit, at.outfit, bank, bankBox, o);
+		if (pair) outfit.setAction(1, action(p));
+		if (prePot != null) style(prePot, suppliesBox, bank, bankBox, p);
 		shownTitles = titles;
-		shownOutfit = at.outfit;
-		shownPrePot = at.prePot;
+		shownOutfit = wantOutfit ? at.outfit : null;
+		shownPrePot = separateSupplies ? suppliesBox : null;
 	}
 
 	// Burrow BankWidgetAdapter uses the drawn root origin and current parent-relative geometry below it.
@@ -371,7 +418,7 @@ final class R02BankNative implements BankControls.Native {
 		w.setOnOpListener((JavaScriptCallback) e -> {
 			if (e == null || e.getSource() != w || !currentHeader(w)) return;
 			if (e.getOp() == 1) pressed(b);
-			else if (e.getOp() == 2 && compact && b == BankControls.Button.OUTFIT) pressed(BankControls.Button.PRE_POT);
+			else if (e.getOp() == 2 && compactPair && b == BankControls.Button.OUTFIT) pressed(BankControls.Button.PRE_POT);
 		});
 		w.setHasListener(true);
 		w.setClickMask(0); // client-only: never transmitted to the game
@@ -380,6 +427,7 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	private void pressed(BankControls.Button b) {
+		if (inRail(b)) return;
 		long now = System.nanoTime();
 		if (now - lastPress < 150_000_000L) return; // one press, however the client reports it
 		lastPress = now;
@@ -514,7 +562,7 @@ final class R02BankNative implements BankControls.Native {
 	private volatile long logouts;
 
 	/** Plugin, on reaching the login screen (any thread). */
-	void loggedOut() { logouts++; }
+	void loggedOut() { logouts++; if (savedTabs != null) savedTabs.loggedOut(); }
 
 	@Override public long logouts() { return logouts; }
 
@@ -650,6 +698,16 @@ final class R02BankNative implements BankControls.Native {
 			o.writtenTitle = current;
 	}
 
+	private void shortenSavedTitle(Widget title) {
+		if (savedTabs == null || title == null || title.isHidden()) return;
+		String label = savedTabs.activeOutfitLabel();
+		BankTagsPlugin plugin = bankTags();
+		if (label == null || label.isEmpty() || plugin == null) return;
+		String text = title.getText();
+		String prefix = "Tag tab <col=ff0000>" + plugin.getActiveTag() + "</col>";
+		if (text != null && text.startsWith(prefix)) title.setText(label.replaceAll("<[^>]*>", "") + text.substring(prefix.length()));
+	}
+
 	@Override public boolean viewShown(String base) {
 		Owned o = owned;
 		BankTagsPlugin plugin = bankTags();
@@ -659,14 +717,22 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	List<BankShelf.Heading> prePotHeadings() {
+		BankShelf nativeShelf = savedTabs == null ? null : savedTabs.activeShelf();
+		if (nativeShelf != null) {
+			Layout layout = savedTabs.activeLayout();
+			return layout == null ? List.of() : visibleHeadings(nativeShelf.headings, layout.getLayout());
+		}
 		Owned o = owned;
 		if (replacing || o == null || o.headings.isEmpty() || !bankOpen() || !viewShown(BankControls.PRE_POT_VIEW)
 				|| (o.headingsCurrent != null && (!o.headingsCurrent.getAsBoolean()
 					|| !java.util.Arrays.equals(o.expectedSlots, o.layout.getLayout())))) return List.of();
-		int[] slots = o.layout.getLayout();
+		return visibleHeadings(o.headings, o.layout.getLayout());
+	}
+
+	private static List<BankShelf.Heading> visibleHeadings(List<BankShelf.Heading> headings, int[] slots) {
 		int columns = BankTagsPlugin.BANK_ITEMS_PER_ROW;
-		List<BankShelf.Heading> visible = new ArrayList<>(o.headings.size());
-		for (BankShelf.Heading heading : o.headings) {
+		List<BankShelf.Heading> visible = new ArrayList<>(headings.size());
+		for (BankShelf.Heading heading : headings) {
 			int start = heading.row * columns;
 			// Bank Tags can fill slots during a rebuild. Draw only where the reserved row is still empty.
 			int slot = start;
