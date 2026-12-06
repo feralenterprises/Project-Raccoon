@@ -59,6 +59,8 @@ import javax.swing.SwingUtilities;
  * later navigation. Must be called on the EDT when the hosting plugin panel is removed.
  */
 public final class RaccoonShell extends JPanel implements Disposable {
+	public static final String SIDEBAR_ORDER_KEY = "sidebarOrder";
+
 	private final UiContext ctx;
 	private final Navigator nav;
 	private final NavRail rail;
@@ -182,6 +184,12 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	private void refreshBack() {
 		if (!disposed) header.back().setEnabled(canGoBack());
 	}
+	/** Bind the active profile's UI order before mounting this shell. Swing EDT only. */
+	public void setSidebarOrderPreferences(Supplier<String> read, Consumer<String> write) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("sidebar order binding must run on the EDT");
+		if (!disposed && ctx.look() != null) rail.bindOrder(read, write);
+	}
+
 	public NavRail rail() { return rail; }
 	public JScrollPane railScrollPane() { return railScroll; }
 	/** Overflow cue buttons of the rail (visible only while destinations lie beyond that edge). */
@@ -406,14 +414,18 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		};
 		Palette p = ctx.palette();
 		m.setBorder(BorderFactory.createLineBorder(p.border));
-		for (Destination d : nav.destinations()) {
-			if (!d.inRail()) continue;
+		for (String id : rail.orderedIds()) {
+			Destination d = nav.destination(id);
 			JMenuItem item = new JMenuItem(d.label());
 			item.setFont(ctx.font(d.id().equals(nav.current()) ? FontRole.VALUE : FontRole.BODY));
 			item.setBackground(p.panel);
 			item.setForeground(p.text);
 			item.addActionListener(e -> nav.navigate(d.id()));
 			m.add(item);
+		}
+		if (ctx.look() != null) {
+			m.addSeparator();
+			m.add(rail.resetOrderItem(header.menu()));
 		}
 		return m;
 	}

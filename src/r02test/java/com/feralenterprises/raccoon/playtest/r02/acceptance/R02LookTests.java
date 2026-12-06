@@ -65,6 +65,7 @@ public final class R02LookTests {
 		artPackVerification();
 		SwingUtilities.invokeAndWait(R02LookTests::prototypeUnchanged);
 		SwingUtilities.invokeAndWait(R02LookTests::storedSuppliesNavigation);
+		SwingUtilities.invokeAndWait(() -> SidebarOrderTests.run(R02LookTests::that));
 		String pack = System.getProperty("raccoon.artPack");
 		if (pack != null && Files.isRegularFile(Paths.get(pack))) SwingUtilities.invokeAndWait(() -> withPack(Paths.get(pack)));
 		else { skipped += 14; }
