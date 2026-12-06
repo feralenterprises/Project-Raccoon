@@ -4,7 +4,7 @@
   {
    "name": "RuneLite",
    "repository": "https://github.com/runelite/runelite",
-   "commit": "53b7a5ec927c2afd2d2ae9c43b369a86a0de23a1",
+   "commit": "8397ec7131ec029bef30ab8ae835b3eb3ebffd9a",
    "license": "BSD-2-Clause",
    "copyright": "Copyright (c) Adam <Adam@sigterm.info> and RuneLite contributors",
    "used": "skill calculator actions (method level and XP per action), item identifiers, experience table"

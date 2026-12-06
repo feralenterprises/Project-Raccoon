@@ -689,6 +689,50 @@ public class R02PlaytestPlugin extends Plugin {
 		}
 	}
 
+	// Pathfinder goals: quest states (re-read at most once a minute per account) and diary completion varbits.
+	private Map<String, String> questStates;
+	private Instant questStatesAt;
+	private String questStatesAccount;
+	private Map<String, int[]> diaryVarbits;
+	private boolean diaryVarbitsLoaded;
+
+	/**
+	 * Client thread: adds quest states for every quest the client lists and the diary tiers its completion varbits
+	 * report complete. Any failure leaves the reading exactly as it was; this evidence is never guessed.
+	 */
+	private LiveObservation withProgress(LiveObservation o) {
+		try {
+			Instant now = o.observedAt();
+			if (questStates == null || !o.accountKey().equals(questStatesAccount) || questStatesAt.plusSeconds(60).isBefore(now)) {
+				Map<String, String> states = new LinkedHashMap<>();
+				for (net.runelite.api.Quest q : net.runelite.api.Quest.values()) states.put(q.getName(), q.getState(client).name());
+				questStates = java.util.Collections.unmodifiableMap(states);
+				questStatesAt = now;
+				questStatesAccount = o.accountKey();
+			}
+			if (!diaryVarbitsLoaded) {
+				diaryVarbitsLoaded = true;
+				try {
+					diaryVarbits = com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.SnapshotAccount.diaryVarbits(
+						com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.Knowledge.bundled());
+				} catch (java.io.IOException e) {
+					diaryVarbits = null;
+				}
+			}
+			// VarPlayerID.QP (101) at the pinned client: the quest point total the quest list shows.
+			LiveObservation.Builder b = o.toBuilder(now).quests(questStates, questStatesAt).questPoints(client.getVarpValue(101));
+			if (diaryVarbits != null) {
+				java.util.Set<String> done = new java.util.LinkedHashSet<>();
+				for (Map.Entry<String, int[]> d : diaryVarbits.entrySet())
+					if (client.getVarbitValue(d.getValue()[0]) >= d.getValue()[1]) done.add(d.getKey());
+				b.diariesComplete(done);
+			}
+			return b.build();
+		} catch (RuntimeException e) {
+			return o;
+		}
+	}
+
 	/** Client thread: descriptions for a set of IDs (names and categories cached; prices read now). */
 	private Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describeAll(java.util.Set<Integer> ids) {
 		Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> m = new LinkedHashMap<>();
@@ -703,6 +747,7 @@ public class R02PlaytestPlugin extends Plugin {
 		boolean invEmpty = inventorySettledEmpty();
 		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), invEmpty, Instant.now());
 		if (o == null) return;
+		o = withProgress(o);
 		lastReading = o;
 		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + (invEmpty && o.inventory() != null && o.inventory().isEmpty() ? "settled-empty" : presence(client, InventoryID.INV, o.inventory()));
 		if (!presence.equals(lastPresence)) {

@@ -68,6 +68,8 @@ public final class Knowledge {
 	public static final class Node {
 		public final String id, name, type, difficulty, sourceFile;
 		public final int questPointReward;
+		/** Diary tiers: the client varbit Quest Helper reads for completion and the value that means complete; else null. */
+		public final Integer completionVarbit, completionAtLeast;
 		public final List<Req> requires;
 		public final List<Task> tasks;
 
@@ -78,6 +80,9 @@ public final class Knowledge {
 			type = (String) m.get("type");
 			difficulty = (String) m.get("difficulty");
 			questPointReward = m.get("questPointReward") == null ? 0 : ((Long) m.get("questPointReward")).intValue();
+			Map<String, Object> cv = (Map<String, Object>) m.get("completionVarbit");
+			completionVarbit = cv == null ? null : ((Long) cv.get("id")).intValue();
+			completionAtLeast = cv == null ? null : ((Long) cv.get("completeAtLeast")).intValue();
 			List<Req> r = new ArrayList<>();
 			for (Object o : (List<Object>) m.get("requires")) r.add(new Req((Map<String, Object>) o));
 			requires = Collections.unmodifiableList(r);

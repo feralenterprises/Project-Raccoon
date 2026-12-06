@@ -19,6 +19,8 @@ public final class Account {
 	/** FINISHED, IN_PROGRESS or NOT_STARTED. */
 	public final Map<String, String> quests;
 	public final boolean questsComplete;
+	/** Quest ids that stay unknown even when the list is otherwise complete (entries the client does not list). */
+	public final java.util.Set<String> questsUnknown;
 	/** Completed diary tiers (true) or known incomplete (false). */
 	public final Map<String, Boolean> diaries;
 	public final boolean diariesComplete;
@@ -31,6 +33,8 @@ public final class Account {
 	/** Human-readable age or state of the bank evidence (e.g. "saved 2 h ago"), or null. */
 	public final String bankNote;
 	public final Boolean members;
+	/** Quest points the client itself reported, or null; preferred over summing quest rewards. */
+	public final Integer questPointsObserved;
 	public final Integer combatLevel;
 
 	@SuppressWarnings("unchecked")
@@ -51,6 +55,9 @@ public final class Account {
 			q.put(e.getKey(), (String) e.getValue());
 		quests = Collections.unmodifiableMap(q);
 		questsComplete = Boolean.TRUE.equals(m.get("questsComplete"));
+		java.util.Set<String> unk = new java.util.TreeSet<>();
+		if (m.get("questsUnknown") != null) for (Object o : (List<?>) m.get("questsUnknown")) unk.add((String) o);
+		questsUnknown = Collections.unmodifiableSet(unk);
 		Map<String, Boolean> d = new LinkedHashMap<>();
 		if (m.get("diaries") != null) for (Map.Entry<String, Object> e : ((Map<String, Object>) m.get("diaries")).entrySet())
 			d.put(e.getKey(), (Boolean) e.getValue());
@@ -62,6 +69,7 @@ public final class Account {
 		carriedComplete = carried != null && !Boolean.FALSE.equals(m.get("carriedComplete"));
 		bankNote = (String) m.get("bankNote");
 		members = (Boolean) m.get("members");
+		questPointsObserved = m.get("questPoints") == null ? null : ((Long) m.get("questPoints")).intValue();
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
 	}
 
@@ -84,7 +92,7 @@ public final class Account {
 	public String questState(String id) {
 		String s = quests.get(id);
 		if (s != null) return s;
-		return questsComplete ? "NOT_STARTED" : null;
+		return questsComplete && !questsUnknown.contains(id) ? "NOT_STARTED" : null;
 	}
 
 	/** True or false when known, null when unknown. */
@@ -94,9 +102,10 @@ public final class Account {
 		return diariesComplete ? Boolean.FALSE : null;
 	}
 
-	/** Quest points from finished quests, or null when quest evidence is not complete. */
+	/** Quest points the client reported; else the sum over finished quests when quest evidence is complete; else null. */
 	public Integer questPoints(Knowledge k) {
-		if (!questsComplete) return null;
+		if (questPointsObserved != null) return questPointsObserved;
+		if (!questsComplete || !questsUnknown.isEmpty()) return null;
 		int qp = 0;
 		for (Map.Entry<String, String> e : quests.entrySet()) {
 			Knowledge.Node n = k.nodes.get(e.getKey());

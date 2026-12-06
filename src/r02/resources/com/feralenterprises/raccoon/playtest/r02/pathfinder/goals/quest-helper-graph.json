@@ -8,7 +8,7 @@
  },
  "alsoUses": {
   "repository": "https://github.com/runelite/runelite",
-  "commit": "53b7a5ec927c2afd2d2ae9c43b369a86a0de23a1",
+  "commit": "8397ec7131ec029bef30ab8ae835b3eb3ebffd9a",
   "license": "BSD-2-Clause",
   "used": "quest display names (Quest.java) and numeric item ids (gameval/ItemID.java)"
  },
@@ -9824,6 +9824,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Ardougne Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ARDOUGNE_EASY_REWARD",
+    "id": 4499,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -10014,6 +10019,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Ardougne Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ARDOUGNE_MEDIUM_REWARD",
+    "id": 4500,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -10836,6 +10846,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Ardougne Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ARDOUGNE_HARD_REWARD",
+    "id": 4501,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -11541,6 +11556,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Ardougne Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ARDOUGNE_ELITE_REWARD",
+    "id": 4502,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -12081,6 +12101,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Desert Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "DESERT_EASY_REWARD",
+    "id": 4523,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -12603,6 +12628,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Desert Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "DESERT_MEDIUM_REWARD",
+    "id": 4524,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -13172,6 +13202,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Desert Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "DESERT_HARD_REWARD",
+    "id": 4525,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -13978,6 +14013,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Desert Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "DESERT_ELITE_REWARD",
+    "id": 4526,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -14420,6 +14460,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Falador Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FALADOR_EASY_REWARD",
+    "id": 4503,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -14803,6 +14848,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Falador Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FALADOR_MEDIUM_REWARD",
+    "id": 4504,
+    "completeAtLeast": 1
+   },
    "requires": [],
    "questPointReward": null,
    "source": {
@@ -15501,6 +15551,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Falador Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FALADOR_HARD_REWARD",
+    "id": 4505,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -16251,6 +16306,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Falador Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FALADOR_ELITE_REWARD",
+    "id": 4506,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -16647,6 +16707,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Fremennik Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FREMENNIK_EASY_REWARD",
+    "id": 4531,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -17182,6 +17247,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Fremennik Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FREMENNIK_MEDIUM_REWARD",
+    "id": 4532,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -17892,6 +17962,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Fremennik Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FREMENNIK_HARD_REWARD",
+    "id": 4533,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -18541,6 +18616,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Fremennik Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "FREMENNIK_ELITE_REWARD",
+    "id": 4534,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -19028,6 +19108,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kandarin Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KANDARIN_EASY_REWARD",
+    "id": 4515,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -19422,6 +19507,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kandarin Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KANDARIN_MEDIUM_REWARD",
+    "id": 4516,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -20293,6 +20383,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kandarin Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KANDARIN_HARD_REWARD",
+    "id": 4517,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -21192,6 +21287,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kandarin Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KANDARIN_ELITE_REWARD",
+    "id": 4518,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -21830,6 +21930,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Karamja Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ATJUN_EASY_REWARD",
+    "id": 3577,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -22059,6 +22164,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Karamja Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ATJUN_MED_REWARD",
+    "id": 3598,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -23250,6 +23360,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Karamja Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "ATJUN_HARD_REWARD",
+    "id": 3610,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -24044,6 +24159,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Karamja Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KARAMJA_ELITE_REWARD",
+    "id": 4567,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -24321,6 +24441,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kourend & Kebos Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KOUREND_EASY_REWARD",
+    "id": 7929,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -24710,6 +24835,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kourend & Kebos Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KOUREND_MEDIUM_REWARD",
+    "id": 7930,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -25735,6 +25865,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kourend & Kebos Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KOUREND_HARD_REWARD",
+    "id": 7931,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -26514,6 +26649,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Kourend & Kebos Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "KOUREND_ELITE_REWARD",
+    "id": 7932,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -27245,6 +27385,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Lumbridge & Draynor Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "LUMBRIDGE_EASY_REWARD",
+    "id": 4535,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -27744,6 +27889,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Lumbridge & Draynor Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "LUMBRIDGE_MEDIUM_REWARD",
+    "id": 4536,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -28485,6 +28635,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Lumbridge & Draynor Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "LUMBRIDGE_HARD_REWARD",
+    "id": 4537,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -29299,6 +29454,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Lumbridge & Draynor Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "LUMBRIDGE_ELITE_REWARD",
+    "id": 4538,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -29620,6 +29780,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Morytania Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "MORYTANIA_EASY_REWARD",
+    "id": 4527,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -30247,6 +30412,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Morytania Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "MORYTANIA_MEDIUM_REWARD",
+    "id": 4528,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -30841,6 +31011,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Morytania Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "MORYTANIA_HARD_REWARD",
+    "id": 4529,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -31810,6 +31985,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Morytania Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "MORYTANIA_ELITE_REWARD",
+    "id": 4530,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "any",
@@ -32350,6 +32530,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Varrock Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "VARROCK_EASY_REWARD",
+    "id": 4519,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -32892,6 +33077,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Varrock Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "VARROCK_MEDIUM_REWARD",
+    "id": 4520,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -33556,6 +33746,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Varrock Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "VARROCK_HARD_REWARD",
+    "id": 4521,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -34218,6 +34413,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Varrock Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "VARROCK_ELITE_REWARD",
+    "id": 4522,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -34697,6 +34897,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Western Provinces Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WESTERN_EASY_REWARD",
+    "id": 4511,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -35131,6 +35336,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Western Provinces Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WESTERN_MEDIUM_REWARD",
+    "id": 4512,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -35855,6 +36065,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Western Provinces Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WESTERN_HARD_REWARD",
+    "id": 4513,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -36718,6 +36933,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Western Provinces Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WESTERN_ELITE_REWARD",
+    "id": 4514,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "combatLevel",
@@ -37403,6 +37623,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Wilderness Easy Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WILDERNESS_EASY_REWARD",
+    "id": 4507,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "skill",
@@ -37907,6 +38132,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Wilderness Medium Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WILDERNESS_MEDIUM_REWARD",
+    "id": 4508,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "any",
@@ -38675,6 +38905,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Wilderness Hard Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WILDERNESS_HARD_REWARD",
+    "id": 4509,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "any",
@@ -39418,6 +39653,11 @@
    "difficulty": "ACHIEVEMENT_DIARY",
    "name": "Wilderness Elite Diary",
    "runeliteQuest": null,
+   "completionVarbit": {
+    "name": "WILDERNESS_ELITE_REWARD",
+    "id": 4510,
+    "completeAtLeast": 1
+   },
    "requires": [
     {
      "kind": "item",

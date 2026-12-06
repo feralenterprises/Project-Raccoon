@@ -42,6 +42,11 @@ public final class GoalMapTests {
 		"woodcutting", "fletching", "fishing", "firemaking", "crafting", "smithing", "mining", "herblore", "agility", "thieving",
 		"slayer", "farming", "runecraft", "hunter", "construction", "sailing"};
 	private static int pass, fail;
+	private static final Knowledge KNOWLEDGE = load();
+
+	private static Knowledge load() {
+		try { return Knowledge.bundled(); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+	}
 
 	public static void main(String[] args) throws Exception {
 		Path out = args.length > 0 ? Paths.get(args[0]) : null;
@@ -67,6 +72,34 @@ public final class GoalMapTests {
 			&& "Lumbridge & Draynor Easy".equals(SnapshotAccount.diaryKey("LUMBRIDGE_EASY")));
 		Account signedOut = SnapshotAccount.of(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), k, T0);
 		check("ADAPT-4 signed out: no quests, bank or levels are claimed", signedOut.quests.isEmpty() && signedOut.bank == null && !signedOut.questsComplete);
+
+		// 1b. Live chain: host observation -> LiveSnapshots -> adapter. Quest names exactly as the pinned client lists them.
+		java.util.Map<String, String> listed = new java.util.LinkedHashMap<>();
+		for (Knowledge.Node n : k.nodes.values()) {
+			if (!(n.isQuest() || n.isMiniquest()) || n.name.contains(" - ")) continue; // sub-entries are not client quests
+			listed.put(n.name, "NOT_STARTED");
+		}
+		listed.put("Shield of Arrav", "FINISHED");
+		listed.put("Recipe for Disaster", "IN_PROGRESS");
+		listed.put("Druidic Ritual", "FINISHED");
+		com.feralenterprises.raccoon.playtest.r02.host.LiveObservation obs = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation
+			.builder("live-chain", T0).skill("HERBLORE", 30, 13363L).quests(listed, T0).questPoints(37)
+			.diariesComplete(new java.util.LinkedHashSet<>(java.util.Arrays.asList("Ardougne Easy"))).build();
+		FixtureSnapshot live = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(obs, AccountScope.of("live-chain", 1), 1, 1);
+		Account la = SnapshotAccount.of(live, k, T0);
+		check("LIVE-1 client quest states become verified states; a finished parent finishes its split entries",
+			"FINISHED".equals(la.questState("DRUIDIC_RITUAL")) && "NOT_STARTED".equals(la.questState("COOKS_ASSISTANT"))
+				&& "FINISHED".equals(la.questState("SHIELD_OF_ARRAV_PHOENIX_GANG")) && la.questState("RECIPE_FOR_DISASTER_EVIL_DAVE") == null);
+		check("LIVE-2 entries the client does not list stay unknown even though the client's own list is complete",
+			la.questsComplete && la.questState("RECIPE_FOR_DISASTER_EVIL_DAVE") == null && la.questState("BALLOON_TRANSPORT_VARROCK") == null);
+		check("LIVE-3 quest points come from the client's own total", Integer.valueOf(37).equals(la.questPoints(k)));
+		check("LIVE-4 a diary tier the client reports complete is complete; others stay unknown, never 'not done'",
+			Boolean.TRUE.equals(la.diaryComplete("ARDOUGNE_EASY")) && la.diaryComplete("ARDOUGNE_MEDIUM") == null);
+		check("LIVE-5 the capture panel shows quests read and diaries partly read",
+			live.capture("quests").status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED
+				&& live.capture("diaries").value() == com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState.PARTIAL);
+		check("LIVE-6 diary varbits for all 48 tiers come from the bundled knowledge", SnapshotAccount.diaryVarbits(k).size() == 48
+			&& SnapshotAccount.diaryVarbits(k).get("Ardougne Easy")[0] == 4499);
 
 		// 2. Fresh account, Song of the Elves.
 		GoalSession session = new GoalSession(freshSnapshot(), clock);
@@ -221,7 +254,11 @@ public final class GoalMapTests {
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(AccountScope.of("live-fresh", 1));
 		for (String s : SKILLS) b.skill(s, new SkillObservation(Evidence.verified(s.equals("hitpoints") ? 10 : 1, T0, SRC),
 			Evidence.verified(s.equals("hitpoints") ? 1154L : 0L, T0, SRC)));
+		// The client lists every quest it knows, all unstarted on a new account (sub-entries are not client quests).
+		for (Knowledge.Node n : KNOWLEDGE.nodes.values())
+			if ((n.isQuest() || n.isMiniquest()) && !n.name.contains(" - ")) b.quest(n.name, Evidence.verified(QuestState.NOT_STARTED, T0, SRC));
 		b.questCoverage(Evidence.verified(Coverage.COMPLETE, T0, SRC));
+		b.questPoints(Evidence.verified(0, T0, SRC));
 		b.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
 		b.container(new ContainerObservation(Container.INVENTORY, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
 		b.container(new ContainerObservation(Container.EQUIPMENT, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));

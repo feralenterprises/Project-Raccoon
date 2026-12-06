@@ -17,6 +17,7 @@ ROOT_SUB = "src/main/java/com/questhelper"
 ITEM_IDS = {}
 COLLECTIONS = {}
 QUEST_NAMES = {}
+VARBIT_IDS = {}
 
 
 def strip_comments(src):
@@ -261,6 +262,9 @@ def main():
         src = open(os.path.join(sys.argv[4], "runelite-api/src/main/java/net/runelite/api/gameval/ItemID.java"), encoding="utf-8").read()
         for im in re.finditer(r"public static final int (\w+)\s*=\s*(\d+);", src):
             ITEM_IDS.setdefault(im.group(1), int(im.group(2)))
+        vsrc = open(os.path.join(sys.argv[4], "runelite-api/src/main/java/net/runelite/api/gameval/VarbitID.java"), encoding="utf-8").read()
+        for vm in re.finditer(r"public static final int (\w+)\s*=\s*(\d+);", vsrc):
+            VARBIT_IDS.setdefault(vm.group(1), int(vm.group(2)))
         qsrc = open(os.path.join(sys.argv[4], "runelite-api/src/main/java/net/runelite/api/Quest.java"), encoding="utf-8").read()
         for qm in re.finditer(r"^\s*([A-Z][A-Z0-9_]*)\s*\(\s*-?\d+\s*,\s*\"((?:[^\"\\]|\\.)*)\"", qsrc, re.M):
             QUEST_NAMES[qm.group(1)] = qm.group(2).replace('\\"', '"')
@@ -295,13 +299,27 @@ def main():
         diff = next((re.search(r"QuestDetails\.Difficulty\.(\w+)", a).group(1) for a in args if "QuestDetails.Difficulty." in a), None)
         name = next((a.strip('"') for a in args[1:] if a.startswith('"')), None)
         rl = next((re.match(r"Quest\.(\w+)", a).group(1) for a in args[1:] if re.match(r"Quest\.\w+$", a)), None)
-        entries.append({"id": em.group(1), "helper": helper, "type": typ, "difficulty": diff, "name": name, "runeliteQuest": rl})
+        completion = None
+        for i, a in enumerate(args):
+            qv = re.match(r"QuestVarbits\.(\w+)$", a)
+            if qv and i + 1 < len(args) and re.match(r"\d+$", args[i + 1]):
+                completion = {"questVarbit": qv.group(1), "value": int(args[i + 1])}
+        entries.append({"id": em.group(1), "helper": helper, "type": typ, "difficulty": diff, "name": name, "runeliteQuest": rl,
+                        "_completion": completion})
         if body[end + 1:].lstrip().startswith(";"):
             break
+    qvar = {}
+    qvsrc = strip_comments(open(os.path.join(qroot, "questinfo/QuestVarbits.java"), encoding="utf-8").read())
+    for vm in re.finditer(r"^\s*([A-Z][A-Z0-9_]*)\s*\(\s*VarbitID\.(\w+)\s*\)", qvsrc, re.M):
+        qvar[vm.group(1)] = vm.group(2)
     nodes, unresolved = [], []
     for e in entries:
         path = classes.get(e["helper"])
         node = dict(e)
+        comp = node.pop("_completion")
+        if e["type"] == "ACHIEVEMENT_DIARY" and comp and comp["questVarbit"] in qvar and qvar[comp["questVarbit"]] in VARBIT_IDS:
+            node["completionVarbit"] = {"name": qvar[comp["questVarbit"]], "id": VARBIT_IDS[qvar[comp["questVarbit"]]],
+                                        "completeAtLeast": comp["value"]}
         if e["runeliteQuest"] in QUEST_NAMES:
             node["name"] = QUEST_NAMES[e["runeliteQuest"]]
         if not node["name"]:
