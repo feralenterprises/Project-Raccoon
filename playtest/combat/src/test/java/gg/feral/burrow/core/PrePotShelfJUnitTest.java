@@ -62,6 +62,23 @@ class PrePotShelfJUnitTest {
 		assertEquals(first.ids().length, withdrawn.ids().length);
 	}
 
+	@Test void transportPreservesRowsThroughAnEmptyBankAndExactDoseRefill() {
+		PrePotShelf.Prepared initial = PrePotShelf.prepare(Map.of(SHARK, 8, 2440, 3), null);
+		PrePotShelf.Prepared empty = PrePotShelf.prepareWithRows(Map.of(), initial.rows);
+		assertTrue(empty.empty());
+		assertEquals(initial.rows, empty.rows);
+		assertTrue(Arrays.stream(empty.ids()).allMatch(id -> id == -1));
+
+		PrePotShelf.Prepared refill = PrePotShelf.prepareWithRows(Map.of(157, 1, WHIP, 1), empty.rows);
+		assertEquals(initial.rows, refill.rows);
+		assertEquals(1, refill.sections.size());
+		assertEquals(initial.sections.get(1).firstItemPosition, refill.sections.get(0).firstItemPosition);
+		assertEquals(157, refill.ids()[refill.sections.get(0).firstItemPosition]);
+		assertTrue(Arrays.stream(refill.ids()).noneMatch(id -> id == 2440 || id == WHIP));
+		assertTrue(PrePotShelf.prepare(Map.of(157, 1), null).sections.get(0).firstItemPosition
+			< refill.sections.get(0).firstItemPosition, "a new opening compacts the reserved rows");
+	}
+
 	@Test void donorNamesResolveAtThePinnedRuneLite() {
 		List<String> missing = PrePotShelf.unresolvedNames();
 		System.out.println("PrePotShelf unresolved donor item names at the pinned RuneLite: " + missing);
