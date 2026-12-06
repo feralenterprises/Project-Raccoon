@@ -10,16 +10,31 @@ import com.feralenterprises.raccoon.ui.theme.Palette;
 import com.feralenterprises.raccoon.ui.theme.Tokens;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.BasicStroke;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.event.ActionEvent;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.swing.AbstractAction;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JToolTip;
+import javax.swing.KeyStroke;
+import javax.swing.MenuElement;
+import javax.swing.MenuSelectionManager;
 
 /**
  * Vertical navigation rail. One button per rail destination, grouped; the selected destination is highlighted.
@@ -32,6 +47,7 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 	private final UiContext ctx;
 	private final Navigator nav;
 	private final Map<String, RailButton> buttons = new LinkedHashMap<>();
+	private final SidebarOrder order;
 	private final java.util.function.Consumer<String> onNavigate = id -> {
 		buttons.values().forEach(JComponent::repaint);
 		RailButton b = buttons.get(id);
@@ -48,6 +64,7 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			ctx.look().skin.art.addListener(artListener);
 		}
 		setOpaque(true);
+		List<String> visibleIds = new ArrayList<>();
 		Destination.Group last = null;
 		for (Destination d : nav.destinations()) {
 			if (!d.inRail()) continue;
@@ -55,13 +72,92 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			last = d.group();
 			RailButton b = new RailButton(d);
 			buttons.put(d.id(), b);
+			visibleIds.add(d.id());
 			add(b);
 		}
+		order = new SidebarOrder(visibleIds);
+		if (r02) buttons.values().forEach(button -> button.setComponentPopupMenu(new RailOrderMenu(button)));
 		nav.addListener(onNavigate);
 	}
 
 	public RailButton button(String id) { return buttons.get(id); }
 	public int buttonCount() { return buttons.size(); }
+
+	List<String> orderedIds() { return order.ids(); }
+
+	void bindOrder(Supplier<String> read, Consumer<String> write) {
+		order.bind(read, write);
+		applyOrder();
+	}
+
+	private void applyOrder() {
+		List<String> ids = order.ids();
+		RailButton focused = null;
+		for (int i = 0; i < ids.size(); i++) {
+			RailButton button = buttons.get(ids.get(i));
+			if (button.isFocusOwner()) focused = button;
+			// Keep the existing Swing components, focus state, and listeners attached.
+			if (getComponentZOrder(button) != i) setComponentZOrder(button, i);
+		}
+		revalidate();
+		repaint();
+		if (focused != null) {
+			doLayout();
+			focused.scrollRectToVisible(new java.awt.Rectangle(0, 0, focused.getWidth(), focused.getHeight()));
+		}
+	}
+
+	JMenuItem resetOrderItem(Component anchor) {
+		return orderItem("Restore default sidebar order", !order.isDefault(), () -> applyChange(order.reset(), anchor));
+	}
+
+	private JMenuItem orderItem(String label, boolean enabled, Runnable action) {
+		JMenuItem item = new JMenuItem(label);
+		styleOrderItem(item);
+		item.setEnabled(enabled);
+		item.addActionListener(e -> action.run());
+		return item;
+	}
+
+	private void styleOrderItem(JMenuItem item) {
+		item.setFont(ctx.font(FontRole.BODY));
+		item.setBackground(ctx.palette().panel);
+		item.setForeground(ctx.palette().text);
+	}
+
+	private void applyChange(SidebarOrder.Change change, Component anchor) {
+		if (change == SidebarOrder.Change.CHANGED) applyOrder();
+		if (change == SidebarOrder.Change.SAVE_FAILED && anchor.isShowing())
+			JOptionPane.showMessageDialog(anchor, "The sidebar order could not be saved.", "Sidebar order", JOptionPane.WARNING_MESSAGE);
+	}
+
+	private final class RailOrderMenu extends JPopupMenu {
+		private final RailButton button;
+		private final JMenuItem up, down, reset;
+
+		RailOrderMenu(RailButton button) {
+			this.button = button;
+			String id = button.destination().id();
+			String name = button.destination().label();
+			up = orderItem("Move " + name + " up", true, () -> applyChange(order.move(id, -1), button));
+			down = orderItem("Move " + name + " down", true, () -> applyChange(order.move(id, 1), button));
+			reset = resetOrderItem(button);
+			add(up);
+			add(down);
+			addSeparator();
+			add(reset);
+		}
+
+		void refresh() {
+			String id = button.destination().id();
+			up.setEnabled(order.canMove(id, -1));
+			down.setEnabled(order.canMove(id, 1));
+			reset.setEnabled(!order.isDefault());
+			styleOrderItem(up);
+			styleOrderItem(down);
+			styleOrderItem(reset);
+		}
+	}
 
 	private final java.util.function.Consumer<String> artListener = n -> { for (RailButton b : buttons.values()) if (n.equals(b.iconName())) b.repaint(); };
 
@@ -116,6 +212,25 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			setToolTipText(d.label());
 			getAccessibleContext().setAccessibleName(d.label());
 			addActionListener(e -> nav.navigate(d.id()));
+			if (ctx.look() != null) {
+				getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_F10, InputEvent.SHIFT_DOWN_MASK), "sidebarOrderMenu");
+				getInputMap(WHEN_FOCUSED).put(KeyStroke.getKeyStroke(KeyEvent.VK_CONTEXT_MENU, 0), "sidebarOrderMenu");
+				getActionMap().put("sidebarOrderMenu", new AbstractAction() {
+					@Override public void actionPerformed(ActionEvent e) {
+						JPopupMenu menu = getComponentPopupMenu();
+						if (menu != null && isShowing()) {
+							menu.show(RailButton.this, getWidth(), 0);
+							for (MenuElement element : menu.getSubElements()) {
+								if (element.getComponent().isEnabled()) {
+									MenuSelectionManager.defaultManager().setSelectedPath(new MenuElement[] {menu, element});
+									break;
+								}
+							}
+						}
+					}
+				});
+			}
+
 			// No visible rail scrollbar: keyboard focus scrolls the button into view.
 			addFocusListener(new java.awt.event.FocusAdapter() {
 				@Override public void focusGained(java.awt.event.FocusEvent e) { scrollRectToVisible(new java.awt.Rectangle(0, 0, getWidth(), getHeight())); }
@@ -123,6 +238,12 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			// Polish layer: the active socket breathes (rp-pulse, 3.6 s). Only the current button repaints.
 			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ctx,
 				() -> isCurrent() ? new java.awt.Rectangle(0, 0, getWidth(), getHeight()) : new java.awt.Rectangle());
+		}
+
+		@Override public JPopupMenu getComponentPopupMenu() {
+			JPopupMenu menu = super.getComponentPopupMenu();
+			if (menu instanceof RailOrderMenu) ((RailOrderMenu) menu).refresh();
+			return menu;
 		}
 
 		public Destination destination() { return d; }
