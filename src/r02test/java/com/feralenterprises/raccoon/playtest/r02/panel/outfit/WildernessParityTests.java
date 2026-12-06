@@ -234,6 +234,10 @@ public final class WildernessParityTests {
 			check("WASD on closed Gear Source keeps Best in Bank and its planning request",
 				!bankSource.selectWithKeyChar('w') && !bankSource.selectWithKeyChar('a') && !bankSource.selectWithKeyChar('s')
 					&& !bankSource.selectWithKeyChar('d') && bankSource.getSelectedIndex() == 1 && requests[0] == beforeMovement);
+			check("camera arrows on closed Gear Source do not select or open an option",
+				!closedSourceArrow(bankSource, java.awt.event.KeyEvent.VK_UP)
+					&& !closedSourceArrow(bankSource, java.awt.event.KeyEvent.VK_DOWN)
+					&& bankSource.getSelectedIndex() == 1 && requests[0] == beforeMovement);
 			int beforeActivity = requests[0];
 			selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
 			JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
@@ -255,6 +259,20 @@ public final class WildernessParityTests {
 
 		} finally {
 			composition.dispose();
+		}
+	}
+
+	private static boolean closedSourceArrow(JComboBox<?> source, int code) {
+		var event = new java.awt.event.KeyEvent(source, java.awt.event.KeyEvent.KEY_PRESSED, 0, 0, code,
+			java.awt.event.KeyEvent.CHAR_UNDEFINED);
+		try {
+			var binding = source.getClass().getDeclaredMethod("processKeyBinding", javax.swing.KeyStroke.class,
+				java.awt.event.KeyEvent.class, int.class, boolean.class);
+			binding.setAccessible(true);
+			return (Boolean) binding.invoke(source, javax.swing.KeyStroke.getKeyStrokeForEvent(event), event,
+				javax.swing.JComponent.WHEN_FOCUSED, true);
+		} catch (ReflectiveOperationException failure) {
+			throw new AssertionError(failure);
 		}
 	}
 

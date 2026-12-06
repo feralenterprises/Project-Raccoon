@@ -397,6 +397,22 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 				// Keep keyboard type-ahead inside the deliberately opened selector.
 				return isPopupVisible() && super.selectWithKeyChar(key);
 			}
+
+			@Override protected boolean processKeyBinding(javax.swing.KeyStroke stroke,
+					java.awt.event.KeyEvent event, int condition, boolean pressed) {
+				if (!isPopupVisible() && stroke.getModifiers() == 0) {
+					switch (stroke.getKeyCode()) {
+						case java.awt.event.KeyEvent.VK_UP:
+						case java.awt.event.KeyEvent.VK_DOWN:
+						case java.awt.event.KeyEvent.VK_LEFT:
+						case java.awt.event.KeyEvent.VK_RIGHT:
+							return false;
+						default:
+							break;
+					}
+				}
+				return super.processKeyBinding(stroke, event, condition, pressed);
+			}
 		};
 		sources.setName("outfit-source");
 		sources.restore(source);
