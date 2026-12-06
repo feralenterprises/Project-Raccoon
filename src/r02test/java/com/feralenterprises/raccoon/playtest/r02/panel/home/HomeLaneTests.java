@@ -353,7 +353,8 @@ public final class HomeLaneTests {
 		fixtures.publish(TestFixtures.signedOut(generation, 2));
 		size(225, 900);
 		check("sign-out resets to Home with nothing account-specific", comp.navigator().current().equals("home")
-			&& text("home-goal-value").equals("Kill count unavailable") && named("home-recent-unavailable") != null);
+			&& shown("home-sign-in") && shown("home-tip") && named("home-goal-value") == null
+			&& named("home-dashboard") != null && !shown("home-dashboard"));
 		generation = fixtures.bind();
 		fixtures.publish(TestFixtures.demoA(generation, 1));
 		size(225, 900);

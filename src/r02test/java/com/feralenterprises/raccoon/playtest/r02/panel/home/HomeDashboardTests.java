@@ -1,0 +1,280 @@
+package com.feralenterprises.raccoon.playtest.r02.panel.home;
+
+import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenPackageAssets;
+import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Benefit;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Claim;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
+import com.feralenterprises.raccoon.playtest.r02.objective.Objective;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveEvaluator;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveLedger;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
+import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
+import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
+import com.feralenterprises.raccoon.ui.asset.ArtKey;
+import com.feralenterprises.raccoon.ui.asset.AssetProvider;
+import com.feralenterprises.raccoon.ui.asset.NativeSprite;
+import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
+import com.feralenterprises.raccoon.ui.theme.UiContext;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Graphics2D;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.imageio.ImageIO;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
+
+/** Tests the real Home route with explicitly synthetic evidence and optional private-art screenshots. */
+public final class HomeDashboardTests {
+	private static final String ACCOUNT = "live-aaaaaaaaaaaa";
+	private static final Instant NOW = Instant.now();
+	private static final String RAEUN = "prison_of_raeun";
+	private static int checks;
+
+	private HomeDashboardTests() { }
+
+	public static void main(String[] args) throws Exception {
+		HomeInputs inputs = args.length == 3 ? HomeInputs.load(Path.of(args[0])) : HomeInputs.synthetic("scurrius", 10, 359, 27, 2700);
+		FrozenPackageAssets assets = args.length == 3 ? new FrozenPackageAssets(Path.of(args[1])) : null;
+		Path screenshots = args.length == 3 ? Path.of(args[2]) : null;
+		if (screenshots != null) Files.createDirectories(screenshots);
+		model();
+		SwingUtilities.invokeAndWait(() -> mounted(inputs, assets, screenshots));
+		System.out.println("HOME-001: " + checks + "/" + checks + " checks passed");
+	}
+
+	private static void model() {
+		List<ArchiveRecord> history = history();
+		FixtureSnapshot live = advanced(1, history);
+		var improvement = HomeHighlights.improvement(history, NOW);
+		check(improvement != null && improvement.percent == 20 && improvement.evidence.contains("6 laps (2 sessions)"),
+			"Pace compares weighted timed laps with matching traversal style");
+		check(HomeHighlights.improvement(history.subList(0, 3), NOW) == null, "Insufficient samples are hidden");
+		var foreignStyle = List.of(history.get(0), history.get(1),
+			course("slow-1", 10, 3, 112500, ArchiveRecord.CourseTiming.Style.SLOW),
+			course("slow-2", 11, 3, 112500, ArchiveRecord.CourseTiming.Style.SLOW));
+		check(HomeHighlights.improvement(foreignStyle, NOW) == null, "Different traversal styles cannot qualify");
+		check(HomeHighlights.improvement(List.of(history.get(0), history.get(0), history.get(2), history.get(3)), NOW) == null,
+			"Duplicate saved records do not count as separate samples");
+
+		ObjectiveProgress goal = completed(live);
+		var win = HomeHighlights.win(List.of(goal), history, TestFixtures.registry(), NOW);
+		check(win != null && win.id.equals(goal.objective.id), "A recorded personal goal earns the spotlight");
+		check(HomeHighlights.win(List.of(goal), history, TestFixtures.registry(), NOW.plus(Duration.ofDays(3))).id.equals(win.id),
+			"A routine session does not displace the week's larger win");
+		check(HomeHighlights.win(List.of(goal), history, TestFixtures.registry(), NOW.plus(Duration.ofDays(6))).id.equals("recent-1"),
+			"A smaller verified win can take over after the goal expires");
+		check(HomeHighlights.win(List.of(goal), history, TestFixtures.registry(), NOW.plus(Duration.ofDays(7))) == null,
+			"Expired wins are hidden");
+		check(HomeHighlights.history(FixtureSnapshot.builder(AccountScope.signedOut(1))
+			.archive(Evidence.verified(true, NOW, "Synthetic"), history).build()).isEmpty(), "Signed-out snapshots cannot publish history to Home");
+
+		var reminders = HomeReminders.rows(live, NOW);
+		check(reminders.size() == 4 && reminders.get(0).title.equals("Kingdom of Miscellania")
+			&& reminders.get(0).detail.contains("120,000 coins") && reminders.get(0).detail.contains("88%"),
+			"Verified Kingdom attention and values come first");
+		check(reminders.stream().anyMatch(r -> r.title.equals("Battlestaves") && r.text.equals("Daily · Available · Verified")),
+			"Daily benefit uses explicit current availability");
+		check(reminders.stream().anyMatch(r -> r.title.equals("Tears of Guthix") && r.text.contains("Weekly · On cooldown · Estimated")),
+			"Weekly cooldown preserves estimate provenance");
+		check(reminders.stream().noneMatch(r -> r.title.equals("Wilderness runes")), "Locked benefits are hidden");
+		var afterReset = HomeReminders.rows(live, NOW.plus(Duration.ofHours(3)));
+		check(afterReset.stream().anyMatch(r -> r.title.equals("Battlestaves") && r.text.equals("Daily · Status unknown")),
+			"An expired observation does not become an available claim");
+		check(reminders.stream().anyMatch(r -> r.title.equals("Flax exchange") && r.text.contains("Manually confirmed")),
+			"Manual confirmation has its own label");
+		check(HomeReminders.rows(FixtureSnapshot.builder(live.scope())
+			.diary("Varrock Easy", Evidence.stale(QuestState.COMPLETE, NOW, "Saved")).build(), NOW).isEmpty(),
+			"Stale evidence cannot establish an unlocked diary benefit");
+		check(HomeTips.at(NOW) != HomeTips.at(NOW.plus(Duration.ofDays(1))), "Tip rotates daily");
+		check(HomeTips.at(NOW) == HomeTips.at(NOW.plus(Duration.ofDays(3))), "Tip rotation survives restart without personal state");
+	}
+
+	private static void mounted(HomeInputs inputs, FrozenPackageAssets assets, Path screenshots) {
+		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+			@Override public BufferedImage art(ArtKey key) {
+				String file = key.candidateFile();
+				return assets == null || !file.matches("(PR|SIG)-\\d+_.*") ? null : assets.art(file.substring(0, file.indexOf('_')));
+			}
+			@Override public BufferedImage nativeSprite(NativeSprite sprite, Runnable loaded) { return null; }
+			@Override public BufferedImage item(int itemId, int quantity, Runnable loaded) { return assets == null ? null : assets.item(itemId); }
+			@Override public String provenance() { return "Synthetic HOME-001 fixture"; }
+		});
+		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+		var home = HomePanels.registration(inputs);
+		R02Composition comp = new R02Composition(ui, fixtures, assets == null ? R02Assets.none() : assets,
+			List.of(home, new RouteRegistration(RouteId.ACTIVITY, Lane.ADVENTURE.name(), c -> new JLabel("Current Activity test receiver")),
+				new RouteRegistration(RouteId.FILES, Lane.ADVENTURE.name(), c -> new JLabel("Feral Files test receiver"))));
+		comp.setActivityFeed(new ActivityFeed() {
+			@Override public View view() {
+				return new View(ACCOUNT, "Prison of Ræun", "Active", true, List.of(), List.of(), 11849, RAEUN, null, 3579L, List.of());
+			}
+		});
+		int generation = fixtures.bind();
+		FixtureSnapshot signedIn = advanced(generation, history());
+		var open = objective("obj-0123456789abcdef", "Reach 100 Vorkath kills", 100);
+		comp.setObjectives(new Objectives() {
+			@Override public Board board() {
+				return new Board(Availability.READY, ACCOUNT,
+					List.of(completed(signedIn), ObjectiveEvaluator.evaluate(open, ObjectiveLedger.EMPTY, signedIn, null)), null);
+			}
+		});
+		try {
+			comp.start(TestFixtures.signedOut(generation, 1));
+			check(find(comp.shell(), "home-sign-in") != null && find(comp.shell(), "home-activity") == null
+				&& find(comp.shell(), "home-win-link") == null, "Initial signed-out Home hides foreign evidence");
+			check(find(comp.shell(), "home-tip").getToolTipText() != null, "Tip answer is available on hover");
+			size(comp, 263);
+			shot(comp, screenshots, "home-001-signed-out-263.png");
+
+			generation = fixtures.bind();
+			check(fixtures.publish(advanced(generation, history())), "Signed-in account publishes through the normal dispatcher");
+			for (int width : new int[] {263, 300, 338}) {
+				size(comp, width);
+				for (String id : List.of("home-win-link", "home-activity", "home-goal", "home-tip")) {
+					JComponent row = find(comp.shell(), id);
+					check(row != null && row.getWidth() > 0 && row.getHeight() > 0
+						&& row.getWidth() <= row.getParent().getWidth(), id + " fits total width " + width);
+				}
+				if (width != 300) shot(comp, screenshots, "home-001-signed-in-synthetic-" + width + ".png");
+			}
+			check(row(comp, "home-activity").subtitle().contains("3,579 XP"), "Home uses the Current Activity publication");
+			check(row(comp, "home-goal").subtitle().equals("68 / 100"), "Home displays verified goal progress");
+			click(row(comp, "home-goal"));
+			check(RouteId.FILES.id().equals(comp.navigator().current()), "Goal opens Feral Files");
+			comp.shell().goBack();
+			click(row(comp, "home-activity"));
+			check(RouteId.ACTIVITY.id().equals(comp.navigator().current()), "Activity opens its native route");
+			comp.shell().goBack();
+
+			generation = fixtures.bind();
+			check(fixtures.publish(FixtureSnapshot.builder(AccountScope.of("live-bbbbbbbbbbbb", generation))
+				.generation(generation).revision(1).build()), "Another account binds");
+			check(find(comp.shell(), "home-goal") == null && find(comp.shell(), "home-win-link") == null
+				&& "Waiting for activity evidence".equals(row(comp, "home-activity").subtitle()),
+				"Account switching hides the previous account's goal, win and activity");
+			generation = fixtures.bind();
+			check(fixtures.publish(TestFixtures.signedOut(generation, 1)), "Logout publishes a new scope");
+			check(find(comp.shell(), "home-activity") == null && find(comp.shell(), "home-sign-in") != null,
+				"Logout restores the reference-only page");
+		} finally {
+			comp.dispose();
+		}
+	}
+
+	private static FixtureSnapshot advanced(int generation, List<ArchiveRecord> history) {
+		Instant expiry = NOW.plus(Duration.ofHours(2));
+		AccountMaintenance maintenance = new AccountMaintenance(Map.of(
+			Benefit.BATTLESTAVES, new Claim(AccountMaintenance.Confidence.VERIFIED, AccountMaintenance.Status.AVAILABLE,
+				NOW, expiry, null, "Synthetic Zaff observation."),
+			Benefit.FLAX, new Claim(AccountMaintenance.Confidence.MANUALLY_CONFIRMED, AccountMaintenance.Status.CLAIMED,
+				NOW, expiry, expiry, "Synthetic player confirmation."),
+			Benefit.TEARS_OF_GUTHIX, new Claim(AccountMaintenance.Confidence.ESTIMATED, AccountMaintenance.Status.COOLDOWN,
+				NOW, expiry, expiry, "Synthetic last-play estimate.")),
+			Evidence.quantity(120000, NOW, "Synthetic"), Evidence.count(88, NOW, "Synthetic"), Evidence.verified(true, NOW, "Synthetic"));
+		Evidence<QuestState> complete = Evidence.verified(QuestState.COMPLETE, NOW, "Synthetic");
+		return FixtureSnapshot.builder(AccountScope.of(ACCOUNT, generation)).generation(generation).revision(1)
+			.quest("Throne of Miscellania", complete).quest("Tears of Guthix", complete)
+			.diary("Varrock Easy", complete).diary("Kandarin Hard", complete)
+			.diary("Wilderness Easy", Evidence.verified(QuestState.NOT_STARTED, NOW, "Synthetic"))
+			.officialKc("vorkath", Evidence.count(68, NOW, "Synthetic"))
+			.archive(Evidence.verified(true, NOW, "Synthetic"), history).maintenance(maintenance).build();
+	}
+
+	private static Objective objective(String id, String title, long target) {
+		Instant created = NOW.minus(Duration.ofDays(4));
+		return new Objective(id, "synthetic", title, created, Objective.State.ACTIVE, created,
+			List.of(Objective.Requirement.count("vorkath", "Vorkath kills", target)), Set.of(), Map.of());
+	}
+
+	private static ObjectiveProgress completed(FixtureSnapshot snapshot) {
+		Instant at = NOW.minus(Duration.ofDays(2));
+		Objective goal = objective("obj-0011223344556677", "Reach 50 Vorkath kills", 50).withState(Objective.State.COMPLETED, at);
+		return ObjectiveEvaluator.evaluate(goal, new ObjectiveLedger(Map.of(), List.of(),
+			new ObjectiveLedger.Completion(at, "Synthetic verified KC")), snapshot, null);
+	}
+
+	private static List<ArchiveRecord> history() {
+		var fast = ArchiveRecord.CourseTiming.Style.FAST;
+		return List.of(course("recent-1", 0, 3, 90000, fast), course("recent-2", 1, 3, 90000, fast),
+			course("earlier-1", 8, 3, 112500, fast), course("earlier-2", 10, 3, 112500, fast));
+	}
+
+	private static ArchiveRecord course(String id, int days, int laps, long millis, ArchiveRecord.CourseTiming.Style style) {
+		Instant start = NOW.minus(Duration.ofDays(days)).minusSeconds(1);
+		return new ArchiveRecord(id, RAEUN, null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING, start,
+			Evidence.unavailable(), Evidence.unavailable(), Evidence.count(laps, start, "Synthetic"),
+			Evidence.unavailable(), "Laps", Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(),
+			null, Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), List.of(), new ArchiveRecord.CourseTiming(style, laps, millis));
+	}
+
+	private static void size(R02Composition comp, int width) {
+		comp.shell().bindSidebarWidth(Integer.toString(width), saved -> true);
+		comp.shell().setSize(width, 680);
+		layout(comp.shell());
+		layout(comp.shell());
+		check(comp.shell().columnX() == 38, "Icon rail remains 38 px");
+	}
+
+	private static void layout(Container c) {
+		c.doLayout();
+		for (Component child : c.getComponents()) if (child instanceof Container) layout((Container) child);
+	}
+
+	private static JComponent find(Component c, String id) {
+		if (id.equals(c.getName()) && c instanceof JComponent) return (JComponent) c;
+		if (c instanceof Container) for (Component child : ((Container) c).getComponents()) {
+			JComponent found = find(child, id);
+			if (found != null) return found;
+		}
+		return null;
+	}
+
+	private static AdventureUi.Row row(R02Composition comp, String id) {
+		return (AdventureUi.Row) find(comp.shell(), id);
+	}
+
+	private static void click(JComponent row) {
+		row.dispatchEvent(new MouseEvent(row, MouseEvent.MOUSE_CLICKED, 0, 0, 5, 5, 1, false));
+	}
+
+	private static void shot(R02Composition comp, Path dir, String name) {
+		if (dir == null) return;
+		BufferedImage image = new BufferedImage(comp.shell().getWidth(), comp.shell().getHeight(), BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics();
+		try {
+			comp.shell().printAll(g);
+			ImageIO.write(image, "png", dir.resolve(name).toFile());
+		} catch (IOException e) {
+			throw new AssertionError(e);
+		} finally {
+			g.dispose();
+		}
+	}
+
+	private static void check(boolean condition, String description) {
+		if (!condition) throw new AssertionError(description);
+		checks++;
+	}
+}
