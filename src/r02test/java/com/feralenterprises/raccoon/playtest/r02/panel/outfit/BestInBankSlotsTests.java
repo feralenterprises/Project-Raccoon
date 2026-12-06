@@ -1,5 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention;
 import com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention.Decision;
 import com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention.Episode;
@@ -201,6 +204,13 @@ public final class BestInBankSlotsTests {
 	private static void retentionPublications() {
 		BankPreparation.Live board = new BankPreparation.Live();
 		BankPreparation ready = preparation(9185, "Vorkath");
+		ContainerObservation captured = live(ACCOUNT, Map.of(9185, 1L), Map.of(), 70, 0).container(Container.BANK);
+		check("legacy in-session bank capture remains accepted for planning", captured.state() == ContainerState.HISTORICAL
+			&& OutfitPanel.acceptedPlanningBank(captured));
+		ContainerObservation restored = new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, T,
+			com.feralenterprises.raccoon.playtest.r02.host.AccountStore.SAVED_SOURCE, captured.items());
+		check("restored and unavailable stock are not accepted as an in-session capture",
+			!OutfitPanel.acceptedPlanningBank(restored) && !OutfitPanel.acceptedPlanningBank(ContainerObservation.unavailable(Container.BANK)));
 		check("accepted owned slots are READY", OutfitPanel.preparationState(true, true, ready) == State.READY);
 		check("eligible unfinished plan is PENDING", OutfitPanel.preparationState(true, false, null) == State.PENDING);
 		check("missing or stale evidence is VERIFYING even with an earlier plan", OutfitPanel.preparationState(false, true, ready) == State.VERIFYING);

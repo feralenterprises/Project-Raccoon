@@ -2,7 +2,9 @@ package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
 import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
@@ -555,7 +557,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Boolean world = world(s);
 		CombatAdvisor.Plan plan = currentBankPlan();
 		CombatAdvisor.Mode mode = context.combatAdvisor().objective(account, name(selected));
-		boolean qualified = world != null && s.container(Container.BANK).state() == ContainerState.CURRENT;
+		boolean qualified = world != null && acceptedPlanningBank(s.container(Container.BANK));
 		BankPreparation preparation = null;
 		if (qualified && plan != null && plan.showsEquipment()) {
 			String title = name(selected) + " · " + styleLabel() + " · Best in Bank";
@@ -571,6 +573,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		List<Object> evidence = evidence(s);
 		board.bestInBank(state, new BankPreparation.PlanInput(s.scope(), s.generation(), bankPlan.requestId(key, evidence),
 			key, evidence, s.container(Container.BANK).observedAt(), world), preparation);
+	}
+
+	/** A complete in-session capture is planning input. Native use still needs current-opening qualification. */
+	static boolean acceptedPlanningBank(ContainerObservation bank) {
+		return bank.state() == ContainerState.CURRENT || LiveSnapshots.bankCapturedThisSession(bank);
 	}
 
 	static BankPreparation.State preparationState(boolean qualified, boolean delivered, BankPreparation preparation) {
