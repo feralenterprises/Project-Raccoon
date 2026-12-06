@@ -455,6 +455,15 @@ tasks.register('objectiveFilesRendering', JavaExec) {
 	headless(it)
 }
 tasks.named('check') { dependsOn 'objectiveFilesRendering' }
+// PF-N01-C3: bank custody (C2) and default-disabled planner qualification (C3) regressions, public inputs only.
+tasks.register('pathfinderQualificationTests', JavaExec) {
+	group = 'verification'
+	description = 'PF-N01: BankCustodyTests, then planner qualification at the exact accepted publication (INV-1..INV-4)'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.host.PlannerQualificationTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'pathfinderQualificationTests' }
 tasks.register('objectiveNativeEvidence', JavaExec) {
 	group = 'verification'
 	description = 'OBJ-001 owner-run native presentation evidence: -PlaneInputs=ZIP -Pr02Package=DIR -PobjectiveEvidence=DIR'
