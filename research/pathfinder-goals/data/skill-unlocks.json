@@ -1,0 +1,19 @@
+{
+ "schema": "pathfinder.goals.skill-unlocks/1",
+ "note": "Quest gates on training a skill at all. Each entry cites the OSRS Wiki page (CC BY-NC-SA 3.0) it was checked against; facts only, no page text reused.",
+ "skills": {
+  "HERBLORE": {
+   "requiresQuest": "DRUIDIC_RITUAL",
+   "text": "Training Herblore needs Druidic Ritual completed first.",
+   "source": "https://oldschool.runescape.wiki/w/Herblore",
+   "checked": "2026-12-06"
+  },
+  "RUNECRAFT": {
+   "requiresQuest": null,
+   "routeNote": "No quest is needed to train Runecraft. Mining rune essence yourself needs Rune Mysteries; essence can also come from monster drops.",
+   "alternativeQuest": "RUNE_MYSTERIES",
+   "source": "https://oldschool.runescape.wiki/w/Runecraft",
+   "checked": "2026-12-06"
+  }
+ }
+}

@@ -1,0 +1,111 @@
+package pf.goals;
+
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * What the planner may know about one account. Absent evidence stays absent: an unlisted skill is unknown, an unlisted
+ * quest is unknown unless {@code questsComplete} says the list covers every quest, and a missing bank is unknown, never
+ * empty. Quest and diary keys are Quest Helper identifiers (e.g. {@code SONG_OF_THE_ELVES}, {@code ARDOUGNE_EASY}).
+ */
+public final class Account {
+	public final String name;
+	/** Real (unboosted) levels; absent means unknown. */
+	public final Map<String, Integer> levels;
+	/** Exact XP where observed; absent means only the level (if any) is known. */
+	public final Map<String, Long> xp;
+	/** FINISHED, IN_PROGRESS or NOT_STARTED. */
+	public final Map<String, String> quests;
+	public final boolean questsComplete;
+	/** Completed diary tiers (true) or known incomplete (false). */
+	public final Map<String, Boolean> diaries;
+	public final boolean diariesComplete;
+	/** Bank item id to quantity, or null when no bank evidence exists. */
+	public final Map<Integer, Long> bank;
+	/** Carried inventory and equipment, or null when unknown. */
+	public final Map<Integer, Long> carried;
+	public final Boolean members;
+	public final Integer combatLevel;
+
+	@SuppressWarnings("unchecked")
+	public Account(Map<String, Object> m) {
+		name = m.get("name") == null ? "Account" : (String) m.get("name");
+		Map<String, Integer> lv = new LinkedHashMap<>();
+		Map<String, Long> x = new LinkedHashMap<>();
+		Object skills = m.get("skills");
+		if (skills != null) for (Map.Entry<String, Object> e : ((Map<String, Object>) skills).entrySet()) {
+			Map<String, Object> s = (Map<String, Object>) e.getValue();
+			if (s.get("level") != null) lv.put(e.getKey(), ((Long) s.get("level")).intValue());
+			if (s.get("xp") != null) x.put(e.getKey(), (Long) s.get("xp"));
+		}
+		levels = Collections.unmodifiableMap(lv);
+		xp = Collections.unmodifiableMap(x);
+		Map<String, String> q = new LinkedHashMap<>();
+		if (m.get("quests") != null) for (Map.Entry<String, Object> e : ((Map<String, Object>) m.get("quests")).entrySet())
+			q.put(e.getKey(), (String) e.getValue());
+		quests = Collections.unmodifiableMap(q);
+		questsComplete = Boolean.TRUE.equals(m.get("questsComplete"));
+		Map<String, Boolean> d = new LinkedHashMap<>();
+		if (m.get("diaries") != null) for (Map.Entry<String, Object> e : ((Map<String, Object>) m.get("diaries")).entrySet())
+			d.put(e.getKey(), (Boolean) e.getValue());
+		diaries = Collections.unmodifiableMap(d);
+		diariesComplete = Boolean.TRUE.equals(m.get("diariesComplete"));
+		bank = items(m.get("bank"));
+		carried = items(m.get("carried"));
+		members = (Boolean) m.get("members");
+		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<Integer, Long> items(Object o) {
+		if (o == null) return null;
+		Map<Integer, Long> r = new LinkedHashMap<>();
+		for (Map.Entry<String, Object> e : ((Map<String, Object>) o).entrySet())
+			r.merge(Integer.parseInt(e.getKey()), (Long) e.getValue(), Long::sum);
+		return Collections.unmodifiableMap(r);
+	}
+
+	public static Account parse(String json) {
+		@SuppressWarnings("unchecked")
+		Map<String, Object> m = (Map<String, Object>) Json.parse(json);
+		return new Account(m);
+	}
+
+	/** FINISHED, IN_PROGRESS, NOT_STARTED, or null when unknown. */
+	public String questState(String id) {
+		String s = quests.get(id);
+		if (s != null) return s;
+		return questsComplete ? "NOT_STARTED" : null;
+	}
+
+	/** True or false when known, null when unknown. */
+	public Boolean diaryComplete(String id) {
+		Boolean b = diaries.get(id);
+		if (b != null) return b;
+		return diariesComplete ? Boolean.FALSE : null;
+	}
+
+	/** Quest points from finished quests, or null when quest evidence is not complete. */
+	public Integer questPoints(Knowledge k) {
+		if (!questsComplete) return null;
+		int qp = 0;
+		for (Map.Entry<String, String> e : quests.entrySet()) {
+			Knowledge.Node n = k.nodes.get(e.getKey());
+			if (n != null && "FINISHED".equals(e.getValue())) qp += n.questPointReward;
+		}
+		return qp;
+	}
+
+	/** Owned quantity across bank and carried items for any of the ids, or null when neither container is known. */
+	public Long owned(List<Integer> ids) {
+		if (bank == null && carried == null) return null;
+		long n = 0;
+		for (int id : ids) {
+			if (bank != null) n += bank.getOrDefault(id, 0L);
+			if (carried != null) n += carried.getOrDefault(id, 0L);
+		}
+		return n;
+	}
+}

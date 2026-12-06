@@ -1,0 +1,232 @@
+package pf.goals;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Read-only game knowledge for goal planning: the quest, miniquest and achievement-diary requirement graph
+ * ({@code quest-helper-graph.json}) and skill methods, banked-XP recipes and boost ceilings ({@code methods.json}).
+ * Both files are generated from pinned upstream open-source code; see their {@code upstream} blocks.
+ */
+public final class Knowledge {
+	/** One requirement as extracted. Unclassified requirements keep kind {@code other} and their source text. */
+	public static final class Req {
+		public final String kind, quest, state, skill, name, text, logic, collection, sourceFile;
+		public final Integer level, points, sourceLine;
+		public final Boolean boostable, consumed;
+		public final long quantity;
+		public final List<Integer> itemIds;
+		public final List<Req> of;
+
+		@SuppressWarnings("unchecked")
+		Req(Map<String, Object> m) {
+			kind = (String) m.get("kind");
+			quest = (String) m.get("quest");
+			state = (String) m.get("state");
+			skill = (String) m.get("skill");
+			name = (String) m.get("name");
+			Object t = m.get("text") != null ? m.get("text") : m.get("class");
+			text = t == null ? null : String.valueOf(t);
+			logic = (String) m.get("logic");
+			collection = (String) m.get("collection");
+			level = m.get("level") == null ? null : ((Long) m.get("level")).intValue();
+			points = m.get("points") == null ? null : ((Long) m.get("points")).intValue();
+			boostable = (Boolean) m.get("boostable");
+			consumed = (Boolean) m.get("consumed");
+			quantity = m.get("quantity") == null ? 1 : ((Number) m.get("quantity")).longValue();
+			List<Integer> ids = new ArrayList<>();
+			if (m.get("itemIds") != null) for (Object o : (List<Object>) m.get("itemIds")) ids.add(((Long) o).intValue());
+			itemIds = Collections.unmodifiableList(ids);
+			List<Req> sub = new ArrayList<>();
+			if (m.get("of") != null) for (Object o : (List<Object>) m.get("of")) sub.add(new Req((Map<String, Object>) o));
+			of = Collections.unmodifiableList(sub);
+			Map<String, Object> src = (Map<String, Object>) m.get("source");
+			sourceFile = src == null ? null : (String) src.get("file");
+			sourceLine = src == null || src.get("line") == null ? null : ((Long) src.get("line")).intValue();
+		}
+	}
+
+	/** A diary task; {@code alternatives} holds more than one requirement set when the task can be done two ways. */
+	public static final class Task {
+		public final String title;
+		public final List<List<Req>> alternatives;
+
+		Task(String title, List<List<Req>> alternatives) {
+			this.title = title;
+			this.alternatives = alternatives;
+		}
+	}
+
+	/** A quest, miniquest, diary tier or other Quest Helper entry. */
+	public static final class Node {
+		public final String id, name, type, difficulty, sourceFile;
+		public final int questPointReward;
+		public final List<Req> requires;
+		public final List<Task> tasks;
+
+		@SuppressWarnings("unchecked")
+		Node(Map<String, Object> m) {
+			id = (String) m.get("id");
+			name = (String) m.get("name");
+			type = (String) m.get("type");
+			difficulty = (String) m.get("difficulty");
+			questPointReward = m.get("questPointReward") == null ? 0 : ((Long) m.get("questPointReward")).intValue();
+			List<Req> r = new ArrayList<>();
+			for (Object o : (List<Object>) m.get("requires")) r.add(new Req((Map<String, Object>) o));
+			requires = Collections.unmodifiableList(r);
+			List<Task> t = new ArrayList<>();
+			if (m.get("tasks") != null) for (Object o : (List<Object>) m.get("tasks")) {
+				Map<String, Object> tm = (Map<String, Object>) o;
+				List<List<Req>> alts = new ArrayList<>();
+				List<Object> raw = tm.get("alternatives") != null ? (List<Object>) tm.get("alternatives")
+					: Collections.singletonList(Collections.singletonMap("requires", tm.get("requires")));
+				for (Object a : raw) {
+					List<Req> set = new ArrayList<>();
+					for (Object ro : (List<Object>) ((Map<String, Object>) a).get("requires")) set.add(new Req((Map<String, Object>) ro));
+					alts.add(Collections.unmodifiableList(set));
+				}
+				t.add(new Task((String) tm.get("title"), Collections.unmodifiableList(alts)));
+			}
+			tasks = Collections.unmodifiableList(t);
+			Map<String, Object> src = (Map<String, Object>) m.get("source");
+			sourceFile = src == null ? null : (String) src.get("file");
+		}
+
+		public boolean isQuest() {
+			return "F2P".equals(type) || "P2P".equals(type);
+		}
+
+		public boolean isMiniquest() {
+			return "MINIQUEST".equals(type);
+		}
+
+		public boolean isDiary() {
+			return "ACHIEVEMENT_DIARY".equals(type);
+		}
+	}
+
+	/** A training method from the RuneLite skill calculator. XP is in exact tenths. */
+	public static final class Method {
+		public final String id, skill, name;
+		public final int level;
+		public final long xpTenths;
+
+		Method(Map<String, Object> m) {
+			id = (String) m.get("id");
+			skill = (String) m.get("skill");
+			name = (String) m.get("name");
+			level = ((Long) m.get("level")).intValue();
+			xpTenths = tenths(m.get("xp"));
+		}
+	}
+
+	/** A Banked Experience recipe: consume bank items for XP. */
+	public static final class Recipe {
+		public final String id, skill, name, inputGroup;
+		public final int level;
+		public final long xpTenths;
+		public final boolean rng, byDose, secondariesCustom;
+		public final List<Integer> inputIds;
+		/** Secondary item id to quantity in exact tenths of an item. */
+		public final Map<Integer, Long> secondaries;
+		/** Output item id when the recipe produces an item another recipe can use, else null. */
+		public final Integer outputId;
+
+		@SuppressWarnings("unchecked")
+		Recipe(Map<String, Object> m) {
+			id = (String) m.get("id");
+			skill = (String) m.get("skill");
+			name = (String) m.get("name");
+			inputGroup = (String) m.get("inputGroup");
+			level = ((Long) m.get("level")).intValue();
+			xpTenths = tenths(m.get("xp"));
+			rng = Boolean.TRUE.equals(m.get("rng"));
+			byDose = Boolean.TRUE.equals(m.get("byDose"));
+			secondariesCustom = Boolean.TRUE.equals(m.get("secondariesCustom"));
+			List<Integer> in = new ArrayList<>();
+			for (Object o : (List<Object>) m.get("inputItemIds")) in.add(((Long) o).intValue());
+			inputIds = Collections.unmodifiableList(in);
+			Map<Integer, Long> sec = new LinkedHashMap<>();
+			for (Object o : (List<Object>) m.get("secondaries")) {
+				Map<String, Object> s = (Map<String, Object>) o;
+				sec.merge(((Long) s.get("itemId")).intValue(), tenths(s.get("quantity")), Long::sum);
+			}
+			secondaries = Collections.unmodifiableMap(sec);
+			Map<String, Object> out = (Map<String, Object>) m.get("output");
+			outputId = out == null || out.get("itemId") == null ? null : ((Long) out.get("itemId")).intValue();
+		}
+	}
+
+	static long tenths(Object n) {
+		if (n instanceof Long) return (Long) n * 10;
+		return Math.round(((Double) n) * 10.0);
+	}
+
+	public final Map<String, Node> nodes = new LinkedHashMap<>();
+	public final Map<String, List<Method>> methods = new LinkedHashMap<>();
+	public final Map<String, List<Recipe>> recipes = new LinkedHashMap<>();
+	public final Map<String, Integer> boosts = new LinkedHashMap<>();
+	/** Skill to its unlock entry (requiresQuest, routeNote, alternativeQuest, source), from skill-unlocks.json. */
+	public final Map<String, Map<String, Object>> skillUnlocks = new LinkedHashMap<>();
+	public final String questHelperCommit;
+
+	@SuppressWarnings("unchecked")
+	public Knowledge(String graphJson, String methodsJson) {
+		this(graphJson, methodsJson, null);
+	}
+
+	@SuppressWarnings("unchecked")
+	public Knowledge(String graphJson, String methodsJson, String unlocksJson) {
+		Map<String, Object> g = (Map<String, Object>) Json.parse(graphJson);
+		questHelperCommit = (String) ((Map<String, Object>) g.get("upstream")).get("commit");
+		for (Object o : (List<Object>) g.get("nodes")) {
+			Node n = new Node((Map<String, Object>) o);
+			nodes.put(n.id, n);
+		}
+		Map<String, Object> m = (Map<String, Object>) Json.parse(methodsJson);
+		for (Object o : (List<Object>) m.get("methods")) {
+			Method me = new Method((Map<String, Object>) o);
+			methods.computeIfAbsent(me.skill, k -> new ArrayList<>()).add(me);
+		}
+		for (Object o : (List<Object>) m.get("bankedRecipes")) {
+			Recipe r = new Recipe((Map<String, Object>) o);
+			recipes.computeIfAbsent(r.skill, k -> new ArrayList<>()).add(r);
+		}
+		for (Map.Entry<String, Object> e : ((Map<String, Object>) m.get("boosts")).entrySet())
+			boosts.put(e.getKey(), ((Long) e.getValue()).intValue());
+		if (unlocksJson != null) {
+			Map<String, Object> u = (Map<String, Object>) Json.parse(unlocksJson);
+			for (Map.Entry<String, Object> e : ((Map<String, Object>) u.get("skills")).entrySet())
+				skillUnlocks.put(e.getKey(), (Map<String, Object>) e.getValue());
+		}
+	}
+
+	public static Knowledge load(Path dir) throws IOException {
+		Path unlocks = dir.resolve("skill-unlocks.json");
+		return new Knowledge(Files.readString(dir.resolve("quest-helper-graph.json"), StandardCharsets.UTF_8),
+			Files.readString(dir.resolve("methods.json"), StandardCharsets.UTF_8),
+			Files.exists(unlocks) ? Files.readString(unlocks, StandardCharsets.UTF_8) : null);
+	}
+
+	/**
+	 * Highest boost Quest Helper lists for a skill, applying its own Thieving rule (1 below 45, 2 below 65) and its
+	 * optional spicy-stew floor of 5. Returns 0 for skills it does not list.
+	 */
+	public int highestBoost(String skill, int currentLevel, boolean spicyStew) {
+		Integer b = boosts.get(skill);
+		if (b == null) return 0;
+		if (spicyStew && b < 5) return 5;
+		if ("THIEVING".equals(skill)) {
+			if (currentLevel < 45) return 1;
+			if (currentLevel < 65) return 2;
+		}
+		return b;
+	}
+}
