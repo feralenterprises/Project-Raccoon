@@ -1,0 +1,247 @@
+package pf.goals;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Plain-Java checks (no test framework). Run: java -cp build/classes:build/test pf.goals.GoalPlannerTests <module dir> */
+public final class GoalPlannerTests {
+	private static int pass, fail;
+	private static Knowledge k;
+	private static GoalPlanner p;
+	private static Path dir;
+
+	public static void main(String[] args) throws Exception {
+		dir = Paths.get(args.length > 0 ? args[0] : ".");
+		k = Knowledge.load(dir.resolve("data"));
+		p = new GoalPlanner(k);
+		xpTable();
+		knowledgeCoverage();
+		freshSongOfTheElves();
+		unknownEvidenceStaysUnknown();
+		finishedGoalDoesNotExpand();
+		herbloreGateAndBankChain();
+		bankUnknownIsNotEmpty();
+		boostWithinCeiling();
+		diaryAlternatives();
+		questPointOptions();
+		grandmasterComposite();
+		deterministic();
+		layoutGoalOnTop();
+		System.out.println(pass + " goal planner checks passed, " + fail + " failed.");
+		if (fail > 0) System.exit(1);
+	}
+
+	static void check(String name, boolean ok) {
+		if (ok) { pass++; System.out.println("PASS " + name); }
+		else { fail++; System.out.println("FAIL " + name); }
+	}
+
+	static Account account(String fixture) throws Exception {
+		return Account.parse(Files.readString(dir.resolve("fixtures").resolve(fixture), StandardCharsets.UTF_8));
+	}
+
+	@SuppressWarnings("unchecked")
+	static Map<String, Object> node(Map<String, Object> plan, String id) {
+		for (Object o : (List<Object>) plan.get("nodes")) if (id.equals(((Map<String, Object>) o).get("id"))) return (Map<String, Object>) o;
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	static List<Map<String, Object>> nodes(Map<String, Object> plan) {
+		return (List<Map<String, Object>>) (List<?>) plan.get("nodes");
+	}
+
+	@SuppressWarnings("unchecked")
+	static Map<String, Object> option(Map<String, Object> n, String id) {
+		for (Object o : (List<Object>) ((Map<String, Object>) n.get("detail")).get("options"))
+			if (id.equals(((Map<String, Object>) o).get("id"))) return (Map<String, Object>) o;
+		return null;
+	}
+
+	@SuppressWarnings("unchecked")
+	static Map<String, Object> detail(Map<String, Object> n) {
+		return (Map<String, Object>) n.get("detail");
+	}
+
+	static void xpTable() {
+		check("XP-1 level 2 needs 83 XP and level 99 needs 13,034,431 (RuneLite table)",
+			GoalPlanner.xpForLevel(2) == 83 && GoalPlanner.xpForLevel(99) == 13034431);
+		check("XP-2 levelForXp is the inverse at boundaries", GoalPlanner.levelForXp(82) == 1 && GoalPlanner.levelForXp(83) == 2
+			&& GoalPlanner.levelForXp(13034431) == 99 && GoalPlanner.levelForXp(200_000_000) == 99);
+	}
+
+	static void knowledgeCoverage() {
+		int gm = 0, tiers = 0, tasks = 0;
+		for (Knowledge.Node n : k.nodes.values()) {
+			if (n.isQuest() && "GRANDMASTER".equals(n.difficulty)) gm++;
+			if (n.isDiary()) { tiers++; tasks += n.tasks.size(); }
+		}
+		check("K-1 knowledge has 7 grandmaster quests, 48 diary tiers and 492 diary tasks", gm == 7 && tiers == 48 && tasks == 492);
+		check("K-2 every quest requirement points at a known quest", allQuestRefsResolve());
+		check("K-3 Herblore training is gated by Druidic Ritual (cited unlock)", "DRUIDIC_RITUAL".equals(k.skillUnlocks.get("HERBLORE").get("requiresQuest")));
+	}
+
+	static boolean allQuestRefsResolve() {
+		for (Knowledge.Node n : k.nodes.values()) {
+			List<Knowledge.Req> all = new ArrayList<>(n.requires);
+			for (Knowledge.Task t : n.tasks) for (List<Knowledge.Req> alt : t.alternatives) all.addAll(alt);
+			for (int i = 0; i < all.size(); i++) {
+				Knowledge.Req r = all.get(i);
+				all.addAll(r.of);
+				if ("quest".equals(r.kind) && !k.nodes.containsKey(r.quest)) return false;
+			}
+		}
+		return true;
+	}
+
+	static void freshSongOfTheElves() throws Exception {
+		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", account("fresh-account.json"), false);
+		check("SOTE-1 fresh account: goal is BLOCKED, nothing is DONE", "BLOCKED".equals(plan.get("goalStatus"))
+			&& nodes(plan).stream().noneMatch(n -> "DONE".equals(n.get("status"))));
+		check("SOTE-2 the chain includes Mourning's End Part II and Making History as prerequisites",
+			node(plan, "quest:MOURNINGS_END_PART_II") != null && node(plan, "quest:MAKING_HISTORY") != null
+				&& ((List<?>) node(plan, "quest:SONG_OF_THE_ELVES").get("requires")).contains("quest:MOURNINGS_END_PART_II"));
+		check("SOTE-3 every 70-level skill requirement is a milestone node", node(plan, "skill:AGILITY:70") != null
+			&& node(plan, "skill:CONSTRUCTION:70") != null && node(plan, "skill:WOODCUTTING:70") != null);
+		check("SOTE-4 a lower Agility milestone sits beneath the 70 milestone", ((List<?>) node(plan, "skill:AGILITY:70").get("requires")).contains("skill:AGILITY:56"));
+		check("SOTE-5 next steps include an actionable quest with no prerequisites", ((List<?>) plan.get("nextSteps")).contains("quest:WATERFALL_QUEST"));
+		check("SOTE-6 route lists every unfinished node once", ((List<?>) plan.get("route")).size()
+			== nodes(plan).stream().filter(n -> !"DONE".equals(n.get("status")) && !"CHOICE".equals(n.get("kind"))).count());
+	}
+
+	static void unknownEvidenceStaysUnknown() {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("name", "No evidence");
+		Account a = new Account(m);
+		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", a, false);
+		check("UNK-1 with no evidence the goal is UNKNOWN, not BLOCKED or DONE", "UNKNOWN".equals(plan.get("goalStatus")));
+		check("UNK-2 no node is DONE without evidence", nodes(plan).stream().noneMatch(n -> "DONE".equals(n.get("status"))));
+		check("UNK-3 skills without levels are UNKNOWN", "UNKNOWN".equals(node(plan, "skill:AGILITY:70").get("status")));
+	}
+
+	static void finishedGoalDoesNotExpand() {
+		Map<String, Object> m = new LinkedHashMap<>();
+		Map<String, Object> q = new LinkedHashMap<>();
+		q.put("SONG_OF_THE_ELVES", "FINISHED");
+		m.put("quests", q);
+		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", new Account(m), false);
+		check("FIN-1 a finished goal is DONE and not expanded", "DONE".equals(plan.get("goalStatus")) && nodes(plan).size() == 1);
+	}
+
+	static void herbloreGateAndBankChain() throws Exception {
+		Map<String, Object> fresh = p.plan("SONG_OF_THE_ELVES", account("fresh-account.json"), false);
+		check("HERB-1 fresh account: Herblore 70 is BLOCKED behind Druidic Ritual",
+			"BLOCKED".equals(node(fresh, "skill:HERBLORE:70").get("status"))
+				&& ((List<?>) node(fresh, "skill:HERBLORE:70").get("requires")).contains("quest:DRUIDIC_RITUAL"));
+		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", account("herblore-bank.json"), false);
+		Map<String, Object> herb = node(plan, "skill:HERBLORE:70");
+		check("HERB-2 with Druidic Ritual finished, Herblore is READY and the gate shows as a completed (green) prerequisite",
+			"READY".equals(herb.get("status")) && "DONE".equals(node(plan, "quest:DRUIDIC_RITUAL").get("status")));
+		Map<String, Object> bank = option(herb, "bank");
+		check("HERB-3 bank chain: 40 attack potions limited by 40 eyes of newt, 1,000 XP from them",
+			bank != null && Boolean.TRUE.equals(bank.get("available")) && usesHas(bank, "banked:attack_potion", 40, 10000));
+		check("HERB-4 banked XP is exact tenths and below the gap, so the gap is not marked covered",
+			(Long) bank.get("xpTenths") == 13600L && Boolean.FALSE.equals(bank.get("coversGap")));
+	}
+
+	@SuppressWarnings("unchecked")
+	static boolean usesHas(Map<String, Object> bank, String recipe, long actions, long xp) {
+		for (Object o : (List<Object>) bank.get("uses")) {
+			Map<String, Object> u = (Map<String, Object>) o;
+			if (recipe.equals(u.get("recipe")) && ((Long) u.get("actions")) == actions && ((Long) u.get("xpTenths")) == xp) return true;
+		}
+		return false;
+	}
+
+	static void bankUnknownIsNotEmpty() throws Exception {
+		Map<String, Object> m = new LinkedHashMap<>();
+		Map<String, Object> s = new LinkedHashMap<>();
+		Map<String, Object> h = new LinkedHashMap<>();
+		h.put("level", 10L);
+		s.put("HERBLORE", h);
+		m.put("skills", s);
+		Map<String, Object> q = new LinkedHashMap<>();
+		q.put("DRUIDIC_RITUAL", "FINISHED");
+		m.put("quests", q);
+		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", new Account(m), false);
+		Map<String, Object> bank = option(node(plan, "skill:HERBLORE:70"), "bank");
+		check("BANK-1 unknown bank is reported as missing evidence, never as no supplies", bank.get("available") == null
+			&& String.valueOf(bank.get("text")).startsWith("No bank evidence"));
+		check("BANK-2 XP without exact evidence is an upper bound from the level", Boolean.TRUE.equals(detail(node(plan, "skill:HERBLORE:70")).get("xpNeededIsUpperBound")));
+		Map<String, Object> diary = p.plan("ARDOUGNE_HARD", new Account(m), false);
+		check("BANK-3 diary items with no bank evidence are UNKNOWN, not missing",
+			nodes(diary).stream().filter(n -> "ITEM".equals(n.get("kind"))).allMatch(n -> "UNKNOWN".equals(n.get("status"))));
+	}
+
+	static void boostWithinCeiling() throws Exception {
+		Account a = account("fresh-account.json");
+		Map<String, Object> m = new LinkedHashMap<>();
+		Map<String, Object> s = new LinkedHashMap<>();
+		Map<String, Object> f = new LinkedHashMap<>();
+		f.put("level", 68L);
+		s.put("FARMING", f);
+		m.put("skills", s);
+		Map<String, Object> plan = p.plan("ARDOUGNE_HARD", new Account(m), false);
+		Map<String, Object> farm = node(plan, "skill:FARMING:70");
+		Map<String, Object> boost = option(farm, "boost");
+		check("BOOST-1 Farming 68 to 70, boostable in the source, within Quest Helper's +3: boost offered",
+			boost != null && Boolean.TRUE.equals(boost.get("available")));
+		Map<String, Object> sote = p.plan("SONG_OF_THE_ELVES", a, false);
+		check("BOOST-2 a requirement not marked boostable is never offered a boost",
+			Boolean.FALSE.equals(option(node(sote, "skill:AGILITY:70"), "boost").get("available")));
+	}
+
+	static void diaryAlternatives() throws Exception {
+		Map<String, Object> plan = p.plan("ARDOUGNE_HARD", account("fresh-account.json"), false);
+		Map<String, Object> yan = node(plan, "task:ARDOUGNE_HARD:Yanille POH");
+		check("DIARY-1 a task with two ways keeps both as alternatives", yan != null && ((List<?>) yan.get("alternatives")).size() == 2);
+		check("DIARY-2 meeting task requirements never marks the task done", nodes(plan).stream()
+			.filter(n -> "DIARY_TASK".equals(n.get("kind"))).noneMatch(n -> "DONE".equals(n.get("status"))));
+		check("DIARY-3 the tier requires every task", ((List<?>) node(plan, "diary:ARDOUGNE_HARD").get("requires")).stream()
+			.filter(x -> String.valueOf(x).startsWith("task:")).count() == 12);
+	}
+
+	@SuppressWarnings("unchecked")
+	static void questPointOptions() throws Exception {
+		Map<String, Object> plan = p.plan("DRAGON_SLAYER_II", account("fresh-account.json"), false);
+		Map<String, Object> qp = node(plan, "qp:200");
+		Map<String, Object> d = detail(qp);
+		check("QP-1 fresh account: 200 QP node is BLOCKED and counts required quests first", "BLOCKED".equals(qp.get("status"))
+			&& (Integer) d.get("plannedFromRequiredQuests") > 0);
+		check("QP-2 extra quests are offered as options when required quests fall short",
+			(Integer) d.get("shortAfterRequiredQuests") > 0 && !((List<Object>) d.get("options")).isEmpty());
+		check("QP-3 options never repeat a quest already in the plan", ((List<Object>) d.get("options")).stream()
+			.noneMatch(o -> node(plan, "quest:" + ((Map<String, Object>) o).get("questId")) != null));
+	}
+
+	static void grandmasterComposite() throws Exception {
+		Map<String, Object> plan = p.plan("GOAL:GRANDMASTER_QUESTS", account("fresh-account.json"), false);
+		check("GM-1 composite goal requires all 7 grandmaster quests", ((List<?>) node(plan, "GOAL:GRANDMASTER_QUESTS").get("requires")).size() == 7);
+	}
+
+	static void deterministic() throws Exception {
+		Account a = account("herblore-bank.json");
+		String one = Json.write(p.plan("GOAL:GRANDMASTER_QUESTS", a, false));
+		String two = Json.write(new GoalPlanner(k).plan("GOAL:GRANDMASTER_QUESTS", a, false));
+		check("DET-1 identical inputs give byte-identical plans", one.equals(two));
+	}
+
+	@SuppressWarnings("unchecked")
+	static void layoutGoalOnTop() throws Exception {
+		Map<String, Object> plan = p.plan("DESERT_TREASURE_II", account("fresh-account.json"), false);
+		int top = 0;
+		for (Map<String, Object> n : nodes(plan)) top = Math.max(top, ((Number) n.get("layer")).intValue());
+		boolean below = true;
+		for (Map<String, Object> n : nodes(plan))
+			for (Object r : (List<Object>) n.get("requires"))
+				if (((Number) node(plan, (String) r).get("layer")).intValue() >= ((Number) n.get("layer")).intValue()) below = false;
+		check("MAP-1 goal is on the top row and every requirement sits on a lower row",
+			((Number) node(plan, "quest:DESERT_TREASURE_II").get("layer")).intValue() == top && below);
+	}
+}

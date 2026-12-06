@@ -1,0 +1,109 @@
+{
+ "name": "Fresh members account",
+ "members": true,
+ "combatLevel": 3,
+ "skills": {
+  "ATTACK": {
+   "level": 1,
+   "xp": 0
+  },
+  "DEFENCE": {
+   "level": 1,
+   "xp": 0
+  },
+  "STRENGTH": {
+   "level": 1,
+   "xp": 0
+  },
+  "HITPOINTS": {
+   "level": 10,
+   "xp": 1154
+  },
+  "RANGED": {
+   "level": 1,
+   "xp": 0
+  },
+  "PRAYER": {
+   "level": 1,
+   "xp": 0
+  },
+  "MAGIC": {
+   "level": 1,
+   "xp": 0
+  },
+  "COOKING": {
+   "level": 1,
+   "xp": 0
+  },
+  "WOODCUTTING": {
+   "level": 1,
+   "xp": 0
+  },
+  "FLETCHING": {
+   "level": 1,
+   "xp": 0
+  },
+  "FISHING": {
+   "level": 1,
+   "xp": 0
+  },
+  "FIREMAKING": {
+   "level": 1,
+   "xp": 0
+  },
+  "CRAFTING": {
+   "level": 1,
+   "xp": 0
+  },
+  "SMITHING": {
+   "level": 1,
+   "xp": 0
+  },
+  "MINING": {
+   "level": 1,
+   "xp": 0
+  },
+  "HERBLORE": {
+   "level": 1,
+   "xp": 0
+  },
+  "AGILITY": {
+   "level": 1,
+   "xp": 0
+  },
+  "THIEVING": {
+   "level": 1,
+   "xp": 0
+  },
+  "SLAYER": {
+   "level": 1,
+   "xp": 0
+  },
+  "FARMING": {
+   "level": 1,
+   "xp": 0
+  },
+  "RUNECRAFT": {
+   "level": 1,
+   "xp": 0
+  },
+  "HUNTER": {
+   "level": 1,
+   "xp": 0
+  },
+  "CONSTRUCTION": {
+   "level": 1,
+   "xp": 0
+  },
+  "SAILING": {
+   "level": 1,
+   "xp": 0
+  }
+ },
+ "quests": {},
+ "questsComplete": true,
+ "diaries": {},
+ "diariesComplete": true,
+ "bank": {},
+ "carried": {}
+}
