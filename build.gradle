@@ -225,6 +225,13 @@ tasks.register('itemIconCacheTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.itemicon.ItemIconCacheTests'
 	headless(it)
 }
+tasks.register('friendsRecoveryTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsRecoveryTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'friendsRecoveryTests' }
 tasks.register('bankPerformanceTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-02 (#10): Bank Memory with a 1,400-item live bank at 2x: no shadow re-render, bounded repaint and interactions (categories cold/warm, search, sort, grid/list, scroll, hover, live update, Settings), view reuse'
