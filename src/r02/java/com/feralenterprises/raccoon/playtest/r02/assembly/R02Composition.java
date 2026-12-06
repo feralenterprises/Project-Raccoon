@@ -50,13 +50,14 @@ public final class R02Composition implements Disposable {
 	/** PLAY: the host's combat planner (Burrow core); NONE otherwise. Set once, before pages are built. */
 	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor = com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE;
 
-	private com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed = com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE;
-	/** PLAY: Current Activity from Burrow's engine; NONE in REVIEW, demo and tests. EDT, before pages read it. */
 	private com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives = com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE;
 	/** OBJ-001: the host's objective service for every page; NONE keeps REVIEW and demo unchanged. EDT. */
 	public void setObjectives(com.feralenterprises.raccoon.playtest.r02.objective.Objectives o) {
 		objectives = o == null ? com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE : o;
 	}
+
+	private com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed = com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE;
+	/** PLAY: Current Activity from Burrow's engine; NONE in REVIEW, demo and tests. EDT, before pages read it. */
 	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { activityFeed = java.util.Objects.requireNonNull(f); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { combatAdvisor = java.util.Objects.requireNonNull(a); }
 	/** PLAY (BIB-001.4): the bank-preparation offer; cleared whenever the page changes, so it is only ever what is shown. */
