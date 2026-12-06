@@ -56,7 +56,7 @@ public final class ActivityRaeunTests {
 			&& value(laps, "Best lap") == null);
 		List<ActivityModel.Line> split = RaeunSections.split(empty);
 		check("zero course time: hands-on and hands-free are unavailable", value(split, "Hands-on") == null && value(split, "Hands-free") == null);
-		check("zero course time: clicks per lap unavailable", value(split, "Clicks per lap") == null);
+		check("zero course time: clicks per lap unavailable", value(split, "Observed clicks / lap") == null);
 		check("unobserved chest XP and loot stay unavailable", value(RaeunSections.chest(empty), "Thieving XP") == null
 			&& value(RaeunSections.chest(empty), "Sunken treasure") == null);
 		check("no laps: no history rows (no fake rows)", RaeunSections.history(empty).isEmpty());
@@ -78,14 +78,14 @@ public final class ActivityRaeunTests {
 		check("unqualified click gaps never appear as hands-on or hands-free percentages", value(split, "Hands-on") == null
 			&& value(split, "Hands-free") == null);
 		check("timed laps stay unclassified for attention", "4:03.40".equals(value(split, "Unclassified lap time")));
-		check("clicks per lap from counted laps only", "32.5".equals(value(split, "Clicks per lap")));
+		check("clicks per lap from counted laps only", "32.5".equals(value(split, "Observed clicks / lap")));
 		check("chest opens and observed Thieving XP", "2".equals(value(RaeunSections.chest(h), "Chest opens"))
 			&& "300".equals(value(RaeunSections.chest(h), "Thieving XP")));
 		List<ActivityModel.Line> hist = RaeunSections.history(h);
 		check("history newest first with PB on the fastest timed lap", hist.size() == 2 && hist.get(0).label.equals("Lap 2 · PB · 2,340 XP")
 			&& "1:58.60".equals(hist.get(0).value) && hist.get(1).label.equals("Lap 1 · 2,340 XP"));
 		check("now: obstacle in progress with this lap's observed progress", "In progress".equals(value(RaeunSections.now(h), "Obstacle"))
-			&& "525 XP".equals(value(RaeunSections.now(h), "This lap · 12 clicks")) && "Lap 3".equals(value(RaeunSections.now(h), "Lap")));
+			&& "525 XP".equals(value(RaeunSections.now(h), "This lap · 12 observed clicks")) && "Lap 3".equals(value(RaeunSections.now(h), "Lap")));
 
 		// a lap without a readable receipt never becomes a PB
 		Course untimed = course(1, 0, 200, 0, 0, 0, false, 0, 0, List.of(lap(1, -1, 2_960, 9, 380, 360, 0)), List.of());
@@ -118,6 +118,8 @@ public final class ActivityRaeunTests {
 		ActivityFeed.View v = new ActivityFeed.View(live.account(), "Prison of Ræun", "Active", true, Collections.emptyList(),
 			List.of("Active course time"), 11849, "prison_of_raeun", h);
 		ActivityModel model = ActivityModel.of(FixtureSnapshot.builder(live).generation(1).revision(1).build(), null, null, Instant.EPOCH, v);
+		check("engine notices move out of normal course progress", !model.notes.contains("Active course time")
+			&& model.diagnostics.contains("Active course time"));
 		check("live Ræun model keeps the engine's course projection", model.course == h && "prison_of_raeun".equals(model.activityId));
 		check("live model is never labelled simulated", "Live".equals(model.sourceTag) && !"Session simulator".equals(model.footer));
 		check("live details acknowledge supported observations without denying an adapter", ActivityModel.dataDetails(live).contains("supported game observations")

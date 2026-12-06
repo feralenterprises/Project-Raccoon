@@ -243,8 +243,10 @@ public final class CurrentActivityText {
             }
         }
         if (s.course() != null) {
+            if (s.elapsedSeconds() >= 0) rows.add(new Row("Elapsed course time", duration(s.elapsedSeconds()), "", 0, false));
             var course = s.course();
-            if (course.fastObstacles > 0) rows.add(new Row("Fast obstacles", number(course.fastObstacles)
+            rows.add(new Row("XP-matched traversals", number(course.completedTraversals), "", 0, false));
+            if (course.fastObstacles > 0) rows.add(new Row("Fast / advanced", number(course.fastObstacles)
                 + " · " + duration(course.fastTicks * 3 / 5), "", 0, false));
             if (course.slowGaps > 0) rows.add(new Row("Slow gaps", number(course.slowGaps)
                 + " · " + duration(course.slowTicks * 3 / 5), "", 0, false));

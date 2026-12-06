@@ -73,6 +73,8 @@ final class ActivityModel {
 	final List<Metric> metrics;
 	final List<Line> lines;
 	final List<String> notes;
+	final List<String> diagnostics;
+	final List<ActivityFeed.Row> observedLoot;
 	final String coverage, footer, recordId;
 	/** Right of the status line: "Simulated" for fixture scopes; a live account (PLAY) is never labelled simulated. */
 	final String sourceTag;
@@ -100,6 +102,8 @@ final class ActivityModel {
 		metrics = Collections.unmodifiableList(b.metrics);
 		lines = Collections.unmodifiableList(b.lines);
 		notes = Collections.unmodifiableList(b.notes);
+		diagnostics = List.copyOf(b.diagnostics);
+		observedLoot = b.observedLoot;
 		coverage = b.coverage;
 		footer = state == State.UNAVAILABLE ? null : b.live ? b.liveFooter : "Session simulator";
 		activityId = b.activityId;
@@ -165,6 +169,8 @@ final class ActivityModel {
 		final List<Metric> metrics = new ArrayList<>();
 		final List<Line> lines = new ArrayList<>();
 		final List<String> notes = new ArrayList<>();
+		final List<String> diagnostics = new ArrayList<>();
+		List<ActivityFeed.Row> observedLoot = List.of();
 
 		ActivityModel build() { return new ActivityModel(this); }
 
@@ -210,15 +216,21 @@ final class ActivityModel {
 			heading = "Session progress";
 			heroImage = defaultRogue(rogueActivity(v.activityId), heroImage, sharedRogue(in));
 			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
+			observedLoot = v.observedLoot;
 			for (ActivityFeed.Row r : v.rows) {
 				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
 				String value = unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag;
 				if (unknown && "warming up".equals(r.tag)) {
 					value = "Next level in".equals(r.label) ? "Calculating…" : "Warming up…";
 				}
-				lines.add(new Line((r.indent ? "  " : "") + r.label, value));
+				if (v.course != null && (r.label.startsWith("Unmatched ") || r.label.startsWith("Other: "))) {
+					diagnostics.add(r.label + ": " + (value == null ? "Unavailable" : value));
+				} else {
+					lines.add(new Line((r.indent ? "  " : "") + r.label, value));
+				}
 			}
-			notes.addAll(v.notes);
+			if (v.course != null) diagnostics.addAll(v.notes);
+			else notes.addAll(v.notes);
 			if (notes.isEmpty()) notes.add(v.active ? "Observed from your game this session." : "No new actions detected. Active time is paused.");
 			return this;
 		}
