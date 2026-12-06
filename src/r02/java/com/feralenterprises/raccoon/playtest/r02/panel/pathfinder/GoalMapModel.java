@@ -128,7 +128,7 @@ final class GoalMapModel {
 	/** Node id to every node that requires it, drawn or not (for the dock's Unlocks list). */
 	final Map<String, List<String>> allUnlocks = new LinkedHashMap<>();
 
-	static boolean isGroup(MapNode n) { return "SKILLS".equals(n.kind); }
+	static boolean isGroup(MapNode n) { return "SKILLS".equals(n.kind) || "ITEMS".equals(n.kind); }
 
 	/**
 	 * Each step with two or more skill requirements gets one "Skill levels" node instead of a row of milestones (the
@@ -136,10 +136,16 @@ final class GoalMapModel {
 	 * on those milestones (e.g. Druidic Ritual before Herblore) is drawn under the group so the path stays visible.
 	 */
 	private void groupSkills() {
+		group("SKILL", "SKILLS", "Skills for ", " levels met");
+		group("ITEM", "ITEMS", "Items for ", " owned");
+	}
+
+	/** Collapses a step's two or more requirements of {@code kind} into one group node of {@code groupKind}. */
+	private void group(String kind, String groupKind, String labelPrefix, String metSuffix) {
 		for (MapNode n : new ArrayList<>(all.values())) {
-			if ("SKILL".equals(n.kind) || isGroup(n)) continue;
+			if (kind.equals(n.kind) || isGroup(n)) continue;
 			List<String> skills = new ArrayList<>();
-			for (String r : n.requires) { MapNode rn = all.get(r); if (rn != null && "SKILL".equals(rn.kind)) skills.add(r); }
+			for (String r : n.requires) { MapNode rn = all.get(r); if (rn != null && kind.equals(rn.kind)) skills.add(r); }
 			if (skills.size() < 2) continue;
 			int met = 0;
 			Status worst = Status.DONE;
@@ -151,8 +157,8 @@ final class GoalMapModel {
 			Map<String, Object> d = new LinkedHashMap<>();
 			d.put("for", n.id);
 			d.put("skills", skills);
-			String gid = "skills:" + n.id;
-			MapNode g = new MapNode(gid, "SKILLS", "Skills for " + n.label, met + " / " + skills.size() + " levels met", worst, n.layer - 1, skills,
+			String gid = groupKind.toLowerCase(java.util.Locale.ROOT) + ":" + n.id;
+			MapNode g = new MapNode(gid, groupKind, labelPrefix + n.label, met + " / " + skills.size() + metSuffix, worst, n.layer - 1, skills,
 				Collections.emptyList(), Collections.emptyList(), d);
 			all.put(gid, g);
 			List<String> keep = new ArrayList<>();
@@ -355,6 +361,7 @@ final class GoalMapModel {
 			case "CHECK": return "Check in game";
 			case "CHOICE": return "Alternative routes";
 			case "SKILLS": return "Skill requirements";
+			case "ITEMS": return "Item requirements";
 			case "DIARY_TIER": return "Achievement diary";
 			case "DIARY_TASK": return "Diary task";
 			default: return n.kind;
@@ -384,6 +391,10 @@ final class GoalMapModel {
 				return "Every skill level " + (f == null ? "this step" : f.label) + " needs. "
 					+ (expanded.contains(n.id) ? "Each level is drawn on the map below." : "Show them on the map to pick one, or read the list here.");
 			}
+			case "ITEMS": {
+				MapNode f = all.get(String.valueOf(d.get("for")));
+				return "Items to have for " + (f == null ? "this step" : f.label) + ", checked against your bank and carried items.";
+			}
 			case "DIARY_TASK": return "Complete this " + n.label.toLowerCase() + " task for its diary tier.";
 			case "DIARY_TIER": return "Complete every task in " + n.label + ".";
 			default: return "Finish everything below to reach this goal.";
@@ -395,13 +406,13 @@ final class GoalMapModel {
 	List<Section> sections(MapNode n) {
 		List<Section> out = new ArrayList<>();
 		Map<String, Object> d = n.detail;
-		Section req = new Section(isGroup(n) ? "Skill levels" : "Requirements");
+		Section req = new Section("SKILLS".equals(n.kind) ? "Skill levels" : "ITEMS".equals(n.kind) ? "Items" : "Requirements");
 		for (String r : n.requires) {
 			MapNode rn = all.get(r);
 			if (rn != null) req.lines.add(mark(rn.status) + rn.label + (rn.sub == null ? "" : " — " + rn.sub));
 		}
 		if (!req.lines.isEmpty()) out.add(req);
-		if (isGroup(n)) {
+		if ("SKILLS".equals(n.kind)) {
 			Section ways = new Section("Ways to get there");
 			for (String r : n.requires) {
 				MapNode rn = all.get(r);
@@ -424,7 +435,7 @@ final class GoalMapModel {
 				for (String r : n.alternatives.get(i)) { MapNode rn = nodes.get(r); if (rn != null) names.add(rn.label); }
 				Status s = i < st.size() ? Status.valueOf(st.get(i)) : Status.UNKNOWN;
 				String label = i < n.alternativeLabels.size() ? n.alternativeLabels.get(i) : "Way " + (i + 1);
-				alt.lines.add(mark(s) + label + (names.isEmpty() ? "" : ": " + String.join(", ", names)));
+				alt.lines.add(mark(s) + label + (names.isEmpty() ? ": no other requirements listed" : ": " + String.join(", ", names)));
 			}
 			out.add(alt);
 		}
@@ -528,6 +539,7 @@ final class GoalMapModel {
 			case READY:
 				switch (n.kind) {
 					case "SKILLS": return "Train these levels — each has its own options below.";
+					case "ITEMS": return "Get the missing items listed below.";
 					case "SKILL": return "Train " + n.label + " — pick a way below.";
 					case "QUEST": case "MINIQUEST": return "Do " + n.label + " now (open it in Quest Helper).";
 					case "QUEST_START": return n.label + " now.";

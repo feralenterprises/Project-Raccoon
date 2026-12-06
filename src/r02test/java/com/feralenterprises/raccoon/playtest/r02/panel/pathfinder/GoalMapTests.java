@@ -178,7 +178,12 @@ public final class GoalMapTests {
 		MapNode yan = gmMap.model().nodes.get("task:ARDOUGNE_HARD:Yanille POH");
 		check("DIARY-1 diary task with two ways shows both alternative routes", yan != null && yan.alternatives.size() == 2);
 		gmMap.select(yan.id, false);
-		check("DIARY-2 dock lists the alternative routes", dockText(gmMap).contains("Alternative routes"));
+		check("DIARY-2 dock lists the alternative routes", dockText(gmMap).contains("Alternative routes")
+			&& dockText(gmMap).contains("Way 2: no other requirements listed"));
+		check("DIARY-3 a task whose requirements are met is available even when tier completion is unknown",
+			yan.status == Status.READY && yan.sub.contains("completion unknown"));
+		check("DIARY-4 a task's items collapse into one node with owned counts",
+			gmMap.model().nodes.values().stream().anyMatch(n -> "ITEMS".equals(n.kind) && n.sub.endsWith(" owned")));
 		if (out != null) save(gmMap.render(1280, 860), out.resolve("04-ardougne-hard-diary.png"));
 		gm.back();
 		check("BACK-1 goal Back returns to the previous goal", gm.goal().equals("GOAL:GRANDMASTER_QUESTS"));
