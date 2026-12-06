@@ -1,0 +1,574 @@
+package com.feralenterprises.raccoon.playtest.r02.panel.pathfinder;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+/**
+ * View model for the Pathfinder goal map: typed nodes from a planner plan, a layered layout (goal on top), the selected
+ * route highlight, and the text of the selected-node dock. No Swing here so it can be tested headless.
+ */
+final class GoalMapModel {
+	enum Status {
+		DONE("Completed"), READY("Available"), BLOCKED("Locked"), UNKNOWN("Unknown");
+		final String label;
+		Status(String label) { this.label = label; }
+	}
+
+	static final class MapNode {
+		final String id, kind, label;
+		String sub;
+		Status status;
+		int layer;
+		final List<String> requires;
+		final List<List<String>> alternatives;
+		final List<String> alternativeLabels;
+		final Map<String, Object> detail;
+		double x, y, w, h;
+		boolean goal;
+
+		MapNode(String id, String kind, String label, String sub, Status status, int layer, List<String> requires,
+			List<List<String>> alternatives, List<String> alternativeLabels, Map<String, Object> detail) {
+			this.id = id;
+			this.kind = kind;
+			this.label = label;
+			this.sub = sub;
+			this.status = status;
+			this.layer = layer;
+			this.requires = new ArrayList<>(requires);
+			this.alternatives = alternatives;
+			this.alternativeLabels = alternativeLabels;
+			this.detail = detail;
+		}
+
+		boolean big() { return goal; }
+		double cx() { return x + w / 2; }
+		double cy() { return y + h / 2; }
+	}
+
+	/** A dock section: a heading and its lines. Each line may start with a status marker (see {@link #mark}). */
+	static final class Section {
+		final String title;
+		final List<String> lines = new ArrayList<>();
+		Section(String title) { this.title = title; }
+	}
+
+	static final int ROW = 104, GAP = 22, MARGIN = 40;
+
+	final String goalId, goalLabel;
+	final Map<String, MapNode> nodes = new LinkedHashMap<>();
+	/** Node id to ids of nodes that require it (what it unlocks). */
+	final Map<String, List<String>> unlocks = new LinkedHashMap<>();
+	final List<String> nextSteps, route;
+	final int done, total;
+	final Map<String, Object> evidence;
+	/** Skill groups shown expanded (their milestones drawn as separate nodes). */
+	final Set<String> expanded;
+	/** Every node in the plan, including those not drawn (collapsed skill milestones, hidden completed steps). */
+	final Map<String, MapNode> all = new LinkedHashMap<>();
+	double width, height;
+
+	GoalMapModel(Map<String, Object> plan) {
+		this(plan, false, Collections.emptySet());
+	}
+
+	GoalMapModel(Map<String, Object> plan, boolean hideDone) {
+		this(plan, hideDone, Collections.emptySet());
+	}
+
+	/** {@code hideDone} drops completed nodes (never the goal) to keep the future in view; rows are re-packed. */
+	@SuppressWarnings("unchecked")
+	GoalMapModel(Map<String, Object> plan, boolean hideDone, Set<String> expanded) {
+		this.expanded = expanded;
+		goalId = (String) plan.get("goal");
+		goalLabel = (String) plan.get("goalLabel");
+		nextSteps = (List<String>) plan.get("nextSteps");
+		route = (List<String>) plan.get("route");
+		Map<String, Object> progress = (Map<String, Object>) plan.get("progress");
+		done = ((Number) progress.get("done")).intValue();
+		total = ((Number) progress.get("total")).intValue();
+		evidence = (Map<String, Object>) plan.get("evidence");
+		for (Object o : (List<Object>) plan.get("nodes")) {
+			Map<String, Object> m = (Map<String, Object>) o;
+			MapNode n = new MapNode((String) m.get("id"), (String) m.get("kind"), (String) m.get("label"), (String) m.get("sub"),
+				Status.valueOf((String) m.get("status")), ((Number) m.get("layer")).intValue(), (List<String>) m.get("requires"),
+				m.get("alternatives") == null ? Collections.emptyList() : (List<List<String>>) m.get("alternatives"),
+				m.get("alternativeLabels") == null ? Collections.emptyList() : (List<String>) m.get("alternativeLabels"),
+				(Map<String, Object>) m.get("detail"));
+			all.put(n.id, n);
+		}
+		if (all.get(goalId) != null) all.get(goalId).goal = true;
+		groupSkills();
+		// Draw only what the goal can reach through visible edges; collapsed milestones stay in the dock.
+		java.util.Deque<String> todo = new ArrayDeque<>();
+		todo.add(goalId);
+		Set<String> seen = new HashSet<>();
+		while (!todo.isEmpty()) {
+			String id = todo.poll();
+			MapNode n = all.get(id);
+			if (n == null || !seen.add(id)) continue;
+			if (hideDone && n.status == Status.DONE && !id.equals(goalId)) continue;
+			nodes.put(id, n);
+			todo.addAll(visibleRequires(n));
+		}
+		for (MapNode n : nodes.values()) for (String r : visibleRequires(n)) if (nodes.containsKey(r)) unlocks.computeIfAbsent(r, x -> new ArrayList<>()).add(n.id);
+		for (MapNode n : all.values()) for (String r : allRequires(n)) allUnlocks.computeIfAbsent(r, x -> new ArrayList<>()).add(n.id);
+		layer();
+		layout();
+	}
+
+	/** Node id to every node that requires it, drawn or not (for the dock's Unlocks list). */
+	final Map<String, List<String>> allUnlocks = new LinkedHashMap<>();
+
+	static boolean isGroup(MapNode n) { return "SKILLS".equals(n.kind); }
+
+	/**
+	 * Each step with two or more skill requirements gets one "Skill levels" node instead of a row of milestones (the
+	 * approved design's "Requirements 3/4"). Expanding a group draws its milestones; while collapsed, any non-skill gate
+	 * on those milestones (e.g. Druidic Ritual before Herblore) is drawn under the group so the path stays visible.
+	 */
+	private void groupSkills() {
+		for (MapNode n : new ArrayList<>(all.values())) {
+			if ("SKILL".equals(n.kind) || isGroup(n)) continue;
+			List<String> skills = new ArrayList<>();
+			for (String r : n.requires) { MapNode rn = all.get(r); if (rn != null && "SKILL".equals(rn.kind)) skills.add(r); }
+			if (skills.size() < 2) continue;
+			int met = 0;
+			Status worst = Status.DONE;
+			for (String r : skills) {
+				Status st = all.get(r).status;
+				if (st == Status.DONE) met++;
+				if (rank(st) > rank(worst)) worst = st;
+			}
+			Map<String, Object> d = new LinkedHashMap<>();
+			d.put("for", n.id);
+			d.put("skills", skills);
+			String gid = "skills:" + n.id;
+			MapNode g = new MapNode(gid, "SKILLS", "Skills for " + n.label, met + " / " + skills.size() + " levels met", worst, n.layer - 1, skills,
+				Collections.emptyList(), Collections.emptyList(), d);
+			all.put(gid, g);
+			List<String> keep = new ArrayList<>();
+			for (String r : n.requires) if (!skills.contains(r)) keep.add(r);
+			keep.add(gid);
+			n.requires.clear();
+			n.requires.addAll(keep);
+		}
+	}
+
+	private static int rank(Status s) {
+		return s == Status.DONE ? 0 : s == Status.READY ? 1 : s == Status.UNKNOWN ? 2 : 3;
+	}
+
+	/** Requirements drawn on the map: a collapsed group shows only the non-skill gates beneath its milestones. */
+	List<String> visibleRequires(MapNode n) {
+		if (!isGroup(n) || expanded.contains(n.id)) return allRequires(n);
+		List<String> gates = new ArrayList<>();
+		java.util.Deque<String> todo = new ArrayDeque<>(n.requires);
+		Set<String> seen = new HashSet<>();
+		while (!todo.isEmpty()) {
+			MapNode m = all.get(todo.poll());
+			if (m == null || !seen.add(m.id)) continue;
+			for (String r : allRequires(m)) {
+				MapNode rn = all.get(r);
+				if (rn == null) continue;
+				if ("SKILL".equals(rn.kind)) todo.add(r);
+				else if (!gates.contains(r)) gates.add(r);
+			}
+		}
+		return gates;
+	}
+
+	/** Rows from the drawn graph: a node sits one row above its highest drawn requirement. */
+	private void layer() {
+		Map<String, Integer> memo = new HashMap<>();
+		for (MapNode n : nodes.values()) n.layer = layerOf(n, memo, new HashSet<>());
+		int top = 0;
+		for (MapNode n : nodes.values()) top = Math.max(top, n.layer);
+		MapNode g = goal();
+		if (g != null) g.layer = top;
+	}
+
+	private int layerOf(MapNode n, Map<String, Integer> memo, Set<String> stack) {
+		Integer m = memo.get(n.id);
+		if (m != null) return m;
+		if (!stack.add(n.id)) return 0;
+		int l = 0;
+		for (String r : visibleRequires(n)) { MapNode rn = nodes.get(r); if (rn != null) l = Math.max(l, layerOf(rn, memo, stack) + 1); }
+		stack.remove(n.id);
+		memo.put(n.id, l);
+		return l;
+	}
+
+	static List<String> allRequires(MapNode n) {
+		List<String> l = new ArrayList<>(n.requires);
+		for (List<String> alt : n.alternatives) for (String r : alt) if (!l.contains(r)) l.add(r);
+		return l;
+	}
+
+	MapNode goal() { return nodes.get(goalId); }
+
+	/** First actionable step, or null when nothing is actionable (all done, blocked by evidence, or unknown). */
+	MapNode current() {
+		for (String id : route) {
+			MapNode n = nodes.get(id);
+			if (n != null && n.status == Status.READY && !isGroup(n)) return n;
+		}
+		for (String id : route) {
+			MapNode n = all.get(id);
+			if (n != null && n.status == Status.READY) {
+				// A collapsed milestone: point at the drawn group that holds it.
+				for (MapNode g : nodes.values()) if (isGroup(g) && g.requires.contains(id)) return g;
+			}
+		}
+		return null;
+	}
+
+	private void layout() {
+		TreeMap<Integer, List<MapNode>> sparse = new TreeMap<>();
+		for (MapNode n : nodes.values()) sparse.computeIfAbsent(n.layer, x -> new ArrayList<>()).add(n);
+		// Re-pack rows so hidden layers leave no empty bands; start from the planner's order within a row.
+		TreeMap<Integer, List<MapNode>> rows = new TreeMap<>();
+		int rowRank = 0;
+		for (List<MapNode> row : sparse.values()) rows.put(rowRank++, row);
+		int top = rows.isEmpty() ? 0 : rows.lastKey();
+		double widest = 0;
+		Map<Integer, Double> rowWidth = new TreeMap<>();
+		for (Map.Entry<Integer, List<MapNode>> e : rows.entrySet()) {
+			double w = 0;
+			for (MapNode n : e.getValue()) {
+				n.w = n.big() ? 230 : "CHOICE".equals(n.kind) ? 120 : 170;
+				n.h = n.big() ? 74 : "CHOICE".equals(n.kind) ? 46 : 58;
+				w += n.w + GAP;
+			}
+			rowWidth.put(e.getKey(), w - GAP);
+			widest = Math.max(widest, w - GAP);
+		}
+		// Reduce crossings: order each row by the mean slot of what it connects to, sweeping up then down.
+		Map<String, Double> slot = new HashMap<>();
+		for (List<MapNode> row : rows.values()) for (int i = 0; i < row.size(); i++) slot.put(row.get(i).id, i - row.size() / 2.0);
+		for (int sweep = 0; sweep < 4; sweep++) {
+			boolean up = sweep % 2 == 0;
+			List<Integer> keys = new ArrayList<>(rows.keySet());
+			if (!up) Collections.reverse(keys);
+			for (int key : keys) {
+				List<MapNode> row = rows.get(key);
+				Map<String, Double> bary = new HashMap<>();
+				for (MapNode n : row) {
+					List<String> near = up ? visibleRequires(n) : unlocks.getOrDefault(n.id, Collections.emptyList());
+					double sum = 0;
+					int c = 0;
+					for (String r : near) { Double sv = slot.get(r); if (sv != null && nodes.containsKey(r)) { sum += sv; c++; } }
+					bary.put(n.id, c == 0 ? slot.get(n.id) : sum / c);
+				}
+				row.sort(java.util.Comparator.comparingDouble((MapNode n) -> bary.get(n.id)).thenComparing(n -> n.id));
+				for (int i = 0; i < row.size(); i++) slot.put(row.get(i).id, i - row.size() / 2.0);
+			}
+		}
+		// Wrap wide rows into stacked sub-rows so big goals grow taller rather than unreadably wide.
+		double maxRow = 0;
+		Map<Integer, List<List<MapNode>>> bands = new TreeMap<>();
+		for (Map.Entry<Integer, List<MapNode>> e : rows.entrySet()) {
+			List<MapNode> row = e.getValue();
+			int lines = (row.size() + MAX_PER_ROW - 1) / MAX_PER_ROW;
+			int per = (row.size() + lines - 1) / lines;
+			List<List<MapNode>> split = new ArrayList<>();
+			for (int i = 0; i < row.size(); i += per) split.add(row.subList(i, Math.min(row.size(), i + per)));
+			bands.put(e.getKey(), split);
+			for (List<MapNode> line : split) {
+				double w = -GAP;
+				for (MapNode n : line) w += n.w + GAP;
+				maxRow = Math.max(maxRow, w);
+			}
+		}
+		double y = MARGIN;
+		for (int key = top; key >= 0; key--) {
+			List<List<MapNode>> split = bands.get(key);
+			if (split == null) continue;
+			for (int li = 0; li < split.size(); li++) {
+				List<MapNode> line = split.get(li);
+				double w = -GAP;
+				for (MapNode n : line) w += n.w + GAP;
+				double x = MARGIN + (maxRow - w) / 2;
+				for (MapNode n : line) {
+					n.x = x;
+					n.y = y + (ROW - 30 - n.h) / 2;
+					x += n.w + GAP;
+				}
+				y += li == split.size() - 1 ? ROW : ROW * 0.72;
+			}
+		}
+		width = maxRow + 2 * MARGIN;
+		height = y + MARGIN - 30;
+	}
+
+	static final int MAX_PER_ROW = 8;
+
+	/**
+	 * Edges to highlight in gold for the selected node: the chain from it up to the goal (what it leads to) and its
+	 * direct requirements. Returns "from>to" keys where {@code to} requires {@code from}.
+	 */
+	Set<String> selectedRoute(String selectedId) {
+		Set<String> edges = new HashSet<>();
+		if (selectedId == null || !nodes.containsKey(selectedId)) return edges;
+		Deque<String> up = new ArrayDeque<>();
+		up.add(selectedId);
+		Set<String> seen = new HashSet<>();
+		while (!up.isEmpty()) {
+			String id = up.poll();
+			if (!seen.add(id)) continue;
+			for (String parent : unlocks.getOrDefault(id, Collections.emptyList())) {
+				edges.add(id + ">" + parent);
+				up.add(parent);
+			}
+		}
+		for (String r : visibleRequires(nodes.get(selectedId))) edges.add(r + ">" + selectedId);
+		return edges;
+	}
+
+	static String mark(Status s) {
+		switch (s) {
+			case DONE: return "✓ ";
+			case READY: return "○ ";
+			case BLOCKED: return "🔒 ";
+			default: return "? ";
+		}
+	}
+
+	String kindLabel(MapNode n) {
+		switch (n.kind) {
+			case "GOAL": return "Goal";
+			case "QUEST": return "Quest" + (n.detail.get("difficulty") == null ? "" : " · " + title(String.valueOf(n.detail.get("difficulty"))));
+			case "MINIQUEST": return "Miniquest";
+			case "QUEST_START": return "Quest start";
+			case "SKILL": return "Skill milestone";
+			case "QUEST_POINTS": return "Quest points";
+			case "COMBAT": return "Combat level";
+			case "ITEM": return "Item";
+			case "CHECK": return "Check in game";
+			case "CHOICE": return "Alternative routes";
+			case "SKILLS": return "Skill requirements";
+			case "DIARY_TIER": return "Achievement diary";
+			case "DIARY_TASK": return "Diary task";
+			default: return n.kind;
+		}
+	}
+
+	/** What the step accomplishes, in one line. */
+	String accomplishes(MapNode n) {
+		Map<String, Object> d = n.detail;
+		switch (n.kind) {
+			case "QUEST":
+			case "MINIQUEST": {
+				Object qp = d.get("questPoints");
+				return "Complete " + n.label + (qp instanceof Number && ((Number) qp).intValue() > 0 ? " for " + qp + " quest point" + (((Number) qp).intValue() == 1 ? "" : "s") : "")
+					+ ". Use Quest Helper for the step-by-step walkthrough.";
+			}
+			case "QUEST_START": return String.valueOf(d.get("note"));
+			case "SKILL": return "Reach level " + d.get("level") + " " + title(String.valueOf(d.get("skill"))) + "."
+				+ (d.get("unlock") != null ? " " + d.get("unlock") : "");
+			case "QUEST_POINTS": return "Hold " + d.get("need") + " quest points.";
+			case "COMBAT": return "Reach combat level " + d.get("need") + ".";
+			case "ITEM": return "Have " + n.label + (Boolean.FALSE.equals(d.get("consumed")) ? " (kept, not used up)" : "") + ".";
+			case "CHECK": return String.valueOf(d.getOrDefault("note", "Check this in game."));
+			case "CHOICE": return "Any one of these routes satisfies the requirement.";
+			case "SKILLS": {
+				MapNode f = all.get(String.valueOf(d.get("for")));
+				return "Every skill level " + (f == null ? "this step" : f.label) + " needs. "
+					+ (expanded.contains(n.id) ? "Each level is drawn on the map below." : "Show them on the map to pick one, or read the list here.");
+			}
+			case "DIARY_TASK": return "Complete this " + n.label.toLowerCase() + " task for its diary tier.";
+			case "DIARY_TIER": return "Complete every task in " + n.label + ".";
+			default: return "Finish everything below to reach this goal.";
+		}
+	}
+
+	/** The dock: requirements, what the account has, what is missing, alternatives, rewards/unlocks and the next action. */
+	@SuppressWarnings("unchecked")
+	List<Section> sections(MapNode n) {
+		List<Section> out = new ArrayList<>();
+		Map<String, Object> d = n.detail;
+		Section req = new Section(isGroup(n) ? "Skill levels" : "Requirements");
+		for (String r : n.requires) {
+			MapNode rn = all.get(r);
+			if (rn != null) req.lines.add(mark(rn.status) + rn.label + (rn.sub == null ? "" : " — " + rn.sub));
+		}
+		if (!req.lines.isEmpty()) out.add(req);
+		if (isGroup(n)) {
+			Section ways = new Section("Ways to get there");
+			for (String r : n.requires) {
+				MapNode rn = all.get(r);
+				if (rn == null || rn.status == Status.DONE) continue;
+				ways.lines.add(mark(rn.status) + rn.label + ": " + skillSummary(rn));
+			}
+			if (!ways.lines.isEmpty()) out.add(ways);
+			List<String> gates = visibleRequires(n);
+			if (!expanded.contains(n.id) && !gates.isEmpty()) {
+				Section gate = new Section("Unlock first");
+				for (String gId : gates) { MapNode gn = all.get(gId); if (gn != null) gate.lines.add(mark(gn.status) + gn.label); }
+				out.add(gate);
+			}
+		}
+		if (!n.alternatives.isEmpty()) {
+			Section alt = new Section("Alternative routes");
+			List<String> st = (List<String>) d.getOrDefault("optionStatus", Collections.emptyList());
+			for (int i = 0; i < n.alternatives.size(); i++) {
+				List<String> names = new ArrayList<>();
+				for (String r : n.alternatives.get(i)) { MapNode rn = nodes.get(r); if (rn != null) names.add(rn.label); }
+				Status s = i < st.size() ? Status.valueOf(st.get(i)) : Status.UNKNOWN;
+				String label = i < n.alternativeLabels.size() ? n.alternativeLabels.get(i) : "Way " + (i + 1);
+				alt.lines.add(mark(s) + label + (names.isEmpty() ? "" : ": " + String.join(", ", names)));
+			}
+			out.add(alt);
+		}
+		Section have = new Section("Your account");
+		switch (n.kind) {
+			case "SKILL":
+				have.lines.add(d.get("haveLevel") == null ? "? Level not observed yet — log in so skills can be read"
+					: "Level " + d.get("haveLevel") + (d.get("haveXp") == null ? "" : " (" + fmt((Number) d.get("haveXp")) + " XP)"));
+				if (d.get("xpNeeded") != null) have.lines.add((Boolean.TRUE.equals(d.get("xpNeededIsUpperBound")) ? "At most " : "")
+					+ fmt((Number) d.get("xpNeeded")) + " XP to go");
+				break;
+			case "QUEST":
+			case "MINIQUEST":
+			case "QUEST_START": {
+				Object s = d.get("questState");
+				have.lines.add(s == null ? "? Quest state not observed — open the quest list in game" : "Quest state: " + title(String.valueOf(s)));
+				break;
+			}
+			case "QUEST_POINTS":
+				have.lines.add(d.get("have") == null ? "? Quest points need the full quest list" : "You have " + d.get("have") + " of " + d.get("need"));
+				if (d.get("text") != null) have.lines.add(String.valueOf(d.get("text")));
+				break;
+			case "ITEM": {
+				Object owned = d.get("owned");
+				have.lines.add(owned == null ? "? No bank evidence yet — open your bank in game"
+					: "Seen in bank and carried items: " + owned + (n.status == Status.DONE ? "" : n.status == Status.UNKNOWN ? " (bank not current, so it may be elsewhere)" : ""));
+				break;
+			}
+			default:
+				if (n.sub != null) have.lines.add(n.sub);
+		}
+		if (!have.lines.isEmpty()) out.add(have);
+		Object opts = d.get("options");
+		if (opts instanceof List && !((List<?>) opts).isEmpty()) {
+			Section ways = new Section("QUEST_POINTS".equals(n.kind) ? "Quests that can add points" : "Ways to get there");
+			for (Object o : (List<Object>) opts) {
+				Map<String, Object> op = (Map<String, Object>) o;
+				if (op.containsKey("questId")) {
+					ways.lines.add("○ " + op.get("name") + " (+" + op.get("questPoints") + " QP, " + op.get("unmetRequirements") + " requirement(s) missing)");
+					continue;
+				}
+				Object avail = op.get("available");
+				String m = Boolean.TRUE.equals(avail) ? "○ " : avail == null && "bank".equals(op.get("id")) ? "? " : "· ";
+				ways.lines.add(m + op.get("label") + ": " + op.get("text"));
+				if (op.get("uses") instanceof List) for (Object u : (List<Object>) op.get("uses")) {
+					Map<String, Object> um = (Map<String, Object>) u;
+					ways.lines.add("    " + um.get("actions") + " × " + um.get("name") + " (" + fmtTenths(((Number) um.get("xpTenths")).longValue()) + " XP)");
+				}
+				if (op.get("methods") instanceof List) for (Object mo : (List<Object>) op.get("methods")) {
+					Map<String, Object> mm = (Map<String, Object>) mo;
+					ways.lines.add("    " + (Boolean.TRUE.equals(mm.get("availableNow")) ? "" : "at " + mm.get("level") + ": ") + mm.get("name") + " — "
+						+ fmtTenths(((Number) mm.get("xpTenths")).longValue()) + " XP each"
+						+ (mm.get("actionsForWholeGap") == null ? "" : ", " + fmt((Number) mm.get("actionsForWholeGap")) + " for the whole gap"));
+				}
+			}
+			out.add(ways);
+		}
+		List<String> ups = allUnlocks.getOrDefault(n.id, Collections.emptyList());
+		if (!ups.isEmpty()) {
+			Section rew = new Section("Unlocks");
+			Set<String> shown = new HashSet<>();
+			for (String u : ups) {
+				MapNode un = all.get(u);
+				if (un != null && isGroup(un)) un = all.get(String.valueOf(un.detail.get("for")));
+				if (un != null && shown.add(un.id)) rew.lines.add("→ " + un.label);
+			}
+			out.add(rew);
+		}
+		return out;
+	}
+
+	/** One line on the best-known way to close a skill gap: banked supplies, a boost, or the top training method. */
+	@SuppressWarnings("unchecked")
+	String skillSummary(MapNode skill) {
+		Map<String, Object> d = skill.detail;
+		if (d.get("haveLevel") == null) return "level not observed yet";
+		if (skill.status == Status.BLOCKED && skill.sub != null) return skill.sub;
+		List<String> parts = new ArrayList<>();
+		if (d.get("xpNeeded") != null) parts.add(fmt((Number) d.get("xpNeeded")) + " XP");
+		Object opts = d.get("options");
+		if (opts instanceof List) for (Object o : (List<Object>) opts) {
+			Map<String, Object> op = (Map<String, Object>) o;
+			if ("boost".equals(op.get("id")) && Boolean.TRUE.equals(op.get("available"))) parts.add("boostable");
+			if ("bank".equals(op.get("id")) && Boolean.TRUE.equals(op.get("available")))
+				parts.add("bank gives " + fmtTenths(((Number) op.get("xpTenths")).longValue()) + " XP" + (Boolean.TRUE.equals(op.get("coversGap")) ? " (enough)" : ""));
+			if ("train".equals(op.get("id")) && op.get("methods") instanceof List && !((List<?>) op.get("methods")).isEmpty()) {
+				Map<String, Object> m = (Map<String, Object>) ((List<?>) op.get("methods")).get(0);
+				parts.add("e.g. " + m.get("name"));
+			}
+		}
+		return String.join(" · ", parts);
+	}
+
+	/** The single clearest next action for the selected node. */
+	String nextAction(MapNode n) {
+		switch (n.status) {
+			case DONE: return "Done. Nothing to do here.";
+			case UNKNOWN:
+				if ("CHECK".equals(n.kind)) return "Check this in game; it can't be read from account evidence yet.";
+				return "Needs evidence: log in and open the quest list, skills and bank so Pathfinder can see it.";
+			case READY:
+				switch (n.kind) {
+					case "SKILLS": return "Train these levels — each has its own options below.";
+					case "SKILL": return "Train " + n.label + " — pick a way below.";
+					case "QUEST": case "MINIQUEST": return "Do " + n.label + " now (open it in Quest Helper).";
+					case "QUEST_START": return n.label + " now.";
+					case "ITEM": return "Get " + n.label + ".";
+					case "DIARY_TASK": return "Do this task now.";
+					default: return "Available now.";
+				}
+			default: {
+				MapNode first = firstActionable(n, new HashSet<>());
+				return first == null ? "Locked: requirements below are missing." : "Locked. First do: " + first.label + ".";
+			}
+		}
+	}
+
+	private MapNode firstActionable(MapNode n, Set<String> seen) {
+		if (!seen.add(n.id)) return null;
+		for (String r : allRequires(n)) {
+			MapNode rn = all.get(r);
+			if (rn == null || rn.status == Status.DONE) continue;
+			if (rn.status == Status.READY) return rn;
+			MapNode deeper = firstActionable(rn, seen);
+			if (deeper != null) return deeper;
+		}
+		return null;
+	}
+
+	static String title(String s) {
+		StringBuilder b = new StringBuilder();
+		for (String w : s.toLowerCase().split("_")) {
+			if (w.isEmpty()) continue;
+			if (b.length() > 0) b.append(' ');
+			b.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
+		}
+		return b.toString();
+	}
+
+	static String fmt(Number n) {
+		return String.format("%,d", n.longValue());
+	}
+
+	static String fmtTenths(long t) {
+		return t % 10 == 0 ? String.format("%,d", t / 10) : String.format("%,d.%d", t / 10, t % 10);
+	}
+}

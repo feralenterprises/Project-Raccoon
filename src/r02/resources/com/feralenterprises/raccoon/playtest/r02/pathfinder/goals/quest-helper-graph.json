@@ -6,6 +6,12 @@
   "license": "BSD-2-Clause",
   "copyright": "Copyright (c) 2020, Zoinkwiz; Quest Helper contributors"
  },
+ "alsoUses": {
+  "repository": "https://github.com/runelite/runelite",
+  "commit": "53b7a5ec927c2afd2d2ae9c43b369a86a0de23a1",
+  "license": "BSD-2-Clause",
+  "used": "quest display names (Quest.java) and numeric item ids (gameval/ItemID.java)"
+ },
  "method": "Text extraction of QuestHelperQuest entries, getGeneralRequirements(), getQuestPointReward() and diary getPanels() task requirements. Unclassified requirements are kept as kind=other with source text.",
  "nodes": [
   {

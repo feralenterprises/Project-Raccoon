@@ -1,4 +1,4 @@
-package pf.goals;
+package com.feralenterprises.raccoon.playtest.r02.pathfinder.goals;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

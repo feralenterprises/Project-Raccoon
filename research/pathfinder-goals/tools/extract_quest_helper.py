@@ -5,7 +5,7 @@ Reads the upstream Java source as text (never compiles or runs it). Every extrac
 upstream file and line it came from. Anything the parser cannot classify is kept as an `other` requirement with
 its source text, never dropped and never guessed.
 
-Usage: extract_quest_helper.py <quest-helper checkout> <pinned commit> <output.json> [<runelite checkout>]
+Usage: extract_quest_helper.py <quest-helper checkout> <pinned commit> <output.json> [<runelite checkout> <runelite commit>]
 Upstream: https://github.com/Zoinkwiz/quest-helper (BSD 2-Clause, (c) Zoinkwiz and contributors).
 """
 import json
@@ -338,6 +338,8 @@ def main():
         "schema": "pathfinder.goals.knowledge/1",
         "upstream": {"repository": "https://github.com/Zoinkwiz/quest-helper", "commit": commit, "license": "BSD-2-Clause",
                      "copyright": "Copyright (c) 2020, Zoinkwiz; Quest Helper contributors"},
+        "alsoUses": None if len(sys.argv) < 6 else {"repository": "https://github.com/runelite/runelite", "commit": sys.argv[5],
+                     "license": "BSD-2-Clause", "used": "quest display names (Quest.java) and numeric item ids (gameval/ItemID.java)"},
         "method": "Text extraction of QuestHelperQuest entries, getGeneralRequirements(), getQuestPointReward() and diary "
                   "getPanels() task requirements. Unclassified requirements are kept as kind=other with source text.",
         "nodes": nodes,

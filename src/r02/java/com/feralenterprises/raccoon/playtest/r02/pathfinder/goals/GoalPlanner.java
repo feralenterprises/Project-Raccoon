@@ -1,4 +1,4 @@
-package pf.goals;
+package com.feralenterprises.raccoon.playtest.r02.pathfinder.goals;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -205,7 +205,7 @@ public final class GoalPlanner {
 					return id;
 				}
 				default: {
-					String text = r.text == null ? "Check requirement" : r.text;
+					String text = checkLabel(r.text);
 					String id = "check:" + text;
 					if (!nodes.containsKey(id)) {
 						N n = add(new N(id, "CHECK", text));
@@ -247,6 +247,17 @@ public final class GoalPlanner {
 			}
 			return id;
 		}
+	}
+
+	/** Readable label for an unclassified requirement: joins split string literals and turns class names into words. */
+	static String checkLabel(String raw) {
+		if (raw == null || raw.isEmpty()) return "Check requirement";
+		String t = raw.replaceAll("\"\\s*\\+\\s*\"", "").replace("\\'", "'").trim();
+		if (t.matches("[A-Z][A-Za-z0-9]+")) {
+			t = t.replaceAll("Requirement$", "").replaceAll("([a-z0-9])([A-Z])", "$1 $2");
+			t = t.isEmpty() ? "Check requirement" : t.charAt(0) + t.substring(1).toLowerCase();
+		}
+		return t;
 	}
 
 	private static String describe(Knowledge.Req r) {
@@ -351,10 +362,11 @@ public final class GoalPlanner {
 	 */
 	private static final class Ledger {
 		final Map<Integer, Long> tenths;
-		final boolean known;
+		final boolean known, complete;
 
 		Ledger(Account a) {
 			known = a.bank != null;
+			complete = a.bankComplete;
 			tenths = new TreeMap<>();
 			if (a.bank != null) for (Map.Entry<Integer, Long> e : a.bank.entrySet()) tenths.merge(e.getKey(), e.getValue() * 10, Long::sum);
 		}
@@ -527,7 +539,8 @@ public final class GoalPlanner {
 		o.put("uses", list);
 		o.put("text", gained == 0 ? "No usable " + title(skill) + " supplies found in the bank"
 			: "Bank supplies give " + fmtTenths(gained) + " XP, reaching level " + levelForXp(reach) + (reach >= targetXp ? " (enough)" : ""));
-		o.put("note", "Supplies counted here are reserved and not counted again for other skills in this plan. Random-outcome and custom-secondary recipes are excluded.");
+		o.put("note", "Supplies counted here are reserved and not counted again for other skills in this plan. Random-outcome and custom-secondary recipes are excluded."
+			+ (ledger.complete ? "" : " The bank evidence is not current, so these supplies may have changed since it was seen."));
 		return o;
 	}
 
@@ -610,7 +623,7 @@ public final class GoalPlanner {
 				Long have = b.a.owned(ids);
 				n.detail.put("owned", have);
 				if (have != null && have >= need) { s = DONE; n.sub = "Owned " + have; }
-				else if (have != null && b.a.bank != null && b.a.carried != null) { s = READY; n.sub = "Missing " + (need - have); }
+				else if (have != null && b.a.bankComplete && b.a.carriedComplete) { s = READY; n.sub = "Missing " + (need - have); }
 				else { s = UNKNOWN; n.sub = have == null ? "No bank evidence" : "Not seen (" + have + " seen)"; }
 				break;
 			}
@@ -863,7 +876,7 @@ public final class GoalPlanner {
 		out.put("account", a.name);
 		out.put("progress", map("done", done, "total", total));
 		out.put("evidence", map("skills", a.levels.size(), "questsComplete", a.questsComplete, "bank", a.bank != null,
-			"diariesComplete", a.diariesComplete));
+			"bankComplete", a.bankComplete, "bankNote", a.bankNote, "diariesComplete", a.diariesComplete));
 		out.put("nextSteps", next);
 		out.put("route", route);
 		out.put("nodes", nodes);

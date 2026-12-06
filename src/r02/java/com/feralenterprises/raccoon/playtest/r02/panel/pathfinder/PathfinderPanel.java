@@ -58,6 +58,9 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	private final PathfinderData data;
 	private final Runnable textScaleChanged = this::refresh;
 	private PathfinderFullMap fullMap;
+	/** The player's chosen goal and its branching map, from shared account evidence (Pathfinder goal planner). */
+	private final GoalSession goals;
+	private PathfinderGoalMap goalMap;
 	private PathfinderModel model;
 	private int tab;
 	private boolean expanded, npc;
@@ -73,7 +76,9 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		setOpaque(false);
 		setBorder(new EmptyBorder(0, 0, 6, 0));
 		model = PathfinderModel.of(context.snapshot(), data);
+		goals = new GoalSession(context.snapshot(), java.time.Clock.systemUTC());
 		render();
+		goals.onChange(this::render);
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
@@ -84,13 +89,28 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 			fullMap.close();
 			fullMap = null;
 		}
+		if (goalMap != null) {
+			goalMap.dispose();
+			goalMap = null;
+		}
 	}
+
+	GoalSession goals() { return goals; }
 
 	PathfinderModel model() { return model; }
 
 	private void onSnapshot(FixtureSnapshot s) {
 		model = PathfinderModel.of(s, data);
+		goals.snapshot(s);
 		refresh();
+	}
+
+	/** Opens the full goal map, focused on a step when one is given. */
+	private void openGoalMap(String nodeId) {
+		if (GraphicsEnvironment.isHeadless()) return;
+		if (goalMap == null) goalMap = new PathfinderGoalMap(uiContext, goals);
+		goalMap.showMap(SwingUtilities.getWindowAncestor(this));
+		if (nodeId != null) SwingUtilities.invokeLater(() -> goalMap.select(nodeId, true));
 	}
 
 	private void refresh() {
@@ -145,6 +165,8 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		removeAll();
 		if (questContext != null) renderQuestContext(data.questBySlug(questContext));
 		else {
+			renderGoalPlanner();
+			add(text("pf-featured", FontRole.BODY, Tone.ACCENT, "Featured route · Bow of Faerdhinen"));
 			Card goal = new Card(uiContext, "Current Goal");
 			goal.setName("pf-goal");
 			goal.addAll(text("pf-goal-title", FontRole.BODY, Tone.ACCENT, "Bow of Faerdhinen"), text("pf-goal-sub", FontRole.SMALL, Tone.MUTED, "Unlock and create the Bowfa"),
@@ -187,6 +209,10 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 				if (c != null) c.requestFocusInWindow();
 			});
 		}
+	}
+
+	private void renderGoalPlanner() {
+		add(new GoalSidebar(uiContext, goals, this::openGoalMap));
 	}
 
 	private void renderRoute() {

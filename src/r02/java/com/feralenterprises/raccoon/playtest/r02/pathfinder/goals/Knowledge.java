@@ -1,4 +1,4 @@
-package pf.goals;
+package com.feralenterprises.raccoon.playtest.r02.pathfinder.goals;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -205,6 +205,27 @@ public final class Knowledge {
 			Map<String, Object> u = (Map<String, Object>) Json.parse(unlocksJson);
 			for (Map.Entry<String, Object> e : ((Map<String, Object>) u.get("skills")).entrySet())
 				skillUnlocks.put(e.getKey(), (Map<String, Object>) e.getValue());
+		}
+	}
+
+	private static volatile Knowledge bundled;
+
+	/** The knowledge shipped with the plugin (classpath resources next to this class). Loaded once; safe to share. */
+	public static Knowledge bundled() throws IOException {
+		Knowledge k = bundled;
+		if (k == null) {
+			synchronized (Knowledge.class) {
+				if (bundled == null) bundled = new Knowledge(resource("quest-helper-graph.json"), resource("methods.json"), resource("skill-unlocks.json"));
+				k = bundled;
+			}
+		}
+		return k;
+	}
+
+	private static String resource(String name) throws IOException {
+		try (java.io.InputStream in = Knowledge.class.getResourceAsStream(name)) {
+			if (in == null) throw new IOException("missing bundled Pathfinder knowledge: " + name);
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
 		}
 	}
 
