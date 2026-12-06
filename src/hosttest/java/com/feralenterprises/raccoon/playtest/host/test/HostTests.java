@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.host.test;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import com.feralenterprises.raccoon.playtest.launcher.PlaytestLauncher;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.ArchiveState;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.BankState;
@@ -76,6 +77,7 @@ public final class HostTests {
 		artifacts();
 		bankControls();
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
+		com.feralenterprises.raccoon.playtest.r02.host.TypographyLayoutTests.run(T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -126,6 +128,11 @@ public final class HostTests {
 				return true;
 			}
 			@Override public boolean viewShown(String name) { return name.equals(active); }
+			List<BankShelf.Heading> headings;
+			@Override public boolean openPrePot(BankShelf shelf) {
+				headings = shelf.headings;
+				return openView("raccoon-pre-pot", shelf.items());
+			}
 			@Override public java.util.Map<Integer, Long> bankItems() { return bank ? bankItems : java.util.Map.of(); }
 			@Override public void closeView(String name) {
 				log.add("close " + name);
@@ -141,13 +148,13 @@ public final class HostTests {
 		// BIB-003.3: the standalone Pre-pot shelf comes from the central planner for the open bank's own items. This double
 		// puts a super combat potion (12695) after one heading row; the real layout is PrePotShelf (combat module).
 		List<java.util.Map<Integer, Long>> shelfAsked = new ArrayList<>();
-		java.util.function.Function<java.util.Map<Integer, Long>, int[]> shelf = bank -> {
+		java.util.function.Function<java.util.Map<Integer, Long>, BankShelf> shelf = bank -> {
 			shelfAsked.add(bank);
 			if (!bank.containsKey(12695)) return null;
 			int[] ids = new int[56];
 			java.util.Arrays.fill(ids, -1);
 			ids[8] = 12695;
-			return ids;
+			return new BankShelf(ids, List.of(new BankShelf.Heading("Melee boosts", 0)));
 		};
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(board, n, records::add, shelf);
 		c.refresh();
@@ -166,7 +173,8 @@ public final class HostTests {
 		T.that("bank controls: Pre-pot is enabled by the bank's own supplies without any offer", n.prePot.enabled && !n.outfit.enabled
 			&& n.prePot.tooltip.contains("withdraw the items yourself"));
 		n.press.accept(PRE_POT);
-		T.that("bank controls: Pre-pot opens the bank's own shelf", "raccoon-pre-pot".equals(n.active) && n.activeIds[8] == 12695);
+		T.that("bank controls: Pre-pot opens the bank's own shelf", "raccoon-pre-pot".equals(n.active) && n.activeIds[8] == 12695
+			&& n.headings.size() == 1 && n.headings.get(0).row == 0 && n.headings.get(0).label.equals("Melee boosts"));
 		int asked = shelfAsked.size();
 		c.refresh();
 		c.refresh();
@@ -503,6 +511,8 @@ public final class HostTests {
 			"net/runelite/api/WorldType",
 			// Session recovery reads native loot, item menu observations and the active RS profile.
 			"net/runelite/api/events/MenuOptionClicked", "net/runelite/client/game/ItemStack",
+			// ACT-02 Prison of Ræun: the clicked menu action type and game-object id, read only; nothing consumed or reprioritised.
+			"net/runelite/api/MenuAction",
 			"net/runelite/client/events/ClientShutdown",
 			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
 			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
@@ -539,7 +549,7 @@ public final class HostTests {
 		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
 		T.that("scan: widgets only used for bank geometry, click targets and the temporary title", subset(glue.methods, "net/runelite/api/widgets/Widget.",
-			"isHidden", "getBounds", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
+			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate"));
 		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
@@ -558,7 +568,9 @@ public final class HostTests {
 		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
 			"net/runelite/client/events/ClientShutdown.", "waitFor"));
 		T.that("scan: item menu observations are read-only", subset(glue.methods,
-			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp"));
+			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp",
+			// ACT-02: Ræun course-object evidence reads the game-object id and menu action of an already-delivered click.
+			"getId", "getMenuAction"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 

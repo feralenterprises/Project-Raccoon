@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Ownership;
 import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -73,21 +74,12 @@ public final class LogProjection {
 			if (row.hasValue() && row.value() >= 0) builder.manualKc(entry.getKey(), row);
 		}
 
-		Map<String,Evidence<?>> full=ledger.rows(Source.COLLECTION_LOG_FULL);
-		for (Map.Entry<String,Evidence<?>> entry:full.entrySet()) {
-			String key=entry.getKey();
-			if(key.startsWith("item:")) {
-				int id;
-				try{id=Integer.parseInt(key.substring(5));}catch(NumberFormatException bad){continue;}
-				Evidence<Boolean> row=QuestDiaryProjection.typed(entry.getValue(),Boolean.class);
-				if(id<=0||!row.hasValue())continue;
-				builder.collectionItemStatus(id,row);collection.put("full:"+key,row);
-				if(Boolean.TRUE.equals(row.value()))builder.obtainedCollectionItem(id,row);
-			} else if(key.equals("full:obtained")||key.equals("full:listed")) {
-				Evidence<Integer> row=QuestDiaryProjection.typed(entry.getValue(),Integer.class);
-				if(row.hasValue())builder.collectionPageCount(key,row);
-			}
-		}
+		Map<String, Evidence<?>> full = ledger.rows(Source.COLLECTION_LOG_FULL);
+		Evidence<Integer> obtained = QuestDiaryProjection.typed(full.get("full:obtained"), Integer.class);
+		Evidence<Integer> listed = QuestDiaryProjection.typed(full.get("full:listed"), Integer.class);
+		boolean wholeLog = projectWholeLog(full, obtained, listed, builder, collection, reviewedPets, pets);
+		Evidence<String> receipt = QuestDiaryProjection.typed(ledger.rows(Source.COLLECTION_LOG_SYNC).get("attempt"), String.class);
+		if (receipt.hasValue() && receipt.status() != EvidenceStatus.STALE) builder.collectionSync(receipt);
 		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.COLLECTION_LOG).entrySet()) {
 			String key = entry.getKey();
 			if (key.startsWith("item:")) {
@@ -99,6 +91,13 @@ public final class LogProjection {
 				collection.put(key, row);
 				String pet = reviewedPets.get(id);
 				if (pet != null && !pet.isBlank()) pets.merge(pet, row, LogProjection::newer);
+			} else if (key.startsWith("quantity:")) {
+				int id = itemId(key.substring("quantity:".length()));
+				Evidence<Integer> row = QuestDiaryProjection.typed(entry.getValue(), Integer.class);
+				if (id > 0 && row.hasValue() && row.value() > 0) builder.collectionQuantity(id, row);
+			} else if (key.startsWith("page:") && key.endsWith(":pb-ms")) {
+				Evidence<Long> row = longCount(entry.getValue());
+				if (row.hasValue() && row.value() > 0) builder.nativeCount(key, row);
 			} else if (key.startsWith("name:") && key.length() > 5) {
 				Evidence<String> row = QuestDiaryProjection.typed(entry.getValue(), String.class);
 				if (!row.hasValue() || row.value().isBlank()) continue;
@@ -123,13 +122,71 @@ public final class LogProjection {
 				: Evidence.verified(Ownership.OBTAINED, row.observedAt(), row.source()));
 		});
 		builder.capture("kills", capture(counts));
-		Evidence<Integer> fullCount=QuestDiaryProjection.typed(full.get("full:obtained"),Integer.class);
-		Evidence<Integer> fullTotal=QuestDiaryProjection.typed(full.get("full:listed"),Integer.class);
-		if(ledger.state(Source.COLLECTION_LOG_FULL)==AccountObservation.State.VERIFIED&&fullCount.hasValue()&&fullTotal.hasValue()
-			&&fullCount.status()!=EvidenceStatus.STALE&&fullTotal.status()!=EvidenceStatus.STALE)
-			builder.capture("collection",Evidence.verified(CaptureState.VERIFIED,fullCount.observedAt(),fullCount.source()));
+		if (wholeLog && obtained.status() != EvidenceStatus.STALE)
+			builder.capture("collection", Evidence.verified(CaptureState.VERIFIED, obtained.observedAt(), obtained.source()));
+		else if (wholeLog)
+			builder.capture("collection", Evidence.stale(CaptureState.VERIFIED, obtained.observedAt(), obtained.source()));
 		else builder.capture("collection", capture(collection));
 		return true;
+	}
+
+	private static boolean projectWholeLog(Map<String, Evidence<?>> rows, Evidence<Integer> obtained, Evidence<Integer> listed,
+			FixtureSnapshot.Builder builder, Map<String, Evidence<?>> collection, Map<Integer, String> reviewedPets,
+			Map<String, Evidence<Boolean>> pets) {
+		if (!listed.hasValue() || !obtained.hasValue() || listed.value() <= 0 || obtained.value() > listed.value()
+				|| !sameSample(listed, obtained)) return false;
+		Map<Integer, Evidence<Boolean>> items = new HashMap<>();
+		Map<String, Map<Integer, Evidence<Boolean>>> pages = new HashMap<>();
+		for (Map.Entry<String, Evidence<?>> entry : rows.entrySet()) {
+			String key = entry.getKey();
+			int at = key.lastIndexOf("item:");
+			if (at < 0 || !sameSample(listed, entry.getValue())) continue;
+			Evidence<Boolean> item = QuestDiaryProjection.typed(entry.getValue(), Boolean.class);
+			int id = itemId(key.substring(at + 5));
+			if (!item.hasValue() || id <= 0) continue;
+			if (at == 0) items.put(id, item);
+			else if (key.startsWith("cache-page:"))
+				pages.computeIfAbsent(key.substring(0, at), ignored -> new HashMap<>()).put(id, item);
+		}
+		if (items.size() != listed.value() || items.values().stream().filter(Evidence::value).count() != obtained.value())
+			return false;
+		for (Map.Entry<Integer, Evidence<Boolean>> entry : items.entrySet()) {
+			int id = entry.getKey();
+			Evidence<Boolean> item = entry.getValue();
+			if (item.value()) {
+				builder.obtainedCollectionItem(id, item);
+				Evidence<Integer> quantity = QuestDiaryProjection.typed(rows.get("quantity:" + id), Integer.class);
+				if (sameSample(listed, quantity) && quantity.value() > 0) builder.collectionQuantity(id, quantity);
+				String pet = reviewedPets.get(id);
+				if (pet != null && !pet.isBlank()) pets.merge(pet, item, LogProjection::newer);
+			}
+			builder.collectionItemStatus(id, item);
+			collection.put("full:item:" + id, item);
+		}
+		pages.forEach((prefix, members) -> {
+			Evidence<String> title = QuestDiaryProjection.typed(rows.get(prefix + "title"), String.class);
+			Evidence<String> category = QuestDiaryProjection.typed(rows.get(prefix + "category"), String.class);
+			Evidence<Integer> size = QuestDiaryProjection.typed(rows.get(prefix + "listed"), Integer.class);
+			if (sameSample(listed, title) && sameSample(listed, category) && sameSample(listed, size)
+					&& size.value() == members.size()
+					&& members.entrySet().stream().allMatch(item -> item.getValue().equals(items.get(item.getKey())))) {
+				builder.cataloguedCollectionPage(prefix, new FixtureSnapshot.CollectionPage(category.value(), title.value(), members));
+			}
+		});
+		builder.collectionPageCount("full:obtained", obtained);
+		builder.collectionPageCount("full:listed", listed);
+		return true;
+	}
+
+	private static int itemId(String suffix) {
+		try { return Integer.parseInt(suffix); }
+		catch (NumberFormatException invalid) { return -1; }
+	}
+
+	private static boolean sameSample(Evidence<?> anchor, Evidence<?> row) {
+		Instant at = anchor.observedAt();
+		return row != null && row.hasValue() && at != null && at.equals(row.observedAt())
+			&& (anchor.status() == EvidenceStatus.STALE) == (row.status() == EvidenceStatus.STALE);
 	}
 
 	private static Evidence<Long> longCount(Evidence<?> row) {

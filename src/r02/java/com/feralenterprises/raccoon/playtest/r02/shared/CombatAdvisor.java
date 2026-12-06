@@ -28,6 +28,8 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
+	default DropOdds dropOdds() { return DropOdds.NONE; }
+
 	/**
 	 * BIB-003 (owner decision 2026-11-30): the three Best in Bank objectives of the one shared optimizer. Each is a fixed
 	 * order of priorities, never a weighted sum: no scoring weights are approved.
@@ -70,13 +72,7 @@ public interface CombatAdvisor {
 	 * protection, restoration, teleports and special preparation in 8-column rows (-1 = empty), independent of any boss,
 	 * Outfitter selection or Pathfinder; null when the bank holds none. Pure and thread-safe (read on the client thread).
 	 */
-	default int[] prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
-
-	/**
-	 * The section headings of {@link #prePotShelf} for the same bank: each section's first item ID to its label
-	 * ("Teleports", "Food & overheal", ...), in shelf order. The shelf leaves one empty row above each section for it.
-	 */
-	default java.util.Map<Integer, String> prePotSections(java.util.Map<Integer, ? extends Number> bank) { return java.util.Map.of(); }
+	default BankShelf prePotShelf(java.util.Map<Integer, ? extends Number> bank) { return null; }
 
 	/**
 	 * WILD-001: the account's Never Risk item IDs (EDT): an absolute exclusion from every Wilderness activity, objective,
@@ -111,6 +107,14 @@ public interface CombatAdvisor {
 
 	/** Sets and saves the live account's switch limit for one boss (EDT; 0 = no limit); {@code done} runs on the EDT. */
 	default void setSwitchLimit(FixtureSnapshot snapshot, String encounter, int limit, Runnable done) { }
+
+	/** Reviewed encounter methods that require multiple combat styles, in encounter order. */
+	default List<List<String>> switchStyleCombinations(String encounter) { return List.of(); }
+
+	/** Requests the selected styles together. The first is the preferred opening style. */
+	default void bestInBank(FixtureSnapshot snapshot, String encounter, List<String> styles, Mode mode, Consumer<Plan> ready) {
+		if (styles.size() == 1) bestInBank(snapshot, encounter, styles.get(0), mode, ready);
+	}
 
 	/** As {@link #bestInBank(FixtureSnapshot, String, String, Consumer)}, planned for {@code mode}. */
 	default void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Mode mode, Consumer<Plan> ready) {
@@ -225,7 +229,7 @@ public interface CombatAdvisor {
 		public final List<String> readiness;
 		public final String headline, trust, method;
 		public final List<Cell> gear, inventory;
-		public final List<String> blockers, checks, shortages;
+		public final List<String> blockers, checks, shortages, switches;
 		/** Burrow's advisory pre-pot routine for the same evidence; null when not planned (never a guess). */
 		public final PrePot prePot;
 
@@ -242,6 +246,12 @@ public interface CombatAdvisor {
 		/** BIB-001: {@code blockers} are equipment problems only; {@code readiness} what to prepare before the trip. */
 		public Plan(Validity validity, Status status, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
 				List<String> blockers, List<String> readiness, List<String> checks, List<String> shortages, PrePot prePot) {
+			this(validity, status, headline, trust, method, gear, inventory, blockers, readiness, checks, shortages, prePot, List.of());
+		}
+
+		public Plan(Validity validity, Status status, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
+				List<String> blockers, List<String> readiness, List<String> checks, List<String> shortages, PrePot prePot, List<String> switches) {
+			this.switches = List.copyOf(switches);
 			this.prePot = prePot;
 			this.status = Objects.requireNonNull(status);
 			this.readiness = Collections.unmodifiableList(readiness);

@@ -46,6 +46,7 @@ public final class Activities {
         list.add(tempoross(a.fishing()));
         list.add(motherlode(a.mining()));
         list.add(nightmareZone());
+        list.add(new RaeunAdapter());
         list.add(agility());
         list.add(slayer());
         list.add(mahoganyHomes());

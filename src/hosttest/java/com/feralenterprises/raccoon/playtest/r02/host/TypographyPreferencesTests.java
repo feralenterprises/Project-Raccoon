@@ -45,13 +45,13 @@ import java.util.function.BiConsumer;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-/** Public-input restart regression. Two JVMs use the same persisted profile values and mount independent shells. */
+/** Public-input restart regression. Fresh JVMs use the same persisted profile values and mount independent shells. */
 public final class TypographyPreferencesTests {
 	private TypographyPreferencesTests() { }
 
 	public static void run(Path work, BiConsumer<String, Boolean> check) throws Exception {
 		Path profile = work.resolve("typography.properties");
-		for (String phase : List.of("select", "restart")) {
+		for (String phase : List.of("select", "restart", "compact", "extra")) {
 			String java = Path.of(System.getProperty("java.home"), "bin", "java").toString();
 			Process process = new ProcessBuilder(java, "-Djava.awt.headless=true", "-cp", System.getProperty("java.class.path"),
 				TypographyPreferencesTests.class.getName(), phase, profile.toString()).inheritIO().start();
@@ -77,23 +77,23 @@ public final class TypographyPreferencesTests {
 			writes.add(key);
 			disk.setProperty(key, value);
 		});
-		SwingUtilities.invokeAndWait(() -> exercise(preferences, writes, select));
+		String phase = args[0];
+		SwingUtilities.invokeAndWait(() -> exercise(preferences, writes, phase));
 		require("unrelated profile settings retained", "SAPPHIRE".equals(disk.getProperty("accentColor")));
-		if (select) {
+		if (!"extra".equals(phase)) {
 			try (var out = Files.newOutputStream(profile)) { disk.store(out, "Test profile"); }
 		}
 	}
 
-	private static void exercise(TypographyPreferences preferences, List<String> writes, boolean select) {
+	private static void exercise(TypographyPreferences preferences, List<String> writes, String phase) {
+		boolean select = "select".equals(phase);
+		Appearance.Size expected = select ? Appearance.Size.DEFAULT : "compact".equals(phase) ? Appearance.Size.COMPACT
+			: "extra".equals(phase) ? Appearance.Size.EXTRA_LARGE : Appearance.Size.LARGE;
+		int bodySize = TextScale.valueOf(expected.name()).r02Size().scaled(12);
 		FixtureDispatcher fixtures = new FixtureDispatcher(new Registry(List.of(), List.of()), new FixtureClock(Instant.EPOCH));
 		preferences.bind(fixtures);
-		R02Type type = new R02Type();
-		UiContext ui = new UiContext(new R02FontSource(type), new HostAssets(R02Assets.none(), null));
-		ArtIndex index = ArtIndex.parse("{\"schema\":\"raccoon-art-index/1\",\"entries\":[]}");
-		R02Skin skin = new R02Skin(new ArtCache(index, name -> null, Runnable::run, 1, true), type,
-			EnvironmentCatalog.parse("{\"outfitter_by_boss\":{},\"activity_by_state\":{}}"),
-			RouteBackdrops.parse("{\"$schema\":\"raccoon-route-backgrounds/1\",\"routes\":{}}"), new AmbientClock());
-		ui.setLook(new R02Look(skin, Map.of()));
+		UiContext ui = approvedUi();
+		R02Type type = ui.look().skin.type;
 
 		List<Font> mounted = new ArrayList<>();
 		List<RouteRegistration> routes = new ArrayList<>();
@@ -109,20 +109,31 @@ public final class TypographyPreferencesTests {
 			int generation = fixtures.bind();
 			composition.start(FixtureSnapshot.builder(AccountScope.of("live-a01", 1)).generation(generation).revision(1).build());
 			require("Home mounts with the saved font immediately", mounted.get(0).isBold() == !select
-				&& mounted.get(0).getSize() == (select ? 12 : 13));
+				&& mounted.get(0).getSize() == bodySize);
 			navigate(composition, RouteId.SETTINGS);
 			RDropdown<?> size = find(composition.shell(), "settings-size");
 			RDropdown<?> weight = find(composition.shell(), "settings-weight");
+			if (expected == Appearance.Size.COMPACT || expected == Appearance.Size.EXTRA_LARGE) {
+				require("additional preset restored and applied before selection", size.getSelectedItem() == expected
+					&& size.getFont().isBold() && size.getFont().getSize() == bodySize
+					&& weight.getSelectedItem() == Appearance.Weight.BOLD && writes.isEmpty());
+				if (expected == Appearance.Size.COMPACT) {
+					size.setSelectedItem(Appearance.Size.EXTRA_LARGE);
+					require("Extra Large selected, applied and persisted", size.getSelectedItem() == Appearance.Size.EXTRA_LARGE
+						&& ui.font(FontRole.BODY).getSize() == 15 && writes.equals(List.of("fontSize")));
+				}
+				return;
+			}
 			if (select) {
 				require("unknown stored size and valid regular weight resolve independently",
-					"Default".equals(size.getSelectedItem()) && weight.getSelectedItem() == Appearance.Weight.REGULAR);
-				size.setSelectedItem("Large");
+					size.getSelectedItem() == Appearance.Size.DEFAULT && weight.getSelectedItem() == Appearance.Weight.REGULAR);
+				size.setSelectedItem(Appearance.Size.LARGE);
 				require("Large alone changes size and persists only size", writes.equals(List.of("fontSize"))
 					&& ui.font(FontRole.BODY).getSize() == 13 && !ui.font(FontRole.BODY).isBold());
 				weight.setSelectedItem(Appearance.Weight.BOLD);
 				require("Bold persists independently without changing size", writes.equals(List.of("fontSize", "textWeight")));
 			}
-			require("Settings dropdowns select and render Large + Bold", "Large".equals(size.getSelectedItem())
+			require("Settings dropdowns select and render Large + Bold", size.getSelectedItem() == Appearance.Size.LARGE
 				&& weight.getSelectedItem() == Appearance.Weight.BOLD && size.getFont().isBold() && size.getFont().getSize() == 13);
 			require("direct R02 typography and shared context agree", type.size() == TextSize.LARGE
 				&& type.font(TypeRole.LABEL).isBold() && type.font(TypeRole.LABEL).getSize() == 13
@@ -136,7 +147,7 @@ public final class TypographyPreferencesTests {
 				&& mounted.stream().allMatch(font -> font.isBold() && font.getSize() == 13));
 			navigate(composition, RouteId.SETTINGS);
 			require("navigation back to Settings keeps both selections",
-				"Large".equals(find(composition.shell(), "settings-size").getSelectedItem())
+				find(composition.shell(), "settings-size").getSelectedItem() == Appearance.Size.LARGE
 				&& find(composition.shell(), "settings-weight").getSelectedItem() == Appearance.Weight.BOLD);
 			fixtures.setAppearance(fixtures.appearance().withAccent(Appearance.Accent.CRIMSON));
 			require("unrelated preferences are not written, and restart never rewrites storage",
@@ -146,10 +157,28 @@ public final class TypographyPreferencesTests {
 			fallback.setTypography(TextScale.LARGE, true);
 			require("unskinned fallback also applies Large + Bold", fallback.font(FontRole.BODY).isBold()
 				&& fallback.textScale() == TextScale.LARGE);
+			if (!select) {
+				find(composition.shell(), "settings-size").setSelectedItem(Appearance.Size.COMPACT);
+				require("Compact selected, applied and persisted",
+					fixtures.appearance().size() == Appearance.Size.COMPACT && ui.font(FontRole.BODY).getSize() == 10
+					&& writes.equals(List.of("fontSize")));
+			}
 		} finally {
 			composition.dispose();
 			fixtures.retire();
 		}
+	}
+
+	static UiContext approvedUi() {
+		R02Type type = new R02Type();
+		UiContext ui = new UiContext(new R02FontSource(type), new HostAssets(R02Assets.none(), null));
+		ArtIndex index = ArtIndex.parse("{\"schema\":\"raccoon-art-index/1\",\"entries\":[]}");
+		R02Skin skin = new R02Skin(new ArtCache(index, name -> null, Runnable::run, 1, true), type,
+			EnvironmentCatalog.parse("{\"outfitter_by_boss\":{},\"activity_by_state\":{}}"),
+			RouteBackdrops.parse("{\"$schema\":\"raccoon-route-backgrounds/1\",\"routes\":{}}"), new AmbientClock());
+		ui.setLook(new R02Look(skin, Map.of()));
+
+		return ui;
 	}
 
 	private static void navigate(R02Composition composition, RouteId route) {

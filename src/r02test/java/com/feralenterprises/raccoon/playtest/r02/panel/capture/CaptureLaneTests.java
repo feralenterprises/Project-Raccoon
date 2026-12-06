@@ -134,6 +134,13 @@ public final class CaptureLaneTests {
 		CaptureModel stalePartial = CaptureModel.of(account("A").capture("collection", Evidence.stale(CaptureState.PARTIAL, T0, "x")).build(), in);
 		check("partial evidence is incomplete; counts as saved only with a recorded time", stalePartial.rows.get(8).state == CaptureModel.State.INCOMPLETE
 			&& stalePartial.saved == 1 && f.saved == 0);
+		FixtureSnapshot.Builder liveCoverage = account(liveKey).container(bank(ContainerState.CURRENT, false));
+		for (String id : OTHERS) liveCoverage.capture(id, Evidence.verified(CaptureState.VERIFIED, T0, "Game"));
+		liveCoverage.capture("collection", Evidence.stale(CaptureState.PARTIAL, T0, "Prior page"));
+		CaptureModel liveIncomplete = CaptureModel.of(liveCoverage.build(), in);
+		check("a retained partial source cannot produce 100% verified at live calibration",
+			liveIncomplete.count.equals("9 / 10") && liveIncomplete.incomplete == 1
+				&& liveIncomplete.meterText.equals("9 of 10 sources completed this login"));
 		CaptureModel unavailable = CaptureModel.of(account("A").capture("slayer", Evidence.unavailable()).build(), in);
 		check("unavailable evidence is shown as unavailable", unavailable.rows.get(7).state == CaptureModel.State.UNAVAILABLE);
 		CaptureModel out = CaptureModel.of(TestFixtures.signedOut(1, 2), in);

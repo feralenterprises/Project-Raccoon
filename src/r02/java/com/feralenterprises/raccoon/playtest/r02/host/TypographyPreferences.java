@@ -37,7 +37,7 @@ final class TypographyPreferences {
 
 	private static <T extends Enum<T>> T choice(String stored, T fallback) {
 		if (stored == null) return fallback;
-		try { return Enum.valueOf(fallback.getDeclaringClass(), stored.trim().toUpperCase(Locale.ROOT)); }
+		try { return Enum.valueOf(fallback.getDeclaringClass(), stored.trim().toUpperCase(Locale.ROOT).replace(' ', '_')); }
 		catch (IllegalArgumentException unknown) { return fallback; }
 	}
 }

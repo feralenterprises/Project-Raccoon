@@ -1,6 +1,9 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
+import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Image;
 import java.awt.Rectangle;
@@ -8,21 +11,28 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.ImageIcon;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
+import net.runelite.api.widgets.Widget;
+import net.runelite.client.plugins.banktags.BankTagsPlugin;
+import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** Burrow's approved bank artwork, drawn over Raccoon's native click targets. */
+/** Bank preparation header icons and the category labels inside the temporary Pre-Pot shelf. */
 final class R02BankIcons extends Overlay {
 	private static final BufferedImage CHEST = load("bank-approved-normal.png");
 	private static final BufferedImage HOVER = load("bank-approved-hover.png");
 	private static final BufferedImage PRESSED = load("bank-approved-pressed.png");
 	private static final BufferedImage DISABLED = load("bank-approved-disabled.png");
 	private static final BufferedImage PRE_POT = load("prepot-raccoon.png");
+	private static final Color CATEGORY_TEXT = new Color(255, 255, 255, 230);
+	private static final Color CATEGORY_RULE = new Color(160, 160, 160, 170);
+	private static final int BANK_ROW_HEIGHT = BankTagsPlugin.BANK_ITEM_HEIGHT + BankTagsPlugin.BANK_ITEM_Y_PADDING;
 
 	private final Client client;
 	private final R02BankNative bank;
@@ -37,45 +47,46 @@ final class R02BankIcons extends Overlay {
 	@Override public Dimension render(Graphics2D graphics) {
 		Rectangle chest = bank.outfitIconBounds();
 		Rectangle prePot = bank.prePotIconBounds();
-		java.util.List<R02BankNative.Heading> headings = bank.headings();
+		List<BankShelf.Heading> headings = bank.prePotHeadings();
 		if (chest == null && prePot == null && headings.isEmpty()) return null;
 		Graphics2D g = (Graphics2D) graphics.create();
-		for (R02BankNative.Heading h : headings) heading(g, h);
 		try {
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 			if (chest != null) draw(g, chest, chestImage(chest));
 			if (prePot != null) draw(g, prePot, PRE_POT);
+			if (!headings.isEmpty()) drawHeadings(g, headings);
 		} finally {
 			g.dispose();
 		}
 		return null;
 	}
 
-	/**
-	 * A section heading like Bank Tags' auto layouts: the label at the left of its empty row, then a thin rule to the
-	 * right edge, both clipped to the visible item area (the bank scrolls under it).
-	 */
-	private static void heading(Graphics2D g0, R02BankNative.Heading h) {
-		Graphics2D g = (Graphics2D) g0.create();
-		try {
-			g.clip(h.clip);
-			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
-			g.setFont(net.runelite.client.ui.FontManager.getRunescapeFont());
-			java.awt.FontMetrics fm = g.getFontMetrics();
-			int x = h.row.x + 4, base = h.row.y + h.row.height / 2 + fm.getAscent() / 2 - 1;
-			g.setColor(java.awt.Color.BLACK);
-			g.drawString(h.label, x + 1, base + 1);
-			g.setColor(new java.awt.Color(0xd8d2c0));
-			g.drawString(h.label, x, base);
-			int lineX = x + fm.stringWidth(h.label) + 10, lineY = h.row.y + h.row.height / 2;
-			if (lineX < h.row.x + h.row.width) {
-				g.setColor(new java.awt.Color(0, 0, 0, 140));
-				g.drawLine(lineX, lineY + 1, h.row.x + h.row.width, lineY + 1);
-				g.setColor(new java.awt.Color(0x8f8a7c));
-				g.drawLine(lineX, lineY, h.row.x + h.row.width, lineY);
+	private void drawHeadings(Graphics2D g, List<BankShelf.Heading> headings) {
+		Widget items = client.getWidget(R02BankNative.BANK_ITEMS);
+		if (items == null || items.isHidden()) return;
+		Rectangle viewport = items.getBounds();
+		if (viewport == null || viewport.isEmpty()) return;
+
+		g.clip(viewport);
+		g.setFont(FontManager.getRunescapeSmallFont());
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+		FontMetrics font = g.getFontMetrics();
+		int labelX = viewport.x + BankTagsPlugin.BANK_ITEM_START_X;
+		int right = viewport.x + viewport.width - 8;
+		int top = viewport.y - items.getScrollY();
+		for (BankShelf.Heading heading : headings) {
+			int midY = top + heading.row * BANK_ROW_HEIGHT + BANK_ROW_HEIGHT / 2;
+			if (midY + font.getHeight() < viewport.y || midY - font.getHeight() >= viewport.y + viewport.height) continue;
+			int baseline = midY + (font.getAscent() - font.getDescent()) / 2;
+			g.setColor(new Color(0, 0, 0, 170));
+			g.drawString(heading.label, labelX + 1, baseline + 1);
+			g.setColor(CATEGORY_TEXT);
+			g.drawString(heading.label, labelX, baseline);
+			int ruleX = labelX + font.stringWidth(heading.label) + 8;
+			if (ruleX < right) {
+				g.setColor(CATEGORY_RULE);
+				g.drawLine(ruleX, midY, right, midY);
 			}
-		} finally {
-			g.dispose();
 		}
 	}
 

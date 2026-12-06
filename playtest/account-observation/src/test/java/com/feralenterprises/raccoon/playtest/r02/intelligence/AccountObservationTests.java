@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
@@ -19,11 +20,15 @@ import java.util.Map;
 import java.util.Set;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.EnumComposition;
+import net.runelite.api.ScriptEvent;
+import net.runelite.api.StructComposition;
 import net.runelite.api.GameState;
 import net.runelite.api.Quest;
 import net.runelite.api.ScriptID;
 import net.runelite.api.WorldType;
 import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarPlayerID;
@@ -41,8 +46,10 @@ public final class AccountObservationTests {
 		modeSlayerProjection();
 		slayerAssignment();
 		logPagesAndChat();
+		petPageHistory();
 		combatAchievementEvidence();
 		fullCollectionEvidence();
+		collectionCalibrationLifecycle();
 		logProjection();
 		hiscoreCalibrationProjection();
 		registryDrivenKillIdentities();
@@ -321,6 +328,105 @@ public final class AccountObservationTests {
 		check(FullCollectionReader.complete(Set.of(1,2),Set.of(),0,2,false).isEmpty(),"no script witness cannot certify empty");
 		check(FullCollectionReader.complete(Set.of(1,2),Set.of(1),1,3,true).isEmpty(),"catalogue mismatch");
 	}
+	private static void collectionCalibrationLifecycle() {
+		Fixture f = new Fixture();
+		f.enums.put(2102, enumValues(10, 20));
+		f.enums.put(101, enumValues(11, 12));
+		f.enums.put(201, enumValues(21, 21));
+		f.enums.put(111, enumValues(100, 200, 200));
+		f.enums.put(112, enumValues(200, 300));
+		f.enums.put(211, enumValues(100, 300));
+		f.enums.put(3721, (EnumComposition) Proxy.newProxyInstance(EnumComposition.class.getClassLoader(),
+			new Class<?>[] {EnumComposition.class}, (proxy, method, args) -> {
+				if ("getKeys".equals(method.getName())) return new int[] {100};
+				if ("getIntValue".equals(method.getName()) && args[0].equals(100)) return 120;
+				throw new AssertionError(method);
+			}));
+		f.structs.put(10, struct("Bosses", 101));
+		f.structs.put(20, struct("Other", 201));
+		f.structs.put(11, struct("Brutus", 111));
+		f.structs.put(12, struct("Kraken", 112));
+		f.structs.put(21, struct("Other rewards", 211));
+		f.widgets.put(InterfaceID.Collection.SEARCH_TOGGLE, widget("Search", false, null, -1, 0));
+		f.varps.put(VarPlayerID.COLLECTION_COUNT, 2);
+		f.varps.put(VarPlayerID.COLLECTION_COUNT_MAX, 3);
+		f.tick(4);
+		check(f.logSearches == 0, "calibration is explicit");
+		f.sync();
+		check(f.logSearches == 1 && f.logRestores == 1 && f.ledger.state(Source.COLLECTION_LOG_SYNC) == State.INCOMPLETE,
+			"one user request starts the account read and publishes progress");
+		f.transmit(120, 9);
+		f.transmit(200, 17);
+		f.transmit(200, 17);
+		f.tick(2);
+		FixtureSnapshot snapshot = collectionSnapshot(f.ledger);
+		var brutus = snapshot.cataloguedCollectionPages().get("cache-page:10:11:");
+		var kraken = snapshot.cataloguedCollectionPages().get("cache-page:10:12:");
+		var other = snapshot.cataloguedCollectionPages().get("cache-page:20:21:");
+		check(snapshot.cataloguedCollectionPages().size() == 3 && brutus.title().equals("Brutus") && brutus.category().equals("Bosses")
+			&& brutus.items().keySet().equals(Set.of(120, 200)), "one search preserves all named pages and normalizes exact replacement IDs");
+		check(kraken.items().get(200).value() && !kraken.items().get(300).value() && other.items().get(120).value()
+			&& other.category().equals("Other"), "shared IDs project to every cache membership and exact coverage supports negatives");
+		check(snapshot.collectionQuantity(200).value() == 17 && snapshot.collectionSync().value().equals("Verified"),
+			"verified account receipt and native script quantity");
+		try {
+			AccountHistory image = AccountHistory.decode(AccountHistory.capture(f.ledger).encode(), f.scope.account());
+			AccountObservationLedger restored = new AccountObservationLedger(AccountScope.of(f.scope.account(), 2), 20);
+			AccountObservationLedger foreign = new AccountObservationLedger(AccountScope.of(LiveObservation.accountKey(21), 2), 21);
+			check(image.restore(restored, 20) && !image.restore(foreign, 21), "sync history restores only to its owner");
+			FixtureSnapshot saved = collectionSnapshot(restored);
+			check(saved.cataloguedCollectionPages().get("cache-page:10:11:").items().get(120).status() == EvidenceStatus.STALE
+				&& saved.collectionQuantity(200).status() == EvidenceStatus.STALE
+				&& !saved.collectionSync().hasValue(), "restart restores scoped evidence as saved, never as a running attempt");
+		} catch (java.io.IOException ex) { throw new AssertionError(ex); }
+
+		f.sync();
+		f.transmit(120, 9);
+		f.tick(13);
+		check(!"Verified".equals(collectionSnapshot(f.ledger).collectionSync().value())
+			&& collectionSnapshot(f.ledger).collectionPageCounts().get("full:obtained").value() == 2,
+			"partial transmit times out without overwriting a verified sample");
+		f.varps.put(VarPlayerID.COLLECTION_COUNT, 3);
+		f.observer.varChanged(f.scope, VarPlayerID.COLLECTION_COUNT, -1);
+		f.tick(1);
+		check(collectionSnapshot(f.ledger).collectionItemStatus(300).status() == EvidenceStatus.STALE,
+			"changed native totals stale prior missing items without relying on chat notifications");
+		f.sync();
+		f.widgets.remove(InterfaceID.Collection.SEARCH_TOGGLE);
+		f.tick(1);
+		check(f.ledger.state(Source.COLLECTION_LOG_SYNC) == State.INCOMPLETE, "closing the log cancels a read");
+		f.widgets.put(InterfaceID.Collection.SEARCH_TOGGLE, widget("Search", false, null, -1, 0));
+		f.sync();
+		f.hash = 21;
+		f.transmit(300, 1);
+		f.tick(2);
+		check(collectionSnapshot(f.ledger).collectionItemStatus(300).status() == EvidenceStatus.STALE,
+			"foreign-account callbacks cannot complete an in-flight sync");
+	}
+
+	private static FixtureSnapshot collectionSnapshot(AccountObservationLedger ledger) {
+		FixtureSnapshot.Builder builder = FixtureSnapshot.builder(ledger.scope());
+		LogProjection.project(ledger, builder, Map.of(), Map.of());
+		return builder.build();
+	}
+
+	private static EnumComposition enumValues(int... values) {
+		return (EnumComposition) Proxy.newProxyInstance(EnumComposition.class.getClassLoader(), new Class<?>[] {EnumComposition.class},
+			(proxy, method, args) -> {
+				if ("getIntVals".equals(method.getName())) return values.clone();
+				throw new AssertionError(method);
+			});
+	}
+
+	private static StructComposition struct(String name, int childEnum) {
+		return (StructComposition) Proxy.newProxyInstance(StructComposition.class.getClassLoader(), new Class<?>[] {StructComposition.class},
+			(proxy, method, args) -> {
+				if ("getStringValue".equals(method.getName())) return name;
+				if ("getIntValue".equals(method.getName())) return childEnum;
+				throw new AssertionError(method);
+			});
+	}
+
 	private static void combatAchievementEvidence() {
 		check(CombatAchievementReader.completion(0,1,1,true)==Boolean.TRUE,"agreed CA bit");
 		check(CombatAchievementReader.completion(1,1,1,true)==Boolean.FALSE,"agreed unset CA bit");
@@ -367,6 +473,11 @@ public final class AccountObservationTests {
 			Boolean.TRUE.equals(f.value(Source.COLLECTION_LOG, "item:123")) && f.row(Source.COLLECTION_LOG, "item:456") == null,
 			"personal page records positive items without implied negatives or whole-log coverage");
 		check(f.value(Source.OFFICIAL_KC, "kill:zulrah").equals(1513L), "exact personal Collection Log KC");
+		f.collection("Brutus", "Obtained: 1/1", "Personal best: <col=ff0000>0:01.80</col>", new Widget[] {item(123, 0)});
+		f.observer.scriptFinished(f.scope, ScriptID.COLLECTION_DRAW_LIST);
+		f.tick(3);
+		check(Long.valueOf(1800).equals(collectionSnapshot(f.ledger).nativeCounts().get("page:brutus:pb-ms").value()),
+			"native Collection Log best is parsed through the authenticated page reader");
 
 		f.widgets.clear();
 		f.killLog("Boss Kill Log", new String[] {"Zulrah", "Vorkath", "Unspecified", ""}, new String[] {"1,514", "0", "Lots!", ""});
@@ -396,6 +507,38 @@ public final class AccountObservationTests {
 		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
 		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 2 &&
 			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
+	}
+
+	private static void petPageHistory() {
+		Fixture f = new Fixture();
+		f.tick(6);
+		f.collection("All Pets", "Obtained: 1/2", "", new Widget[] {item(24847, 0), item(20659, 128)});
+		f.observer.widgetLoaded(f.scope, InterfaceID.COLLECTION);
+		f.tick(3);
+		var current = FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, current, Map.of(), Map.of());
+		var slots = current.build().collectionPages().get("all pets");
+		check(slots != null && slots.get(24847).value() && !slots.get(20659).value(),
+			"personal All Pets draw publishes explicit unlocked variant and locked slot");
+		var history = AccountHistory.capture(f.ledger);
+		try {
+			var encoded = AccountHistory.decode(history.encode(), f.scope.account());
+			var reopened = AccountScope.of(f.scope.account(), 2);
+			var reader = new AccountPublication(reopened, 20, 2, Map.of(), Map.of());
+			check(reader.restore(encoded, reopened, 2), "same account pet history can be restored");
+			var saved = FixtureSnapshot.builder(reopened);
+			reader.project(saved, 2);
+			var restored = saved.build().collectionPages().get("all pets");
+			check(restored.get(24847).status() == EvidenceStatus.STALE && restored.get(24847).value()
+				&& restored.get(20659).status() == EvidenceStatus.STALE && !restored.get(20659).value()
+				&& restored.get(20659).observedAt().equals(slots.get(20659).observedAt()),
+				"pet slots retain values and original observation time as historical evidence");
+			var other = AccountScope.of(LiveObservation.accountKey(21), 2);
+			check(!new AccountPublication(other, 21, 2, Map.of(), Map.of()).restore(encoded, other, 2),
+				"different account refuses pet history");
+		} catch (java.io.IOException failure) {
+			throw new AssertionError(failure);
+		}
 	}
 
 	private static void registryDrivenKillIdentities() {
@@ -428,21 +571,27 @@ public final class AccountObservationTests {
 		Fixture f = new Fixture();
 		f.tick(5);
 		Map<String, String> reviewed = Map.of("boss:vorkath", "vorkath", "kill:vorkath", "vorkath",
-			"boss:zulrah", "zulrah");
+			"boss:zulrah", "zulrah", "boss:brutus", "brutus", "boss:kraken", "kraken", "kill:brutus", "brutus");
 		Instant at = Instant.EPOCH.plusSeconds(20);
 		f.ledger.apply(new AccountObservation(f.scope, 20, Source.HISCORE_KC, State.INCOMPLETE, 1, at,
 			Map.of("boss:vorkath", Evidence.quantity(250L, at, "Official Hiscores"),
-				"boss:zulrah", Evidence.quantity(13L, at, "Official Hiscores")), Set.of()));
+				"boss:zulrah", Evidence.quantity(13L, at, "Official Hiscores"),
+				"boss:brutus", Evidence.quantity(450L, at, "Official Hiscores"),
+				"boss:kraken", Evidence.quantity(175L, at, "Official Hiscores")), Set.of()));
 		var builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
 		LogProjection.project(f.ledger, builder, reviewed, Map.of());
 		var s = builder.build();
 		check(s.officialKc("vorkath").hasValue() && s.officialKc("vorkath").value() == 250 &&
 			!s.officialKc("scurrius").hasValue(), "ranked calibration fills known counts only");
+		check(s.officialKc("brutus").value() == 450 && s.officialKc("kraken").value() == 175,
+			"ranked calibration can populate Brutus and Kraken without opening either page");
+		f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Brutus kill count is: 451.");
 		f.chat(ChatMessageType.GAMEMESSAGE, "", "Your Vorkath kill count is: 251.");
 		builder = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(f.scope);
 		LogProjection.project(f.ledger, builder, reviewed, Map.of());
 		s = builder.build();
-		check(s.officialKc("vorkath").value() == 251, "native absolute count overrides delayed calibration");
+		check(s.officialKc("vorkath").value() == 251 && s.officialKc("brutus").value() == 451,
+			"native absolute count overrides delayed calibration without adding lifetime totals");
 	}
 
 	private static void logProjection() {
@@ -1353,6 +1502,7 @@ public final class AccountObservationTests {
 				case "getChildren":
 				case "getDynamicChildren": return children;
 				case "getItemId": return id;
+				case "getItemQuantity": return 1;
 				case "getOpacity": return opacity;
 				default: throw new AssertionError(method);
 			}
@@ -1378,6 +1528,9 @@ public final class AccountObservationTests {
 		final Map<Integer, Integer> varbits = new HashMap<>();
 		final Map<Integer, Integer> questResults = new HashMap<>();
 		final Map<Integer, Widget> widgets = new HashMap<>();
+		final Map<Integer, EnumComposition> enums = new HashMap<>();
+		final Map<Integer, StructComposition> structs = new HashMap<>();
+		int logSearches, logRestores;
 		Set<Integer> failedVarbits = Set.of();
 		boolean unreadTask;
 		long hash = 20;
@@ -1398,7 +1551,13 @@ public final class AccountObservationTests {
 				case "getAccountHash": return hash;
 				case "getWorldType": return worlds;
 				case "getTickCount": return tick;
-				case "getEnum": return null; // no CA cache in unrelated fixture
+				case "getEnum": return enums.get(args[0]);
+				case "getStructComposition": return structs.get(args[0]);
+				case "menuAction":
+					if (!args[1].equals(InterfaceID.Collection.SEARCH_TOGGLE) || !args[5].equals("Search"))
+						throw new AssertionError("unexpected menu action");
+					logSearches++;
+					return null;
 				case "getServerVarbitValue":
 				case "getVarbitValue":
 					nativeReads++;
@@ -1411,8 +1570,12 @@ public final class AccountObservationTests {
 					return varps.getOrDefault(args[0], 0);
 				case "runScript":
 					nativeReads++;
-					questScripts++;
 					Object[] script = (Object[]) args[0];
+					if ((int) script[0] == FullCollectionReader.RESTORE) {
+						logRestores++;
+						return null;
+					}
+					questScripts++;
 					if ((int) script[0] != ScriptID.QUEST_STATUS_GET) throw new AssertionError("unexpected script");
 					result = questResults.getOrDefault(script[1], 1);
 					return null;
@@ -1461,6 +1624,18 @@ public final class AccountObservationTests {
 
 		Evidence<?> row(Source source, String key) { return ledger.rows(source).get(key); }
 		Object value(Source source, String key) { return row(source, key).value(); }
+
+		void sync() { apply(observer.requestCollectionSync(scope, Instant.EPOCH.plusSeconds(tick))); }
+
+		void transmit(int id, int amount) {
+			ScriptPreFired event = new ScriptPreFired(FullCollectionReader.TRANSMIT);
+			event.setScriptEvent((ScriptEvent) Proxy.newProxyInstance(ScriptEvent.class.getClassLoader(),
+				new Class<?>[] {ScriptEvent.class}, (proxy, method, args) -> {
+					if ("getArguments".equals(method.getName())) return new Object[] {FullCollectionReader.TRANSMIT, id, amount};
+					throw new AssertionError(method);
+				}));
+			observer.collectionScript(scope, event);
+		}
 
 		void collection(String title, String total, String kc, Widget[] items) {
 			widgets.put(InterfaceID.Collection.HEADER_TEXT, widget("", false, textRows(title, total, kc), -1, 0));

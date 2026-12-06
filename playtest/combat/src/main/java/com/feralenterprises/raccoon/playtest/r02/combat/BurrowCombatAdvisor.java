@@ -6,7 +6,9 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.DropOdds;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
@@ -213,6 +215,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	@Override
 	public boolean supports(String encounter, String style) { return method(encounter, style) != null || notViable(encounter, style) != null; }
+
+	@Override public DropOdds dropOdds() { return BurrowDropOdds::byKills; }
 
 	/**
 	 * BIB-001.2: why the engine refuses this style at this boss (its own immunity and reach rules, against the phase
@@ -424,16 +428,15 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */
-	@Override public int[] prePotShelf(Map<Integer, ? extends Number> bank) {
-		return bank == null ? null : gg.feral.burrow.core.PrePotShelf.shelf(bank);
-	}
-
-	/** The shelf's section headings: first item ID to label, in shelf order (same bank, same layout as above). */
-	@Override public Map<Integer, String> prePotSections(Map<Integer, ? extends Number> bank) {
-		if (bank == null) return Map.of();
-		Map<Integer, String> out = new java.util.LinkedHashMap<>();
-		for (gg.feral.burrow.core.PrePotShelf.Section s : gg.feral.burrow.core.PrePotShelf.prepare(bank, null).sections) out.put(s.itemId, s.label);
-		return out;
+	@Override public BankShelf prePotShelf(Map<Integer, ? extends Number> bank) {
+		var prepared = gg.feral.burrow.core.PrePotShelf.prepare(bank, null);
+		if (prepared.empty()) return null;
+		List<BankShelf.Heading> headings = new ArrayList<>();
+		for (var section : prepared.sections) {
+			int headingRow = section.firstItemPosition / gg.feral.burrow.core.PrePotShelf.COLUMNS - 1;
+			headings.add(new BankShelf.Heading(section.label, headingRow));
+		}
+		return new BankShelf(prepared.ids(), headings);
 	}
 
 	@Override public boolean switchesStyles(String encounter, String style) {
@@ -527,9 +530,49 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	@Override
 	public void bestInBank(FixtureSnapshot s, String encounter, String style, Mode mode, Consumer<Plan> ready) {
+		planMethod(s, encounter, style, method(encounter, style), mode, ready);
+	}
+
+	@Override public List<List<String>> switchStyleCombinations(String encounter) {
+		return hybridMethods(encounter).stream().map(BurrowCombatAdvisor::rosterStyles).distinct().collect(java.util.stream.Collectors.toList());
+	}
+
+	@Override public void bestInBank(FixtureSnapshot s, String encounter, List<String> styles, Mode mode, Consumer<Plan> ready) {
+		if (styles.size() == 1) {
+			bestInBank(s, encounter, styles.get(0), mode, ready);
+			return;
+		}
+		String method = hybridMethod(encounter, styles);
+		if (method != null) planMethod(s, encounter, styles.get(0), method, mode, ready);
+	}
+
+	static String hybridMethod(String encounter, List<String> styles) {
+		if (styles.size() < 2 || new java.util.HashSet<>(styles).size() != styles.size()) return null;
+		String fallback = null;
+		for (gg.feral.burrow.core.HybridRosters.Roster roster : hybridMethods(encounter)) {
+			List<String> required = rosterStyles(roster);
+			if (required.size() != styles.size() || !required.containsAll(styles)) continue;
+			if (required.get(0).equals(styles.get(0))) return roster.method();
+			if (fallback == null) fallback = roster.method();
+		}
+		return fallback;
+	}
+
+	private static List<gg.feral.burrow.core.HybridRosters.Roster> hybridMethods(String encounter) {
+		return gg.feral.burrow.core.HybridRosters.all().stream()
+			.filter(roster -> roster.boss().equals(encounter) && TieredOutfitterCatalog.find(encounter, roster.method(), Tier.RECOMMENDED) != null)
+			.filter(roster -> roster.stages().stream().map(gg.feral.burrow.core.HybridRosters.Stage::style).distinct().count() > 1)
+			.collect(java.util.stream.Collectors.toList());
+	}
+
+	private static List<String> rosterStyles(gg.feral.burrow.core.HybridRosters.Roster roster) {
+		return roster.stages().stream().map(stage -> stage.style().name().toLowerCase(Locale.ROOT)).distinct()
+			.collect(java.util.stream.Collectors.toList());
+	}
+
+	private void planMethod(FixtureSnapshot s, String encounter, String style, String method, Mode mode, Consumer<Plan> ready) {
 		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
 		if (mode == null) mode = Mode.BALANCED;
-		String method = method(encounter, style);
 		if (closed || s == null || !s.scope().live()) return;
 		if (method == null) {
 			String reason = notViable(encounter, style);
@@ -765,8 +808,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		for (BestBankPlanner.SupplyCell c : p.inventory()) inv.add(supplyCell(c, show, names));
 		boolean ready = (status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE)
 			&& (v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL);
+		List<String> switches = show ? p.switches().stream().filter(s -> s.verified() && s.fits())
+			.map(BestBankPlanner.SwitchCheck::label).collect(java.util.stream.Collectors.toList()) : List.of();
 		return new Plan(v, status, headline(status, p, readiness, show), p.trust(), p.method(), gear, inv,
-			equipment, readiness, checks, p.shortages(), ready ? prePot : null);
+			equipment, readiness, checks, p.shortages(), ready ? prePot : null, switches);
 	}
 
 	/**
@@ -830,7 +875,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		String trust = mode == Mode.DEFENSIVE ? " · Defensive (defence first; healing and supplies not counted)"
 			: " · Balanced (damage first; healing and supplies not counted)";
 		return new Plan(p.validity, p.status, p.headline, p.trust + trust, p.method, p.gear,
-			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot);
+			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot, p.switches);
 	}
 
 	static Plan notViablePlan(String encounter, String style, String reason) {

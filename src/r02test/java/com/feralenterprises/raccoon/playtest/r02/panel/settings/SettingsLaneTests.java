@@ -15,7 +15,6 @@ import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
 import com.feralenterprises.raccoon.ui.component.Expandable;
-import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.TextScale;
@@ -94,14 +93,14 @@ public final class SettingsLaneTests {
 		check("Settings Back returns to the originating panel", route(RouteId.ACTIVITY));
 		comp.shell().header().settings().doClick(0);
 		check("frozen tabs and default controls", get("settings-interface", AbstractButton.class).isSelected()
-			&& pick("size").getSelectedItem().equals("Default") && pick("surface").getSelectedItem().equals("Stone"));
+			&& pick("size").getSelectedItem() == Appearance.Size.DEFAULT && pick("surface").getSelectedItem().equals("Stone"));
 		check("frozen appearance option counts", pick("size").getItemCount() == 4 && pick("accent").getItemCount() == 4
 			&& pick("weight").getItemCount() == 2 && pick("surface").getItemCount() == 2);
 		comp.navigator().navigate(RouteId.CAPTURE.id());
 		check("Account Capture remains reachable by its route", route(RouteId.CAPTURE));
 		comp.shell().header().back().doClick(0);
 		check("Back returns Settings", route(RouteId.SETTINGS));
-		pick("size").setSelectedItem("Large");
+		pick("size").setSelectedItem(Appearance.Size.LARGE);
 		pick("accent").setSelectedItem(Appearance.Accent.VERDIGRIS);
 		pick("weight").setSelectedItem(Appearance.Weight.BOLD);
 		Appearance custom = new Appearance(Appearance.Size.LARGE, Appearance.Accent.VERDIGRIS,
@@ -109,11 +108,13 @@ public final class SettingsLaneTests {
 		check("all supported choices publish through the shared model", fixtures.appearance().equals(custom));
 		check("size repaints shared UI and open subscribers", ui.textScale() == TextScale.LARGE && observer.getText().equals("LARGE"));
 		check("appearance changes leave observations untouched", fixtures.current() == a && actions.isEmpty());
-		pick("size").setSelectedItem("Compact");
-		check("unsupported Compact is refused and previous selection returns", pick("size").getSelectedItem().equals("Large")
-			&& fixtures.appearance().equals(custom));
-		pick("size").setSelectedItem("Extra large");
-		check("unsupported Extra large is labeled", get("settings-appearance-status", TextBlock.class).text().contains("Extra large"));
+		pick("size").setSelectedItem(Appearance.Size.COMPACT);
+		check("Compact is applied through the shared model", fixtures.appearance().equals(custom.withSize(Appearance.Size.COMPACT))
+			&& ui.textScale() == TextScale.COMPACT);
+		pick("size").setSelectedItem(Appearance.Size.EXTRA_LARGE);
+		check("Extra Large is applied through the shared model", fixtures.appearance().equals(custom.withSize(Appearance.Size.EXTRA_LARGE))
+			&& ui.textScale() == TextScale.EXTRA_LARGE);
+		pick("size").setSelectedItem(Appearance.Size.LARGE);
 		pick("surface").setSelectedItem("Bronze");
 		check("Bronze cannot silently map to Timber", pick("surface").getSelectedItem().equals("Stone")
 			&& fixtures.appearance().surface() == Appearance.Surface.STONE);
@@ -179,7 +180,7 @@ public final class SettingsLaneTests {
 		check("retired A confirmation cannot mutate B", actions.size() == 1 && fixtures.current().scope().equals(TestFixtures.demoB(generation, 1).scope()));
 		comp.shell().header().settings().doClick(0);
 		check("B uses new page and shared preferences", page() != retired && get("settings-interface", AbstractButton.class).isSelected()
-			&& pick("size").getSelectedItem().equals("Large"));
+			&& pick("size").getSelectedItem() == Appearance.Size.LARGE);
 		check("logout retires page subscriptions", fixtures.publish(TestFixtures.signedOut(generation, 2))
 			&& route(RouteId.HOME) && comp.openPageSubscriptions() == 0);
 	}

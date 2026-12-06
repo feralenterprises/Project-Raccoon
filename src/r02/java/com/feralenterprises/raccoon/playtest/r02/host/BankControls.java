@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -42,14 +43,14 @@ public final class BankControls {
 		void showButtons(Label outfit, Label prePot, Consumer<Button> press);
 		/** A temporary, non-persisted view of exactly {@code itemIds} (8-column rows, -1 = empty). True when shown. */
 		boolean openView(String name, int[] itemIds);
+		/** Opens the standalone Pre-Pot view, including the headings for its reserved rows. */
+		boolean openPrePot(BankShelf shelf);
 		/** True while our view {@code name} is the bank's active view. */
 		boolean viewShown(String name);
 		/** Releases our view {@code name} completely (closes it if still active, drops its membership); throws if it could not. */
 		void closeView(String name);
 		/** BIB-003.3: the open bank's items (item ID to quantity), or empty when the bank is not open or not read. */
 		default Map<Integer, Long> bankItems() { return Map.of(); }
-		/** Section headings for our open view {@code name}: each section's first item ID to its label (drawn above it). */
-		default void viewSections(String name, Map<Integer, String> firstItemToLabel) { }
 	}
 
 	/** One button's text, tooltip and state. */
@@ -87,23 +88,14 @@ public final class BankControls {
 	private String status = "";
 
 	/** BIB-003.3: the central planner's standalone Pre-pot shelf for a bank, or null (no Pre-pot). */
-	private final Function<Map<Integer, Long>, int[]> prePotShelf;
-	/** The Pre-pot shelf's section headings for a bank (first item ID to label), or null (no headings). */
-	private Function<Map<Integer, Long>, Map<Integer, String>> prePotSections;
-
-	/** Adds section headings ("Teleports", "Food & overheal", ...) to the Pre-pot view, like Bank Tags' auto layouts. */
-	public BankControls withPrePotSections(Function<Map<Integer, Long>, Map<Integer, String>> sections) {
-		prePotSections = sections;
-		return this;
-	}
-
+	private final Function<Map<Integer, Long>, BankShelf> prePotShelf;
 	/** The last open bank's items and its shelf (client thread), so a tick with an unchanged bank does no work. */
 	private Map<Integer, Long> shelfBank;
-	private int[] shelfIds;
+	private BankShelf cachedShelf;
 
 	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record) { this(board, host, record, null); }
 
-	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record, Function<Map<Integer, Long>, int[]> prePotShelf) {
+	public BankControls(BankPreparation.Board board, Native host, Consumer<String> record, Function<Map<Integer, Long>, BankShelf> prePotShelf) {
 		this.board = Objects.requireNonNull(board);
 		this.host = Objects.requireNonNull(host);
 		this.record = record == null ? m -> { } : record;
@@ -111,16 +103,16 @@ public final class BankControls {
 	}
 
 	/** BIB-003.3: the standalone Pre-pot shelf of the bank open now, or null when it holds nothing for the shelf. */
-	private int[] shelf() {
+	private BankShelf shelf() {
 		if (prePotShelf == null || !host.bankOpen()) return null;
 		Map<Integer, Long> bank = host.bankItems();
 		if (bank == null || bank.isEmpty()) return null;
 		if (!bank.equals(shelfBank)) {
 			shelfBank = new HashMap<>(bank);
-			try { shelfIds = prePotShelf.apply(bank); }
-			catch (RuntimeException e) { shelfIds = null; record.accept("pre-pot shelf unavailable (" + e.getClass().getSimpleName() + ")"); }
+			try { cachedShelf = prePotShelf.apply(bank); }
+			catch (RuntimeException e) { cachedShelf = null; record.accept("pre-pot shelf unavailable (" + e.getClass().getSimpleName() + ")"); }
 		}
-		return shelfIds;
+		return cachedShelf;
 	}
 
 	/** Each tick and after each bank build (client thread): keep the buttons and any open view truthful. */
@@ -157,11 +149,12 @@ public final class BankControls {
 		if (shown != null) { close("switched view"); if (shown != null) { refresh(); return; } }
 		String account = host.account();
 		BankPreparation.Offered o = b == Button.OUTFIT ? usable(account) : null;
-		int[] ids = b == Button.OUTFIT ? (o == null ? null : o.preparation.outfit()) : shelf();
-		if (ids == null) { status = "Nothing to prepare"; refresh(); return; }
+		BankShelf supplies = b == Button.PRE_POT ? shelf() : null;
+		int[] outfit = o == null ? null : o.preparation.outfit();
+		if (supplies == null && outfit == null) { status = "Nothing to prepare"; refresh(); return; }
 		if (!host.bankTagsAvailable()) { status = "Enable RuneLite's Bank Tags plugin to show this view"; refresh(); return; }
 		boolean opened;
-		try { opened = host.openView(view(b), ids); }
+		try { opened = supplies == null ? host.openView(OUTFIT_VIEW, outfit) : host.openPrePot(supplies); }
 		catch (RuntimeException e) { opened = false; record.accept("bank view refused (" + e.getClass().getSimpleName() + ")"); }
 		if (!opened) { status = "Close the bank tag or setup that is open, then try again"; refresh(); return; }
 		shown = b; shownAccount = account; shownVersion = o == null ? -1 : o.version; shownLogouts = host.logouts(); releasing = false;
@@ -169,14 +162,7 @@ public final class BankControls {
 		// is the bank's own contents, not an offer.
 		BankPreparation.Offered after = b == Button.OUTFIT ? usable(account) : null;
 		if (b == Button.OUTFIT && (after == null || after.version != o.version)) { close("the Outfitter changed while opening"); status = "The plan changed; try again"; }
-		else {
-			status = "";
-			record.accept("bank view shown: " + b);
-			if (b == Button.PRE_POT && prePotSections != null && shelfBank != null) {
-				try { host.viewSections(view(b), prePotSections.apply(shelfBank)); }
-				catch (RuntimeException e) { record.accept("pre-pot headings unavailable (" + e.getClass().getSimpleName() + ")"); }
-			}
-		}
+		else { status = ""; record.accept("bank view shown: " + b); }
 		refresh();
 	}
 
@@ -206,13 +192,13 @@ public final class BankControls {
 	private Label label(Button b, BankPreparation.Offered o) {
 		boolean open = shown == b && !releasing;
 		if (b == Button.PRE_POT) {
-			int[] ids = shelf();
+			BankShelf supplies = shelf();
 			String tooltip = open ? "Close the pre-pot view"
-				: ids == null ? (prePotShelf == null ? "Pre-pot is not available in this build" : "No potions, food, boosts or teleports in this bank")
+				: supplies == null ? (prePotShelf == null ? "Pre-pot is not available in this build" : "No potions, food, boosts or teleports in this bank")
 				: "Show your pre-pot shelf: the potions, food, boosts, protection and teleports in this bank"
 					+ (status.isEmpty() ? "" : " · " + status) + " (you withdraw the items yourself)";
-			if (!open && ids == null && !status.isEmpty()) tooltip = tooltip + " · " + status;
-			return new Label("Pre-pot", tooltip, ids != null || open, open);
+			if (!open && supplies == null && !status.isEmpty()) tooltip = tooltip + " · " + status;
+			return new Label("Pre-pot", tooltip, supplies != null || open, open);
 		}
 		BankPreparation p = o == null ? null : o.preparation;
 		int[] ids = p == null ? null : p.outfit();

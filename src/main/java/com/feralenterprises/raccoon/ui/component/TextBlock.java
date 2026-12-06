@@ -44,7 +44,7 @@ public class TextBlock extends RComponent {
 	protected void paintComponent(Graphics g) {
 		Graphics2D g2 = Paints.prepare(g);
 		g2.setFont(ctx.font(role));
-		FontMetrics fm = g2.getFontMetrics();
+		FontMetrics fm = ctx.metrics(role);
 		g2.setColor(tone.color(ctx.palette()));
 		List<String> lines = TextWrap.wrap(text, fm, getWidth());
 		int y = fm.getAscent();

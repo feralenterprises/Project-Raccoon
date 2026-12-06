@@ -31,9 +31,9 @@ final class ActivityModel {
 		+ "boss-trip support is conditional on verified encounter observations. Visual-only entries do not establish detection. "
 		+ "Rates and loot valuation are estimates where marked. Unknown values are unavailable, not zero. No live account records "
 		+ "or tracking services are connected.";
-	/** A live account (PLAY): this candidate has no activity adapter, so nothing is observed and no sample is shown as yours. */
-	static final String DATA_DETAILS_LIVE = "This build has no activity adapter for your account yet: nothing here is observed from the game. "
-		+ "Unknown values are unavailable, not zero. No tracking services are connected.";
+	/** Live scope may have supported observations, or no recognized activity. Neither implies a service connection state. */
+	static final String DATA_DETAILS_LIVE = "Live activity shows supported game observations for this account when available. "
+		+ "Unknown values are unavailable, not zero. Estimates are labelled.";
 	/** The data-details wording for this scope: a live account never sees the offline-sample text. */
 	static String dataDetails(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scope) {
 		return scope != null && scope.live() ? DATA_DETAILS_LIVE : DATA_DETAILS_1;
@@ -73,9 +73,17 @@ final class ActivityModel {
 	final List<Metric> metrics;
 	final List<Line> lines;
 	final List<String> notes;
+	final List<String> diagnostics;
+	final List<ActivityFeed.Row> observedLoot;
 	final String coverage, footer, recordId;
 	/** Right of the status line: "Simulated" for fixture scopes; a live account (PLAY) is never labelled simulated. */
 	final String sourceTag;
+	/** PLAY: the engine's activity id and, for Prison of Ræun, its typed course evidence (null otherwise). */
+	final String activityId;
+	final ActivityFeed.Course course;
+	/** PLAY: a verified overrides-pack hero (null: none) and ambient effect name (null: the environment's own). */
+	final java.awt.image.BufferedImage heroImage;
+	final String ambient;
 
 	private ActivityModel(Builder b) {
 		state = b.state;
@@ -94,13 +102,39 @@ final class ActivityModel {
 		metrics = Collections.unmodifiableList(b.metrics);
 		lines = Collections.unmodifiableList(b.lines);
 		notes = Collections.unmodifiableList(b.notes);
+		diagnostics = List.copyOf(b.diagnostics);
+		observedLoot = b.observedLoot;
 		coverage = b.coverage;
-		footer = state == State.UNAVAILABLE || b.live ? null : "Session simulator";
+		footer = state == State.UNAVAILABLE ? null : b.live ? b.liveFooter : "Session simulator";
+		activityId = b.activityId;
+		course = b.course;
+		heroImage = b.heroImage;
+		ambient = b.ambient;
 		sourceTag = b.live ? "Live" : "Simulated";
 		recordId = b.recordId;
 	}
 
-	boolean itemPortrait() { return portraitItem != null || portraitSkill != null; }
+	boolean itemPortrait() { return heroImage == null && (portraitItem != null || portraitSkill != null); }
+
+	/** Exact live adapter identities from Activities.all(); no title or incidental XP inference. */
+	static boolean rogueActivity(String id) {
+		return "agility".equals(id) || "thieving".equals(id) || "sepulchre".equals(id)
+			|| "pyramid-plunder".equals(id) || "prison_of_raeun".equals(id);
+	}
+
+	static boolean rogueSkill(String skill) {
+		return "agility".equalsIgnoreCase(skill) || "thieving".equalsIgnoreCase(skill);
+	}
+
+	/** Use the bundled Rogue hero, without coupling it to the cave environment. */
+	private static java.awt.image.BufferedImage sharedRogue(ActivityInputs in) {
+		return in == null ? null : in.rogueHero();
+	}
+
+	static java.awt.image.BufferedImage defaultRogue(boolean eligible, java.awt.image.BufferedImage specific,
+			java.awt.image.BufferedImage shared) {
+		return specific != null || !eligible ? specific : shared;
+	}
 
 	static ActivityModel of(FixtureSnapshot s, Registry registry, ActivityInputs in, Instant now) { return of(s, registry, in, now, null); }
 
@@ -113,7 +147,7 @@ final class ActivityModel {
 		Builder b = new Builder();
 		b.live = s.scope().live();
 		if (!s.scope().signedIn() || a.mode() == Mode.SIGNED_OUT) return b.unavailable(false).build();
-		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked).build() : b.unavailable(true).build();
+		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked, in).build() : b.unavailable(true).build();
 		if (a.mode() == Mode.REPLAY) {
 			Entry e = in.entry(a.activityKey());
 			if (e == null || e.group.equals("Session")) return b.unavailable(true).build();
@@ -129,9 +163,14 @@ final class ActivityModel {
 		String environment = "neutral-activity", kind, title, subtitle, status, heading, portraitBoss, portraitArt, portraitSkill,
 			coverage, recordId;
 		Integer portraitItem;
+		String activityId = "", ambient, liveFooter;
+		ActivityFeed.Course course;
+		java.awt.image.BufferedImage heroImage;
 		final List<Metric> metrics = new ArrayList<>();
 		final List<Line> lines = new ArrayList<>();
 		final List<String> notes = new ArrayList<>();
+		final List<String> diagnostics = new ArrayList<>();
+		List<ActivityFeed.Row> observedLoot = List.of();
 
 		ActivityModel build() { return new ActivityModel(this); }
 
@@ -150,23 +189,48 @@ final class ActivityModel {
 		}
 
 		/** Burrow's engine view: its own words and evidence tags; unknown values stay unavailable; explicit rate warm-up remains pending, never zero. */
-		Builder tracked(ActivityFeed.View v) {
+		Builder tracked(ActivityFeed.View v, ActivityInputs in) {
+			activityId = v.activityId;
+			course = v.course;
+			// Scoped live rendering: only an activity with a verified overrides-pack entry changes its environment.
+			ActivityInputs.Override o = in == null ? null : in.override(v.activityId);
+			if (o != null) {
+				environment = o.environment;
+				ambient = o.ambient;
+				heroImage = o.hero;
+				liveFooter = o.area;
+			} else if (v.course != null && in != null) {
+				// The frozen review is hash-verified independently of the optional portrait pack.
+				ActivityInputs.Environment cave = in.environment("tidal-cave");
+				if ("tidal-cave".equals(cave.name) && cave.scene != null) {
+					environment = cave.name;
+					ambient = "wisps";
+				}
+				coverage = "Ræun environment override pack " + in.overridesStatus() + ".";
+			}
 			state = v.active ? State.ACTIVE : State.IDLE;
 			kind = "Live";
 			title = v.title.isEmpty() ? "Current activity" : v.title;
 			subtitle = v.active ? "Observed this session" : "Active time paused";
 			status = v.state.isEmpty() ? (v.active ? "Active" : "Paused") : v.state;
 			heading = "Session progress";
-			if (v.iconItemId > 0) portraitItem = v.iconItemId;
+			heroImage = defaultRogue(rogueActivity(v.activityId), heroImage, sharedRogue(in));
+			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
+			observedLoot = v.observedLoot;
 			for (ActivityFeed.Row r : v.rows) {
 				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
 				String value = unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag;
 				if (unknown && "warming up".equals(r.tag)) {
 					value = "Next level in".equals(r.label) ? "Calculating…" : "Warming up…";
 				}
-				lines.add(new Line((r.indent ? "  " : "") + r.label, value));
+				if (v.course != null && (r.label.startsWith("Unmatched ") || r.label.startsWith("Other: "))) {
+					diagnostics.add(r.label + ": " + (value == null ? "Unavailable" : value));
+				} else {
+					lines.add(new Line((r.indent ? "  " : "") + r.label, value));
+				}
 			}
-			notes.addAll(v.notes);
+			if (v.course != null) diagnostics.addAll(v.notes);
+			else notes.addAll(v.notes);
 			if (notes.isEmpty()) notes.add(v.active ? "Observed from your game this session." : "No new actions detected. Active time is paused.");
 			return this;
 		}
@@ -251,6 +315,10 @@ final class ActivityModel {
 			if (e.boss != null) {
 				if (!ActivityInputs.HIDDEN_PORTRAITS.contains(e.boss)) portraitBoss = e.boss;
 				return;
+			}
+			if (rogueSkill(e.skill) || rogueActivity(e.adapter) || rogueActivity(e.id)) {
+				heroImage = sharedRogue(in);
+				if (heroImage != null) return;
 			}
 			if (l != null && l.art != null) { portraitArt = l.art; return; }
 			if (l != null && l.itemIcon != null) { portraitItem = Integer.parseInt(l.itemIcon.substring(1)); return; }

@@ -119,7 +119,7 @@ public class Expandable extends JPanel implements com.feralenterprises.raccoon.u
 				: new Polygon(new int[]{5, 10, 5}, new int[]{cy - 4, cy, cy + 4}, 3);
 			g2.fillPolygon(tri);
 			g2.setFont(ctx.font(FontRole.BODY));
-			FontMetrics fm = g2.getFontMetrics();
+			FontMetrics fm = ctx.metrics(FontRole.BODY);
 			g2.setColor(p.text);
 			int y = 3 + fm.getAscent();
 			if (icon != null) Paints.image(g2, icon, 18, 3, ICON, ICON, 1f);

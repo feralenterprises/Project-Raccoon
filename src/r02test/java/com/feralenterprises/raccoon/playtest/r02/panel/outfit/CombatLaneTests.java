@@ -4,6 +4,8 @@ import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenPackageAssets;
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
@@ -187,22 +189,29 @@ public final class CombatLaneTests {
 				check("unverified inventory stays unknown", l.unknown("inventory-0"));
 				check("the plan stabilises: one re-request, no refresh loop", advisor.requests <= 3);
 				advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.UNKNOWN);
-				l.get("outfit-source", JComboBox.class).setSelectedIndex(0);
-				l.get("outfit-source", JComboBox.class).setSelectedIndex(1);
+				l.publishBankRevision(2);
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> {
 				CombatLaneTests l = t[0];
 				check("an Unknown plan shows no kit, even with an owned cell", l.unknown("gear-4") && l.unknown("gear-0"));
 				advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.OFF);
-				l.get("outfit-source", JComboBox.class).setSelectedIndex(0);
-				l.get("outfit-source", JComboBox.class).setSelectedIndex(1);
+				l.publishBankRevision(3);
 			});
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> check("an Off plan (Wilderness) shows no kit", t[0].unknown("gear-4")));
 		} finally {
 			SwingUtilities.invokeAndWait(() -> t[0].comp.dispose());
 		}
+	}
+
+	private void publishBankRevision(long revision) {
+		// Source switching reuses an already resolved plan. Publish new bank evidence to request another plan.
+		FixtureSnapshot next = FixtureSnapshot.builder(AccountScope.of("A", 1)).generation(generation).revision(revision)
+			.container(new ContainerObservation(com.feralenterprises.raccoon.playtest.r02.fixture.Container.BANK,
+				ContainerState.CURRENT, TestFixtures.T0, "Demo A fixture", Map.of(995, 1_000_000L + revision)))
+			.build();
+		check("new bank evidence is published", fixtures.publish(next));
 	}
 
 	private static void focus(CombatCatalog catalog, Registry registry, R02Assets assets) throws Exception {

@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.bank;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
 import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
@@ -79,6 +80,7 @@ public final class BankNavigationRegression {
 			SwingUtilities.invokeAndWait(() -> run(fixtures, compose, size, nativePeer, failures));
 		}
 		quantityBounds(failures);
+		SwingUtilities.invokeAndWait(() -> wideListQuantity(failures));
 		if (!failures.isEmpty()) throw new AssertionError(String.join("\n", failures));
 		System.out.println("BankNavigationRegression: PASS (" + (nativePeer ? "mixed native peers" : "offscreen Swing") + ")");
 	}
@@ -95,6 +97,45 @@ public final class BankNavigationRegression {
 				}
 			}
 		} finally { graphics.dispose(); }
+	}
+
+	private static void wideListQuantity(List<String> failures) {
+		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+		R02Composition composition = BankPerformanceRegression.compose(fixtures);
+		int generation = fixtures.bind();
+		composition.start(FixtureSnapshot.builder(AccountScope.of(ACCOUNT, 1)).generation(generation).revision(1)
+			.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, AT,
+				LiveSnapshots.BANK_SOURCE, Map.of(995, Long.MAX_VALUE))).build());
+		try {
+			composition.navigator().navigate("bank");
+			BankPanel bank = BankPerformanceRegression.page(composition.shell());
+			bank.selectModeForTest(false);
+			fixtures.setAppearance(fixtures.appearance()
+				.withSize(Appearance.Size.EXTRA_LARGE)
+				.withWeight(Appearance.Weight.BOLD));
+			for (int width : new int[] {225, 263, 280}) {
+				composition.shell().setSize(width, 720);
+				arrange(composition, null);
+				Component row = BankPanel.find(bank, "bank-item-995");
+				if (row == null || row.getHeight() <= 34) {
+					failures.add("wide exact bank quantity did not gain a separate text line at " + width);
+					continue;
+				}
+				String exact = "9,223,372,036,854,775,807";
+				if (!row.getAccessibleContext().getAccessibleName().contains(exact))
+					failures.add("exact bank quantity is missing from the accessible row at " + width);
+				BufferedImage image = new BufferedImage(row.getWidth(), row.getHeight(), BufferedImage.TYPE_INT_ARGB);
+				Graphics2D graphics = image.createGraphics();
+				try { row.paint(graphics); } finally { graphics.dispose(); }
+				boolean amountBelowName = false;
+				for (int y = row.getHeight() / 2; y < row.getHeight(); y++) {
+					for (int x = 40; x < row.getWidth() - 13; x++) {
+						if ((image.getRGB(x, y) & 0xffffff) == 0xf2ce79) amountBelowName = true;
+					}
+				}
+				if (!amountBelowName) failures.add("exact bank quantity did not paint below the name at " + width);
+			}
+		} finally { composition.dispose(); }
 	}
 
 	private static long itemComponents(BankPanel bank) {

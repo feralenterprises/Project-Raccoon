@@ -29,6 +29,10 @@ import java.util.*;
 public final class CompletedSessionHistory {
     public static final int CAPACITY = 10;
     public static final int SCHEMA = 3;
+    // Schema 3 readers checksum a reserialization of known fields. They preserve arbitrary uncertainty strings,
+    // so namespaced course entries in that existing field also survive a reader downgrade and subsequent write.
+    private static final String RAEUN_METADATA = "raccoon.raeun.v1:";
+    private static final String RAEUN_TRAVERSALS = "raccoon.raeun.traversals.v1:";
     private static final long WEEK_RETENTION_MILLIS = java.time.Duration.ofDays(8).toMillis();
     public static final String CONFIRMED_LOGOUT = "CONFIRMED_LOGOUT";
     public static final String CLIENT_CLOSED = "CLIENT_CLOSED";
@@ -64,11 +68,56 @@ public final class CompletedSessionHistory {
     }
 
     /** Counts witnessed game ticks, not wall-clock fight duration. Missing legacy coverage is UNKNOWN. */
+    /** Course evidence for one completed activity session within a login. */
+    public static final class RaeunSession {
+        public final String id;
+        public final long firstSeenMillis, activeSeconds, bestLapMillis, sunkenTreasure;
+        public final int laps, unfinishedLaps, chestOpens;
+        public final Map<String, Long> xp, traversalStats;
+
+        public RaeunSession(String id, long firstSeenMillis, long activeSeconds, long bestLapMillis,
+                int laps, int unfinishedLaps, int chestOpens, Map<String, Long> xp, long sunkenTreasure) {
+            this(id, firstSeenMillis, activeSeconds, bestLapMillis, laps, unfinishedLaps, chestOpens, xp, sunkenTreasure, Map.of());
+        }
+
+        public RaeunSession(String id, long firstSeenMillis, long activeSeconds, long bestLapMillis,
+                int laps, int unfinishedLaps, int chestOpens, Map<String, Long> xp, long sunkenTreasure,
+                Map<String, Long> traversalStats) {
+            if (id == null || !id.matches("prison_of_raeun-[0-9]+-[0-9a-f]{8}") || firstSeenMillis < 0
+                    || activeSeconds < 0 || bestLapMillis < -1 || laps < 0 || unfinishedLaps < 0 || chestOpens < 0 || sunkenTreasure < 0)
+                throw new IllegalArgumentException("Ræun session");
+            this.id = id;
+            this.firstSeenMillis = firstSeenMillis;
+            this.activeSeconds = activeSeconds;
+            this.bestLapMillis = bestLapMillis;
+            this.laps = laps;
+            this.unfinishedLaps = unfinishedLaps;
+            this.chestOpens = chestOpens;
+            this.xp = Summary.positive(xp);
+            this.sunkenTreasure = sunkenTreasure;
+            // History verifies the checksum by reserializing. Canonicalize the new map before writing.
+            this.traversalStats = java.util.Collections.unmodifiableMap(new java.util.TreeMap<>(traversalStats));
+        }
+
+        @Override public boolean equals(Object other) {
+            if (!(other instanceof RaeunSession)) return false;
+            RaeunSession r = (RaeunSession) other;
+            return id.equals(r.id) && firstSeenMillis == r.firstSeenMillis && activeSeconds == r.activeSeconds
+                && bestLapMillis == r.bestLapMillis && laps == r.laps && unfinishedLaps == r.unfinishedLaps
+                && chestOpens == r.chestOpens && xp.equals(r.xp) && sunkenTreasure == r.sunkenTreasure && traversalStats.equals(r.traversalStats);
+        }
+
+        @Override public int hashCode() {
+            return java.util.Objects.hash(id, firstSeenMillis, activeSeconds, bestLapMillis, laps, unfinishedLaps, chestOpens, xp, sunkenTreasure, traversalStats);
+        }
+    }
+
     public static final class Activity {
 	private final boolean observed;
 	private final long gameTicks;
 	private final Map<String,Long> bossTicks;
 	private final Map<String,Long> recordedActivities;
+	private final List<RaeunSession> raeunSessions;
 	private final Map<String,Long> deaths;
 	private final List<String> milestones;
 	private final List<ChronicleWins.Win> wins;
@@ -76,6 +125,7 @@ public final class CompletedSessionHistory {
 	public long gameTicks() { return gameTicks; }
 	public Map<String,Long> bossTicks() { return bossTicks; }
 	public Map<String,Long> recordedActivities() { return recordedActivities; }
+	public List<RaeunSession> raeunSessions() { return raeunSessions; }
 	public Map<String,Long> deaths() { return deaths; }
 	public List<String> milestones() { return milestones; }
 	public List<ChronicleWins.Win> wins() { return wins; }
@@ -83,9 +133,9 @@ public final class CompletedSessionHistory {
 		if (this == other) return true;
 		if (!(other instanceof Activity)) return false;
 		Activity o = (Activity) other;
-		return observed == o.observed && gameTicks == o.gameTicks && java.util.Objects.equals(bossTicks, o.bossTicks) && java.util.Objects.equals(deaths, o.deaths) && java.util.Objects.equals(milestones, o.milestones) && java.util.Objects.equals(wins, o.wins) && recordedActivities.equals(o.recordedActivities);
+		return observed == o.observed && gameTicks == o.gameTicks && java.util.Objects.equals(bossTicks, o.bossTicks) && java.util.Objects.equals(deaths, o.deaths) && java.util.Objects.equals(milestones, o.milestones) && java.util.Objects.equals(wins, o.wins) && recordedActivities.equals(o.recordedActivities) && raeunSessions.equals(o.raeunSessions);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities); }
+	@Override public int hashCode() { return java.util.Objects.hash(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities, raeunSessions); }
 	@Override public String toString() { return "Activity[" + "observed=" + observed + ", " + "gameTicks=" + gameTicks + ", " + "bossTicks=" + bossTicks + ", " + "deaths=" + deaths + ", " + "milestones=" + milestones + ", " + "wins=" + wins + "]"; }
 
         public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths, List<String> milestones, List<ChronicleWins.Win> wins) {
@@ -94,7 +144,17 @@ public final class CompletedSessionHistory {
 
         public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths,
                 List<String> milestones, List<ChronicleWins.Win> wins, Map<String,Long> recordedActivities) {
+            this(observed, gameTicks, bossTicks, deaths, milestones, wins, recordedActivities, List.of());
+        }
+
+        public Activity(boolean observed, long gameTicks, Map<String,Long> bossTicks, Map<String,Long> deaths,
+                List<String> milestones, List<ChronicleWins.Win> wins, Map<String,Long> recordedActivities,
+                List<RaeunSession> raeunSessions) {
             if(gameTicks<0)throw new IllegalArgumentException("ticks");
+            this.raeunSessions = List.copyOf(raeunSessions);
+            if (this.raeunSessions.size() > 200 || !observed && !this.raeunSessions.isEmpty()
+                    || this.raeunSessions.stream().map(r -> r.id).distinct().count() != this.raeunSessions.size())
+                throw new IllegalArgumentException("Ræun session coverage");
             this.recordedActivities = Summary.positive(recordedActivities);
             if (!observed && !this.recordedActivities.isEmpty()) throw new IllegalArgumentException("activities without coverage");
             bossTicks=Summary.positive(bossTicks);deaths=Summary.positive(deaths);
@@ -291,10 +351,47 @@ public final class CompletedSessionHistory {
     private void load() {
         Path f = file(), bak = dir.resolve(accountFile + ".bak");
         if (!Files.exists(f) && !Files.exists(bak)) { loadState = LoadState.EMPTY_NEW; return; }
-        try { newestFirst.addAll(read(f)); loadState = LoadState.LOADED; return; }
-        catch (IOException | RuntimeException e) { lastError = e.getClass().getSimpleName(); quarantine(f); }
-        try { newestFirst.addAll(read(bak)); loadState = LoadState.RECOVERED_FROM_BACKUP; }
-        catch (IOException | RuntimeException e) { newestFirst.clear(); loadState = LoadState.RECOVERED_EMPTY; quarantine(bak); }
+        Archive primary = readOrQuarantine(f);
+        if (primary != null) {
+            newestFirst.addAll(primary.sessions);
+            loadState = LoadState.LOADED;
+            // A previous open may have normalized the primary while leaving a valid inline backup.
+            migrateBackup(bak);
+            migrate(f, primary);
+            return;
+        }
+        Archive backup = readOrQuarantine(bak);
+        if (backup == null) {
+            loadState = LoadState.RECOVERED_EMPTY;
+        } else {
+            newestFirst.addAll(backup.sessions);
+            loadState = LoadState.RECOVERED_FROM_BACKUP;
+            migrate(bak, backup);
+        }
+    }
+
+    private Archive readOrQuarantine(Path path) {
+        try { return read(path); }
+        catch (IOException | RuntimeException e) {
+            if (lastError == null) lastError = e.getClass().getSimpleName();
+            quarantine(path);
+            return null;
+        }
+    }
+
+    private void migrateBackup(Path path) {
+        if (!Files.isRegularFile(path)) return;
+        Archive backup;
+        try { backup = read(path); }
+        catch (IOException | RuntimeException damaged) { return; } // Regular recovery handles a damaged backup.
+        migrate(path, backup);
+    }
+
+    /** Normalize only after the original checksum has passed. Failed normalization leaves the source in place. */
+    private void migrate(Path path, Archive archive) {
+        if (!archive.inlineTraversals) return;
+        try { replaceArchive(path, archive.sessions, null); }
+        catch (IOException | SecurityException e) { lastError = "archive migration: " + e.getClass().getSimpleName(); }
     }
     private void quarantine(Path p) {
         if (!Files.exists(p)) return;
@@ -305,7 +402,17 @@ public final class CompletedSessionHistory {
             return;
         }
     }
-    private static List<Summary> read(Path f) throws IOException {
+    private static final class Archive {
+        final List<Summary> sessions;
+        final boolean inlineTraversals;
+
+        Archive(List<Summary> sessions, boolean inlineTraversals) {
+            this.sessions = sessions;
+            this.inlineTraversals = inlineTraversals;
+        }
+    }
+
+    private static Archive read(Path f) throws IOException {
         String text = Files.readString(f, StandardCharsets.UTF_8);
         Object root = MiniJson.parse(text);
         if (!(root instanceof Map<?,?>)) throw new IOException("root");
@@ -318,22 +425,35 @@ public final class CompletedSessionHistory {
         List<?> list = (List<?>) body;
         List<Summary> out = new ArrayList<>();
         for (Object o : list) out.add(fromJson((Map<?,?>) o));
-        if (!sha256(sessionsJson(out)).equals(digest)) throw new IOException("integrity");
+        // The unpromoted writer placed traversal stats inline. Validate that complete, original representation
+        // before migrating it. Both representations checksum every typed traversal stat.
+        boolean inlineTraversals = !sha256(sessionsJson(out)).equals(digest);
+        if (inlineTraversals && !sha256(sessionsJson(out, true)).equals(digest)) throw new IOException("integrity");
         if (n.intValue() < 3 && out.size() > CAPACITY) throw new IOException("capacity");
         Set<String> ids = new HashSet<>();
         for (Summary s : out) if (!ids.add(s.loginId())) throw new IOException("duplicate login");
-        return out;
+        return new Archive(out, inlineTraversals);
     }
+
     private void write(List<Summary> sessions) throws IOException {
+        replaceArchive(file(), sessions, dir.resolve(accountFile + ".bak"));
+    }
+
+    private static void replaceArchive(Path file, List<Summary> sessions, Path backup) throws IOException {
         String body = sessionsJson(sessions);
         String text = "{\"schema\":" + SCHEMA + ",\"sha256\":\"" + sha256(body) + "\",\"sessions\":" + body + "}\n";
-        Path f = file(), tmp = dir.resolve(accountFile + ".tmp"), bak = dir.resolve(accountFile + ".bak");
-        try (var ch = java.nio.channels.FileChannel.open(tmp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE)) {
-            ch.write(java.nio.ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8)));
-            ch.force(true);
+        Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
+        try {
+            try (var ch = java.nio.channels.FileChannel.open(tmp, StandardOpenOption.WRITE)) {
+                var bytes = java.nio.ByteBuffer.wrap(text.getBytes(StandardCharsets.UTF_8));
+                while (bytes.hasRemaining()) ch.write(bytes);
+                ch.force(true);
+            }
+            if (backup != null && Files.exists(file)) Files.copy(file, backup, StandardCopyOption.REPLACE_EXISTING);
+            move(tmp, file);
+        } finally {
+            Files.deleteIfExists(tmp);
         }
-        if (Files.exists(f)) Files.copy(f, bak, StandardCopyOption.REPLACE_EXISTING);
-        move(tmp, f);
     }
 
     private static void move(Path tmp, Path destination) throws IOException {
@@ -343,11 +463,19 @@ public final class CompletedSessionHistory {
 
     // ---------------- canonical JSON ----------------
     static String sessionsJson(List<Summary> list) {
+        return sessionsJson(list, false);
+    }
+
+    private static String sessionsJson(List<Summary> list, boolean inlineTraversals) {
         StringBuilder b = new StringBuilder("[");
-        for (int i = 0; i < list.size(); i++) { if (i > 0) b.append(','); toJson(b, list.get(i)); }
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) b.append(',');
+            toJson(b, list.get(i), inlineTraversals);
+        }
         return b.append(']').toString();
     }
-    private static void toJson(StringBuilder b, Summary s) {
+
+    private static void toJson(StringBuilder b, Summary s, boolean inlineTraversals) {
         b.append('{');
         kv(b, "schema", s.schema()).append(',');
         kv(b, "loginId", s.loginId()).append(',');
@@ -363,7 +491,27 @@ public final class CompletedSessionHistory {
         kv(b, "suppliesFeed", s.suppliesFeed().name()).append(',');
         drops(b, "supplies", s.supplies()).append(',');
         str(b, "uncertainty"); b.append(":[");
-        for (int i = 0; i < s.uncertainty().size(); i++) { if (i > 0) b.append(','); str(b, s.uncertainty().get(i)); }
+        boolean firstNote = true;
+        for (String note : s.uncertainty()) {
+            if (!firstNote) b.append(',');
+            firstNote = false;
+            str(b, note);
+        }
+        // The rollback reader keeps ordinary uncertainty strings in order before writing the course rows.
+        if (!inlineTraversals) for (RaeunSession course : s.activity().raeunSessions()) {
+            if (course.traversalStats.isEmpty()) continue;
+            if (!firstNote) b.append(',');
+            firstNote = false;
+            StringBuilder metadata = new StringBuilder("{");
+            kv(metadata, "id", course.id).append(',');
+            map(metadata, "stats", course.traversalStats).append('}');
+            str(b, RAEUN_TRAVERSALS + metadata);
+        }
+        for (RaeunSession course : s.activity().raeunSessions()) {
+            if (!firstNote) b.append(',');
+            firstNote = false;
+            str(b, RAEUN_METADATA + raeunJson(course, inlineTraversals));
+        }
         b.append(']');
         if(s.schema()>=2) {
             b.append(',');str(b,"activity");b.append(":{");
@@ -386,6 +534,24 @@ public final class CompletedSessionHistory {
         }
         b.append('}');
     }
+    private static String raeunJson(RaeunSession r, boolean inlineTraversals) {
+        StringBuilder b = new StringBuilder("{");
+        kv(b, "id", r.id).append(',');
+        kv(b, "firstSeen", r.firstSeenMillis).append(',');
+        kv(b, "activeSeconds", r.activeSeconds).append(',');
+        kv(b, "bestLapMillis", r.bestLapMillis).append(',');
+        kv(b, "laps", r.laps).append(',');
+        kv(b, "unfinishedLaps", r.unfinishedLaps).append(',');
+        kv(b, "chestOpens", r.chestOpens).append(',');
+        map(b, "xp", r.xp);
+        if (inlineTraversals && !r.traversalStats.isEmpty()) { b.append(','); map(b, "traversalStats", r.traversalStats); }
+        if (r.sunkenTreasure > 0) {
+            b.append(',');
+            kv(b, "sunkenTreasure", r.sunkenTreasure);
+        }
+        return b.append('}').toString();
+    }
+
     static void writeWinRows(StringBuilder b, List<ChronicleWins.Win> wins) {
         b.append('[');
         int i = 0;
@@ -439,19 +605,55 @@ default: { if (c < 0x20) b.append(String.format("\\u%04x", (int) c)); else b.app
         b.append('"');
     }
     private static Summary fromJson(Map<?,?> m) {
+        List<String> uncertainty = new ArrayList<>();
+        List<RaeunSession> raeunSessions = new ArrayList<>();
+        Map<String, Map<String, Long>> traversals = new HashMap<>();
+        for (String note : strings(m.get("uncertainty"))) {
+            if (note.startsWith(RAEUN_METADATA)) {
+                raeunSessions.add(readRaeunSession(note.substring(RAEUN_METADATA.length())));
+            } else if (note.startsWith(RAEUN_TRAVERSALS)) {
+                Map<?, ?> metadata = (Map<?, ?>) MiniJson.parse(note.substring(RAEUN_TRAVERSALS.length()));
+                Map<String, Long> stats = longs(metadata.get("stats"));
+                if (stats.isEmpty() || traversals.putIfAbsent((String) metadata.get("id"), stats) != null)
+                    throw new IllegalArgumentException("duplicate or empty traversal metadata");
+            } else uncertainty.add(note);
+        }
+        for (int i = 0; i < raeunSessions.size(); i++) {
+            RaeunSession course = raeunSessions.get(i);
+            Map<String, Long> stats = traversals.remove(course.id);
+            if (stats == null) continue;
+            if (!course.traversalStats.isEmpty()) throw new IllegalArgumentException("conflicting traversal metadata");
+            raeunSessions.set(i, new RaeunSession(course.id, course.firstSeenMillis, course.activeSeconds,
+                course.bestLapMillis, course.laps, course.unfinishedLaps, course.chestOpens, course.xp, course.sunkenTreasure, stats));
+        }
+        if (!traversals.isEmpty()) throw new IllegalArgumentException("traversal metadata without course");
         return new Summary(num(m, "schema").intValue(), (String) m.get("loginId"), num(m, "start").longValue(), num(m, "end").longValue(),
             (String) m.get("terminal"), FeedState.valueOf((String) m.get("xpFeed")), longs(m.get("xp")),
             FeedState.valueOf((String) m.get("kcFeed")), longs(m.get("kc")), longs(m.get("lootEstimates")),
             dropsOf(m.get("drops")), FeedState.valueOf((String) m.get("suppliesFeed")), dropsOf(m.get("supplies")),
-            strings(m.get("uncertainty")),activityOf(m.get("activity"), (String) m.get("loginId")));
+            uncertainty, activityOf(m.get("activity"), (String) m.get("loginId"), raeunSessions));
     }
-    private static Activity activityOf(Object value, String login) {
-        if(!(value instanceof Map<?,?>))return Activity.unknown();
-        Map<?,?> m = (Map<?,?>) value;
-        return new Activity(num(m,"observed").intValue()==1,num(m,"gameTicks").longValue(),
-            longs(m.get("bossTicks")),longs(m.get("deaths")),strings(m.get("milestones")), readWinRows(m.get("wins"), login),
-            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of());
+
+    private static Activity activityOf(Object value, String login, List<RaeunSession> raeunSessions) {
+        if (!(value instanceof Map<?, ?>)) {
+            if (!raeunSessions.isEmpty()) throw new IllegalArgumentException("Ræun sessions without activity coverage");
+            return Activity.unknown();
+        }
+        Map<?, ?> m = (Map<?, ?>) value;
+        return new Activity(num(m, "observed").intValue() == 1, num(m, "gameTicks").longValue(),
+            longs(m.get("bossTicks")), longs(m.get("deaths")), strings(m.get("milestones")), readWinRows(m.get("wins"), login),
+            m.containsKey("recordedActivities") ? longs(m.get("recordedActivities")) : Map.of(), raeunSessions);
     }
+
+    private static RaeunSession readRaeunSession(String encoded) {
+        Map<?, ?> r = (Map<?, ?>) MiniJson.parse(encoded);
+        return new RaeunSession((String) r.get("id"), num(r, "firstSeen").longValue(),
+            num(r, "activeSeconds").longValue(), num(r, "bestLapMillis").longValue(), num(r, "laps").intValue(),
+            num(r, "unfinishedLaps").intValue(), num(r, "chestOpens").intValue(), longs(r.get("xp")),
+            r.containsKey("sunkenTreasure") ? num(r, "sunkenTreasure").longValue() : 0,
+            r.containsKey("traversalStats") ? longs(r.get("traversalStats")) : Map.of());
+    }
+
     static List<ChronicleWins.Win> readWinRows(Object value, String login) {
         List<ChronicleWins.Win> wins = new ArrayList<>();
         if (value instanceof List<?>) for (Object row : ((List<?>) value)) {

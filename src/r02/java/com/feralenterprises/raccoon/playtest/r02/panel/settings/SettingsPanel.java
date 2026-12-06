@@ -49,7 +49,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private final StackPanel body = new StackPanel(5);
 	private final RButton interfaceTab, trackingTab, resetPreferences, resetObservations;
 	private final TextBlock notice;
-	private final RDropdown<String> size, surface;
+	private final RDropdown<Appearance.Size> size;
+	private final RDropdown<String> surface;
 	private final RDropdown<Appearance.Accent> accent;
 	private final RDropdown<Appearance.Weight> weight;
 	/** BIB-001: the account's Best in Bank optimization mode (PLAY with per-account storage only), else null. */
@@ -79,8 +80,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		page.add(body);
 
 		interfacePage = new Card(ui, "Appearance");
-		size = new RDropdown<>(ui, "Text size", List.of("Compact", "Default", "Large", "Extra large"),
-			v -> isSizeAvailable(v) ? v : v + " (unavailable)", this::changeSize);
+		size = new RDropdown<>(ui, "Text size", List.of(Appearance.Size.values()), Appearance.Size::label,
+			v -> apply(context.appearance().withSize(v)));
 		accent = new RDropdown<>(ui, "Accent", List.of(Appearance.Accent.values()), SettingsPanel::label,
 			v -> apply(context.appearance().withAccent(v)));
 		weight = new RDropdown<>(ui, "Text weight", List.of(Appearance.Weight.values()), SettingsPanel::label,
@@ -182,23 +183,13 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	}
 
 	private void refreshAppearance(Appearance value) {
-		size.restore(label(value.size()));
+		size.restore(value.size());
 		accent.restore(value.accent());
 		weight.restore(value.weight());
 		String current = label(value.surface());
 		surface.setOptions(value.surface() == Appearance.Surface.STONE ? List.of("Stone", "Bronze")
 			: List.of("Stone", "Bronze", current));
 		surface.restore(current);
-	}
-
-	private static boolean isSizeAvailable(String value) { return value.equals("Default") || value.equals("Large"); }
-	private void changeSize(String value) {
-		if (isSizeAvailable(value)) {
-			apply(context.appearance().withSize(Appearance.Size.valueOf(value.toUpperCase(Locale.ROOT))));
-		} else {
-			size.restore(label(context.appearance().size()));
-			notice.setText(value + " text is unavailable in this " + (live ? "build." : "preview."));
-		}
 	}
 
 	private void changeSurface(String value) {
