@@ -245,6 +245,9 @@ final class R02BankNative implements BankControls.Native {
 	private void writeProof(ConfigManager config, ConfigProfile profile, String group, String key, String value) {
 		if (openingProfileFence != proofProfileFence || config.getProfile() != profile || !disposable(profile))
 			throw new IllegalStateException("Pre-Pot proof profile changed");
+		boolean allowedKey = "banktags".equals(group) && ("tagtabs".equals(key) || PROOF_ICON_KEY.equals(key))
+			|| PROOF_GROUP.equals(group) && PROOF_OWNED_KEY.equals(key);
+		if (!allowedKey) throw new IllegalArgumentException("Outside Pre-Pot proof write scope");
 		if (value == null) config.unsetConfiguration(group, key);
 		else config.setConfiguration(group, key, value);
 	}

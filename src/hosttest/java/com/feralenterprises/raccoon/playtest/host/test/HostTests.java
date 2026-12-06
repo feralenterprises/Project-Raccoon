@@ -521,6 +521,8 @@ public final class HostTests {
 			"net/runelite/api/FontTypeFace", "net/runelite/api/Point",
 			"net/runelite/client/ui/overlay/Overlay", "net/runelite/client/ui/overlay/OverlayPosition",
 			"net/runelite/client/ui/overlay/OverlayLayer", "net/runelite/client/ui/overlay/OverlayManager", "net/runelite/api/ScriptEvent", "net/runelite/api/events/ScriptPostFired",
+			// PREP-T01-R2 publishes before native rail hydration and invalidates the disposable owner on profile change.
+			"net/runelite/api/events/ScriptPreFired", "net/runelite/client/events/ProfileChanged",
 			"net/runelite/api/widgets/JavaScriptCallback", "net/runelite/api/widgets/WidgetPositionMode", "net/runelite/api/widgets/WidgetSizeMode",
 			"net/runelite/api/widgets/WidgetType", "net/runelite/client/plugins/PluginManager",
 			"net/runelite/client/config/ConfigManager", "net/runelite/client/config/ConfigProfile", "net/runelite/client/plugins/banktags/BankTag",
@@ -548,10 +550,10 @@ public final class HostTests {
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
 		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
-		T.that("scan: widgets only used for bank geometry, click targets and the temporary title", subset(glue.methods, "net/runelite/api/widgets/Widget.",
+		T.that("scan: widgets only used for bank geometry, click targets, temporary title and reading the proof rail", subset(glue.methods, "net/runelite/api/widgets/Widget.",
 			"getType", "getClickMask", "getParent", "getRelativeX", "getRelativeY", "getWidth", "getHeight", "getScrollX",
 			"getOriginalX", "getOriginalY", "getOriginalWidth", "getOriginalHeight", "getActions", "hasListener", "getXPositionMode", "getYPositionMode", "getXTextAlignment", "getWidthMode", "getHeightMode",
-			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
+			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName", "getName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate"));
 		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
@@ -564,9 +566,12 @@ public final class HostTests {
 			"net/runelite/client/plugins/banktags/tabs/LayoutManager.", "loadLayout", "removeLayout"));
 		T.that("scan: plugins are only listed and checked for enabled", subset(glue.methods, "net/runelite/client/plugins/PluginManager.", "getPlugins", "isPluginEnabled"));
 		T.that("scan: Bank Tags config only reads and restores the remembered tab", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsConfig.", "tab"));
-		T.that("scan: config reads profile/import sources and stores typography", subset(glue.methods,
+		T.that("scan: config reads profile/import sources and writes authorized preferences or proof keys", subset(glue.methods,
 			"net/runelite/client/config/ConfigManager.", "getProfile", "getRSProfileKey", "getRSProfiles",
-			"getRSProfileConfigurationKeys", "getConfiguration", "setConfiguration"));
+			"getRSProfileConfigurationKeys", "getConfiguration", "setConfiguration", "unsetConfiguration"));
+		T.that("scan: disposable profile identity and pre-init script are read-only",
+			subset(glue.methods, "net/runelite/client/config/ConfigProfile.", "getName", "isSync")
+				&& subset(glue.methods, "net/runelite/api/events/ScriptPreFired.", "getScriptId"));
 		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
 			"net/runelite/client/events/ClientShutdown.", "waitFor"));
 		T.that("scan: item menu observations are read-only", subset(glue.methods,
