@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.host.BankCapture;
 import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
 import com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
@@ -112,7 +113,8 @@ final class R02BankNative implements BankControls.Native {
 		if (c == null || c.getItems() == null) return java.util.Map.of();
 		java.util.Map<Integer, Long> out = new java.util.HashMap<>();
 		for (net.runelite.api.Item i : c.getItems())
-			if (i != null && i.getId() > 0 && i.getQuantity() > 0) out.merge(i.getId(), (long) i.getQuantity(), Long::sum);
+			if (i != null && i.getId() > 0 && i.getId() != BankCapture.FILLER && i.getQuantity() > 0)
+				out.merge(i.getId(), (long) i.getQuantity(), Long::sum);
 		return out;
 	}
 
@@ -173,7 +175,6 @@ final class R02BankNative implements BankControls.Native {
 		boolean wantOutfit = bankOpen() && !inRail(BankControls.Button.OUTFIT);
 		boolean wantPrePot = bankOpen() && !inRail(BankControls.Button.PRE_POT);
 		Widget title = client.getWidget(BANK_TITLE);
-		shortenSavedTitle(title);
 		if (!wantOutfit && !wantPrePot) { clearButtonWidgets(); return; }
 		List<Widget> titles = headerTitles(bank);
 		shortenTitle(title);
@@ -698,15 +699,6 @@ final class R02BankNative implements BankControls.Native {
 			o.writtenTitle = current;
 	}
 
-	private void shortenSavedTitle(Widget title) {
-		if (savedTabs == null || title == null || title.isHidden()) return;
-		String label = savedTabs.activeOutfitLabel();
-		BankTagsPlugin plugin = bankTags();
-		if (label == null || label.isEmpty() || plugin == null) return;
-		String text = title.getText();
-		String prefix = "Tag tab <col=ff0000>" + plugin.getActiveTag() + "</col>";
-		if (text != null && text.startsWith(prefix)) title.setText(label.replaceAll("<[^>]*>", "") + text.substring(prefix.length()));
-	}
 
 	@Override public boolean viewShown(String base) {
 		Owned o = owned;
@@ -716,11 +708,13 @@ final class R02BankNative implements BankControls.Native {
 				&& o.configManager.getProfile() == o.profile));
 	}
 
-	List<BankShelf.Heading> prePotHeadings() {
-		BankShelf nativeShelf = savedTabs == null ? null : savedTabs.activeShelf();
-		if (nativeShelf != null) {
-			Layout layout = savedTabs.activeLayout();
-			return layout == null ? List.of() : visibleHeadings(nativeShelf.headings, layout.getLayout());
+	List<BankShelf.Heading> bankHeadings() {
+		if (savedTabs != null) {
+			List<BankShelf.Heading> headings = savedTabs.activeHeadings();
+			if (!headings.isEmpty()) {
+				Layout layout = savedTabs.activeLayout();
+				return layout == null ? List.of() : visibleHeadings(headings, layout.getLayout());
+			}
 		}
 		Owned o = owned;
 		if (replacing || o == null || o.headings.isEmpty() || !bankOpen() || !viewShown(BankControls.PRE_POT_VIEW)

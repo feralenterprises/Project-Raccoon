@@ -581,7 +581,7 @@ public final class HostTests {
 			&& subset(glue.methods, "net/runelite/client/plugins/banktags/tabs/Layout.", "<init>", "getLayout", "getTag", "setItemAtPos")
 			&& subset(glue.methods, "net/runelite/client/plugins/bank/BankSearch.", "layoutBank")
 			&& subset(glue.methods, "net/runelite/client/events/ConfigChanged.", "getGroup", "getKey")
-			&& subset(glue.methods, "net/runelite/client/util/Text.", "standardize", "fromCSV", "toCSV"));
+			&& subset(glue.methods, "net/runelite/client/util/Text.", "standardize", "fromCSV", "toCSV", "removeTags"));
 		T.that("scan: configuration profile identity and pre-init script are read-only",
 			subset(glue.methods, "net/runelite/client/config/ConfigProfile.")
 				&& subset(glue.methods, "net/runelite/api/events/ScriptPreFired.", "getScriptId"));

@@ -228,6 +228,12 @@ public final class WildernessParityTests {
 			}
 			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
 			Component page = composition.shell();
+			((JComboBox<?>) find(page, "outfit-source")).setSelectedIndex(1);
+			JComboBox<?> bankSource = (JComboBox<?>) find(page, "outfit-source");
+			int beforeMovement = requests[0];
+			check("WASD on closed Gear Source keeps Best in Bank and its planning request",
+				!bankSource.selectWithKeyChar('w') && !bankSource.selectWithKeyChar('a') && !bankSource.selectWithKeyChar('s')
+					&& !bankSource.selectWithKeyChar('d') && bankSource.getSelectedIndex() == 1 && requests[0] == beforeMovement);
 			int beforeActivity = requests[0];
 			selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
 			JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");

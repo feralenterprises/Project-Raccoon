@@ -23,7 +23,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-/** Bank preparation header icons and the category labels inside the temporary Pre-Pot shelf. */
+/** Bank preparation header icons and centered dividers inside the bank tabs. */
 final class R02BankIcons extends Overlay {
 	private static final BufferedImage CHEST = load("bank-approved-normal.png");
 	private static final BufferedImage HOVER = load("bank-approved-hover.png");
@@ -41,13 +41,15 @@ final class R02BankIcons extends Overlay {
 		this.client = client;
 		this.bank = bank;
 		setPosition(OverlayPosition.DYNAMIC);
-		setLayer(OverlayLayer.ABOVE_WIDGETS);
+		setLayer(OverlayLayer.MANUAL);
+		// The bank is an embedded interface. Paint after its own draw, including in resizable mode.
+		drawAfterInterface(R02BankNative.BANK_UNIVERSE >>> 16);
 	}
 
 	@Override public Dimension render(Graphics2D graphics) {
 		Rectangle chest = bank.outfitIconBounds();
 		Rectangle prePot = bank.prePotIconBounds();
-		List<BankShelf.Heading> headings = bank.prePotHeadings();
+		List<BankShelf.Heading> headings = bank.bankHeadings();
 		if (chest == null && prePot == null && headings.isEmpty()) return null;
 		Graphics2D g = (Graphics2D) graphics.create();
 		try {
@@ -71,21 +73,32 @@ final class R02BankIcons extends Overlay {
 		g.setFont(FontManager.getRunescapeSmallFont());
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
 		FontMetrics font = g.getFontMetrics();
-		int labelX = viewport.x + BankTagsPlugin.BANK_ITEM_START_X;
+		int left = viewport.x + BankTagsPlugin.BANK_ITEM_START_X;
 		int right = viewport.x + viewport.width - 8;
 		int top = viewport.y - items.getScrollY();
 		for (BankShelf.Heading heading : headings) {
 			int midY = top + heading.row * BANK_ROW_HEIGHT + BANK_ROW_HEIGHT / 2;
 			if (midY + font.getHeight() < viewport.y || midY - font.getHeight() >= viewport.y + viewport.height) continue;
+			if (heading.detail != null) midY -= font.getHeight() / 2;
+			int width = font.stringWidth(heading.label);
+			int labelX = left + (right - left - width) / 2;
 			int baseline = midY + (font.getAscent() - font.getDescent()) / 2;
 			g.setColor(new Color(0, 0, 0, 170));
 			g.drawString(heading.label, labelX + 1, baseline + 1);
 			g.setColor(CATEGORY_TEXT);
 			g.drawString(heading.label, labelX, baseline);
-			int ruleX = labelX + font.stringWidth(heading.label) + 8;
-			if (ruleX < right) {
+			int gap = 8;
+			int leftEnd = labelX - gap;
+			int rightStart = labelX + width + gap;
+			if (leftEnd > left && rightStart < right) {
 				g.setColor(CATEGORY_RULE);
-				g.drawLine(ruleX, midY, right, midY);
+				g.drawLine(left, midY, leftEnd, midY);
+				g.drawLine(rightStart, midY, right, midY);
+			}
+			if (heading.detail != null) {
+				g.setColor(CATEGORY_TEXT);
+				int detailX = left + (right - left - font.stringWidth(heading.detail)) / 2;
+				g.drawString(heading.detail, detailX, baseline + font.getHeight());
 			}
 		}
 	}

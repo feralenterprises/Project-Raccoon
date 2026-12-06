@@ -392,7 +392,12 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			showDifferences = false;
 			refreshBody();
 			restore(this, bodyControl("outfit-source"), null);
-		});
+		}) {
+			@Override public boolean selectWithKeyChar(char key) {
+				// Keep keyboard type-ahead inside the deliberately opened selector.
+				return isPopupVisible() && super.selectWithKeyChar(key);
+			}
+		};
 		sources.setName("outfit-source");
 		sources.restore(source);
 		prep.addAll(note(ui, "Gear source"), sources, styleButtons());
@@ -572,7 +577,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		String key = bankKey();
 		List<Object> evidence = evidence(s);
 		board.bestInBank(state, new BankPreparation.PlanInput(s.scope(), s.generation(), bankPlan.requestId(key, evidence),
-			key, evidence, s.container(Container.BANK).observedAt(), world), preparation);
+			key, evidence, s.container(Container.BANK).observedAt(), world, name(selected)), preparation);
 	}
 
 	/** A complete in-session capture is planning input. Native use still needs current-opening qualification. */

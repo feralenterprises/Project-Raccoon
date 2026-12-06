@@ -241,6 +241,7 @@ public final class BankNativeLifecycleTests {
 		R02SavedBankTabs writer;
 		java.util.function.Consumer<R02SavedBankTabs.Choice> answer;
 		int turnOffs, shelfReads;
+		BankShelf testShelf;
 		net.runelite.api.Item[] items = {};
 
 		SavedFixture() {
@@ -259,8 +260,8 @@ public final class BankNativeLifecycleTests {
 			bank = new R02BankNative(client, plugins, notes::add);
 			writer = new R02SavedBankTabs(bank, board, stock -> {
 				shelfReads++;
-				return stock.containsKey(2434) ? new BankShelf(new int[] {2434, -1, 2436}, List.of()) : null;
-			}, (names, callback) -> answer = callback, () -> turnOffs++, notes::add, () -> tick, capture::accepted);
+				return testShelf != null ? testShelf : stock.containsKey(2434) ? new BankShelf(new int[] {2434, -1, 2436}, List.of()) : null;
+			}, (names, callback) -> answer = callback, () -> turnOffs++, notes::add, () -> tick, capture::accepted, capture::closed);
 			bank.savedTabs(writer);
 		}
 
@@ -293,7 +294,7 @@ public final class BankNativeLifecycleTests {
 			writer.refresh(false);
 		}
 
-		void open() { newBank(); capture.closed(); writer.beforeBankInit(); loadNative(); }
+		void open() { newBank(); writer.beforeBankInit(); loadNative(); }
 		String list() { return java.util.Objects.toString(profiles.getConfiguration("banktags", "tagtabs"), ""); }
 		void list(String csv) { profiles.setConfiguration("banktags", "tagtabs", csv); }
 		String data(String key) { return profiles.getConfiguration("banktags", key); }
@@ -462,34 +463,115 @@ public final class BankNativeLifecycleTests {
 		SavedFixture f = new SavedFixture();
 		f.items = new net.runelite.api.Item[] {new net.runelite.api.Item(4151, 1), new net.runelite.api.Item(4587, 1)};
 		AccountScope scope = AccountScope.of(LiveObservation.accountKey(42), 1);
-		BankPreparation.PlanInput first = new BankPreparation.PlanInput(scope, 1, 1, "Zulrah", List.of(), Instant.EPOCH, false);
-		BankPreparation.PlanInput next = new BankPreparation.PlanInput(scope, 1, 2, "Vorkath", List.of(), Instant.EPOCH, false);
-		f.board.bestInBank(BankPreparation.State.READY, first, f.preparation(42, false, "Zulrah", 4151));
 		f.open();
 		f.qualify();
+		Instant recognized = f.capture.accepted().at;
+		BankPreparation.PlanInput first = new BankPreparation.PlanInput(scope, 1, 1, "Zulrah", List.of(), recognized, false, "Zulrah");
+		BankPreparation.PlanInput next = new BankPreparation.PlanInput(scope, 1, 2, "Vorkath", List.of(), recognized, false, "Vorkath");
+		f.board.bestInBank(BankPreparation.State.READY, first, f.preparation(42, false, "Zulrah · Magic · Best in Bank", 4151));
+		f.writer.refresh(true);
 		f.plugin.openBankTag("best in bank", 1);
 		f.writer.refresh(true);
+		int[] initialSlots = f.plugin.layout.getLayout();
+		t.accept("saved Best in Bank reserves exactly one row above the existing equipment grid",
+			Arrays.stream(initialSlots, 0, BankPreparation.COLUMNS).allMatch(id -> id == -1)
+				&& initialSlots[BankPreparation.COLUMNS + BankPreparation.GEAR_POSITIONS.get(0)] == 4151);
+		f.client.widgets.put(R02BankNative.BANK_ITEMS, new W(new Rectangle(10, 60, 420, 90)));
+		t.accept("saved Best in Bank paints the boss's centered divider in the reserved row",
+			centeredDivider(draw(new R02BankIcons(f.client, f.bank))));
+
 		f.board.bestInBank(BankPreparation.State.PENDING, next, null);
 		f.tick++;
 		f.writer.refresh(true);
 		t.accept("saved Best in Bank retains qualified installed items and their label while the next plan is pending",
-			f.contains("best in bank", 4151) && "Zulrah".equals(f.writer.activeOutfitLabel()));
-		f.board.bestInBank(BankPreparation.State.READY, next, f.preparation(42, false, "Vorkath", 4587));
+			f.contains("best in bank", 4151) && f.bank.bankHeadings().equals(List.of(new BankShelf.Heading("Zulrah · Magic", 0, "Preparing Vorkath…"))));
+		f.board.bestInBank(BankPreparation.State.READY, next, f.preparation(42, false, "Vorkath · Ranged · Best in Bank", 4587));
 		f.tick++;
 		f.writer.refresh(true);
 		t.accept("saved Best in Bank adopts the ready gear and label together on the same native view",
-			!f.contains("best in bank", 4151) && f.contains("best in bank", 4587) && "Vorkath".equals(f.writer.activeOutfitLabel())
+			!f.contains("best in bank", 4151) && f.contains("best in bank", 4587) && f.bank.bankHeadings().equals(List.of(new BankShelf.Heading("Vorkath · Ranged", 0)))
 				&& "best in bank".equals(f.settings.tab()) && Arrays.stream(f.plugin.layout.getLayout()).anyMatch(id -> id == 4587));
+		net.runelite.api.Item[] stock = f.items;
+		f.items = new net.runelite.api.Item[] {new net.runelite.api.Item(4151, 2), new net.runelite.api.Item(4587, 1)};
+		for (int i = 0; i <= com.feralenterprises.raccoon.playtest.r02.host.BankTagRetention.VERIFYING_LIMIT; i++) {
+			f.tick++;
+			f.writer.refresh(true);
+		}
+		t.accept("saved Best in Bank clears gear and heading after verification expires",
+			!f.contains("best in bank", 4587) && f.bank.bankHeadings().isEmpty());
+		f.items = stock;
+		f.tick++;
+		f.writer.refresh(true);
+		t.accept("saved Best in Bank does not re-adopt the expired READY publication on refresh",
+			!f.contains("best in bank", 4587) && f.bank.bankHeadings().isEmpty());
+		f.board.bestInBank(BankPreparation.State.PENDING, next, null);
+		f.board.bestInBank(BankPreparation.State.READY, next, f.preparation(42, false, "Vorkath · Ranged · Best in Bank", 4587));
+		f.tick++;
+		f.writer.refresh(true);
+		t.accept("saved Best in Bank rejects the same expired input republished as a new READY revision",
+			!f.contains("best in bank", 4587) && f.bank.bankHeadings().isEmpty());
+		f.capture.closed();
+		f.qualify();
+		BankPreparation.PlanInput fresh = new BankPreparation.PlanInput(scope, 1, 3, "Vorkath", List.of(),
+			f.capture.accepted().at, false, "Vorkath");
+		f.board.bestInBank(BankPreparation.State.READY, fresh, f.preparation(42, false, "Vorkath · Ranged · Best in Bank", 4587));
+		f.writer.refresh(true);
+		t.accept("saved Best in Bank accepts a new verified publication after timeout", f.contains("best in bank", 4587));
 		f.board.retract();
 		f.tick++;
 		f.writer.refresh(true);
 		t.accept("saved Best in Bank hard retraction retires gear and label with tab still present",
-			!f.contains("best in bank", 4587) && f.writer.activeOutfitLabel() == null && f.list().contains("best in bank"));
+			!f.contains("best in bank", 4587) && f.bank.bankHeadings().isEmpty() && f.list().contains("best in bank"));
+	}
+
+	private static void savedPrePotDividers(BiConsumer<String, Boolean> t) {
+		SavedFixture f = new SavedFixture();
+		f.items(3);
+		int[] slots = new int[9];
+		Arrays.fill(slots, -1);
+		slots[8] = 2434;
+		f.testShelf = new BankShelf(slots, List.of(new BankShelf.Heading("Teleports", 0)));
+		f.open();
+		f.plugin.openBankTag("pre-pot", 1);
+		f.client.widgets.put(R02BankNative.BANK_ITEMS, new W(new Rectangle(10, 60, 420, 90)));
+		t.accept("saved native Pre-Pot paints the same centered divider as Best in Bank",
+			centeredDivider(draw(new R02BankIcons(f.client, f.bank))));
+		f.plugin.layout.setItemAtPos(2434, 0);
+		t.accept("saved native Pre-Pot leaves an occupied divider row clear", f.bank.bankHeadings().isEmpty());
+	}
+
+	private static void savedHeaderMode(BiConsumer<String, Boolean> t) {
+		SavedFixture f = new SavedFixture();
+		f.list("player gear,player supplies");
+		f.writer.prepare();
+		f.answer.accept(R02SavedBankTabs.Choice.KEEP);
+		f.open();
+		String autoOrder = f.list();
+		f.profiles.setConfiguration(R02SavedBankTabs.GROUP, R02SavedBankTabs.PLACEMENT, "HEADER");
+		f.headers();
+		t.accept("changing placement never creates duplicate controls in an already-open bank",
+			f.bank.outfitIconBounds() == null && f.bank.prePotIconBounds() == null);
+		f.open();
+		f.headers();
+		t.accept("Header mode hides both native entries and leaves the personal rail intact",
+			"player gear,player supplies".equals(f.list()) && f.bank.outfitIconBounds() != null && f.bank.prePotIconBounds() != null
+				&& "2434".equals(f.data("icon_pre-pot")));
+		f.writer.stop();
+		f.restart();
+		f.open();
+		t.accept("Header mode remains active after restart", "player gear,player supplies".equals(f.list()));
+		f.profiles.setConfiguration(R02SavedBankTabs.GROUP, R02SavedBankTabs.PLACEMENT, "AUTO");
+		f.open();
+		f.headers();
+		t.accept("Auto reuses the saved tabs in their original order and removes the fallback",
+			autoOrder.equals(f.list()) && f.bank.outfitIconBounds() == null && f.bank.prePotIconBounds() == null);
 	}
 
 	public static void run(BiConsumer<String, Boolean> t) {
 		savedBankTabs(t);
 		savedOutfitRetention(t);
+		savedPrePotDividers(t);
+		savedHeaderMode(t);
 		Tags tags = new Tags();
 		Layouts layouts = new Layouts();
 		Config config = new Config();
@@ -728,7 +810,7 @@ public final class BankNativeLifecycleTests {
 
 	private static void livePrePot(BiConsumer<String, Boolean> t) {
 		LiveShelf h = new LiveShelf();
-		t.accept("live Pre-Pot: opens with verified stock and two headings", h.slotsHave(DOSE_FOUR) && h.nativeBank.prePotHeadings().size() == 2);
+		t.accept("live Pre-Pot: opens with verified stock and two headings", h.slotsHave(DOSE_FOUR) && h.nativeBank.bankHeadings().size() == 2);
 		int plans = h.plans;
 		for (int i = 0; i < 100; i++) h.controls.refresh();
 		t.accept("live Pre-Pot: 100 unchanged refreshes do no planning or redraw", h.plans == plans && h.redraws == 0);
@@ -743,7 +825,7 @@ public final class BankNativeLifecycleTests {
 		h.drag = true;
 		h.read(Map.of(DOSE_THREE, 1, FOOD, 8));
 		t.accept("live Pre-Pot: menu and drag defer redraw and hide unverifiable headings",
-			h.redraws == 0 && h.slotsHave(DOSE_FOUR) && h.nativeBank.prePotHeadings().isEmpty());
+			h.redraws == 0 && h.slotsHave(DOSE_FOUR) && h.nativeBank.bankHeadings().isEmpty());
 		h.drag = false;
 		h.duringRedraw = h.controls::refresh;
 		h.controls.refresh();
@@ -756,22 +838,22 @@ public final class BankNativeLifecycleTests {
 		BankControls.QualifiedStock older = h.stock;
 		h.stock = null;
 		h.controls.refresh();
-		t.accept("live Pre-Pot: unknown stock holds the layout without headings", h.redraws == 1 && h.nativeBank.prePotHeadings().isEmpty());
+		t.accept("live Pre-Pot: unknown stock holds the layout without headings", h.redraws == 1 && h.nativeBank.bankHeadings().isEmpty());
 		h.scrollMax = 37;
 		h.read(Map.of());
 		t.accept("live Pre-Pot: verified last withdrawal clears slots and clamps scroll",
-			h.redraws == 2 && !h.slotsHave(DOSE_THREE) && !h.slotsHave(FOOD) && h.items.scrollY == 37 && h.nativeBank.prePotHeadings().isEmpty());
+			h.redraws == 2 && !h.slotsHave(DOSE_THREE) && !h.slotsHave(FOOD) && h.items.scrollY == 37 && h.nativeBank.bankHeadings().isEmpty());
 		h.stock = older;
 		h.controls.refresh();
 		t.accept("live Pre-Pot: stale capture cannot restore the withdrawn dose", h.redraws == 2 && !h.slotsHave(DOSE_THREE));
 		h.read(Map.of(DOSE_FOUR, 1));
 		t.accept("live Pre-Pot: refill restores the same category position and only its heading",
 			h.redraws == 3 && h.provider.layout.getLayout()[24] == DOSE_FOUR && h.provider.layout.getLayout()[8] == -1
-				&& h.nativeBank.prePotHeadings().size() == 1);
+				&& h.nativeBank.bankHeadings().size() == 1);
 		h.provider.layout.getLayout()[0] = UNRELATED;
 		h.controls.refresh();
 		t.accept("live Pre-Pot: mutating native positions suppresses headings without rebuilding",
-			h.redraws == 3 && h.nativeBank.prePotHeadings().isEmpty() && h.provider.layout.getLayout()[0] == UNRELATED);
+			h.redraws == 3 && h.nativeBank.bankHeadings().isEmpty() && h.provider.layout.getLayout()[0] == UNRELATED);
 		h.controls.stop();
 		t.accept("live Pre-Pot: shutdown restores personal remembered tab and releases filters",
 			h.released() && "personal".equals(h.config.tab()) && h.layouts.saved.containsKey("personal"));
@@ -783,7 +865,7 @@ public final class BankNativeLifecycleTests {
 		foreign.provider.layout = alien;
 		foreign.read(Map.of(DOSE_THREE, 1));
 		t.accept("live Pre-Pot: foreign same-name layout is never closed", foreign.provider.closes == 0
-			&& foreign.provider.layout == alien && foreign.released() && foreign.nativeBank.prePotHeadings().isEmpty());
+			&& foreign.provider.layout == alien && foreign.released() && foreign.nativeBank.bankHeadings().isEmpty());
 		LiveShelf hop = new LiveShelf();
 		hop.opening = new Object();
 		hop.controls.refresh();
@@ -808,7 +890,7 @@ public final class BankNativeLifecycleTests {
 		closing.opening = new Object();
 		closing.controls.refresh();
 		t.accept("live Pre-Pot: close/reopen clears the old layout and headings",
-			closing.released() && closing.nativeBank.prePotHeadings().isEmpty() && closing.redraws == 0);
+			closing.released() && closing.nativeBank.bankHeadings().isEmpty() && closing.redraws == 0);
 		LiveShelf disabled = new LiveShelf();
 		disabled.plugins.enabled = false;
 		disabled.controls.refresh();
@@ -829,7 +911,7 @@ public final class BankNativeLifecycleTests {
 		redraw.tags.failUnregister = true;
 		redraw.read(Map.of(DOSE_THREE, 1));
 		t.accept("live Pre-Pot: partial redraw fails closed and holds both filters for retry",
-			redraw.provider.active == null && redraw.tags.registered.size() == 2 && redraw.nativeBank.prePotHeadings().isEmpty());
+			redraw.provider.active == null && redraw.tags.registered.size() == 2 && redraw.nativeBank.bankHeadings().isEmpty());
 		redraw.tags.failUnregister = false;
 		redraw.controls.refresh();
 		t.accept("live Pre-Pot: cleanup retry releases both filters once and restores prior tab",
@@ -856,7 +938,7 @@ public final class BankNativeLifecycleTests {
 		op(button, 1);
 		String before = h.provider.active;
 		t.accept("live Pre-Pot: switching to Best in Bank removes the shelf and headings",
-			before != null && before.startsWith("raccoon-outfitter-") && h.nativeBank.prePotHeadings().isEmpty()
+			before != null && before.startsWith("raccoon-outfitter-") && h.nativeBank.bankHeadings().isEmpty()
 				&& h.provider.closes == 1 && h.tags.registered.size() == 1);
 		if (before == null || h.provider.layout == null) return;
 		BankShelf same = new BankShelf(h.provider.layout.getLayout(), List.of());
@@ -883,8 +965,7 @@ public final class BankNativeLifecycleTests {
 		t.accept("Pre-Pot headings: the temporary shelf opens", bank.openPrePot(shelf));
 		R02BankIcons overlay = new R02BankIcons(client, bank);
 		BufferedImage initial = draw(overlay);
-		t.accept("Pre-Pot headings: text and rule use the reserved first row", painted(initial, new Rectangle(61, 70, 60, 17))
-			&& painted(initial, new Rectangle(395, 78, 12, 1))
+		t.accept("Pre-Pot headings: text and rule use the reserved first row", centeredDivider(initial)
 			&& !painted(initial, new Rectangle(61, 96, 350, 36)));
 		t.accept("Pre-Pot headings: the second divider is clipped at the item viewport", !painted(initial, new Rectangle(61, 150, 350, 20)));
 		items.scrollY = 36;
@@ -897,12 +978,19 @@ public final class BankNativeLifecycleTests {
 		tags.active = "player-tag";
 		t.accept("Pre-Pot headings: the player's own tag never gets Pre-Pot labels", !painted(draw(overlay), items.bounds));
 		bank.closeView(BankControls.PRE_POT_VIEW);
-		t.accept("Pre-Pot headings: closing the shelf removes its labels", bank.prePotHeadings().isEmpty());
+		t.accept("Pre-Pot headings: closing the shelf removes its labels", bank.bankHeadings().isEmpty());
 		tags.active = null;
 		items.scrollY = 0;
 		t.accept("Pre-Pot headings: the shelf draws again after reopening",
 			bank.openPrePot(shelf) && painted(draw(overlay), new Rectangle(395, 78, 12, 1)));
 		bank.closeView(BankControls.PRE_POT_VIEW);
+	}
+
+	private static boolean centeredDivider(BufferedImage image) {
+		// The label is centered between both rules. The adjacent rows contain no divider paint.
+		return painted(image, new Rectangle(231, 70, 20, 8))
+			&& painted(image, new Rectangle(61, 78, 12, 1))
+			&& painted(image, new Rectangle(395, 78, 12, 1));
 	}
 
 	private static BufferedImage draw(R02BankIcons overlay) {

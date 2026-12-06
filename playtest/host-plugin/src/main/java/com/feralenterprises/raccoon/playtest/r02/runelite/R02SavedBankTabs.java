@@ -41,6 +41,7 @@ import net.runelite.client.util.Text;
  */
 final class R02SavedBankTabs {
 	static final String GROUP = "raccoonBankTabs";
+	static final String PLACEMENT = "placement";
 	static final String RESTORE_PERSONAL = "restorePersonal";
 	static final String RESTORE_OWNED = "restoreOwned";
 	private static final String BANK_TAGS = "banktags";
@@ -60,6 +61,7 @@ final class R02SavedBankTabs {
 	private final Runnable turnOff;
 	private final LongSupplier ticks;
 	private final Supplier<BankCapture.Accepted> capture;
+	private final Runnable beginCapture;
 	private final Consumer<String> record;
 	private final Map<Button, Tab> owned = new EnumMap<>(Button.class);
 	private ConfigManager config;
@@ -82,6 +84,10 @@ final class R02SavedBankTabs {
 	private String account;
 	private long login;
 	private long revokedVersion = -1;
+	private long retiredThroughRevision = -1;
+	private BankPreparation.PlanInput retiredReadyInput;
+	private boolean headerPlacement;
+	private String preparing;
 	private BankPreparation preparation;
 	private BankPreparation.Publication installed;
 	private BankTagRetention.Episode retention;
@@ -100,7 +106,7 @@ final class R02SavedBankTabs {
 	}
 
 	R02SavedBankTabs(R02BankNative bank, BankPreparation.Board board, Function<Map<Integer, Long>, BankShelf> supplies,
-			Consent consent, Runnable turnOff, Consumer<String> record, LongSupplier ticks, Supplier<BankCapture.Accepted> capture) {
+			Consent consent, Runnable turnOff, Consumer<String> record, LongSupplier ticks, Supplier<BankCapture.Accepted> capture, Runnable beginCapture) {
 		this.bank = bank;
 		this.board = board;
 		this.supplies = supplies;
@@ -109,6 +115,7 @@ final class R02SavedBankTabs {
 		this.record = record;
 		this.ticks = ticks;
 		this.capture = capture;
+		this.beginCapture = beginCapture;
 	}
 
 	private boolean connect() {
@@ -139,7 +146,7 @@ final class R02SavedBankTabs {
 	void prepare() {
 		if (!connect()) return;
 		synchronized (config) {
-			if (current() && get(CONSENT) == null) ask(readList());
+			if (current() && !wantsHeader() && get(CONSENT) == null) ask(readList());
 		}
 	}
 
@@ -175,8 +182,12 @@ final class R02SavedBankTabs {
 			shelf = null;
 			retirePlan();
 			beforeOpening = capture.get();
+			beginCapture.run();
 			List<String> list = readList();
+			headerPlacement = wantsHeader();
+			reconcilePlacement(list);
 			rebind(list);
+			if (headerPlacement && get(CONSENT) == null) return;
 			refreshMembers();
 			String decision = get(CONSENT);
 			if (decision == null && !list.isEmpty() && approval == null) {
@@ -195,7 +206,7 @@ final class R02SavedBankTabs {
 				backup(list);
 				list.clear();
 			}
-			if (firstRun || Boolean.parseBoolean(get(RESTORE_OWNED))) {
+			if (!headerPlacement && (firstRun || Boolean.parseBoolean(get(RESTORE_OWNED)))) {
 				for (Button button : ORDER) {
 					if (get(key(button)) == null || DELETED.equals(get(key(button)))) create(button, list);
 				}
@@ -213,6 +224,40 @@ final class R02SavedBankTabs {
 		}
 	}
 
+	private boolean wantsHeader() { return R02BankTabSettings.Placement.HEADER.name().equals(get(PLACEMENT)); }
+
+	private void reconcilePlacement(List<String> list) {
+		List<String> original = List.copyOf(list);
+		Map<Integer, String> restore = new java.util.TreeMap<>();
+		for (Button button : ORDER) {
+			String name = get(key(button));
+			if (name == null || name.isEmpty()) continue;
+			String location = get(hidden(button));
+			if (location != null && listed(original, name)) {
+				// Another tab took the name while the TPT entry was hidden.
+				put(key(button), DELETED);
+				put(hidden(button), null);
+				continue;
+			}
+			if (headerPlacement) {
+				for (int i = 0; i < original.size(); i++) {
+					String entry = original.get(i);
+					if (!Text.standardize(entry).equals(name)) continue;
+					put(hidden(button), Integer.toString(i));
+					list.remove(entry);
+					if (name.equals(Text.standardize(value(config.getConfiguration(BANK_TAGS, "tab"))))) {
+						write(BANK_TAGS, "tab", "");
+					}
+					break;
+				}
+			} else if (location != null) {
+				restore.put(Integer.parseInt(location), name);
+				put(hidden(button), null);
+			}
+		}
+		restore.forEach((index, name) -> list.add(Math.max(0, Math.min(index, list.size())), name));
+	}
+
 	private void rebind(List<String> list) {
 		for (Button button : ORDER) {
 			String name = get(key(button));
@@ -220,7 +265,7 @@ final class R02SavedBankTabs {
 				bind(button, name);
 			} else {
 				unbind(button);
-				if (name != null && !name.isEmpty()) put(key(button), DELETED);
+				if (name != null && !name.isEmpty() && get(hidden(button)) == null) put(key(button), DELETED);
 			}
 		}
 	}
@@ -318,22 +363,29 @@ final class R02SavedBankTabs {
 	}
 
 	private void refreshPlan() {
+		preparing = null;
 		BankPreparation.Offered offered = board.current(account);
 		BankPreparation.Publication publication = board.publication(account);
 		Tab active = active();
 		boolean activeOutfit = active != null && active.button == Button.OUTFIT;
-		boolean ready = offered != null && offered.version != revokedVersion
-			&& worldMatches(offered.preparation)
-			&& (publication == null || publication.preparation == offered.preparation);
+		BankCapture.Accepted latest = capture.get();
+		boolean qualified = latest != null && latest != beforeOpening
+			&& account.equals(LiveObservation.accountKey(latest.account)) && latest.items.equals(stock);
+		boolean bestInBank = publication != null && publication.source == BankPreparation.Source.BEST_IN_BANK;
+		boolean freshPlan = !bestInBank || (qualified && latest.at.equals(publication.input.observedAt));
+		boolean ready = offered != null && offered.version != revokedVersion && worldMatches(offered.preparation)
+			&& (publication == null || (publication.revision > retiredThroughRevision
+				&& publication.preparation == offered.preparation)) && freshPlan
+			&& (!bestInBank || !publication.input.equals(retiredReadyInput));
 		long tick = ticks.getAsLong();
 		if (retention != null && activeOutfit && installed != null && worldMatches(preparation)) {
-			BankCapture.Accepted latest = capture.get();
-			boolean qualified = latest != null && latest != beforeOpening
-				&& account.equals(LiveObservation.accountKey(latest.account)) && latest.items.equals(stock);
-			BankTagRetention.Step step = retention.evaluate(tick, publication, bound(), qualified, outfit());
+			boolean verified = qualified && (publication == null || publication.state != BankPreparation.State.READY || ready);
+			BankTagRetention.Step step = retention.evaluate(tick, publication, bound(), verified, outfit());
 			retention = step.next;
 			switch (step.decision) {
 				case HOLD_PENDING:
+					if (!publication.input.targetName.isEmpty()) preparing = "Preparing " + publication.input.targetName + "…";
+					return;
 				case HOLD_UNVERIFIED:
 					return;
 				case MAINTAIN:
@@ -345,14 +397,19 @@ final class R02SavedBankTabs {
 					}
 					return;
 				default:
+					retiredThroughRevision = Math.max(retiredThroughRevision, installed.revision);
+					if (bestInBank && publication.state == BankPreparation.State.READY && !ready) {
+						retiredThroughRevision = Math.max(retiredThroughRevision, publication.revision);
+						retiredReadyInput = publication.input;
+					}
 					retirePlan();
-					break;
+					return;
 			}
 		}
 		if (!ready) { retirePlan(); return; }
 		preparation = offered.preparation;
 		installed = publication;
-		retention = activeOutfit && publication != null && publication.source == BankPreparation.Source.BEST_IN_BANK
+		retention = activeOutfit && bestInBank
 			? new BankTagRetention.Episode(publication.authorizationEpoch, tick, publication.revision) : null;
 	}
 
@@ -360,6 +417,7 @@ final class R02SavedBankTabs {
 		preparation = null;
 		installed = null;
 		retention = null;
+		preparing = null;
 	}
 
 	private boolean worldMatches(BankPreparation candidate) {
@@ -387,8 +445,14 @@ final class R02SavedBankTabs {
 			String original = config.getConfiguration(BANK_TAGS, "layout_" + tab.name);
 			if (original == null || !original.equals(get(generated(tab.button)))) continue;
 			int[] next = tab.button == Button.PRE_POT ? supplySlots() : outfit();
-			int[] slots = next == null ? new int[0] : next.clone();
-			for (int i = 0; i < slots.length; i++) if (!tab.members.contains(slots[i])) slots[i] = -1;
+			int offset = tab.button == Button.OUTFIT && next != null ? BankPreparation.COLUMNS : 0;
+			int[] slots = next == null ? new int[0] : new int[next.length + offset];
+			Arrays.fill(slots, -1);
+			if (next != null) {
+				for (int i = 0; i < next.length; i++) {
+					if (tab.members.contains(next[i])) slots[i + offset] = next[i];
+				}
+			}
 			slots = stripTrailingBlanks(slots);
 			String csv = layoutCsv(slots);
 			if (original.equals(csv)) continue;
@@ -428,21 +492,25 @@ final class R02SavedBankTabs {
 		return null;
 	}
 
-	BankShelf activeShelf() {
+	List<BankShelf.Heading> activeHeadings() {
 		Tab tab = active();
-		return tab != null && tab.button == Button.PRE_POT ? shelf : null;
+		if (tab == null) return List.of();
+		if (tab.button == Button.PRE_POT) return shelf == null ? List.of() : shelf.headings;
+		if (preparation == null || tab.members.isEmpty()) return List.of();
+		String label = Text.removeTags(preparation.label).strip();
+		if (installed != null && installed.source == BankPreparation.Source.BEST_IN_BANK) {
+			// Keep the encounter and combat styles from the installed Outfitter plan.
+			// Saved setups keep the player's full name as entered.
+			int separator = label.lastIndexOf(" · Best in Bank");
+			if (separator >= 0) label = label.substring(0, separator);
+		}
+		return label.isEmpty() ? List.of() : List.of(new BankShelf.Heading(label, 0, preparing));
 	}
 
 	Layout activeLayout() { return plugin.getActiveLayout(); }
 
-	String activeOutfitLabel() {
-		Tab tab = active();
-		return tab != null && tab.button == Button.OUTFIT && preparation != null && !tab.members.isEmpty()
-			? preparation.label : null;
-	}
-
 	boolean hasPlacement(Button button) {
-		if (!current() || !bank.nativeRailInitialized()) return false;
+		if (headerPlacement || !current() || !bank.nativeRailInitialized()) return false;
 		Tab tab = owned.get(button);
 		// A player deletion intentionally removes the action from the bank.
 		return DELETED.equals(get(key(button))) || tab != null && bank.nativeRailContains(tab.name);
@@ -551,6 +619,7 @@ final class R02SavedBankTabs {
 	private void put(String key, String next) { write(GROUP, key, next); }
 	private static boolean listed(List<String> list, String name) { return list.stream().anyMatch(s -> Text.standardize(s).equals(name)); }
 	private static String key(Button button) { return "owned_" + button.name(); }
+	private static String hidden(Button button) { return "hiddenIndex_" + button.name(); }
 	private static String generated(Button button) { return "layout_" + button.name(); }
 	private static String value(String s) { return s == null ? "" : s; }
 	private static String encode(String s) { return s == null ? "-" : Base64.getUrlEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8)); }

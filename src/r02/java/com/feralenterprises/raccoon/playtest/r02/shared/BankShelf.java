@@ -7,22 +7,27 @@ import java.util.Objects;
 /** A Pre-Pot layout and the headings for its reserved blank rows. */
 public final class BankShelf {
 	public static final class Heading {
-		public final String label;
+		public final String label, detail;
 		/** Zero-based row in the bank layout. */
 		public final int row;
 
 		public Heading(String label, int row) {
+			this(label, row, null);
+		}
+
+		public Heading(String label, int row, String detail) {
 			this.label = Objects.requireNonNull(label);
 			this.row = row;
+			this.detail = detail;
 		}
 
 		@Override public boolean equals(Object other) {
 			if (!(other instanceof Heading)) return false;
 			Heading h = (Heading) other;
-			return row == h.row && label.equals(h.label);
+			return row == h.row && label.equals(h.label) && Objects.equals(detail, h.detail);
 		}
 
-		@Override public int hashCode() { return Objects.hash(label, row); }
+		@Override public int hashCode() { return Objects.hash(label, row, detail); }
 	}
 
 	private final int[] items;

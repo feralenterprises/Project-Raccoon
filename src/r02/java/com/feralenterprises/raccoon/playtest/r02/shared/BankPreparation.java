@@ -116,13 +116,19 @@ public final class BankPreparation {
 		public final AccountScope scope;
 		public final int bindingGeneration;
 		public final long request;
-		public final String selection;
+		public final String selection, targetName;
 		public final List<Object> evidence;
 		public final Instant observedAt;
 		public final Boolean membersWorld;
 
 		public PlanInput(AccountScope scope, int bindingGeneration, long request, String selection,
 				List<Object> evidence, Instant observedAt, Boolean membersWorld) {
+			this(scope, bindingGeneration, request, selection, evidence, observedAt, membersWorld, "");
+		}
+
+		public PlanInput(AccountScope scope, int bindingGeneration, long request, String selection,
+				List<Object> evidence, Instant observedAt, Boolean membersWorld, String targetName) {
+			this.targetName = Objects.requireNonNull(targetName);
 			this.scope = Objects.requireNonNull(scope);
 			this.bindingGeneration = bindingGeneration;
 			this.request = request;
@@ -136,12 +142,12 @@ public final class BankPreparation {
 			if (!(other instanceof PlanInput)) return false;
 			PlanInput p = (PlanInput) other;
 			return bindingGeneration == p.bindingGeneration && request == p.request && scope.equals(p.scope)
-				&& selection.equals(p.selection) && evidence.equals(p.evidence)
+				&& selection.equals(p.selection) && targetName.equals(p.targetName) && evidence.equals(p.evidence)
 				&& Objects.equals(observedAt, p.observedAt) && Objects.equals(membersWorld, p.membersWorld);
 		}
 
 		@Override public int hashCode() {
-			return Objects.hash(scope, bindingGeneration, request, selection, evidence, observedAt, membersWorld);
+			return Objects.hash(scope, bindingGeneration, request, selection, targetName, evidence, observedAt, membersWorld);
 		}
 	}
 

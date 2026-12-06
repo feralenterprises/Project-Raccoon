@@ -176,7 +176,7 @@ public class R02PlaytestPlugin extends Plugin {
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
 			bankNative = new R02BankNative(client, pluginManager, record);
 			savedBankTabs = new R02SavedBankTabs(bankNative, h.bankPreparation(), h.prePotShelf(),
-				this::askBankTabConsent, () -> disableFromBankConsent(record), record, () -> tick, bankCapture::accepted);
+				this::askBankTabConsent, () -> disableFromBankConsent(record), record, () -> tick, bankCapture::accepted, bankCapture::closed);
 			bankNative.savedTabs(savedBankTabs);
 			R02SavedBankTabs tabs = savedBankTabs;
 			clientThread.invokeLater(tabs::prepare);
