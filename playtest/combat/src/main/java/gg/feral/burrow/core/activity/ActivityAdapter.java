@@ -29,6 +29,9 @@ public interface ActivityAdapter {
     default boolean logs(int key) { return false; }
     /** False for activities that count events instead of gathering items: no gathered-total row is shown. */
     default boolean gathers() { return true; }
+    /** Rate wording for an activity whose rates are not about bank trips; null keeps the policy's wording. */
+    default String rateBasis() { return null; }
+    default String rateBasisLabel() { return null; }
     /** Short plural for what is gathered, for example {@code "Logs"}. */
     String unitLabel();
     /** Display name for a gathered item id, or null when this adapter does not gather it. */
@@ -48,6 +51,8 @@ public interface ActivityAdapter {
     enum ResolutionType {
         /** A rise in a gathered item corroborated by a second witness. Counted. */
         GAIN,
+        /** An activity-specific reward backed by a separate item observation. */
+        LOOT,
         /** A rise with no second witness (pickup, unknown source). Not counted. */
         UNVERIFIED_RISE,
         /** The game announced a gain but no item appeared (container, full inventory, burned). Not counted. */
@@ -126,6 +131,8 @@ public interface ActivityAdapter {
         List<Resolution> flush();
         /** Forget the carried-item baseline; the next inventory snapshot is a baseline, never a change. */
         void rebaseline();
+        /** Break pending activity-specific evidence across a hop, a disconnect, or an explicit pause. */
+        default void interrupt() { }
         /**
          * True while the player is in this activity's place. Then accepted XP in its skills counts as an activity
          * signal (it starts and corroborates the session). Place-free activities return false.
@@ -137,6 +144,8 @@ public interface ActivityAdapter {
          * defers its idle check; the claim must be bounded and evidence-backed. Default: never.
          */
         default boolean traversing(long tick) { return false; }
+        /** An immutable, activity-specific projection of this login's evidence at {@code tick}; null when none. */
+        default Object detail(long tick) { return null; }
         /** Live values the game reports for this activity right now (label to value), shown as observed rows. */
         default java.util.Map<String, Long> readings() { return java.util.Map.of(); }
     }

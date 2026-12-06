@@ -97,10 +97,12 @@ final class CombatAchievementReader {
             Boolean done=word<WORDS.length && readable[word]?completion(t.id,local[word],server[word],ready):null;
             if(done==null)unread.add(key+"done");else rows.put(key+"done",done);
         }
+        boolean complete = !cataloguePartial && !tasks.isEmpty() && unread.isEmpty() && ready;
+        rows.put("complete", complete);
         // Do not re-publish identical periodic samples. A change/disagreement is published on the next sample.
         if(rows.equals(lastRows)&&unread.equals(lastUnread))return null;
         lastRows=Map.copyOf(rows);lastUnread=Set.copyOf(unread);
-        return new Reading(rows,unread,!cataloguePartial&&!tasks.isEmpty()&&unread.isEmpty()&&ready);
+        return new Reading(rows, unread, complete);
     }
     private void loadSlice(Client client) {
         int work=0;

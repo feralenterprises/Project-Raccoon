@@ -28,6 +28,7 @@ public final class AccountObservationLedger {
 	public boolean restore(long verifiedRecordAccount, Source source, Map<String, Evidence<?>> savedRows) {
 		if (accountHash != verifiedRecordAccount) return false;
 		SourceRows current = bucket(source);
+		if (source == Source.COLLECTION_LOG_FULL && current.rows.containsKey("full:listed")) return true;
 		for (Map.Entry<String, Evidence<?>> entry : savedRows.entrySet()) {
 			Evidence<?> value = entry.getValue();
 			if (value.hasValue() && value.observedAt() != null && value.source() != null) {
@@ -44,6 +45,7 @@ public final class AccountObservationLedger {
 		if (observation.sequence() <= current.sequence) return false;
 		current.sequence = observation.sequence();
 		current.state = observation.state();
+		if (observation.source() == Source.COLLECTION_LOG_FULL && current.state == State.VERIFIED) current.rows.clear();
 		if (current.state == State.STALE) current.rows.replaceAll((key, value) -> stale(value));
 		for (String key : observation.unread()) {
 			current.rows.computeIfPresent(key, (id, old) -> stale(old));

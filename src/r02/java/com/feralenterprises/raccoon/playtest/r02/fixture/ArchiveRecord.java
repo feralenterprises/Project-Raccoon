@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -27,6 +28,7 @@ public final class ArchiveRecord {
 	private final Map<String, Long> xpBySkill, bossLootEncounters, bossKills, activitySeconds;
 	private final Map<String, Map<Integer, Long>> lootBySource;
 	private final Map<Integer, String> itemNames;
+	private final List<PetRollBatch> petRolls;
 
 	/** Compact form for fully observed records (used by {@link TestFixtures}). */
 	public ArchiveRecord(String id, String activityKey, String encounterKey, Instant started, Duration active, int units,
@@ -50,6 +52,15 @@ public final class ArchiveRecord {
 		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
 		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
 		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds) {
+		this(id, activityKey, encounterKey, title, kind, started, active, elapsed, count, deaths, unitLabel,
+			xp, loot, supplies, notes, xpBySkill, bossLootEncounters, lootBySource, itemNames, bossKills, activitySeconds, List.of());
+	}
+
+	public ArchiveRecord(String id, String activityKey, String encounterKey, String title, Kind kind, Instant started,
+		Evidence<Duration> active, Evidence<Duration> elapsed, Evidence<Integer> count, Evidence<Integer> deaths, String unitLabel,
+		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
+		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
+		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds, List<PetRollBatch> petRolls) {
 		this.id = Objects.requireNonNull(id);
 		this.activityKey = activityKey;
 		this.encounterKey = encounterKey;
@@ -73,6 +84,7 @@ public final class ArchiveRecord {
 		this.itemNames = Map.copyOf(itemNames);
 		this.bossKills = Map.copyOf(bossKills);
 		this.activitySeconds = Map.copyOf(activitySeconds);
+		this.petRolls = List.copyOf(petRolls);
 	}
 
 	private static Evidence<Map<Integer, Long>> immutable(Evidence<Map<Integer, Long>> e) {
@@ -110,6 +122,28 @@ public final class ArchiveRecord {
 	public Map<Integer, String> itemNames() { return itemNames; }
 	public Map<String, Long> bossKills() { return bossKills; }
 	public Map<String, Long> activitySeconds() { return activitySeconds; }
+
+	/** Qualified, non-overlapping skilling rolls in this saved session. Legacy sessions have no batches. */
+	public List<PetRollBatch> petRolls() { return petRolls; }
+
+	/** The producer must use exact method, world and success evidence. Split batches at level/rate changes.
+	 * The rate version and level/XP refer to the recorded actions. Unread level or XP is represented by -1. */
+	public static final class PetRollBatch {
+		public final String id, pet, method, rateVersion;
+		public final int level;
+		public final long skillXp, rolls;
+
+		public PetRollBatch(String id, String pet, String method, String rateVersion, int level, long skillXp, long rolls) {
+			if (id == null || id.isBlank() || rolls < 1) throw new IllegalArgumentException("batch identity/count");
+			this.id = id;
+			this.pet = Objects.requireNonNull(pet);
+			this.method = Objects.requireNonNull(method);
+			this.rateVersion = Objects.requireNonNull(rateVersion);
+			this.level = level;
+			this.skillXp = skillXp;
+			this.rolls = rolls;
+		}
+	}
 
 	/**
 	 * Active time, or null when it was not observed (never an invented zero). Legacy readers already treat null as

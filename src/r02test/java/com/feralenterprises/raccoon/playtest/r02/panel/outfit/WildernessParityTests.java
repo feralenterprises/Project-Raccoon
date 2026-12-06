@@ -2,6 +2,9 @@ package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
@@ -17,6 +20,8 @@ import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.component.Expandable;
 import com.feralenterprises.raccoon.ui.component.RButton;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.component.TextFit;
+import com.feralenterprises.raccoon.ui.component.SegmentedSelector;
 import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.r02.R02Skin;
 import com.feralenterprises.raccoon.ui.r02.art.ArtCache;
@@ -34,6 +39,7 @@ import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Constructor;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -53,7 +59,10 @@ public final class WildernessParityTests {
 	public static void main(String[] args) throws Exception {
 		policy();
 		CombatCatalog catalog = catalog();
-		SwingUtilities.invokeAndWait(() -> panels(catalog));
+		SwingUtilities.invokeAndWait(() -> {
+			panels(catalog);
+			chronicleEvidence(catalog);
+		});
 		delayedPlans(catalog);
 		bestInBankRender(catalog);
 		updatingWhilePlanning(catalog);
@@ -68,6 +77,69 @@ public final class WildernessParityTests {
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
+	}
+
+	private static void chronicleEvidence(CombatCatalog catalog) {
+		FixtureDispatcher dispatcher = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+		R02Composition composition = composition(catalog, dispatcher);
+		int generation = dispatcher.bind();
+		Instant at = Instant.parse("2026-12-02T12:00:00Z");
+		ArchiveRecord mixed = new ArchiveRecord("mixed", null, null, "Mixed session", ArchiveRecord.Kind.COMBAT, at,
+			Evidence.unknown(), Evidence.unknown(), Evidence.count(8, at, "Game"), Evidence.unknown(), "Kills",
+			Evidence.unknown(), Evidence.verified(Map.of(995, 100L, 379, 90L), at, "Loot Tracker"), Evidence.unknown(), null,
+			Map.of(), Map.of("vorkath", 3L, "zulrah", 5L),
+			Map.of("NPC / Vorkath", Map.of(995, 100L), "NPC / Zulrah", Map.of(379, 90L)),
+			Map.of(995, "Coins", 379, "Cross-session item"), Map.of("vorkath", 3L, "zulrah", 5L), Map.of());
+		FixtureSnapshot snapshot = FixtureSnapshot.builder(AccountScope.of("live-aaaaaaaaaaaa", 1)).generation(generation).revision(1)
+			.officialKc("vorkath", Evidence.count(48, at, "Hiscores"))
+			.nativeCount("page:vorkath:pb-ms", Evidence.quantity(1800, at, "Game log"))
+			.combatAchievement(new FixtureSnapshot.CombatAchievement(1, "Observed task title", "Vorkath", 3, Evidence.unknown()))
+			.cataloguedCollectionPage("Bosses:10", new FixtureSnapshot.CollectionPage("Bosses", "Vorkath",
+				Map.of(995, Evidence.verified(true, at, "Log"), 379, Evidence.verified(false, at, "Log"),
+					4151, Evidence.stale(false, at, "Old Log"))))
+			.collectionQuantity(995, Evidence.count(2, at, "Game log"))
+			.archive(Evidence.verified(true, at, "Sessions"), List.of(mixed))
+			.importedLoot(List.of(new ImportedLoot("npc-vorkath", "NPC", "Vorkath", 9L, Map.of(995, 60L))))
+			.build();
+		composition.start(snapshot);
+		try {
+			composition.navigator().navigate(RouteRequest.of("chronicle", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			var page = composition.shell().currentHost().content();
+			check("Chronicle uses scoped lifetime KC, per-boss mixed-session kills and native PB",
+				contains(page, "Official KC: 48") && contains(page, "Recorded trip kills: 3") && contains(page, "Personal best: 1.80 s"));
+			check("unread combat tasks render without throwing", contains(page, "Observed task title") && contains(page, "Hard · Unknown"));
+			SegmentedSelector tabs = (SegmentedSelector) find(page, "chronicle-tabs");
+			tabs.setSelected(1);
+			check("Chronicle distinguishes Collection Log quantities, recorded loot and imported aggregates",
+				contains(page, "Obtained × 2") && contains(page, "· Missing") && contains(page, "· Unknown")
+					&& contains(page, "Coins × 100") && contains(page, "Coins × 60") && !contains(page, "Cross-session item"));
+			for (int width : new int[] {225, 263, 280}) {
+				page.setSize(width, 900);
+				layoutChronicle(page);
+				check("Chronicle controls fit at " + width + "px", controlsFit(page));
+			}
+			tabs.setSelected(2);
+			check("mixed sessions link to Files with exact boss counts", find(page, "chronicle-trip-mixed") != null
+				&& contains(page, "3 kills") && contains(page, "9 Loot Tracker encounters"));
+		} finally {
+			composition.dispose();
+		}
+	}
+
+	private static void layoutChronicle(Container container) {
+		container.doLayout();
+		for (Component child : container.getComponents()) {
+			if (child.isVisible() && child instanceof Container) layoutChronicle((Container) child);
+		}
+	}
+
+	private static boolean controlsFit(Container container) {
+		for (Component child : container.getComponents()) {
+			if (!child.isVisible()) continue;
+			if (child instanceof TextFit && child.getWidth() > 0 && !((TextFit) child).textFits(child.getWidth())) return false;
+			if (child instanceof Container && !controlsFit((Container) child)) return false;
+		}
+		return true;
 	}
 
 	private static CombatCatalog catalog() throws Exception {

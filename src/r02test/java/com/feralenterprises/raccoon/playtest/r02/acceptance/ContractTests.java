@@ -65,6 +65,8 @@ public final class ContractTests {
 		// Lane C retained-bank evidence (Claude 2, b27e06c): permanent, synthetic quantities, no private inputs.
 		try { com.feralenterprises.raccoon.playtest.r02.panel.bank.RetainedBankRegression.run((n, ok) -> check("retained bank: " + n, ok)); }
 		catch (Throwable t) { t.printStackTrace(); failures.add("exception: " + t); }
+		try { com.feralenterprises.raccoon.playtest.r02.panel.settings.SettingsLaneTests.runHeadless(); }
+		catch (Throwable t) { t.printStackTrace(); failures.add("exception: " + t); }
 		try { scenarioRetain(); } catch (Throwable t) { t.printStackTrace(); failures.add("exception: " + t); }
 		try { SharedGapTests.run(ContractTests::check); } catch (Throwable t) { t.printStackTrace(); failures.add("exception: " + t); }
 		try { FrozenDataTests.literals(ContractTests::check); } catch (Throwable t) { t.printStackTrace(); failures.add("exception: " + t); }
@@ -120,12 +122,6 @@ public final class ContractTests {
 		@Override public void setLocalBackListener(Runnable r) { listener = r; }
 	}
 
-	/** Settings stub: Interface → Tools entry. */
-	static final class SettingsStub extends StackPanel {
-		final JButton tools = new JButton("Tools");
-		SettingsStub(RouteContext c) { super(4); tools.addActionListener(e -> c.navigate(RouteId.TOOLS)); add(tools); }
-	}
-
 	/** Chronicle stub that records what it saw, to prove scope isolation. */
 	static final class ChronicleStub extends StackPanel {
 		final List<String> seen = new ArrayList<>();
@@ -148,11 +144,12 @@ public final class ContractTests {
 		check("routes: exactly the 14 dispatch routes", ids.size() == 14 && ids.containsAll(Arrays.asList(
 			"home", "outfit", "activity", "bank", "capture", "files", "chronicle", "pathfinder", "quests", "xpstash", "friends", "bounties", "tools", "settings")));
 		List<String> rail = Arrays.stream(RouteId.values()).filter(RouteId::inRail).map(RouteId::id).collect(Collectors.toList());
-		check("routes: 12 rail routes in frozen order", rail.equals(Arrays.asList(
-			"home", "pathfinder", "outfit", "activity", "files", "bank", "quests", "chronicle", "bounties", "friends", "capture", "xpstash")));
+		check("routes: 11 rail routes in approved order", rail.equals(Arrays.asList(
+			"home", "pathfinder", "outfit", "activity", "files", "bank", "quests", "chronicle", "bounties", "friends", "xpstash")));
 		check("routes: Tools off the rail, Settings is the utility", !RouteId.TOOLS.destination().inRail()
 			&& RouteId.SETTINGS.destination().group() == Destination.Group.UTILITY && !RouteId.SETTINGS.destination().inRail());
-		check("routes: Capture is in the rail (D-14)", RouteId.CAPTURE.destination().inRail());
+		check("routes: Capture is a hidden product destination", !RouteId.CAPTURE.destination().inRail()
+			&& RouteId.CAPTURE.destination().group() == Destination.Group.PRODUCT);
 		check("routes: every route is account-scoped", Arrays.stream(RouteId.values()).allMatch(r -> r.destination().accountData()));
 		check("routes: frozen titles", "Quests & Diaries".equals(RouteId.QUESTS.label()) && "Quests".equals(RouteId.QUESTS.railName())
 			&& "Bandit’s Bounties".equals(RouteId.BOUNTIES.label()));
@@ -372,9 +369,9 @@ public final class ContractTests {
 			new RouteRegistration(RouteId.HOME, Lane.ADVENTURE.name(), ctx -> { HomeStub h = new HomeStub(ctx); homes.add(h); return h; }),
 			new RouteRegistration(RouteId.OUTFIT, Lane.COMBAT.name(), ctx -> { OutfitStub o = new OutfitStub(ctx); outfits.add(o); return o; }),
 			new RouteRegistration(RouteId.CHRONICLE, Lane.COMBAT.name(), ctx -> { ChronicleStub s = new ChronicleStub(ctx); chronicles.add(s); return s; }),
-			new RouteRegistration(RouteId.SETTINGS, Lane.COLLECTION.name(), SettingsStub::new)));
+			new RouteRegistration(RouteId.SETTINGS, Lane.COLLECTION.name(), ctx -> new JLabel("Settings"))));
 		check("composition: unregistered routes listed", c.unregisteredRoutes().size() == 10 && !c.unregisteredRoutes().contains(RouteId.HOME));
-		check("composition: rail shows 12 routes", c.navigator().destinations().stream().filter(Destination::inRail).count() == 12);
+		check("composition: rail shows 11 routes", c.navigator().destinations().stream().filter(Destination::inRail).count() == 11);
 		c.shell().setSize(263, 420);
 		c.shell().doLayout();
 		int g = fx.bind();
@@ -401,7 +398,7 @@ public final class ContractTests {
 		c.navigator().navigate("outfit");
 		check("proof: rail re-entry keeps the selected encounter", "vorkath".equals(o.encounter) && outfits.size() == 1);
 
-		// Tools via Settings
+		// Settings header utility
 		c.shell().header().settings().doClick();
 		check("settings: header Settings opens Settings", "settings".equals(c.navigator().current()));
 		c.navigator().navigate("settings");

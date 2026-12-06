@@ -60,6 +60,8 @@ public final class RuneLiteAccountObserver {
 	private final Scan diaries = new Scan();
 	private final PageProbe collection = new PageProbe();
 	private final FullCollectionReader fullCollection = new FullCollectionReader();
+	private int lastCollectionObtained = -1, lastCollectionListed = -1;
+	private boolean collectionTotalsDirty;
 	private final PageProbe kills = new PageProbe();
 	private int settled;
 	private int lastTick = Integer.MIN_VALUE;
@@ -110,10 +112,37 @@ public final class RuneLiteAccountObserver {
 			if (ca != null) changes.add(delta(Source.COMBAT_ACHIEVEMENTS, ca.complete ? State.VERIFIED : State.INCOMPLETE,
 				now, "Game cache task ID and client/server CA varps", ca.rows, ca.unread));
 		}
-		Map<String,Object> wholeLog = fullCollection.tick(client,tick);
-		if (!wholeLog.isEmpty()) changes.add(delta(Source.COLLECTION_LOG_FULL,State.VERIFIED,now,"Personal Collection Log search and matching game totals",wholeLog,Set.of()));
+		if (collectionTotalsDirty) {
+			collectionTotalsDirty = false;
+			if (lastCollectionObtained >= 0 && collectionTotalsChanged()) {
+				lastCollectionObtained = -1;
+				changes.add(delta(Source.COLLECTION_LOG_FULL, State.STALE, now, "Game Collection Log totals changed", Map.of(), Set.of()));
+			}
+		}
+		if (fullCollection.active()) {
+			Map<String, Object> wholeLog = fullCollection.tick(client, tick);
+			if (!wholeLog.isEmpty()) {
+				lastCollectionObtained = (Integer) wholeLog.get("full:obtained");
+				lastCollectionListed = (Integer) wholeLog.get("full:listed");
+				changes.add(delta(Source.COLLECTION_LOG_FULL, State.VERIFIED, now,
+					"Personal Collection Log search and matching game totals", wholeLog, Set.of()));
+				changes.add(collectionReceipt(State.VERIFIED, now, "Verified"));
+			} else if (!fullCollection.active()) {
+				changes.add(collectionReceipt(State.INCOMPLETE, now,
+					"The full item list could not be verified. Keep your personal log open and retry."));
+			}
+		}
 		if (!changes.isEmpty()) published = true;
 		return List.copyOf(changes);
+	}
+
+	private boolean collectionTotalsChanged() {
+		try {
+			return FullCollectionReader.agreed(client, VarPlayerID.COLLECTION_COUNT) != lastCollectionObtained
+				|| FullCollectionReader.agreed(client, VarPlayerID.COLLECTION_COUNT_MAX) != lastCollectionListed;
+		} catch (RuntimeException unavailable) {
+			return true;
+		}
 	}
 
 	/** Wire to non-LOGGED_IN state changes even when RuneLite stops delivering GameTick. */
@@ -128,6 +157,8 @@ public final class RuneLiteAccountObserver {
 		combatAchievements.reset();
 		collection.clear();
 		fullCollection.clear();
+		lastCollectionObtained = -1;
+		collectionTotalsDirty = false;
 		kills.clear();
 		if (!published) return List.of();
 		published = false;
@@ -138,6 +169,8 @@ public final class RuneLiteAccountObserver {
 
 	public void varChanged(AccountScope active, int varp, int varbit) {
 		if (CombatAchievementReader.watches(varp) && eligible(active)) combatAchievements.dirty();
+		if ((varp == VarPlayerID.COLLECTION_COUNT || varp == VarPlayerID.COLLECTION_COUNT_MAX) && eligible(active))
+			collectionTotalsDirty = true;
 		boolean accountTypeChanged = varbit == VarbitID.IRONMAN;
 		boolean questChanged = varp == VarPlayerID.QP;
 		boolean diaryChanged = DiaryTiers.changed(varbit) || varp == VarPlayerID.DESERT_ACHIEVEMENT_DIARY
@@ -163,11 +196,20 @@ public final class RuneLiteAccountObserver {
 		}
 	}
 
-	boolean requestCollectionSync(AccountScope active) {
-		return eligible(active) && settled >= SETTLE_TICKS && fullCollection.begin(client,client.getTickCount());
+	List<AccountObservation> requestCollectionSync(AccountScope active, Instant now) {
+		if (!onScope(active) || fullCollection.active()) return List.of();
+		String refusal = eligible(active) && settled >= SETTLE_TICKS
+			? fullCollection.begin(client, client.getTickCount()) : "Account data is still loading. Retry in a moment.";
+		published = true;
+		return List.of(collectionReceipt(State.INCOMPLETE, now, refusal == null ? "Reading your personal log…" : refusal));
 	}
+
+	private AccountObservation collectionReceipt(State state, Instant now, String result) {
+		return delta(Source.COLLECTION_LOG_SYNC, state, now, "Personal Collection Log", Map.of("attempt", result), Set.of());
+	}
+
 	void collectionScript(AccountScope active, net.runelite.api.events.ScriptPreFired e) {
-		if (eligible(active)) fullCollection.event(client,e,client.getTickCount());
+		if (eligible(active)) fullCollection.event(e, client.getTickCount());
 	}
 
 	public void scriptFinished(AccountScope active, int script) {

@@ -19,10 +19,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import net.runelite.api.Player;
 import net.runelite.client.hiscore.HiscoreClient;
 import net.runelite.client.hiscore.HiscoreEndpoint;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
@@ -35,6 +39,7 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ScriptPostFired;
 import net.runelite.api.events.VarbitChanged;
 import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.hiscore.HiscoreSkill;
 import net.runelite.client.hiscore.HiscoreSkillType;
@@ -117,6 +122,15 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	private final AtomicReference<Binding> attach = new AtomicReference<>();
 	private final AtomicReference<Binding> collectionRequest = new AtomicReference<>();
 	private final AtomicBoolean refreshQueued = new AtomicBoolean();
+	// PF-N01-C1 mode witness. One run per intelligence instance; every bind (login, hop, account change) is a new
+	// binding. The witness is published on the EDT from this binding's own projection and read on any thread.
+	private final UUID run = UUID.randomUUID();
+	private long bindingSequence; // EDT only
+	private final AtomicReference<HeldWitness> modeWitness = new AtomicReference<>();
+	/** Advanced on the client thread by every account-type change; a projection begun earlier cannot publish. */
+	private final AtomicLong modeEpoch = new AtomicLong();
+	/** A witness needs a ledger row observed no earlier than the last account-type change. */
+	private volatile Instant modeChangedAt = Instant.MIN;
 	// EDT only.
 	private Binding current;
 	private AccountScope wantedScope;
@@ -169,7 +183,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		AccountPublication bridge = new AccountPublication(wantedScope, h, wantedGeneration, reviewedKills, Map.of());
 		AccountHistoryWorker worker = new AccountHistoryWorker(store, bridge, wantedScope, wantedGeneration,
 			outcome -> record.accept("account-intelligence", outcome));
-		Binding b = new Binding(wantedScope, wantedGeneration, h, bridge, worker);
+		Binding b = new Binding(wantedScope, wantedGeneration, h, bridge, worker, ++bindingSequence);
 		current = b;
 		worker.request(this::requestRefresh);
 		attach.set(b);
@@ -181,10 +195,53 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		Binding b = current;
 		// No binding yet (hash pending) or another scope: the base snapshot stands as before.
 		if (b == null || !b.scope.equals(scope) || b.generation != generation) return false;
-		if (!b.bridge.project(builder, generation)) return false;
+		long epoch = modeEpoch.get();
+		if (!b.bridge.project(builder, generation)) {
+			retireModeWitness();
+			return false;
+		}
+		publishModeWitness(b, epoch, builder);
 		b.worker.checkpoint(Instant.now(), false);
 		return true;
 	}
+
+	/**
+	 * PF-N01-C1: the account mode as this binding's existing projection observed it, for the bank collector.
+	 * Any thread. Present only while the client is authenticated as the binding's account, the binding is live and
+	 * the projected ACCOUNT_TYPE row is verified and no older than the last account-type change. The witness keeps
+	 * the row's original observation time and the run and binding that observed it; callers match both before use.
+	 */
+	public Optional<FixtureSnapshot.ModeWitness> modeWitness(String accountKey) {
+		HeldWitness held = modeWitness.get();
+		long authenticated = hash;
+		if (held == null || accountKey == null || authenticated == -1 || authenticated != held.hash
+				|| !held.witness.scope().account().equals(accountKey) || held.bridge.retired()) return Optional.empty();
+		return Optional.of(held.witness);
+	}
+
+	/** EDT, after this binding's projection: publish its verified mode row, or retire the witness. */
+	private void publishModeWitness(Binding b, long epoch, FixtureSnapshot.Builder builder) {
+		Evidence<FixtureSnapshot.AccountType> mode = builder.accountTypeEvidence();
+		Instant changed = modeChangedAt;
+		if (mode.status() != EvidenceStatus.VERIFIED || mode.observedAt() == null || mode.source() == null
+				|| mode.source().isBlank() || mode.observedAt().isBefore(changed) || modeEpoch.get() != epoch) {
+			retireModeWitness();
+			return;
+		}
+		FixtureSnapshot.ModeWitness witness = new FixtureSnapshot.ModeWitness(run, b.sequence, b.scope, mode.value(),
+			mode.observedAt(), mode.source());
+		HeldWitness held = new HeldWitness(witness, b.hash, b.bridge);
+		modeWitness.set(held);
+		// An account-type change on the client thread while this projection ran wins: never republish the old row.
+		if (modeEpoch.get() != epoch) {
+			modeWitness.compareAndSet(held, null);
+			return;
+		}
+		builder.modeWitness(witness);
+	}
+
+	/** Any thread: no witness survives a retired binding, a sign-out, a hop or an account change. */
+	private void retireModeWitness() { modeWitness.set(null); }
 
 	@Override
 	public boolean requestCollectionSync(AccountScope scope) {
@@ -221,6 +278,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		Binding b = current;
 		if (b == null || !b.scope.equals(scope)) return;
 		current = null;
+		retireModeWitness();
 		attach.compareAndSet(b, null);
 		events.detach(scope);
 		b.bridge.closeProducer();
@@ -236,6 +294,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		closed = true;
 		wantedScope = null;
 		attach.set(null);
+		retireModeWitness();
 	}
 
 	/** EDT: the bridge (or restored history) has news for the shown scope. */
@@ -259,6 +318,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 			Binding b = current;
 			if (closed || b == null || !b.scope.equals(scope)) return;
 			current = null;
+			retireModeWitness();
 			attach.compareAndSet(b, null);
 			b.worker.finish();
 			// Same host scope still shown (a hop keeps it): a fresh bridge, history restored after the final write.
@@ -274,6 +334,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		boolean loggedIn = client.getGameState() == GameState.LOGGED_IN;
 		long h = loggedIn ? client.getAccountHash() : -1;
 		if (h != hash) {
+			retireModeWitness();
 			hash = h;
 			if (h != -1) SwingUtilities.invokeLater(this::bind);
 		}
@@ -286,10 +347,8 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		}
 		events.tick(Instant.now());
 		Binding request=collectionRequest.getAndSet(null);
-		if(request!=null&&loggedIn&&request.hash==h&&!request.bridge.retired()) {
-			boolean started=events.requestCollectionSync(request.scope);
-			record.accept("collection-sync",started?"personal log search requested":"request refused; personal log or matching totals not ready");
-		}
+		if (request != null && loggedIn && request.hash == h && !request.bridge.retired())
+			events.requestCollectionSync(request.scope, Instant.now());
 		calibrate();
 	}
 
@@ -341,7 +400,15 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	}
 
 	@Subscribe
-	public void onVarbitChanged(VarbitChanged event) { events.onVarbitChanged(event); }
+	public void onVarbitChanged(VarbitChanged event) {
+		if (event != null && event.getVarbitId() == VarbitID.IRONMAN) {
+			// The existing observer re-reads the mode on this same event; until its new row is projected, no witness.
+			modeChangedAt = Instant.now();
+			modeEpoch.incrementAndGet();
+			retireModeWitness();
+		}
+		events.onVarbitChanged(event);
+	}
 
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event) { events.onWidgetLoaded(event); }
@@ -360,6 +427,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event) {
 		if (event != null && event.getGameState() != GameState.LOGGED_IN) {
+			retireModeWitness();
 			hash = -1;
 			calibrationBinding = null;
 			collectionRequest.set(null);
@@ -377,14 +445,30 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		final long hash;
 		final AccountPublication bridge;
 		final AccountHistoryWorker worker;
+		final long sequence;
 		long manualSequence; // EDT only; independent manual source
 
-		Binding(AccountScope scope, int generation, long hash, AccountPublication bridge, AccountHistoryWorker worker) {
+		Binding(AccountScope scope, int generation, long hash, AccountPublication bridge, AccountHistoryWorker worker,
+				long sequence) {
 			this.scope = scope;
 			this.generation = generation;
 			this.hash = hash;
 			this.bridge = bridge;
 			this.worker = worker;
+			this.sequence = sequence;
+		}
+	}
+
+	/** Immutable: the witness with the authenticated hash and bridge of the binding that produced it. */
+	private static final class HeldWitness {
+		final FixtureSnapshot.ModeWitness witness;
+		final long hash;
+		final AccountPublication bridge;
+
+		HeldWitness(FixtureSnapshot.ModeWitness witness, long hash, AccountPublication bridge) {
+			this.witness = witness;
+			this.hash = hash;
+			this.bridge = bridge;
 		}
 	}
 }

@@ -134,6 +134,8 @@ public final class PlaytestSession implements Disposable {
 		historyFeed = f;
 		composition.setActivityFeed(f);
 	}
+	/** OBJ-001, PLAY: the account's persistent objectives for every page. EDT. */
+	public void setObjectives(com.feralenterprises.raccoon.playtest.r02.objective.Objectives o) { requireEdt(); composition.setObjectives(o); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { requireEdt(); composition.setCombatAdvisor(a); }
 	/** PLAY (BIB-001.4): the board the host's bank controls read. EDT. */
 	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { requireEdt(); composition.setBankPreparation(b); }

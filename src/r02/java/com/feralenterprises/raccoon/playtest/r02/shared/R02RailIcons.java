@@ -6,13 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * The approved rail icon per route (owner repair, 27 Nov 2026), exactly as the approved master renders them
- * ({@code layout/home/default.layout.json}, rail; owner-supplied {@code APPROVED-RAIL-ICONS/ICON-MAPPING.csv}).
- * Six are the master's own bundled art; six are native OSRS sprites drawn through RuneLite's SpriteManager.
- *
- * <p>Account Capture: the mapping file lists {@code rail-capture.png} (excluded: not rendered); the approved master
- * actually renders native sprite 1709/0 ("Side Icons 22") in that rail position, so that is what is used. The
- * unrendered raccoon art is not shown. Recorded for owner confirmation.
+ * Approved icons for the visible R02 rail destinations. Six use the master's bundled art, and five use
+ * native OSRS sprites drawn through RuneLite's SpriteManager.
  */
 public final class R02RailIcons {
 	private R02RailIcons() { }
@@ -30,7 +25,6 @@ public final class R02RailIcons {
 		m.put(RouteId.CHRONICLE, "rail-chronicle");
 		m.put(RouteId.BOUNTIES, "sprite-1096_0-bounty-hunter-target-wealth-1-very-low");
 		m.put(RouteId.FRIENDS, "rail-friends");
-		m.put(RouteId.CAPTURE, "sprite-1709_0-side-icons-22");
 		m.put(RouteId.XPSTASH, "sprite-1196_0-minimap-orb-xp");
 		ICONS = Collections.unmodifiableMap(m);
 	}

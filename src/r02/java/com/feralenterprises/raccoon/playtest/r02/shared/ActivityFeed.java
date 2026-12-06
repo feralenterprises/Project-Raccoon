@@ -32,6 +32,8 @@ public interface ActivityFeed {
 	default void saveLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview,
 			java.util.function.BooleanSupplier current, java.util.function.Consumer<Boolean> result) { result.accept(false); }
 	default void sessionCounts(String account, Map<String, Long> gameCounts) { }
+	/** Pause for a same-world scene load, preserving pending course evidence. */
+	default void pauseForLoading(long tick) { pause(tick); }
 	default void pause(long tick) { }
 	default void resume(long tick) { }
 	default void supplyAction(long tick, String option, int itemId, Map<Integer, Integer> before) { }
@@ -78,21 +80,110 @@ public interface ActivityFeed {
 		public final boolean active;
 		public final List<Row> rows;
 		public final List<String> notes;
+		public final Long attributedXp;
+		public final List<Row> observedLoot;
 		public final int iconItemId;
+		/** The activity's engine identifier (for example {@code prison_of_raeun}); empty when the engine gave none. */
+		public final String activityId;
+		/** Prison of Ræun course evidence for this activity session; null for every other activity. */
+		public final Course course;
 
 		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId) {
+			this(account, title, state, active, rows, notes, iconItemId, "", null);
+		}
+
+		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId,
+				String activityId, Course course) {
+			this(account, title, state, active, rows, notes, iconItemId, activityId, course, null, List.of());
+		}
+
+		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId,
+				String activityId, Course course, Long attributedXp, List<Row> observedLoot) {
+			this.attributedXp = attributedXp;
+			this.observedLoot = List.copyOf(observedLoot);
 			this.account = Objects.requireNonNull(account);
 			this.title = title == null ? "" : title; this.state = state == null ? "" : state; this.active = active;
 			this.rows = Collections.unmodifiableList(rows); this.notes = Collections.unmodifiableList(notes); this.iconItemId = iconItemId;
+			this.activityId = activityId == null ? "" : activityId; this.course = course;
 		}
 
 		@Override public boolean equals(Object o) {
 			if (!(o instanceof View)) return false;
 			View v = (View) o;
 			return account.equals(v.account) && title.equals(v.title) && state.equals(v.state) && active == v.active && rows.equals(v.rows)
-				&& notes.equals(v.notes) && iconItemId == v.iconItemId;
+				&& notes.equals(v.notes) && iconItemId == v.iconItemId && activityId.equals(v.activityId) && Objects.equals(course, v.course)
+				&& Objects.equals(attributedXp, v.attributedXp) && observedLoot.equals(v.observedLoot);
 		}
-		@Override public int hashCode() { return Objects.hash(account, title, state, active, rows, notes, iconItemId); }
+		@Override public int hashCode() { return Objects.hash(account, title, state, active, rows, notes, iconItemId, activityId, course, attributedXp, observedLoot); }
+	}
+
+	/**
+	 * Prison of Ræun evidence, current login only, built by the engine from observations (no simulated values). Ticks are
+	 * game ticks (0.6 s). Counts are what was observed; a value the engine does not observe is absent here, not zero.
+	 */
+	final class Course {
+		public final int laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount;
+		/** -1 when no lap receipt has been read. */
+		public final long bestLapMillis;
+		public final long timedLapMillis, timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp;
+		/** Acquired Sunken treasure units corroborated by a chest opening; 0 when no quantity was witnessed. */
+		public final long sunkenTreasure;
+		/** A course click is waiting for its XP (an obstacle in progress). */
+		public final boolean obstaclePending;
+		public final List<Lap> history;
+		public final List<Stray> strays;
+
+		public Course(int laps, int partialLaps, int courseClicks, int chestOpens, int lapClicks, int strayCount, long bestLapMillis,
+				long timedLapMillis, long timedLaps, long courseTicks, long handsFreeTicks, long chestThievingXp, long lapAgilityXp,
+				long lapTicks, long strayXp, boolean obstaclePending, List<Lap> history, List<Stray> strays) {
+			this(laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount, bestLapMillis, timedLapMillis,
+				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays, 0);
+		}
+
+		public Course(int laps, int partialLaps, int courseClicks, int chestOpens, int lapClicks, int strayCount, long bestLapMillis,
+				long timedLapMillis, long timedLaps, long courseTicks, long handsFreeTicks, long chestThievingXp, long lapAgilityXp,
+				long lapTicks, long strayXp, boolean obstaclePending, List<Lap> history, List<Stray> strays, long sunkenTreasure) {
+			this.sunkenTreasure = sunkenTreasure;
+			this.laps = laps; this.partialLaps = partialLaps; this.courseClicks = courseClicks; this.chestOpens = chestOpens;
+			this.lapClicks = lapClicks; this.strayCount = strayCount; this.bestLapMillis = bestLapMillis; this.timedLapMillis = timedLapMillis;
+			this.timedLaps = timedLaps; this.courseTicks = courseTicks; this.handsFreeTicks = handsFreeTicks;
+			this.chestThievingXp = chestThievingXp; this.lapAgilityXp = lapAgilityXp; this.lapTicks = lapTicks; this.strayXp = strayXp;
+			this.obstaclePending = obstaclePending;
+			this.history = Collections.unmodifiableList(new java.util.ArrayList<>(history));
+			this.strays = Collections.unmodifiableList(new java.util.ArrayList<>(strays));
+		}
+
+		private List<Object> key() {
+			return java.util.Arrays.asList(laps, partialLaps, courseClicks, chestOpens, lapClicks, strayCount, bestLapMillis, timedLapMillis,
+				timedLaps, courseTicks, handsFreeTicks, chestThievingXp, lapAgilityXp, lapTicks, strayXp, obstaclePending, history, strays, sunkenTreasure);
+		}
+		@Override public boolean equals(Object o) { return o instanceof Course && key().equals(((Course) o).key()); }
+		@Override public int hashCode() { return key().hashCode(); }
+
+		/** One counted lap: {@code millis} from the game's receipt (-1 unreadable). */
+		public static final class Lap {
+			public final int index, clicks, chestOpens;
+			public final long millis, agilityXp, courseTicks, handsFreeTicks;
+			public Lap(int index, long millis, long agilityXp, int clicks, long courseTicks, long handsFreeTicks, int chestOpens) {
+				this.index = index; this.millis = millis; this.agilityXp = agilityXp; this.clicks = clicks; this.courseTicks = courseTicks;
+				this.handsFreeTicks = handsFreeTicks; this.chestOpens = chestOpens;
+			}
+			private List<Long> key() { return java.util.Arrays.asList((long) index, millis, agilityXp, (long) clicks, courseTicks, handsFreeTicks, (long) chestOpens); }
+			@Override public boolean equals(Object o) { return o instanceof Lap && key().equals(((Lap) o).key()); }
+			@Override public int hashCode() { return key().hashCode(); }
+		}
+
+		/** Course-adjacent Agility XP the course did not claim, and why. */
+		public static final class Stray {
+			public final long amount;
+			public final int lastObject;
+			public final String reason;
+			public Stray(long amount, int lastObject, String reason) { this.amount = amount; this.lastObject = lastObject; this.reason = reason == null ? "" : reason; }
+			@Override public boolean equals(Object o) {
+				return o instanceof Stray && amount == ((Stray) o).amount && lastObject == ((Stray) o).lastObject && reason.equals(((Stray) o).reason);
+			}
+			@Override public int hashCode() { return Objects.hash(amount, lastObject, reason); }
+		}
 	}
 
 	/** One line: label, value (Burrow's dash when unknown) and its evidence tag (empty: observed). */

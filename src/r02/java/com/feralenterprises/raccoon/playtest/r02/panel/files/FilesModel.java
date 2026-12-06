@@ -68,8 +68,8 @@ final class FilesModel {
 		final String id, title, kind, icon, date, encounterKey, activityKey, countLabel, rowMetric, rowTime, note;
 		/** Count in the record's own unit; null when unknown or contradicted. */
 		final Long count, activeMinutes, xp;
-		final java.time.Duration elapsed;
-		final Map<String, Long> bosses, activities;
+		final java.time.Duration active, elapsed;
+		final Map<String, Long> bosses, activities, xpBySkill;
 		final List<Item> supplies;
 		/** Observed loot; empty means not observed (the shared record cannot distinguish an empty verified ledger). */
 		final List<Item> loot;
@@ -97,10 +97,13 @@ final class FilesModel {
 			count = c;
 			countLabel = sentence(unit);
 			rowMetric = count == null ? "Count unknown" : count + " " + unit.toLowerCase(Locale.ROOT);
-			activeMinutes = r.active() == null ? null : r.active().toMinutes();
-			rowTime = activeMinutes == null ? "Time unknown" : activeMinutes + "m active";
+			active = r.active();
+			activeMinutes = active == null ? null : active.toMinutes();
+			rowTime = activeMinutes == null ? "Time unknown" : raeun()
+				? activeMinutes + "m " + active.getSeconds() % 60 + "s active" : activeMinutes + "m active";
 			xp = r.xp().hasValue() ? r.xp().value() : null;
 			elapsed = r.elapsedTime().hasValue() ? r.elapsedTime().value() : null;
+			xpBySkill = r.xpBySkill();
 			bosses = r.bossLootEncounters();
 			activities = r.activitySeconds();
 			List<Item> used = new ArrayList<>();
@@ -121,6 +124,7 @@ final class FilesModel {
 		}
 
 		boolean combat() { return kind.equals("Combat"); }
+		boolean raeun() { return "prison_of_raeun".equals(activityKey); }
 
 		boolean matches(String query, String filter) {
 			if (!filter.equals("All") && !filter.equals(kind)) return false;

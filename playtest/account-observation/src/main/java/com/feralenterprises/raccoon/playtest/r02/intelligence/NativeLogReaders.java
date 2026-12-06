@@ -24,6 +24,8 @@ final class NativeLogReaders {
 	private static final Pattern HEADER_KC = Pattern.compile(
 		"^(.*?)\\s*(kill count|kills|completion count|completions|clears|chests opened|chest count|opened)\\s*:\\s*" + NUMBER + "$",
 		Pattern.CASE_INSENSITIVE);
+	private static final Pattern PERSONAL_BEST = Pattern.compile(
+		"^Personal best:\\s*(?:(\\d{1,2}):)?(\\d{1,3}):([0-5]\\d)(?:\\.([0-9]{1,3}))?$", Pattern.CASE_INSENSITIVE);
 	private static final Pattern CHAT_KC = Pattern.compile(
 		"^Your (.{1,120}?) (kill|chest) count is(?::\\s*|\\s+)" + NUMBER + "\\.?$", Pattern.CASE_INSENSITIVE);
 	private static final String UNLOCK = "New item added to your collection log: ";
@@ -75,6 +77,16 @@ final class NativeLogReaders {
 				obtained = Integer.parseInt(total.group(1));
 				listed = Integer.parseInt(total.group(2));
 			} else {
+				Matcher best = PERSONAL_BEST.matcher(line);
+				if (best.matches()) {
+					String metric = pageKey + ":pb-ms";
+					long ms = personalBest(best);
+					if (ms > 0 && !ambiguous.contains(metric) && result.rows.putIfAbsent(metric, ms) != null) {
+						ambiguous.add(metric);
+						result.rows.remove(metric);
+					}
+					continue;
+				}
 				Matcher kc = HEADER_KC.matcher(line);
 				if (!kc.matches()) continue;
 				String name = kc.group(1).isBlank() ? page : kc.group(1);
@@ -95,13 +107,26 @@ final class NativeLogReaders {
 			int opacity = slot.getOpacity();
 			if (!ids.add(id) || opacity < 0 || opacity > 255) return null;
 			result.rows.put(pageKey+":item:"+id,opacity==0);
-			if (opacity == 0) {result.rows.put("item:" + id, true);obtainedItems++;}
+			if (opacity == 0) {
+				result.rows.put("item:" + id, true);
+				int quantity = slot.getItemQuantity();
+				if (quantity > 0) result.rows.put("quantity:" + id, quantity);
+				obtainedItems++;
+			}
 		}
 		if (ids.size() != listed || obtainedItems != obtained) return null;
 		result.rows.put(pageKey + ":obtained", obtained);
 		result.rows.put(pageKey + ":listed", listed);
 		if ("all pets".equals(key(page)) || "skilling pets".equals(key(page))) result.headerKc.clear();
 		return result;
+	}
+
+	private static long personalBest(Matcher best) {
+		long hours = best.group(1) == null ? 0 : Long.parseLong(best.group(1));
+		long minutes = Long.parseLong(best.group(2)), seconds = Long.parseLong(best.group(3));
+		if (best.group(1) != null && minutes >= 60) return -1;
+		String fraction = best.group(4) == null ? "" : best.group(4);
+		return ((hours * 60 + minutes) * 60 + seconds) * 1_000 + Long.parseLong((fraction + "000").substring(0, 3));
 	}
 
 	static Reading killLog(Client client) {

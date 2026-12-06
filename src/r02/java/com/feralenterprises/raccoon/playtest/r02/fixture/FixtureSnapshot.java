@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.fixture;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * The frame's one immutable account observation set. Every route reads only this (plus the scope-independent
@@ -54,6 +56,7 @@ public final class FixtureSnapshot {
 	}
 	private final Map<Integer,CombatAchievement> combatAchievements;
 	private final Evidence<AccountType> accountType;
+	private final ModeWitness modeWitness;
 	private final SlayerAssignment slayer;
 	private final AccountScope scope;
 	private final int generation;
@@ -67,6 +70,9 @@ public final class FixtureSnapshot {
 	private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems;
 	private final Map<Integer,Evidence<Boolean>> collectionItemStatus;
 	private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages;
+	private final Map<String, CollectionPage> cataloguedCollectionPages;
+	private final Evidence<String> collectionSync;
+	private final Map<Integer, Evidence<Integer>> collectionQuantities;
 	private final Map<String, Evidence<String>> collectionUnlockNames;
 	private final Map<String, Evidence<Integer>> collectionPageCounts;
 	private final Map<String, SkillObservation> skills;
@@ -101,7 +107,10 @@ public final class FixtureSnapshot {
 		collectionItemStatus=Map.copyOf(b.collectionItemStatus);
 		Map<String,Map<Integer,Evidence<Boolean>>> pages=new LinkedHashMap<>();
 		b.collectionPages.forEach((k,v)->pages.put(k,Map.copyOf(v)));
-		collectionPages=Map.copyOf(pages);
+		collectionPages = Map.copyOf(pages);
+		cataloguedCollectionPages = Map.copyOf(b.cataloguedCollectionPages);
+		collectionSync = b.collectionSync;
+		collectionQuantities = Map.copyOf(b.collectionQuantities);
 		collectionUnlockNames = Map.copyOf(b.collectionUnlockNames);
 		collectionPageCounts = Map.copyOf(b.collectionPageCounts);
 		skills = Collections.unmodifiableMap(new LinkedHashMap<>(b.skills));
@@ -116,6 +125,7 @@ public final class FixtureSnapshot {
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
 		accountType = b.accountType;
+		modeWitness = b.modeWitness;
 		slayer = b.slayer;
 		questPoints = b.questPoints;
 		questCoverage = b.questCoverage;
@@ -155,7 +165,26 @@ public final class FixtureSnapshot {
 		Evidence<Boolean> positive=obtainedCollectionItem(itemId);
 		return positive.hasValue()&&Boolean.TRUE.equals(positive.value())?positive:collectionItemStatus.getOrDefault(itemId,Evidence.unknown());
 	}
-	public Map<String,Map<Integer,Evidence<Boolean>>> collectionPages(){return collectionPages;}
+	public Map<String, Map<Integer, Evidence<Boolean>>> collectionPages() { return collectionPages; }
+	public Map<String, CollectionPage> cataloguedCollectionPages() { return cataloguedCollectionPages; }
+	public Evidence<String> collectionSync() { return collectionSync; }
+	public Evidence<Integer> collectionQuantity(int id) { return collectionQuantities.getOrDefault(id, Evidence.unknown()); }
+
+	/** A cache page retains its group and struct identity even when item IDs overlap other pages. */
+	public static final class CollectionPage {
+		private final String category, title;
+		private final Map<Integer, Evidence<Boolean>> items;
+
+		public CollectionPage(String category, String title, Map<Integer, Evidence<Boolean>> items) {
+			this.category = category;
+			this.title = title;
+			this.items = Map.copyOf(items);
+		}
+
+		public String category() { return category; }
+		public String title() { return title; }
+		public Map<Integer, Evidence<Boolean>> items() { return items; }
+	}
 	public Evidence<Boolean> obtainedCollectionItem(int itemId) { return obtainedCollectionItems.getOrDefault(itemId, Evidence.unknown()); }
 	public Map<String, Evidence<String>> collectionUnlockNames() { return collectionUnlockNames; }
 	public Map<String, Evidence<Integer>> collectionPageCounts() { return collectionPageCounts; }
@@ -190,6 +219,62 @@ public final class FixtureSnapshot {
 
 	/** Whether the quest observations cover the whole quest list (Lane D, C-06); UNKNOWN when not observed. */
 	public Evidence<AccountType> accountType() { return accountType; }
+	/** PF-N01-C1: the qualified mode witness of the intelligence binding that produced this snapshot, if any. */
+	public Optional<ModeWitness> modeWitness() { return Optional.ofNullable(modeWitness); }
+
+	/**
+	 * PF-N01-C1: read-only account-mode witness from the existing account intelligence. It carries the verified
+	 * ACCOUNT_TYPE ledger row's mode, original observation instant and source, and the intelligence run, binding and
+	 * account scope that observed it. It is never synthesized: no witness exists for an unavailable, stale, restored or
+	 * superseded row. A witness from one run or binding never qualifies another.
+	 */
+	public static final class ModeWitness {
+		private final UUID run;
+		private final long binding;
+		private final AccountScope scope;
+		private final AccountType mode;
+		private final Instant observedAt;
+		private final String source;
+
+		public ModeWitness(UUID run, long binding, AccountScope scope, AccountType mode, Instant observedAt, String source) {
+			this.run = Objects.requireNonNull(run);
+			this.binding = binding;
+			this.scope = Objects.requireNonNull(scope);
+			this.mode = Objects.requireNonNull(mode);
+			this.observedAt = Objects.requireNonNull(observedAt);
+			this.source = Objects.requireNonNull(source);
+			if (binding < 1 || !scope.live() || source.isBlank()) throw new IllegalArgumentException("invalid mode witness");
+		}
+
+		/** The intelligence instance (one client run) that observed the mode. */
+		public UUID run() { return run; }
+		/** The intelligence binding (renewed on every bind, hop and account change) that observed the mode; at least 1. */
+		public long binding() { return binding; }
+		public AccountScope scope() { return scope; }
+		public AccountType mode() { return mode; }
+		/** The original observation instant of the ledger row, never a publication or capture time. */
+		public Instant observedAt() { return observedAt; }
+		public String source() { return source; }
+
+		/** True only for the exact run and binding; another run, binding or account never matches. */
+		public boolean witnesses(UUID run, long binding, String account) {
+			return this.run.equals(run) && this.binding == binding && scope.account().equals(account);
+		}
+
+		@Override
+		public boolean equals(Object o) {
+			if (!(o instanceof ModeWitness)) return false;
+			ModeWitness w = (ModeWitness) o;
+			return run.equals(w.run) && binding == w.binding && scope.equals(w.scope) && mode == w.mode
+				&& observedAt.equals(w.observedAt) && source.equals(w.source);
+		}
+
+		@Override
+		public int hashCode() { return Objects.hash(run, binding, scope, mode, observedAt, source); }
+
+		@Override
+		public String toString() { return "ModeWitness(" + mode + ", binding " + binding + ")"; }
+	}
 	public SlayerAssignment slayer() { return slayer; }
 	public Evidence<Integer> questPoints() { return questPoints; }
 	public Evidence<Coverage> questCoverage() { return questCoverage; }
@@ -224,6 +309,9 @@ public final class FixtureSnapshot {
 		private final Map<Integer, Evidence<Boolean>> obtainedCollectionItems = new LinkedHashMap<>();
 		private final Map<Integer,Evidence<Boolean>> collectionItemStatus=new LinkedHashMap<>();
 		private final Map<String,Map<Integer,Evidence<Boolean>>> collectionPages=new LinkedHashMap<>();
+		private final Map<String, CollectionPage> cataloguedCollectionPages = new LinkedHashMap<>();
+		private Evidence<String> collectionSync = Evidence.unknown();
+		private final Map<Integer, Evidence<Integer>> collectionQuantities = new LinkedHashMap<>();
 		private final Map<String, Evidence<String>> collectionUnlockNames = new LinkedHashMap<>();
 		private final Map<String, Evidence<Integer>> collectionPageCounts = new LinkedHashMap<>();
 		private final Map<String, SkillObservation> skills = new LinkedHashMap<>();
@@ -239,6 +327,7 @@ public final class FixtureSnapshot {
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
 		private Evidence<AccountType> accountType = Evidence.unknown();
+		private ModeWitness modeWitness;
 		private SlayerAssignment slayer = SlayerAssignment.unknown();
 		private Evidence<Integer> questPoints = Evidence.unknown();
 		private Evidence<Coverage> questCoverage = Evidence.unknown();
@@ -248,6 +337,16 @@ public final class FixtureSnapshot {
 
 		public AccountScope scope() { return scope; }
 		public Builder accountType(Evidence<AccountType> e) { accountType = Objects.requireNonNull(e); return this; }
+		/** The mode evidence projected so far, read by the account intelligence after its own projection. */
+		public Evidence<AccountType> accountTypeEvidence() { return accountType; }
+		/** PF-N01-C1: only a witness for this builder's own scope, matching its projected mode and time, is accepted. */
+		public Builder modeWitness(ModeWitness witness) {
+			if (witness != null && (!witness.scope().equals(scope) || accountType.status() != EvidenceStatus.VERIFIED
+					|| accountType.value() != witness.mode() || !witness.observedAt().equals(accountType.observedAt())))
+				throw new IllegalArgumentException("mode witness does not match this snapshot");
+			modeWitness = witness;
+			return this;
+		}
 		public Builder slayer(SlayerAssignment e) { slayer = Objects.requireNonNull(e); return this; }
 		public Builder questPoints(Evidence<Integer> e) { questPoints = Objects.requireNonNull(e); return this; }
 		public Builder generation(int g) { generation = g; return this; }
@@ -257,8 +356,24 @@ public final class FixtureSnapshot {
 		public Builder diary(String regionTier, Evidence<QuestState> e) { diaries.put(regionTier, e); return this; }
 		public Builder nativeCount(String key, Evidence<Long> e) { nativeCounts.put(key, e); return this; }
 		public Builder collectionItemStatus(int id,Evidence<Boolean> e){collectionItemStatus.put(id,e);return this;}
+		public Builder cataloguedCollectionPage(String key, CollectionPage page) {
+			cataloguedCollectionPages.put(key, page);
+			return this;
+		}
+		public Builder collectionSync(Evidence<String> evidence) { collectionSync = evidence; return this; }
+		public Builder collectionQuantity(int id, Evidence<Integer> row) {
+			collectionQuantities.merge(id, row, (old, next) -> next.observedAt().isBefore(old.observedAt()) ? old : next);
+			return this;
+		}
 		public Builder collectionPageItem(String page,int id,Evidence<Boolean> e){collectionPages.computeIfAbsent(page,k->new LinkedHashMap<>()).put(id,e);return this;}
-		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) { obtainedCollectionItems.put(id, e); return this; }
+		public Builder obtainedCollectionItem(int id, Evidence<Boolean> e) {
+			obtainedCollectionItems.merge(id, e, (old, next) -> {
+				if (old.observedAt() == null || next.observedAt() == null) return next;
+				if (old.status() != EvidenceStatus.STALE && next.status() == EvidenceStatus.STALE) return old;
+				return next.observedAt().isBefore(old.observedAt()) ? old : next;
+			});
+			return this;
+		}
 		public Builder collectionUnlockName(String key, Evidence<String> e) { collectionUnlockNames.put(key, e); return this; }
 		public Builder collectionPageCount(String key, Evidence<Integer> e) { collectionPageCounts.put(key, e); return this; }
 		public Builder officialKc(String kcKey, Evidence<Integer> e) { officialKc.put(kcKey, e); return this; }
