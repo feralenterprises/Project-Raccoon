@@ -35,7 +35,7 @@ All initial rows are READY, unclaimed; dispatch still checks dependency and owne
 | UI-A01 | Preference persistence | 1. Persist text size. 2. Persist text weight. 3. Restore both on client restart. | Large + Bold remains selected and applied after full native restart; existing preferences retained. | ON_PLAYTEST — [PR #67](https://github.com/feralenterprises/Project-Raccoon/pull/67) · merge `02646b4` · native acceptance pending |
 | UI-A02 | Typography/scaling | 1. Restore Compact. 2. Restore Extra Large. 3. Correct typography clipping/overflow. | Exercise supported sizes and bold at 1440p, panel widths 225/263/280 px; preserve normal size and approved layout. Depends on A01 when touching persistence. | ON_PLAYTEST — [PR #68](https://github.com/feralenterprises/Project-Raccoon/pull/68) · merge `ef7c31d` · native acceptance pending |
 | UI-A03 | Settings navigation | 1. Remove redundant Tools loop. 2. Provide Account Capture in Settings instead of redundant navigation section. 3. Remove redundant Open Outfitter shortcut. | Settings has meaningful controls, clear return path, reachable Capture; no circular navigation. | ON_PLAYTEST — [PR #71](https://github.com/feralenterprises/Project-Raccoon/pull/71) · exact combined candidate `3c7335a2` · native acceptance pending |
-| UI-A04 | Sidebar customization | 1. Restore individual icon reordering. 2. Persist profile order. 3. Restore default order on request. | Reorder any of 11 visible destinations (including Stored Supplies), restart, restore defaults; no lost routes; Capture/Tools/Settings remain off rail. | READY on NEXT — Codex, UI-only first; native persistence wiring BLOCKED pending serialized producer handoff |
+| UI-A04 | Sidebar customization | 1. Restore individual icon reordering. 2. Persist profile order. 3. Restore default order on request. | Reorder any of 11 visible destinations (including Stored Supplies), restart, restore defaults; no lost routes; Capture/Tools/Settings remain off rail. | Stage A ACCEPTED (UI-only) — Codex · [PR #101](https://github.com/feralenterprises/Project-Raccoon/pull/101) · `5536968` · native wiring A04-W BLOCKED until PF-N01-C3 receipt · native acceptance pending |
 | UI-A05 | Layout | 1. Improve vertical spacing. 2. Reduce horizontal compression within approved widths. 3. Anchor Home footer with overflow scrolling. | Short Home content ends at viewport bottom; longer content remains scrollable; representative panels remain readable. Limit changes to shared primitives/Home; split panel-specific fixes separately. | READY |
 | UI-A06 | Glyph cleanup | 1. Identify missing-glyph rendering cause. 2. Correct affected shared controls (Pathfinder full map, Friends album/wishlist). 3. Preserve appropriate authentic sprites/supported icons. | No unintended square glyphs on named controls; verify normal and large/bold styles. | ON_PLAYTEST — [PR #70](https://github.com/feralenterprises/Project-Raccoon/pull/70) · merge `2468311` · native acceptance pending |
 | UI-A07 | Themes | 1. Replace ineffective Accents control with Themes. 2. Recover Ash and Burrow themes from donor. 3. Persist selection. | Distinct existing themes apply to panels and survive restart; no arbitrary redesign. Coordinate A01/A02. | READY |
@@ -728,3 +728,35 @@ Three requirements:
 - Canonical `3c7335a` and main `cd59a8c` are unchanged.
 
 Next owner actions: **NEXT to Solis for PF-N01-C2** (Pathfinder native session). The UI-A04 NEXT to Codex remains valid in its own session.
+
+
+### UI-A04 Stage A acceptance — Dec 6 Pacific
+
+**UI-A04 Stage A ACCEPTED as a UI-only candidate, not merged or promoted.**
+
+- **Candidate:** [PR #101](https://github.com/feralenterprises/Project-Raccoon/pull/101), draft, Codex, `recovery/codex/ui-a04-sidebar-customization` @ `55369687594d4d3408e4cf4d5c5782e5ea0664aa`, 1 ahead / 0 behind canonical `3c7335a2a4c90f8351f8fa2569ac3e69e0ff1fcc`.
+- **Review:** [coordinator review](https://github.com/feralenterprises/Project-Raccoon/pull/101#issuecomment-7457509658).
+- **Scope:** five paths, all inside the Stage A fence: `ui/shell/NavRail`, `RaccoonShell`, the new `SidebarOrder`, the new `SidebarOrderTests`, and one additive `R02LookTests` registration line. No producer, host, plugin, `RouteId`/`R02RailIcons`, Settings/typography, Pathfinder, XP Stash or main paths.
+- **Requirement 1, individual order:** accessible move-up, move-down and reset on each R02 rail button. It moves the existing instances, preserving focus, highlight, navigation and Back. The collapsed menu follows the same order with all 11 links.
+- **Requirement 2, persistence:** an injectable stable-ID seam (`sidebarOrder`). It normalizes duplicate, hidden, unknown and unreadable values. There is no write on load or no-op, one write per change, profile isolation, and failed writes keep the order.
+- **Requirement 3, reset:** default reset from the rail and the collapsed menu, persisted and surviving fresh reload.
+- **Destinations:** the 11 approved destinations keep canonical default order. Tools stays registered but hidden, and Capture and Settings stay off the rail.
+- **Hosted:** [run 47648527773](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47648527773) at the exact head SHA (CI mirror ref), 5/5. The only difference from canonical's exact-tree run 47606493340 is R02LookTests 15 → 42 (+27) on both pinned gates. All other counts are identical on all four Java 11 jobs.
+- **Local:** the coordinator reproduced Look 42/0, Contract 154/0 and Settings 94/0 (JDK 21 `--release 11 -Werror` stand-in).
+
+**A04-W native profile wiring: request reviewed and accurate, BLOCKED.**
+
+The wiring has two points:
+- **Plugin:** one reader/writer pair in the `R02PlaytestPlugin` startup config block (group `raccoon-r02-appearance`, key `RaccoonShell.SIDEBAR_ORDER_KEY` = `sidebarOrder`, no Burrow fallback), passed through a host setter.
+- **Host:** `s.shell().setSidebarOrderPreferences(read, write)` on the EDT in `HostLifecycle.mount`, before `place(shellTarget, s.shell())`. No third file is needed.
+
+Both points sit in reserved files: the plugin startup lines are read-only to PF-N01-C2, and `HostLifecycle` belongs to PF-N01-C3. A04-W therefore opens only after the C3 receipt:
+- it rebases onto C3's exact head;
+- it is limited to those two hunks plus a RuneLite profile-change rebind;
+- it needs a separate coordinator clearance and exact-head 5/5.
+
+Then an exact combined candidate, owner promotion authorization and signed-in Windows acceptance are still required.
+
+**Producer ownership unchanged.** PF-N01-C2 (Solis) is in progress: `dev/pathfinder-native` was fast-forwarded to the C2 base `906ef0e78cd170f34fafe4d3faf17b13f8974bf4`. The C2 fence, the C3 order, #78 HOLD, PF-L11 after C3, Dragon Slayer I FROZEN `d929b8b`, XP Stash #98 HOLD with its private catalogue gate, and the lab/engine/knowledge holds are unchanged. No overlapping host change is authorized. No code, merge or main change in this pass.
+
+Next owner action: none for UI-A04 until the C3 receipt. The NEXT to Solis for PF-N01-C2 stays active.
