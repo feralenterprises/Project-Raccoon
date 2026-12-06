@@ -52,11 +52,24 @@ final class SidebarWidthProfile {
 		final ConfigProfile profile;
 		final long boundEpoch;
 		final String stored;
+		final String orderKey = RaccoonShell.SIDEBAR_ORDER_KEY;
 		synchronized (config) {
 			profile = config.getProfile();
 			boundEpoch = epoch;
 			stored = profile == null ? null : config.getConfiguration(GROUP, KEY);
 		}
+		mounted.setSidebarOrderPreferences(() -> {
+			synchronized (config) {
+				return profile != null && epoch == boundEpoch && config.getProfile() == profile
+					? config.getConfiguration(GROUP, orderKey) : null;
+			}
+		}, order -> {
+			synchronized (config) {
+				if (shell != mounted || mounted.isDisposed() || profile == null || epoch != boundEpoch || config.getProfile() != profile)
+					throw new IllegalStateException("Sidebar configuration profile changed");
+				config.setConfiguration(GROUP, orderKey, order);
+			}
+		});
 		mounted.bindSidebarWidth(stored, width -> {
 			if (shell != mounted || mounted.isDisposed() || profile == null) return false;
 			// ProfileChanged can still be queued, and the active profile can have switched away and back.

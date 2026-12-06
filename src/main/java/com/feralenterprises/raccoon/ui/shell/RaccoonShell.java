@@ -220,16 +220,28 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	/** The arrangement used at the current width (null before first layout). */
 	public ShellGeometry.Layout geometry() { return layout; }
 
+	public static int minimumSidebarWidth() { return SidebarResizeHandle.MIN_WIDTH; }
+	public static int maximumSidebarWidth() { return SidebarResizeHandle.MAX_WIDTH; }
+	public boolean canResizeSidebar() { return !disposed && resizeHandle.isBound(); }
+	public boolean resizeSidebar(int totalWidth) { return !disposed && resizeHandle.commitWidth(totalWidth); }
+
 	/** Bind the native configuration profile's total width. EDT only. */
 	public void bindSidebarWidth(String savedWidth, IntPredicate save) {
 		if (disposed) return;
 		spec = ShellGeometry.Spec.r02();
 		resizeHandle.bind(savedWidth, Objects.requireNonNull(save));
+		firePropertyChange("sidebarWidthBound", false, true);
 		revalidate();
 	}
 
 	/** Preferred content width when the host lets the shell choose (225 / 263 / 280 proposals). */
-	public void setContentWidth(int w) { preferredContent = w; revalidate(); repaint(); }
+	public void setContentWidth(int w) {
+		int previous = shellWidth();
+		preferredContent = w;
+		revalidate();
+		repaint();
+		firePropertyChange("sidebarWidth", previous, shellWidth());
+	}
 	public int contentWidth() { return preferredContent; }
 	public int shellWidth() {
 		// An overlay bar takes no width of its own in the approved shell (263 = 38 + 225).

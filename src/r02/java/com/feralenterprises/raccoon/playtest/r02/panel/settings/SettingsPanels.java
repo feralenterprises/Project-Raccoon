@@ -13,6 +13,7 @@ public final class SettingsPanels {
 	public static RouteRegistration registration(FixtureDispatcher fixtures) {
 		Objects.requireNonNull(fixtures, "shared fixture dispatcher");
 		return new RouteRegistration(RouteId.SETTINGS, Lane.COLLECTION.name(),
-			context -> new SettingsPanel(context, fixtures::setAppearance));
+			context -> context.settingsShell() != null ? new NativeSettingsPanel(context)
+				: new SettingsPanel(context, fixtures::setAppearance));
 	}
 }
