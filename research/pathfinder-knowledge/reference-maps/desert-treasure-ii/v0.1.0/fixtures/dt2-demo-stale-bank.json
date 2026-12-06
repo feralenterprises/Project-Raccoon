@@ -1,0 +1,12 @@
+{
+ "name": "Synthetic demo (stale bank, Thieving short) - not a real account",
+ "synthetic": true,
+ "skills": {"MAGIC": {"level": 82}, "FIREMAKING": {"level": 77}, "THIEVING": {"level": 66}, "HERBLORE": {"level": 70},
+            "RUNECRAFT": {"level": 60}, "CONSTRUCTION": {"level": 63}},
+ "quests": {"DESERT_TREASURE": "FINISHED", "SECRETS_OF_THE_NORTH": "FINISHED", "ENAKHRAS_LAMENT": "FINISHED", "TEMPLE_OF_THE_EYE": "FINISHED",
+            "THE_GARDEN_OF_DEATH": "NOT_STARTED", "BELOW_ICE_MOUNTAIN": "FINISHED"},
+ "questsComplete": false,
+ "bankState": "STALE",
+ "bank": {"560": 120, "562": 300, "555": 1000, "4657": 1},
+ "carried": {"565": 2}
+}

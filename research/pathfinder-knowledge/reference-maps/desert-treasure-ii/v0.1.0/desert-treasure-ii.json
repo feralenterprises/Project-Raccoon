@@ -1,0 +1,1313 @@
+{
+ "schema": "pathfinder.reference-map/1",
+ "status": "REFERENCE / DESIGN ONLY - not activated, not in the plugin bundle",
+ "scope": "Prerequisites, items to bring, optional combat prep, rewards and unlocks. Items may be flagged as needed later; the map never says when or how they are used. No walkthrough, step tracker, puzzle solutions or route.",
+ "goal": {
+  "id": "DESERT_TREASURE_II",
+  "name": "Desert Treasure II - The Fallen Empire",
+  "difficulty": "Grandmaster",
+  "length": "Very Long",
+  "startPoint": "Ancient Vault, north-east of Nardah",
+  "evidence": {
+   "primary": {
+    "source": "osrs-wiki",
+    "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+    "retrieved": "2026-12-06T16:39Z",
+    "rights": "W"
+   },
+   "crossCheck": [
+    {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 947,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    }
+   ]
+  }
+ },
+ "prerequisites": {
+  "toStart": {
+   "note": "The Wiki marks these as required to start and the skills as not boostable.",
+   "skills": [
+    {
+     "skill": "MAGIC",
+     "level": 75,
+     "boostable": false,
+     "evidence": {
+      "primary": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+       "retrieved": "2026-12-06T16:39Z",
+       "rights": "W"
+      },
+      "crossCheck": [
+       {
+        "source": "quest-helper",
+        "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+        "line": 947,
+        "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+        "rights": "U"
+       }
+      ]
+     }
+    },
+    {
+     "skill": "FIREMAKING",
+     "level": 75,
+     "boostable": false,
+     "evidence": {
+      "primary": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+       "retrieved": "2026-12-06T16:39Z",
+       "rights": "W"
+      },
+      "crossCheck": [
+       {
+        "source": "quest-helper",
+        "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+        "line": 947,
+        "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+        "rights": "U"
+       }
+      ]
+     }
+    },
+    {
+     "skill": "THIEVING",
+     "level": 70,
+     "boostable": false,
+     "evidence": {
+      "primary": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+       "retrieved": "2026-12-06T16:39Z",
+       "rights": "W"
+      },
+      "crossCheck": [
+       {
+        "source": "quest-helper",
+        "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+        "line": 947,
+        "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+        "rights": "U"
+       }
+      ]
+     }
+    },
+    {
+     "skill": "HERBLORE",
+     "level": 62,
+     "boostable": false,
+     "evidence": {
+      "primary": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+       "retrieved": "2026-12-06T16:39Z",
+       "rights": "W"
+      },
+      "crossCheck": [
+       {
+        "source": "quest-helper",
+        "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+        "line": 947,
+        "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+        "rights": "U"
+       }
+      ]
+     }
+    },
+    {
+     "skill": "RUNECRAFT",
+     "level": 60,
+     "boostable": false,
+     "evidence": {
+      "primary": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+       "retrieved": "2026-12-06T16:39Z",
+       "rights": "W"
+      },
+      "crossCheck": [
+       {
+        "source": "quest-helper",
+        "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+        "line": 947,
+        "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+        "rights": "U"
+       }
+      ]
+     }
+    },
+    {
+     "skill": "CONSTRUCTION",
+     "level": 60,
+     "boostable": false,
+     "evidence": {
+      "primary": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+       "retrieved": "2026-12-06T16:39Z",
+       "rights": "W"
+      },
+      "crossCheck": [
+       {
+        "source": "quest-helper",
+        "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+        "line": 947,
+        "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+        "rights": "U"
+       }
+      ]
+     }
+    }
+   ],
+   "spellbook": {
+    "spellbook": "ANCIENT",
+    "text": "On the Ancient Magicks spellbook",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 319,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   }
+  },
+  "quests": {
+   "timing": "NOT_STATED",
+   "note": "Required for the quest. The Wiki does not mark these as needed to start or only later, so the map shows 'required' with no timing.",
+   "direct": [
+    "DESERT_TREASURE",
+    "SECRETS_OF_THE_NORTH",
+    "ENAKHRAS_LAMENT",
+    "TEMPLE_OF_THE_EYE",
+    "THE_GARDEN_OF_DEATH",
+    "BELOW_ICE_MOUNTAIN",
+    "HIS_FAITHFUL_SERVANTS"
+   ],
+   "fullTreeCount": 41,
+   "evidence": {
+    "primary": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 947,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   },
+   "crossCheckResult": "Quest Helper's recursive tree (pinned graph, extractor fix e1b5236) contains all 41 Wiki quests and no others, except Plague City, which it reaches only through the either/or below.",
+   "annotations": [
+    {
+     "quest": "CURSE_OF_THE_EMPTY_LORD",
+     "text": "Listed by the Wiki for full ghostly robes",
+     "evidence": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     }
+    }
+   ]
+  },
+  "alternatives": [
+   {
+    "id": "dt1-slayer-or-plague-city",
+    "text": "Within Desert Treasure I's requirements: 10 Slayer OR Plague City started",
+    "options": [
+     "SLAYER 10",
+     "PLAGUE_CITY started"
+    ],
+    "evidence": {
+     "primary": null,
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasure/DesertTreasure.java",
+       "line": 735,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ],
+     "singleSource": true,
+     "note": "Wiki DT1 page not yet checked for this either/or"
+    }
+   }
+  ]
+ },
+ "itemsToBring": {
+  "note": "Required at some point in the quest. Flagged as needed later; when and how they are used is deliberately not shown.",
+  "items": [
+   {
+    "name": "Death runes",
+    "itemIds": [
+     560
+    ],
+    "constants": [
+     "DEATHRUNE"
+    ],
+    "quantity": 8,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy from most magic shops: Aubury's Rune Shop (Varrock) or Betty's Magic Emporium (Port Sarim), both free-to-play",
+      "price": "180 coins each",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Death_rune",
+       "retrieved": "2026-12-06T11:54Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Chaos runes",
+    "itemIds": [
+     562
+    ],
+    "constants": [
+     "CHAOSRUNE"
+    ],
+    "quantity": 16,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy from a rune shop, e.g. Aubury's Rune Shop (Varrock, free-to-play)",
+      "price": "90 coins each at Aubury's",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Aubury%27s_Rune_Shop",
+       "retrieved": "2026-12-06T21:40Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Blood runes",
+    "itemIds": [
+     565
+    ],
+    "constants": [
+     "BLOODRUNE"
+    ],
+    "quantity": 2,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy (members): Magic Guild Store, Baba Yaga, Ali's Discount Wares, Battle Runes, Regath's Wares, Amlodd",
+      "price": "400-560 coins each by shop",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Blood_rune",
+       "retrieved": "2026-12-06T17:43Z",
+       "rights": "W"
+      }
+     },
+     {
+      "how": "Craft at a blood altar (77 Runecraft)",
+      "price": null,
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Blood_rune",
+       "retrieved": "2026-12-06T17:43Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Water runes",
+    "itemIds": [
+     555
+    ],
+    "constants": [
+     "WATERRUNE"
+    ],
+    "quantity": 4,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy from a rune shop, e.g. Aubury's Rune Shop (Varrock, free-to-play)",
+      "price": "4 coins each at Aubury's",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Aubury%27s_Rune_Shop",
+       "retrieved": "2026-12-06T21:40Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Soul runes",
+    "itemIds": [
+     566
+    ],
+    "constants": [
+     "SOULRUNE"
+    ],
+    "quantity": 2,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy (members): Magic Guild Store, Baba Yaga, Ali's Discount Wares, Regath's Wares",
+      "price": "300-420 coins each by shop",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Soul_rune",
+       "retrieved": "2026-12-04T20:56Z",
+       "rights": "W"
+      }
+     },
+     {
+      "how": "Craft at the Soul Altar (90 Runecraft)",
+      "price": null,
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Soul_rune",
+       "retrieved": "2026-12-04T20:56Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Air runes",
+    "itemIds": [
+     556
+    ],
+    "constants": [
+     "AIRRUNE"
+    ],
+    "quantity": 3,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy from a rune shop, e.g. Aubury's Rune Shop (Varrock, free-to-play)",
+      "price": "4 coins each at Aubury's",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Aubury%27s_Rune_Shop",
+       "retrieved": "2026-12-06T21:40Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Fire runes",
+    "itemIds": [
+     554
+    ],
+    "constants": [
+     "FIRERUNE"
+    ],
+    "quantity": 2,
+    "consumed": true,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 366,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy from a rune shop, e.g. Aubury's Rune Shop (Varrock, free-to-play)",
+      "price": "4 coins each at Aubury's",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Aubury%27s_Rune_Shop",
+       "retrieved": "2026-12-06T21:40Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Ring of visibility",
+    "itemIds": [
+     4657
+    ],
+    "constants": [
+     "FD_RING_VISIBILITY"
+    ],
+    "quantity": 1,
+    "consumed": false,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 400,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Rasolo, south of Baxtorian Falls, gives it during Desert Treasure I and replaces it free if lost",
+      "price": "free",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Ring_of_visibility",
+       "retrieved": "2026-12-05T17:45Z",
+       "rights": "W"
+      }
+     }
+    ]
+   },
+   {
+    "name": "Facemask or Slayer helmet",
+    "itemIds": [
+     4164
+    ],
+    "constants": [
+     "SLAYER_FACEMASK"
+    ],
+    "quantity": 1,
+    "consumed": false,
+    "neededLater": true,
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 384,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    },
+    "whereToGet": [
+     {
+      "how": "Buy from any Slayer Master (10 Slayer to wear)",
+      "price": "200 coins",
+      "evidence": {
+       "source": "osrs-wiki",
+       "url": "https://oldschool.runescape.wiki/w/Facemask",
+       "retrieved": "2026-12-06T21:40Z",
+       "rights": "W"
+      }
+     }
+    ]
+   }
+  ],
+  "general": [
+   {
+    "name": "Combat gear for melee, ranged and magic",
+    "tracked": false,
+    "why": "Not one item; see combat prep",
+    "evidence": {
+     "primary": null,
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 345,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ],
+     "singleSource": true
+    }
+   },
+   {
+    "name": "Food",
+    "tracked": false,
+    "why": "Any good food; amount is the player's choice",
+    "evidence": {
+     "primary": null,
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/SucellusSteps.java",
+       "line": 135,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ],
+     "singleSource": true
+    }
+   }
+  ],
+  "obtainableDuringQuest": [
+   {
+    "name": "Tinderbox",
+    "itemId": 590
+   },
+   {
+    "name": "Pestle and mortar",
+    "itemId": 233
+   },
+   {
+    "name": "Pickaxe",
+    "itemId": null
+   }
+  ],
+  "obtainableEvidence": {
+   "source": "osrs-wiki",
+   "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+   "retrieved": "2026-12-06T16:39Z",
+   "rights": "W"
+  }
+ },
+ "recommendations": {
+  "note": "Optional. Never a gate.",
+  "wiki": [
+   {
+    "name": "Combat level 100",
+    "evidence": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    }
+   },
+   {
+    "name": "Digsite teleport",
+    "itemIds": [],
+    "evidence": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 334,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   },
+   {
+    "name": "Desert heat protection",
+    "itemIds": [
+     1823
+    ],
+    "evidence": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 317,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   },
+   {
+    "name": "Desert amulet 4 or Nardah teleport",
+    "itemIds": [
+     13136
+    ],
+    "evidence": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 323,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   },
+   {
+    "name": "Xeric's talisman, or access to one in a player-owned house",
+    "itemIds": [
+     13393
+    ],
+    "evidence": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 382,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   },
+   {
+    "name": "Stamina potions",
+    "quantity": null,
+    "itemIds": [
+     12625
+    ],
+    "evidence": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 383,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ],
+    "crossCheckNote": "Quest Helper suggests 4"
+   }
+  ],
+  "crossCheckOnly": {
+   "note": "Recommended by Quest Helper but not in the Wiki's list. Shown as single-source, lowest confidence.",
+   "items": [
+    {
+     "name": "Amulet of the Eye or Temple of the Eye teleport",
+     "itemIds": [
+      26914
+     ],
+     "evidence": {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 387,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    },
+    {
+     "name": "Icy basalt",
+     "itemIds": [
+      22599
+     ],
+     "evidence": {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 392,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    },
+    {
+     "name": "Mind altar or Lassar teleport",
+     "itemIds": [
+      19617
+     ],
+     "evidence": {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 397,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    },
+    {
+     "name": "Arclight",
+     "itemIds": [
+      19675
+     ],
+     "evidence": {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 390,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    },
+    {
+     "name": "Prayer potions",
+     "itemIds": [],
+     "evidence": {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/SucellusSteps.java",
+      "line": 136,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    }
+   ]
+  }
+ },
+ "combatPrep": {
+  "optional": true,
+  "note": "An optional branch. Hard gates are the fights the quest requires; boss advice is how to prepare and is never a gate. Listed alphabetically, not in quest order.",
+  "hardGates": [
+   {
+    "enemy": "Ancient Guardian",
+    "level": 153,
+    "crossCheckLevel": 153,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Duke Sucellus",
+    "level": 538,
+    "crossCheckLevel": 519,
+    "levelConflict": true
+   },
+   {
+    "enemy": "Jhallan",
+    "level": 491,
+    "crossCheckLevel": 491,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Kasonde",
+    "level": 193,
+    "crossCheckLevel": 193,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Kasonde the Craven",
+    "level": 221,
+    "crossCheckLevel": 221,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Ketla the Unworthy",
+    "level": 236,
+    "crossCheckLevel": 236,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Lesser demons, black demons and abyssal creatures",
+    "level": null,
+    "crossCheckLevel": null,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Mysterious Figure",
+    "level": 271,
+    "crossCheckLevel": 271,
+    "levelConflict": false
+   },
+   {
+    "enemy": "Persten the Deceitful",
+    "level": 264,
+    "crossCheckLevel": 264,
+    "levelConflict": false
+   },
+   {
+    "enemy": "The Forsaken Assassin",
+    "level": 252,
+    "crossCheckLevel": 252,
+    "levelConflict": false
+   },
+   {
+    "enemy": "The Leviathan",
+    "level": 593,
+    "crossCheckLevel": 577,
+    "levelConflict": true
+   },
+   {
+    "enemy": "The Whisperer",
+    "level": 587,
+    "crossCheckLevel": 568,
+    "levelConflict": true
+   },
+   {
+    "enemy": "Vardorvis",
+    "level": 572,
+    "crossCheckLevel": 553,
+    "levelConflict": true
+   }
+  ],
+  "hardGateEvidence": {
+   "primary": {
+    "source": "osrs-wiki",
+    "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+    "retrieved": "2026-12-06T16:39Z",
+    "rights": "W"
+   },
+   "crossCheck": [
+    {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 814,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    }
+   ]
+  },
+  "levelConflictNote": "The Wiki and Quest Helper differ on four quest-version boss levels. The Wiki level is shown; the cross-check level is kept.",
+  "bossAdvice": [
+   {
+    "boss": "Duke Sucellus",
+    "attacks": "Magic and crush",
+    "weakness": "No elemental weakness; fully resistant to freezes",
+    "suggestedStyle": "Melee",
+    "styleSource": "crossCheck",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Duke_Sucellus",
+      "retrieved": "2026-12-06T11:26Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 906,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   },
+   {
+    "boss": "The Leviathan",
+    "attacks": "Melee, ranged and magic",
+    "weakness": "No elemental weakness",
+    "suggestedStyle": "Ranged",
+    "styleSource": "primary",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/The_Leviathan",
+      "retrieved": "2026-12-06T03:57Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 898,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   },
+   {
+    "boss": "The Whisperer",
+    "attacks": "Melee, ranged and magic, plus special attacks",
+    "weakness": "Earth spells (60%)",
+    "suggestedStyle": "Magic",
+    "styleSource": "crossCheck",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/The_Whisperer",
+      "retrieved": "2026-12-06T19:55Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 913,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   },
+   {
+    "boss": "Vardorvis",
+    "attacks": "Melee (slash)",
+    "weakness": "Fire spells (35%); lowest melee defence is slash",
+    "suggestedStyle": "Melee, slash",
+    "suggestedPrayer": "Protect from Melee",
+    "styleSource": "crossCheck",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Vardorvis",
+      "retrieved": "2026-12-06T21:40Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/VardorvisSteps.java",
+       "line": 363,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   }
+  ],
+  "bossAdviceNote": "Attack styles and weaknesses come from the Wiki's pages for the standalone bosses (post-quest versions); the quest versions are weaker.",
+  "prayerAdviceCrossCheckOnly": [
+   {
+    "boss": "Kasonde the Craven",
+    "suggestedPrayer": "Protect from Ranged at range, Protect from Melee up close",
+    "evidence": {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 788,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    }
+   },
+   {
+    "boss": "Ketla the Unworthy",
+    "suggestedPrayer": "Protect from Ranged",
+    "evidence": {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 785,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    }
+   },
+   {
+    "boss": "Persten the Deceitful",
+    "suggestedPrayer": "Protect from Magic",
+    "evidence": {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 791,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    }
+   },
+   {
+    "boss": "The Forsaken Assassin",
+    "suggestedPrayer": "Protect from Ranged",
+    "evidence": {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 783,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    }
+   }
+  ],
+  "general": [
+   {
+    "text": "Freezing spells, with reasonable magic accuracy",
+    "evidence": {
+     "source": "quest-helper",
+     "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+     "line": 375,
+     "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+     "rights": "U"
+    },
+    "singleSource": true
+   }
+  ]
+ },
+ "rewards": {
+  "questPoints": {
+   "value": 5,
+   "evidence": {
+    "primary": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 834,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   }
+  },
+  "experience": {
+   "text": "3 ancient lamps, 100,000 XP each in Attack, Strength, Defence, Hitpoints, Ranged, Magic or Prayer; the chosen skill must be 60 or higher",
+   "evidence": {
+    "primary": {
+     "source": "osrs-wiki",
+     "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+     "retrieved": "2026-12-06T16:39Z",
+     "rights": "W"
+    },
+    "crossCheck": [
+     {
+      "source": "quest-helper",
+      "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+      "line": 840,
+      "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+      "rights": "U"
+     }
+    ]
+   }
+  },
+  "items": [
+   {
+    "name": "Ring of shadows",
+    "itemId": 28327
+   },
+   {
+    "name": "Ancient lamp",
+    "itemId": 28409,
+    "quantity": 3
+   }
+  ],
+  "unlocks": [
+   {
+    "text": "Wearing ancient rings",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 849,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   },
+   {
+    "text": "The Forgotten Four as repeatable bosses, including awakened versions",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     },
+     "crossCheck": [
+      {
+       "source": "quest-helper",
+       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
+       "line": 849,
+       "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+       "rights": "U"
+      }
+     ]
+    }
+   },
+   {
+    "text": "Smelting chromium ingots at the Blast Furnace (first bar: 35,000 Smithing XP)",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     }
+    }
+   },
+   {
+    "text": "Mining in the Scar essence mine",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     }
+    }
+   },
+   {
+    "text": "Fighting Demonic Brutus",
+    "evidence": {
+     "primary": {
+      "source": "osrs-wiki",
+      "url": "https://oldschool.runescape.wiki/w/Desert_Treasure_II_-_The_Fallen_Empire",
+      "retrieved": "2026-12-06T16:39Z",
+      "rights": "W"
+     }
+    }
+   }
+  ]
+ },
+ "evidenceRules": [
+  "Item status counts only a current, complete bank plus current inventory and equipment. A stale (saved) or unavailable bank never proves an item is missing: the item shows Unknown.",
+  "Quest states come only from verified client evidence; unread shows Unknown.",
+  "The six skill levels are not boostable, so no boost option is offered.",
+  "Boss advice is never a gate; only the hard-gate list is."
+ ],
+ "upstream": {
+  "osrsWiki": {
+   "site": "https://oldschool.runescape.wiki",
+   "license": "CC BY-NC-SA 3.0",
+   "role": "primary",
+   "used": "facts only; no text reproduced"
+  },
+  "questHelper": {
+   "repository": "https://github.com/Zoinkwiz/quest-helper",
+   "commit": "077d2357b4bdecf3ac7960d8ae8f02e277e4954f",
+   "license": "BSD-2-Clause",
+   "copyright": "Copyright (c) 2020, Zoinkwiz",
+   "role": "cross-check"
+  },
+  "runelite": {
+   "repository": "https://github.com/runelite/runelite",
+   "commit": "8397ec7131ec029bef30ab8ae835b3eb3ebffd9a",
+   "release": "1.13.8",
+   "license": "BSD-2-Clause",
+   "role": "item ids"
+  }
+ }
+}
