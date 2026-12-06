@@ -72,7 +72,12 @@ public final class BankNativeLifecycleTests {
 
 	static final class Profiles extends ConfigManager {
 		ConfigProfile profile = new ConfigProfile();
+		final Map<ConfigProfile, Map<String, String>> values = new HashMap<>();
+		Map<String, String> current() { return values.computeIfAbsent(profile, key -> new HashMap<>()); }
 		@Override public ConfigProfile getProfile() { return profile; }
+		@Override public String getConfiguration(String group, String key) { return current().get(group + "." + key); }
+		@Override public void setConfiguration(String group, String key, String value) { current().put(group + "." + key, value); }
+		@Override public void unsetConfiguration(String group, String key) { current().remove(group + "." + key); }
 	}
 
 	static final class BankTags extends BankTagsPlugin {
@@ -115,6 +120,10 @@ public final class BankNativeLifecycleTests {
 		Rectangle staleDraw;
 		boolean hidden;
 		String text, name;
+		int itemId = -1;
+		@Override public int getItemId() { return itemId; }
+		@Override public String getName() { return name; }
+		@Override public String[] getActions() { return actions.values().toArray(new String[0]); }
 		/** NATIVE-AUDIT-002 F-08: our client-side op listener and options, captured to drive them as the client would. */
 		Object[] listener;
 		final Map<Integer, String> actions = new HashMap<>();
@@ -171,7 +180,10 @@ public final class BankNativeLifecycleTests {
 		@Override public Player getLocalPlayer() { return null; }
 		@Override public int getRealSkillLevel(Skill skill) { return 1; }
 		@Override public int getSkillExperience(Skill skill) { return 0; }
-		@Override public ItemContainer getItemContainer(int id) { return null; }
+		ItemContainer bankItems;
+		@Override public ItemContainer getItemContainer(int id) {
+			return id == net.runelite.api.gameval.InventoryID.BANK ? bankItems : null;
+		}
 		long account = 42;
 		@Override public long getAccountHash() { return account; }
 		@Override public Widget getWidget(int id) {
@@ -182,7 +194,112 @@ public final class BankNativeLifecycleTests {
 		}
 	}
 
+
+	private static ConfigProfile disposableProfile(String suffix) {
+		return new ConfigProfile() {
+			@Override public String getName() { return "TPT Pre-Pot Proof " + suffix; }
+		};
+	}
+
+	private static void savedPrePotProof(BiConsumer<String, Boolean> t) {
+		Tags tags = new Tags();
+		Profiles profiles = new Profiles();
+		ConfigProfile a = disposableProfile("A");
+		ConfigProfile b = disposableProfile("B");
+		profiles.profile = a;
+		profiles.setConfiguration("banktags", "tagtabs", "gear, supplies");
+		profiles.setConfiguration("banktags", "icon_gear", "4151");
+		profiles.setConfiguration("banktags", "layout_supplies", "1,-1,2");
+		profiles.setConfiguration("banktags", "item_315", "supplies");
+		Map<String, String> baseline = Map.copyOf(profiles.current());
+		Plugins plugins = new Plugins();
+		plugins.all.add(new BankTags(tags, new Layouts(), new Config(), profiles));
+		FakeClient client = new FakeClient();
+		client.bankItems = new ItemContainer() {
+			@Override public int getId() { return net.runelite.api.gameval.InventoryID.BANK; }
+			@Override public net.runelite.api.Item[] getItems() {
+				return new net.runelite.api.Item[] {new net.runelite.api.Item(2434, 3), new net.runelite.api.Item(4151, 1)};
+			}
+		};
+		java.util.function.Function<Map<Integer, Long>, BankShelf> shelf =
+			items -> new BankShelf(new int[] {2434, -1, 2436}, List.of());
+		W bank = new W(new Rectangle(0, 0, 500, 336));
+		W rail = new W(new Rectangle(0, 32, 44, 280));
+		W title = new W(new Rectangle(200, 3, 95, 22));
+		title.text = "The Bank";
+		client.widgets.put(R02BankNative.BANK_TITLE, title);
+		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
+		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(466, 2, 22, 20)));
+		client.widgets.put(R02BankNative.BANK_UNIVERSE, bank);
+		client.widgets.put(R02BankNative.BANK_RAIL, rail);
+		R02BankNative n = new R02BankNative(client, plugins, m -> { }, null, shelf, null);
+		n.beforeBankInit();
+		t.accept("saved Pre-Pot: disabled by default", baseline.equals(profiles.current()) && tags.registered.isEmpty());
+
+		n = new R02BankNative(client, plugins, m -> { }, null, shelf, "on");
+		W newTab = new W(new Rectangle());
+		newTab.setAction(1, "New tag tab");
+		rail.children = new Widget[] {newTab};
+		n.beforeBankInit();
+		t.accept("saved Pre-Pot: defer if native rail already initialized", baseline.equals(profiles.current()));
+		rail.children = null;
+		n.beforeBankInit();
+		String tag = R02BankNative.PROOF_TAG;
+		BankTag provider = tags.registered.get(tag);
+		t.accept("saved Pre-Pot: persist appended entry, icon and only exactly banked shelf IDs",
+			("gear, supplies," + tag).equals(profiles.getConfiguration("banktags", "tagtabs"))
+			&& R02BankNative.PROOF_ICON.equals(profiles.getConfiguration("banktags", R02BankNative.PROOF_ICON_KEY))
+			&& provider != null && provider.contains(2434) && !provider.contains(2436) && !provider.contains(4151));
+
+		n.showButtons(label("Best in Bank"), label("Pre-pot"), button -> { });
+		t.accept("saved Pre-Pot: header fallback when rail is unavailable", n.prePotIconBounds() != null);
+		W railTab = new W(new Rectangle());
+		railTab.name = "<col=ff0000>" + tag + "</col>";
+		railTab.setAction(1, "View tag tab");
+		W railIcon = new W(new Rectangle());
+		railIcon.name = railTab.name;
+		railIcon.itemId = R02BankNative.PROOF_ICON_ID;
+		rail.children = new Widget[] {newTab, railTab, railIcon};
+		n.showButtons(label("Best in Bank"), label("Pre-pot"), button -> { });
+		t.accept("saved Pre-Pot: actual rail widgets suppress only the Pre-Pot header action",
+			n.prePotIconBounds() == null && n.outfitIconBounds() != null);
+		rail.children = null;
+
+		profiles.profile = b;
+		n.proofProfileChanged();
+		profiles.profile = a;
+		n.proofProfileChanged();
+		t.accept("saved Pre-Pot: A to B to A cannot revive an old opening",
+			provider != null && !provider.contains(2434));
+		profiles.profile = b;
+		n.proofProfileChanged();
+		profiles.setConfiguration("banktags", "tagtabs", "personal, TPT PRE-POT");
+		Map<String, String> collision = Map.copyOf(profiles.current());
+		t.accept("saved Pre-Pot: old profile membership is immediately ineligible",
+			provider != null && !provider.contains(2434));
+		client.widgets.put(R02BankNative.BANK_UNIVERSE, new W(new Rectangle(0, 0, 500, 336)));
+		n.beforeBankInit();
+		t.accept("saved Pre-Pot: normalized collision writes nothing in profile B", collision.equals(profiles.current()));
+		n.removeButtons();
+		t.accept("saved Pre-Pot: shutdown releases the virtual filter while metadata survives",
+			tags.registered.isEmpty() && profiles.values.get(a).containsKey("banktags." + R02BankNative.PROOF_ICON_KEY));
+
+		profiles.profile = a;
+		client.widgets.put(R02BankNative.BANK_UNIVERSE, bank);
+		n = new R02BankNative(client, plugins, m -> { }, null, shelf, "on");
+		Map<String, String> after = Map.copyOf(profiles.current());
+		n.beforeBankInit();
+		t.accept("saved Pre-Pot: fresh adapter rebinds profile A without rewriting saved config",
+			after.equals(profiles.current()) && tags.registered.get(tag) != null && tags.registered.get(tag).contains(2434));
+		n.removeButtons();
+		n = new R02BankNative(client, plugins, m -> { }, null, shelf, "cleanup");
+		n.beforeBankInit();
+		t.accept("saved Pre-Pot: explicit cleanup restores baseline and leaves profile B untouched",
+			baseline.equals(profiles.current()) && collision.equals(profiles.values.get(b)) && tags.registered.isEmpty());
+	}
+
 	public static void run(BiConsumer<String, Boolean> t) {
+		savedPrePotProof(t);
 		Tags tags = new Tags();
 		Layouts layouts = new Layouts();
 		Config config = new Config();

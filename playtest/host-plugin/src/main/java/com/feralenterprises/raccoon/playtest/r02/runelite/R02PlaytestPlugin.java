@@ -73,6 +73,8 @@ public class R02PlaytestPlugin extends Plugin {
 	static final String BANK_CONTROLS = "raccoon.r02.bankControls";
 	/** ScriptID.BANKMAIN_FINISHBUILDING at the pinned RuneLite (StubSignatureCheck). */
 	static final int BANKMAIN_FINISHBUILDING = 505;
+	/** ScriptID.BANKMAIN_INIT at RuneLite 1.13.8. */
+	static final int BANKMAIN_INIT = 274;
 	static final int BANKMAIN_SEARCH_REFRESH = 283;
 
 	private static final String TYPOGRAPHY_GROUP = "raccoon-r02-appearance", BURROW_APPEARANCE_GROUP = "trashpanda-appearance";
@@ -168,7 +170,8 @@ public class R02PlaytestPlugin extends Plugin {
 		if (host.play() && pluginManager != null && !"off".equals(System.getProperty(BANK_CONTROLS))) {
 			HostLifecycle h = host;
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
-			bankNative = new R02BankNative(client, pluginManager, record);
+			bankNative = new R02BankNative(client, pluginManager, record, null, h.prePotShelf(),
+				System.getProperty(R02BankNative.PRE_POT_PROOF, System.getenv("RACCOON_R02_PRE_POT_RAIL_PROOF")));
 			if (overlayManager != null) {
 				bankIcons = new R02BankIcons(client, bankNative);
 				overlayManager.add(bankIcons);
@@ -462,6 +465,18 @@ public class R02PlaytestPlugin extends Plugin {
 		boolean wornNow = last != null && last.equipment() == null && read(client.getItemContainer(InventoryID.WORN)) != null;
 		boolean invNow = last != null && last.inventory() == null && read(client.getItemContainer(InventoryID.INV)) != null;
 		if (last == null || wornNow || invNow) readLive();
+	}
+
+	@Subscribe(priority = 1)
+	public void onScriptPreFired(net.runelite.api.events.ScriptPreFired event) {
+		R02BankNative nativeBank = bankNative;
+		if (nativeBank != null && event.getScriptId() == BANKMAIN_INIT) nativeBank.beforeBankInit();
+	}
+
+	@Subscribe
+	public void onProfileChanged(net.runelite.client.events.ProfileChanged event) {
+		R02BankNative nativeBank = bankNative;
+		if (nativeBank != null) nativeBank.proofProfileChanged();
 	}
 
 	/** BIB-001.4: after the bank interface is (re)built, keep our two buttons and any open view truthful. */
