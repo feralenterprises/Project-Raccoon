@@ -80,6 +80,8 @@ public interface ActivityFeed {
 		public final boolean active;
 		public final List<Row> rows;
 		public final List<String> notes;
+		public final Long attributedXp;
+		public final List<Row> observedLoot;
 		public final int iconItemId;
 		/** The activity's engine identifier (for example {@code prison_of_raeun}); empty when the engine gave none. */
 		public final String activityId;
@@ -92,6 +94,13 @@ public interface ActivityFeed {
 
 		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId,
 				String activityId, Course course) {
+			this(account, title, state, active, rows, notes, iconItemId, activityId, course, null, List.of());
+		}
+
+		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId,
+				String activityId, Course course, Long attributedXp, List<Row> observedLoot) {
+			this.attributedXp = attributedXp;
+			this.observedLoot = List.copyOf(observedLoot);
 			this.account = Objects.requireNonNull(account);
 			this.title = title == null ? "" : title; this.state = state == null ? "" : state; this.active = active;
 			this.rows = Collections.unmodifiableList(rows); this.notes = Collections.unmodifiableList(notes); this.iconItemId = iconItemId;
@@ -102,9 +111,10 @@ public interface ActivityFeed {
 			if (!(o instanceof View)) return false;
 			View v = (View) o;
 			return account.equals(v.account) && title.equals(v.title) && state.equals(v.state) && active == v.active && rows.equals(v.rows)
-				&& notes.equals(v.notes) && iconItemId == v.iconItemId && activityId.equals(v.activityId) && Objects.equals(course, v.course);
+				&& notes.equals(v.notes) && iconItemId == v.iconItemId && activityId.equals(v.activityId) && Objects.equals(course, v.course)
+				&& Objects.equals(attributedXp, v.attributedXp) && observedLoot.equals(v.observedLoot);
 		}
-		@Override public int hashCode() { return Objects.hash(account, title, state, active, rows, notes, iconItemId, activityId, course); }
+		@Override public int hashCode() { return Objects.hash(account, title, state, active, rows, notes, iconItemId, activityId, course, attributedXp, observedLoot); }
 	}
 
 	/**

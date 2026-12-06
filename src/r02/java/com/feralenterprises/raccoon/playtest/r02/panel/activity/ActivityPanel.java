@@ -85,6 +85,16 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
 		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
+		if (!model.observedLoot.isEmpty()) {
+			ThemedCard loot = section("Observed loot", "activity-observed-loot", List.of(), null);
+			StackPanel rows = new StackPanel(0);
+			rows.setOpaque(false);
+			rows.setBorder(new EmptyBorder(0, 8, 7, 8));
+			for (var drop : model.observedLoot)
+				rows.add(new LineRow(new ActivityModel.Line(drop.label, drop.value), drop.itemId));
+			loot.body.add(rows);
+			main.add(loot);
+		}
 		main.add(details());
 		add(main);
 		if (model.footer != null) add(new Footer());
@@ -147,7 +157,9 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			if (model.coverage != null) body.add(note(model.coverage, "activity-coverage"));
 			for (String text : List.of(RaeunSections.PACE_NOTE, RaeunSections.SPLIT_NOTE, RaeunSections.CHEST_NOTE))
 				body.add(new Label(ui, text, Style.SMALL, env.text));
-			for (String text : RaeunSections.diagnostics(model.course)) {
+			List<String> diagnostics = new java.util.ArrayList<>(model.diagnostics);
+			diagnostics.addAll(RaeunSections.diagnostics(model.course));
+			for (String text : diagnostics) {
 				Label diagnostic = new Label(ui, text, Style.SMALL, env.text);
 				diagnostic.setName("activity-raeun-diagnostic");
 				body.add(diagnostic);
@@ -551,8 +563,12 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 	/** Frozen {@code .activity-line}: label left (11px), bold value right (12px); "Unavailable" when null. */
 	private final class LineRow extends JComponent implements HeightForWidth {
 		private final String label, value;
+		private final int itemId;
 
-		LineRow(ActivityModel.Line l) {
+		LineRow(ActivityModel.Line l) { this(l, 0); }
+
+		LineRow(ActivityModel.Line l, int itemId) {
+			this.itemId = itemId;
 			label = l.label;
 			value = l.value == null ? "Unavailable" : l.value;
 			setName("line-" + label.toLowerCase(Locale.ROOT).replace(' ', '-'));
@@ -560,13 +576,16 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 		private int valueWidth() { return getFontMetrics(font(Style.VALUE)).stringWidth(value); }
 
-		private boolean stackValue(int width) { return model.course != null && width - valueWidth() < 55; }
+		private int iconWidth() { return itemId > 0 ? 22 : 0; }
+
+		private boolean stackValue(int width) { return (model.course != null || itemId > 0) && width - valueWidth() - iconWidth() < 55; }
 
 		@Override public int heightForWidth(int width) {
 			FontMetrics l = getFontMetrics(font(Style.SMALL)), v = getFontMetrics(font(Style.VALUE));
-			if (stackValue(width)) return 9 + TextWrap.wrap(label, l, width).size() * l.getHeight()
+			if (stackValue(width)) return 9 + TextWrap.wrap(label, l, Math.max(1, width - iconWidth())).size() * l.getHeight()
 				+ TextWrap.wrap(value, v, width).size() * v.getHeight();
-			return 8 + Math.max(TextWrap.wrap(label, l, Math.max(1, width - valueWidth() - 7)).size() * l.getHeight(), v.getHeight());
+			return 8 + Math.max(itemId > 0 ? 18 : 0, Math.max(TextWrap.wrap(label, l,
+				Math.max(1, width - valueWidth() - 7 - iconWidth())).size() * l.getHeight(), v.getHeight()));
 		}
 
 		@Override public int minimumContentWidth() { return model.course == null ? valueWidth() + 30 : 55; }
@@ -579,10 +598,14 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			FontMetrics l = g2.getFontMetrics();
 			g2.setColor(env.text);
 			boolean stacked = stackValue(getWidth());
-			int labelWidth = stacked ? getWidth() : getWidth() - valueWidth() - 7;
+			int labelWidth = Math.max(1, getWidth() - iconWidth() - (stacked ? 0 : valueWidth() + 7));
+			if (itemId > 0) {
+				BufferedImage sprite = context.assets().item(itemId);
+				if (sprite != null) g2.drawImage(sprite, 0, 4, 18, 18, null);
+			}
 			int y = 4;
 			for (String line : TextWrap.wrap(label, l, labelWidth)) {
-				g2.drawString(line, 0, y + l.getAscent());
+				g2.drawString(line, iconWidth(), y + l.getAscent());
 				y += l.getHeight();
 			}
 			g2.setFont(font(Style.VALUE));

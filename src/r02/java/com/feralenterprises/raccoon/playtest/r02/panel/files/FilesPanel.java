@@ -307,7 +307,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		body.setOpaque(false);
 		if (older.isEmpty()) body.add(note("No earlier records in this fixture."));
 		for (Rec r : older) body.add(row(r));
-		body.add(note("Completed login records only. Unobserved sessions are not reconstructed."));
+		body.add(note("Completed login and activity records. An activity record can also be part of a login total."));
 		body.setVisible(foldOpen);
 		Fold summary = new Fold("Earlier observations & login history", open -> { foldOpen = open; body.setVisible(open); revalidate(); repaint(); });
 		summary.open = foldOpen;
@@ -366,7 +366,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		add(hero(icon(r.icon), r.title, r.date + " · Completed record", "files-detail-hero"));
 		String[] ids = {"loot", "supplies", "details"};
 		add(tabs(new String[] {"Loot", "Supplies", "Details"}, Arrays.asList(ids).indexOf(detailTab), i -> { detailTab = ids[i]; render(); }, "files-detail-tab"));
-		Section summary = card(r.combat() ? "Trip summary" : "Activity summary");
+		Section summary = card(r.combat() ? "Login summary" : "Activity summary");
 		summary.setName("files-summary");
 		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp),
 			r.raeun() ? "XP attributed" : "XP observed"));
@@ -395,7 +395,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			if (r.combat()) {
 				String kc = model.accountKc(r);
 				d.body.add(line("Account-wide KC", kc == null ? "Unavailable" : kc));
-				d.body.add(line("Trip " + r.countLabel.toLowerCase(Locale.ROOT), FilesModel.number(r.count)));
+				d.body.add(line("Login " + r.countLabel.toLowerCase(Locale.ROOT), FilesModel.number(r.count)));
 			}
 			if (r.raeun()) r.xpBySkill.forEach((skill, xp) -> d.body.add(line(skill + " XP", FilesModel.number(xp))));
 			r.bosses.forEach((boss, count) -> d.body.add(line(

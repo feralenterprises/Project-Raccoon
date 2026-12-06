@@ -1053,6 +1053,7 @@ case COUNT: {
             s.state, s.suspend, s.end, s.detection, seconds(activeTicks), seconds(s.bankingTicks), rateSeconds,
             basisLabel, bankOpen, new XpSection(xpFeed, xpFeedReason, skills, s.unattributedXp, s.otherXp), details, s.currentTrip().summary(),
             s.trips.size(), List.copyOf(assignments.values()), notices, goal(s, details, rateSeconds, rateTime, rateWait),
-            rareRows(s), drops(s), value(s), valuePerHour(s, rateSeconds, rateTime, rateWait), timeline(s), course);
+            rareRows(s), drops(s), value(s), valuePerHour(s, rateSeconds, rateTime, rateWait), timeline(s), course,
+            seconds(Math.max(0, (s.endTick >= 0 ? s.endTick : tick) - s.startTick)));
     }
 }

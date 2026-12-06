@@ -185,16 +185,26 @@ final class SessionRecorder {
                 login.activities.merge(activity.displayName(), activity.activeSeconds(), Long::sum);
             if (activity.course() != null) {
                 var course = activity.course();
-                Map<String, Long> xp = new LinkedHashMap<>();
-                for (var skill : activity.xp().skills())
-                    if (skill.activityXp().present() && skill.activityXp().value() > 0)
-                        xp.put(skill.skill(), skill.activityXp().value());
+                Map<String, Long> xp = attributedXp(activity);
                 long firstSeen = login.courseFirstSeen.getOrDefault(activity.sessionId(), login.lastObserved);
                 login.raeunSessions.add(new RaeunSession(activity.sessionId(), firstSeen, activity.activeSeconds(),
                     course.bestLapMillis, course.laps, course.partialLaps, course.chestOpens, xp,
-                    activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE)));
+                    activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE), Map.of(
+                        "clicks", (long) course.courseClicks, "completed", (long) course.completedTraversals,
+                        "fast", (long) course.fastObstacles, "slow", (long) course.slowGaps,
+                        "timedLaps", course.timedLaps, "timedMillis", course.timedLapMillis,
+                        "elapsedSeconds", activity.elapsedSeconds())));
             }
         }
+    }
+
+    static Map<String, Long> attributedXp(CurrentActivitySnapshot activity) {
+        Map<String, Long> xp = new LinkedHashMap<>();
+        for (var skill : activity.xp().skills()) {
+            if (skill.activityXp().present() && skill.activityXp().value() > 0)
+                xp.put(skill.skill(), skill.activityXp().value());
+        }
+        return xp;
     }
 
     void gameCounts(String account, Map<String, Long> rows) {
@@ -336,6 +346,17 @@ final class SessionRecorder {
         String source = "Ræun activity session";
         long xp = course.xp.values().stream().mapToLong(Long::longValue).sum();
         String note = String.format(Locale.US, "Chests opened %,d. Unfinished laps %,d.", course.chestOpens, course.unfinishedLaps);
+        if (course.traversalStats.containsKey("completed")) {
+            note += String.format(Locale.US, " Observed obstacle clicks %,d. XP-matched traversals %,d (%d fast/advanced, %d slow gaps).",
+                course.traversalStats.get("clicks"), course.traversalStats.get("completed"),
+                course.traversalStats.get("fast"), course.traversalStats.get("slow"));
+        }
+        long timed = course.traversalStats.getOrDefault("timedLaps", 0L);
+        if (timed > 0 && course.traversalStats.containsKey("timedMillis")) {
+            long average = course.traversalStats.get("timedMillis") / timed;
+            note += String.format(Locale.US, " Average of %,d timed laps %,d:%02d.%02d.",
+                timed, average / 60_000, average / 1_000 % 60, average / 10 % 100);
+        }
         if (course.bestLapMillis >= 0) {
             long millis = course.bestLapMillis;
             note += String.format(Locale.US, " Fastest game receipt %,d:%02d.%02d.",
@@ -344,7 +365,9 @@ final class SessionRecorder {
         Map<Integer, Long> treasure = course.sunkenTreasure > 0 ? Map.of(RaeunAdapter.SUNKEN_TREASURE, course.sunkenTreasure) : Map.of();
         String chest = "Ræun reward chest";
         return new ArchiveRecord(course.id, RaeunAdapter.ID, null, "Prison of Ræun", ArchiveRecord.Kind.SKILLING,
-            firstSeen, Evidence.verified(Duration.ofSeconds(course.activeSeconds), firstSeen, source), Evidence.unavailable(),
+            firstSeen, Evidence.verified(Duration.ofSeconds(course.activeSeconds), firstSeen, source),
+            course.traversalStats.getOrDefault("elapsedSeconds", -1L) < 0 ? Evidence.unavailable()
+                : Evidence.verified(Duration.ofSeconds(course.traversalStats.get("elapsedSeconds")), firstSeen, source),
             Evidence.count(course.laps, firstSeen, source), Evidence.unavailable(), "Laps",
             course.xp.isEmpty() ? Evidence.unavailable() : Evidence.verified(xp, firstSeen, source),
             treasure.isEmpty() ? Evidence.unavailable() : Evidence.verified(treasure, firstSeen, chest),
