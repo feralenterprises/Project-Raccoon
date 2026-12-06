@@ -56,6 +56,7 @@ final class FriendsCatalog {
 			object(data.get("categories")).forEach((k, v) -> categories.put(k, (String) v));
 			Map<String, List<EncounterLink>> links = rewardLinks(archive);
 			Map<String, Pet> pets = new LinkedHashMap<>();
+			Map<Integer, String> identities = new LinkedHashMap<>();
 			for (String line : read(archive, "E/pet-catalogue.tsv").split("\\R")) {
 				if (line.isBlank() || line.startsWith("#") || line.startsWith("version\t")) continue;
 				String[] row = line.split("\\t", -1);
@@ -66,7 +67,16 @@ final class FriendsCatalog {
 					|| !categories.containsKey(row[2]) || !row[5].equals(ref.get("source")))
 					throw new IOException("Pet reference identity mismatch: " + key);
 				Methods options = methods.containsKey(key) ? new Methods(object(methods.get(key))) : null;
-				Pet pet = new Pet(key, row[1], row[2], (String) skill.getOrDefault(key, categories.get(row[2])),
+				List<Integer> itemIds = new ArrayList<>();
+				itemIds.add(id);
+				if (!row[6].isBlank()) {
+					for (String alias : row[6].split(";")) itemIds.add(Integer.parseInt(alias.split(":", 2)[0]));
+				}
+				for (int itemId : itemIds) {
+					if (itemId <= 0 || identities.putIfAbsent(itemId, key) != null)
+						throw new IOException("Duplicate pet item identity: " + itemId);
+				}
+				Pet pet = new Pet(key, itemIds, row[1], row[2], (String) skill.getOrDefault(key, categories.get(row[2])),
 					row[5], options, links.getOrDefault(row[3], List.of()));
 				if (pets.put(key, pet) != null) throw new IOException("Duplicate pet " + key);
 			}
@@ -168,10 +178,12 @@ final class FriendsCatalog {
 	static final class Pet {
 		final String key, name, category, type, source;
 		final Methods methods;
+		final List<Integer> itemIds;
 		final List<EncounterLink> links;
 
-		Pet(String key, String name, String category, String type, String source, Methods methods, List<EncounterLink> links) {
+		Pet(String key, List<Integer> itemIds, String name, String category, String type, String source, Methods methods, List<EncounterLink> links) {
 			this.key = key;
+			this.itemIds = List.copyOf(itemIds);
 			this.name = name;
 			this.category = category;
 			this.type = type;

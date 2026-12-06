@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.intelligence.AccountObservation.Source;
@@ -41,6 +42,7 @@ public final class AccountObservationTests {
 		modeSlayerProjection();
 		slayerAssignment();
 		logPagesAndChat();
+		petPageHistory();
 		combatAchievementEvidence();
 		fullCollectionEvidence();
 		logProjection();
@@ -396,6 +398,38 @@ public final class AccountObservationTests {
 		f.varbits.put(VarbitID.OPTION_COLLECTION_NEW_ITEM, 1);
 		check(f.chat(ChatMessageType.GAMEMESSAGE, "", unlock).size() == 2 &&
 			"Tanzanite fang".equals(f.value(Source.COLLECTION_LOG, "name:tanzanite fang")), "chat unlock preserves a name without guessing an item ID");
+	}
+
+	private static void petPageHistory() {
+		Fixture f = new Fixture();
+		f.tick(6);
+		f.collection("All Pets", "Obtained: 1/2", "", new Widget[] {item(24847, 0), item(20659, 128)});
+		f.observer.widgetLoaded(f.scope, InterfaceID.COLLECTION);
+		f.tick(3);
+		var current = FixtureSnapshot.builder(f.scope);
+		LogProjection.project(f.ledger, current, Map.of(), Map.of());
+		var slots = current.build().collectionPages().get("all pets");
+		check(slots != null && slots.get(24847).value() && !slots.get(20659).value(),
+			"personal All Pets draw publishes explicit unlocked variant and locked slot");
+		var history = AccountHistory.capture(f.ledger);
+		try {
+			var encoded = AccountHistory.decode(history.encode(), f.scope.account());
+			var reopened = AccountScope.of(f.scope.account(), 2);
+			var reader = new AccountPublication(reopened, 20, 2, Map.of(), Map.of());
+			check(reader.restore(encoded, reopened, 2), "same account pet history can be restored");
+			var saved = FixtureSnapshot.builder(reopened);
+			reader.project(saved, 2);
+			var restored = saved.build().collectionPages().get("all pets");
+			check(restored.get(24847).status() == EvidenceStatus.STALE && restored.get(24847).value()
+				&& restored.get(20659).status() == EvidenceStatus.STALE && !restored.get(20659).value()
+				&& restored.get(20659).observedAt().equals(slots.get(20659).observedAt()),
+				"pet slots retain values and original observation time as historical evidence");
+			var other = AccountScope.of(LiveObservation.accountKey(21), 2);
+			check(!new AccountPublication(other, 21, 2, Map.of(), Map.of()).restore(encoded, other, 2),
+				"different account refuses pet history");
+		} catch (java.io.IOException failure) {
+			throw new AssertionError(failure);
+		}
 	}
 
 	private static void registryDrivenKillIdentities() {

@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.assembly;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
+import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
@@ -61,6 +62,8 @@ public final class R02Composition implements Disposable {
 	/** PLAY (BIB-001.4): the bank-preparation offer; cleared whenever the page changes, so it is only ever what is shown. */
 	private com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation = com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE;
 	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { bankPreparation = java.util.Objects.requireNonNull(b); }
+	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
+	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
 	private final R02Assets assets;
 	private final Navigator nav;
 	private final RaccoonShell shell;
@@ -183,6 +186,7 @@ public final class R02Composition implements Disposable {
 		@Override public com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() { return objectives; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
 		@Override public FixtureClock clock() { return fixtures.clock(); }
+		@Override public FriendsPreferences friendsPreferences() { return friendsPreferences; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 
 		@Override public Subscription onSnapshot(Consumer<FixtureSnapshot> l) { return track(fixtures.onSnapshot(l)); }

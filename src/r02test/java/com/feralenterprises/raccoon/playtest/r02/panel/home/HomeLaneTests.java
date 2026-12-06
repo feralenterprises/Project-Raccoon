@@ -192,6 +192,17 @@ public final class HomeLaneTests {
 		HomeModel archivedRaeun = HomeModel.of(account("A").archive(Evidence.verified(true, T0, "archive"), List.of(raeun)).build(), reg, in);
 		check("native archive uses its saved title when the activity has no registry key",
 			archivedRaeun.recent.get(0).title.equals("Prison of Ræun") && archivedRaeun.recent.get(0).end.equals("3,579 XP"));
+		String liveAccount = "live-aaaaaaaaaaaa";
+		FixtureSnapshot liveActivity = FixtureSnapshot.builder(AccountScope.of(liveAccount, 1)).build();
+		var current = new com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View(liveAccount,
+			"Prison of Ræun", "Active", true, List.of(), List.of(), 11849, "prison_of_raeun", null, 3579L, List.of());
+		HomeModel liveHome = HomeModel.of(liveActivity, reg, in, current);
+		check("Home displays the same live activity title and attributed XP",
+			liveHome.recent.size() == 1 && liveHome.recent.get(0).title.equals(current.title)
+				&& liveHome.recent.get(0).end.equals("3,579 XP") && liveHome.recent.get(0).route == RouteId.ACTIVITY);
+		FixtureSnapshot switched = FixtureSnapshot.builder(AccountScope.of("live-bbbbbbbbbbbb", 2)).build();
+		check("Home withholds a feed view from the previous account",
+			HomeModel.of(switched, reg, in, current).recent.isEmpty());
 		FixtureSnapshot replayFirst = account("A").activity(new ActivityObservation(ActivityObservation.Mode.REPLAY, "vorkath", "a1", T0, T0, 0,
 			Evidence.unavailable())).archive(Evidence.verified(true, T0, "archive"), Arrays.asList(
 			record("a1", "vorkath", "vorkath", 12, "kills", 38_400L), record("a2", "barrows", "barrows", 8, "chests", 12_600L),

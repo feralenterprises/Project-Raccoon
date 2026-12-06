@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
@@ -49,6 +50,7 @@ public final class HostLifecycle {
 	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
 	private TypographyPreferences typographyPreferences;
+	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private int token;
 	private boolean running;
@@ -174,6 +176,11 @@ public final class HostLifecycle {
 	public void setTypographyPreferences(java.util.function.Function<String, String> read,
 		java.util.function.BiConsumer<String, String> write) {
 		typographyPreferences = new TypographyPreferences(read, write);
+	}
+
+	/** Set before mount. The host passes existing account-scoped RuneLite configuration to Friends in PLAY. */
+	public void setFriendsPreferences(FriendsPreferences preferences) {
+		friendsPreferences = Objects.requireNonNull(preferences);
 	}
 
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
@@ -363,6 +370,7 @@ public final class HostLifecycle {
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
+			s.composition().setFriendsPreferences(friendsPreferences);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,
 			// nonthrowing, written to account-events.log by their own daemon writer (review blocker 1).

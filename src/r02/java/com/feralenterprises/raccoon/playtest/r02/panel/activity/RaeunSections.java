@@ -38,7 +38,7 @@ final class RaeunSections {
 		out.add(new ActivityModel.Line("Lap", "Lap " + (c.laps + 1)));
 		out.add(new ActivityModel.Line(c.obstaclePending ? "Obstacle" : "Obstacle · waiting for a click", c.obstaclePending ? "In progress" : "Idle"));
 		// Detail goes in the wrapping label; the value stays short so nothing is clipped at 225 px and the largest text.
-		out.add(new ActivityModel.Line(c.lapClicks == 0 ? "This lap" : "This lap · " + c.lapClicks + (c.lapClicks == 1 ? " click" : " clicks"),
+		out.add(new ActivityModel.Line(c.lapClicks == 0 ? "This lap" : "This lap · " + c.lapClicks + (c.lapClicks == 1 ? " observed click" : " observed clicks"),
 			c.lapClicks == 0 ? "Not started" : number(c.lapAgilityXp) + " XP"));
 		return out;
 	}
@@ -69,13 +69,13 @@ final class RaeunSections {
 		out.add(new ActivityModel.Line("Unclassified lap time", c.timedLaps > 0 ? lapTime(c.timedLapMillis) : UNAVAILABLE));
 		long clicks = 0;
 		for (Course.Lap l : c.history) clicks += l.clicks;
-		out.add(new ActivityModel.Line("Clicks per lap", !c.history.isEmpty() ? String.format(Locale.US, "%.1f", clicks / (double) c.history.size())
+		out.add(new ActivityModel.Line("Observed clicks / lap", !c.history.isEmpty() ? String.format(Locale.US, "%.1f", clicks / (double) c.history.size())
 			: c.lapClicks > 0 ? "Warming up…" : UNAVAILABLE));
 		return out;
 	}
 
-	static final String SPLIT_NOTE = "Fast obstacles and slow gaps show matched clicks and their time to XP. "
-		+ "The game’s completed lap time remains unclassified for attention.";
+	static final String SPLIT_NOTE = "Fast / advanced and slow gaps use observed object variants paired with XP. Other matched objects are unclassified. "
+		+ "Route evidence does not measure player attention.";
 	static final String PACE_NOTE = "Pace from timed completed laps; not overall session throughput.";
 
 	/** The chest uses a paired interaction and XP witness; item quantities require a matching acquisition. */

@@ -69,6 +69,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 	// Other opportunities / recent / snapshot
 	private final Row tunaRow;
 	private final Section recentSection;
+	private final Runnable stopActivityFeed;
 	private final List<Label> snapshotValues = new ArrayList<>(), profileSnapshotValues = new ArrayList<>();
 
 	HomePanel(RouteContext context, HomeInputs inputs) {
@@ -80,7 +81,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		this.art = new Art(inputs.stone, inputs.wood, inputs.plaster);
 		setName("home");
 		setOpaque(false);
-		model = HomeModel.of(context.snapshot(), context.registry(), inputs);
+		model = HomeModel.of(context.snapshot(), context.registry(), inputs, context.activityFeed().view());
 		R02Assets assets = context.assets();
 
 		// ---- Next Opportunity (feature card)
@@ -194,11 +195,12 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		add(profile);
 		refresh();
 		context.onSnapshot(this::onSnapshot);
+		stopActivityFeed = context.activityFeed().onChange(() -> onSnapshot(context.snapshot()));
 		ui.addChangeListener(textScaleChanged);
 	}
 
 	/** Called by the shared composition when it discards this page (scope change). */
-	@Override public void dispose() { ui.removeChangeListener(textScaleChanged); }
+	@Override public void dispose() { stopActivityFeed.run(); ui.removeChangeListener(textScaleChanged); }
 
 	private static StackPanel stack(int gap, JComponent... children) {
 		StackPanel p = new StackPanel(gap);
@@ -244,7 +246,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 	}
 
 	private void onSnapshot(FixtureSnapshot s) {
-		model = HomeModel.of(s, context.registry(), in);
+		model = HomeModel.of(s, context.registry(), in, context.activityFeed().view());
 		refresh();
 	}
 

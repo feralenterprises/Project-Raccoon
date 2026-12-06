@@ -3,12 +3,17 @@ package com.feralenterprises.raccoon.playtest.r02.panel.friends;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenPackageAssets;
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord.PetRollBatch;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Ownership;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
+import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
 import com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsCatalog.Pet;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -34,6 +39,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -67,8 +73,15 @@ public final class FriendsLaneTests {
 		FriendsCatalog catalog = FriendsCatalog.load(inputs, reference);
 		check("72 canonical pet rows", catalog.roster.size() == 72 && catalog.roster.stream().map(p -> p.key).distinct().count() == 72);
 		check("canonical TSV classifies Orion as Raid", catalog.pet("orion").category.equals("RAID"));
-		for (Pet pet : catalog.roster)
+		for (Pet pet : catalog.roster) {
 			check("offline exact sprite for " + pet.key, catalog.image(R02Assets.none(), pet.key) != null);
+			for (int id : pet.itemIds) {
+				var slot = FixtureSnapshot.builder(AccountScope.of("live-roster", 1))
+					.obtainedCollectionItem(id, Evidence.verified(true, TestFixtures.T0, "Game collection log")).build();
+				check("exact collection identity " + pet.key + " / " + id,
+					PetHuntEvidence.ownership(slot, pet.key, pet.itemIds).value() == Ownership.OBTAINED);
+			}
+		}
 		check("exact specimen and companion IDs", catalog.spriteId("rocky") == 20663 && catalog.spriteId("beef") == 33124
 			&& catalog.spriteId("cat") == 1561 && catalog.spriteId("dog") == 34431);
 		tamper(inputs, reference);
@@ -79,6 +92,9 @@ public final class FriendsLaneTests {
 				check("public host wiring covers exactly the two Lane E routes", collectionRoutes(inputs, reference, tests.fixtures));
 				tests.functional();
 				tests.scope();
+				tests.huntRecovery();
+				skillingOdds();
+				preferenceRoundTrip(catalog, assets);
 			} finally {
 				tests.comp.dispose();
 			}
@@ -123,6 +139,144 @@ public final class FriendsLaneTests {
 			Files.deleteIfExists(temp.resolve("Project-Raccoon-R02.html"));
 			Files.delete(temp);
 		}
+	}
+
+	private void huntRecovery() {
+		var scope = AccountScope.of("live-hunt", 24);
+		var course = new ArchiveRecord("recorded-course", "prison_of_raeun", null, TestFixtures.T0,
+			java.time.Duration.ofMinutes(10), 7, "Laps", Evidence.unknown(), java.util.Map.of());
+		var archived = Evidence.verified(true, TestFixtures.T0, "Shared session archive");
+		int squirrel = catalog.spriteId("giant_squirrel");
+		var snapshot = FixtureSnapshot.builder(scope).generation(generation).revision(1)
+			.archive(archived, List.of(course, course))
+			.collectionItemStatus(squirrel, Evidence.verified(false, TestFixtures.T0, "All Pets"))
+			.build();
+		var feed = new CourseFeed();
+		comp.setActivityFeed(feed);
+		comp.start(snapshot);
+		comp.navigator().navigate(RouteId.FRIENDS.id());
+		searchFromAlbum("Giant squirrel");
+		click("friends-open-giant_squirrel");
+		check("verified Ræun lap archive keeps the unknown rate, counting a repeated row once",
+			has("7 completed laps") && has("Ræun pet rate · Unknown") && has("Not yet obtained"));
+		feed.publish(scope.account(), 7, 4);
+		check("live evidence updates the open card without combining overlapping samples",
+			has("Live Ræun course · 7 completed laps") && has("Saved Ræun course · 7 completed laps")
+				&& !has("14 completed laps") && !has("11 completed laps"));
+		audit("Ræun hunt evidence");
+		var nextAccount = AccountScope.of("live-other", 25);
+		comp.start(FixtureSnapshot.builder(nextAccount).generation(generation).revision(1).build());
+		check("account switch releases the Friends course listener", feed.listener == null);
+		comp.navigator().navigate(RouteId.FRIENDS.id());
+		searchFromAlbum("Giant squirrel");
+		click("friends-open-giant_squirrel");
+		check("other account cannot read the retained live sample or saved archive",
+			has("Live Ræun course · Unknown") && has("Saved Ræun lap history · Unknown") && !has("7 completed laps"));
+		feed.publish(nextAccount.account(), 0, 4);
+		check("partial laps alone leave the evidence unknown", has("Live Ræun course · Unknown"));
+		var reopened = AccountScope.of(scope.account(), 26);
+		comp.start(FixtureSnapshot.builder(reopened).generation(generation).revision(1)
+			.archive(archived, List.of(course)).build());
+		comp.navigator().navigate(RouteId.FRIENDS.id());
+		searchFromAlbum("Giant squirrel");
+		click("friends-open-giant_squirrel");
+		check("new page after account rebind reads only the archive available at restart",
+			has("Saved Ræun course · 7 completed laps") && has("Live Ræun course · Unknown"));
+	}
+
+	private static final class CourseFeed implements ActivityFeed {
+		private View view;
+		private Runnable listener;
+
+		@Override public View view() { return view; }
+		@Override public Runnable onChange(Runnable callback) {
+			listener = callback;
+			return () -> listener = null;
+		}
+		void publish(String account, int laps, int partials) {
+			var course = new Course(laps, partials, 6, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, false, List.of(), List.of());
+			view = new View(account, "Prison of Ræun", "Active", true, List.of(), List.of(), 0, "prison_of_raeun", course);
+			if (listener != null) listener.run();
+		}
+	}
+
+	private static void preferenceRoundTrip(FriendsCatalog catalog, R02Assets assets) {
+		Map<String, String> profile = new java.util.HashMap<>();
+		var primary = AccountScope.of("live-aaaaaaaaaaaa", 1);
+		var other = AccountScope.of("live-bbbbbbbbbbbb", 2);
+		FriendsLaneTests writer = new FriendsLaneTests(catalog, assets);
+		writer.comp.setFriendsPreferences(new FriendsPreferences(profile::get, profile::put));
+		try {
+			writer.comp.start(FixtureSnapshot.builder(primary).generation(writer.generation).revision(1).build());
+			writer.comp.navigator().navigate(RouteId.FRIENDS.id());
+			writer.selectPetThroughAlbum("Rocky");
+			writer.click("friends-detail-pin");
+			writer.click("friends-start");
+			var staleStop = writer.get("friends-stop", AbstractButton.class);
+			writer.comp.start(FixtureSnapshot.builder(other).generation(writer.generation).revision(1).build());
+			staleStop.doClick(0);
+			writer.comp.navigator().navigate(RouteId.FRIENDS.id());
+			check("switching accounts withdraws the first account's wishlist", writer.has("No saved pets"));
+			writer.click("friends-hunt");
+			check("second account starts without a hunt", writer.has("No active hunt yet"));
+		} finally {
+			writer.comp.dispose();
+		}
+		FriendsLaneTests reader = new FriendsLaneTests(catalog, assets);
+		reader.comp.setFriendsPreferences(new FriendsPreferences(profile::get, profile::put));
+		try {
+			var restored = AccountScope.of(primary.account(), 3);
+			reader.comp.start(FixtureSnapshot.builder(restored).generation(reader.generation).revision(1)
+				.collectionPageItem("all pets", catalog.spriteId("rocky"),
+					Evidence.stale(false, TestFixtures.T0, "Saved collection log")).build());
+			reader.comp.navigator().navigate(RouteId.FRIENDS.id());
+			check("fresh composition restores the first account's preference", reader.has("1 saved"));
+			reader.click("friends-hunt");
+			check("fresh composition restores the selected hunt despite a retired stop action", reader.has("Active hunt") && reader.has("Rocky"));
+			reader.click("friends-manage-hunt");
+			check("saved collection evidence stays historical alongside the restored intent", reader.has("Last seen not obtained"));
+			reader.click("friends-stop");
+			check("stop leaves the wishlist pin in place", reader.get("friends-detail-pin", AbstractButton.class)
+				.getText().equals("Remove from wishlist"));
+		} finally {
+			reader.comp.dispose();
+		}
+	}
+
+	private static void skillingOdds() {
+		var scope = AccountScope.of("live-beaver", 1);
+		var willow = new PetRollBatch("batch-willow", "beaver", "beaver.willow", "beaver-willow-v1", 40, 50_000, 100);
+		var yew = new PetRollBatch("batch-yew", "beaver", "beaver.yew", "beaver-yew-v1", 70, 800_000, 40);
+		var row = skillingSession("archive-1", List.of(willow, yew));
+		var available = Evidence.verified(true, TestFixtures.T0, "Shared archive");
+		var snapshot = FixtureSnapshot.builder(scope).archive(available, List.of(row, row))
+			.skill("woodcutting", new SkillObservation(Evidence.verified(99, TestFixtures.T0, "Client"),
+				Evidence.quantity(14_000_000L, TestFixtures.T0, "Client"))).build();
+		var result = PetHuntEvidence.progress(snapshot, "beaver");
+		double expected = 1 - Math.pow(1 - 1.0 / 288286, 100) * Math.pow(1 - 1.0 / 143263, 40);
+		check("two methods use the levels at their actions and a replayed session contributes once",
+			result.recorded == 140 && result.rated == 140 && Math.abs(result.chance().orElseThrow() - expected) < 1e-12);
+		check("the next-roll rate uses today's level separately",
+			PetHuntEvidence.nextRate(snapshot, "beaver", "Willow trees").equals("1 / 286,811 per eligible action"));
+		var capped = new PetRollBatch("batch-cap", "beaver", "beaver.yew", "beaver-yew-v1", 99, 200_000_000, 2);
+		var version = new PetRollBatch("batch-version", "beaver", "beaver.yew", "unreviewed-version", 70, 800_000, 3);
+		var partial = PetHuntEvidence.progress(FixtureSnapshot.builder(scope).archive(available,
+			List.of(row, skillingSession("archive-2", List.of(capped, version)))).build(), "beaver");
+		check("200M and unrecognized rate versions retain attempt coverage and withhold the total",
+			partial.recorded == 145 && partial.rated == 140 && partial.chance().isEmpty());
+		check("missing archive does not imply zero rolls",
+			PetHuntEvidence.progress(FixtureSnapshot.builder(scope).build(), "beaver").chance().isEmpty());
+		check("conflicting copies of a session batch withhold odds",
+			PetHuntEvidence.progress(FixtureSnapshot.builder(scope).archive(available, List.of(row,
+				skillingSession("archive-1", List.of(new PetRollBatch("batch-willow", "beaver", "beaver.willow",
+					"beaver-willow-v1", 40, 50_000, 101))))).build(), "beaver").chance().isEmpty());
+	}
+
+	private static ArchiveRecord skillingSession(String id, List<PetRollBatch> batches) {
+		return new ArchiveRecord(id, "woodcutting", null, "Woodcutting", ArchiveRecord.Kind.SKILLING, TestFixtures.T0,
+			Evidence.unknown(), Evidence.unknown(), Evidence.unknown(), Evidence.unknown(), "Logs",
+			Evidence.unknown(), Evidence.unknown(), Evidence.unknown(), null, Map.of(), Map.of(), Map.of(),
+			Map.of(), Map.of(), Map.of(), batches);
 	}
 
 	private void functional() {
@@ -171,10 +325,10 @@ public final class FriendsLaneTests {
 		click("friends-detail-pin");
 		wishlistLabel("friends-detail-pin", "Save to wishlist");
 		click("friends-detail-pin");
-		check("intent never fabricates ownership or actions", has("No individual collection observation") && has("Observed actions · Unavailable"));
+		check("intent never fabricates ownership or actions", has("No individual collection observation") && has("Verified roll history · Unknown"));
 		click("friends-start");
 		check("only one active hunt is local intent", has("Active hunt") && fixtures.current() == a
-			&& has("Verified eligible rolls · Unavailable") && has("Estimated opportunities · Unavailable"));
+			&& has("Verified roll history · Unknown") && has("Unknown · eligible attempts or rates unavailable"));
 		click("friends-help");
 		check("help distinguishes three evidence types", has("are separate evidence"));
 		click("friends-close-help");
@@ -182,7 +336,7 @@ public final class FriendsLaneTests {
 		click("friends-view-active");
 		check("Hunt reuses the exact active pet and method reference", has("Rocky") && get("friends-method-Seed stall", Expandable.class) != null);
 		get("friends-method-Seed stall", Expandable.class).setExpanded(true);
-		check("reference rates are labeled archived", has("Archived example per eligible roll · 1 / 34,565") && has("Pet chance / hour · Unknown"));
+		check("reference rates are labeled archived", has("Archived example per eligible roll · 1 / 34,565") && has("Next eligible roll rate · Unknown"));
 		audit("Active Hunt");
 		click("friends-manage-hunt");
 		click("friends-stop");
@@ -196,7 +350,7 @@ public final class FriendsLaneTests {
 			click("friends-open-" + pet.key);
 			click("friends-methods");
 			check("frozen source can be opened for " + pet.key, has("Hunting methods") && has("Source: " + pet.source)
-				&& has("verified roll history and account odds are unavailable"));
+				);
 			back();
 			back();
 		}
@@ -237,7 +391,7 @@ public final class FriendsLaneTests {
 		check("B shows exact Beef observation only", count(page(), "friends-open-") == 1 && find(page(), "friends-open-beef") != null);
 		click("friends-open-beef");
 		check("verified obtained cannot start a hunt and is not a roll or arrival", find(page(), "friends-start") == null
-			&& has("Obtained") && has("Verified eligible rolls · Unavailable"));
+			&& has("Obtained") && has("Chance to have seen this pet by these recorded attempts"));
 		selectPetThroughAlbum("Rocky");
 		check("B has no archived A wishlist", get("friends-detail-pin", AbstractButton.class).getText().contains("Save"));
 
@@ -357,7 +511,7 @@ public final class FriendsLaneTests {
 	}
 
 	private void audit(String state) {
-		for (int width : new int[]{200, 225}) for (TextScale scale : TextScale.values()) {
+		for (int width : new int[]{200, 225, 263, 280}) for (TextScale scale : TextScale.values()) {
 			ui.setTextScale(scale);
 			comp.shell().setContentWidth(width);
 			comp.shell().setSize(comp.shell().getPreferredSize().width, 900);

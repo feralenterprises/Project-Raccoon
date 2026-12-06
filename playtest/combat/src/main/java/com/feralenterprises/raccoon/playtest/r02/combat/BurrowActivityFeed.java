@@ -366,7 +366,16 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		for (CurrentActivityText.Row r : t.rows()) rows.add(new Row(r.label(), r.value(), r.tag(), r.itemId(), r.indent()));
 		List<String> notes = new ArrayList<>(t.notes());
 		if (t.rateBasis() != null && !t.rateBasis().isEmpty()) notes.add(t.rateBasis());
+		List<Row> loot = new ArrayList<>();
+		for (var drop : snap.loot()) {
+			if (course != null && drop.itemId() == RaeunAdapter.SUNKEN_TREASURE) continue; // Reward chest already shows it.
+			if (drop.itemId() <= 0 || drop.quantity() <= 0) continue;
+			loot.add(new Row(drop.label(), String.format(java.util.Locale.ROOT, "%,d", drop.quantity()), "", drop.itemId(), false));
+			if (loot.size() == 8) break;
+		}
+		Map<String, Long> xp = SessionRecorder.attributedXp(snap);
+		Long attributed = xp.isEmpty() ? null : xp.values().stream().mapToLong(Long::longValue).sum();
 		return new View(account, t.title(), t.state(), snap.state() == ActivitySession.State.ACTIVE, rows, notes, t.iconItemId(),
-			snap.activityId() == null ? "" : snap.activityId(), course);
+			snap.activityId() == null ? "" : snap.activityId(), course, attributed, loot);
 	}
 }
