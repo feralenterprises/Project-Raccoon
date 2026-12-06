@@ -641,3 +641,90 @@ Next owner action: **NEXT to Work for PF-N01-C1.**
 **Qualification:** Java 11 focused red/green order tests covering arbitrary individual moves (including XP Stash), bounds/no-op, stable route selection/focus/history, hidden and malformed IDs, default reset and injectable persistence round trip. Keep existing R02 Contract, Look, Route, Settings and typography/layout regressions (all four sizes, both weights and 200/225/263/280 Settings widths), account navigation and rail overflow/keyboard cases. Use existing gates; no test exclusions or weakened checks. Exact-head hosted 5/5 before integration consideration. Stage A receipt must include exact base/head, changed files, tested vs untested behavior and smallest profile wiring request; HOLD for coordinator review. After separately cleared native wiring, qualify exact combined candidate, then owner authorization before promotion. Signed-in Windows acceptance later: move XP Stash and another icon, navigate, restart same profile, verify order, restore defaults and restart again; verify Settings/Capture/Chronicle, hidden Tools, icons, typography and profile isolation. No native acceptance claim before evidence.
 
 **Dispatch routing:** NEXT to Codex in the UI-A04 session only; preceding NEXT to Work for PF-N01-C1 remains valid in the Pathfinder producer session. Solis and Claude producer reservations, Feral lab/engine/knowledge holds, frozen Dragon Slayer I, #78/#98 holds and other outstanding native acceptance remain unchanged. Coordinator publishes this scope only; no implementation, branch creation, tests or merge in this pass.
+
+
+### PF-N01-C1 acceptance, combined C2 base and C2 clearance — Dec 6 Pacific
+
+**PF-N01-C1 ACCEPTED, not merged.**
+- **Candidate:** [PR #100](https://github.com/feralenterprises/Project-Raccoon/pull/100), draft, head `f6f05044feda0c0d1a281f0b03f1c048891fefbc`, 1 ahead / 0 behind canonical `3c7335a2a4c90f8351f8fa2569ac3e69e0ff1fcc`.
+- **Scope:** exactly the three authorized files (`FixtureSnapshot`, `NativeAccountIntelligence`, `AccountObservationTests`). `RuneLiteAccountObserver` is unchanged; there is no new observer, store, worker or scan.
+- **Hosted verification:** [run 47641637876](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47641637876), exact head, 5/5. AccountObservationTests went from 231 to 238. Every other count is identical to canonical's exact-tree run 47606493340.
+- **Red control:** run 47642680410 failed the lifecycle test as intended, then was cancelled.
+- **Review:** [coordinator review](https://github.com/feralenterprises/Project-Raccoon/pull/100#issuecomment-7457321636). Independently checked the window between a hop or sign-out and the EDT `detached()`: `NativeAccountEvents.remove` closes the old bridge synchronously, a late projection is refused, and the accessor refuses retired bridges and a mismatched hash.
+- **Not authorized:** promotion of C1 to canonical.
+- **Owner cleanup:** `scratch/work/pf-n01-c1-red` (`92878be8`, red-control only) awaits manual deletion. The session proxy refused the deletion.
+
+**C1 witness contract (frozen for C2).**
+- `NativeAccountIntelligence.modeWitness(String accountKey)` → `Optional<FixtureSnapshot.ModeWitness>`. It is callable on any thread.
+- `FixtureSnapshot.modeWitness()`.
+- `ModeWitness` fields: `run()` (UUID per intelligence instance), `binding()` (long ≥ 1, renewed on every bind, hop and account change), `scope()`, `mode()` (`FixtureSnapshot.AccountType`), `observedAt()` (original ledger row time), `source()`, plus `witnesses(run, binding, account)`.
+- The witness is present only when all of these hold: authenticated as the account; binding live; VERIFIED row; observed no earlier than the last account-type change.
+- Blobs at the base: `FixtureSnapshot` `d896b339`, `NativeAccountIntelligence` `6aa05506`.
+
+**Exact combined integration base: `integration/pf-n01-c2-base` @ `906ef0e78cd170f34fafe4d3faf17b13f8974bf4`.**
+- **Construction:** a coordinator no-ff merge of C1 `f6f0504` into `dev/pathfinder-native` `290b6986dcad0efa35333093ddc7cf3d26d00ec3`, which is custody candidate `a61b93a11ae0afefd1b114c9416ffb03ca8ebb72` plus its receipt. Both histories are preserved and nothing is rewritten.
+- **Contents:** outside `research/`, the base is exactly canonical, plus C1's three files, plus the custody candidate's four (`BankCapture` `0448aafb`, `LiveObservation` `3008571d`, `AccountStore` `6a88a418`, `BankCustodyTests`).
+- **Local checks** (JDK 21 `--release 11 -Werror` stand-in): BankCustody 25, BankCapture 28/0, AccountCache 30/0, P0Live 54/0, Contract 154/0.
+- **Hosted [run 47648007451](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47648007451): 3/5.** Both pinned gates and quick launch PASS. **Both classpath jobs FAIL at `:compileJava`** in `playtest/account-observation`, with 18 errors: `package BankCapture does not exist` in `AccountStore`/`LiveObservation`.
+- **Root cause:** a latent packaging gap in the custody candidate, not a C1 or merge defect. That module compiles an explicit include list containing `host/AccountStore.java` and `host/LiveObservation.java` but not `host/BankCapture.java`, which the custody candidate made both depend on. The custody candidate never ran this hosted job (0 runs on `a61b93a`/`290b698`). The coordinator reproduced the module's exact r02 subset locally: 18 errors without the include, 0 with `'**/host/BankCapture.java'` added (`BankCapture` imports only the JDK and `fixture`). The base is pinned as is. The fix is C2 requirement 1, not a coordinator edit.
+
+**Passthrough and host accessor: RESOLVED by narrow clearance to C2.**
+- The host owner (Claude, C3) releases exactly these two host hunks to Solis inside C2, so the collector can reach the witness without a cast. C3 then starts from C2's head. Sequential single-writer: no overlap.
+- **`src/r02/.../host/AccountIntelligence.java`** (blob `7fc7defb`): add only one default method, `default java.util.Optional<FixtureSnapshot.ModeWitness> modeWitness(String accountKey) { return java.util.Optional.empty(); }`. Its Javadoc must state it is the one any-thread method, an explicit exception to the interface's EDT rule (as `setSessionCounts` is for the client thread).
+  - `NativeAccountIntelligence` already has the identical signature, so it becomes the override with **no edit**. C1 files stay frozen.
+- **`src/r02/.../host/HostLifecycle.java`** (blob `dbe3c503`), only these hunks:
+  - one `private volatile AccountIntelligence modeWitnessSource;`;
+  - assignment beside the existing `intelligence = ai` (current line ~406);
+  - `modeWitnessSource = null` before the existing `intelligence.close()` (current line ~331);
+  - one any-thread accessor, `public java.util.Optional<FixtureSnapshot.ModeWitness> accountModeWitness(String accountKey)`, that delegates or returns empty.
+  - No other HostLifecycle change: Friends preferences, objectives, typography, activity feed, raw transitions and delivery stay with C3.
+
+**PF-N01-C2 READY on NEXT for Solis (Pathfinder native session).**
+
+Base: fast-forward `dev/pathfinder-native` from `290b698` to `906ef0e78cd170f34fafe4d3faf17b13f8974bf4`. This is a pure fast-forward that preserves C1 and custody history. Work on `dev/pathfinder-native`, publish a draft PR to `test/r02-windows-playtest`, and do not merge. Contract pins: [receipt 290b6986](https://github.com/feralenterprises/Project-Raccoon/blob/290b6986dcad0efa35333093ddc7cf3d26d00ec3/research/pathfinder-native/NEXT-RECEIPT.md) handoff 1, the C1 contract above, and the frozen adapter/engine/artifact/K08/K09 pins from the preceding entry.
+
+**Write fence (one writer: Solis):**
+- `R02PlaytestPlugin` (`1634acdb`), collector methods only: `observe`, `readLive`, `offerBank`, inventory event, raw transitions. Its typography, Friends and config startup lines stay unchanged.
+- The custody files `BankCapture`, `LiveObservation`, `AccountStore` and `BankCustodyTests`.
+- In `playtest/account-observation/build.gradle` (`ad8e4575`), the single include `'**/host/BankCapture.java'` only.
+- The two released host hunks above.
+
+**Read-only:** `FixtureSnapshot`, `NativeAccountIntelligence`, `RuneLiteAccountObserver`, `LiveDispatch`, `FixtureDispatcher`, the rest of `HostLifecycle`, all UI shell files, `research/` adapter/engine/knowledge/lab, XP Stash, Dragon Slayer I.
+
+Three requirements:
+1. **Packaging and passthrough.** Fast-forward to the base, add the include, and add the interface default and host accessor exactly as fenced. Restore exact-head 5/5 with:
+   - AccountObservationTests ≥ 238, with C1's checks unchanged;
+   - BankCustodyTests 25 executed and reported;
+   - every other count no lower than the base.
+2. **Collector, per handoff 1.**
+   - **Source attachment:** one client-thread attachment per read, carrying account/run/binding before and after the read, raw ordinary world, original Firemaking XP and base level, direct or event-carried inventory time and source identity, the proven settled-empty state, and exact cache forms for the accepted Firemaking set.
+   - **Bank gate:** genuine bank reads pass through `BankCapture.offer(raw, tick, captureAt, checkedAt, source)`. Build `Source(witness.run(), witness.binding(), world, witness.mode(), forms)` only when `host.accountModeWitness(accountKey)` is present at capture and `witnesses(run, binding, account)` holds before and after the read. Otherwise mint no custody: the existing display capture only.
+   - **Mode lineage:** never take an older bank's mode from a later witness, and no collector-side varbit read.
+   - **Propagation:** the exact `Accepted` goes through `LiveObservation.Builder.bank(accepted)`.
+   - **Preserve:** ACT-02 local loading and raw-transition semantics.
+   - **Disabled:** no planner admission or startup.
+3. **Tests and receipt.** Java 11 red/green tests for:
+   - witness present, absent, mismatched run/binding/account and mid-read change;
+   - account-type change;
+   - hop, sign-out and A→B→A;
+   - direct, event-carried and settled-empty inventory;
+   - partial, failed and legacy reads, and same-account reopen and restart;
+   - no custody without a witness.
+
+   Rerun BankCapture, AccountCache, HostTests, LiveTests, P0Live, Contract, account observation and combat. Return the exact source and receipt SHA, changed paths (fence only), actual results, and the exact C3 callback request. HOLD.
+
+**Serialization with C3 and UI-A04.**
+- **C3, Claude host delivery:** opens only on the coordinator's C2 receipt. Its base is C2's exact head. Fence: the remaining `HostLifecycle` delivery hunks, `LiveDispatch`, and the `FixtureDispatcher` acceptance boundary. It must preserve C2's accessor and the Friends, Objectives, typography and activity wiring.
+- **UI-A04 Stage A, Codex:** proceeds in parallel. Its write fence (`ui/shell/NavRail`, `RaccoonShell`, a new order model, shell tests) does not intersect the C2 or C3 fences. No branch or PR existed at this check.
+- **UI-A04 native wiring (A04-W)** needs plugin startup config and `HostLifecycle` mount: still **BLOCKED**. It is serialized **after the C3 receipt**, rebased onto C3's head. It is cleared later from Codex's Stage A wiring request, which must not touch collector or delivery hunks.
+- **#78 ACT-01:** stays HOLD and reconciles onto C2's collector after C2, not the reverse.
+- **PF-L11 (Feral)** stays after C3. Live activation stays a separate owner decision that no slot authorizes.
+
+**Unchanged.**
+- Dragon Slayer I stays FROZEN at `d929b8b240188fc76df0287921bd1cfe5dacbef7`.
+- XP Stash #98 stays HOLD at `c714ab8652e2e1f3ff3659effdbebff0ec10504c`, with its private catalogue gate intact.
+- Feral lab HOLD `455d0d1`, Claude engine HOLD `04fe81e`, knowledge HOLD `2c4c194`.
+- No laboratory rerun, no feature code by the coordinator, no Pathfinder activation.
+- Canonical `3c7335a` and main `cd59a8c` are unchanged.
+
+Next owner actions: **NEXT to Solis for PF-N01-C2** (Pathfinder native session). The UI-A04 NEXT to Codex remains valid in its own session.
