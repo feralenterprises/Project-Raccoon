@@ -78,6 +78,7 @@ public final class HostTests {
 		bankControls();
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyLayoutTests.run(T::that);
+		com.feralenterprises.raccoon.playtest.r02.runelite.SidebarWidthTests.run(work, T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -553,7 +554,7 @@ public final class HostTests {
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
-		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
+		T.that("scan: event bus used only to register and unregister host subscribers", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
 		T.that("scan: widgets only used for bank geometry, click targets, temporary title and reading the native rail", subset(glue.methods, "net/runelite/api/widgets/Widget.",
 			"getType", "getClickMask", "getParent", "getRelativeX", "getRelativeY", "getWidth", "getHeight", "getScrollX",
@@ -928,6 +929,15 @@ public final class HostTests {
 		inject(plugin, "clientThread", ct);
 		inject(plugin, "itemManager", items);
 		inject(plugin, "spriteManager", new net.runelite.client.game.SpriteManager());
+		net.runelite.client.eventbus.EventBus events = new net.runelite.client.eventbus.EventBus();
+		net.runelite.client.config.ConfigProfile configProfile = new net.runelite.client.config.ConfigProfile();
+		inject(plugin, "eventBus", events);
+		inject(plugin, "configManager", new net.runelite.client.config.ConfigManager() {
+			@Override public net.runelite.client.config.ConfigProfile getProfile() { return configProfile; }
+			@Override public String getConfiguration(String group, String key) {
+				return "raccoon-r02-appearance".equals(group) && "sidebarTotalWidth".equals(key) ? "300" : null;
+			}
+		});
 		T.that("plugin: descriptor is a developer plugin", pc.getAnnotation(net.runelite.client.plugins.PluginDescriptor.class).developerPlugin());
 		java.lang.reflect.Method startUp = pc.getDeclaredMethod("startUp"), shutDown = pc.getDeclaredMethod("shutDown");
 		java.lang.reflect.Method host = pc.getDeclaredMethod("host");
@@ -937,6 +947,11 @@ public final class HostTests {
 		T.that("plugin: two sidebar tabs added", toolbar.buttons.size() == 2 && toolbar.buttons.get(0).getTooltip().equals("Raccoon R02 playtest"));
 		HostLifecycle h = (HostLifecycle) host.invoke(plugin);
 		T.that("plugin: session mounts", await(() -> h.session() != null, 30000));
+		flush();
+		T.that("plugin: width subscriber registers and restores width at mount",
+			events.registered.size() == 1 && h.session().shell().shellWidth() == 300
+				&& toolbar.buttons.get(0).getPanel().getPreferredSize().width == 300);
+
 		T.that("plugin: name audit queued on the client thread at the login screen", ct.queue.size() == 1);
 		net.runelite.api.events.GameStateChanged ev = new net.runelite.api.events.GameStateChanged();
 		ev.setGameState(net.runelite.api.GameState.LOGGED_IN);
@@ -956,6 +971,7 @@ public final class HostTests {
 		T.that("plugin: shutDown removes both tabs and tears down cleanly", toolbar.buttons.isEmpty() && host.invoke(plugin) == null && !h.running()
 			&& h.record().has("stopped") && String.join("\n", h.record().lines()).contains("teardown clean"));
 		edt(() -> shutDown.invoke(plugin));
+		T.that("plugin: width subscriber unregisters at shutdown", events.registered.isEmpty());
 		T.that("plugin: shutDown twice is harmless", toolbar.buttons.isEmpty());
 
 		System.clearProperty(ProfileGuard.PROFILE_PROPERTY);

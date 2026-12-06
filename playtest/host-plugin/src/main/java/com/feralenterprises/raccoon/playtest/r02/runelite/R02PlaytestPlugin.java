@@ -65,6 +65,7 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private SpriteManager spriteManager;
 	@Inject private OverlayManager overlayManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
+	private SidebarWidthProfile sidebarWidth;
 	@Inject private net.runelite.client.hiscore.HiscoreClient hiscoreClient;
 	@Inject private net.runelite.client.config.ConfigManager configManager;
 	@Inject private net.runelite.client.plugins.PluginManager pluginManager;
@@ -164,7 +165,12 @@ public class R02PlaytestPlugin extends Plugin {
 		// unregistered at stop; its native reads run only in its own client-thread handlers.
 		if (eventBus != null) host.setNativeIntelligence(client, eventBus::register, eventBus::unregister);
 		host.setNativeHiscores(hiscoreClient);
+		if (configManager != null && eventBus != null) {
+			sidebarWidth = new SidebarWidthProfile(configManager, eventBus);
+			host.setSidebarWidthMount(sidebarWidth::mount);
+		}
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
+		if (sidebarWidth != null) sidebarWidth.start();
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();
 		clientToolbar.addNavigation(shellButton);
@@ -232,6 +238,10 @@ public class R02PlaytestPlugin extends Plugin {
 			try { controls.stop(); } finally { try { saved.stop(); } finally { nat.removeButtons(); } }
 		});
 		Runnable stop = () -> {
+			if (sidebarWidth != null) {
+				sidebarWidth.stop();
+				sidebarWidth = null;
+			}
 			if (shellButton != null) clientToolbar.removeNavigation(shellButton);
 			if (controlsButton != null) clientToolbar.removeNavigation(controlsButton);
 			if (host != null) host.stop();
