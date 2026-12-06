@@ -13,7 +13,10 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.inject.Inject;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.plugins.PluginInstantiationException;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -68,6 +71,7 @@ public class R02PlaytestPlugin extends Plugin {
 	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
 	private volatile com.feralenterprises.raccoon.playtest.r02.host.BankControls bankControls;
 	private volatile R02BankNative bankNative;
+	private volatile R02SavedBankTabs savedBankTabs;
 	private R02BankIcons bankIcons;
 	/** Kill switch: -Draccoon.r02.bankControls=off keeps the bank interface untouched. */
 	static final String BANK_CONTROLS = "raccoon.r02.bankControls";
@@ -170,8 +174,12 @@ public class R02PlaytestPlugin extends Plugin {
 		if (host.play() && pluginManager != null && !"off".equals(System.getProperty(BANK_CONTROLS))) {
 			HostLifecycle h = host;
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
-			bankNative = new R02BankNative(client, pluginManager, record, null, h.prePotShelf(),
-				System.getProperty(R02BankNative.PRE_POT_PROOF, System.getenv("RACCOON_R02_PRE_POT_RAIL_PROOF")));
+			bankNative = new R02BankNative(client, pluginManager, record);
+			savedBankTabs = new R02SavedBankTabs(bankNative, h.bankPreparation(), h.prePotShelf(),
+				this::askBankTabConsent, () -> disableFromBankConsent(record), record, () -> tick, bankCapture::accepted);
+			bankNative.savedTabs(savedBankTabs);
+			R02SavedBankTabs tabs = savedBankTabs;
+			clientThread.invokeLater(tabs::prepare);
 			if (overlayManager != null) {
 				bankIcons = new R02BankIcons(client, bankNative);
 				overlayManager.add(bankIcons);
@@ -181,10 +189,39 @@ public class R02PlaytestPlugin extends Plugin {
 		maybeAudit(client.getGameState());
 	}
 
+	@com.google.inject.Provides
+	R02BankTabSettings bankTabSettings(net.runelite.client.config.ConfigManager config) {
+		return config.getConfig(R02BankTabSettings.class);
+	}
+
+	private void askBankTabConsent(java.util.List<String> tabs, java.util.function.Consumer<R02SavedBankTabs.Choice> answer) {
+		SwingUtilities.invokeLater(() -> {
+			Object[] choices = {"Keep my tabs", "Replace all my tabs", "Turn plugin off"};
+			int selected = JOptionPane.showOptionDialog(null,
+				"Raccoon can add Pre-Pot and Best in Bank to the RuneLite bank rail.\n"
+					+ "Keep your " + tabs.size() + " existing tabs, or replace them and keep a backup.\n"
+					+ "You can restore backed-up tabs in Raccoon's plugin settings.\n"
+					+ "Your choice applies the next time you open the bank.",
+				"Raccoon Bank Tags", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+			if (selected >= 0) clientThread.invokeLater(() -> answer.accept(R02SavedBankTabs.Choice.values()[selected]));
+			else clientThread.invokeLater(() -> answer.accept(null));
+		});
+	}
+
+	private void disableFromBankConsent(java.util.function.Consumer<String> record) {
+		SwingUtilities.invokeLater(() -> {
+			pluginManager.setPluginEnabled(this, false);
+			try { pluginManager.stopPlugin(this); }
+			catch (PluginInstantiationException failure) { record.accept("Could not turn off Raccoon: " + failure.getMessage()); }
+		});
+	}
+
 	@Override
 	protected void shutDown() throws Exception {
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
 		R02BankNative nat = bankNative;
+		R02SavedBankTabs saved = savedBankTabs;
+		savedBankTabs = null;
 		bankControls = null;
 		bankNative = null;
 		if (bankIcons != null) {
@@ -192,7 +229,7 @@ public class R02PlaytestPlugin extends Plugin {
 			bankIcons = null;
 		}
 		if (controls != null) clientThread.invokeLater(() -> {
-			try { controls.stop(); } finally { nat.removeButtons(); }
+			try { controls.stop(); } finally { try { saved.stop(); } finally { nat.removeButtons(); } }
 		});
 		Runnable stop = () -> {
 			if (shellButton != null) clientToolbar.removeNavigation(shellButton);
@@ -459,6 +496,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (bankWasOpen && !open) bankCapture.closed();
 		bankWasOpen = open;
 		if (open && bankCapture.awaitingWitness()) offerBank(h);
+		refreshSavedBankTabs(true);
 		if (bank != null && ++ticksSincePrices >= PRICE_REFRESH_TICKS) { ticksSincePrices = 0; bankItems = describeAll(bank.keySet()); readLive(); return; }
 		LiveObservation last = lastReading;
 		// Only when something new became readable: an idle player is never re-published every tick.
@@ -469,20 +507,45 @@ public class R02PlaytestPlugin extends Plugin {
 
 	@Subscribe(priority = 1)
 	public void onScriptPreFired(net.runelite.api.events.ScriptPreFired event) {
-		R02BankNative nativeBank = bankNative;
-		if (nativeBank != null && event.getScriptId() == BANKMAIN_INIT) nativeBank.beforeBankInit();
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs == null || event.getScriptId() != BANKMAIN_INIT) return;
+		try { tabs.beforeBankInit(); }
+		catch (RuntimeException failure) { recordSavedBankFailure(failure); }
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event) {
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs != null) tabs.configChanged(event);
 	}
 
 	@Subscribe
 	public void onProfileChanged(net.runelite.client.events.ProfileChanged event) {
-		R02BankNative nativeBank = bankNative;
-		if (nativeBank != null) nativeBank.proofProfileChanged();
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs != null) tabs.profileChanged();
 	}
 
-	/** BIB-001.4: after the bank interface is (re)built, keep our two buttons and any open view truthful. */
+	/** Bank Tags has populated its native rail by the first completed bank build. */
 	@Subscribe(priority = -1)
 	public void onScriptPostFired(net.runelite.api.events.ScriptPostFired e) {
-		if (e.getScriptId() == BANKMAIN_FINISHBUILDING || e.getScriptId() == BANKMAIN_SEARCH_REFRESH) bankControls();
+		if (e.getScriptId() == BANKMAIN_FINISHBUILDING || e.getScriptId() == BANKMAIN_SEARCH_REFRESH) {
+			refreshSavedBankTabs(false);
+			bankControls();
+		}
+	}
+
+	private void refreshSavedBankTabs(boolean redraw) {
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs == null) return;
+		try { tabs.refresh(redraw); }
+		catch (RuntimeException failure) { recordSavedBankFailure(failure); }
+	}
+
+	private void recordSavedBankFailure(RuntimeException failure) {
+		HostLifecycle h = host;
+		SwingUtilities.invokeLater(() -> {
+			if (h != null && h.record() != null) h.record().event("bank-controls", "saved rail failed " + failure.getClass().getSimpleName());
+		});
 	}
 
 	/** Client thread: a failure here never disturbs the host's own readings. */

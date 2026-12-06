@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.widgets.JavaScriptCallback;
@@ -64,27 +63,9 @@ final class R02BankNative implements BankControls.Native {
 	private final Consumer<String> record;
 	private final ReplacementUi replacementUi;
 
-	static final String PRE_POT_PROOF = "raccoon.r02.prePotRailProof";
-	static final String PROOF_TAG = "tpt pre-pot";
-	static final String PROOF_GROUP = "raccoonPrePotProof";
-	static final String PROOF_OWNED_KEY = "ownedTag";
-	static final String PROOF_ICON_KEY = "icon_" + PROOF_TAG;
-	static final int PROOF_ICON_ID = 2434;
-	static final String PROOF_ICON = Integer.toString(PROOF_ICON_ID); // Prayer potion(4)
-	static final int BANK_RAIL = 0x000c_0009; // RuneLite 1.13.8 InterfaceID.Bankmain.ITEMS_CONTAINER
-	private final Function<Map<Integer, Long>, BankShelf> proofShelf;
-	private final String proofMode;
-	private Widget proofOpening;
-	private ConfigManager proofConfig;
-	private ConfigProfile proofProfile;
-	private String proofAccount;
-	private BankTagsPlugin proofPlugin;
-	private TagManager proofTags;
-	private Set<Integer> proofMembers = Set.of();
-	private Map<Integer, Long> proofStock;
-	private boolean prePotInRail;
-	private volatile Object proofProfileFence = new Object();
-	private Object openingProfileFence;
+	static final int BANK_RAIL = 0x000c_0009; // InterfaceID.Bankmain.ITEMS_CONTAINER
+	private R02SavedBankTabs savedTabs;
+	private boolean compactPair;
 	private boolean replacing;
 
 	/** Requires a source-approved, non-persisting redraw and client-thread interaction/scroll access. */
@@ -99,7 +80,7 @@ final class R02BankNative implements BankControls.Native {
 	private List<Widget> shownTitles = List.of();
 	private final List<TitleReservation> titleReservations = new ArrayList<>();
 	private Rectangle shownOutfit, shownPrePot;
-	private boolean compact, outfitEnabled;
+	private boolean outfitEnabled;
 	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
 	private long lastPress;
@@ -110,18 +91,17 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	R02BankNative(Client client, PluginManager plugins, Consumer<String> record, ReplacementUi replacementUi) {
-		this(client, plugins, record, replacementUi, null, null);
-	}
-
-	R02BankNative(Client client, PluginManager plugins, Consumer<String> record, ReplacementUi replacementUi,
-			Function<Map<Integer, Long>, BankShelf> proofShelf, String mode) {
 		this.client = client;
 		this.plugins = plugins;
-		this.proofShelf = proofShelf;
-		this.proofMode = proofShelf != null && ("on".equals(mode) || "cleanup".equals(mode)) ? mode : null;
 		this.record = record;
 		this.replacementUi = replacementUi;
 	}
+
+	void savedTabs(R02SavedBankTabs tabs) { this.savedTabs = tabs; }
+	Widget opening() { return client.getWidget(BANK_UNIVERSE); }
+	boolean onClientThread() { return client.isClientThread(); }
+	boolean interacting() { return client.isMenuOpen() || client.getDraggedWidget() != null; }
+
 
 	// ------------------------------------------------------------------ state
 
@@ -150,135 +130,19 @@ final class R02BankNative implements BankControls.Native {
 
 	@Override public boolean bankTagsAvailable() { return bankTags() != null; }
 
-	private BankTagsPlugin bankTags() {
+	BankTagsPlugin bankTags() {
 		for (Plugin p : plugins.getPlugins())
 			if (p instanceof BankTagsPlugin && plugins.isPluginEnabled(p)) return (BankTagsPlugin) p;
 		return null;
 	}
 
 
-	void proofProfileChanged() {
-		if (proofMode != null) proofProfileFence = new Object();
-	}
-
-	/** Client-thread proof path. Core Bank Tags consumes the saved list immediately after this callback. */
-	void beforeBankInit() {
-		if (proofMode == null) return;
-		Widget opening = client.getWidget(BANK_UNIVERSE);
-		if (opening == null || opening == proofOpening || nativeRailInitialized()) return;
-		proofOpening = opening;
-		openingProfileFence = proofProfileFence;
-		proofMembers = Set.of();
-		proofStock = null;
-		proofProfile = null;
-		proofAccount = null;
-		BankTagsPlugin plugin = bankTags();
-		if (plugin == null || account() == null || client.getGameState() != GameState.LOGGED_IN) return;
-		Widget pin = client.getWidget(BANKPIN_UNIVERSE);
-		if (pin != null && !pin.isHidden()) return;
-
-		com.google.inject.Injector in = plugin.getInjector();
-		ConfigManager config = in.getInstance(ConfigManager.class);
-		ConfigProfile profile = config.getProfile();
-		if (!disposable(profile)) return;
-		if ("false".equalsIgnoreCase(config.getConfiguration("banktags", "useTabs"))) return;
-		TagManager tags = in.getInstance(TagManager.class);
-		if (!tags.getItemsForTag(PROOF_TAG).isEmpty()
-				|| config.getConfiguration("banktags", "layout_" + PROOF_TAG) != null
-				|| config.getConfiguration("banktags", "hidden_" + PROOF_TAG) != null) {
-			record.accept("Pre-Pot proof refused: existing membership or tag metadata");
-			return;
-		}
-
-		String csv = config.getConfiguration("banktags", "tagtabs");
-		List<String> tabs = new ArrayList<>(csv == null || csv.isEmpty() ? List.of() : List.of(csv.split(",", -1)));
-		long matches = tabs.stream().filter(tab -> PROOF_TAG.equals(standardTab(tab))).count();
-		String icon = config.getConfiguration("banktags", PROOF_ICON_KEY);
-		String claim = config.getConfiguration(PROOF_GROUP, PROOF_OWNED_KEY);
-		boolean own = PROOF_TAG.equals(claim) && matches == 1 && tabs.contains(PROOF_TAG) && PROOF_ICON.equals(icon);
-		if ("cleanup".equals(proofMode)) {
-			if (!own) {
-				record.accept("Pre-Pot proof cleanup refused: ownership or saved metadata changed");
-				return;
-			}
-			tabs.remove(PROOF_TAG);
-			writeProof(config, profile, "banktags", "tagtabs", tabs.isEmpty() ? null : String.join(",", tabs));
-			writeProof(config, profile, "banktags", PROOF_ICON_KEY, null);
-			writeProof(config, profile, PROOF_GROUP, PROOF_OWNED_KEY, null);
-			record.accept("Pre-Pot proof: removed owned rail entry and icon");
-			return;
-		}
-		if (!own && (matches != 0 || icon != null || claim != null)) {
-			record.accept("Pre-Pot proof refused: normalized name collision or incomplete ownership");
-			return;
-		}
-		if (!own) {
-			// Claim, then icon, then publish. A partial write remains a conflict instead of being auto-adopted.
-			writeProof(config, profile, PROOF_GROUP, PROOF_OWNED_KEY, PROOF_TAG);
-			writeProof(config, profile, "banktags", PROOF_ICON_KEY, PROOF_ICON);
-			tabs.add(PROOF_TAG);
-			writeProof(config, profile, "banktags", "tagtabs", String.join(",", tabs));
-		}
-		proofConfig = config;
-		proofProfile = profile;
-		proofAccount = account();
-		proofPlugin = plugin;
-		if (proofTags != tags) {
-			if (proofTags != null) proofTags.unregisterTag(PROOF_TAG);
-			proofTags = tags;
-			tags.registerTag(PROOF_TAG, id -> currentProofOpening() && proofMembers.contains(id));
-		}
-		refreshProofMembership();
-		record.accept(own ? "Pre-Pot proof: rebound saved rail entry" : "Pre-Pot proof: published saved rail entry");
-	}
-
-	private static boolean disposable(ConfigProfile profile) {
-		return profile != null && !profile.isSync()
-			&& ("TPT Pre-Pot Proof A".equals(profile.getName()) || "TPT Pre-Pot Proof B".equals(profile.getName()));
-	}
-
-	private static String standardTab(String name) {
-		return name == null ? "" : name.replaceAll("<[^>]*>", "").replace('\u00a0', ' ')
-			.trim().toLowerCase(java.util.Locale.ROOT);
-	}
-
-	private void writeProof(ConfigManager config, ConfigProfile profile, String group, String key, String value) {
-		if (openingProfileFence != proofProfileFence || config.getProfile() != profile || !disposable(profile))
-			throw new IllegalStateException("Pre-Pot proof profile changed");
-		boolean allowedKey = "banktags".equals(group) && ("tagtabs".equals(key) || PROOF_ICON_KEY.equals(key))
-			|| PROOF_GROUP.equals(group) && PROOF_OWNED_KEY.equals(key);
-		if (!allowedKey) throw new IllegalArgumentException("Outside Pre-Pot proof write scope");
-		if (value == null) config.unsetConfiguration(group, key);
-		else config.setConfiguration(group, key, value);
-	}
-
-	private boolean currentProofOpening() {
-		return proofProfile != null && openingProfileFence == proofProfileFence
-			&& proofConfig.getProfile() == proofProfile && disposable(proofProfile)
-			&& proofAccount.equals(account()) && proofOpening == client.getWidget(BANK_UNIVERSE)
-			&& bankOpen() && plugins.isPluginEnabled(proofPlugin);
-	}
-
-	private void refreshProofMembership() {
-		if (!currentProofOpening()) return;
-		Map<Integer, Long> stock = bankItems();
-		if (stock.equals(proofStock)) return;
-		BankShelf shelf = proofShelf.apply(stock);
-		Set<Integer> members = new HashSet<>();
-		if (shelf != null) for (int id : shelf.items()) {
-			if (id > 0 && stock.containsKey(id)) members.add(id);
-		}
-		if (!currentProofOpening()) return;
-		proofMembers = Set.copyOf(members);
-		proofStock = stock;
-	}
-
 	private Widget[] railChildren() {
 		Widget rail = client.getWidget(BANK_RAIL);
 		return rail == null || rail.getChildren() == null ? EMPTY_RAIL : rail.getChildren();
 	}
 
-	private boolean nativeRailInitialized() {
+	boolean nativeRailInitialized() {
 		for (Widget child : railChildren()) {
 			if (child != null && child.getActions() != null
 					&& java.util.Arrays.asList(child.getActions()).contains("New tag tab")) return true;
@@ -286,16 +150,17 @@ final class R02BankNative implements BankControls.Native {
 		return false;
 	}
 
-	private boolean proofRailPresent() {
-		if (!currentProofOpening()) return false;
-		boolean tab = false;
-		boolean icon = false;
+	boolean nativeRailContains(String name) {
 		for (Widget child : railChildren()) {
-			if (child == null || !PROOF_TAG.equals(standardTab(child.getName()))) continue;
-			tab |= child.getActions() != null && java.util.Arrays.asList(child.getActions()).contains("View tag tab");
-			icon |= child.getItemId() == PROOF_ICON_ID;
+			if (child != null && child.getName() != null && child.getActions() != null
+					&& name.equals(net.runelite.client.util.Text.standardize(child.getName()))
+					&& java.util.Arrays.asList(child.getActions()).contains("View tag tab")) return true;
 		}
-		return tab && icon;
+		return false;
+	}
+
+	private boolean inRail(BankControls.Button button) {
+		return savedTabs != null && savedTabs.hasPlacement(button);
 	}
 
 	// ------------------------------------------------------------------ buttons
@@ -305,36 +170,33 @@ final class R02BankNative implements BankControls.Native {
 		outfitEnabled = o.enabled;
 		restoreTitles();
 		Widget bank = client.getWidget(BANK_UNIVERSE);
-		if (!bankOpen()) {
-			proofOpening = null;
-			proofMembers = Set.of();
-			proofStock = null;
-			clearButtonWidgets();
-			return;
-		}
-		refreshProofMembership();
-		boolean nativePrePot = proofRailPresent();
+		boolean wantOutfit = bankOpen() && !inRail(BankControls.Button.OUTFIT);
+		boolean wantPrePot = bankOpen() && !inRail(BankControls.Button.PRE_POT);
+		Widget title = client.getWidget(BANK_TITLE);
+		shortenSavedTitle(title);
+		if (!wantOutfit && !wantPrePot) { clearButtonWidgets(); return; }
 		List<Widget> titles = headerTitles(bank);
-		shortenTitle(client.getWidget(BANK_TITLE));
+		shortenTitle(title);
 		Rectangle bankBox = rootBounds(bank);
 		BankHeaderLayout.Placement at = place(bank, bankBox, titles);
 		if (at == null || at.none()) { clearButtonWidgets(); return; }
-		boolean wantCompact = at.isCompact();
-		if (bank != root || !sameTitles(titles) || wantCompact != compact || nativePrePot != prePotInRail || !attached(outfit)
-			|| (!wantCompact && !nativePrePot && !attached(prePot))) {
+		boolean pair = wantOutfit && wantPrePot && at.isCompact();
+		boolean separateSupplies = wantPrePot && !pair;
+		if (bank != root || !sameTitles(titles) || pair != compactPair
+				|| wantOutfit != attached(outfit) || separateSupplies != attached(prePot)) {
 			clearButtonWidgets();
 			root = bank;
-			compact = wantCompact;
-			prePotInRail = nativePrePot;
-			outfit = create(bank, BankControls.Button.OUTFIT);
-			prePot = wantCompact || nativePrePot ? null : create(bank, BankControls.Button.PRE_POT);
+			compactPair = pair;
+			outfit = wantOutfit ? create(bank, BankControls.Button.OUTFIT) : null;
+			prePot = separateSupplies ? create(bank, BankControls.Button.PRE_POT) : null;
 		}
-		style(outfit, at.outfit, bank, bankBox, o);
-		if (wantCompact && !nativePrePot) outfit.setAction(1, action(p));
-		else if (prePot != null) style(prePot, at.prePot, bank, bankBox, p);
+		Rectangle suppliesBox = wantOutfit ? at.prePot : at.outfit;
+		if (outfit != null) style(outfit, at.outfit, bank, bankBox, o);
+		if (pair) outfit.setAction(1, action(p));
+		if (prePot != null) style(prePot, suppliesBox, bank, bankBox, p);
 		shownTitles = titles;
-		shownOutfit = at.outfit;
-		shownPrePot = at.prePot;
+		shownOutfit = wantOutfit ? at.outfit : null;
+		shownPrePot = separateSupplies ? suppliesBox : null;
 	}
 
 	// Burrow BankWidgetAdapter uses the drawn root origin and current parent-relative geometry below it.
@@ -556,7 +418,7 @@ final class R02BankNative implements BankControls.Native {
 		w.setOnOpListener((JavaScriptCallback) e -> {
 			if (e == null || e.getSource() != w || !currentHeader(w)) return;
 			if (e.getOp() == 1) pressed(b);
-			else if (e.getOp() == 2 && compact && !proofRailPresent() && b == BankControls.Button.OUTFIT) pressed(BankControls.Button.PRE_POT);
+			else if (e.getOp() == 2 && compactPair && b == BankControls.Button.OUTFIT) pressed(BankControls.Button.PRE_POT);
 		});
 		w.setHasListener(true);
 		w.setClickMask(0); // client-only: never transmitted to the game
@@ -565,7 +427,7 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	private void pressed(BankControls.Button b) {
-		if (b == BankControls.Button.PRE_POT && proofRailPresent()) return;
+		if (inRail(b)) return;
 		long now = System.nanoTime();
 		if (now - lastPress < 150_000_000L) return; // one press, however the client reports it
 		lastPress = now;
@@ -618,19 +480,8 @@ final class R02BankNative implements BankControls.Native {
 
 	/** Our two widgets only, identity-checked in the current child array; never another plugin's or the game's. */
 	void removeButtons() {
-		proofProfile = null;
-		proofOpening = null;
-		proofMembers = Set.of();
-		proofStock = null;
-		try {
-			if (proofTags != null) {
-				proofTags.unregisterTag(PROOF_TAG);
-				proofTags = null;
-			}
-		} finally {
-			restoreTitles();
-			clearButtonWidgets();
-		}
+		restoreTitles();
+		clearButtonWidgets();
 	}
 
 	private void clearButtonWidgets() {
@@ -711,7 +562,7 @@ final class R02BankNative implements BankControls.Native {
 	private volatile long logouts;
 
 	/** Plugin, on reaching the login screen (any thread). */
-	void loggedOut() { logouts++; }
+	void loggedOut() { logouts++; if (savedTabs != null) savedTabs.loggedOut(); }
 
 	@Override public long logouts() { return logouts; }
 
@@ -847,6 +698,16 @@ final class R02BankNative implements BankControls.Native {
 			o.writtenTitle = current;
 	}
 
+	private void shortenSavedTitle(Widget title) {
+		if (savedTabs == null || title == null || title.isHidden()) return;
+		String label = savedTabs.activeOutfitLabel();
+		BankTagsPlugin plugin = bankTags();
+		if (label == null || label.isEmpty() || plugin == null) return;
+		String text = title.getText();
+		String prefix = "Tag tab <col=ff0000>" + plugin.getActiveTag() + "</col>";
+		if (text != null && text.startsWith(prefix)) title.setText(label.replaceAll("<[^>]*>", "") + text.substring(prefix.length()));
+	}
+
 	@Override public boolean viewShown(String base) {
 		Owned o = owned;
 		BankTagsPlugin plugin = bankTags();
@@ -856,14 +717,22 @@ final class R02BankNative implements BankControls.Native {
 	}
 
 	List<BankShelf.Heading> prePotHeadings() {
+		BankShelf nativeShelf = savedTabs == null ? null : savedTabs.activeShelf();
+		if (nativeShelf != null) {
+			Layout layout = savedTabs.activeLayout();
+			return layout == null ? List.of() : visibleHeadings(nativeShelf.headings, layout.getLayout());
+		}
 		Owned o = owned;
 		if (replacing || o == null || o.headings.isEmpty() || !bankOpen() || !viewShown(BankControls.PRE_POT_VIEW)
 				|| (o.headingsCurrent != null && (!o.headingsCurrent.getAsBoolean()
 					|| !java.util.Arrays.equals(o.expectedSlots, o.layout.getLayout())))) return List.of();
-		int[] slots = o.layout.getLayout();
+		return visibleHeadings(o.headings, o.layout.getLayout());
+	}
+
+	private static List<BankShelf.Heading> visibleHeadings(List<BankShelf.Heading> headings, int[] slots) {
 		int columns = BankTagsPlugin.BANK_ITEMS_PER_ROW;
-		List<BankShelf.Heading> visible = new ArrayList<>(o.headings.size());
-		for (BankShelf.Heading heading : o.headings) {
+		List<BankShelf.Heading> visible = new ArrayList<>(headings.size());
+		for (BankShelf.Heading heading : headings) {
 			int start = heading.row * columns;
 			// Bank Tags can fill slots during a rebuild. Draw only where the reserved row is still empty.
 			int slot = start;

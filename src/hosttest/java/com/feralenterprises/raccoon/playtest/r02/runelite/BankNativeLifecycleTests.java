@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.host.BankCapture;
 import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
@@ -24,6 +25,11 @@ import net.runelite.api.Skill;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.ConfigProfile;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.plugins.bank.BankSearch;
+import net.runelite.client.plugins.banktags.tabs.TabManager;
+import net.runelite.client.plugins.banktags.tabs.TagTab;
+import net.runelite.client.util.Text;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.banktags.BankTag;
@@ -60,12 +66,20 @@ public final class BankNativeLifecycleTests {
 	static final class Layouts extends LayoutManager {
 		final Map<String, Layout> saved = new HashMap<>();
 		boolean everyNameTaken;
+		Profiles persisted;
+		@Override public void saveLayout(Layout l) {
+			saved.put(l.getTag(), l);
+			if (persisted != null) persisted.setConfiguration("banktags", "layout_" + l.getTag(),
+				Text.toCSV(Arrays.stream(l.getLayout()).mapToObj(Integer::toString).collect(java.util.stream.Collectors.toList())));
+		}
 		@Override public Layout loadLayout(String tag) { return everyNameTaken ? new Layout(tag, new int[0]) : saved.get(tag); }
 		@Override public void removeLayout(String tag) { saved.remove(tag); }
 	}
 
 	static final class Config implements BankTagsConfig {
 		String tab = "";
+		boolean enabledTabs = true;
+		@Override public boolean tabs() { return enabledTabs; }
 		@Override public String tab() { return tab; }
 		@Override public void tab(String t) { tab = t; }
 	}
@@ -83,16 +97,30 @@ public final class BankNativeLifecycleTests {
 	static final class BankTags extends BankTagsPlugin {
 		String active;
 		Layout layout;
+		final Layouts inventoryLayouts;
 		boolean throwOnOpen;
 		int closes;
 		final Config config;
+		final List<TagTab> loaded = new ArrayList<>();
+		int redraws;
 		BankTags(Tags t, Layouts l, Config c, Profiles p) {
 			config = c;
+			inventoryLayouts = l;
 			Map<Class<?>, Object> in = new HashMap<>();
+			in.put(TabManager.class, new TabManager() {
+				@Override public List<TagTab> getTabs() { return loaded; }
+			});
+			in.put(BankSearch.class, new BankSearch() {
+				@Override public void layoutBank() { redraws++; }
+			});
 			in.put(TagManager.class, t); in.put(LayoutManager.class, l); in.put(BankTagsConfig.class, c); in.put(ConfigManager.class, p);
 			injector = new com.google.inject.Injector() {
 				@Override public <T> T getInstance(Class<T> type) { return type.cast(in.get(type)); }
 			};
+		}
+		@Override public void openBankTag(String tag, int options) {
+			redraws++;
+			openTag(tag, inventoryLayouts.loadLayout(tag), options);
 		}
 		@Override public void openTag(String tag, Layout l, int options) {
 			active = tag; layout = l; config.tab(tag);
@@ -176,6 +204,7 @@ public final class BankNativeLifecycleTests {
 
 	static final class FakeClient implements Client {
 		final Map<Integer, Widget> widgets = new HashMap<>();
+		@Override public boolean isClientThread() { return true; }
 		@Override public GameState getGameState() { return GameState.LOGGED_IN; }
 		@Override public Player getLocalPlayer() { return null; }
 		@Override public int getRealSkillLevel(Skill skill) { return 1; }
@@ -195,111 +224,272 @@ public final class BankNativeLifecycleTests {
 	}
 
 
-	private static ConfigProfile disposableProfile(String suffix) {
-		return new ConfigProfile() {
-			@Override public String getName() { return "TPT Pre-Pot Proof " + suffix; }
-		};
+	private static final class SavedFixture {
+		final Tags tags = new Tags();
+		final Layouts layouts = new Layouts();
+		final Profiles profiles = new Profiles();
+		final Config settings = new Config();
+		final BankTags plugin = new BankTags(tags, layouts, settings, profiles);
+		final Plugins plugins = new Plugins();
+		final FakeClient client = new FakeClient();
+		final BankPreparation.Live board = new BankPreparation.Live();
+		final BankCapture capture = new BankCapture();
+		long tick;
+		final W rail = new W(new Rectangle(0, 30, 44, 275));
+		final List<String> notes = new ArrayList<>();
+		R02BankNative bank;
+		R02SavedBankTabs writer;
+		java.util.function.Consumer<R02SavedBankTabs.Choice> answer;
+		int turnOffs, shelfReads;
+		net.runelite.api.Item[] items = {};
+
+		SavedFixture() {
+			layouts.persisted = profiles;
+			plugins.all.add(plugin);
+			client.widgets.put(R02BankNative.BANK_RAIL, rail);
+			client.bankItems = new ItemContainer() {
+				@Override public int getId() { return net.runelite.api.gameval.InventoryID.BANK; }
+				@Override public net.runelite.api.Item[] getItems() { return items; }
+			};
+			newBank();
+			restart();
+		}
+
+		void restart() {
+			bank = new R02BankNative(client, plugins, notes::add);
+			writer = new R02SavedBankTabs(bank, board, stock -> {
+				shelfReads++;
+				return stock.containsKey(2434) ? new BankShelf(new int[] {2434, -1, 2436}, List.of()) : null;
+			}, (names, callback) -> answer = callback, () -> turnOffs++, notes::add, () -> tick, capture::accepted);
+			bank.savedTabs(writer);
+		}
+
+		void newBank() {
+			rail.children = null;
+			client.widgets.put(R02BankNative.BANK_UNIVERSE, new W(new Rectangle(0, 0, 500, 336)));
+			W title = new W(new Rectangle(200, 3, 95, 22));
+			title.text = "The Bank";
+			client.widgets.put(R02BankNative.BANK_TITLE, title);
+			client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
+			client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(466, 2, 22, 20)));
+		}
+
+		void loadNative() {
+			plugin.loaded.clear();
+			List<Widget> children = new ArrayList<>();
+			W controls = new W(new Rectangle());
+			controls.setAction(1, "New tag tab");
+			children.add(controls);
+			for (String name : Text.fromCSV(list())) {
+				TagTab tab = new TagTab();
+				tab.setTag(Text.standardize(name));
+				plugin.loaded.add(tab);
+				W widget = new W(new Rectangle());
+				widget.name = "<col=ff0000>" + name + "</col>";
+				widget.setAction(1, "View tag tab");
+				children.add(widget);
+			}
+			rail.children = children.toArray(new Widget[0]);
+			writer.refresh(false);
+		}
+
+		void open() { newBank(); capture.closed(); writer.beforeBankInit(); loadNative(); }
+		String list() { return java.util.Objects.toString(profiles.getConfiguration("banktags", "tagtabs"), ""); }
+		void list(String csv) { profiles.setConfiguration("banktags", "tagtabs", csv); }
+		String data(String key) { return profiles.getConfiguration("banktags", key); }
+		void edit(String csv) {
+			list(csv);
+			ConfigChanged event = new ConfigChanged();
+			event.setGroup("banktags");
+			event.setKey("tagtabs");
+			writer.configChanged(event);
+		}
+		void headers() { bank.showButtons(label("Best in Bank"), label("Pre-pot"), button -> { }); }
+		boolean contains(String tab, int item) {
+			BankTag predicate = tags.registered.get(tab);
+			return predicate != null && predicate.contains(item);
+		}
+		void items(int doseCount) {
+			items = new net.runelite.api.Item[] {new net.runelite.api.Item(2434, doseCount),
+				new net.runelite.api.Item(4151, 1), new net.runelite.api.Item(2436, 0)};
+		}
+		BankPreparation preparation(long account, Boolean members, String label, int id) {
+			var gear = new ArrayList<>(java.util.Collections.<CombatAdvisor.Cell>nCopies(11, null));
+			gear.set(0, new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, id, 1, id, "Equipment", ""));
+			return BankPreparation.of(LiveObservation.accountKey(account), 1, members, label, gear,
+				java.util.Collections.nCopies(28, null), null);
+		}
+
+		void qualify() {
+			List<BankCapture.Slot> slots = new ArrayList<>();
+			for (net.runelite.api.Item item : items) slots.add(new BankCapture.Slot(item.getId(), item.getQuantity(), true));
+			BankCapture.Raw raw = new BankCapture.Raw(true, true, true, false, client.account, client.account, slots, slots.size());
+			capture.offer(raw, ++tick, Instant.EPOCH.plusSeconds(tick));
+			capture.offer(raw, ++tick, Instant.EPOCH.plusSeconds(tick));
+		}
 	}
 
-	private static void savedPrePotProof(BiConsumer<String, Boolean> t) {
-		Tags tags = new Tags();
-		Profiles profiles = new Profiles();
-		ConfigProfile a = disposableProfile("A");
-		ConfigProfile b = disposableProfile("B");
-		profiles.profile = a;
-		profiles.setConfiguration("banktags", "tagtabs", "gear, supplies");
-		profiles.setConfiguration("banktags", "icon_gear", "4151");
-		profiles.setConfiguration("banktags", "layout_supplies", "1,-1,2");
-		profiles.setConfiguration("banktags", "item_315", "supplies");
-		Map<String, String> baseline = Map.copyOf(profiles.current());
-		Plugins plugins = new Plugins();
-		plugins.all.add(new BankTags(tags, new Layouts(), new Config(), profiles));
-		FakeClient client = new FakeClient();
-		client.bankItems = new ItemContainer() {
-			@Override public int getId() { return net.runelite.api.gameval.InventoryID.BANK; }
-			@Override public net.runelite.api.Item[] getItems() {
-				return new net.runelite.api.Item[] {new net.runelite.api.Item(2434, 3), new net.runelite.api.Item(4151, 1)};
-			}
-		};
-		java.util.function.Function<Map<Integer, Long>, BankShelf> shelf =
-			items -> new BankShelf(new int[] {2434, -1, 2436}, List.of());
-		W bank = new W(new Rectangle(0, 0, 500, 336));
-		W rail = new W(new Rectangle(0, 32, 44, 280));
-		W title = new W(new Rectangle(200, 3, 95, 22));
-		title.text = "The Bank";
-		client.widgets.put(R02BankNative.BANK_TITLE, title);
-		client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
-		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(466, 2, 22, 20)));
-		client.widgets.put(R02BankNative.BANK_UNIVERSE, bank);
-		client.widgets.put(R02BankNative.BANK_RAIL, rail);
-		R02BankNative n = new R02BankNative(client, plugins, m -> { }, null, shelf, null);
-		n.beforeBankInit();
-		t.accept("saved Pre-Pot: disabled by default", baseline.equals(profiles.current()) && tags.registered.isEmpty());
+	private static void savedBankTabs(BiConsumer<String, Boolean> t) {
+		SavedFixture f = new SavedFixture();
+		f.list("Supplies,PRE-POT");
+		f.profiles.setConfiguration("banktags", "icon_pre-pot", "23");
+		f.profiles.setConfiguration("banktags", "layout_supplies", "315,-1,379");
+		f.profiles.setConfiguration("banktags", "item_315", "supplies");
+		f.items(3);
+		f.board.savedSetup(f.preparation(42, null, "Zulrah · Melee", 4151));
+		Map<String, String> original = Map.copyOf(f.profiles.current());
+		f.open();
+		t.accept("saved tabs ask before touching existing data", f.answer != null && f.profiles.current().equals(original));
+		f.answer.accept(R02SavedBankTabs.Choice.KEEP);
+		f.writer.beforeBankInit();
+		t.accept("saved tabs cannot publish against an already loaded native list", f.profiles.current().equals(original));
+		f.headers();
+		t.accept("saved tabs fall back before native placement is available", f.bank.outfitIconBounds() != null && f.bank.prePotIconBounds() != null);
+		f.newBank();
+		f.writer.beforeBankInit();
+		t.accept("saved tabs publish ordered filters and metadata before native hydration",
+			f.list().equals("Supplies,PRE-POT,tpt pre-pot,best in bank")
+				&& f.contains("tpt pre-pot", 2434) && f.contains("best in bank", 4151)
+				&& "2434".equals(f.data("icon_tpt pre-pot")) && "4587".equals(f.data("icon_best in bank"))
+				&& "2434".equals(f.data("layout_tpt pre-pot")));
+		t.accept("saved tabs keep personal layout, icon and membership",
+			"23".equals(f.data("icon_pre-pot")) && "315,-1,379".equals(f.data("layout_supplies"))
+				&& "supplies".equals(f.data("item_315")));
+		t.accept("saved tabs use exact owned positive quantities", !f.contains("tpt pre-pot", 2436) && !f.contains("best in bank", 2434));
+		f.loadNative();
+		f.headers();
+		t.accept("saved tabs suppress both duplicate headers", f.bank.outfitIconBounds() == null && f.bank.prePotIconBounds() == null);
+		f.plugin.openBankTag("tpt pre-pot", 1);
+		int initialRedraws = f.plugin.redraws;
+		f.items(0);
+		f.writer.refresh(true);
+		t.accept("saved tabs refresh active membership and layout after quantity reaches zero",
+			!f.contains("tpt pre-pot", 2434) && f.plugin.redraws > initialRedraws);
+		f.items(11);
+		f.writer.refresh(true);
+		t.accept("saved tabs automatically repopulate after a deposit", f.contains("tpt pre-pot", 2434));
+		f.profiles.setConfiguration("banktags", "icon_tpt pre-pot", "444");
+		f.profiles.setConfiguration("banktags", "layout_tpt pre-pot", "-1,2434");
+		f.writer.refresh(true);
+		t.accept("saved tabs leave player icon and customized layout intact",
+			"444".equals(f.data("icon_tpt pre-pot")) && "-1,2434".equals(f.data("layout_tpt pre-pot")));
+		TagTab renamed = f.plugin.loaded.get(2);
+		renamed.setTag("My Potions");
+		f.edit("Supplies,PRE-POT,best in bank,My Potions");
+		t.accept("saved tabs follow the actual native rename and never claim the old name",
+			f.contains("My Potions", 2434) && f.contains("my potions", 2434) && !f.tags.registered.containsKey("tpt pre-pot"));
+		f.plugin.loaded.removeIf(tab -> "best in bank".equals(tab.getTag()));
+		f.profiles.unsetConfiguration("banktags", "icon_best in bank");
+		f.profiles.unsetConfiguration("banktags", "layout_best in bank");
+		f.edit("Supplies,PRE-POT,My Potions,Imported");
+		t.accept("saved tabs treat deletion plus a different tab instance as deletion, not rename",
+			!f.tags.registered.containsKey("best in bank") && !f.tags.registered.containsKey("imported"));
+		BankTag previous = f.tags.registered.get("my potions");
+		f.writer.stop();
+		f.restart();
+		f.open();
+		t.accept("saved tabs survive fresh instances, do not undo rename or resurrect deletion",
+			!previous.contains(2434) && f.contains("my potions", 2434) && !f.list().contains("best in bank")
+				&& !f.list().contains("tpt pre-pot"));
+		f.profiles.setConfiguration(R02SavedBankTabs.GROUP, R02SavedBankTabs.RESTORE_OWNED, "true");
+		f.open();
+		t.accept("saved tabs restore a deleted action only on explicit request", f.list().endsWith(",best in bank"));
+		BankTag previousProfile = f.tags.registered.get("my potions");
+		ConfigProfile a = f.profiles.profile;
+		f.profiles.profile = new ConfigProfile();
+		f.writer.profileChanged();
+		f.client.account = 99;
+		f.open();
+		t.accept("saved tabs rebind profile, stock and account independently",
+			!previousProfile.contains(2434) && f.list().equals("pre-pot,best in bank")
+				&& f.contains("pre-pot", 2434) && !f.contains("best in bank", 4151));
+		f.profiles.profile = a;
+		f.writer.profileChanged();
+		f.client.account = 42;
+		f.open();
+		t.accept("saved tabs resume prior profile ownership", f.contains("my potions", 2434) && f.contains("best in bank", 4151));
+		BankTag beforeAwayBack = f.tags.registered.get("my potions");
+		f.profiles.profile = new ConfigProfile();
+		f.writer.profileChanged();
+		f.profiles.profile = a;
+		f.writer.profileChanged();
+		t.accept("saved tabs fence an A to B to A profile switch before another tick", !beforeAwayBack.contains(2434));
+		f.open();
+		f.bank.loggedOut();
+		f.open();
+		t.accept("saved tabs reject an offer from before logout", !f.contains("best in bank", 4151) && f.contains("my potions", 2434));
+		f.settings.enabledTabs = false;
+		f.open();
+		f.headers();
+		t.accept("saved tabs safely release filters and use fallback when Tag Tabs are off",
+			f.tags.registered.isEmpty() && f.bank.outfitIconBounds() != null && f.bank.prePotIconBounds() != null);
 
-		n = new R02BankNative(client, plugins, m -> { }, null, shelf, "on");
-		W newTab = new W(new Rectangle());
-		newTab.setAction(1, "New tag tab");
-		rail.children = new Widget[] {newTab};
-		n.beforeBankInit();
-		t.accept("saved Pre-Pot: defer if native rail already initialized", baseline.equals(profiles.current()));
-		rail.children = null;
-		n.beforeBankInit();
-		String tag = R02BankNative.PROOF_TAG;
-		BankTag provider = tags.registered.get(tag);
-		t.accept("saved Pre-Pot: persist appended entry, icon and only exactly banked shelf IDs",
-			("gear, supplies," + tag).equals(profiles.getConfiguration("banktags", "tagtabs"))
-			&& R02BankNative.PROOF_ICON.equals(profiles.getConfiguration("banktags", R02BankNative.PROOF_ICON_KEY))
-			&& provider != null && provider.contains(2434) && !provider.contains(2436) && !provider.contains(4151));
+		SavedFixture replacement = new SavedFixture();
+		replacement.list("gear,pre-pot,food");
+		replacement.profiles.setConfiguration("banktags", "icon_gear", "2");
+		replacement.profiles.setConfiguration("banktags", "layout_food", "315,-1,379");
+		replacement.writer.prepare();
+		replacement.answer.accept(R02SavedBankTabs.Choice.REPLACE);
+		replacement.list("gear,pre-pot,food,new");
+		replacement.open();
+		t.accept("saved tabs request fresh consent if the replace-all list changes", replacement.list().endsWith(",new"));
+		replacement.answer.accept(R02SavedBankTabs.Choice.REPLACE);
+		replacement.open();
+		t.accept("saved tabs replace only after approval and reserve backed-up names",
+			replacement.list().equals("tpt pre-pot,best in bank") && replacement.data("icon_gear").equals("2"));
+		replacement.profiles.unsetConfiguration("banktags", "layout_food");
+		replacement.profiles.setConfiguration(R02SavedBankTabs.GROUP, R02SavedBankTabs.RESTORE_PERSONAL, "true");
+		replacement.writer.beforeBankInit();
+		t.accept("saved tabs defer restore while the current list is still held", replacement.list().equals("tpt pre-pot,best in bank"));
+		replacement.open();
+		t.accept("saved tabs restore original order, icon and layout from backup",
+			replacement.list().equals("gear,pre-pot,food,new,tpt pre-pot,best in bank")
+				&& "2".equals(replacement.data("icon_gear")) && "315,-1,379".equals(replacement.data("layout_food")));
+		replacement.writer.stop();
+		t.accept("saved tabs release every predicate on disable without removing personal metadata", replacement.tags.registered.isEmpty()
+			&& replacement.list().startsWith("gear,pre-pot,food,new"));
 
-		n.showButtons(label("Best in Bank"), label("Pre-pot"), button -> { });
-		t.accept("saved Pre-Pot: header fallback when rail is unavailable", n.prePotIconBounds() != null);
-		W railTab = new W(new Rectangle());
-		railTab.name = "<col=ff0000>" + tag + "</col>";
-		railTab.setAction(1, "View tag tab");
-		W railIcon = new W(new Rectangle());
-		railIcon.name = railTab.name;
-		railIcon.itemId = R02BankNative.PROOF_ICON_ID;
-		rail.children = new Widget[] {newTab, railTab, railIcon};
-		n.showButtons(label("Best in Bank"), label("Pre-pot"), button -> { });
-		t.accept("saved Pre-Pot: actual rail widgets suppress only the Pre-Pot header action",
-			n.prePotIconBounds() == null && n.outfitIconBounds() != null);
-		rail.children = null;
+		SavedFixture off = new SavedFixture();
+		off.list("mine");
+		off.writer.prepare();
+		off.answer.accept(R02SavedBankTabs.Choice.OFF);
+		off.open();
+		t.accept("saved tabs turn off without any native configuration write", off.turnOffs == 1
+			&& off.profiles.current().equals(Map.of("banktags.tagtabs", "mine")));
+	}
 
-		profiles.profile = b;
-		n.proofProfileChanged();
-		profiles.profile = a;
-		n.proofProfileChanged();
-		t.accept("saved Pre-Pot: A to B to A cannot revive an old opening",
-			provider != null && !provider.contains(2434));
-		profiles.profile = b;
-		n.proofProfileChanged();
-		profiles.setConfiguration("banktags", "tagtabs", "personal, TPT PRE-POT");
-		Map<String, String> collision = Map.copyOf(profiles.current());
-		t.accept("saved Pre-Pot: old profile membership is immediately ineligible",
-			provider != null && !provider.contains(2434));
-		client.widgets.put(R02BankNative.BANK_UNIVERSE, new W(new Rectangle(0, 0, 500, 336)));
-		n.beforeBankInit();
-		t.accept("saved Pre-Pot: normalized collision writes nothing in profile B", collision.equals(profiles.current()));
-		n.removeButtons();
-		t.accept("saved Pre-Pot: shutdown releases the virtual filter while metadata survives",
-			tags.registered.isEmpty() && profiles.values.get(a).containsKey("banktags." + R02BankNative.PROOF_ICON_KEY));
-
-		profiles.profile = a;
-		client.widgets.put(R02BankNative.BANK_UNIVERSE, bank);
-		n = new R02BankNative(client, plugins, m -> { }, null, shelf, "on");
-		Map<String, String> after = Map.copyOf(profiles.current());
-		n.beforeBankInit();
-		t.accept("saved Pre-Pot: fresh adapter rebinds profile A without rewriting saved config",
-			after.equals(profiles.current()) && tags.registered.get(tag) != null && tags.registered.get(tag).contains(2434));
-		n.removeButtons();
-		n = new R02BankNative(client, plugins, m -> { }, null, shelf, "cleanup");
-		n.beforeBankInit();
-		t.accept("saved Pre-Pot: explicit cleanup restores baseline and leaves profile B untouched",
-			baseline.equals(profiles.current()) && collision.equals(profiles.values.get(b)) && tags.registered.isEmpty());
+	private static void savedOutfitRetention(BiConsumer<String, Boolean> t) {
+		SavedFixture f = new SavedFixture();
+		f.items = new net.runelite.api.Item[] {new net.runelite.api.Item(4151, 1), new net.runelite.api.Item(4587, 1)};
+		AccountScope scope = AccountScope.of(LiveObservation.accountKey(42), 1);
+		BankPreparation.PlanInput first = new BankPreparation.PlanInput(scope, 1, 1, "Zulrah", List.of(), Instant.EPOCH, false);
+		BankPreparation.PlanInput next = new BankPreparation.PlanInput(scope, 1, 2, "Vorkath", List.of(), Instant.EPOCH, false);
+		f.board.bestInBank(BankPreparation.State.READY, first, f.preparation(42, false, "Zulrah", 4151));
+		f.open();
+		f.qualify();
+		f.plugin.openBankTag("best in bank", 1);
+		f.writer.refresh(true);
+		f.board.bestInBank(BankPreparation.State.PENDING, next, null);
+		f.tick++;
+		f.writer.refresh(true);
+		t.accept("saved Best in Bank retains qualified installed items and their label while the next plan is pending",
+			f.contains("best in bank", 4151) && "Zulrah".equals(f.writer.activeOutfitLabel()));
+		f.board.bestInBank(BankPreparation.State.READY, next, f.preparation(42, false, "Vorkath", 4587));
+		f.tick++;
+		f.writer.refresh(true);
+		t.accept("saved Best in Bank adopts the ready gear and label together on the same native view",
+			!f.contains("best in bank", 4151) && f.contains("best in bank", 4587) && "Vorkath".equals(f.writer.activeOutfitLabel())
+				&& "best in bank".equals(f.settings.tab()) && Arrays.stream(f.plugin.layout.getLayout()).anyMatch(id -> id == 4587));
+		f.board.retract();
+		f.tick++;
+		f.writer.refresh(true);
+		t.accept("saved Best in Bank hard retraction retires gear and label with tab still present",
+			!f.contains("best in bank", 4587) && f.writer.activeOutfitLabel() == null && f.list().contains("best in bank"));
 	}
 
 	public static void run(BiConsumer<String, Boolean> t) {
-		savedPrePotProof(t);
+		savedBankTabs(t);
+		savedOutfitRetention(t);
 		Tags tags = new Tags();
 		Layouts layouts = new Layouts();
 		Config config = new Config();

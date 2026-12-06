@@ -1,5 +1,6 @@
 package net.runelite.client.config;
 public class ConfigManager {
+    public <T extends Config> T getConfig(Class<T> type) { return null; }
     public String getConfiguration(String groupName, String key) { return null; }
     public void setConfiguration(String groupName, String key, String value) { }
     public void unsetConfiguration(String groupName, String key) { }
