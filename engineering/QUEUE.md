@@ -22,16 +22,29 @@ This is the current dispatch scope, superseding earlier aspirational roadmap ite
 
 ## Coordinator Reconciliation 001 — Dec 6 Pacific
 
-**Published status — HOLD for owner review.** Windows playtest was verified at `1267383da2aa98f99ff0d2da653ce65b45fd8f24`. This section records the current state of A04-W, PF-L11, C3-INV and PREP-T01. Earlier dispatches and receipts below retain their original pins. The binding launch scope still applies.
+**Published status — PREP-T01-R2 ON_PLAYTEST for native Windows qualification.** Windows playtest was verified at `7347b494a59e6f25f03a8e11d7121269200b0264`. All production activation remains on HOLD. This section records the current state of A04-W, PF-L11, C3-INV and PREP-T01. Earlier dispatches and receipts below retain their original pins. The binding launch scope still applies.
 
 | Workstream | Owner | Current status |
 |---|---|---|
 | A04-W and sidebar integration | Codex | Implementation complete at [`f6d9c3d9b6eba7209280b76b34fad30f0593a5f0`](https://github.com/feralenterprises/Project-Raccoon/commit/f6d9c3d9b6eba7209280b76b34fad30f0593a5f0). [Hosted CI 47671152810](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47671152810) passed all five jobs on this exact SHA, including the pinned Windows and Linux gates. The combined candidate preserves canonical bank recovery, UI-A04 Stage A and Pathfinder C1–C3-W. Sidebar order loads on mount, rebinds on profile change and rejects stale-profile writes. **HOLD before promotion.** Signed-in Windows acceptance pending for reorder, restart persistence, profile switching and reset. |
 | PF-L11 independent Pathfinder qualification | Feral | Complete at [`af386abf4c536812f056741e3f13ff70d23ac606`](https://github.com/feralenterprises/Project-Raccoon/commit/af386abf4c536812f056741e3f13ff70d23ac606). INV-1 accepted for `DIRECT` and proven `SETTLED_EMPTY` inventory using the exact accepted publication, identity and original source time. C3-W mounted wiring verified. The independent lab recorded 95 boundary assertions, nine mounted checks and 431/431 local HostTests with the frozen package. Signed-in Windows acceptance and activation remain pending. [Receipt](https://github.com/feralenterprises/Project-Raccoon/blob/af386abf4c536812f056741e3f13ff70d23ac606/research/pathfinder-lab/NEXT-RECEIPT.md) · [Report](https://github.com/feralenterprises/Project-Raccoon/blob/af386abf4c536812f056741e3f13ff70d23ac606/research/pathfinder-lab/native/pf-l11/REVIEW.md) |
 | C3-INV | Owner clearance pending | PF-L11 satisfied the independent INV-1 prerequisite. **HOLD for separate owner implementation clearance** covering the proposed one-hunk inventory admission. INV-4 still withholds carried inventory from the shipping path. Pathfinder remains default-disabled and activation requires its own owner decision. |
-| PREP-T01-R2 | Solis | **CANDIDATE / HOLD** — [draft #109](https://github.com/feralenterprises/Project-Raccoon/pull/109) at `7347b494a59e6f25f03a8e11d7121269200b0264`, native disposable-profile qualification pending. PREP-T02 remains blocked. |
+| PREP-T01-R2 | Solis | **ON_PLAYTEST / WINDOWS ACCEPTANCE PENDING** — [PR #109](https://github.com/feralenterprises/Project-Raccoon/pull/109) was fast-forwarded to `7347b494a59e6f25f03a8e11d7121269200b0264` for disposable-profile qualification. The proof is off by default. PREP-T02 remains blocked. |
 | Operation Polish | Claude | Existing planned polish scope. Any Pathfinder implementation clearance stays with its established ownership and approval process. |
 | Promotion, activation and final acceptance | Owner | Review pending. Promotion, activation and signed-in acceptance are separate gates. |
+
+### PREP-T01-R2 promotion receipt — ON_PLAYTEST, native Windows acceptance pending
+
+Owner authorized and Solis verified an expected-base-guarded fast-forward of `test/r02-windows-playtest` from `1267383da2aa98f99ff0d2da653ce65b45fd8f24` to `7347b494a59e6f25f03a8e11d7121269200b0264`. [PR #109](https://github.com/feralenterprises/Project-Raccoon/pull/109) matched the pin before promotion, the candidate was three commits ahead with zero behind, and the readback matched the authorized SHA. GitHub marked #109 merged. [Hosted run 47683261050](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47683261050) passed all five jobs on that exact SHA. `main` remains at `cd59a8cea0430b87313aed0caccd29e7d11a2116`.
+
+**Windows checklist.** Fetch and pull the tracking Windows playtest branch, verify the exact SHA above, and use the normal `PLAY-RACCOON.cmd` launcher with the three verified owner ZIPs. Use separate local, unsynced RuneLite configuration profiles named `TPT Pre-Pot Proof A` and `TPT Pre-Pot Proof B`. Set `$env:RACCOON_R02_PRE_POT_RAIL_PROOF = 'on'` in the PowerShell session launching `./PLAY-RACCOON.cmd`. Start with the proof off to capture the two disposable fixtures, including distinct personal icons, memberships, order and layouts. Put a normalized `tpt pre-pot` name collision in B only.
+
+- On A, open the bank naturally and confirm one persistent native entry, Prayer potion(4) icon 2434, exact shelf membership, and real quantities and available supplies. Check for absence of a duplicate Pre-Pot header action and verify Best in Bank still opens as before.
+- Close and reopen the bank, restart with `on`, and switch A → B → A. Check rail and membership rebinding, isolation and B's collision refusal. In the disposable fixture, turn off Bank Tags through RuneLite and verify the existing header fallback. Restore availability and reopen naturally.
+- Relaunch with `$env:RACCOON_R02_PRE_POT_RAIL_PROOF = 'cleanup'` on A and open the bank. Verify only the owned marker, owned icon and TPT entry in the rail CSV are removed. Record ordinary selection and scroll changes separately. Clear the opt-in variable when finished.
+- Return the exact tested SHA, before/after protected Bank Tags config for both fixtures, screenshots of placement and quantities, and the applicable `bank-controls` run-log lines. Personal tags, icons, order, layouts and memberships are the preservation checks.
+
+**HOLD for signed-in native evidence.** Further production activation, the Auto/Header preference and PREP-T02 are held. Pathfinder activation remains on its separate hold.
 
 ### Pathfinder activation blockers and policy decisions
 
