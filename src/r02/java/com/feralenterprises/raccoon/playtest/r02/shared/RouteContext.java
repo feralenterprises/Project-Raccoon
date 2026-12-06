@@ -53,6 +53,8 @@ public interface RouteContext {
 	/** PLAY: Current Activity from the account's own game signals; {@link ActivityFeed#NONE} in REVIEW, demo and tests. */
 	default ActivityFeed activityFeed() { return ActivityFeed.NONE; }
 
+	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
+
 	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
 	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }
 }
