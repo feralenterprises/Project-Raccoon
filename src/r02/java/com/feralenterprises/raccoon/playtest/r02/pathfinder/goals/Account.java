@@ -1,4 +1,4 @@
-package pf.goals;
+package com.feralenterprises.raccoon.playtest.r02.pathfinder.goals;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,6 +26,10 @@ public final class Account {
 	public final Map<Integer, Long> bank;
 	/** Carried inventory and equipment, or null when unknown. */
 	public final Map<Integer, Long> carried;
+	/** True only when the bank and carried observations are complete and current, so a shortfall is real. */
+	public final boolean bankComplete, carriedComplete;
+	/** Human-readable age or state of the bank evidence (e.g. "saved 2 h ago"), or null. */
+	public final String bankNote;
 	public final Boolean members;
 	public final Integer combatLevel;
 
@@ -54,6 +58,9 @@ public final class Account {
 		diariesComplete = Boolean.TRUE.equals(m.get("diariesComplete"));
 		bank = items(m.get("bank"));
 		carried = items(m.get("carried"));
+		bankComplete = bank != null && !Boolean.FALSE.equals(m.get("bankComplete"));
+		carriedComplete = carried != null && !Boolean.FALSE.equals(m.get("carriedComplete"));
+		bankNote = (String) m.get("bankNote");
 		members = (Boolean) m.get("members");
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
 	}

@@ -197,6 +197,22 @@ tasks.register('filesFilterTests', JavaExec) {
 	headless(it)
 }
 tasks.named('check') { dependsOn 'filesFilterTests' }
+tasks.register('pathfinderGoalPlannerTests', JavaExec) {
+	group = 'verification'
+	description = 'Pathfinder goal planner: requirement graph, evidence rules, banked XP, boosts, alternatives, quest points, layout'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.GoalPlannerTests'
+	headless(it)
+}
+tasks.register('pathfinderGoalMapTests', JavaExec) {
+	group = 'verification'
+	description = 'Pathfinder goal map and sidebar on shared-snapshot evidence; pass -PgoalMapShots=<dir> to save review renders'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.GoalMapTests'
+	if (project.hasProperty('goalMapShots')) args project.property('goalMapShots')
+	headless(it)
+}
+tasks.named('check') { dependsOn 'pathfinderGoalPlannerTests', 'pathfinderGoalMapTests' }
 tasks.register('p0LiveTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-01 (#9): live capture coverage, Home total/combat level, live labels, no fixture leakage'

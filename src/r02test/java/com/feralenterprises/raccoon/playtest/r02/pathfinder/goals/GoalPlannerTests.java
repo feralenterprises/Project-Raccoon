@@ -1,24 +1,18 @@
-package pf.goals;
+package com.feralenterprises.raccoon.playtest.r02.pathfinder.goals;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Plain-Java checks (no test framework). Run: java -cp build/classes:build/test pf.goals.GoalPlannerTests <module dir> */
+/** Plain-Java checks (no test framework), headless. Uses the knowledge bundled with the plugin. */
 public final class GoalPlannerTests {
 	private static int pass, fail;
 	private static Knowledge k;
 	private static GoalPlanner p;
-	private static Path dir;
 
 	public static void main(String[] args) throws Exception {
-		dir = Paths.get(args.length > 0 ? args[0] : ".");
-		k = Knowledge.load(dir.resolve("data"));
+		k = Knowledge.bundled();
 		p = new GoalPlanner(k);
 		xpTable();
 		knowledgeCoverage();
@@ -33,6 +27,9 @@ public final class GoalPlannerTests {
 		grandmasterComposite();
 		deterministic();
 		layoutGoalOnTop();
+		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
+			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
+				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
 		System.out.println(pass + " goal planner checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
 	}
@@ -42,8 +39,50 @@ public final class GoalPlannerTests {
 		else { fail++; System.out.println("FAIL " + name); }
 	}
 
-	static Account account(String fixture) throws Exception {
-		return Account.parse(Files.readString(dir.resolve("fixtures").resolve(fixture), StandardCharsets.UTF_8));
+	static final String[] SKILLS = {"ATTACK", "DEFENCE", "STRENGTH", "HITPOINTS", "RANGED", "PRAYER", "MAGIC", "COOKING",
+		"WOODCUTTING", "FLETCHING", "FISHING", "FIREMAKING", "CRAFTING", "SMITHING", "MINING", "HERBLORE", "AGILITY",
+		"THIEVING", "SLAYER", "FARMING", "RUNECRAFT", "HUNTER", "CONSTRUCTION", "SAILING"};
+
+	/** A brand-new members account: every skill observed at its starting level, quest and diary lists complete, empty bank. */
+	static Map<String, Object> freshMap() {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("name", "Fresh members account");
+		m.put("members", Boolean.TRUE);
+		m.put("combatLevel", 3L);
+		Map<String, Object> skills = new LinkedHashMap<>();
+		for (String s : SKILLS) {
+			Map<String, Object> o = new LinkedHashMap<>();
+			o.put("level", s.equals("HITPOINTS") ? 10L : 1L);
+			o.put("xp", s.equals("HITPOINTS") ? 1154L : 0L);
+			skills.put(s, o);
+		}
+		m.put("skills", skills);
+		m.put("quests", new LinkedHashMap<String, Object>());
+		m.put("questsComplete", Boolean.TRUE);
+		m.put("diaries", new LinkedHashMap<String, Object>());
+		m.put("diariesComplete", Boolean.TRUE);
+		m.put("bank", new LinkedHashMap<String, Object>());
+		m.put("carried", new LinkedHashMap<String, Object>());
+		return m;
+	}
+
+	@SuppressWarnings("unchecked")
+	static Account account(String fixture) {
+		Map<String, Object> m = freshMap();
+		if (fixture.equals("herblore-bank.json")) {
+			m.put("name", "Herblore bank test");
+			Map<String, Object> h = new LinkedHashMap<>();
+			h.put("level", 3L);
+			h.put("xp", 174L);
+			((Map<String, Object>) m.get("skills")).put("HERBLORE", h);
+			((Map<String, Object>) m.get("quests")).put("DRUIDIC_RITUAL", "FINISHED");
+			Map<String, Object> bank = new LinkedHashMap<>();
+			bank.put("249", 100L); // clean guam leaf
+			bank.put("227", 60L);  // vial of water
+			bank.put("221", 40L);  // eye of newt
+			m.put("bank", bank);
+		}
+		return new Account(m);
 	}
 
 	@SuppressWarnings("unchecked")
