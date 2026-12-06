@@ -1,42 +1,22 @@
-# PF-K10-RECON · NEXT receipt (revision R2)
+# PF-K10-RECON · NEXT receipt (revision R3, final correction)
 
-- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. The R2 corrections are complete. **HOLD for coordinator review.** This is documentation and reconciliation only, under an owner-authorized exception to the knowledge HOLD.
-- **Lineage.** Base `2c4c194` (knowledge HOLD pin), then R0 `528c3d5`, then R1 `ecdf151`, then R2 (this commit). R0 and R1 are preserved. This is a local commit only; nothing was pushed or published.
-- **Deliverable.** [Reconciliation report R2](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
-- **Private inputs, not committed.**
-  - Recovery report, SHA-256 `76d2ad61e83312b5816a250f3a6739eca7371274afefebb5b59761a55213d4c6`.
-  - Source register, SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598` (372,521 bytes).
-- **Corrected record counts.**
-  - The register has **696** data records (indices 0–695) on 697 physical lines (1 header plus 696 data lines).
-  - 575 is reproduced exactly two ways:
-    1. Excluding 98 saved-file rows and 23 branch-discovery rows.
-    2. A view truncated after data index 574 (byte 314,068), which drops 121 rows.
-  - The coordinator should supply the digest of the 575-row copy to decide which applies.
-- **Verification tiers** (exclusive, 696 rows):
-  - A: 325 Git-backed, **325/325 verified**.
-  - B: 113 hashes outside Git, not rechecked.
-  - C: 20 blob IDs, existence only.
-  - D: 238 with no byte identity, including the **98 saved files** and **42 split parts**, which are unverified.
-- **Shared resources.** One canonical layering is proposed:
-  - L1: the existing shared account snapshot for holdings.
-  - L2: one allocation contract with `numeric/2` reference semantics (coordinator approves, engine implements, lab qualifies).
-  - L3: domain calculators.
-  - XP Stash adopts L2 under its existing #98 AFK-088 step 3. Sourcing journeys become lab vectors.
-  - Finding, from source reading only and not executed: XP Stash sums current and historical bank into one balance, which is the PF-K08 30 + 100 vector. D5 stays OPEN pending decisions.
-- **Rights.** Each source is classified P, U, W, G, X or M. Burrow's BSD-2 licenses only Burrow's own expression, not Wiki- or guide-derived content.
-- **Verification run.**
-  - Manifest: 5/5.
-  - Firemaking facts against the engine: 4/4.
-  - Informal engine run (JDK 21 `--release 11`): 312 passed, 0 failed, 1 unavailable.
-  - Register tier A: 325/325, 20/20 blob IDs, 18/18 commits.
-  - R2 re-parse: 3 parsers, 696 each.
-  - No game-fact, lab, native, hosted CI or XP Stash test.
-- **Blockers.**
-  - The 575 digest.
+- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. R2 was accepted substantively by the coordinator. R3 is the final documentation-only correction. **HOLD for final coordinator acceptance.**
+- **Lineage.** Base `2c4c194` (knowledge HOLD pin), then R0 `528c3d5`, R1 `ecdf151`, R2 `767d283`, then R3 (this commit). All prior revisions are preserved. This is a local commit only; nothing was pushed or published.
+- **Deliverable.** [Reconciliation report R3](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
+- **R3 changes.**
+  - Register count resolved: **696** data records, 14 columns, 697 physical lines, SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598`, 372,521 bytes. The coordinator independently confirmed the identical digest. The earlier 575 came from an incomplete view of the same file. The digest blocker is closed.
+  - Ranges such as 0–695 are zero-based parser row positions, not an explicit CSV index column.
+  - Queue pin refreshed to `c7c117d11b4afd33970f57b7d78765a65581e37d`. Current state: Firemaking is the only active slice; DS1 frozen; PF-L11 complete; C3-INV owner clearance pending; PREP-T01-R2 CANDIDATE/HOLD in draft PR #109 at `7347b494a59e6f25f03a8e11d7121269200b0264`; signed-in Windows acceptance pending; PREP-T02 blocked.
+- **Preserved unchanged.** The 696-row tier partition (A 325 verified, B 113, C 20, D 238 including 98 saved files and 42 split parts). Conflicts C-1 to C-6. Rights and provenance classes. The shared-resource proposal. The unexecuted XP Stash divergence finding. Firemaking activation gates. The roadmap. No new assignments.
+- **Private inputs, not committed.** Recovery report, SHA-256 `76d2ad61e83312b5816a250f3a6739eca7371274afefebb5b59761a55213d4c6`, and the register above.
+- **Verification in R3.**
+  - Re-fetched all pins. The queue `c7c117d` and the PR #109 SHA resolve, and the queue text records the stated states.
+  - Knowledge `2c4c194`, engine `04fe81e`, lab `af386ab`, native `0ff20ca`, canonical `1267383` and main `cd59a8c` are unchanged.
+  - Earlier results stand as recorded in the report. No game-fact, lab, native, hosted CI or XP Stash test.
+- **Remaining blockers.**
+  - Tiers B–D unverified (113 + 20 + 238 rows).
   - Two open-provenance items.
-  - Tiers B–D are unverified.
-  - D5 decisions.
+  - Shared-resource (D5) decisions.
   - Burrow relicensing confirmation.
-  - Read-only session, so no push.
   - Firemaking activation gates (existing owners).
-- **Next.** Coordinator review. The critical path remains D1 under existing native ownership.
+  - Read-only session, so no push.

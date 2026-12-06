@@ -1,4 +1,4 @@
-# PF-K10-RECON · Pathfinder knowledge reconciliation (v0.1.0, revision R2)
+# PF-K10-RECON · Pathfinder knowledge reconciliation (v0.1.0, revision R3)
 
 **Status: documentation and reconciliation only. HOLD for coordinator review.** This is an owner-authorized exception to the knowledge HOLD, limited to this report. No catalog, schema, engine, lab, native, playtest or `main` change accompanies it. Pathfinder stays default-disabled. Dragon Slayer I stays frozen.
 
@@ -7,12 +7,13 @@
 | R0 | Reconciled the material reachable in the repository. The primary recovery inputs were missing (blocker R-1). |
 | R1 | R-1 cleared. Folds in the recovery report and source register, verifies the register against Git, and revises §1–§8. |
 | R2 | Coordinator corrections. Adds the record-count reconciliation (696 versus 575, §1.0) and an exclusive verification-tier partition of all 696 rows (§1.1). Specifies the shared-resource architecture (§2.1). Replaces §5 with a source-specific rights classification. Adds a preserved gap register (§5.1). Softens R1 confidence wording that could read as verified game facts. |
+| R3 | Final documentation correction after coordinator acceptance of R2. The register count is resolved at 696; the 575 figure came from an incomplete view of the same file (§1.0). Clarifies row positions. Closes the digest blocker. Refreshes the queue pin to `c7c117d` and the coordination state (§0.1). All other content unchanged. |
 
 ## 0. Pins and inputs
 
 | Ref | SHA | Notes |
 | --- | --- | --- |
-| `engineering/queue` | `2a2f4ca08679a50037a990438f8ae1ad9b2395f4` | The binding launch scope makes Firemaking the only active slice. |
+| `engineering/queue` | `c7c117d11b4afd33970f57b7d78765a65581e37d` | Refreshed in R3. R0–R2 used `2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. The binding launch scope is unchanged. |
 | `dev/pathfinder-knowledge` (R0 base) | `2c4c194d3412815eb69239152ff6a7d2e02d3678` | Recorded knowledge HOLD pin. No concurrent writer. |
 | `dev/pathfinder-engine` | `04fe81eb3387aee2096dee512c3cbd08cf4e60d9` | Engine HOLD. |
 | `dev/pathfinder-lab` | `af386abf4c536812f056741e3f13ff70d23ac606` | PF-L11. |
@@ -20,6 +21,21 @@
 | `test/r02-windows-playtest` | `1267383da2aa98f99ff0d2da653ce65b45fd8f24` | Not touched. |
 | `main` | `cd59a8cea0430b87313aed0caccd29e7d11a2116` | Not touched. |
 | Burrow donor (private repository) | `eb962df3962eb56b258ee065e50c9ee1d457e479`, `f2c8f70a118a4c681c8c9ff598ea1ae8196c1415` | Main donor pins named in the register. |
+
+All other pins above were re-fetched in R3 and are unchanged.
+
+### 0.1 Coordination state at `engineering/queue@c7c117d`
+
+| Item | State |
+| --- | --- |
+| Pathfinder Firemaking | **Only active** Pathfinder integration slice (PF-N01-B-INTEGRATION, `dev/pathfinder-native`). Default-disabled. |
+| Dragon Slayer I | **Frozen** at `d929b8b240188fc76df0287921bd1cfe5dacbef7`. PF-L06 BLOCKED/INDETERMINATE. |
+| PF-L11 | **Independently complete** at `af386abf4c536812f056741e3f13ff70d23ac606`: INV-1 accepted (DIRECT, SETTLED_EMPTY), C3-W mounted wiring verified. |
+| C3-INV | **Owner implementation clearance pending.** INV-4 still withholds carried inventory. |
+| PREP-T01-R2 | **CANDIDATE / HOLD** in draft PR #109 at `7347b494a59e6f25f03a8e11d7121269200b0264`. Native disposable-profile qualification pending. |
+| Signed-in Windows acceptance | **Pending.** |
+| PREP-T02 | **Blocked**, pending accepted native Pre-Pot qualification. |
+| Pathfinder activation | Separate owner decision. The four activation gaps and policy windows remain open. |
 
 The two private recovery inputs are kept outside Git and identified by digest:
 
@@ -30,21 +46,18 @@ The two private recovery inputs are kept outside Git and identified by digest:
 
 ## 1. Recovered research inventory
 
-### 1.0 Record-count reconciliation: 696 versus 575
+### 1.0 Record count: 696 (resolved in R3)
 
-| Measure on the reviewed file (SHA-256 `092cef23…2598`, 372,521 bytes) | Value |
+| Measure on the register (SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598`, 372,521 bytes) | Value |
 | --- | --- |
 | Physical lines | 697 CRLF-terminated lines: 1 header and 696 data lines. There is no trailing blank line. The upload metadata's "698 lines" is a display count, not a parse result. |
-| Parsed records | **696** (indices 0–695), each with 14 fields. Python `csv`, pandas C engine and pandas Python engine agree. No field contains an embedded newline. Every record is distinct, and (`name`, `location`) is unique. |
+| Data records | **696**, each with 14 columns. Python `csv`, pandas C engine and pandas Python engine agree. No field contains an embedded newline. Every record is distinct, and (`name`, `location`) is unique. |
 | Recovery report's own figure | 696. Consistent. |
 | Distinct `name` values | 578 (several archive copies share a path). Distinct non-empty `sha256` values: 355. |
 
-**575 is not a parse result of this file.** Two exact derivations were found, and this pass cannot tell which the coordinator's view used:
+**Positions, not an index column.** The CSV has no index column. Ranges such as "0–695" or "0–574" in this report are **zero-based parser row positions** of data records after the header. Position *n* is physical line *n* + 2.
 
-1. **Subset by inspection class.** 696 − 98 ("Historical saved file located; bytes not separately verified") − 23 ("GitHub ref and historical branch discovered") = **575 exactly**. These are the two classes that carry no file content at all.
-2. **Truncated view.** A reader that stops after data index 574 (the end of physical line 576, byte offset 314,068 of 372,521) also shows exactly 575 rows, indices 0–574. In that case data rows 575–695 (121 rows, from `PATHFINDER-SKILLS-WAVE-03/BASELINE.md` onward) were never read. That range includes part of Waves 3–4 and the later register families.
-
-**Resolution required.** The coordinator should supply the SHA-256 and byte length of the copy that showed 575. If it equals `092cef23…2598`, the view was truncated (derivation 2) and the canonical count is 696. If it differs, the register exists in two versions and both must be pinned before acceptance. Until then this report counts against the 696-record file named in §0.
+**Resolution.** The coordinator independently reopened and hashed the original register: identical SHA-256, 372,521 bytes, 697 physical lines, 696 data records, 14 columns. The earlier 575 count came from an **incomplete view of this same file**, not from a second register version. That matches the truncation derivation found in R2: a view ending after row position 574 (physical line 576, byte offset 314,068) shows exactly 575 records and omits positions 575–695 (121 records). The other R2 arithmetic match, which excluded the 98 saved-file and 23 branch-discovery rows, was a numerical coincidence. **The canonical count is 696.** The digest blocker raised in R2 is closed.
 
 ### 1.1 Register verification tiers (exclusive partition of all 696 rows)
 
@@ -272,7 +285,7 @@ The following are **not** verified game facts and must not be cited as such: est
 | --- | --- | --- |
 | Provenance | December 6 voice Magic details; Fresh Account to SotE plugin | OPEN |
 | Provenance | 98 saved files and 42 split transfer parts with no byte verification; 113 tier B hashes not rechecked | OPEN |
-| Provenance | Register count 696 versus 575 (§1.0) | OPEN pending the coordinator's digest |
+| Provenance | Register count 696 versus 575 (§1.0) | **CLOSED in R3.** Same file; 575 was an incomplete view. Canonical count 696. |
 | Game fact | C-1 to C-6 conflicts | OPEN; all values preserved |
 | Game fact | G01 gear IDs; G02 K07 mechanics depth; G03 diary task observation; G04 route manifests | OPEN (recovery report) |
 | Game fact | Every K01–K16 value outside PF-K03 and PF-K05; Burrow rate and timing estimates | Unverified candidates |
@@ -318,11 +331,11 @@ Firemaking is the only executable slice. All other work is preparation, dependen
 
 ## 8. Recommended next assignments
 
-1. **Next engineering dispatch (critical path):** D1 within existing native ownership, once PREP-T01-R2 frees the lane. No knowledge-lane dependency.
+1. **Next engineering dispatch (critical path):** D1 within existing native ownership, once the PREP-T01-R2 candidate (draft PR #109, `7347b49`, HOLD) is resolved by its owner. No knowledge-lane dependency. R3 creates no new assignment.
 2. **Next knowledge dispatch, after coordinator review:** PF-K11-PREP, a source-only mapping of quest, unlock and diary-completion evidence through Central Intelligence. It uses K04, K06 and K13 as donors and K06's Desert Hard regressions as test lineage, in the shape of PF-K08. No data import.
 3. **Owner:** D9. Recover the December 6 voice details and the Fresh Account to SotE plugin citation. Decide Burrow relicensing intent (D8).
 4. **Coordinator:** the D5 decision in §2.1 before any second skill is designed, and routing the XP Stash divergence finding to the #98 owner for executed confirmation or rebuttal.
-5. **Coordinator:** provide the digest of the 575-row register view (§1.0).
+5. ~~**Coordinator:** provide the digest of the 575-row register view (§1.0).~~ Closed in R3.
 
 ## Verification performed
 
@@ -338,6 +351,11 @@ Firemaking is the only executable slice. All other work is preparation, dependen
   - Re-parsed the same file (digest unchanged, `092cef23…2598`) with three parsers: 696 records each.
   - Recomputed the exclusive tier partition A 325, B 113, C 20, D 238, totaling 696.
   - Found both exact 575 derivations (§1.0).
+- R3:
+  - Re-fetched every pin. Confirmed queue `c7c117d` and PR #109 candidate `7347b49` resolve.
+  - Confirmed the queue text records the §0.1 states.
+  - Confirmed the knowledge, engine, lab, native, canonical and `main` heads are unchanged.
+  - The coordinator's independent register hash matches this report's input exactly.
 - Shared-resource finding (R2): read `XpEngine.source` and its balance merge at canonical `1267383`, and compared them to `numeric/2` tier rules. Source reading only; not executed.
 - Not performed:
   - Bytes for tiers B–D, including the **98 saved files** and **42 split transfer parts**.
