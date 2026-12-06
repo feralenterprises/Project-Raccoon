@@ -440,11 +440,24 @@ public final class BankNativeLifecycleTests {
 			t.accept("header: search \"" + q + "\": no leftover widgets (" + live + ")", live == ours(root).size() && live <= 2);
 		}
 
-		// Compact control: option 1 Outfit, option 2 Pre-pot, both dispatched; the label names both.
+		// The long valuation blocks the second wrench slot but leaves room for both controls on the right.
 		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345K)";
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
-		t.accept("compact: a long valuation title leaves one visible button", now.size() == 1);
+		Rectangle valuationChest = n.outfitIconBounds(), valuationPot = n.prePotIconBounds();
+		t.accept("header: long valuation uses the clear pair to the right of the title",
+			now.size() == 2 && valuationChest != null && valuationPot != null
+				&& valuationChest.x >= textBox(title).getMaxX() && valuationPot.x == valuationChest.getMaxX() + 2
+				&& valuationPot.getMaxX() <= close.bounds.x);
+		t.accept("header: long valuation keeps two independent single-action controls",
+			now.stream().anyMatch(w -> w.bounds.equals(valuationChest) && "Show Best in Bank".equals(w.actions.get(0)) && w.actions.get(1) == null)
+				&& now.stream().anyMatch(w -> w.bounds.equals(valuationPot) && "Show Pre-pot".equals(w.actions.get(0)) && w.actions.get(1) == null));
+
+		// A right-side bank control breaks up the remaining gap, leaving only single-button slots.
+		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(430, 2, 20, 20)));
+		n.showButtons(o, p, pressed::add);
+		now = ours(root);
+		t.accept("compact: no clear pair leaves one visible button", now.size() == 1);
 		if (now.size() == 1) {
 			W c = now.get(0);
 			t.accept("compact: the chest has a left-click outfit and right-click Pre-pot",
@@ -460,6 +473,7 @@ public final class BankNativeLifecycleTests {
 		}
 
 		// Back to a short title: the pair returns, the compact control is gone, each button dispatches its own action.
+		client.widgets.remove(R02BankNative.BANK_TUT);
 		title.text = "The Bank of Gielinor";
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
