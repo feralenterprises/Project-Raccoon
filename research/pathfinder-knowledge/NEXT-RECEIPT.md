@@ -1,24 +1,42 @@
-# PF-K10-RECON · NEXT receipt (revision R1)
+# PF-K10-RECON · NEXT receipt (revision R2)
 
-- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. The reconciliation is complete, with the recovered research folded in. **HOLD for coordinator review.** This was an owner-authorized exception to the knowledge HOLD, for documentation only.
-- **Dispatch and base.** `engineering/queue@2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. Knowledge base `2c4c194d3412815eb69239152ff6a7d2e02d3678`. R0 is the parent commit; the PF-K09-PREP receipt is preserved in Git history.
-- **Deliverable.** [Reconciliation report R1](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
+- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. The R2 corrections are complete. **HOLD for coordinator review.** This is documentation and reconciliation only, under an owner-authorized exception to the knowledge HOLD.
+- **Lineage.** Base `2c4c194` (knowledge HOLD pin), then R0 `528c3d5`, then R1 `ecdf151`, then R2 (this commit). R0 and R1 are preserved. This is a local commit only; nothing was pushed or published.
+- **Deliverable.** [Reconciliation report R2](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
 - **Private inputs, not committed.**
   - Recovery report, SHA-256 `76d2ad61e83312b5816a250f3a6739eca7371274afefebb5b59761a55213d4c6`.
-  - Source register (696 rows), SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598`.
-  - Both contain local, private or holdout references.
-- **Input pins.** Engine `04fe81e`, lab `af386ab`, native `0ff20ca`, canonical `1267383`, main `cd59a8c`, Burrow `eb962df` and `f2c8f70`.
-- **Verification.**
-  - Recovered manifest: 5/5.
+  - Source register, SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598` (372,521 bytes).
+- **Corrected record counts.**
+  - The register has **696** data records (indices 0–695) on 697 physical lines (1 header plus 696 data lines).
+  - 575 is reproduced exactly two ways:
+    1. Excluding 98 saved-file rows and 23 branch-discovery rows.
+    2. A view truncated after data index 574 (byte 314,068), which drops 121 rows.
+  - The coordinator should supply the digest of the 575-row copy to decide which applies.
+- **Verification tiers** (exclusive, 696 rows):
+  - A: 325 Git-backed, **325/325 verified**.
+  - B: 113 hashes outside Git, not rechecked.
+  - C: 20 blob IDs, existence only.
+  - D: 238 with no byte identity, including the **98 saved files** and **42 split parts**, which are unverified.
+- **Shared resources.** One canonical layering is proposed:
+  - L1: the existing shared account snapshot for holdings.
+  - L2: one allocation contract with `numeric/2` reference semantics (coordinator approves, engine implements, lab qualifies).
+  - L3: domain calculators.
+  - XP Stash adopts L2 under its existing #98 AFK-088 step 3. Sourcing journeys become lab vectors.
+  - Finding, from source reading only and not executed: XP Stash sums current and historical bank into one balance, which is the PF-K08 30 + 100 vector. D5 stays OPEN pending decisions.
+- **Rights.** Each source is classified P, U, W, G, X or M. Burrow's BSD-2 licenses only Burrow's own expression, not Wiki- or guide-derived content.
+- **Verification run.**
+  - Manifest: 5/5.
   - Firemaking facts against the engine: 4/4.
-  - Engine `build.sh test` under OpenJDK 21 with `--release 11`, not the pinned gate: 312 passed, 0 failed, 1 unavailable.
-  - Register: 325/325 file hashes match Git bytes; 20/20 blob IDs and 18/18 commits resolve; diary counts recomputed.
-  - No validator run on held data, no lab, native, live or hosted CI, and no game-fact verification.
-- **Exclusions.** No held, restricted, third-party or private content is reproduced. No code, schema, other lane, playtest or `main` change.
+  - Informal engine run (JDK 21 `--release 11`): 312 passed, 0 failed, 1 unavailable.
+  - Register tier A: 325/325, 20/20 blob IDs, 18/18 commits.
+  - R2 re-parse: 3 parsers, 696 each.
+  - No game-fact, lab, native, hosted CI or XP Stash test.
 - **Blockers.**
-  - The author session had read-only repository access, so it could not push.
-  - Two open-provenance items remain (December 6 voice Magic details; the Fresh Account to SotE plugin).
-  - 42 split transfer parts and 98 saved files are not byte-verified.
-- **Next.**
-  - The Firemaking critical path stays with existing native ownership (C3-INV, activation gaps 1–4).
-  - Proposed knowledge follow-up after review: PF-K11-PREP, a source-only evidence mapping for quest, unlock and diary completion.
+  - The 575 digest.
+  - Two open-provenance items.
+  - Tiers B–D are unverified.
+  - D5 decisions.
+  - Burrow relicensing confirmation.
+  - Read-only session, so no push.
+  - Firemaking activation gates (existing owners).
+- **Next.** Coordinator review. The critical path remains D1 under existing native ownership.
