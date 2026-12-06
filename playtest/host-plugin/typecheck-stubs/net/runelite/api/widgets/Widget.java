@@ -33,6 +33,7 @@ public interface Widget {
 	default net.runelite.api.FontTypeFace getFont() { return null; }
 	default Widget setText(String text) { return this; }
 	default Widget setTextColor(int textColor) { return this; }
+	default String getName() { return null; }
 	default Widget setName(String name) { return this; }
 	default Widget setHidden(boolean hidden) { return this; }
 	default Widget setPos(int x, int y, int xMode, int yMode) { return this; }
