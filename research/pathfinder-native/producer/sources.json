@@ -1,0 +1,232 @@
+[
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureDispatcher.java",
+    "sha": "bd5d6685707bc8c1325b4ced6d0d05328bd998fe",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/TestFixtures.java",
+    "sha": "ec4fae40dae45e39f362939ca0cb8e79c9c2a13f",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/AccountStore.java",
+    "sha": "fbb8bc13eabd742f8e487b18832001089fef6950",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/BankCapture.java",
+    "sha": "9448a27a879283d07ad0db6b038958200acbbd74",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/LiveObservation.java",
+    "sha": "85d20c1305c1e9797e310a860f2557696077b7d7",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/LiveSnapshots.java",
+    "sha": "3ac1e99905861971083125c964f0e903b12ab603",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/LiveDispatch.java",
+    "sha": "6206431f4c28208af477c9bfb9e9a678b7b69783",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/host/ClientPhase.java",
+    "sha": "b1ee8fe287d813c7ce4ec04263dd0dfab0e2a3d1",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02test/java/com/feralenterprises/raccoon/playtest/r02/acceptance/BankCaptureTests.java",
+    "sha": "2520cd1384c9227b94ec2541908a3a255ff785af",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02PlaytestPlugin.java",
+    "sha": "775403f3deac86b832045be78044ab33c84af664",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Container.java",
+    "sha": "bee00d405120e84e7170f8de6ca45b1c49bd2a5e",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Coverage.java",
+    "sha": "e4f381664b3f9482cccecbff0fc99cfc60110f20",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureClock.java",
+    "sha": "d5618e57f2429c7871e9f6f3b43f134923d15fed",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Appearance.java",
+    "sha": "10752adb2c88aa166e11cec6e4f354f9809593f6",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ActivityObservation.java",
+    "sha": "c303fe0eb5fde7fdb2ef70c6f6148c81bbffcf8f",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/AccountScope.java",
+    "sha": "cb82018770b11ad7c3a18c90f702c53475ace4d8",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/AccountSkills.java",
+    "sha": "c7c117ea76b03e7012b2a5eaef83cecf3f7bc15b",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/CaptureState.java",
+    "sha": "6eb2844b1b251b5fa22a1d2ff5688ffbec810088",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/EncounterDef.java",
+    "sha": "07f8328f23b48f28f40cca4d63ef8aa0467c707b",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ArchiveRecord.java",
+    "sha": "97346093601bdf550f058ef583e2215539b12bbd",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ContainerState.java",
+    "sha": "953e0f3f072824f428f2e4fb56c50a1c17e720ae",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Evidence.java",
+    "sha": "7d93d005ea1a1fb164dfd0cc7f7ace35a3c70127",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ContainerObservation.java",
+    "sha": "609984bf8364fa969a087d1e1477ea7d2b058b2a",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureAction.java",
+    "sha": "630cea2e64c0beabbae38dfb417977b527e7f6a8",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/EvidenceStatus.java",
+    "sha": "0e26e835d93282c05012aa21de0723e320982708",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Subscription.java",
+    "sha": "ba891da32852fde005d76d0aa56b29261e7d179b",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/SkillObservation.java",
+    "sha": "455e8cc28d2e4ca968350ec6b6e923a9f5e26b22",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ObservedItem.java",
+    "sha": "a86b548f9f653c075e84411c7c5515ccf0bd9ed3",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/FixtureSnapshot.java",
+    "sha": "1a8eb2b22617f06e85eaf1c5e0e82a0ce14d66d5",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Registry.java",
+    "sha": "1b0679e0c8fe91b22cf8b5a8b2ae71ce5e67d1bf",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ItemDef.java",
+    "sha": "fae9d2558c0b457354c10787f75e2d05edad5224",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/QuestState.java",
+    "sha": "13ba1e71b857d4a911e60ce73c08f2dd5338d319",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/Ownership.java",
+    "sha": "7ba061ad62eb521f5dac5b316b8c30375aa1d6eb",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "src/r02/java/com/feralenterprises/raccoon/playtest/r02/fixture/ImportedLoot.java",
+    "sha": "5eabf7db465870770db023cda00f8c0f7b6765a8",
+    "ref": "095348b27daaa56fcdde5569394c38c8a86aa898"
+  },
+  {
+    "path": "research/pathfinder-native/src/main/java/com/feralenterprises/raccoon/pathfinder/nativebridge/NativeEvidenceAdapter.java",
+    "sha": "bd3dfaf1631afe363ce44d29cd2135e258fc9d14",
+    "ref": "081248cd649eba9eb91c4335b3eba34b9c01736f"
+  },
+  {
+    "path": "research/pathfinder-native/src/test/java/com/feralenterprises/raccoon/pathfinder/nativebridge/NativeEvidenceAdapterTests.java",
+    "sha": "2bdd2b2705e02e67f989292f6a14c041b213e2bb",
+    "ref": "081248cd649eba9eb91c4335b3eba34b9c01736f"
+  },
+  {
+    "path": "research/pathfinder-native/src/test/java/pf/PinnedNumericReply.java",
+    "sha": "f02f38b46e9db18a37d867225ac6f5653df4f14c",
+    "ref": "081248cd649eba9eb91c4335b3eba34b9c01736f"
+  },
+  {
+    "path": "LICENSE",
+    "sha": "1357dc78d2328a8be22f6bdf90c3924e7b7ddaa0",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/package/numeric/ALLOWLIST",
+    "sha": "d079aa990178068128c789fc68276d102d9d95f5",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/package/numeric/NOTICE",
+    "sha": "fd318399474ca3db2b2d42d5d4076d323f18116b",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/data/numeric/firemaking-owned-stock.json",
+    "sha": "6ef31fca01daabc7d4d2cab36e5df8f089beac32",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/src/main/java/pf/Json.java",
+    "sha": "440fb4104df41fa2fc6c65d9d545ab3af5c6330a",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/src/main/java/pf/Values.java",
+    "sha": "5d02c51e900926a001567f44800a75f7a2babdef",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/src/main/java/pf/XpTable.java",
+    "sha": "620dfc0aca4c61929f8d37c7cc1a3510522c83c5",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/src/main/java/pf/Numeric.java",
+    "sha": "49f8ef1435da9450462f4ffc313ca4802c55c5c4",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  },
+  {
+    "path": "research/pathfinder-engine/engine/src/main/java/pf/NumericMain.java",
+    "sha": "522cfa449089595e219f1317cea817d5add54da6",
+    "ref": "96f3919c1443e4b0f304d54ac2a474c973d204ec"
+  }
+]

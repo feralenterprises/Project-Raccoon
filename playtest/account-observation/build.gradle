@@ -39,7 +39,7 @@ sourceSets.main.java {
 		'**/fixture/Container.java', '**/fixture/ContainerObservation.java', '**/fixture/ContainerState.java',
 		'**/fixture/CaptureState.java', '**/fixture/Coverage.java', '**/fixture/ObservedItem.java',
 		'**/fixture/Ownership.java', '**/fixture/SkillObservation.java',
-		'**/fixture/AccountSkills.java', '**/host/AccountStore.java',
+		'**/fixture/AccountSkills.java', '**/host/AccountStore.java', '**/host/BankCapture.java',
 		// Checkpoint 7/8: the host's intelligence contract, and the real live frame and dispatcher for end-to-end tests.
 		'**/host/AccountIntelligence.java', '**/host/LiveFrame.java', '**/host/LiveSnapshots.java', '**/fixture/*.java'
 }

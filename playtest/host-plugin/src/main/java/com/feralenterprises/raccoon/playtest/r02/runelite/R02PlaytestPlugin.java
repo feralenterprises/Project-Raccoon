@@ -7,6 +7,8 @@ import com.feralenterprises.raccoon.playtest.r02.host.NameAudit;
 import com.feralenterprises.raccoon.playtest.r02.host.PlaytestSession;
 import java.awt.Color;
 import java.awt.Dimension;
+import com.feralenterprises.raccoon.playtest.r02.host.BankCapture;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.ModeWitness;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.time.Instant;
@@ -93,6 +95,9 @@ public class R02PlaytestPlugin extends Plugin {
 	 */
 	private Map<Integer, Long> wornEvent, invEvent;
 	private String carriedAccount;
+	private LiveObservation.InventoryEvidence qualifiedInventoryEvent;
+	private long collectorEpoch, collectorSequence;
+	private long collectorAccount = -1;
 	/** Container presence of the last reading ("worn=client inv=event" ...), recorded only when it changes. */
 	private String lastPresence;
 	/** Client thread: the bank capture gate (Burrow's semantics); its accepted bank is the only bank a reading carries. */
@@ -211,6 +216,7 @@ public class R02PlaytestPlugin extends Plugin {
 
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged e) {
+		if (e.getGameState() != GameState.LOGGED_IN) retireCollectorRead();
 		HostLifecycle h = host;
 		if (h != null) h.gameState(e.getGameState().name());
 		maybeAudit(e.getGameState());
@@ -418,12 +424,22 @@ public class R02PlaytestPlugin extends Plugin {
 			// Never the event's container as such: only a gated, stable read may stand as the bank (Solis review of #14).
 			offerBank(h);
 			return;
-		} else if (hash != -1 && e.getItemContainer() != null && e.getItemContainer().getItems() != null) {
+		}
+		CollectorRead eventRead = id == InventoryID.INV ? beginCollectorRead(h, hash, Instant.now()) : null;
+		ItemContainer container = e.getItemContainer();
+		if (id == InventoryID.INV) qualifiedInventoryEvent = null;
+		if (hash != -1 && container != null && container.getItems() != null) {
 			// Kept even while LOADING (no reading is taken then), for this account only.
 			String key = LiveObservation.accountKey(hash);
 			if (!key.equals(carriedAccount)) { wornEvent = null; invEvent = null; carriedAccount = key; }
-			if (id == InventoryID.WORN) wornEvent = items(e.getItemContainer());
-			else invEvent = items(e.getItemContainer());
+			if (id == InventoryID.WORN) wornEvent = items(container);
+			else {
+				invEvent = items(container);
+				Map<Integer, Integer> forms = inventoryForms(eventRead, invEvent);
+				LiveObservation.SourceStamp source = finishCollectorRead(h, eventRead);
+				if (source != null) qualifiedInventoryEvent = new LiveObservation.InventoryEvidence(
+					source, LiveObservation.InventoryOrigin.EVENT, invEvent, forms);
+			}
 		}
 		readLive();
 		if (id == InventoryID.INV && activityBound()) {
@@ -484,14 +500,20 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/** Client thread: offer one raw bank read to the gate; publish only a newly accepted bank. */
 	private void offerBank(HostLifecycle h) {
-		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Accepted before = bankCapture.accepted();
-		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Outcome o = bankCapture.offer(rawBank(client, itemManager), tick, Instant.now());
+		BankCapture.Accepted before = bankCapture.accepted();
+		Instant at = Instant.now();
+		CollectorRead read = beginCollectorRead(h, client.getAccountHash(), at);
+		Map<Integer, Integer> forms = read == null ? null : new LinkedHashMap<>();
+		BankCapture.Raw raw = rawBank(client, itemManager, forms);
+		LiveObservation.SourceStamp source = finishCollectorRead(h, read);
+		BankCapture.Source qualified = source != null && forms.size() <= BankCapture.MAX_ENTRIES ? source.bankSource(forms) : null;
+		BankCapture.Outcome o = bankCapture.offer(raw, tick, at, Instant.now(), qualified);
 		if (o != lastBankOutcome) {
 			lastBankOutcome = o;
 			String detail = o.name();
 			SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-capture", detail); });
 		}
-		com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Accepted a = bankCapture.accepted();
+		BankCapture.Accepted a = bankCapture.accepted();
 		if (a == null || a == before) return;
 		bank = a.items;
 		bankAt = a.at;
@@ -575,7 +597,11 @@ public class R02PlaytestPlugin extends Plugin {
 	}
 
 	/** Raw client facts for the bank gate (client thread). A missing or unfilled container is null, never empty. */
-	static com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Raw rawBank(Client client, ItemManager items) {
+	static BankCapture.Raw rawBank(Client client, ItemManager items) {
+		return rawBank(client, items, null);
+	}
+
+	private static BankCapture.Raw rawBank(Client client, ItemManager items, Map<Integer, Integer> forms) {
 		try {
 			boolean in = client.getGameState() == GameState.LOGGED_IN;
 			long before = client.getAccountHash();
@@ -586,8 +612,14 @@ public class R02PlaytestPlugin extends Plugin {
 				slots = new java.util.ArrayList<>(c.getItems().length);
 				for (Item i : c.getItems()) {
 					if (i == null) { slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(-1, 0, true)); continue; }
-					boolean def = i.getId() <= 0 || i.getQuantity() <= 0 || items.getItemComposition(i.getId()) != null;
-					slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(i.getId(), i.getQuantity(), def));
+					int id = i.getId();
+					int quantity = i.getQuantity();
+					ItemComposition definition = id > 0 && quantity > 0 ? items.getItemComposition(id) : null;
+					if (forms != null && id != BankCapture.FILLER && definition != null) {
+						Integer form = firemakingForm(id, definition);
+						if (form != null) forms.put(id, form);
+					}
+					slots.add(new BankCapture.Slot(id, quantity, id <= 0 || quantity <= 0 || definition != null));
 				}
 			}
 			int tabs = 0;
@@ -612,9 +644,24 @@ public class R02PlaytestPlugin extends Plugin {
 	private void readLive() {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
-		boolean invEmpty = inventorySettledEmpty();
-		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), invEmpty, Instant.now());
-		if (o == null) return;
+		Instant at = Instant.now();
+		long hash = client.getAccountHash();
+		if (hash == -1) return;
+		CollectorRead read = beginCollectorRead(h, hash, at);
+		Map<Integer, Long> direct = read(client.getItemContainer(InventoryID.INV));
+		boolean invEmpty = direct == null && inventorySettledEmpty();
+		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount,
+			this::describe, bankItems, wornSettledEmpty(), invEmpty, at, direct);
+		if (o == null || !o.accountKey().equals(LiveObservation.accountKey(hash))) return;
+		Map<Integer, Integer> forms = inventoryForms(read, direct);
+		LiveObservation.SourceStamp source = finishCollectorRead(h, read);
+		if (host != h || client.getGameState() != GameState.LOGGED_IN || client.getAccountHash() != hash) return;
+		LiveObservation.Builder attached = o.toBuilder(at);
+		BankCapture.Accepted accepted = bankCapture.accepted();
+		if (accepted != null && accepted.account == hash && accepted.at.equals(o.bankObservedAt())
+				&& accepted.items.equals(o.bank())) attached.bank(accepted);
+		if (source != null) attachFiremaking(attached, o, source, direct, forms, invEmpty);
+		o = attached.build();
 		lastReading = o;
 		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + (invEmpty && o.inventory() != null && o.inventory().isEmpty() ? "settled-empty" : presence(client, InventoryID.INV, o.inventory()));
 		if (!presence.equals(lastPresence)) {
@@ -623,6 +670,108 @@ public class R02PlaytestPlugin extends Plugin {
 			SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("live-containers", presence); });
 		}
 		h.live(o);
+	}
+
+	private void attachFiremaking(LiveObservation.Builder attached, LiveObservation observation,
+			LiveObservation.SourceStamp source, Map<Integer, Long> direct, Map<Integer, Integer> forms, boolean settledEmpty) {
+		Integer level = observation.levels().get("firemaking");
+		Long xp = observation.xp().get("firemaking");
+		if (level == null || level < 1 || level > 99 || xp == null || xp < 0 || xp > 200_000_000L) return;
+		LiveObservation.InventoryEvidence inventory = null;
+		if (direct != null) {
+			inventory = new LiveObservation.InventoryEvidence(source, LiveObservation.InventoryOrigin.DIRECT, direct, forms);
+		} else if (qualifiedInventoryEvent != null && qualifiedInventoryEvent.belongsTo(source, observation.inventory())) {
+			inventory = qualifiedInventoryEvent;
+		} else if (settledEmpty && observation.inventory() != null && observation.inventory().isEmpty()) {
+			inventory = new LiveObservation.InventoryEvidence(source, LiveObservation.InventoryOrigin.SETTLED_EMPTY, Map.of(), Map.of());
+		}
+		attached.firemaking(new LiveObservation.FiremakingEvidence(source, xp, level, inventory));
+	}
+
+	private void retireCollectorRead() {
+		collectorEpoch++;
+		qualifiedInventoryEvent = null;
+		bankCapture.retireSource();
+	}
+
+	private CollectorRead beginCollectorRead(HostLifecycle h, long hash, Instant at) {
+		if (!client.isClientThread()) return null;
+		if (collectorAccount != hash) {
+			retireCollectorRead();
+			collectorAccount = hash;
+		}
+		if (hash == -1 || client.getGameState() != GameState.LOGGED_IN) return null;
+		BankCapture.World world = ordinaryWorld(client.getWorldType());
+		if (world == null) return null;
+		String account = LiveObservation.accountKey(hash);
+		ModeWitness mode = h.accountModeWitness(account).orElse(null);
+		return mode == null ? null : new CollectorRead(hash, collectorEpoch, ++collectorSequence, at, world, mode);
+	}
+
+	private LiveObservation.SourceStamp finishCollectorRead(HostLifecycle h, CollectorRead read) {
+		if (read == null || host != h || collectorEpoch != read.epoch || client.getGameState() != GameState.LOGGED_IN
+				|| client.getAccountHash() != read.hash) return null;
+		String account = LiveObservation.accountKey(read.hash);
+		BankCapture.World world = ordinaryWorld(client.getWorldType());
+		return LiveObservation.SourceStamp.match(account, read.mode, h.accountModeWitness(account).orElse(null),
+			read.world, world, read.sequence, read.at, Instant.now());
+	}
+
+	private static BankCapture.World ordinaryWorld(java.util.EnumSet<net.runelite.api.WorldType> types) {
+		if (types == null) return null;
+		if (types.isEmpty()) return BankCapture.World.FREE;
+		return types.equals(java.util.EnumSet.of(net.runelite.api.WorldType.MEMBERS)) ? BankCapture.World.MEMBERS : null;
+	}
+
+	private static final class CollectorRead {
+		final long hash, epoch, sequence;
+		final Instant at;
+		final BankCapture.World world;
+		final ModeWitness mode;
+
+		CollectorRead(long hash, long epoch, long sequence, Instant at, BankCapture.World world, ModeWitness mode) {
+			this.hash = hash; this.epoch = epoch; this.sequence = sequence; this.at = at; this.world = world; this.mode = mode;
+		}
+	}
+
+	private Map<Integer, Integer> inventoryForms(CollectorRead read, Map<Integer, Long> inventory) {
+		if (read == null || inventory == null || inventory.isEmpty() || itemManager == null) return Map.of();
+		Map<Integer, Integer> forms = new LinkedHashMap<>();
+		for (int id : inventory.keySet()) {
+			try {
+				Integer form = firemakingForm(id, itemManager.getItemComposition(id));
+				if (form != null) forms.put(id, form);
+			} catch (RuntimeException unavailable) {
+				// A missing cache definition cannot certify an item form.
+			}
+		}
+		return forms;
+	}
+
+	private static Integer firemakingForm(int id, ItemComposition definition) {
+		if (definition == null || !ItemFormMethods.AVAILABLE) return null;
+		try {
+			return BankCapture.firemakingForm(id, (Integer) ItemFormMethods.ID.invoke(definition),
+				(Integer) ItemFormMethods.NOTE.invoke(definition), (Integer) ItemFormMethods.LINKED.invoke(definition),
+				(Integer) ItemFormMethods.PLACEHOLDER.invoke(definition));
+		} catch (ReflectiveOperationException | RuntimeException unavailable) {
+			return null;
+		}
+	}
+
+	/** The frozen display stubs omit the pinned RuneLite cache getters. An absent getter leaves the form unknown. */
+	private static final class ItemFormMethods {
+		static final java.lang.reflect.Method ID = getter("getId"), NOTE = getter("getNote"),
+			LINKED = getter("getLinkedNoteId"), PLACEHOLDER = getter("getPlaceholderTemplateId");
+		static final boolean AVAILABLE = ID != null && NOTE != null && LINKED != null && PLACEHOLDER != null;
+
+		private static java.lang.reflect.Method getter(String name) {
+			try {
+				return ItemComposition.class.getMethod(name);
+			} catch (NoSuchMethodException | SecurityException unavailable) {
+				return null;
+			}
+		}
 	}
 
 	private static String presence(Client client, int id, Map<Integer, Long> read) {
@@ -675,6 +824,15 @@ public class R02PlaytestPlugin extends Plugin {
 			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
 			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
 			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, boolean wornEmpty, boolean invEmpty, Instant now) {
+		return observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, describe, bankItems,
+			wornEmpty, invEmpty, now, client.getAccountHash() == -1 ? null : read(client.getItemContainer(InventoryID.INV)));
+	}
+
+	private static LiveObservation observe(Client client, Map<Integer, Long> bank, Instant bankAt, String bankAccount,
+			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
+			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
+			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, boolean wornEmpty,
+			boolean invEmpty, Instant now, Map<Integer, Long> directInventory) {
 		long hash = client.getAccountHash();
 		if (hash == -1) return null;
 		String key = LiveObservation.accountKey(hash);
@@ -686,7 +844,7 @@ public class R02PlaytestPlugin extends Plugin {
 		for (Skill s : Skill.values()) b.skill(s.name(), client.getRealSkillLevel(s), client.getSkillExperience(s));
 		// The client's own container first; otherwise the copy its change event delivered to this same account.
 		boolean mine = key.equals(carriedAccount);
-		Map<Integer, Long> worn = read(client.getItemContainer(InventoryID.WORN)), inv = read(client.getItemContainer(InventoryID.INV));
+		Map<Integer, Long> worn = read(client.getItemContainer(InventoryID.WORN)), inv = directInventory;
 		if (worn == null && mine) worn = wornEvent;
 		if (worn == null && wornEmpty) worn = java.util.Collections.emptyMap();
 		if (inv == null && mine) inv = invEvent;
