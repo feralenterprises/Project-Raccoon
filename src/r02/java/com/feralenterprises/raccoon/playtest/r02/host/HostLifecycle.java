@@ -188,6 +188,14 @@ public final class HostLifecycle {
 	private Object nativeHiscoreClient;
 	private java.util.function.Consumer<Object> registerEvents = o -> { }, unregisterEvents = o -> { };
 	private AccountIntelligence intelligence;
+	private volatile AccountIntelligence modeWitnessSource;
+
+	/** Any thread: delegates to the existing live intelligence instance. */
+	public java.util.Optional<com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.ModeWitness> accountModeWitness(String accountKey) {
+		AccountIntelligence source = modeWitnessSource;
+		return source == null ? java.util.Optional.empty() : source.modeWitness(accountKey);
+	}
+
 	private Object intelligenceEvents;
 
 	/**
@@ -328,6 +336,7 @@ public final class HostLifecycle {
 		// Review blocker 1: no receipt or failure here may escape before the store closes.
 		if (intelligence != null) {
 			try { unregisterEvents.accept(intelligenceEvents); } catch (RuntimeException e) { quiet("account-intelligence", "unregister failed " + e.getClass().getSimpleName()); }
+			modeWitnessSource = null;
 			try { intelligence.close(); } catch (RuntimeException e) { quiet("account-intelligence", "close failed " + e.getClass().getSimpleName()); }
 			intelligence = null;
 			intelligenceEvents = null;
@@ -404,6 +413,7 @@ public final class HostLifecycle {
 						ai.setSessionCounts(activityFeed::sessionCounts);
 					registerEvents.accept(ai);
 						intelligence = ai;
+						modeWitnessSource = ai;
 						intelligenceEvents = ai;
 						s.setAccountIntelligence(ai);
 					} catch (RuntimeException e) {
