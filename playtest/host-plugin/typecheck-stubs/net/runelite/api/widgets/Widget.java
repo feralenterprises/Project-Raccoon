@@ -1,7 +1,26 @@
 package net.runelite.api.widgets;
 public interface Widget {
 	boolean isHidden();
-	/** BIB-001.4 bank controls: geometry reads and our own two header children only. */
+	/** Native header geometry and action ownership. */
+	default int getType() { return 0; }
+	default int getClickMask() { return 0; }
+	default Widget getParent() { return null; }
+	default int getRelativeX() { return 0; }
+	default int getRelativeY() { return 0; }
+	default int getWidth() { return 0; }
+	default int getHeight() { return 0; }
+	default int getScrollX() { return 0; }
+	default int getOriginalX() { return 0; }
+	default int getOriginalY() { return 0; }
+	default int getOriginalWidth() { return 0; }
+	default int getOriginalHeight() { return 0; }
+	default String[] getActions() { return null; }
+	default boolean hasListener() { return false; }
+	default int getXPositionMode() { return 0; }
+	default int getYPositionMode() { return 0; }
+	default int getXTextAlignment() { return 0; }
+	default int getWidthMode() { return 0; }
+	default int getHeightMode() { return 0; }
 	default java.awt.Rectangle getBounds() { return null; }
 	default int getScrollY() { return 0; }
 	default Widget[] getChildren() { return null; }

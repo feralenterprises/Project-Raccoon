@@ -99,7 +99,11 @@ public final class BankNativeLifecycleTests {
 	static final class W implements Widget {
 		Rectangle bounds;
 		Widget[] children;
-		int index = -1, scrollY;
+		int index = -1, scrollY, scrollX;
+		int xMode, yMode, widthMode, heightMode, revalidations;
+		boolean interactive;
+		W parent;
+		Rectangle staleDraw;
 		boolean hidden;
 		String text, name;
 		/** NATIVE-AUDIT-002 F-08: our client-side op listener and options, captured to drive them as the client would. */
@@ -112,7 +116,25 @@ public final class BankNativeLifecycleTests {
 		@Override public Widget setName(String value) { name = value; return this; }
 		@Override public Widget setText(String t) { text = t; return this; }
 		@Override public boolean isHidden() { return hidden; }
-		@Override public Rectangle getBounds() { return bounds; }
+		@Override public Rectangle getBounds() { return staleDraw == null ? bounds : staleDraw; }
+		@Override public int getType() { return text == null ? 0 : net.runelite.api.widgets.WidgetType.TEXT; }
+		@Override public Widget getParent() { return parent; }
+		@Override public int getRelativeX() { return bounds.x; }
+		@Override public int getRelativeY() { return bounds.y; }
+		@Override public int getWidth() { return bounds.width; }
+		@Override public int getHeight() { return bounds.height; }
+		@Override public int getScrollX() { return scrollX; }
+		@Override public int getOriginalX() { return bounds.x; }
+		@Override public int getOriginalY() { return bounds.y; }
+		@Override public int getOriginalWidth() { return bounds.width; }
+		@Override public int getOriginalHeight() { return bounds.height; }
+		@Override public int getXPositionMode() { return xMode; }
+		@Override public int getYPositionMode() { return yMode; }
+		@Override public int getWidthMode() { return widthMode; }
+		@Override public int getHeightMode() { return heightMode; }
+		@Override public int getXTextAlignment() { return 1; }
+		@Override public boolean hasListener() { return interactive; }
+		@Override public void revalidate() { revalidations++; }
 		@Override public int getScrollY() { return scrollY; }
 		@Override public Widget[] getChildren() { return children; }
 		@Override public void setChildren(Widget[] c) { children = c; }
@@ -120,13 +142,14 @@ public final class BankNativeLifecycleTests {
 		@Override public String getText() { return text; }
 		@Override public net.runelite.api.FontTypeFace getFont() { return s -> s.length() * 6; }
 		@Override public Widget setHidden(boolean h) { hidden = h; return this; }
-		@Override public Widget setPos(int x, int y, int xm, int ym) { bounds = new Rectangle(x, y, bounds == null ? 0 : bounds.width, bounds == null ? 0 : bounds.height); return this; }
-		@Override public Widget setSize(int w, int h, int wm, int hm) { bounds = new Rectangle(bounds.x, bounds.y, w, h); return this; }
+		@Override public Widget setPos(int x, int y, int xm, int ym) { bounds = new Rectangle(x, y, bounds == null ? 0 : bounds.width, bounds == null ? 0 : bounds.height); xMode = xm; yMode = ym; return this; }
+		@Override public Widget setSize(int w, int h, int wm, int hm) { bounds = new Rectangle(bounds.x, bounds.y, w, h); widthMode = wm; heightMode = hm; return this; }
 		@Override public Widget createChild(int i, int type) {
 			int n = children == null ? 0 : children.length;
 			Widget[] next = java.util.Arrays.copyOf(children == null ? new Widget[0] : children, Math.max(n, i + 1));
 			W w = new W(new Rectangle());
 			w.index = i;
+			w.parent = this;
 			next[i] = w;
 			children = next;
 			return w;
@@ -141,7 +164,12 @@ public final class BankNativeLifecycleTests {
 		@Override public int getSkillExperience(Skill skill) { return 0; }
 		@Override public ItemContainer getItemContainer(int id) { return null; }
 		@Override public long getAccountHash() { return 42; }
-		@Override public Widget getWidget(int id) { return widgets.get(id); }
+		@Override public Widget getWidget(int id) {
+			Widget widget = widgets.get(id);
+			if (widget instanceof W && id != R02BankNative.BANK_UNIVERSE && ((W) widget).parent == null)
+				((W) widget).parent = (W) widgets.get(R02BankNative.BANK_UNIVERSE);
+			return widget;
+		}
 	}
 
 	public static void run(BiConsumer<String, Boolean> t) {
@@ -273,6 +301,7 @@ public final class BankNativeLifecycleTests {
 		t.accept("native: no room, nothing drawn", root.children.length == 1);
 		header(t, n, client, root, title);
 		viewTitles(t, n, bankTags, title, ids);
+		headerRebuilds(t, n, client, root, title);
 		bankTags.active = null;
 		prePotHeadings(t, n, bankTags, client);
 	}
@@ -329,10 +358,13 @@ public final class BankNativeLifecycleTests {
 			String expected = base.endsWith("pre-pot") ? "TPT Pre-Pot" : "TPT Outfitter";
 			title.text = "Tag tab <col=ff0000>" + ours + "</col> (GE: 6.93M) (HA: 787K)";
 			n.showButtons(outfit, prePot, b -> { });
-			t.accept("title: short display title leaves tag identity intact", expected.equals(title.text) && ours.equals(tags.active));
+			String valuation = " (GE: 6.93M) (HA: 787K)";
+			t.accept("title: short display name keeps the full valuation and tag identity",
+				(expected + valuation).equals(title.text) && ours.equals(tags.active));
 			title.text += " (GE: 6.93M)";
 			n.showButtons(outfit, prePot, b -> { });
-			t.accept("title: valuation refresh keeps the title short", expected.equals(title.text));
+			t.accept("title: valuation refresh keeps the display name and every value",
+				(expected + valuation + " (GE: 6.93M)").equals(title.text));
 			n.closeView(base);
 			t.accept("title: closing restores the original bank title", original.equals(title.text));
 		}
@@ -360,15 +392,18 @@ public final class BankNativeLifecycleTests {
 	}
 
 	private static void op(W w, int op) {
-		net.runelite.api.widgets.JavaScriptCallback cb = (net.runelite.api.widgets.JavaScriptCallback) w.listener[0];
-		cb.run(new net.runelite.api.ScriptEvent() {
+		op((net.runelite.api.widgets.JavaScriptCallback) w.listener[0], w, op);
+	}
+
+	private static void op(net.runelite.api.widgets.JavaScriptCallback callback, W w, int op) {
+		callback.run(new net.runelite.api.ScriptEvent() {
 			public Widget getSource() { return w; }
 			public int getOp() { return op; }
 		});
 	}
 
 	private static Rectangle textBox(W title) {
-		int width = title.getFont().getTextWidth(title.text);
+		int width = title.getFont().getTextWidth(title.text.replaceAll("<[^>]*>", ""));
 		return new Rectangle(title.bounds.x + (title.bounds.width - width) / 2 - 4, title.bounds.y, width + 8, title.bounds.height);
 	}
 
@@ -409,7 +444,7 @@ public final class BankNativeLifecycleTests {
 		boolean clear = !now.isEmpty();
 		for (W w : now) {
 			clear &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && !w.bounds.intersects(count.bounds)
-				&& title.bounds.contains(w.bounds);
+				&& new Rectangle(0, 0, root.bounds.width, 24).contains(w.bounds);
 		}
 		t.accept("header: GE/HA title: both icons stay at the wrench, clear of the title and close button",
 			clear && now.size() == 2 && now.get(0).bounds.x == 60 && now.get(1).bounds.x == 82);
@@ -433,28 +468,37 @@ public final class BankNativeLifecycleTests {
 			title.text = q;
 			n.showButtons(o, p, pressed::add);
 			boolean ok = true;
-			for (W w : ours(root)) ok &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && title.bounds.contains(w.bounds);
+			for (W w : ours(root)) ok &= !w.bounds.intersects(textBox(title)) && !w.bounds.intersects(close.bounds) && new Rectangle(0, 0, root.bounds.width, 24).contains(w.bounds);
 			t.accept("header: search \"" + q + "\": clear of the title and widgets", ok);
 			int live = 0;
 			for (int i = 1; i < root.children.length; i++) if (root.children[i] != null) live++;
 			t.accept("header: search \"" + q + "\": no leftover widgets (" + live + ")", live == ours(root).size() && live <= 2);
 		}
 
-		// The long valuation blocks the second wrench slot but leaves room for both controls on the right.
+		// The long valuation reaches the second slot until the native title is given a safe lane.
 		title.text = "The Bank of Gielinor (GE: 1,234,567,890) (HA: 345K)";
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
 		Rectangle valuationChest = n.outfitIconBounds(), valuationPot = n.prePotIconBounds();
-		t.accept("header: long valuation uses the clear pair to the right of the title",
-			now.size() == 2 && valuationChest != null && valuationPot != null
-				&& valuationChest.x >= textBox(title).getMaxX() && valuationPot.x == valuationChest.getMaxX() + 2
-				&& valuationPot.getMaxX() <= close.bounds.x);
+		t.accept("header: long valuation keeps both original coordinates without covering the title",
+			now.size() == 2 && chestBox.equals(valuationChest) && potBox.equals(valuationPot)
+				&& !valuationChest.intersects(textBox(title)) && !valuationPot.intersects(textBox(title)));
 		t.accept("header: long valuation keeps two independent single-action controls",
 			now.stream().anyMatch(w -> w.bounds.equals(valuationChest) && "Show Best in Bank".equals(w.actions.get(0)) && w.actions.get(1) == null)
 				&& now.stream().anyMatch(w -> w.bounds.equals(valuationPot) && "Show Pre-pot".equals(w.actions.get(0)) && w.actions.get(1) == null));
 
-		// A right-side bank control breaks up the remaining gap, leaving only single-button slots.
-		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(430, 2, 20, 20)));
+		// Interactive title geometry cannot be borrowed. Stage A's alternate pair still works.
+		title.interactive = true;
+		n.showButtons(o, p, pressed::add);
+		Rectangle alternateChest = n.outfitIconBounds(), alternatePot = n.prePotIconBounds();
+		t.accept("header: unreservable valuation keeps two buttons in the clear right slot",
+			alternateChest != null && alternatePot != null && alternateChest.x >= textBox(title).getMaxX()
+				&& alternatePot.x == alternateChest.getMaxX() + 2 && alternatePot.getMaxX() <= close.bounds.x
+				&& title.bounds.equals(new Rectangle(0, 0, 488, 24)));
+		title.interactive = false;
+
+		// A right-side bank control blocks the reserved title lane and the alternate pair.
+		client.widgets.put(R02BankNative.BANK_TUT, new W(new Rectangle(414, 2, 32, 20)));
 		n.showButtons(o, p, pressed::add);
 		now = ours(root);
 		t.accept("compact: no clear pair leaves one visible button", now.size() == 1);
@@ -498,7 +542,7 @@ public final class BankNativeLifecycleTests {
 		title.text = "The Bank of Gielinor (GE: 180M) (HA: 39.3M)";
 		n.showButtons(o, p, pressed::add);
 		boolean inside = true;
-		for (W w : ours(root)) inside &= title.bounds.contains(w.bounds) && !w.bounds.intersects(textBox(title));
+		for (W w : ours(root)) inside &= new Rectangle(0, 0, root.bounds.width, 24).contains(w.bounds) && !w.bounds.intersects(textBox(title));
 		t.accept("resize: narrower bank: inside the header and clear of the title (" + ours(root).size() + ")", inside);
 
 		// Title hidden or the header not ready: nothing of ours is drawn.
@@ -515,6 +559,110 @@ public final class BankNativeLifecycleTests {
 			t.accept("plugin: bank rebuild handled after RuneLite's Bank plugin (priority < 0)", sub != null && sub.priority() < 0);
 		} catch (NoSuchMethodException e) { t.accept("plugin: onScriptPostFired exists", false); }
 		t.accept("plugin: the search refresh script is handled (ScriptID 283)", R02PlaytestPlugin.BANKMAIN_SEARCH_REFRESH == 283);
+	}
+
+	private static void headerRebuilds(BiConsumer<String, Boolean> t, R02BankNative n, FakeClient client, W root, W originalTitle) {
+		var outfit = label("Best in Bank");
+		var prePot = label("Pre-pot");
+		List<com.feralenterprises.raccoon.playtest.r02.host.BankControls.Button> manualActions = new ArrayList<>();
+		root.bounds = new Rectangle(0, 0, 488, 300);
+		W menu = (W) client.getWidget(R02BankNative.BANK_MENU_BUTTON);
+		W close = (W) client.getWidget(0x000c_0098);
+		close.bounds = new Rectangle(462, 2, 22, 20);
+		menu.staleDraw = new Rectangle(420, 2, 22, 20);
+		root.staleDraw = new Rectangle(0, 0, 300, 300);
+		originalTitle.bounds = new Rectangle(0, 0, 488, 24);
+		originalTitle.staleDraw = new Rectangle(0, 0, 300, 24);
+		originalTitle.text = "Tab 1";
+		n.showButtons(outfit, prePot, manualActions::add);
+		Rectangle x0 = n.outfitIconBounds(), x1 = n.prePotIconBounds();
+		t.accept("logical layout: stale drawn menu, title and root size cannot move the pair",
+			new Rectangle(60, 2, 20, 20).equals(x0) && new Rectangle(82, 2, 20, 20).equals(x1));
+		W firstOutfit = ours(root).get(0);
+		String valuation = "<col=ffff00>The Bank of Gielinor</col> (GE: 1,234,567,890) (HA: 345K)";
+		originalTitle.xMode = 1;
+		originalTitle.widthMode = 2;
+		for (String nativeText : List.of(valuation, "Tab 2", valuation, "Showing items: abyssal whip", valuation)) {
+			originalTitle.text = nativeText;
+			n.showButtons(outfit, prePot, manualActions::add);
+			t.accept("logical layout: tab, valuation and search retain both widgets and initial coordinates",
+				x0.equals(n.outfitIconBounds()) && x1.equals(n.prePotIconBounds()) && ours(root).get(0) == firstOutfit);
+			t.accept("logical layout: valuation and formatting are intact", nativeText.equals(originalTitle.text));
+		}
+		t.accept("logical layout: only the title geometry was reserved",
+			originalTitle.bounds.x >= x1.getMaxX() && textBox(originalTitle).getMaxX() <= close.bounds.x
+				&& menu.bounds.equals(new Rectangle(36, 2, 22, 20)));
+		n.removeButtons();
+		t.accept("close: both axes and native sizing modes are restored",
+			originalTitle.bounds.equals(new Rectangle(0, 0, 488, 24)) && originalTitle.xMode == 1
+				&& originalTitle.widthMode == 2 && valuation.equals(originalTitle.text) && ours(root).isEmpty());
+
+		// Reopen on a frame whose visible title is dynamic child 1, with parent-relative offsets.
+		W frame = new W(new Rectangle(12, 0, 464, 24));
+		frame.parent = root;
+		frame.scrollX = 3;
+		client.widgets.put(R02BankNative.BANK_FRAME, frame);
+		W dynamic = new W(new Rectangle(3, 0, 464, 24));
+		dynamic.index = 1;
+		dynamic.parent = frame;
+		dynamic.text = valuation;
+		frame.children = new Widget[] {null, dynamic};
+		originalTitle.hidden = true;
+		n.showButtons(outfit, prePot, manualActions::add);
+		t.accept("dynamic title: pair stays beside settings and reserves relative to the scrolled frame",
+			x0.equals(n.outfitIconBounds()) && x1.equals(n.prePotIconBounds()) && dynamic.bounds.x == 95
+				&& valuation.equals(dynamic.text));
+		W dynamicOutfit = ours(root).get(0);
+		var staleClick = (net.runelite.api.widgets.JavaScriptCallback) dynamicOutfit.listener[0];
+		W rebuilt = new W(new Rectangle(3, 0, 464, 24));
+		rebuilt.index = 1;
+		rebuilt.parent = frame;
+		rebuilt.text = valuation;
+		frame.children[1] = rebuilt;
+		int detachedWrites = dynamic.revalidations;
+		op(dynamicOutfit, 1);
+		t.accept("dynamic title: a callback from before reconstruction is ignored", manualActions.isEmpty());
+		n.showButtons(outfit, prePot, manualActions::add);
+		t.accept("dynamic title: reconstructed title gets its own reservation without touching its predecessor",
+			x0.equals(n.outfitIconBounds()) && x1.equals(n.prePotIconBounds()) && rebuilt.bounds.x == 95
+				&& dynamic.revalidations == detachedWrites);
+		op(staleClick, dynamicOutfit, 1);
+		W refreshedOutfit = ours(root).get(0);
+		t.accept("dynamic title: the previous widget stays retired after refresh",
+			refreshedOutfit != dynamicOutfit && manualActions.isEmpty());
+		op(refreshedOutfit, 1);
+		t.accept("dynamic title: the refreshed manual action is available", manualActions.size() == 1);
+
+		Rectangle newer = new Rectangle(32, 0, 402, 24);
+		rebuilt.bounds = newer;
+		rebuilt.xMode = 2;
+		n.removeButtons();
+		t.accept("shutdown cleanup: preserves newer third-party geometry and its modes",
+			newer.equals(rebuilt.bounds) && rebuilt.xMode == 2 && valuation.equals(rebuilt.text) && ours(root).isEmpty());
+
+		// Resize without updating drawn bounds. The wider root still admits the preferred pair.
+		client.widgets.remove(R02BankNative.BANK_FRAME);
+		originalTitle.hidden = false;
+		root.bounds = new Rectangle(0, 0, 520, 300);
+		originalTitle.bounds = new Rectangle(0, 0, 520, 24);
+		close.bounds = new Rectangle(494, 2, 22, 20);
+		n.showButtons(outfit, prePot, manualActions::add);
+		t.accept("resize and reopen: logical widths keep the pair fixed when the valuation fits",
+			x0.equals(n.outfitIconBounds()) && x1.equals(n.prePotIconBounds()) && valuation.equals(originalTitle.text));
+		W oldButton = ours(root).get(0);
+		W newRoot = new W(new Rectangle(0, 0, 520, 300));
+		client.widgets.put(R02BankNative.BANK_UNIVERSE, newRoot);
+		int calls = manualActions.size();
+		op(oldButton, 1);
+		t.accept("reopen: callback from the previous bank root cannot dispatch", manualActions.size() == calls);
+		n.removeButtons();
+		t.accept("reopen cleanup: previous buttons are released without touching the new bank",
+			ours(root).isEmpty() && newRoot.children == null);
+		client.widgets.put(R02BankNative.BANK_UNIVERSE, root);
+		originalTitle.bounds = new Rectangle(0, 0, 520, 24);
+		originalTitle.staleDraw = null;
+		root.staleDraw = null;
+		menu.staleDraw = null;
 	}
 
 	private static com.feralenterprises.raccoon.playtest.r02.host.BankControls.Label label(String text) {

@@ -549,6 +549,8 @@ public final class HostTests {
 		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
 		T.that("scan: widgets only used for bank geometry, click targets and the temporary title", subset(glue.methods, "net/runelite/api/widgets/Widget.",
+			"getType", "getClickMask", "getParent", "getRelativeX", "getRelativeY", "getWidth", "getHeight", "getScrollX",
+			"getOriginalX", "getOriginalY", "getOriginalWidth", "getOriginalHeight", "getActions", "hasListener", "getXPositionMode", "getYPositionMode", "getXTextAlignment", "getWidthMode", "getHeightMode",
 			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate"));

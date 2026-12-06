@@ -122,7 +122,7 @@ public final class StubSignatureCheck {
 		{A + "WorldType.java", "58d96b0260be02f659c45d2f994d239393bf2c80", "public enum WorldType", "MEMBERS(1),"},
 		{A + "Skill.java", "3537692066be8c3cc25648139b7c44ffcbd854e8", "@Getter", "private final String name;", "WOODCUTTING(\"Woodcutting\", false),"},
 		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "boolean isHidden();"},
-		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int UNIVERSE = 0x000c_0001;",
+		{A + "gameval/InterfaceID.java", "b7f43f1ddc9f10fe86abe72026f26f2a4cbcc414", "public static final int UNIVERSE = 0x000c_0001;", "public static final int FRAME = 0x000c_0002;",
 			"public static final int ITEMS = 0x000c_000c;", "public static final int UNIVERSE = 0x00d5_0000;"},
 		{A + "gameval/VarbitID.java", "1eb59156bd138d1348141fcaade77906d43f6e29", "public static final int BANK_TAB_1 = 4171;", "public static final int BANK_TAB_9 = 4179;"},
 		{A + "events/GameTick.java", "aefa7fc3e4bcb2c0da75c17ddc9a10df81707c86", "public class GameTick"},
@@ -130,6 +130,10 @@ public final class StubSignatureCheck {
 			"private final ItemContainer itemContainer;"},
 		// BIB-001.4 (PAR-05): the player's own bank preparation controls. Two client-only header text widgets (our own
 		// children, identity-checked), one temporary Bank Tags view through its public API (non-persisted membership).
+		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255",
+			"int getType();", "int getClickMask();", "Widget getParent();", "int getRelativeX();", "int getRelativeY();", "int getWidth();",
+			"int getHeight();", "int getScrollX();", "int getOriginalX();", "int getOriginalY();", "int getOriginalWidth();", "int getOriginalHeight();",
+			"String[] getActions();", "boolean hasListener();", "int getXPositionMode();", "int getYPositionMode();", "int getXTextAlignment();", "int getWidthMode();", "int getHeightMode();"},
 		{A + "widgets/Widget.java", "a3ac71e448a3186879fd38981a9a14e7996ad255", "Rectangle getBounds();", "int getScrollY();", "Widget[] getChildren();", "Widget[] getDynamicChildren();", "int getItemId();",
 			"void setChildren(Widget[] children);", "int getIndex();", "Widget createChild(int index, @MagicConstant(valuesFromClass = WidgetType.class) int type);",
 			"String getText();", "FontTypeFace getFont();", "Widget setText(String text);", "Widget setTextColor(int textColor);", "Widget setName(String name);",

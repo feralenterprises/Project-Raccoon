@@ -34,7 +34,7 @@ import net.runelite.client.plugins.banktags.tabs.LayoutManager;
  * <ul>
  * <li>The widgets carry client-side options ({@code setAction}) with click mask 0. When only one widget fits, it
  * carries both options. No existing menu entry is added to, changed or consumed.</li>
- * <li>Writes outside our widgets: our temporary view's display title; the temporary filter (registered, then unregistered); an exact persisted copy of OUR
+ * <li>Writes outside our widgets: reversible native title geometry; our temporary view's display title; the temporary filter (registered, then unregistered); an exact persisted copy of OUR
  * temporary layout, if native dragging saved one, is removed; the player's remembered Bank Tags tab is written back
  * (same profile only) after closing ours. The player's own tags, tabs, layouts and items are never written.</li>
  * <li>Nothing is withdrawn, deposited, equipped or saved.</li>
@@ -47,9 +47,10 @@ final class R02BankNative implements BankControls.Native {
 	static final int ICON_WIDTH = 20;
 	private static final int GAP = 2;
 	private static final int CLOSE_CORNER_WIDTH = 26;
+	private static final int HEADER_DEPTH = 8;
 	private static final int OPTION_HIDE_TAG_NAME = 0x2; // BankTagsService.OPTION_HIDE_TAG_NAME (pinned)
 	/** gameval Bankmain / BankpinKeypad component ids at the pinned RuneLite (StubSignatureCheck). */
-	static final int BANK_UNIVERSE = 0x000c_0001, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
+	static final int BANK_UNIVERSE = 0x000c_0001, BANK_FRAME = 0x000c_0002, BANK_TITLE = 0x000c_0003, BANK_TUT = 0x000c_0004, BANK_MENU_BUTTON = 0x000c_006a,
 		BANK_ITEMS = 0x000c_000c, BANKPIN_UNIVERSE = 0x00d5_0000;
 
 	private final Client client;
@@ -57,6 +58,9 @@ final class R02BankNative implements BankControls.Native {
 	private final Consumer<String> record;
 	/** Our two header widgets, created in the bank root; null when not shown. */
 	private Widget root, outfit, prePot;
+	private List<Widget> shownTitles = List.of();
+	private final List<TitleReservation> titleReservations = new ArrayList<>();
+	private Rectangle shownOutfit, shownPrePot;
 	private boolean compact, outfitEnabled;
 	static final int BANK_CHILD_SCAN = 0x9d;
 	private Consumer<BankControls.Button> press;
@@ -107,85 +111,235 @@ final class R02BankNative implements BankControls.Native {
 	@Override public void showButtons(BankControls.Label o, BankControls.Label p, Consumer<BankControls.Button> press) {
 		this.press = press;
 		outfitEnabled = o.enabled;
+		restoreTitles();
 		Widget bank = client.getWidget(BANK_UNIVERSE);
-		Widget title = client.getWidget(BANK_TITLE);
-		shortenTitle(title);
-		BankHeaderLayout.Placement at = place(bank, title);
-		if (at == null || at.none()) { removeButtons(); return; }
+		if (!bankOpen()) { clearButtonWidgets(); return; }
+		List<Widget> titles = headerTitles(bank);
+		shortenTitle(client.getWidget(BANK_TITLE));
+		Rectangle bankBox = rootBounds(bank);
+		BankHeaderLayout.Placement at = place(bank, bankBox, titles);
+		if (at == null || at.none()) { clearButtonWidgets(); return; }
 		boolean wantCompact = at.isCompact();
-		if (bank != root || wantCompact != compact || !attached(outfit) || (!wantCompact && !attached(prePot))) {
-			removeButtons();
+		if (bank != root || !sameTitles(titles) || wantCompact != compact || !attached(outfit)
+			|| (!wantCompact && !attached(prePot))) {
+			clearButtonWidgets();
 			root = bank;
 			compact = wantCompact;
 			outfit = create(bank, BankControls.Button.OUTFIT);
 			prePot = wantCompact ? null : create(bank, BankControls.Button.PRE_POT);
 		}
-		Rectangle r = bank.getBounds();
-		style(outfit, at.outfit, r, o);
+		style(outfit, at.outfit, bank, bankBox, o);
 		if (wantCompact) outfit.setAction(1, action(p));
-		else style(prePot, at.prePot, r, p);
+		else style(prePot, at.prePot, bank, bankBox, p);
+		shownTitles = titles;
+		shownOutfit = at.outfit;
+		shownPrePot = at.prePot;
 	}
 
-	/**
-	 * Free space in the title bar, accounting for the title and the bank's own header controls.
-	 */
-	private BankHeaderLayout.Placement place(Widget bank, Widget title) {
-		Widget settings = client.getWidget(BANK_MENU_BUTTON);
-		Widget tutorial = client.getWidget(BANK_TUT);
-		if (bank == null || bank.isHidden() || title == null || title.isHidden() || settings == null || settings.isHidden())
+	// Burrow BankWidgetAdapter uses the drawn root origin and current parent-relative geometry below it.
+	private static Rectangle rootBounds(Widget bank) {
+		Rectangle drawn = bank.getBounds();
+		return drawn == null ? null : new Rectangle(drawn.x, drawn.y, bank.getWidth(), bank.getHeight());
+	}
+
+	private static Rectangle logicalBounds(Widget widget, Widget bank, Rectangle bankBox, int remaining) {
+		if (widget == bank) return bankBox;
+		if (widget == null || widget.isHidden() || remaining == 0) return null;
+		Widget parent = widget.getParent();
+		Rectangle origin = logicalBounds(parent, bank, bankBox, remaining - 1);
+		return origin == null ? null : new Rectangle(origin.x + widget.getRelativeX() - parent.getScrollX(),
+			origin.y + widget.getRelativeY() - parent.getScrollY(), widget.getWidth(), widget.getHeight());
+	}
+
+	private Widget dynamicTitle(Widget bank) {
+		Widget frame = client.getWidget(BANK_FRAME);
+		if (frame == null || frame.getParent() != bank) return null;
+		Widget[] children = frame.getChildren();
+		Widget title = children == null || children.length <= 1 ? null : children[1];
+		return title != null && title.getIndex() == 1 && title.getParent() == frame && title.getType() == WidgetType.TEXT
+			? title : null;
+	}
+
+	private List<Widget> headerTitles(Widget bank) {
+		Widget title = client.getWidget(BANK_TITLE), dynamic = dynamicTitle(bank);
+		List<Widget> titles = new ArrayList<>(2);
+		if (title != null && !title.isHidden()) titles.add(title);
+		if (dynamic != null && dynamic != title && !dynamic.isHidden()) titles.add(dynamic);
+		return titles;
+	}
+
+	private static final class Pose {
+		final int x, y, width, height, xMode, yMode, widthMode, heightMode;
+
+		Pose(int x, int y, int width, int height, int xMode, int yMode, int widthMode, int heightMode) {
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+			this.xMode = xMode;
+			this.yMode = yMode;
+			this.widthMode = widthMode;
+			this.heightMode = heightMode;
+		}
+
+		static Pose read(Widget w) {
+			return new Pose(w.getOriginalX(), w.getOriginalY(), w.getOriginalWidth(), w.getOriginalHeight(),
+				w.getXPositionMode(), w.getYPositionMode(), w.getWidthMode(), w.getHeightMode());
+		}
+
+		boolean matches(Widget w) {
+			return x == w.getOriginalX() && y == w.getOriginalY()
+				&& width == w.getOriginalWidth() && height == w.getOriginalHeight()
+				&& xMode == w.getXPositionMode() && yMode == w.getYPositionMode()
+				&& widthMode == w.getWidthMode() && heightMode == w.getHeightMode();
+		}
+
+		void apply(Widget w) {
+			w.setPos(x, y, xMode, yMode);
+			w.setSize(width, height, widthMode, heightMode);
+			w.revalidate();
+		}
+	}
+
+	private static final class TitleReservation {
+		final Widget bank, title, parent;
+		final Pose original, written;
+
+		TitleReservation(Widget bank, Widget title, Widget parent, Pose original, Pose written) {
+			this.bank = bank;
+			this.title = title;
+			this.parent = parent;
+			this.original = original;
+			this.written = written;
+		}
+	}
+
+	private void restoreTitles() {
+		for (TitleReservation r : titleReservations) {
+			try {
+				if (r.bank == client.getWidget(BANK_UNIVERSE) && r.title.getParent() == r.parent
+					&& (r.title == client.getWidget(BANK_TITLE) || r.title == dynamicTitle(r.bank))
+					&& r.written.matches(r.title)) r.original.apply(r.title);
+			} catch (RuntimeException unloaded) {
+				// A frame discarded by the client no longer needs its geometry restored.
+			}
+		}
+		titleReservations.clear();
+	}
+
+	private static Rectangle titleInk(Widget title, Rectangle box) {
+		String text = title.getText();
+		// Ordinary valuations may contain color tags. Inline images or line breaks need native measurement.
+		if (text == null || title.getFont() == null || text.contains("<img") || text.contains("<br>"))
+			return new Rectangle(box.x - 4, box.y, box.width + 8, box.height);
+		int width = title.getFont().getTextWidth(text.replaceAll("<[^>]*>", ""));
+		int alignment = title.getXTextAlignment();
+		int x = alignment == 1 ? box.x + (box.width - width) / 2 : alignment == 2 ? box.x + box.width - width : box.x;
+		return new Rectangle(x - 4, box.y, width + 8, box.height);
+	}
+
+	private static boolean reservable(Widget title) {
+		if (title.getType() != WidgetType.TEXT || title.getXTextAlignment() != 1 || title.hasListener()
+			|| title.getClickMask() != 0 || title.getFont() == null || title.getText() == null
+			|| title.getText().contains("<img") || title.getText().contains("<br>")) return false;
+		String[] actions = title.getActions();
+		if (actions != null) for (String action : actions) if (action != null && !action.isEmpty()) return false;
+		return true;
+	}
+
+	private BankHeaderLayout.Placement place(Widget bank, Rectangle bankBox, List<Widget> titles) {
+		Widget menu = client.getWidget(BANK_MENU_BUTTON);
+		Rectangle settings = logicalBounds(menu, bank, bankBox, HEADER_DEPTH);
+		if (bankBox == null || settings == null || settings.width <= 0 || settings.height <= 0 || titles.isEmpty())
 			return reject("header not ready");
-		Rectangle header = title.getBounds(), s = settings.getBounds(), r = bank.getBounds();
-		if (header == null || s == null || r == null || header.width <= 0 || s.width <= 0 || !r.contains(header)) return reject("header geometry");
-		Rectangle t = tutorial != null && !tutorial.isHidden() ? tutorial.getBounds() : null;
-		// Measure what is shown: colour tags (bank value plugins add <col=...>) are not drawn and take no width.
-		String shown = title.getText() == null ? null : title.getText().replaceAll("<[^>]*>", "");
-		int width = title.getFont() == null || shown == null ? header.width : title.getFont().getTextWidth(shown);
-		Rectangle text = new Rectangle(header.x + (header.width - width) / 2 - 4, header.y, width + 8, header.height);
-		java.util.List<Rectangle> obstacles = new java.util.ArrayList<>();
-		// Reserve the close corner even when the frame control is absent from the static component scan.
-		obstacles.add(new Rectangle(r.x + r.width - CLOSE_CORNER_WIDTH, header.y, CLOSE_CORNER_WIDTH, header.height));
-		obstacles.add(s);
-		if (t != null) obstacles.add(t);
-		// The whole title-bar row of the bank: the counter and wrench can sit outside the (centred) title widget's box.
-		Rectangle band = new Rectangle(r.x, Math.min(header.y, s.y), r.width, Math.max(header.y + header.height, s.y + s.height) - Math.min(header.y, s.y));
+
+		Rectangle ink = null;
+		int left = bankBox.x, right = bankBox.x + bankBox.width;
+		boolean canReserve = true;
+		List<Rectangle> titleBoxes = new ArrayList<>(titles.size());
+		for (Widget title : titles) {
+			Rectangle box = logicalBounds(title, bank, bankBox, HEADER_DEPTH);
+			Rectangle parent = logicalBounds(title.getParent(), bank, bankBox, HEADER_DEPTH);
+			if (box == null || parent == null || box.width <= 0 || box.height <= 0 || !bankBox.contains(box))
+				return reject("header geometry");
+			titleBoxes.add(box);
+			Rectangle paint = titleInk(title, box);
+			ink = ink == null ? paint : ink.union(paint);
+			left = Math.max(left, parent.x);
+			right = Math.min(right, parent.x + parent.width);
+			canReserve &= reservable(title);
+		}
+
+		int top = Math.min(ink.y, settings.y);
+		int bottom = Math.max(ink.y + ink.height, settings.y + settings.height);
+		Rectangle row = new Rectangle(bankBox.x, top, bankBox.width, bottom - top);
+		List<Rectangle> obstacles = new ArrayList<>();
+		obstacles.add(settings);
 		for (int i = 0; i <= BANK_CHILD_SCAN; i++) {
 			int id = 0x000c_0000 | i;
-			if (id == BANK_UNIVERSE || id == BANK_TITLE || id == BANK_MENU_BUTTON || id == BANK_TUT) continue;
-			Widget w = client.getWidget(id);
-			Rectangle b = w == null || w.isHidden() ? null : w.getBounds();
-			// Only icon-sized controls are obstacles (item count, tutorial, other plugins' buttons). The bar's frame and
-			// background pieces are wide and only decorate; counting them kept the space beside the wrench "taken".
-			if (b != null && b.width > 0 && b.height > 0 && b.intersects(band) && !b.contains(header)
-				&& b.width <= 3 * ICON_WIDTH && b.height <= 2 * band.height) obstacles.add(b);
+			if (id != BANK_UNIVERSE && id != BANK_FRAME && id != BANK_TITLE && id != BANK_MENU_BUTTON)
+				addHeaderObstacle(client.getWidget(id), bank, bankBox, row, titles, obstacles);
 		}
-		// The title widget can start right of the wrench (it is centred on the bar), which made the spot beside the
-		// wrench look "outside the header" and sent the buttons to the far right. The header row runs from the wrench on.
-		// The wrench is the rightmost control left of the title (after the item counter). BANK_MENU_BUTTON is the menu
-		// button by the close corner in the current bank, so anchoring to it put the buttons beside the X.
-		Rectangle wrench = null;
-		for (Rectangle o : obstacles)
-			if (o.x + o.width <= text.x && o.x < r.x + r.width / 2 && o.y < band.y + band.height && o.y + o.height > band.y
-				&& (wrench == null || o.x + o.width > wrench.x + wrench.width)) wrench = o;
-		if (s.x + s.width <= text.x && (wrench == null || s.x + s.width > wrench.x + wrench.width)) wrench = s;
-		Rectangle anchor = wrench != null ? wrench : s;
+		addDynamicObstacles(bank, bank, bankBox, row, titles, obstacles);
+		addDynamicObstacles(client.getWidget(BANK_FRAME), bank, bankBox, row, titles, obstacles);
+		// Prefer the settings cluster. Some frames publish MENU_BUTTON on the close side.
+		Rectangle anchor = settings;
+		int middle = row.x + row.width / 2;
+		if (settings.x >= middle) {
+			for (Rectangle obstacle : obstacles) {
+				if (obstacle.getMaxX() <= middle && (anchor == settings || obstacle.getMaxX() > anchor.getMaxX()))
+					anchor = obstacle;
+			}
+		}
+		obstacles.add(new Rectangle(row.x + row.width - CLOSE_CORNER_WIDTH, row.y, CLOSE_CORNER_WIDTH, row.height));
 		int startX = anchor.x + anchor.width + GAP;
-		Rectangle row = band;
-		BankHeaderLayout.Placement p = BankHeaderLayout.place(
-			row, text, obstacles, startX, s.y, s.height, ICON_WIDTH, GAP);
-		String geometry = "header " + header + ", title text " + text + ", menu button " + s + ", wrench " + anchor;
+		Rectangle titleLane = canReserve ? new Rectangle(left, ink.y, right - left, ink.height) : null;
+		BankHeaderLayout.Placement p = BankHeaderLayout.place(row, ink, obstacles, startX,
+			anchor.y, anchor.height, ICON_WIDTH, GAP, titleLane);
+		if (p.none()) return reject("no room in the bank header");
+		if (p.titleReservation != null) {
+			for (int i = 0; i < titles.size(); i++) {
+				Widget title = titles.get(i), parent = title.getParent();
+				Rectangle box = titleBoxes.get(i), parentBox = logicalBounds(parent, bank, bankBox, HEADER_DEPTH);
+				Pose written = new Pose(p.titleReservation.x - parentBox.x + parent.getScrollX(),
+					box.y - parentBox.y + parent.getScrollY(), p.titleReservation.width, box.height,
+					WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP,
+					WidgetSizeMode.ABSOLUTE, WidgetSizeMode.ABSOLUTE);
+				titleReservations.add(new TitleReservation(bank, title, parent, Pose.read(title), written));
+				written.apply(title);
+			}
+		}
+		String geometry = "header " + row + ", title text " + ink + ", menu button " + settings + ", wrench " + anchor;
 		if (!geometry.equals(lastGeometry)) { lastGeometry = geometry; record.accept("bank header geometry: " + geometry); }
-		if (p.outfit != null && p.outfit.x != startX && !"not-beside-wrench".equals(besideWrench)) {
-			besideWrench = "not-beside-wrench";
-			StringBuilder why = new StringBuilder("bank controls not beside the wrench: ");
-			Rectangle want = new Rectangle(startX, s.y, ICON_WIDTH, s.height);
-			if (want.intersects(text)) why.append("title text ");
-			for (Rectangle o : obstacles) if (o != s && o.intersects(want)) why.append(o).append(' ');
-			record.accept(why.toString().trim());
-		} else if (p.outfit != null && p.outfit.x == startX) besideWrench = "beside";
-		if (p.none()) { reject("no room in the bank header"); return null; }
+		String where = p.outfit.x == startX ? "beside" : "alternate";
+		if (!where.equals(besideWrench)) {
+			besideWrench = where;
+			if ("alternate".equals(where)) record.accept("bank controls using alternate header space");
+		}
 		String how = p.isCompact() ? "compact" : "placed";
-		if (!how.equals(placement)) { placement = how; record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)" : "bank controls placed in the bank header"); }
+		if (!how.equals(placement)) {
+			placement = how;
+			record.accept(p.isCompact() ? "bank controls placed in the bank header (compact: one control, both options)"
+				: "bank controls placed in the bank header");
+		}
 		return p;
+	}
+
+	private void addDynamicObstacles(Widget parent, Widget bank, Rectangle bankBox, Rectangle row,
+			List<Widget> titles, List<Rectangle> obstacles) {
+		if (parent == null || parent.isHidden()) return;
+		Widget[] children = parent.getChildren();
+		if (children != null) for (Widget child : children)
+			addHeaderObstacle(child, bank, bankBox, row, titles, obstacles);
+	}
+
+	private void addHeaderObstacle(Widget widget, Widget bank, Rectangle bankBox, Rectangle row,
+			List<Widget> titles, List<Rectangle> obstacles) {
+		if (widget == null || widget == outfit || widget == prePot || titles.stream().anyMatch(t -> t == widget)) return;
+		Rectangle box = logicalBounds(widget, bank, bankBox, HEADER_DEPTH);
+		// Wide frame pieces decorate the row. Small native or third-party controls occupy it.
+		if (box != null && box.width <= 3 * ICON_WIDTH && box.height <= 2 * row.height && box.intersects(row))
+			obstacles.add(box);
 	}
 
 	private BankHeaderLayout.Placement reject(String why) {
@@ -199,7 +353,7 @@ final class R02BankNative implements BankControls.Native {
 		if (children != null) for (int i = 0; i < children.length; i++) if (children[i] == null) { free = i; break; }
 		Widget w = bank.createChild(free, WidgetType.TEXT);
 		w.setOnOpListener((JavaScriptCallback) e -> {
-			if (e == null || e.getSource() != w || !attached(w)) return;
+			if (e == null || e.getSource() != w || !currentHeader(w)) return;
 			if (e.getOp() == 1) pressed(b);
 			else if (e.getOp() == 2 && compact && b == BankControls.Button.OUTFIT) pressed(BankControls.Button.PRE_POT);
 		});
@@ -217,8 +371,8 @@ final class R02BankNative implements BankControls.Native {
 		if (p != null) p.accept(b);
 	}
 
-	private static void style(Widget w, Rectangle box, Rectangle root, BankControls.Label label) {
-		w.setPos(box.x - root.x, box.y - root.y, WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP);
+	private static void style(Widget w, Rectangle box, Widget bank, Rectangle root, BankControls.Label label) {
+		w.setPos(box.x - root.x + bank.getScrollX(), box.y - root.y + bank.getScrollY(), WidgetPositionMode.ABSOLUTE_LEFT, WidgetPositionMode.ABSOLUTE_TOP);
 		w.setSize(box.width, box.height, WidgetSizeMode.ABSOLUTE, WidgetSizeMode.ABSOLUTE);
 		w.setAction(0, action(label));
 		w.setName(""); // RuneLite displays the action alone in both mouseover and right-click menus.
@@ -231,7 +385,22 @@ final class R02BankNative implements BankControls.Native {
 	boolean outfitEnabled() { return outfitEnabled; }
 
 	private Rectangle iconBounds(Widget w) {
-		return root == client.getWidget(BANK_UNIVERSE) && bankOpen() && attached(w) && !w.isHidden() ? w.getBounds() : null;
+		if (root == null || root != client.getWidget(BANK_UNIVERSE) || !bankOpen() || !attached(w) || w.isHidden())
+			return null;
+		return logicalBounds(w, root, rootBounds(root), HEADER_DEPTH);
+	}
+
+	private boolean currentHeader(Widget button) {
+		if (root == null || root != client.getWidget(BANK_UNIVERSE) || !bankOpen()) return false;
+		if (!sameTitles(headerTitles(root))) return false;
+		Rectangle expected = button == outfit ? shownOutfit : button == prePot ? shownPrePot : null;
+		return expected != null && expected.equals(iconBounds(button));
+	}
+
+	private boolean sameTitles(List<Widget> titles) {
+		if (titles.size() != shownTitles.size()) return false;
+		for (int i = 0; i < titles.size(); i++) if (titles.get(i) != shownTitles.get(i)) return false;
+		return true;
 	}
 
 	private static String action(BankControls.Label label) {
@@ -247,6 +416,11 @@ final class R02BankNative implements BankControls.Native {
 
 	/** Our two widgets only, identity-checked in the current child array; never another plugin's or the game's. */
 	void removeButtons() {
+		restoreTitles();
+		clearButtonWidgets();
+	}
+
+	private void clearButtonWidgets() {
 		if (root != null) {
 			Widget[] now = root.getChildren();
 			if (now != null) {
@@ -269,6 +443,9 @@ final class R02BankNative implements BankControls.Native {
 			}
 		}
 		root = null; outfit = null; prePot = null;
+		shownTitles = List.of();
+		shownOutfit = null;
+		shownPrePot = null;
 	}
 
 	// ------------------------------------------------------------------ the temporary view
@@ -287,6 +464,7 @@ final class R02BankNative implements BankControls.Native {
 		final List<BankShelf.Heading> headings;
 		final Widget originalTitleWidget;
 		final String originalTitle, displayTitle;
+		String writtenTitle;
 		boolean bankTagClosed, copyRemoved, filterReleased;
 
 		Owned(String base, String name, BankTagsPlugin plugin, TagManager tags, LayoutManager layouts, BankTagsConfig config,
@@ -358,8 +536,14 @@ final class R02BankNative implements BankControls.Native {
 		Owned o = owned;
 		if (o == null || title == null || title.isHidden() || !viewShown(o.base)) return;
 		String current = title.getText();
-		if (current != null && (current.startsWith("Tag tab <col=ff0000>" + o.name + "</col>")
-				|| current.startsWith(o.displayTitle + " ("))) title.setText(o.displayTitle);
+		if (current == null) return;
+		String tagTitle = "Tag tab <col=ff0000>" + o.name + "</col>";
+		if (current.startsWith(tagTitle)) {
+			current = o.displayTitle + current.substring(tagTitle.length());
+			title.setText(current);
+		}
+		if (title == o.originalTitleWidget && (current.equals(o.displayTitle) || current.startsWith(o.displayTitle + " ")))
+			o.writtenTitle = current;
 	}
 
 	@Override public boolean viewShown(String base) {
@@ -402,7 +586,7 @@ final class R02BankNative implements BankControls.Native {
 			}
 			Widget title = client.getWidget(BANK_TITLE);
 			if (o.plugin.getActiveTag() == null && title != null && title == o.originalTitleWidget && o.originalTitle != null
-					&& o.displayTitle.equals(title.getText())) title.setText(o.originalTitle);
+					&& o.writtenTitle != null && o.writtenTitle.equals(title.getText())) title.setText(o.originalTitle);
 			o.bankTagClosed = true;
 		}
 		if (!o.copyRemoved) {
