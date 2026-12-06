@@ -563,3 +563,64 @@ Coordinator reviewed [Claude's handback](https://github.com/feralenterprises/Pro
 Tools remains registered but hidden by owner decision. Its five navigation shortcuts remain available elsewhere; Biggest Wins uses the same latest verified notable loot selection as Feral Files → Journal → Latest spoils, which opens the saved record. No exclusive capability lost; duplicate presentation intentionally inaccessible. Settings keeps Account Capture under Combat & Tracking → Account & data; Chronicle Collection Log contextual link opens the same real Capture panel, including Sync Collection Log, with unavailable-not-pending handling, correct Back, account switch retirement and subscription disposal demonstrated synthetically. No Settings redesign.
 
 Native acceptance on exact canonical remains OPEN: signed in on Windows, verify Settings from another panel, no Tools/Open Outfitter shortcut, 11 rail destinations, Capture from Settings and Chronicle, real Collection Log synchronization, Back to originating panel, account switch isolation and restart/persisted typography (Compact and Extra Large, Regular/Bold at supported widths). Do not represent hosted evidence as real client acceptance. Existing login-session and bank restore acceptance, #78/#98 holds, Pathfinder producer gates and frozen Dragon Slayer I remain unchanged. UI-A04 is eligible for coordinator ownership review only; no new assignment authorized. Serialized #92 → #99 → #93 → #96 → #60 → #71 integration complete; no other branch/PR or main changes in this promotion.
+
+
+### Pathfinder Firemaking producer handoff refresh and PF-N01-C1 dispatch — Dec 6 Pacific
+
+All six recovery lanes are merged (#92 → #99 → #93 → #96 → #60 → #71). Pathfinder resumes only on its active slice under the binding launch scope: connecting the existing frozen Firemaking planner (accepted adapter `28129693fc770d5a92d865eb3762cbe27a30a2d3`, engine `96f3919c1443e4b0f304d54ac2a474c973d204ec`, accepted artifact SHA-256 `717e19afce9105d71cc37d20be2b1362c386e25c84588e307a879319552c090c`, K08 `5e88d57b216431ce60f130ec685637b576f132cd`, K09 `2c4c194d3412815eb69239152ff6a7d2e02d3678`) to qualified account, inventory and bank evidence through the three reserved producer hooks in [receipt 290b6986](https://github.com/feralenterprises/Project-Raccoon/blob/290b6986dcad0efa35333093ddc7cf3d26d00ec3/research/pathfinder-native/NEXT-RECEIPT.md). This entry re-pins those handoffs and establishes serialized clearance. It dispatches only C1. It does not activate live Pathfinder, admit any live planner evidence or change main.
+
+**Ref refresh.**
+- Canonical `test/r02-windows-playtest` is `3c7335a2a4c90f8351f8fa2569ac3e69e0ff1fcc`. Main is `cd59a8cea0430b87313aed0caccd29e7d11a2116`, unchanged. Queue parent is `4a917ce14dae78b3ebb50bae87148ad699e8d5a5`.
+- `dev/pathfinder-native` is exactly `290b6986dcad0efa35333093ddc7cf3d26d00ec3`; the tested custody candidate is still `a61b93a11ae0afefd1b114c9416ffb03ca8ebb72`. Lab is `455d0d179847b784b03998f545d3bd7ba70695ef`, engine `04fe81eb3387aee2096dee512c3cbd08cf4e60d9`, knowledge `2c4c194d3412815eb69239152ff6a7d2e02d3678`. All are unchanged and on HOLD.
+- All the pins above and Dragon Slayer I `d929b8b240188fc76df0287921bd1cfe5dacbef7` resolve.
+
+**Reserved paths against current canonical** (blob at `3c7335a`; change since the custody base `095348b`; current open-PR overlap):
+
+| Hook / owner | Path | Canonical blob | Since `095348b` | Open PR overlap |
+|---|---|---|---|---|
+| Collector — Activity/Solis | `playtest/host-plugin/.../runelite/R02PlaytestPlugin.java` | `1634acdb` | +7, Friends #93 preference install only. Collector methods unchanged. | #78 ACT-01 (Solis, HOLD, dirty); #85 historical ACT-02 stack; #48/#34 historical BIB checkpoints |
+| Projection — Chronicle/Work | `src/r02/.../fixture/FixtureSnapshot.java` | `ec530e95` | +47/−3, #60 Collection Log pages, sync and quantities. No mode witness added. | #54/#55 Chronicle checkpoints (not to be reopened) |
+| | `playtest/account-observation/.../NativeAccountIntelligence.java` | `8cc03521` | +2/−4, #60 | #55 |
+| | `playtest/account-observation/.../RuneLiteAccountObserver.java` | `71278eb6` | +47/−5, #60 | #54/#55 |
+| Delivery — Host/Claude | `src/r02/.../host/HostLifecycle.java` | `dbe3c503` | +23: #93 Friends preferences and #96 objective service. Raw transitions unchanged. | #65, #48, #34 historical |
+| | `src/r02/.../host/LiveDispatch.java` | `6206431f` | unchanged | none |
+| | `src/r02/.../fixture/FixtureDispatcher.java` | `bd5d6685` | unchanged | none |
+| Custody — Solis (candidate) | `src/r02/.../host/{BankCapture,LiveObservation,AccountStore}.java` | `9448a27a` / `85d20c13` / `fbb8bc13` | **unchanged**. The custody candidate's blobs `0448aafb` / `3008571d` / `6a88a418` apply to the current files. | none |
+
+**Custody compatibility (coordinator scratch check, not pushed).** `290b6986` (merge-base `fca4488e`, 8 ahead / 56 behind) merges cleanly with `3c7335a`. Its only non-research paths are the three custody files and `BankCustodyTests`. A local JDK 21 `--release 11 -Xlint:all -Werror` stand-in passed BankCustody 25, BankCapture 28/0, AccountCache 30/0, P0Live 54/0, R02 Contract 154/0, BankPerformance 24/0, BankHeaderLayout 54/0, OBJ 148/148 and FriendsRecovery 25. It is not the pinned gate and does not replace exact-head hosted CI.
+
+**Mode finding.** Canonical already publishes `FixtureSnapshot.accountType()`. It comes from the account-history ledger row `Source.ACCOUNT_TYPE` (the account-type varbit), with original `observedAt` and source. The custody gate requires `BankCapture.Source(run, binding, world, AccountType mode, forms)` at capture. The existing value carries no run/binding identity, and the collector has no read path to it at bank capture. A collector-side varbit read would be a second mode observer, which is forbidden. The projection witness is therefore the first dependency of any qualified bank capture.
+
+**Serialized clearance.** One writer per file, each slot opening only on the coordinator's receipt of its predecessor:
+
+1. **C1 — Chronicle/Work, projection: CLEARED and dispatched below.** It covers only `FixtureSnapshot`, `NativeAccountIntelligence` and `RuneLiteAccountObserver`, plus their existing account-observation tests.
+2. **C2 — Solis, custody and collector: CLEARED, opens on C1 receipt.** It covers `R02PlaytestPlugin` collector methods (`observe`, `readLive`, `offerBank`, inventory event and raw transitions), plus the custody files. The custody candidate is carried onto current canonical non-destructively, preserving `a61b93a` history. #78 stays HOLD and must reconcile onto C2 afterward, not the reverse. Friends preferences, ACT-02 local loading and the typography and config wiring stay intact.
+3. **C3 — Claude, host delivery: CLEARED, opens on C2 receipt.** It covers `HostLifecycle`, `LiveDispatch` and the acceptance boundary of `FixtureDispatcher`. It adds one default-disabled qualification callback at the exact accepted publication for new and continuing scopes, with raw hop/signout/replacement/stop retirement before delayed delivery. The Friends, Objectives and ACT-02 wiring stays intact. There is no live planner startup.
+4. **PF-L11 — Feral:** independent qualification of the resulting frozen producer and native boundary. It does not repeat PF-L10/L10-R1/PF-N01-B. It opens after C3.
+5. **Live activation:** a separate owner decision. It is **not authorized** by any slot.
+
+No slot may edit another slot's files. If a slot needs another owner's path, it returns BLOCKED with an exact patch request. No ownership transfer, new store, observer, worker or planner rewrite. No collection scan.
+
+**PF-N01-C1 READY on NEXT for Work (existing Chronicle owner).** Base canonical `3c7335a2a4c90f8351f8fa2569ac3e69e0ff1fcc`, new branch `recovery/work/pf-n01-c1-mode-witness`, PR to `test/r02-windows-playtest` as draft, no merge. Consumer contract pins: custody candidate `a61b93a11ae0afefd1b114c9416ffb03ca8ebb72` (`BankCapture.Source`, blob `0448aafb`) and receipt `290b6986` handoff 2. Three requirements:
+1. Add a read-only account-mode witness on the existing projection. It must carry the existing ACCOUNT_TYPE ledger row's typed mode, original observation instant and source identity, scoped to the account scope, run and binding generation that produced it. It must never be satisfied from a newer account snapshot or another scope, must stay unknown when the row is unavailable or stale, and must be readable by the collector at bank capture without a new observer, varbit read, worker, store or collection scan. Existing `accountType()` and all #60 Collection Log, sync and quantity behavior stay unchanged.
+2. Retire the witness on account replacement, signout, hop or rebind, and stop. The witness must not survive A→B→A as A's earlier observation. Restart restores only through the existing account-history path, with its original observation time, never as a fresh observation.
+3. Add focused Java 11 red/green tests in the existing account-observation and fixture suites covering:
+   - verified, unavailable and stale mode;
+   - observation time preserved across later publications;
+   - scope, run and binding mismatch refused;
+   - A→B→A, hop and rebind;
+   - restart restore;
+   - no newer-snapshot substitution.
+
+   Rerun AccountObservationTests (canonical 218), AccountHistoryReplace, R02 Contract, P0Live and BankCapture, and get exact-head hosted CI 5/5.
+
+Return exact source and receipt SHA, changed paths (only the three files and their tests), actual results, and the witness accessor signature for C2. No collector, host, custody, UI, Pathfinder adapter or engine edits. No client automation, private account data or live planner. HOLD after handback.
+
+**Unchanged holds.**
+- Dragon Slayer I stays FROZEN at `d929b8b240188fc76df0287921bd1cfe5dacbef7`. That keeps legacy interface/1, research and rights holds, plus the PF-L06 private holdout as BLOCKED/INDETERMINATE.
+- XP Stash #98 stays on HOLD at `c714ab8652e2e1f3ff3659effdbebff0ec10504c`, with its approved private catalogue verification gate intact. Nothing here reads, publishes or relaxes the held catalogue.
+- #78 ACT-01 stays HOLD.
+- Feral lab HOLD `455d0d1`, Claude engine HOLD `04fe81e`, knowledge HOLD `2c4c194`, Solis native HOLD `290b698` until C2.
+- No laboratory rerun, no new skill or quest work, no live activation, no main or canonical edits.
+
+Next owner action: **NEXT to Work for PF-N01-C1.**
