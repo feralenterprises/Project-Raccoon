@@ -1313,7 +1313,7 @@
     {
      "kind": "any",
      "logic": "OR",
-     "name": "10 Slayer for face mask, or started Plague City for\" +\n\t\t\t\" Gas mask",
+     "name": "10 Slayer for face mask, or started Plague City for Gas mask",
      "of": [
       {
        "kind": "skill",
@@ -1479,9 +1479,8 @@
      }
     },
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "ANCIENT",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/quests/deserttreasureii/DesertTreasureII.java",
       "line": 319
@@ -2826,9 +2825,8 @@
    "runeliteQuest": "THE_GIANT_DWARF",
    "requires": [
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "NORMAL",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/quests/thegiantdwarf/TheGiantDwarf.java",
       "line": 495
@@ -4018,7 +4016,7 @@
     },
     {
      "kind": "item",
-     "name": "Access to the following altars: \\nAir, Earth, Fire, Water",
+     "name": "Access to the following altars: Air, Earth, Fire, Water",
      "quantity": 1,
      "consumed": true,
      "source": {
@@ -6027,9 +6025,8 @@
      }
     },
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "NORMAL",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/quests/spiritsoftheelid/SpiritsOfTheElid.java",
       "line": 155
@@ -7632,9 +7629,8 @@
      }
     },
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "NORMAL",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/quests/akingdomdivided/AKingdomDivided.java",
       "line": 912
@@ -10688,9 +10684,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/ardougne/ArdougneMedium.java",
         "line": 169
@@ -11815,9 +11810,8 @@
      }
     },
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "ANCIENT",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/achievementdiaries/ardougne/ArdougneElite.java",
       "line": 144
@@ -11959,9 +11953,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "ANCIENT",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/ardougne/ArdougneElite.java",
         "line": 144
@@ -13675,9 +13668,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "LUNAR",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/desert/DesertHard.java",
         "line": 148
@@ -14339,9 +14331,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "ANCIENT",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/desert/DesertElite.java",
         "line": 126
@@ -15664,9 +15655,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/falador/FaladorMedium.java",
         "line": 189
@@ -18653,9 +18643,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/fremennik/FremennikHard.java",
         "line": 170
@@ -18716,9 +18705,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "LUNAR",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/fremennik/FremennikHard.java",
         "line": 171
@@ -20522,9 +20510,8 @@
        ]
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/kandarin/KandarinMedium.java",
         "line": 226
@@ -20739,9 +20726,8 @@
      "title": "Charge Water Orb",
      "requires": [
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/kandarin/KandarinHard.java",
         "line": 225
@@ -22460,7 +22446,7 @@
       },
       {
        "kind": "item",
-       "name": "A fruit tree sapling you can plant, preferably Palm Tree for the \" +\n\t\t\t\"Elite diary",
+       "name": "A fruit tree sapling you can plant, preferably Palm Tree for the Elite diary",
        "quantity": 1,
        "consumed": true,
        "source": {
@@ -23684,7 +23670,7 @@
      "requires": [
       {
        "kind": "item",
-       "name": "Combat gear to reach wave 31 in the Fight Caves and defeat a \" +\n\t\t\t\"Ket-Zek",
+       "name": "Combat gear to reach wave 31 in the Fight Caves and defeat a Ket-Zek",
        "quantity": 1,
        "consumed": false,
        "source": {
@@ -26726,9 +26712,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "LUNAR",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/kourend/KourendHard.java",
         "line": 155
@@ -32630,9 +32615,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "LUNAR",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/morytania/MorytaniaElite.java",
         "line": 186
@@ -33302,9 +33286,8 @@
      }
     },
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "NORMAL",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/achievementdiaries/varrock/VarrockMedium.java",
       "line": 176
@@ -33838,9 +33821,8 @@
        ]
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/varrock/VarrockMedium.java",
         "line": 176
@@ -34014,9 +33996,8 @@
      }
     },
     {
-     "kind": "other",
-     "class": "SpellbookRequirement",
-     "text": null,
+     "kind": "spellbook",
+     "spellbook": "ANCIENT",
      "source": {
       "file": "src/main/java/com/questhelper/helpers/achievementdiaries/varrock/VarrockHard.java",
       "line": 201
@@ -34427,9 +34408,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "ANCIENT",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/varrock/VarrockHard.java",
         "line": 201
@@ -34911,9 +34891,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "LUNAR",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/varrock/VarrockElite.java",
         "line": 122
@@ -36599,9 +36578,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/westernprovinces/WesternHard.java",
         "line": 167
@@ -38208,9 +38186,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/wilderness/WildernessEasy.java",
         "line": 156
@@ -38820,9 +38797,8 @@
        ]
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "NORMAL",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/wilderness/WildernessMedium.java",
         "line": 163
@@ -39960,9 +39936,8 @@
        }
       },
       {
-       "kind": "other",
-       "class": "SpellbookRequirement",
-       "text": null,
+       "kind": "spellbook",
+       "spellbook": "ANCIENT",
        "source": {
         "file": "src/main/java/com/questhelper/helpers/achievementdiaries/wilderness/WildernessElite.java",
         "line": 137

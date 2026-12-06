@@ -27,11 +27,140 @@ public final class GoalPlannerTests {
 		grandmasterComposite();
 		deterministic();
 		layoutGoalOnTop();
+		livingMap();
 		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
 			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
 				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
 		System.out.println(pass + " goal planner checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
+	}
+
+	// ---------------------------------------------------------------- owner directive: living map, fact sheets, views
+
+	/** A synthetic fact sheet for Desert Treasure II: the shape of a reference map, with made-up routes for testing. */
+	public static Map<String, Object> sheet() {
+		String json = "{\"schema\":\"pathfinder.reference-map/1\",\"scope\":\"test\","
+			+ "\"goal\":{\"id\":\"DESERT_TREASURE_II\",\"startPoint\":\"test start\"},"
+			+ "\"prerequisites\":{\"toStart\":{\"skills\":[{\"skill\":\"MAGIC\",\"level\":75,\"boostable\":false}],\"spellbook\":{\"spellbook\":\"ANCIENT\"}}},"
+			+ "\"itemsToBring\":{\"items\":[{\"name\":\"Death runes\",\"itemIds\":[560],\"quantity\":8,\"consumed\":true,\"neededLater\":true,"
+			+ "\"whereToGet\":[{\"how\":\"Buy from a rune shop\",\"price\":\"180 coins each\"},{\"how\":\"Buy on the Grand Exchange\",\"notFor\":[\"IRONMAN\",\"ULTIMATE\",\"HARDCORE\"]},"
+			+ "{\"how\":\"Craft at an altar\",\"requires\":[{\"kind\":\"skill\",\"skill\":\"RUNECRAFT\",\"level\":65}]}]}],"
+			+ "\"general\":[{\"name\":\"Food\",\"why\":\"player's choice\"}]},"
+			+ "\"recommendations\":{\"wiki\":[{\"name\":\"Stamina potions\",\"itemIds\":[12625]}]},"
+			+ "\"combatPrep\":{\"hardGates\":[{\"enemy\":\"Vardorvis\",\"level\":572}],\"bossAdvice\":[{\"boss\":\"Vardorvis\",\"attacks\":\"slash\"}]},"
+			+ "\"rewards\":{\"questPoints\":{\"value\":5},\"unlocks\":[{\"text\":\"Ancient rings\"}]}}";
+		@SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) Json.parse(json);
+		return m;
+	}
+
+	static Map<String, Object> acct(Map<String, Object> bank, boolean bankCurrent) {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("name", "test");
+		Map<String, Object> skills = new LinkedHashMap<>();
+		for (String sk : new String[]{"MAGIC", "FIREMAKING", "THIEVING", "HERBLORE", "RUNECRAFT", "CONSTRUCTION", "SLAYER"}) {
+			Map<String, Object> e = new LinkedHashMap<>();
+			e.put("level", 50L);
+			skills.put(sk, e);
+		}
+		m.put("skills", skills);
+		m.put("quests", new LinkedHashMap<>());
+		m.put("questsComplete", true);
+		if (bank != null) {
+			m.put("bank", bank);
+			m.put("bankComplete", bankCurrent);
+			if (!bankCurrent) m.put("bankNote", "saved 3 h ago");
+			m.put("carried", new LinkedHashMap<>());
+		}
+		return m;
+	}
+
+	static Map<String, Object> bank(long deathRunes) {
+		Map<String, Object> b = new LinkedHashMap<>();
+		if (deathRunes > 0) b.put("560", deathRunes);
+		return b;
+	}
+
+	@SuppressWarnings("unchecked")
+	static void livingMap() throws Exception {
+		Knowledge kf = k.withFacts(java.util.Collections.singletonList(sheet()));
+		GoalPlanner pf = new GoalPlanner(kf);
+		check("FACT-0 fact sheets never change the shared bundled knowledge", k.facts.isEmpty() && kf.facts.containsKey("DESERT_TREASURE_II"));
+
+		Map<String, Object> shortPlan = pf.plan("DESERT_TREASURE_II", new Account(acct(bank(3), true)), false);
+		Map<String, Object> goal = node(shortPlan, "quest:DESERT_TREASURE_II");
+		Map<String, Object> runes = node(shortPlan, "item:[560]:8");
+		Map<String, Object> timing = (Map<String, Object>) ((Map<String, Object>) goal.get("detail")).get("requirementTiming");
+		check("FACT-1 items to bring hang off the quest as 'needed later', separate from its start requirements",
+			((List<String>) goal.get("prepares")).contains("item:[560]:8") && !((List<String>) goal.get("requires")).contains("item:[560]:8")
+				&& "LATER".equals(((Map<String, Object>) runes.get("detail")).get("timing")));
+		check("FACT-2 timing: listed skills and the spellbook are 'to start'; quests stay 'not stated'",
+			"START".equals(timing.get("skill:MAGIC:75")) && "START".equals(timing.get("spellbook:ANCIENT"))
+				&& "NOT_STATED".equals(timing.get("quest:DESERT_TREASURE")));
+		check("FACT-2b the sheet's 'not boostable' replaces the extracted flag, so no boost is offered",
+			Boolean.FALSE.equals(((Map<String, Object>) node(shortPlan, "skill:MAGIC:75").get("detail")).get("boostable")));
+		check("FACT-3 the spellbook is a real requirement whose state is unknown, never assumed",
+			"UNKNOWN".equals(node(shortPlan, "spellbook:ANCIENT").get("status")));
+		check("FACT-4 a proven shortfall (current bank) is relevant and each way to get it is an illuminated alternative",
+			"READY".equals(runes.get("status")) && "RELEVANT".equals(runes.get("relevance"))
+				&& "RELEVANT".equals(node(shortPlan, "source:[560]:0").get("relevance")) && Boolean.TRUE.equals(node(shortPlan, "source:[560]:0").get("alternative")));
+		Map<String, Object> rc65 = node(shortPlan, "skill:RUNECRAFT:65");
+		check("FACT-5 a route's own requirement joins the network as an alternative, not as a step the goal needs",
+			rc65 != null && Boolean.TRUE.equals(rc65.get("alternative")) && !((List<?>) shortPlan.get("nextSteps")).contains("skill:RUNECRAFT:65")
+				&& !((List<?>) shortPlan.get("route")).contains("skill:RUNECRAFT:65"));
+
+		Map<String, Object> owned = pf.plan("DESERT_TREASURE_II", new Account(acct(bank(500), true)), false);
+		check("REL-1 owned enough now: the item turns complete and its routes fade but stay explorable",
+			"COMPLETE".equals(node(owned, "item:[560]:8").get("relevance")) && "UNNECESSARY".equals(node(owned, "source:[560]:0").get("relevance"))
+				&& "UNNECESSARY".equals(node(owned, "source:[560]:2").get("relevance")));
+		Map<String, Object> usedUp = pf.plan("DESERT_TREASURE_II", new Account(acct(bank(0), true)), false);
+		check("REL-2 used up later: the same routes illuminate again on the next evaluation",
+			"RELEVANT".equals(node(usedUp, "source:[560]:0").get("relevance")) && "READY".equals(node(usedUp, "item:[560]:8").get("status")));
+		Map<String, Object> stale = pf.plan("DESERT_TREASURE_II", new Account(acct(bank(500), false)), false);
+		Map<String, Object> staleRunes = node(stale, "item:[560]:8");
+		check("REL-3 a saved (stale) bank never proves ownership or a shortfall: the item and its routes are unknown",
+			"UNKNOWN".equals(staleRunes.get("status")) && "UNKNOWN".equals(node(stale, "source:[560]:0").get("relevance"))
+				&& Long.valueOf(500).equals(((Map<String, Object>) staleRunes.get("detail")).get("lastSeen")));
+		Map<String, Object> noBank = pf.plan("DESERT_TREASURE_II", new Account(acct(null, false)), false);
+		check("REL-4 no bank at all is unknown, not zero", "UNKNOWN".equals(node(noBank, "item:[560]:8").get("status")));
+
+		Map<String, Object> slayer = acct(bank(0), true);
+		((Map<String, Object>) ((Map<String, Object>) slayer.get("skills")).get("SLAYER")).put("level", 10L);
+		Map<String, Object> withSlayer = pf.plan("DESERT_TREASURE_II", new Account(slayer), false);
+		String choice = null;
+		for (Map<String, Object> n : nodes(withSlayer)) if ("CHOICE".equals(n.get("kind")) && String.valueOf(n.get("id")).contains("Plague City")) choice = (String) n.get("id");
+		check("REL-5 an either/or met one way fades the other way without removing it",
+			choice != null && "COMPLETE".equals(node(withSlayer, choice).get("relevance"))
+				&& "UNNECESSARY".equals(node(withSlayer, "start:PLAGUE_CITY").get("relevance")));
+
+		Map<String, Object> fight = node(shortPlan, "fight:DESERT_TREASURE_II:Vardorvis");
+		Map<String, Object> advice = node(shortPlan, "advice:DESERT_TREASURE_II:0");
+		check("PREP-1 combat prep is an optional branch: fights and advice never gate the quest",
+			"OPTIONAL".equals(fight.get("relevance")) && "INFO".equals(advice.get("status")) && "OPTIONAL".equals(advice.get("relevance"))
+				&& ((List<String>) goal.get("optional")).contains("prep:DESERT_TREASURE_II")
+				&& !((List<String>) goal.get("requires")).contains("prep:DESERT_TREASURE_II"));
+		Map<String, Object> reward = node(shortPlan, "reward:DESERT_TREASURE_II:0");
+		check("PREP-2 rewards are benefits above the destination, earned (complete) once the quest is finished",
+			"BENEFIT".equals(reward.get("relevance")) && ((Number) reward.get("layer")).intValue() > ((Number) goal.get("layer")).intValue());
+		Map<String, Object> done = acct(bank(0), true);
+		((Map<String, Object>) done.get("quests")).put("DESERT_TREASURE_II", "FINISHED");
+		check("PREP-3 a finished quest's rewards are complete", "COMPLETE".equals(node(pf.plan("DESERT_TREASURE_II", new Account(done), false), "reward:DESERT_TREASURE_II:0").get("relevance")));
+
+		Map<String, Object> iron = acct(bank(0), true);
+		iron.put("accountType", "IRONMAN");
+		Map<String, Object> ironPlan = pf.plan("DESERT_TREASURE_II", new Account(iron), false);
+		check("TYPE-1 a route the sheet rules out for the account type is locked for an Ironman, open for a regular account",
+			"BLOCKED".equals(node(ironPlan, "source:[560]:1").get("status")) && "READY".equals(node(usedUp, "source:[560]:1").get("status"))
+				&& "READY".equals(node(ironPlan, "source:[560]:0").get("status")));
+		Map<String, Object> close = (Map<String, Object>) ((Map<String, Object>) shortPlan.get("views")).get("closeGoal");
+		check("VIEW-1 the close-goal view is the same plan: actionable equals next steps; benefits are the rewards",
+			close.get("actionable").equals(shortPlan.get("nextSteps")) && ((List<?>) close.get("benefits")).contains("reward:DESERT_TREASURE_II:0")
+				&& ((List<?>) close.get("itemsToBring")).contains("item:[560]:8") && ((List<?>) close.get("optionalPrep")).contains("fight:DESERT_TREASURE_II:Vardorvis"));
+		boolean allPresent = true;
+		for (Object id : (List<?>) close.get("alternatives")) if (node(shortPlan, (String) id) == null) allPresent = false;
+		check("VIEW-2 every close-goal entry is a node of the big tree", allPresent);
+		int total = 0;
+		for (Map<String, Object> n : nodes(shortPlan)) if (n.get("relevance") == null) total++;
+		check("VIEW-3 every node carries a relevance", total == 0);
 	}
 
 	static void check(String name, boolean ok) {
@@ -170,7 +299,16 @@ public final class GoalPlannerTests {
 		q.put("SONG_OF_THE_ELVES", "FINISHED");
 		m.put("quests", q);
 		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", new Account(m), false);
-		check("FIN-1 a finished goal is DONE and not expanded", "DONE".equals(plan.get("goalStatus")) && nodes(plan).size() == 1);
+		// Owner directive: completed journeys stay visible and explorable; nothing in them is an action any more.
+		boolean noneActionable = true, allQuiet = true;
+		for (Map<String, Object> n : nodes(plan)) {
+			if (Boolean.TRUE.equals(n.get("actionable"))) noneActionable = false;
+			Object rel = n.get("relevance");
+			if (!"COMPLETE".equals(rel) && !"UNNECESSARY".equals(rel) && !"UNKNOWN".equals(rel)) allQuiet = false;
+		}
+		check("FIN-1 a finished goal is DONE, its journey stays explorable, and nothing in it is actionable or illuminated",
+			"DONE".equals(plan.get("goalStatus")) && nodes(plan).size() > 1 && noneActionable && allQuiet
+				&& ((List<?>) plan.get("nextSteps")).isEmpty());
 	}
 
 	static void herbloreGateAndBankChain() throws Exception {

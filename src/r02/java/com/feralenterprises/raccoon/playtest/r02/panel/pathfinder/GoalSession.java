@@ -33,12 +33,22 @@ final class GoalSession {
 	private GoalMapModel model;
 
 	GoalSession(FixtureSnapshot snapshot, Clock clock) {
-		Knowledge k = null;
+		this(snapshot, clock, null);
+	}
+
+	/**
+	 * With {@code knowledge} null the plugin's bundled knowledge is used. Previews and tests may pass knowledge with
+	 * fact sheets ({@link Knowledge#withFacts}); the plugin itself never does until sheets are cleared to ship.
+	 */
+	GoalSession(FixtureSnapshot snapshot, Clock clock, Knowledge knowledge) {
+		Knowledge k = knowledge;
 		String err = null;
-		try {
-			k = Knowledge.bundled();
-		} catch (Exception e) {
-			err = "Pathfinder knowledge could not be loaded: " + e.getMessage();
+		if (k == null) {
+			try {
+				k = Knowledge.bundled();
+			} catch (Exception e) {
+				err = "Pathfinder knowledge could not be loaded: " + e.getMessage();
+			}
 		}
 		this.knowledge = k;
 		this.planner = k == null ? null : new GoalPlanner(k);

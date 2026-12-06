@@ -88,30 +88,12 @@ public final class LiveSnapshots {
 		// adapter for are unavailable, never pending (pending would promise an automatic observation that cannot come).
 		b.capture(SKILLS, known == 0 ? (useSaved && saved.skillsComplete() ? Evidence.stale(CaptureState.VERIFIED, saved.skillsAt, AccountStore.SAVED_SOURCE) : Evidence.unknown())
 			: Evidence.verified(missing == 0 ? CaptureState.VERIFIED : CaptureState.PARTIAL, o.observedAt(), SOURCE));
-		// Pathfinder goals: quest states the client reported for its whole quest list, and diary tiers it reports complete.
-		// Only these readings become evidence; an unread list stays unknown and an incomplete diary tier is never claimed.
-		if (o.quests() != null) {
-			for (Map.Entry<String, String> q : o.quests().entrySet()) {
-				com.feralenterprises.raccoon.playtest.r02.fixture.QuestState st = "FINISHED".equals(q.getValue())
-					? com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE
-					: "IN_PROGRESS".equals(q.getValue()) ? com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.IN_PROGRESS
-					: com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.NOT_STARTED;
-				b.quest(q.getKey(), Evidence.verified(st, o.questsAt(), SOURCE));
-			}
-			b.questCoverage(Evidence.verified(com.feralenterprises.raccoon.playtest.r02.fixture.Coverage.COMPLETE, o.questsAt(), SOURCE));
-		}
-		if (o.questPoints() != null) b.questPoints(Evidence.verified(o.questPoints(), o.observedAt(), SOURCE));
-		if (o.diariesComplete() != null) for (String tier : o.diariesComplete())
-			b.diary(tier, Evidence.verified(com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE, o.observedAt(), SOURCE));
 		Map<Integer, Long> savedWorn = saved == null ? null : saved.worn, savedInv = saved == null ? null : saved.inventory;
 		b.capture(EQUIPMENT, o.equipment() != null ? Evidence.verified(CaptureState.VERIFIED, o.observedAt(), SOURCE)
 			: savedWorn != null ? Evidence.stale(CaptureState.VERIFIED, saved.wornAt, AccountStore.SAVED_SOURCE) : Evidence.unknown());
 		b.capture(INVENTORY, o.inventory() != null ? Evidence.verified(CaptureState.VERIFIED, o.observedAt(), SOURCE)
 			: savedInv != null ? Evidence.stale(CaptureState.VERIFIED, saved.inventoryAt, AccountStore.SAVED_SOURCE) : Evidence.unknown());
 		for (String unsupported : NO_ADAPTER) b.capture(unsupported, Evidence.unavailable());
-		// Readings present in this observation override "no adapter" for their source only.
-		if (o.quests() != null) b.capture("quests", Evidence.verified(CaptureState.VERIFIED, o.questsAt(), SOURCE));
-		if (o.diariesComplete() != null) b.capture("diaries", Evidence.verified(CaptureState.PARTIAL, o.observedAt(), SOURCE));
 		if (o.equipment() != null) b.container(container(Container.EQUIPMENT, ContainerState.CURRENT, o.observedAt(), SOURCE, o.equipment()));
 		else if (savedWorn != null) b.container(container(Container.EQUIPMENT, ContainerState.HISTORICAL, saved.wornAt, AccountStore.SAVED_SOURCE, savedWorn));
 		if (o.inventory() != null) b.container(container(Container.INVENTORY, ContainerState.CURRENT, o.observedAt(), SOURCE, o.inventory()));

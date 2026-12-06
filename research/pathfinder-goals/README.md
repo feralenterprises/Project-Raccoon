@@ -29,20 +29,18 @@ The engine, knowledge and UI live in the R02 plugin source. This folder holds th
 4. **Uses the bank.** Bank supplies are converted to XP through chained recipes; for example, herb, then unfinished potion, then potion. Each item is debited once across the whole plan, so two skills never count the same supplies.
 5. **Lays out the map.** The goal is on top and prerequisites sit below. Rows are crossing-reduced and wide rows wrap. Each step's skill levels collapse into one "Skills for …" node, which can be expanded onto the map.
 
-## Live evidence from the client
+## Live evidence: Central Account Intelligence only
 
-On top of skills, bank, inventory and equipment, the host plugin now reads three more things on the client thread. All three are read-only.
-
-- **Quest states:** RuneLite's `Quest.getState` for every quest the client lists, re-read at most once a minute per account.
-- **Quest point total:** varp 101.
-- **Diary completion:** the varbit Quest Helper uses for each of the 48 tiers.
+Pathfinder has no collector of its own. It reads the shared `FixtureSnapshot` that Native Account Intelligence projects (`QuestDiaryProjection`, `DiaryTiers`, bank/inventory/equipment observations, account type), through `SnapshotAccount`. An earlier host-side quest/diary reader on this branch duplicated that projection and was removed (owner directive §9). The host plugin, host tests and host package are byte-identical to playtest `7347b49`.
 
 The rules for this evidence:
 
-- Quests are published as verified with complete coverage. Quest Helper's split entries (Shield of Arrav gangs, Recipe for Disaster parts) take their parent's state only when the parent is finished or not started. Anything else, including Balloon Transport, stays unknown individually.
-- Only completed diary tiers are published. An incomplete tier stays unknown, because "not complete" can't be stated without inventing a zero.
-- `HostTests` allows the two new RuneLite types (`Quest`, `QuestState`).
-- `StubSignatureCheck` pins them to the 1.13.8 blobs.
+- Only VERIFIED quest rows become states. STALE (saved) rows and missing rows stay unknown.
+- Quest Helper's split entries (Shield of Arrav gangs, Recipe for Disaster parts) take their parent's state only when the parent is finished or not started.
+- Quest points come from the projected client total.
+- Diary tiers count only when VERIFIED. An incomplete or stale tier stays unknown, never "not done".
+- All 48 diary keys match `DiaryTiers`.
+- Items count as owned now only from a current, complete bank and current carried items. A saved bank is shown as "last seen", never as proof.
 
 ## Evidence rules (never broken)
 
@@ -90,12 +88,36 @@ The output is deterministic: re-running at the same pins gives byte-identical no
 - Tests: `gradlew pathfinderGoalPlannerTests pathfinderGoalMapTests`. Both are part of `check`.
 - Review renders: add `-PgoalMapShots=<dir>` to the map tests.
 - CLI, printing a plan as JSON: `java -cp <r02 classes> com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.Main --bundled SONG_OF_THE_ELVES research/pathfinder-goals/fixtures/fresh-account.json`
+  - `--facts <dir>` adds fact sheets (`pathfinder.reference-map/1`, e.g. the Desert Treasure II package on `dev/pathfinder-knowledge`). Sheets are never bundled: they carry Wiki facts held for owner clearance.
+  - `--subgoals` plans the goal and every quest in its tree as its own destination.
+- Living-map prototype: `python3 research/pathfinder-goals/prototype/render_living_map.py <out.html> "<label>=<subgoals.json>" ...` draws the Big Tree and the Close-Goal view from engine output, one entry per account.
+
+## Living map (owner directive, 2026-12-06)
+
+Every node carries `relevance` and `actionable`, re-derived from evidence on every plan:
+
+- **COMPLETE** (gold): satisfied. Stays visible and explorable.
+- **RELEVANT** (illuminated): needed and not yet satisfied. It glows when you can act now.
+- **UNKNOWN:** needed or possibly needed, but evidence can't tell. A saved bank never proves an item owned or missing.
+- **OPTIONAL:** combat prep and recommendations. Never a gate.
+- **BENEFIT:** rewards and unlocks still to earn.
+- **UNNECESSARY** (faded): satisfied another way or no longer needed. Kept, never removed. If evidence changes (an item is used up), it lights up again on the next plan.
+
+Fact sheets add these to a quest node:
+
+- `requirementTiming` (START, LATER or NOT_STATED);
+- `prepares` (items to bring), whose acquisition routes are alternatives joined into the network;
+- `optional` (combat prep, recommendations);
+- `unlocks` (rewards).
+
+`plan.views.closeGoal` is the Close-Goal view of the same plan. See `ARCHITECTURE-REVIEW.md` for the directive review.
 
 ## Known gaps
 
-- **Start versus later requirements.** Quest Helper doesn't separate requirements needed to start a quest from those needed later, so "start" steps carry a note. Burrow's Wiki-reviewed `QuestSkillGates` covers a few quests and could refine this.
-- **Training data.** The method source has no XP-per-hour or AFK rating, so methods are ordered by XP per action only. Combat skills have no calculator methods.
-- **Item goals.** Item and gear goals (e.g. Bowfa, blowpipe), boss and Slayer goals, and acquisition routes are not in the planner yet. The curated Bow of Faerdhinen route remains in the sidebar as a featured route.
-- **Membership and account type.** The account adapter doesn't yet read membership or account type (Ironman). The planner only filters F2P quest-point options when membership is known.
-- **Quest refresh.** Quest states are re-read at most once a minute, so a quest finished seconds ago can lag by up to a minute.
+See `ARCHITECTURE-REVIEW.md` §2: it separates genuine technical limits from arbitrary restrictions, and lists the arbitrary ones removed.
+
+- **Start versus later requirements.** These are known only where a fact sheet states them (DT2 today). Otherwise they are NOT_STATED, never guessed.
+- **Training data.** There is no XP-per-hour or AFK rating, so methods are ordered by XP per action. Every method is listed.
+- **Account type** comes from the central snapshot when verified. Membership filtering applies only when membership is known.
+- **Quest refresh** follows the central Native Account Intelligence projection. Pathfinder has no collector of its own.
 - **Per-task diary completion.** Only tier completion is used.

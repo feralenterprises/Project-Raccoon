@@ -119,10 +119,6 @@ public final class StubSignatureCheck {
 		{A + "coords/WorldPoint.java", "36c3e7ea98ebd87a5b90ef91717a24da51db90f8", "@Value", "private final int x;", "private final int y;",
 			"private final int plane;"},
 		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "int[] getMapRegions();", "int getVarpValue(@Varp int varpId);"},
-		// Pathfinder goals: quest states (getName/getId are Lombok getters on the enum's fields).
-		{A + "Quest.java", "3e837ab98c5ab92135fc500b6e248f562d5dd1d7", "public enum Quest", "public QuestState getState(Client client)",
-			"client.runScript(ScriptID.QUEST_STATUS_GET, id);", "private final String name;"},
-		{A + "QuestState.java", "5738f3ec765b03070e6e24496a48d176a7b7d0a7", "public enum QuestState", "IN_PROGRESS,", "NOT_STARTED,", "FINISHED"},
 		{A + "Client.java", "ea4b666781d07d5974ec639708504c405c47ce6b", "EnumSet<WorldType> getWorldType();"},
 		{A + "WorldType.java", "58d96b0260be02f659c45d2f994d239393bf2c80", "public enum WorldType", "MEMBERS(1),"},
 		{A + "Skill.java", "3537692066be8c3cc25648139b7c44ffcbd854e8", "@Getter", "private final String name;", "WOODCUTTING(\"Woodcutting\", false),"},

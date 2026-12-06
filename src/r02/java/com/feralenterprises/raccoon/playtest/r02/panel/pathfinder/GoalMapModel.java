@@ -18,7 +18,7 @@ import java.util.TreeMap;
  */
 final class GoalMapModel {
 	enum Status {
-		DONE("Completed"), READY("Available"), BLOCKED("Locked"), UNKNOWN("Unknown");
+		DONE("Completed"), READY("Available"), BLOCKED("Locked"), UNKNOWN("Unknown"), INFO("Information");
 		final String label;
 		Status(String label) { this.label = label; }
 	}
@@ -32,6 +32,11 @@ final class GoalMapModel {
 		final List<List<String>> alternatives;
 		final List<String> alternativeLabels;
 		final Map<String, Object> detail;
+		/** Items to bring (needed later), optional branches, and rewards: drawn or listed, never gates. */
+		final List<String> prepares = new ArrayList<>(), optional = new ArrayList<>(), rewards = new ArrayList<>();
+		/** Living-map relevance from the planner: COMPLETE, RELEVANT, UNKNOWN, OPTIONAL, BENEFIT or UNNECESSARY. */
+		String relevance = "RELEVANT";
+		boolean actionable;
 		double x, y, w, h;
 		boolean goal;
 
@@ -103,6 +108,11 @@ final class GoalMapModel {
 				m.get("alternatives") == null ? Collections.emptyList() : (List<List<String>>) m.get("alternatives"),
 				m.get("alternativeLabels") == null ? Collections.emptyList() : (List<String>) m.get("alternativeLabels"),
 				(Map<String, Object>) m.get("detail"));
+			if (m.get("prepares") != null) n.prepares.addAll((List<String>) m.get("prepares"));
+			if (m.get("optional") != null) n.optional.addAll((List<String>) m.get("optional"));
+			if (m.get("unlocks") != null) n.rewards.addAll((List<String>) m.get("unlocks"));
+			if (m.get("relevance") != null) n.relevance = (String) m.get("relevance");
+			n.actionable = Boolean.TRUE.equals(m.get("actionable"));
 			all.put(n.id, n);
 		}
 		if (all.get(goalId) != null) all.get(goalId).goal = true;
@@ -215,6 +225,8 @@ final class GoalMapModel {
 
 	static List<String> allRequires(MapNode n) {
 		List<String> l = new ArrayList<>(n.requires);
+		for (String r : n.prepares) if (!l.contains(r)) l.add(r);
+		for (String r : n.optional) if (!l.contains(r)) l.add(r);
 		for (List<String> alt : n.alternatives) for (String r : alt) if (!l.contains(r)) l.add(r);
 		return l;
 	}
@@ -344,6 +356,7 @@ final class GoalMapModel {
 			case DONE: return "✓ ";
 			case READY: return "○ ";
 			case BLOCKED: return "🔒 ";
+			case INFO: return "· ";
 			default: return "? ";
 		}
 	}
@@ -484,14 +497,30 @@ final class GoalMapModel {
 					Map<String, Object> um = (Map<String, Object>) u;
 					ways.lines.add("    " + um.get("actions") + " × " + um.get("name") + " (" + fmtTenths(((Number) um.get("xpTenths")).longValue()) + " XP)");
 				}
-				if (op.get("methods") instanceof List) for (Object mo : (List<Object>) op.get("methods")) {
+				// The planner reports every method; the dock pages them: the first few now, the rest counted, nothing dropped.
+				List<Object> allMethods = op.get("methods") instanceof List ? (List<Object>) op.get("methods") : Collections.emptyList();
+				int shownNow = 0, shownLater = 0, hiddenMethods = 0;
+				for (Object mo : allMethods) {
 					Map<String, Object> mm = (Map<String, Object>) mo;
+					boolean nowAvail = Boolean.TRUE.equals(mm.get("availableNow"));
+					if (nowAvail ? shownNow++ >= 6 : shownLater++ >= 4) { hiddenMethods++; continue; }
 					ways.lines.add("    " + (Boolean.TRUE.equals(mm.get("availableNow")) ? "" : "at " + mm.get("level") + ": ") + mm.get("name") + " — "
 						+ fmtTenths(((Number) mm.get("xpTenths")).longValue()) + " XP each"
 						+ (mm.get("actionsForWholeGap") == null ? "" : ", " + fmt((Number) mm.get("actionsForWholeGap")) + " for the whole gap"));
 				}
+				if (hiddenMethods > 0) ways.lines.add("    +" + hiddenMethods + " more methods on the full map");
 			}
 			out.add(ways);
+		}
+		if (!n.prepares.isEmpty()) {
+			Section bring = new Section("Bring (needed later)");
+			for (String r : n.prepares) { MapNode rn = all.get(r); if (rn != null) bring.lines.add(mark(rn.status) + rn.label + (rn.sub == null ? "" : " — " + rn.sub)); }
+			out.add(bring);
+		}
+		if (!n.rewards.isEmpty()) {
+			Section rw = new Section("Rewards & unlocks");
+			for (String r : n.rewards) { MapNode rn = all.get(r); if (rn != null) rw.lines.add((rn.status == Status.DONE ? "✓ " : "★ ") + rn.label); }
+			out.add(rw);
 		}
 		List<String> ups = allUnlocks.getOrDefault(n.id, Collections.emptyList());
 		if (!ups.isEmpty()) {

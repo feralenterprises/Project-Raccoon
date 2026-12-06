@@ -485,8 +485,6 @@ public final class HostTests {
 				"java/net/DatagramSocket", "java/net/InetAddress", "javax/net/", "okhttp3/", "java/rmi/"));
 		}
 		Set<String> allowed = new HashSet<>(Arrays.asList("net/runelite/api/Client", "net/runelite/api/GameState", "net/runelite/api/ItemComposition",
-			// Pathfinder goals: quest states read through RuneLite's own quest-status script (read-only, client thread).
-			"net/runelite/api/Quest", "net/runelite/api/QuestState",
 			"net/runelite/api/Constants", "net/runelite/api/SpritePixels", "net/runelite/api/widgets/ItemQuantityMode",
 			"net/runelite/api/events/GameStateChanged", "net/runelite/client/RuneLite", "net/runelite/client/callback/ClientThread",
 			"net/runelite/client/eventbus/Subscribe", "net/runelite/client/game/ItemManager", "net/runelite/client/game/SpriteManager",

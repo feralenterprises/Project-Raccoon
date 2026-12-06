@@ -316,10 +316,14 @@ final class PathfinderGoalMap extends JPanel {
 		return b;
 	}
 
+	/** Owner directive palette: gold = completed, illuminated cream = relevant now, gray = locked, blue-gray = unknown. */
+	static final Color LIT = new Color(0xfff1cf);
+
 	static Color statusColor(Status s) {
 		switch (s) {
-			case DONE: return GREEN;
-			case READY: return GOLD;
+			case DONE: return GOLD;
+			case READY: return LIT;
+			case INFO: return BLUE;
 			case BLOCKED: return LOCK;
 			default: return UNKNOWN;
 		}
@@ -333,9 +337,9 @@ final class PathfinderGoalMap extends JPanel {
 		switch (s) {
 			case DONE: {
 				g.setPaint(new RadialGradientPaint(new Point2D.Double(cx - r / 3, cy - r / 3), (float) (r * 1.6),
-					new float[]{0f, 1f}, new Color[]{new Color(0x8fd36f), new Color(0x2f6b25)}));
+					new float[]{0f, 1f}, new Color[]{new Color(0xffe3a1), new Color(0x8a6428)}));
 				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(new Color(0xf4ffe9));
+				g.setColor(new Color(0x3a2a10));
 				g.setStroke(new BasicStroke((float) (r / 3.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 				GeneralPath p = new GeneralPath();
 				p.moveTo(cx - r * 0.45, cy + r * 0.02);
@@ -347,7 +351,7 @@ final class PathfinderGoalMap extends JPanel {
 			case READY: {
 				g.setColor(new Color(0x3a2d18));
 				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(GOLD);
+				g.setColor(LIT);
 				g.setStroke(new BasicStroke((float) (r / 3.5)));
 				g.draw(new java.awt.geom.Ellipse2D.Double(cx - r * 0.78, cy - r * 0.78, r * 1.56, r * 1.56));
 				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r * 0.28, cy - r * 0.28, r * 0.56, r * 0.56));
@@ -506,7 +510,10 @@ final class PathfinderGoalMap extends JPanel {
 					Stroke st = isAlt ? new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{6f, 5f}, 0f)
 						: new BasicStroke(1.8f);
 					g2.setStroke(st);
-					g2.setColor(isAlt ? BLUE : from.status == Status.DONE ? GREEN_EDGE : Paints.alpha(EDGE, 200));
+					boolean optionalEdge = to.optional.contains(r);
+					if (optionalEdge) g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{3f, 5f}, 0f));
+					Color c = isAlt || optionalEdge ? BLUE : from.status == Status.DONE ? Paints.alpha(GOLD, 190) : Paints.alpha(EDGE, 200);
+					g2.setColor("UNNECESSARY".equals(from.relevance) ? Paints.alpha(c, 60) : c);
 					g2.draw(curve(from, to));
 				}
 			}
@@ -520,15 +527,47 @@ final class PathfinderGoalMap extends JPanel {
 			}
 		}
 
+		/** Item art for item and recommendation nodes, or null (no ids, or the client has not loaded it yet). */
+		private java.awt.image.BufferedImage itemIcon(MapNode n) {
+			if (!"ITEM".equals(n.kind) && !"RECOMMENDATION".equals(n.kind)) return null;
+			Object ids = n.detail.get("itemIds");
+			if (!(ids instanceof List) || ((List<?>) ids).isEmpty()) return null;
+			int id = ((Number) ((List<?>) ids).get(0)).intValue();
+			Object q = n.detail.get("quantity");
+			int qty = q instanceof Number ? (int) Math.max(1, Math.min(Integer.MAX_VALUE, ((Number) q).longValue())) : 1;
+			try {
+				return uiContext.assets().itemIcon(id, qty, this::repaint);
+			} catch (RuntimeException e) {
+				return null;
+			}
+		}
+
 		private CubicCurve2D curve(MapNode from, MapNode to) {
 			double sx = from.cx(), sy = from.y, ex = to.cx(), ey = to.y + to.h, mid = (sy + ey) / 2;
 			return new CubicCurve2D.Double(sx, sy, sx, mid, ex, mid, ex, ey);
 		}
 
 		private void paintNode(Graphics2D g2, MapNode n) {
+			// No longer needed: faded into the background but kept and explorable (owner directive, the living map).
+			java.awt.Composite oldComposite = g2.getComposite();
+			if ("UNNECESSARY".equals(n.relevance) && !n.id.equals(selected))
+				g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.38f));
+			try {
+				paintNodeBody(g2, n);
+			} finally {
+				g2.setComposite(oldComposite);
+			}
+		}
+
+		private void paintNodeBody(Graphics2D g2, MapNode n) {
 			boolean sel = n.id.equals(selected);
 			boolean current = model.current() != null && model.current().id.equals(n.id);
-			Color border = sel ? GOLD : n.status == Status.DONE ? GREEN_EDGE : n.status == Status.READY ? BRONZE : n.status == Status.UNKNOWN ? new Color(0x6d7280) : new Color(0x5a5244);
+			Color border = sel ? GOLD : n.status == Status.DONE ? GOLD : "OPTIONAL".equals(n.relevance) ? BLUE
+				: n.status == Status.READY ? LIT : n.status == Status.UNKNOWN ? new Color(0x6d7280) : new Color(0x5a5244);
+			if (n.actionable && !sel) {
+				g2.setColor(Paints.alpha(LIT, 45));
+				g2.fill(new RoundRectangle2D.Double(n.x - 5, n.y - 5, n.w + 10, n.h + 10, 16, 16));
+			}
 			if (sel || current) {
 				g2.setColor(Paints.alpha(GOLD, sel ? 90 : 55));
 				g2.fill(new RoundRectangle2D.Double(n.x - 6, n.y - 6, n.w + 12, n.h + 12, 18, 18));
@@ -553,7 +592,7 @@ final class PathfinderGoalMap extends JPanel {
 				return;
 			}
 			RoundRectangle2D plaque = new RoundRectangle2D.Double(n.x, n.y, n.w, n.h, 12, 12);
-			Color top = n.status == Status.DONE ? new Color(0x2f3a23) : n.status == Status.READY ? new Color(0x4a3a20) : STONE_TOP;
+			Color top = n.status == Status.DONE ? new Color(0x5a4520) : n.status == Status.READY ? new Color(0x4a3f2c) : STONE_TOP;
 			if (n.status == Status.BLOCKED) top = new Color(0x34312b);
 			g2.setPaint(new GradientPaint(0, (float) n.y, top, 0, (float) (n.y + n.h), STONE_BOTTOM));
 			g2.fill(plaque);
@@ -579,6 +618,19 @@ final class PathfinderGoalMap extends JPanel {
 			}
 			double r = n.big() ? 15 : 12;
 			medallion(g2, n.status, n.x + 8 + r, n.cy(), r);
+			java.awt.image.BufferedImage icon = itemIcon(n);
+			if (icon != null) {
+				// Authentic item art from the client (RuneLite's item manager via the asset provider); nothing is bundled.
+				double cx = n.x + 8 + r, cy = n.cy(), s = 2 * r + 4;
+				g2.setColor(new Color(0x1b1812));
+				g2.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+				double k = Math.min(s / icon.getWidth(), s / icon.getHeight());
+				g2.drawImage(icon, (int) Math.round(cx - icon.getWidth() * k / 2), (int) Math.round(cy - icon.getHeight() * k / 2),
+					(int) Math.round(icon.getWidth() * k), (int) Math.round(icon.getHeight() * k), null);
+				double pr = Math.max(4, r * 0.38);
+				g2.setColor(statusColor(n.status));
+				g2.fill(new java.awt.geom.Ellipse2D.Double(cx + r - pr * 1.4, cy + r - pr * 1.4, pr * 2, pr * 2));
+			}
 			double left = n.x + 16 + 2 * r;
 			double textW = n.x + n.w - 8 - left;
 			Font titleFont = uiContext.font(FontRole.BODY).deriveFont(Font.BOLD, n.big() ? 15f : 12.5f);
@@ -617,14 +669,14 @@ final class PathfinderGoalMap extends JPanel {
 		}
 
 		private void paintLegend(Graphics2D g2) {
-			int x = 12, y = 12, w = 150, h = 128;
+			int x = 12, y = 12, w = 170, h = 164;
 			g2.setColor(Paints.alpha(new Color(0x1d1a14), 225));
 			g2.fillRoundRect(x, y, w, h, 10, 10);
 			g2.setColor(EDGE);
 			g2.drawRoundRect(x, y, w, h, 10, 10);
 			g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(11f));
 			FontMetrics fm = g2.getFontMetrics();
-			String[] labels = {"Completed", "Available now", "Locked (prereq)", "Unknown evidence"};
+			String[] labels = {"Completed", "Relevant · can act now", "Locked (prereq)", "Unknown evidence"};
 			Status[] states = {Status.DONE, Status.READY, Status.BLOCKED, Status.UNKNOWN};
 			for (int i = 0; i < 4; i++) {
 				medallion(g2, states[i], x + 18, y + 18 + i * 22, 7.5);
@@ -641,7 +693,14 @@ final class PathfinderGoalMap extends JPanel {
 			g2.setColor(BLUE);
 			g2.drawLine(x + 10, ly + 14, x + 26, ly + 14);
 			g2.setColor(INK);
-			g2.drawString("Alternative route", x + 34, ly + 14 + fm.getAscent() / 2 - 1);
+			g2.drawString("Alternative / optional", x + 34, ly + 14 + fm.getAscent() / 2 - 1);
+			// Faded: no longer needed (satisfied another way), kept and explorable.
+			java.awt.Composite oc = g2.getComposite();
+			g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.38f));
+			medallion(g2, Status.READY, x + 18, ly + 34, 7.5);
+			g2.setComposite(oc);
+			g2.setColor(INK);
+			g2.drawString("Faded: no longer needed", x + 34, ly + 34 + fm.getAscent() / 2 - 1);
 		}
 	}
 
