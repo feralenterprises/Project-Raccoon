@@ -1,11 +1,17 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.host.BankCapture;
 import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,8 +45,11 @@ public final class BankNativeLifecycleTests {
 
 	static final class Tags extends TagManager {
 		final Map<String, BankTag> registered = new HashMap<>();
-		boolean failUnregister;
-		@Override public void registerTag(String name, BankTag tag) { registered.put(name, tag); }
+		boolean failUnregister, failRegister;
+		@Override public void registerTag(String name, BankTag tag) {
+			registered.put(name, tag);
+			if (failRegister) throw new IllegalStateException("simulated partial registration");
+		}
 		@Override public void unregisterTag(String name) {
 			if (failUnregister) throw new IllegalStateException("simulated");
 			registered.remove(name);
@@ -140,7 +149,8 @@ public final class BankNativeLifecycleTests {
 		@Override public int getRealSkillLevel(Skill skill) { return 1; }
 		@Override public int getSkillExperience(Skill skill) { return 0; }
 		@Override public ItemContainer getItemContainer(int id) { return null; }
-		@Override public long getAccountHash() { return 42; }
+		long account = 42;
+		@Override public long getAccountHash() { return account; }
 		@Override public Widget getWidget(int id) { return widgets.get(id); }
 	}
 
@@ -275,6 +285,252 @@ public final class BankNativeLifecycleTests {
 		viewTitles(t, n, bankTags, title, ids);
 		bankTags.active = null;
 		prePotHeadings(t, n, bankTags, client);
+		livePrePot(t);
+		replacementFailures(t);
+		replacementForOutfit(t);
+	}
+
+	private static final int DOSE_FOUR = 2440, DOSE_THREE = 157, FOOD = 385, UNRELATED = 4151;
+
+	/** Uses the real collector and native controller with explicit opening and redraw doubles. */
+	private static final class LiveShelf implements BankControls.PrePotSource, R02BankNative.ReplacementUi {
+		final Tags tags = new Tags();
+		final Layouts layouts = new Layouts();
+		final Config config = new Config();
+		final Profiles profiles = new Profiles();
+		final BankTags provider = new BankTags(tags, layouts, config, profiles);
+		final Plugins plugins = new Plugins();
+		final FakeClient client = new FakeClient();
+		final W root = new W(new Rectangle(0, 0, 488, 300));
+		final W items = new W(new Rectangle(10, 60, 420, 90));
+		final BankCapture collector = new BankCapture();
+		final R02BankNative nativeBank;
+		final BankControls controls;
+		final BankPreparation.Live board = new BankPreparation.Live();
+		Object opening = new Object();
+		BankControls.QualifiedStock stock;
+		long tick;
+		int redraws, plans, scrollMax = 1000;
+		boolean menu, drag, exactBeforeRedraw, bothBeforeRedraw, failRedraw, writeRemembered;
+		Runnable duringRedraw = () -> { };
+
+		LiveShelf() {
+			plugins.all.add(provider);
+			client.widgets.put(R02BankNative.BANK_UNIVERSE, root);
+			client.widgets.put(R02BankNative.BANK_ITEMS, items);
+			client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
+			W title = new W(new Rectangle(0, 0, 488, 24));
+			title.text = "The Bank of Gielinor";
+			client.widgets.put(R02BankNative.BANK_TITLE, title);
+			config.tab = "personal";
+			layouts.saved.put("personal", new Layout("personal", new int[] {UNRELATED}));
+			nativeBank = new R02BankNative(client, plugins, m -> { }, this);
+			controls = new BankControls(board, nativeBank, m -> { }, this, this::plan);
+			publish(Map.of(DOSE_FOUR, 3, FOOD, 8));
+			controls.refresh();
+			clickPrePot();
+		}
+
+		@Override public Object opening() { return opening; }
+		@Override public BankControls.QualifiedStock stock() { return stock; }
+		@Override public boolean interacting() { return menu || drag; }
+		@Override public int maxScroll(Widget widget) { return scrollMax; }
+		@Override public void scrollTo(Widget widget, int position) { ((W) widget).scrollY = position; }
+		@Override public void redraw(BankTagsPlugin plugin, String name, Layout layout) {
+			BankTag filter = tags.registered.get(name);
+			exactBeforeRedraw = filter != null && !filter.contains(-1) && !filter.contains(UNRELATED)
+				&& Arrays.stream(layout.getLayout()).filter(id -> id > 0).allMatch(filter::contains);
+			bothBeforeRedraw = tags.registered.containsKey(provider.active);
+			provider.active = name;
+			provider.layout = layout;
+			if (writeRemembered) config.tab(name);
+			redraws++;
+			duringRedraw.run();
+			if (failRedraw) throw new IllegalStateException("simulated redraw after mutation");
+		}
+
+		void publish(Map<Integer, Integer> quantities) {
+			List<BankCapture.Slot> slots = new ArrayList<>();
+			quantities.forEach((id, amount) -> slots.add(new BankCapture.Slot(id, amount, true)));
+			long account = client.account;
+			BankCapture.Raw raw = new BankCapture.Raw(true, true, true, false, account, account, slots, slots.size());
+			BankCapture.Outcome outcome = BankCapture.Outcome.STABILIZING;
+			for (int i = 0; i < BankCapture.STABLE_EMPTY_READS; i++) outcome = collector.offer(raw, ++tick, Instant.ofEpochSecond(tick));
+			if (outcome != BankCapture.Outcome.ACCEPTED) throw new AssertionError("test stock was not qualified");
+			stock = new BankControls.QualifiedStock(opening, collector.accepted());
+		}
+
+		void read(Map<Integer, Integer> quantities) { publish(quantities); controls.refresh(); }
+
+		private BankShelf plan(Map<Integer, Long> stock, BankShelf previous) {
+			plans++;
+			boolean food = stock.containsKey(FOOD), four = stock.containsKey(DOSE_FOUR), three = stock.containsKey(DOSE_THREE);
+			if (previous == null && !food && !four && !three) return null;
+			int[] ids = new int[56];
+			Arrays.fill(ids, -1);
+			List<BankShelf.Heading> headings = new ArrayList<>();
+			if (food) { ids[8] = FOOD; headings.add(new BankShelf.Heading("Food", 0)); }
+			if (four || three) {
+				ids[24] = four ? DOSE_FOUR : DOSE_THREE;
+				if (four && three) ids[25] = DOSE_THREE;
+				headings.add(new BankShelf.Heading("Melee", 2));
+			}
+			return new BankShelf(ids, headings, List.of(1, 1));
+		}
+
+		void clickPrePot() {
+			W button = ours(root).stream().filter(w -> "Show Pre-pot".equals(w.actions.get(0))).findFirst().orElse(null);
+			op(button, 1);
+		}
+
+		boolean slotsHave(int id) { return provider.layout != null && Arrays.stream(provider.layout.getLayout()).anyMatch(i -> i == id); }
+		boolean released() { return tags.registered.isEmpty() && !nativeBank.viewShown(BankControls.PRE_POT_VIEW); }
+	}
+
+	private static void livePrePot(BiConsumer<String, Boolean> t) {
+		LiveShelf h = new LiveShelf();
+		t.accept("live Pre-Pot: opens with verified stock and two headings", h.slotsHave(DOSE_FOUR) && h.nativeBank.prePotHeadings().size() == 2);
+		int plans = h.plans;
+		for (int i = 0; i < 100; i++) h.controls.refresh();
+		t.accept("live Pre-Pot: 100 unchanged refreshes do no planning or redraw", h.plans == plans && h.redraws == 0);
+		h.read(Map.of(DOSE_FOUR, 2, FOOD, 8, UNRELATED, 1));
+		t.accept("live Pre-Pot: quantity-only and unrelated changes keep the layout", h.redraws == 0);
+		String old = h.provider.active, remembered = h.config.tab();
+		h.layouts.saved.put(old, new Layout(old, h.provider.layout.getLayout().clone()));
+		h.items.scrollY = 180;
+		h.menu = true;
+		h.read(Map.of(DOSE_FOUR, 2, DOSE_THREE, 1, FOOD, 8));
+		h.menu = false;
+		h.drag = true;
+		h.read(Map.of(DOSE_THREE, 1, FOOD, 8));
+		t.accept("live Pre-Pot: menu and drag defer redraw and hide unverifiable headings",
+			h.redraws == 0 && h.slotsHave(DOSE_FOUR) && h.nativeBank.prePotHeadings().isEmpty());
+		h.drag = false;
+		h.duringRedraw = h.controls::refresh;
+		h.controls.refresh();
+		t.accept("live Pre-Pot: one redraw uses the newest exact dose, with both filters held during redraw",
+			h.redraws == 1 && !h.slotsHave(DOSE_FOUR) && h.slotsHave(DOSE_THREE)
+				&& h.exactBeforeRedraw && h.bothBeforeRedraw && h.tags.registered.size() == 1);
+		t.accept("live Pre-Pot: synchronous reentry never closes the bank or duplicates replacement",
+			h.provider.closes == 0 && remembered.equals(h.config.tab()) && h.items.scrollY == 180
+				&& !h.layouts.saved.containsKey(old) && h.layouts.saved.containsKey("personal"));
+		BankControls.QualifiedStock older = h.stock;
+		h.stock = null;
+		h.controls.refresh();
+		t.accept("live Pre-Pot: unknown stock holds the layout without headings", h.redraws == 1 && h.nativeBank.prePotHeadings().isEmpty());
+		h.scrollMax = 37;
+		h.read(Map.of());
+		t.accept("live Pre-Pot: verified last withdrawal clears slots and clamps scroll",
+			h.redraws == 2 && !h.slotsHave(DOSE_THREE) && !h.slotsHave(FOOD) && h.items.scrollY == 37 && h.nativeBank.prePotHeadings().isEmpty());
+		h.stock = older;
+		h.controls.refresh();
+		t.accept("live Pre-Pot: stale capture cannot restore the withdrawn dose", h.redraws == 2 && !h.slotsHave(DOSE_THREE));
+		h.read(Map.of(DOSE_FOUR, 1));
+		t.accept("live Pre-Pot: refill restores the same category position and only its heading",
+			h.redraws == 3 && h.provider.layout.getLayout()[24] == DOSE_FOUR && h.provider.layout.getLayout()[8] == -1
+				&& h.nativeBank.prePotHeadings().size() == 1);
+		h.provider.layout.getLayout()[0] = UNRELATED;
+		h.controls.refresh();
+		t.accept("live Pre-Pot: mutating native positions suppresses headings without rebuilding",
+			h.redraws == 3 && h.nativeBank.prePotHeadings().isEmpty() && h.provider.layout.getLayout()[0] == UNRELATED);
+		h.controls.stop();
+		t.accept("live Pre-Pot: shutdown restores personal remembered tab and releases filters",
+			h.released() && "personal".equals(h.config.tab()) && h.layouts.saved.containsKey("personal"));
+	}
+
+	private static void replacementFailures(BiConsumer<String, Boolean> t) {
+		LiveShelf foreign = new LiveShelf();
+		Layout alien = new Layout(foreign.provider.active, new int[] {UNRELATED});
+		foreign.provider.layout = alien;
+		foreign.read(Map.of(DOSE_THREE, 1));
+		t.accept("live Pre-Pot: foreign same-name layout is never closed", foreign.provider.closes == 0
+			&& foreign.provider.layout == alien && foreign.released() && foreign.nativeBank.prePotHeadings().isEmpty());
+		LiveShelf hop = new LiveShelf();
+		hop.opening = new Object();
+		hop.controls.refresh();
+		t.accept("live Pre-Pot: same-kind hop retires opening without reopening", hop.released() && hop.provider.active == null && hop.redraws == 0);
+		LiveShelf account = new LiveShelf();
+		account.client.account = 43;
+		account.read(Map.of(DOSE_THREE, 1));
+		account.client.account = 42;
+		account.opening = new Object();
+		account.controls.refresh();
+		t.accept("live Pre-Pot: A-B-A account transition does not reuse opening authority", account.released() && account.redraws == 0);
+		LiveShelf pin = new LiveShelf();
+		pin.client.widgets.put(R02BankNative.BANKPIN_UNIVERSE, new W(new Rectangle(1, 1)));
+		pin.controls.refresh();
+		pin.client.widgets.remove(R02BankNative.BANKPIN_UNIVERSE);
+		pin.controls.refresh();
+		t.accept("live Pre-Pot: PIN and reopen leave no active preparation view", pin.released() && pin.provider.active == null);
+		LiveShelf closing = new LiveShelf();
+		closing.root.hidden = true;
+		closing.controls.refresh();
+		closing.root.hidden = false;
+		closing.opening = new Object();
+		closing.controls.refresh();
+		t.accept("live Pre-Pot: close/reopen clears the old layout and headings",
+			closing.released() && closing.nativeBank.prePotHeadings().isEmpty() && closing.redraws == 0);
+		LiveShelf disabled = new LiveShelf();
+		disabled.plugins.enabled = false;
+		disabled.controls.refresh();
+		t.accept("live Pre-Pot: disabled provider releases without driving the stopped plugin", disabled.released() && disabled.provider.closes == 0);
+		LiveShelf profile = new LiveShelf();
+		profile.profiles.profile = new ConfigProfile();
+		profile.config.tab = "other-profile";
+		profile.read(Map.of(DOSE_THREE, 1));
+		t.accept("live Pre-Pot: profile retirement preserves the other remembered tab",
+			profile.released() && profile.provider.closes == 0 && "other-profile".equals(profile.config.tab));
+		LiveShelf registration = new LiveShelf();
+		registration.tags.failRegister = true;
+		registration.read(Map.of(DOSE_THREE, 1));
+		t.accept("live Pre-Pot: partial registration retires both generations before redraw",
+			registration.released() && registration.redraws == 0 && registration.provider.active == null);
+		LiveShelf redraw = new LiveShelf();
+		redraw.failRedraw = true;
+		redraw.tags.failUnregister = true;
+		redraw.read(Map.of(DOSE_THREE, 1));
+		t.accept("live Pre-Pot: partial redraw fails closed and holds both filters for retry",
+			redraw.provider.active == null && redraw.tags.registered.size() == 2 && redraw.nativeBank.prePotHeadings().isEmpty());
+		redraw.tags.failUnregister = false;
+		redraw.controls.refresh();
+		t.accept("live Pre-Pot: cleanup retry releases both filters once and restores prior tab",
+			redraw.released() && redraw.provider.closes == 1 && "personal".equals(redraw.config.tab()));
+		LiveShelf expired = new LiveShelf();
+		expired.duringRedraw = () -> expired.opening = new Object();
+		expired.read(Map.of(DOSE_THREE, 1));
+		t.accept("live Pre-Pot: authority revoked during redraw retires the replacement", expired.released() && expired.provider.active == null);
+		LiveShelf remembers = new LiveShelf();
+		remembers.writeRemembered = true;
+		remembers.read(Map.of(DOSE_THREE, 1));
+		t.accept("live Pre-Pot: a redraw that writes the remembered tab is refused and restores custody",
+			remembers.released() && "personal".equals(remembers.config.tab()));
+	}
+
+	private static void replacementForOutfit(BiConsumer<String, Boolean> t) {
+		LiveShelf h = new LiveShelf();
+		var item = new CombatAdvisor.Cell(CombatAdvisor.Cell.Kind.OWNED, DOSE_FOUR, 1, DOSE_FOUR, "Fixture", "");
+		h.board.offer(BankPreparation.of(LiveObservation.accountKey(42), 1, null, "Fixture",
+			java.util.Collections.nCopies(11, item), java.util.Collections.nCopies(28, item), null));
+		h.controls.refresh();
+		try { Thread.sleep(200); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+		W button = ours(h.root).stream().filter(w -> "Show Best in Bank".equals(w.actions.get(0))).findFirst().orElse(null);
+		op(button, 1);
+		String before = h.provider.active;
+		t.accept("live Pre-Pot: switching to Best in Bank removes the shelf and headings",
+			before != null && before.startsWith("raccoon-outfitter-") && h.nativeBank.prePotHeadings().isEmpty()
+				&& h.provider.closes == 1 && h.tags.registered.size() == 1);
+		if (before == null || h.provider.layout == null) return;
+		BankShelf same = new BankShelf(h.provider.layout.getLayout(), List.of());
+		t.accept("shared replacement: identical Outfit layout is adopted without redraw",
+			h.nativeBank.replaceView("raccoon-outfitter", same, () -> true) == BankControls.Replacement.APPLIED && h.redraws == 0);
+		int[] changed = same.items();
+		for (int i = 0; i < changed.length; i++) if (changed[i] == DOSE_FOUR) changed[i] = DOSE_THREE;
+		t.accept("shared replacement: owned Outfit can replace in place while Legacy controller is unchanged",
+			h.nativeBank.replaceView("raccoon-outfitter", new BankShelf(changed, List.of()), () -> true) == BankControls.Replacement.APPLIED
+				&& h.redraws == 1 && h.provider.closes == 1 && h.slotsHave(DOSE_THREE));
+		h.controls.stop();
+		t.accept("shared replacement: close releases the latest Outfit and restores original remembered tab",
+			h.tags.registered.isEmpty() && "personal".equals(h.config.tab()) && h.provider.closes == 2);
 	}
 
 	private static void prePotHeadings(BiConsumer<String, Boolean> t, R02BankNative bank, BankTags tags, FakeClient client) {

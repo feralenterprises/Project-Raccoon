@@ -429,14 +429,19 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	/** BIB-003.3: the donor's standalone shelf (gg.feral.burrow.core.PrePotShelf); pure, any thread. */
 	@Override public BankShelf prePotShelf(Map<Integer, ? extends Number> bank) {
-		var prepared = gg.feral.burrow.core.PrePotShelf.prepare(bank, null);
-		if (prepared.empty()) return null;
+		return prePotShelf(bank, null);
+	}
+
+	@Override public BankShelf prePotShelf(Map<Integer, ? extends Number> bank, BankShelf previous) {
+		if (bank == null) return null;
+		var prepared = gg.feral.burrow.core.PrePotShelf.prepareWithRows(bank, previous == null ? List.of() : previous.allocatedRows);
+		if (prepared.empty() && previous == null) return null;
 		List<BankShelf.Heading> headings = new ArrayList<>();
 		for (var section : prepared.sections) {
 			int headingRow = section.firstItemPosition / gg.feral.burrow.core.PrePotShelf.COLUMNS - 1;
 			headings.add(new BankShelf.Heading(section.label, headingRow));
 		}
-		return new BankShelf(prepared.ids(), headings);
+		return new BankShelf(prepared.ids(), headings, prepared.rows);
 	}
 
 	@Override public boolean switchesStyles(String encounter, String style) {
