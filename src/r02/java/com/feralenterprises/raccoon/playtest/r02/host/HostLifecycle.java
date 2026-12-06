@@ -136,10 +136,28 @@ public final class HostLifecycle {
 
 	/** Any thread: the client's GameState name. */
 	public void gameState(String name) {
+		// PF-N01-C3: hop, loading, sign-out and connection loss retire planner admission here, synchronously on the
+		// client thread, before the phase or any reading queued after it can reach the EDT.
+		if (!"LOGGED_IN".equals(name)) plannerQualification.retire();
 		// The gameplay result (not just startup): the first time the client reaches the game world.
 		if ("LOGGED_IN".equals(name) && !loggedIn && record != null) { loggedIn = true; record.event("logged-in", "first"); }
 		dispatch.gameState(name);
 	}
+
+	/**
+	 * PF-N01-C3: default-disabled planner qualification at the exact accepted live publication. No shipping path enables
+	 * it; it starts no planner and calls no adapter.
+	 */
+	private final PlannerQualification plannerQualification = new PlannerQualification(java.time.Instant::now);
+
+	/** EDT. A null policy or sink disables planner qualification (the default); any change invalidates earlier envelopes. */
+	public void setPlannerQualification(PlannerQualification.Policy policy, PlannerQualification.Sink sink) {
+		requireEdt();
+		plannerQualification.enable(policy, sink);
+	}
+
+	/** The live frame's accepted-publication hook (installed through the session once that seam is cleared). */
+	LiveFrame.Acceptance plannerAcceptance() { return plannerQualification::accepted; }
 
 	/** Phases and readings reach the session on the EDT through one fenced, coalescing dispatch. */
 	private final LiveDispatch dispatch = new LiveDispatch(new LiveDispatch.Target() {
@@ -308,6 +326,9 @@ public final class HostLifecycle {
 		if (!running) return lastTeardown;
 		running = false;
 		token++;
+		// PF-N01-C3: stop disables planner qualification and retires every envelope before any teardown delivery.
+		plannerQualification.enable(null, null);
+		plannerQualification.retire();
 		if (watchdog != null) { watchdog.stop(); watchdog = null; }
 		// Solis review of #17: the planner's two workers and Current Activity's publications end with the run; queued
 		// deliveries are retired, nothing waits on the EDT.
@@ -403,6 +424,7 @@ public final class HostLifecycle {
 			// Same-scope revisions credit new evidence even with no page open; a new scope binds on its first revision.
 			fixtures.onSnapshot(snapshot -> { if (running && session == s) objectives.sync(); });
 			s.setObjectives(objectives);
+			s.setLiveAcceptance(plannerAcceptance());
 			objectiveService = objectives;
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {

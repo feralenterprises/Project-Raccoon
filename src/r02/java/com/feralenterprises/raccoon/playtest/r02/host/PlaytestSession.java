@@ -189,6 +189,15 @@ public final class PlaytestSession implements Disposable {
 		liveScopeEnded = listener;
 	}
 
+	private LiveFrame.Acceptance liveAcceptance;
+
+	/** PLAY, before the first live reading: the accepted-publication hook ({@link LiveFrame#setAcceptance}). */
+	public void setLiveAcceptance(LiveFrame.Acceptance hook) {
+		requireEdt();
+		if (liveFrame != null) throw new IllegalStateException("set the live acceptance before the first live reading");
+		liveAcceptance = hook;
+	}
+
 	/** The live scope now shown (null when none). */
 	public AccountScope liveScope() { return liveFrame == null ? null : liveFrame.scope(); }
 	/** The signed-in character's name for the sidebar only (never recorded), or null. */
@@ -342,6 +351,7 @@ public final class PlaytestSession implements Disposable {
 			liveFrame.setHistoryProjection(historyFeed::projectHistory);
 			if (liveScopeEnded != null) liveFrame.setScopeEnded(liveScopeEnded);
 			if (intelligence != null) liveFrame.setIntelligence(intelligence);
+			if (liveAcceptance != null) liveFrame.setAcceptance(liveAcceptance);
 		}
 		return liveFrame;
 	}

@@ -44,6 +44,26 @@ public final class LiveFrame {
 		historyProjection = Objects.requireNonNull(projection);
 	}
 
+	/**
+	 * PF-N01-C3: told on the EDT after the dispatcher accepted a live publication, with the exact accepted snapshot,
+	 * the observation it was built from and the saved record used (null when none). Nothing is called while unset.
+	 */
+	public interface Acceptance { void accepted(FixtureSnapshot snapshot, LiveObservation origin, AccountStore.Saved saved); }
+	private Acceptance acceptance;
+
+	/** EDT: the accepted-publication hook (null: none, the default). Snapshot building and refusals are unchanged. */
+	public void setAcceptance(Acceptance hook) {
+		requireEdt();
+		acceptance = hook;
+	}
+
+	private void accepted(FixtureSnapshot snapshot, LiveObservation origin, AccountStore.Saved saved) {
+		Acceptance a = acceptance;
+		if (a == null) return;
+		try { a.accepted(snapshot, origin, saved); }
+		catch (RuntimeException e) { note("listener-failure", "planner acceptance " + e.getClass().getSimpleName()); }
+	}
+
 	/** EDT, before the first reading: the intelligence that begins, projects into and ends with each live scope. */
 	public void setIntelligence(AccountIntelligence ai) {
 		requireEdt();
@@ -67,7 +87,9 @@ public final class LiveFrame {
 		if (ended || scope == null || last == null || !last.accountKey().equals(scope.account()) || fixtures.generation() != generation) return;
 		AccountStore.Saved saved = store == null ? null : store.cached(last.accountKey());
 		revision++;
-		if (!fixtures.publish(snapshot(last, saved, scope, generation, revision))) record.accept("account-intelligence", "refresh refused");
+		FixtureSnapshot published = snapshot(last, saved, scope, generation, revision);
+		if (!fixtures.publish(published)) record.accept("account-intelligence", "refresh refused");
+		else accepted(published, last, saved);
 	}
 
 	/** Terminal handoff for the scope that is ending (null: none). */
@@ -99,6 +121,7 @@ public final class LiveFrame {
 		if (ended) { record.accept("refused", "live reading after the session ended"); return; }
 		// Never the disk on the EDT: the saved record is used once loaded (asynchronously, fenced below).
 		AccountStore.Saved saved = store == null ? null : store.cached(o.accountKey());
+		FixtureSnapshot published;
 		if (scope == null || !scope.account().equals(o.accountKey())) {
 			// Another account's reading: the old scope's terminal handoff runs before anything replaces it.
 			endScope();
@@ -110,16 +133,19 @@ public final class LiveFrame {
 				try { intelligence.begin(scope, g); }
 				catch (RuntimeException e) { note("listener-failure", "intelligence begin " + e.getClass().getSimpleName()); }
 			}
-			if (!fixtures.publish(snapshot(o, saved, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
+			published = snapshot(o, saved, scope, g, revision);
+			if (!fixtures.publish(published)) throw new IllegalStateException("live scope refused by the dispatcher");
 			record.accept("scope", scope + " generation=" + g + " live");
 		} else {
 			revision++;
-			if (!fixtures.publish(snapshot(o, saved, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
+			published = snapshot(o, saved, scope, fixtures.generation(), revision);
+			if (!fixtures.publish(published)) throw new IllegalStateException("live reading refused by the dispatcher");
 		}
 		if (store != null) store.update(o.accountKey(), o);
 		name = o.displayName();
 		readings++;
 		last = o;
+		accepted(published, o, saved);
 		if (store != null && saved == null) {
 			AccountScope fenceScope = scope;
 			int fenceGeneration = fixtures.generation();
@@ -140,7 +166,9 @@ public final class LiveFrame {
 		AccountStore.Saved saved = store.cached(last.accountKey());
 		if (saved == null) return;
 		revision++;
-		if (!fixtures.publish(snapshot(last, saved, scope, fixtures.generation(), revision))) record.accept("account-cache", "restore refused");
+		FixtureSnapshot published = snapshot(last, saved, scope, fixtures.generation(), revision);
+		if (!fixtures.publish(published)) record.accept("account-cache", "restore refused");
+		else accepted(published, last, saved);
 	}
 
 	/** Loading, hopping, logout or a return to the login screen: the next reading opens a fresh scope. */
