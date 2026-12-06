@@ -71,8 +71,18 @@ public final class AccountHistory {
 		if (!account.equals(incoming.account)) throw new IllegalArgumentException("foreign history merge");
 		Map<Source, Map<String, Evidence<?>>> merged = new EnumMap<>(Source.class);
 		for (Source source : Source.values()) {
-			Map<String, Evidence<?>> values = new TreeMap<>(rows.getOrDefault(source, Map.of()));
-			incoming.rows.getOrDefault(source, Map.of()).forEach((key, row) -> values.merge(key, row, AccountHistory::newer));
+			Map<String, Evidence<?>> previous = rows.getOrDefault(source, Map.of());
+			Map<String, Evidence<?>> next = incoming.rows.getOrDefault(source, Map.of());
+			Map<String, Evidence<?>> values = new TreeMap<>(previous);
+			if (source == Source.COLLECTION_LOG_FULL) {
+				Evidence<?> oldReceipt = previous.get("full:listed"), newReceipt = next.get("full:listed");
+				if (newReceipt != null && oldReceipt != null) {
+					int order = newReceipt.observedAt().compareTo(oldReceipt.observedAt());
+					if (order < 0) next = Map.of();
+					if (order > 0) values.clear();
+				}
+			}
+			next.forEach((key, row) -> values.merge(key, row, AccountHistory::newer));
 			merged.put(source, values);
 		}
 		return new AccountHistory(account, merged);
