@@ -136,9 +136,9 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			scroll.getViewport().setScrollMode(javax.swing.JViewport.SIMPLE_SCROLL_MODE);
 			nav.addListener(repaintBackdrop);
 		}
-		add(resizeHandle);
 		add(railBox);
 		add(column);
+		add(resizeHandle);
 
 		header.back().addActionListener(e -> goBack());
 		header.settings().addActionListener(e -> {
