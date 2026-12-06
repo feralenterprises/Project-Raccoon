@@ -316,6 +316,9 @@ public final class BankNativeLifecycleTests {
 
 		LiveShelf() {
 			plugins.all.add(provider);
+			W original = new W(new Rectangle(5, 5, 10, 10));
+			original.index = 0;
+			root.children = new Widget[] {original};
 			client.widgets.put(R02BankNative.BANK_UNIVERSE, root);
 			client.widgets.put(R02BankNative.BANK_ITEMS, items);
 			client.widgets.put(R02BankNative.BANK_MENU_BUTTON, new W(new Rectangle(36, 2, 22, 20)));
