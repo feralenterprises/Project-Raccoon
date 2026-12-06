@@ -1,9 +1,18 @@
-# PF-K09-PREP · NEXT receipt
+# PF-K10-RECON · NEXT receipt
 
-- **Lane and status** — Solis, `dev/pathfinder-knowledge`. Bank provenance design comparison complete, HOLD for coordinator review.
-- **Dispatch and base** — `engineering/queue@c0e463ba7ae5dd6cc84aa83711dd20422e3ef937` and knowledge base `5e88d57b216431ce60f130ec685637b576f132cd`.
-- **Deliverable** — [Historical bank evidence for Firemaking](native-readiness/v0.1.0/BANK-PROVENANCE.md). The decision aid and this receipt are the two knowledge files in this pass.
-- **Input pins** — Canonical Windows playtest `568a8c94559c163c764a1aa65010e0207cd2c706`; PF-K08 mapping `5e88d57b216431ce60f130ec685637b576f132cd`; accepted numeric/1 candidate `1937d5247809ac694bf8cf9601400d540a065595`. Packaging source candidate `143c6ab4ed8d2603899bb398887c171ed4b1907e` remains subject to independent review and is not an input to this design.
-- **Recommendation** — Keep the existing account-owned bank producer and cache. Add a separately approved planner input version for qualified timed captures, limited to conditional estimates. Preserve numeric/1 and its accepted tests. The current cache cannot prove capture-time world or mode by itself. Omit a record if provenance, freshness, ownership or eligibility cannot be established.
-- **Verification** — Inspected capture, publication, local persistence and restore at the pinned source. Checked 27 linked source ranges and five source consistency assertions covering the native witness, persistence, republication, historical projection and numeric overlap/admission. Seven synthetic acceptance vectors were documented without execution. No runtime, native or laboratory tests were run, and no live account data was accessed.
-- **Next decision** — Coordinator and producer owners review the proposed contract and native admission requirements. Any implementation, publication changes or integration require separate dispatch. No code, catalog, shared schema, other lane or playtest changes.
+- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. Reconciliation report complete for the material reachable in the repository. **HOLD for coordinator review.** This was an owner-authorized exception to the knowledge HOLD, for documentation only.
+- **Dispatch and base.** `engineering/queue@2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. Knowledge base `2c4c194d3412815eb69239152ff6a7d2e02d3678`, which is the recorded HOLD pin. The previous PF-K09-PREP receipt is preserved in Git history.
+- **Deliverable.** [Reconciliation report](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only two changed paths.
+- **Input pins.** Engine `04fe81eb3387aee2096dee512c3cbd08cf4e60d9`, lab `af386abf4c536812f056741e3f13ff70d23ac606`, native `0ff20ca7c3c9564443b979d239cbf0068fea251a`, canonical `1267383da2aa98f99ff0d2da653ce65b45fd8f24`, main `cd59a8cea0430b87313aed0caccd29e7d11a2116`.
+- **Blockers.**
+  - R-1: the brief's `Pathfinder-Knowledge-Recovery.md` and `Pathfinder-Knowledge-Source-Register.csv` were not found on any branch and were not supplied.
+  - The authoring session had read-only repository access. The commit could not be pushed by its author.
+- **Verification.**
+  - Recovered manifest: 5/5 OK.
+  - Firemaking facts match the engine methods file: 4/4.
+  - Engine `build.sh test` at `04fe81e` under OpenJDK 21 with `--release 11`, not the pinned Temurin 11: 312 passed, 0 failed, 1 unavailable. This is informational only.
+  - No validator run against held data, no lab, native, live-client or hosted CI.
+- **Exclusions.** No held, restricted or third-party catalog content is reproduced. No code, schema, other lane, playtest or `main` change.
+- **Next.**
+  - Owner supplies the R-1 inputs, followed by a single documentation re-run.
+  - The Firemaking critical path stays with existing native ownership: C3-INV clearance and activation gaps 1–4.
