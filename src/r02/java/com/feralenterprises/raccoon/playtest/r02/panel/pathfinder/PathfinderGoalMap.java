@@ -391,6 +391,7 @@ final class PathfinderGoalMap extends JPanel {
 			case "CHECK": return "Check";
 			case "CHOICE": return "Choice";
 			case "SKILLS": return "Skills";
+			case "ITEMS": return "Items";
 			case "DIARY_TASK": return "Task";
 			case "DIARY_TIER": return "Diary";
 			default: return "";
@@ -673,7 +674,7 @@ final class PathfinderGoalMap extends JPanel {
 			setGoal = control("Set as goal", "Set this step as the goal", () -> { if (node != null && settable(node)) setGoalFrom(node); });
 			setGoal.setName("pf-dock-set-goal");
 			focus = control("Center", "Center this step on the map", () -> { if (node != null) { centerOn(node); canvas.repaint(); } });
-			expand = control("Show skills on map", "Show or hide these skill levels on the map", () -> { if (node != null && GoalMapModel.isGroup(node)) session.toggleGroup(node.id); });
+			expand = control("Show skills on map", "Show or hide these requirements on the map", () -> { if (node != null && GoalMapModel.isGroup(node)) session.toggleGroup(node.id); });
 			expand.setName("pf-dock-expand");
 			add(expand);
 			add(setGoal);
@@ -687,7 +688,8 @@ final class PathfinderGoalMap extends JPanel {
 			setGoal.setVisible(node != null && settable(node));
 			expand.setVisible(node != null && GoalMapModel.isGroup(node));
 			if (node != null && GoalMapModel.isGroup(node)) {
-				expand.setText(session.isExpanded(node.id) ? "Hide skills on map" : "Show skills on map");
+				String what = "ITEMS".equals(node.kind) ? "items" : "skills";
+				expand.setText(session.isExpanded(node.id) ? "Hide " + what + " on map" : "Show " + what + " on map");
 				expand.setPreferredSize(new Dimension(expand.getFontMetrics(expand.getFont()).stringWidth(expand.getText()) + 22, 28));
 			}
 			focus.setVisible(node != null);

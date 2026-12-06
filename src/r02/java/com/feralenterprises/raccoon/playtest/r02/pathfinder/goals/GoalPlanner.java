@@ -640,9 +640,8 @@ public final class GoalPlanner {
 				Boolean tier = b.a.diaryComplete((String) n.detail.get("diaryId"));
 				if (Boolean.TRUE.equals(tier)) { s = DONE; break; }
 				s = n.alternatives.isEmpty() ? combine(b, n, memo, stack) : bestAlternative(b, n, memo, stack);
-				if (tier == null && DONE.equals(s)) s = UNKNOWN;
-				n.sub = DONE.equals(s) ? "Requirements met" : READY.equals(s) ? "Can do now" : UNKNOWN.equals(s) ? "Needs evidence" : "Missing requirements";
-				if (READY.equals(s) && tier == null) n.sub = "Requirements met; task completion unknown";
+				n.sub = DONE.equals(s) || READY.equals(s) ? (tier == null ? "Can do now · completion unknown" : "Can do now")
+					: UNKNOWN.equals(s) ? "Needs evidence" : "Missing requirements";
 				// Meeting a task's requirements does not complete it: only tier evidence marks it done.
 				if (DONE.equals(s)) s = READY;
 				break;
