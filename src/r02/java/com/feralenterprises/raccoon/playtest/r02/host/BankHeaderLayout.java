@@ -42,18 +42,30 @@ public final class BankHeaderLayout {
 		Rectangle prePot = new Rectangle(nextToSettings + iconWidth + gap, y, iconWidth, height);
 		if (outfitFits && free(prePot, header, text, obstacles)) return new Placement(outfit, prePot);
 
-		Rectangle cluster = new Rectangle(outfit.x, y, 2 * iconWidth + gap, height);
+		int pairWidth = 2 * iconWidth + gap;
+		Rectangle cluster = new Rectangle(outfit.x, y, pairWidth, height);
 		if (titleLane != null && free(cluster, header, obstacles)) {
 			Rectangle reservation = reserveTitle(header, titleLane, text.width, obstacles, cluster, gap);
 			if (reservation != null) return new Placement(outfit, prePot, reservation);
 		}
 
-		Rectangle pair = find(header, text, obstacles, y, height, 2 * iconWidth + gap);
-		if (pair != null) {
-			return new Placement(new Rectangle(pair.x, y, iconWidth, height),
-				new Rectangle(pair.x + iconWidth + gap, y, iconWidth, height));
+		Rectangle pair = find(header, text, obstacles, y, height, pairWidth);
+		if (pair != null) return pairAt(pair, iconWidth, gap, null);
+		if (titleLane != null) {
+			// As in the donor, try a free cluster against the movable title before withdrawing the pair.
+			for (int x = header.x + header.width - pairWidth; x >= header.x; x--) {
+				cluster.x = x;
+				if (!free(cluster, header, obstacles)) continue;
+				Rectangle reservation = reserveTitle(header, titleLane, text.width, obstacles, cluster, gap);
+				if (reservation != null) return pairAt(cluster, iconWidth, gap, reservation);
+			}
 		}
 		return new Placement(outfitFits ? outfit : find(header, text, obstacles, y, height, iconWidth), null);
+	}
+
+	private static Placement pairAt(Rectangle pair, int iconWidth, int gap, Rectangle titleReservation) {
+		return new Placement(new Rectangle(pair.x, pair.y, iconWidth, pair.height),
+			new Rectangle(pair.x + iconWidth + gap, pair.y, iconWidth, pair.height), titleReservation);
 	}
 
 	private static Rectangle reserveTitle(Rectangle header, Rectangle titleLane, int textWidth,

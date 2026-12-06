@@ -134,6 +134,20 @@ public final class BankHeaderLayoutTests {
 				&& blocked.titleReservation == null);
 		clean("blocked preferred pair", blocked, valuation, blockedSecondSlot);
 
+		Rectangle shiftedValuation = text(350);
+		List<Rectangle> edgeObstacles = List.of(COUNT, SETTINGS, new Rectangle(96, 2, 1, 20), CLOSE);
+		check("the original title and a blocked preferred slot leave only one free control",
+			place(HEADER, shiftedValuation, edgeObstacles).isCompact());
+		BankHeaderLayout.Placement shifted = BankHeaderLayout.place(
+			HEADER, shiftedValuation, edgeObstacles, start, 2, 20, ICON_WIDTH, GAP, HEADER);
+		Rectangle shiftedLane = shifted.titleReservation;
+		check("reserve for a safe alternate pair before compacting",
+			shifted.outfit != null && shifted.prePot != null && shifted.outfit.x == start - 1
+				&& shiftedLane != null && shiftedLane.width >= shiftedValuation.width);
+		Rectangle shiftedInk = new Rectangle(shiftedLane.x + (shiftedLane.width - shiftedValuation.width) / 2,
+			shiftedValuation.y, shiftedValuation.width, shiftedValuation.height);
+		clean("alternate reserved pair", shifted, shiftedInk, edgeObstacles);
+
 		Rectangle narrowLane = new Rectangle(110, 0, 318, HEADER.height);
 		BankHeaderLayout.Placement constrained = BankHeaderLayout.place(
 			HEADER, valuation, obstacles, start, 2, 20, ICON_WIDTH, GAP, narrowLane);
