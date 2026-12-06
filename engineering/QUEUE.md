@@ -845,3 +845,79 @@ Three requirements:
 **Unchanged.** Dragon Slayer I FROZEN `d929b8b240188fc76df0287921bd1cfe5dacbef7`. XP Stash #98 HOLD `c714ab8652e2e1f3ff3659effdbebff0ec10504c`, with its private catalogue gate intact. Claude engine HOLD `04fe81e`, knowledge HOLD `2c4c194`. Canonical `3c7335a` and main `cd59a8c` unchanged. No merge, no Pathfinder activation, no laboratory rerun.
 
 Next owner action: **NEXT to Claude for PF-N01-C3** (host delivery session).
+
+
+### PF-N01-C3 acceptance, C3-W connection dispatch and post-C3 sequence — Dec 6 Pacific
+
+**PF-N01-C3 ACCEPTED for scope (synthetic and headless), not merged.**
+- **Candidate:** [PR #103](https://github.com/feralenterprises/Project-Raccoon/pull/103), draft, stacked on `dev/pathfinder-native`, `recovery/claude/pf-n01-c3-host-delivery` @ `e51bc65a19e7a378acdbaa9304b6d3b77219ed66`, 1 ahead / 0 behind C2 `0ff20ca`.
+- **Review:** [coordinator review](https://github.com/feralenterprises/Project-Raccoon/pull/103#issuecomment-7458820188). The same agent authored C3, so this is a scope and evidence check only; PF-L11 is the independent qualification.
+- **Fence:** five paths, exactly as cleared. `mount` shell placement and `LiveDispatch`/`FixtureDispatcher` unchanged.
+- **Hosted:** [run 47657949681](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47657949681), 5/5. BankCustodyTests 56 and PlannerQualificationTests 70 are now hosted on both pinned gates; all other counts are identical to C2's run.
+- **Red controls:** seven, each failing at its intended assertion.
+- **Guarantees:** default-disabled; INV-4 holds (`INVENTORY_ADMISSION = false`); no planner, adapter or activation.
+
+**PF-N01-C3-W READY on NEXT for Claude (host delivery): final default-disabled connection.**
+
+Base: `e51bc65a19e7a378acdbaa9304b6d3b77219ed66`. Same branch and PR #103: one additional commit, draft, no merge.
+
+**Write fence (one writer: Claude; blobs at the base):**
+- `src/r02/.../host/PlaytestSession.java` (`b9b2c38b`): **newly cleared, narrow.** Only:
+  - one `private LiveFrame.Acceptance liveAcceptance` field;
+  - one `setLiveAcceptance(LiveFrame.Acceptance)` setter (EDT, mirroring `setLiveScopeEnded`), refused once the live frame exists;
+  - one line in the existing `liveFrame` creation block (~L340–346), `if (liveAcceptance != null) liveFrame.setAcceptance(liveAcceptance);`.
+
+  Nothing else: `setBankPreparation`, the scope and reset paths and the shell stay unchanged. No open PR touches this file.
+- `src/r02/.../host/HostLifecycle.java` (`76424aef`): **one line**, `s.setLiveAcceptance(plannerAcceptance());`, in the PLAY branch of `mount`, directly after `s.setObjectives(objectives);` (~L426). It must stay clear of `s.setBankPreparation` (~L413, reserved for the bank migration below) and `place(shellTarget, s.shell())` (~L451, reserved for A04-W).
+- **Tests:** one new test file, or additive checks in `PlannerQualificationTests`. If a mounted session cannot be built with public inputs, use additive test-only checks in an existing suite that already mounts one.
+
+**Required:**
+1. **Wiring proven:** the hook reaches the frame created by the first live reading, a late `setLiveAcceptance` is refused, and with no policy or sink nothing is delivered.
+2. **Defaults kept:** `setPlannerQualification` is never called by any shipping path, so the default stays disabled, and INV-4 is unchanged.
+3. **Regression:** exact-head 5/5, with PlannerQualification ≥ 70 and BankCustody 56, and every other count no lower than C3's run.
+
+Receipt and HOLD. No plugin, config, inventory, adapter, `Policy` or activation change.
+
+**Freshness windows: resolved by process, no production constants.**
+- The PF-N01 contracts and the frozen adapter define no numeric source-validity or bank-age window (`expiresAt` is the caller's), so the host keeps an injected `Policy` and ships none.
+- **PF-L11 (Feral)** derives evidence-backed candidate windows (`sourceValidity`, `bankMaxAge`) from its frozen boundary cases and the collector's actual read cadence. For each it states the rationale, the failure mode if set too long or too short, and the boundary cases that bracket it. These go in the lab receipt as **recommendations only**, not code.
+- **The owner decides** the values as an input to the separate live-activation decision. They will live with whichever consumer enables the sink, never as host defaults.
+- Until then the qualification stays disabled and nothing qualifies.
+
+**Sequence (single writer per file; each step opens on the coordinator's receipt of its predecessor):**
+1. **C3-W (Claude):** above.
+2. **PF-L11 (Feral), NEXT after the C3-W receipt.** Lab-only, `dev/pathfinder-lab`, base `455d0d179847b784b03998f545d3bd7ba70695ef`.
+   - **Pins:** C1 `f6f0504`, C2 `0ff20ca`, the C3-W exact head, adapter `28129693`, engine `96f3919c`, artifact `717e19af…090c`, K08 `5e88d57b`, K09 `2c4c194d`.
+   - **Scope:**
+     - independently qualify the producer and native boundary through the envelope → `Admission` mapping in PR #103, with no adapter change;
+     - accept or reject INV-1;
+     - run adversarial boundary cases: queued readings across hop, loading, sign-out and A→B→A; clock regression; restore after retirement; disputed forms; a later witness against an older bank;
+     - recommend windows as above.
+   - **Not in scope:** repeating PF-L10/L10-R1/PF-N01-B; production edits.
+3. **A04-W (Codex): native sidebar-order wiring.** Opens on the C3-W receipt, **in parallel with PF-L11** (lab-only, no file overlap). Rebased onto the C3-W exact head.
+   - **Fence:**
+     - in `R02PlaytestPlugin` startup config, one reader/writer pair for group `raccoon-r02-appearance`, key `sidebarOrder`, with no Burrow fallback, beside the existing typography block (not the collector methods);
+     - in `HostLifecycle`, one setter and one `s.shell().setSidebarOrderPreferences(...)` call in `mount` immediately before `place(shellTarget, s.shell())`;
+     - one RuneLite profile-change rebind.
+   - **Off-limits:** the planner hunks, `bankPreparation` and the C2 collector.
+   - **Close:** exact-head 5/5, then HOLD.
+4. **C3-INV (one hunk):** only if PF-L11 accepts INV-1.
+5. **Live activation:** a separate owner decision with owner-chosen windows. Not authorized.
+
+**Best in Bank / Pre-Pot Bank Tags migration: newly requested; coordination fence only, NOT dispatched here.**
+- **Current code** (C3 head `e51bc65`):
+  - plugin `R02BankNative`, `R02BankIcons`, and `R02PlaytestPlugin` `BankControls` construction (~L181) plus its bank event handlers;
+  - host `BankControls`, `BankHeaderLayout`, the `HostLifecycle` `bankPreparation` hunks (~L273–285, the `stop` `retract`, `mount` ~L413) and `PlaytestSession.setBankPreparation`;
+  - `shared/BankPreparation`, `CombatAdvisor`;
+  - `panel/outfit/BankPlanFence`, `OutfitPanel`, `R02Composition`, `RouteContext`, `SettingsPanel`.
+- **Rules until its owner, requirements and dispatch are recorded:**
+  1. **Serialization:** its edits to `R02PlaytestPlugin`, `HostLifecycle` and `PlaytestSession` are serialized **after the A04-W receipt**, rebased onto that head. They must not touch the C2 collector (`observe`, `readLive`, `offerBank`, `rawBank`, inventory and raw transitions), the C3/C3-W planner hunks, or the typography, Friends and sidebar config lines.
+  2. **Bank-only files can start earlier:** `R02BankNative`, `R02BankIcons`, `BankControls`, `BankHeaderLayout`, `shared/BankPreparation`, `BankPlanFence` may begin on canonical once dispatched, provided they need no shared host or plugin hunk.
+  3. **Configuration:** use a distinct, owner-approved config group and keys. No writes to `raccoon-r02-appearance` (typography and `sidebarOrder`), `raccoonFeralFriends` or Burrow groups.
+  4. **RuneLite's own Bank Tags data:** any write to the core Bank Tags plugin's config or tag data modifies the user's existing data in another plugin. It needs explicit owner approval in the dispatch, a read-only preview, and a reversible migration (backup and restore), with no silent overwrite.
+  5. **Hard limits:** no new store, tracker or worker. Existing Best in Bank, Pre-Pot and Bank Memory behavior and artwork are preserved. The Bank Memory, Outfitter and Best in Bank pinned suites stay green.
+- **Next coordinator step:** the owner names the owner engineer and requirements, then a dispatch with exact pins at that time.
+
+**Unchanged.** Dragon Slayer I FROZEN `d929b8b240188fc76df0287921bd1cfe5dacbef7`. XP Stash #98 HOLD `c714ab8652e2e1f3ff3659effdbebff0ec10504c`, with its private catalogue gate intact. Claude engine HOLD `04fe81e`, knowledge HOLD `2c4c194`, Feral HOLD `455d0d1` until the C3-W receipt. #78 HOLD. Canonical `3c7335a` and main `cd59a8c` unchanged. No merge, no activation, no repeated qualification.
+
+Next owner action: **NEXT to Claude for PF-N01-C3-W.**
