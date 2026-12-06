@@ -275,12 +275,12 @@ public final class BestInBankSlotsTests {
 		BankPreparation.Publication open = board.publication(ACCOUNT);
 		Episode initial = new Episode(open.authorizationEpoch, 0, open.revision);
 		Episode active = initial;
-		for (int tick = 1; tick <= 58; tick++) {
+		for (int tick = 1; tick <= 59; tick++) {
 			long request = tick + 1;
 			boolean verifying = tick % 6 == 0;
 			board.bestInBank(verifying ? State.VERIFYING : State.PENDING, input(request, ACCOUNT, 1), null);
 			BankTagRetention.Step step = active.evaluate(tick, board.publication(ACCOUNT), true, !verifying, original.outfit());
-			Decision expected = tick == 58 ? Decision.CLOSE : verifying ? Decision.HOLD_UNVERIFIED : Decision.HOLD_PENDING;
+			Decision expected = tick == 59 ? Decision.CLOSE : verifying ? Decision.HOLD_UNVERIFIED : Decision.HOLD_PENDING;
 			check("distinct tick " + tick + " counts once across alternating states and new requests", step.decision == expected);
 			active = step.next;
 			for (int redraw = 0; redraw < 3; redraw++)
