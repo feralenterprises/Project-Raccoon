@@ -6,7 +6,10 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.panel.capture.CaptureAccess;
+import com.feralenterprises.raccoon.playtest.r02.panel.chronicle.ChroniclePanels;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
 import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -15,6 +18,8 @@ import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
 import com.feralenterprises.raccoon.ui.component.Expandable;
+import com.feralenterprises.raccoon.ui.component.SegmentedSelector;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.TextScale;
@@ -24,9 +29,12 @@ import java.awt.Container;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.lang.reflect.Constructor;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.ZipFile;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
@@ -72,6 +80,7 @@ public final class SettingsLaneTests {
 			SettingsLaneTests t = new SettingsLaneTests();
 			try { t.run(); } finally { t.comp.dispose(); }
 		});
+		SwingUtilities.invokeAndWait(SettingsLaneTests::chronicleCaptureLink);
 		System.out.println("SettingsLaneTests: " + passed + " passed, 0 failed");
 	}
 
@@ -160,7 +169,7 @@ public final class SettingsLaneTests {
 			&& actions.size() == 1 && fixtures.appearance().equals(Appearance.DEFAULTS) && ui.textScale() == TextScale.DEFAULT);
 		check("preference reset returns Interface", get("settings-interface", AbstractButton.class).isSelected());
 
-		for (int width : new int[]{225, 263, 280}) for (Appearance.Size size : Appearance.Size.values()) {
+		for (int width : new int[]{200, 225, 263, 280}) for (Appearance.Size size : Appearance.Size.values()) {
 			fixtures.setAppearance(Appearance.DEFAULTS.withSize(size));
 			click("settings-interface");
 			audit(width, "Interface " + size);
@@ -183,6 +192,83 @@ public final class SettingsLaneTests {
 			&& pick("size").getSelectedItem() == Appearance.Size.LARGE);
 		check("logout retires page subscriptions", fixtures.publish(TestFixtures.signedOut(generation, 2))
 			&& route(RouteId.HOME) && comp.openPageSubscriptions() == 0);
+	}
+
+	/**
+	 * UI-A03 with Boss Chronicle #60: Account Capture is off the rail, so Chronicle's Collection Log link must still mount
+	 * the real Capture page with its Collection Log sync control, return with Back, and retire with the account.
+	 */
+	private static void chronicleCaptureLink() {
+		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+			public BufferedImage art(ArtKey key) { return null; }
+			public BufferedImage nativeSprite(NativeSprite sprite, Runnable loaded) { return null; }
+			public BufferedImage item(int id, int quantity, Runnable loaded) { return null; }
+			public String provenance() { return "Lane E Chronicle link test"; }
+		});
+		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+		R02Composition comp = new R02Composition(ui, fixtures, R02Assets.none(), List.of(SettingsPanels.registration(fixtures),
+			CaptureAccess.registration(), ChroniclePanels.registration(syntheticCatalog())));
+		try {
+			int generation = fixtures.bind();
+			AccountScope a = AccountScope.of("live-aaaaaaaaaaaa", 1), b = AccountScope.of("live-bbbbbbbbbbbb", 2);
+			comp.start(FixtureSnapshot.builder(a).generation(generation).revision(1).build());
+			check("Chronicle link: Capture has no rail button", comp.shell().rail().button(RouteId.CAPTURE.id()) == null);
+			comp.navigator().navigate(RouteRequest.of(RouteId.CHRONICLE.id(), RouteRequest.Param.ENCOUNTER, "vorkath"));
+			JComponent chronicle = comp.shell().currentHost().content();
+			((SegmentedSelector) find(chronicle, "chronicle-tabs")).setSelected(1);
+			AbstractButton link = (AbstractButton) find(chronicle, "chronicle-account-capture");
+			check("Chronicle Collection Log offers Account Capture when page evidence is missing", link != null);
+			link.doClick(0);
+			JComponent capture = comp.shell().currentHost().content();
+			check("Chronicle Account Capture opens the Capture route", RouteId.CAPTURE.id().equals(comp.navigator().current()));
+			check("Capture mounts coverage, observations and the Collection Log sync control", find(capture, "capture-count") != null
+				&& find(capture, "capture-rows") != null && find(capture, "capture-collection-sync") != null);
+			((AbstractButton) find(capture, "capture-collection-sync")).doClick(0);
+			Component status = find(capture, "capture-collection-status");
+			check("sync without account intelligence reports unavailable, never pending", status != null
+				&& String.valueOf(((JComponent) status).getAccessibleContext().getAccessibleName()).contains("unavailable"));
+			comp.shell().header().back().doClick(0);
+			check("Back from Capture returns to Chronicle", RouteId.CHRONICLE.id().equals(comp.navigator().current()));
+			comp.shell().header().settings().doClick(0);
+			((AbstractButton) find(comp.shell().currentHost().content(), "settings-tracking")).doClick(0);
+			((AbstractButton) find(comp.shell().currentHost().content(), "settings-capture")).doClick(0);
+			check("Settings reaches the same Capture page with sync", RouteId.CAPTURE.id().equals(comp.navigator().current())
+				&& find(comp.shell().currentHost().content(), "capture-collection-sync") != null);
+			JComponent retired = comp.shell().currentHost().content();
+			check("account switch accepted", fixtures.publish(FixtureSnapshot.builder(b).generation(generation).revision(1).build()));
+			check("account switch retires Capture and returns Home", RouteId.HOME.id().equals(comp.navigator().current())
+				&& comp.openPageSubscriptions() == 0);
+			comp.navigator().navigate(RouteRequest.of(RouteId.CHRONICLE.id(), RouteRequest.Param.ENCOUNTER, "vorkath"));
+			((SegmentedSelector) find(comp.shell().currentHost().content(), "chronicle-tabs")).setSelected(1);
+			((AbstractButton) find(comp.shell().currentHost().content(), "chronicle-account-capture")).doClick(0);
+			JComponent fresh = comp.shell().currentHost().content();
+			check("B reaches a new Capture page without A's sync status", fresh != retired && RouteId.CAPTURE.id().equals(comp.navigator().current())
+				&& find(fresh, "capture-collection-status") != null
+				&& !String.valueOf(((JComponent) find(fresh, "capture-collection-status")).getAccessibleContext().getAccessibleName()).contains("unavailable"));
+		} finally {
+			comp.dispose();
+		}
+		check("disposal retires every page subscription", comp.openPageSubscriptions() == 0);
+	}
+
+	/** The minimum Boss Chronicle catalog (as WildernessParityTests builds it): Vorkath, no Collection Log page observed. */
+	private static CombatCatalog syntheticCatalog() {
+		try {
+			Constructor<CombatCatalog.Encounter> row = CombatCatalog.Encounter.class.getDeclaredConstructor(Map.class, Map.class, List.class);
+			row.setAccessible(true);
+			Map<String, CombatCatalog.Encounter> entries = new LinkedHashMap<>();
+			entries.put("vorkath", row.newInstance(Map.of("key", "vorkath", "name", "Vorkath", "group", "Regular", "kitStyle", "ranged", "kits", Map.of()),
+				Map.of("strategyReference", Map.of()), List.of("Unrated")));
+			// FrozenCombatArt is package-private to the Outfitter lane: reached by name, its NONE value unchanged.
+			Class<?> art = Class.forName("com.feralenterprises.raccoon.playtest.r02.panel.outfit.FrozenCombatArt");
+			java.lang.reflect.Field none = art.getDeclaredField("NONE");
+			none.setAccessible(true);
+			Constructor<CombatCatalog> constructor = CombatCatalog.class.getDeclaredConstructor(Map.class, Map.class, art);
+			constructor.setAccessible(true);
+			return constructor.newInstance(entries, Map.of(), none.get(null));
+		} catch (ReflectiveOperationException e) {
+			throw new AssertionError("synthetic Chronicle catalog", e);
+		}
 	}
 
 	private boolean route(RouteId route) { return route.id().equals(comp.navigator().current()); }
