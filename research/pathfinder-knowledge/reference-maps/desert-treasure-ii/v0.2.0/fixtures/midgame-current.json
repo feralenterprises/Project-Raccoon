@@ -1,0 +1,138 @@
+{
+ "name": "Synthetic mid-game account (not a real account)",
+ "members": true,
+ "combatLevel": 105,
+ "skills": {
+  "ATTACK": {
+   "level": 70
+  },
+  "STRENGTH": {
+   "level": 70
+  },
+  "DEFENCE": {
+   "level": 70
+  },
+  "HITPOINTS": {
+   "level": 70
+  },
+  "RANGED": {
+   "level": 70
+  },
+  "PRAYER": {
+   "level": 70
+  },
+  "MAGIC": {
+   "level": 82
+  },
+  "COOKING": {
+   "level": 70
+  },
+  "WOODCUTTING": {
+   "level": 70
+  },
+  "FLETCHING": {
+   "level": 70
+  },
+  "FISHING": {
+   "level": 70
+  },
+  "FIREMAKING": {
+   "level": 75
+  },
+  "CRAFTING": {
+   "level": 70
+  },
+  "SMITHING": {
+   "level": 70
+  },
+  "MINING": {
+   "level": 70
+  },
+  "HERBLORE": {
+   "level": 62
+  },
+  "AGILITY": {
+   "level": 70
+  },
+  "THIEVING": {
+   "level": 66
+  },
+  "SLAYER": {
+   "level": 55
+  },
+  "FARMING": {
+   "level": 70
+  },
+  "RUNECRAFT": {
+   "level": 60
+  },
+  "HUNTER": {
+   "level": 70
+  },
+  "CONSTRUCTION": {
+   "level": 65
+  }
+ },
+ "quests": {
+  "BELOW_ICE_MOUNTAIN": "FINISHED",
+  "BLACK_KNIGHTS_FORTRESS": "FINISHED",
+  "COLD_WAR": "FINISHED",
+  "CREATURE_OF_FENKENSTRAIN": "FINISHED",
+  "CURSE_OF_THE_EMPTY_LORD": "FINISHED",
+  "DEATH_PLATEAU": "FINISHED",
+  "DESERT_TREASURE": "FINISHED",
+  "DEVIOUS_MINDS": "FINISHED",
+  "DORICS_QUEST": "FINISHED",
+  "DRUIDIC_RITUAL": "FINISHED",
+  "EADGARS_RUSE": "FINISHED",
+  "ENAKHRAS_LAMENT": "FINISHED",
+  "ENTER_THE_ABYSS": "FINISHED",
+  "FIGHT_ARENA": "FINISHED",
+  "GARDEN_OF_TRANQUILLITY": "FINISHED",
+  "GOBLIN_DIPLOMACY": "FINISHED",
+  "HAZEEL_CULT": "FINISHED",
+  "HIS_FAITHFUL_SERVANTS": "NOT_STARTED",
+  "JUNGLE_POTION": "FINISHED",
+  "MAKING_FRIENDS_WITH_MY_ARM": "FINISHED",
+  "MY_ARMS_BIG_ADVENTURE": "FINISHED",
+  "ONE_SMALL_FAVOUR": "FINISHED",
+  "PRIEST_IN_PERIL": "FINISHED",
+  "RECRUITMENT_DRIVE": "FINISHED",
+  "ROMEO__JULIET": "FINISHED",
+  "RUNE_MYSTERIES": "FINISHED",
+  "SECRETS_OF_THE_NORTH": "IN_PROGRESS",
+  "SHILO_VILLAGE": "FINISHED",
+  "SWAN_SONG": "FINISHED",
+  "TEMPLE_OF_IKOV": "FINISHED",
+  "TEMPLE_OF_THE_EYE": "NOT_STARTED",
+  "THE_DIG_SITE": "FINISHED",
+  "THE_FEUD": "FINISHED",
+  "THE_GARDEN_OF_DEATH": "NOT_STARTED",
+  "THE_GENERALS_SHADOW": "FINISHED",
+  "THE_LOST_TRIBE": "FINISHED",
+  "THE_RESTLESS_GHOST": "FINISHED",
+  "THE_TOURIST_TRAP": "FINISHED",
+  "TROLL_STRONGHOLD": "FINISHED",
+  "WANTED": "FINISHED",
+  "WATERFALL_QUEST": "FINISHED",
+  "DESERT_TREASURE_II": "NOT_STARTED"
+ },
+ "questsComplete": true,
+ "diaries": {},
+ "diariesComplete": false,
+ "bank": {
+  "560": 100,
+  "562": 300,
+  "555": 1000,
+  "556": 1000,
+  "554": 1000,
+  "4657": 1,
+  "12625": 4
+ },
+ "bankComplete": true,
+ "bankNote": "current",
+ "carried": {
+  "4164": 1
+ },
+ "carriedComplete": true
+}
