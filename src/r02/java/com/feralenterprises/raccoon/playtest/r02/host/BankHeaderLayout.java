@@ -23,17 +23,16 @@ public final class BankHeaderLayout {
 			int y, int height, int iconWidth, int gap) {
 		if (header == null || text == null || height <= 0) return new Placement(null, null);
 		Rectangle outfit = new Rectangle(nextToSettings, y, iconWidth, height);
-		if (free(outfit, header, text, obstacles)) {
-			Rectangle prePot = new Rectangle(nextToSettings + iconWidth + gap, y, iconWidth, height);
-			return new Placement(outfit, free(prePot, header, text, obstacles) ? prePot : null);
-		}
+		boolean outfitFits = free(outfit, header, text, obstacles);
+		Rectangle prePot = new Rectangle(nextToSettings + iconWidth + gap, y, iconWidth, height);
+		if (outfitFits && free(prePot, header, text, obstacles)) return new Placement(outfit, prePot);
 
 		Rectangle pair = find(header, text, obstacles, y, height, 2 * iconWidth + gap);
 		if (pair != null) {
 			return new Placement(new Rectangle(pair.x, y, iconWidth, height),
 				new Rectangle(pair.x + iconWidth + gap, y, iconWidth, height));
 		}
-		return new Placement(find(header, text, obstacles, y, height, iconWidth), null);
+		return new Placement(outfitFits ? outfit : find(header, text, obstacles, y, height, iconWidth), null);
 	}
 
 	private static Rectangle find(Rectangle header, Rectangle text, List<Rectangle> obstacles,
