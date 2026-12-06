@@ -1,18 +1,24 @@
-# PF-K10-RECON · NEXT receipt
+# PF-K10-RECON · NEXT receipt (revision R1)
 
-- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. Reconciliation report complete for the material reachable in the repository. **HOLD for coordinator review.** This was an owner-authorized exception to the knowledge HOLD, for documentation only.
-- **Dispatch and base.** `engineering/queue@2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. Knowledge base `2c4c194d3412815eb69239152ff6a7d2e02d3678`, which is the recorded HOLD pin. The previous PF-K09-PREP receipt is preserved in Git history.
-- **Deliverable.** [Reconciliation report](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only two changed paths.
-- **Input pins.** Engine `04fe81eb3387aee2096dee512c3cbd08cf4e60d9`, lab `af386abf4c536812f056741e3f13ff70d23ac606`, native `0ff20ca7c3c9564443b979d239cbf0068fea251a`, canonical `1267383da2aa98f99ff0d2da653ce65b45fd8f24`, main `cd59a8cea0430b87313aed0caccd29e7d11a2116`.
-- **Blockers.**
-  - R-1: the brief's `Pathfinder-Knowledge-Recovery.md` and `Pathfinder-Knowledge-Source-Register.csv` were not found on any branch and were not supplied.
-  - The authoring session had read-only repository access. The commit could not be pushed by its author.
+- **Lane and status.** Knowledge, `dev/pathfinder-knowledge`. The reconciliation is complete, with the recovered research folded in. **HOLD for coordinator review.** This was an owner-authorized exception to the knowledge HOLD, for documentation only.
+- **Dispatch and base.** `engineering/queue@2a2f4ca08679a50037a990438f8ae1ad9b2395f4`. Knowledge base `2c4c194d3412815eb69239152ff6a7d2e02d3678`. R0 is the parent commit; the PF-K09-PREP receipt is preserved in Git history.
+- **Deliverable.** [Reconciliation report R1](reconciliation/v0.1.0/RECONCILIATION.md). That report and this receipt are the only changed paths.
+- **Private inputs, not committed.**
+  - Recovery report, SHA-256 `76d2ad61e83312b5816a250f3a6739eca7371274afefebb5b59761a55213d4c6`.
+  - Source register (696 rows), SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598`.
+  - Both contain local, private or holdout references.
+- **Input pins.** Engine `04fe81e`, lab `af386ab`, native `0ff20ca`, canonical `1267383`, main `cd59a8c`, Burrow `eb962df` and `f2c8f70`.
 - **Verification.**
-  - Recovered manifest: 5/5 OK.
-  - Firemaking facts match the engine methods file: 4/4.
-  - Engine `build.sh test` at `04fe81e` under OpenJDK 21 with `--release 11`, not the pinned Temurin 11: 312 passed, 0 failed, 1 unavailable. This is informational only.
-  - No validator run against held data, no lab, native, live-client or hosted CI.
-- **Exclusions.** No held, restricted or third-party catalog content is reproduced. No code, schema, other lane, playtest or `main` change.
+  - Recovered manifest: 5/5.
+  - Firemaking facts against the engine: 4/4.
+  - Engine `build.sh test` under OpenJDK 21 with `--release 11`, not the pinned gate: 312 passed, 0 failed, 1 unavailable.
+  - Register: 325/325 file hashes match Git bytes; 20/20 blob IDs and 18/18 commits resolve; diary counts recomputed.
+  - No validator run on held data, no lab, native, live or hosted CI, and no game-fact verification.
+- **Exclusions.** No held, restricted, third-party or private content is reproduced. No code, schema, other lane, playtest or `main` change.
+- **Blockers.**
+  - The author session had read-only repository access, so it could not push.
+  - Two open-provenance items remain (December 6 voice Magic details; the Fresh Account to SotE plugin).
+  - 42 split transfer parts and 98 saved files are not byte-verified.
 - **Next.**
-  - Owner supplies the R-1 inputs, followed by a single documentation re-run.
-  - The Firemaking critical path stays with existing native ownership: C3-INV clearance and activation gaps 1–4.
+  - The Firemaking critical path stays with existing native ownership (C3-INV, activation gaps 1–4).
+  - Proposed knowledge follow-up after review: PF-K11-PREP, a source-only evidence mapping for quest, unlock and diary completion.

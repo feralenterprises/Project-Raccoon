@@ -1,194 +1,248 @@
-# PF-K10-RECON · Pathfinder knowledge reconciliation (v0.1.0)
+# PF-K10-RECON · Pathfinder knowledge reconciliation (v0.1.0, revision R1)
 
-**Status: documentation and reconciliation only. HOLD for coordinator review.** This is an owner-authorized exception to the knowledge HOLD, limited to this report. No catalog, schema, engine, lab, native, playtest or `main` change accompanies it. Pathfinder stays default-disabled.
+**Status: documentation and reconciliation only. HOLD for coordinator review.** This is an owner-authorized exception to the knowledge HOLD, limited to this report. No catalog, schema, engine, lab, native, playtest or `main` change accompanies it. Pathfinder stays default-disabled. Dragon Slayer I stays frozen.
 
-## 0. Pins and the input blocker
+| Revision | Change |
+| --- | --- |
+| R0 | Reconciled the material reachable in the repository. The primary recovery inputs were missing (blocker R-1). |
+| R1 | R-1 cleared. Folds in the recovery report and source register, verifies the register against Git, and revises §1–§8. |
+
+## 0. Pins and inputs
 
 | Ref | SHA | Notes |
 | --- | --- | --- |
-| `engineering/queue` | `2a2f4ca08679a50037a990438f8ae1ad9b2395f4` | 2026-12-06 09:51 PT. The binding launch scope makes Firemaking the only active Pathfinder slice and freezes DS1. |
-| `dev/pathfinder-knowledge` (base) | `2c4c194d3412815eb69239152ff6a7d2e02d3678` | Same as the recorded knowledge HOLD pin, so no concurrent writer. |
-| `dev/pathfinder-engine` | `04fe81eb3387aee2096dee512c3cbd08cf4e60d9` | Engine HOLD pin. |
-| `dev/pathfinder-lab` | `af386abf4c536812f056741e3f13ff70d23ac606` | PF-L11 receipt. |
-| `dev/pathfinder-native` | `0ff20ca7c3c9564443b979d239cbf0068fea251a` | PF-N01-C2 Firemaking collector and bank custody. |
-| `test/r02-windows-playtest` | `1267383da2aa98f99ff0d2da653ce65b45fd8f24` | Canonical. Not touched. |
+| `engineering/queue` | `2a2f4ca08679a50037a990438f8ae1ad9b2395f4` | The binding launch scope makes Firemaking the only active slice. |
+| `dev/pathfinder-knowledge` (R0 base) | `2c4c194d3412815eb69239152ff6a7d2e02d3678` | Recorded knowledge HOLD pin. No concurrent writer. |
+| `dev/pathfinder-engine` | `04fe81eb3387aee2096dee512c3cbd08cf4e60d9` | Engine HOLD. |
+| `dev/pathfinder-lab` | `af386abf4c536812f056741e3f13ff70d23ac606` | PF-L11. |
+| `dev/pathfinder-native` | `0ff20ca7c3c9564443b979d239cbf0068fea251a` | PF-N01-C2. |
+| `test/r02-windows-playtest` | `1267383da2aa98f99ff0d2da653ce65b45fd8f24` | Not touched. |
 | `main` | `cd59a8cea0430b87313aed0caccd29e7d11a2116` | Not touched. |
+| Burrow donor (private repository) | `eb962df3962eb56b258ee065e50c9ee1d457e479`, `f2c8f70a118a4c681c8c9ff598ea1ae8196c1415` | Main donor pins named in the register. |
 
-**Blocker R-1 (primary inputs missing).** The brief names `Pathfinder-Knowledge-Recovery.md` and `Pathfinder-Knowledge-Source-Register.csv` as required reading 1 and 2. Neither exists on any of the 149 remote branches, and neither was supplied with the dispatch. This report therefore reconciles **all Pathfinder knowledge that is reachable in the repository**. The "recovered research" columns below describe that material. Re-run §1 and §2 when those two files are supplied. Nothing in them has been assumed, inferred or discarded.
+The two private recovery inputs are kept outside Git and identified by digest:
 
-## 1. Research inventory
+- Recovery report (owner-supplied text form), SHA-256 `76d2ad61e83312b5816a250f3a6739eca7371274afefebb5b59761a55213d4c6`.
+- `Pathfinder-Knowledge-Source-Register.csv`: 696 records, 14 columns. SHA-256 `092cef23f06dff9cfbda74bb62bcf200848841c0d75ea28f8051aad1522b2598`.
 
-A file's existence or matching hash establishes custody only. It does not establish that the game facts inside it are correct. Each confidence label below comes from the evidence recorded for that item.
+**Neither file is published.** The register contains local machine locations, conversation-export references and private archive names, including the restricted holdout package. The recovery report is marked as a private project review. This document reproduces neither, and reports only identifiers, counts and project-authored analysis.
 
-| # | Item and location | Content | Confidence | Rights disposition |
+## 1. Recovered research inventory
+
+### 1.1 Register verification (this pass)
+
+A file's existence or matching hash establishes custody only. It does not establish that the game facts inside it are correct.
+
+| Check | Result |
+| --- | --- |
+| Register file rows whose `sha256` is recorded against a Git commit | **325/325 match the bytes at that commit**: Burrow 267, Raccoon 58. |
+| Register rows naming a local ZIP container, not a Git path | 3 rows. Not checkable from Git. Left as recorded. |
+| Recorded `git_blob_id` values | 20/20 resolve. |
+| Distinct Git commits cited | 7 Burrow and 11 Raccoon, all resolved. |
+| Exact-duplicate groups | 6 groups covering 14 rows. A further 17 rows are name-based duplicate *candidates* only. |
+| Open-provenance rows | 2: the December 6 voice Magic details, and the "Fresh Account to Song of the Elves" RuneLite plugin artifact. |
+| Inspection status distribution | Archive entry hashed: 355. Historical saved file, bytes not verified: 98. ZIP screened: 55. **Split transfer part, reconstruction not verified: 42.** Saved text or workbook rows: 29. Remaining rows: other receipt, discovery or partial-identity states. |
+| Recovery-report count spot check | Burrow `diary-tasks.tsv` at `eb962df`: 12 regions, 48 tiers, 492 task rows, matching K06. The Burrow rebuild test log records 315 tests successful and 0 failed, matching K06's broader count. |
+
+### 1.2 Recovered packages, reconciled to the existing lanes
+
+K-IDs are those of the recovery report. Lane labels in R0 (K1–K7 and E1/L1/A1/A2/H1) are replaced by task IDs to avoid a collision with the K-IDs.
+
+| ID | Package | Existing Raccoon counterpart | Confidence carried forward | Rights and custody |
 | --- | --- | --- | --- | --- |
-| K1 | PF-KNOWLEDGE-001 v0.1.0 intake. Five public files under `knowledge/v0.1.0/`. Catalog held privately (ZIP `26a0ab43…`). | 251 actions: 74 Firemaking, 115 Herblore, 49 Construction, 13 Thieving. 284 resources, 192 Wiki source pins. Validator and 11 PF-01 compatibility probes. | Validator re-run at intake: 251/284/192. Probes ran only against the PF-01 binary. No live game check. | Catalog **HOLD**. Every source carries `PENDING_RESEARCH_B` (PF-K02). Tooling and evidence are public under BSD-2. |
-| K2 | PF-K03 `firemaking-owned-stock/v0.1.0/facts.json` | Four records (normal, oak, willow and maple logs, tinderbox): level, XP in tenths, one log consumed, reusable tool. | Source-backed from RuneLite and Quest Helper code with 28 field-origin checks. The single-log debit and reusable tool are code-backed inferences, not observations. | Public. Attribution to RuneLite and Quest Helper retained by reference. |
-| K3 | PF-K05 `dragon-slayer-i/facts/v0.1.0` | Quest-point gate and awards, price, per-patch materials, reusable hammer. | Source-backed, code-derived. | Public. **Frozen** under launch scope. |
-| K4 | PF-K04 `dragon-slayer-i/RIGHTS-REVIEW.md` | Field dispositions for the engine DS1 catalog and its donor lineage (Wiki and Burrow). | Review only. | Engine catalog **flagged for owner review**. Not cleared. |
-| K5 | PF-K06 `numeric-evidence/v0.1.0` | RuneLite observation evidence: integer XP, real level, XP cap, containers, bank capture, scene. | Source-pinned API evidence. No live client. | Public. |
-| K6 | PF-K07 `progression-compatibility/v0.1.0` | Six generic data-shape seams beyond single-input Firemaking. | Documentation. | Public. |
-| K7 | PF-K08 and PF-K09 `native-readiness/v0.1.0` | Firemaking account-evidence mapping and historical bank provenance (option B adopted as `numeric/2`). | Source-traced design, then implemented and qualified downstream. | Public. |
-| E1 | Engine `data/catalog.json` (`pathfinder.engine.catalog/1`, `feral-pf-engine-002.1`) | 112 actions: 49 QUEST, 47 EXACT, 12 TRAIN, 3 ATTEMPT, 1 EARN. Goals: DS1 and Bowfa. 44 quest IDs, 90 external resources, 3 Ironman-variant actions. | Qualified only for DS1 starts. PF-L06 is BLOCKED/INDETERMINATE. The 12 TRAIN rows are coarse, one per skill, with no numeric content. | **Restricted** pending the PF-K04 owner decision. |
-| E2 | Engine `data/numeric/firemaking-owned-stock.json` | The same four tuples as K2. | Matched against K2 in this pass (§3). | Project-authored. Shipped in the numeric artifact with NOTICE. |
-| L1 | Legacy Burrow `gg/feral/burrow/pathfinder/*`, on canonical and `main` (16 files) | `GuideData`: a rule registry sourced from ironman.guide v4, Wiki Ironman and AFK guides at pinned revisions, and Outfitter FINAL-06. Includes 17 encounters, AFK and money tables, and diary-gated rules. `GuideQuestOrder`: 215 quests in ironman.guide order with that page's level annotations; QP notes marked UNVERIFIED. `ProductionRecipes`: C02 first-action recipes in XP tenths. | Self-described as compact summaries. Quest prerequisites come from page annotations, not full recursive requirements. Diary completion is marked not observable. | **Restricted or unreviewed for Pathfinder reuse.** It already ships in the plugin, but ironman.guide ordering and annotations are a third-party compilation and have no rights review. Legacy reference only, per launch scope. |
-| A1 | `afk/unverified` · `masters/pathfinder/v1` (AFK-091) | Future-research master. Discovery scenarios (15 MUST definitions), knowledge-version maintenance fixtures, newcomer explanation evidence. | `PACKAGE_CANDIDATE_UNVERIFIED`. Never executed against an engine. | Project-authored. Not reviewed. |
-| A2 | `afk/unverified` · `masters/banked-xp/v1` (AFK-088, XP Stash) | Shared material-ledger allocation design. An 801-row `XpData` catalogue is hard-coded. | Unverified. Catalogue gate open (#98 HOLD). | Private catalogue gate. |
-| H1 | `research/pathfinder-ds1-001`, `research/pathfinder-engine-spec-001` | DS1 donor catalog and contract. SPEC v0.4, scenario schemas, 20 scenarios. | Historical. | DS1 donor lineage is covered by K4. |
+| K01 | Master research workbook (18 tabs, Iron Ledger → Burrow R01) | None | Discovery index. Each row's own grade governs reuse. | Compilation under release hold. Private. |
+| K02 | Burrow progression donor (quest, goal, skill and resource catalogs, Ironman alternatives) | Legacy `burrow/pathfinder/*` on canonical (subset) | Code and test lineage by revision. UI strings and curated order are not facts. | Private repository, BSD-2 (aknaus). Embedded Wiki and guide material is unreviewed. |
+| K03 | Burrow Skills Waves 1–4 (about 20 skills) | None in Raccoon | Pass status is per-head only and never transfers. | Private. Unreviewed. |
+| K04 | Quest sequencing (35 quests, 10 journeys, Nov. 18 audit) | Engine catalog has 44 quests. Legacy `GuideQuestOrder` has 215. | Gate edges are usable. Item lists and stages are often partial. | Contains editorial order (BRUHsailer, Oziris/ironman.guide). Restricted as ordering evidence. |
+| K05 | Bowfa R2 model and ENGINE-003/PF-01 references | Engine goal `item:bowfa` | Route specification. Not a live recipe validation. | Under the PF-K04 hold. |
+| K06 | PATHFINDER-DIARIES-48 (492 tasks) and rebuild | None | Structural checks pass. Per-task native observation is low confidence (G03). | Wiki-derived identifiers. Rights review needed. |
+| K07 | PF-KNOWLEDGE-001 v0.1.0 | PF-K01 intake (public subset), PF-K02 review, PF-K03 facts | Validated structure. Source-backed per field only for the PF-K03 slice. | Catalog **HOLD**. |
+| K08 | Theoatrix-expanded gear (498 rows), Build 19, Final 06 | Outfitter (R02) | **Zero populated exact IDs** per the prior audit. Candidate list only. | Third-party guide, owner-supplied. Restricted. |
+| K09 | Wiki R08 and R06 boss transcripts, P0/R08 matrix | Outfitter and Chronicle fixtures | Per-field proof varies. Unknown cells are explicit. | Wiki text transcripts. Restricted. |
+| K10 | Burrow intelligence packs (activities, quarantined gear, CA references, combat tasks, pets, encounters) | Chronicle, Outfitter, Friends, Current Activity | Identity donors. Staged counts are not coverage. | Private. Mixed. |
+| K11 | XP Stash / Stored Supplies (801 recipes) | #98 XP Stash (HOLD `c714ab8`) | Arithmetic parity tests. Recipe rows are gated. | Private catalogue gate. |
+| K12 | PF-PREP-001, SPEC, engine and lab handbacks | `dev/pf-prep-001`, engine branch, SPEC v0.4 | Design and regression lineage. | Holdout stays with its custodian. |
+| K13 | Raccoon DS1 prototype, PF-K03/K05 | DS1 branch, PF-K05 facts | Frozen comparator. | Existing holds. |
+| K14 | PF-N01 and PF-L11 | Native and lab lanes | Current qualified slice. | Public. |
+| K15 | Conversation archives, QA waves W01–09, packages | None | Historical guidance. QA failing cases are reusable as regressions. | **Private. Never publish.** |
+| K16 | Sourcing Research 01 and Popular Goals 01 | None | Candidate route and accounting examples. Java 17 CI and Windows acceptance unverified. | Private. Unreviewed. |
 
-**Conflicts kept open, not resolved here:**
+**Conflicts kept open, not resolved here** (recovery §C plus R0):
 
-- **C-1.** AFK-091 records Construction crude-chair XP as `57 vs 58 HOLD_CONFLICT`. The held K1 Construction catalog is the likely source. The conflict stays open until a cleared Construction review.
-- **C-2.** Legacy `GuideQuestOrder` skill levels are page annotations, not a full requirement graph. The engine catalog carries 44 quests independently. The two are not reconciled, and neither is authoritative for Ironman ordering.
-- **C-3.** The XP-tenths versus integer-XP question raised in AFK-091 is resolved for Firemaking only, by PF-K06 and `numeric/1`. Client XP is an integer and nominal awards are kept in tenths. That resolution does not yet cover fractional-XP skills.
-
-### Domain coverage by source
-
-| Domain | K1 held | K2–K7 public | E1 engine | L1 legacy | A1/A2 |
-| --- | --- | --- | --- | --- | --- |
-| Firemaking | 74 actions | 4 cleared records and evidence | `TRAIN` absent; numeric file present | Rules mention it | AFK-054 burn rows |
-| Herblore | 115 | — | `train:herblore` only | 1 rule | XpData rows (gated) |
-| Construction | 49 | Shapes only (K6) | `train:construction`, DS1 planks and nails | Recipes | C-1 conflict |
-| Thieving | 13 | Shapes only | `train:thieving` | Rules | — |
-| Agility | — | — | `train:agility` | Rules | — |
-| Combat and equipment | — | — | DS1 arena readiness | 17 Outfitter encounters, ammunition rules | — |
-| Quests and unlocks | Requirement fields | K3 (DS1), shapes | 49 QUEST actions | 215-entry order | Discovery scenarios |
-| Achievement diaries | Requirement kind recognized | — | — | 7 diary-gated rules | — |
-| Resource acquisition | 284 resources | — | DS1 acquisition alternatives, EARN | Money tables | — |
-| Ironman | Account-mode requirement kind | Mode evidence (K7) | 3 Ironman variants | Ironman ordering | — |
+- **C-1, Construction crude chair 57 versus 58.** Preserve the source-backed candidate, the older value and the open native receipt check. Variable nails cannot be modeled as a minimum count.
+- **C-2, guide order versus legal eligibility.** The legacy `GuideQuestOrder`, Oziris and BRUHsailer orders are editorial. Stage gates come from the reviewed record (Nov. 18 audit). The engine's 44-quest catalog is reconciled with none of them.
+- **C-3, XP units.** Settled for Firemaking only (integer client XP, nominal tenths). Burrow rate and recipe examples are partly estimates.
+- **C-4, ashes, campfire and Wintertodt.** Older Burrow material credits ashes at lighting and uses a supply-crate reward model. The K07 intake records a separate pickup and a reward-cart model. The accepted four-log slice credits **no** item output, so it is unaffected.
+- **C-5, quest points and 2026 quest XP.** There is a legacy quest-point observation gap, and claim and use rules differ. Keep the false-READY counterexamples from QA.
+- **C-6, boss and Combat Achievement denominators.** Workbook, board, staging pack and native catalog count different objects. Never join them without stable encounter and variant identity.
 
 ## 2. Knowledge-to-engine compatibility matrix
 
-Existing contracts: `pathfinder.interface/1` (catalog quest and route planner, DS1 frozen at `d929b8b`), `pathfinder.numeric/1` (owned-stock Firemaking), `numeric/2` (timed historical bank), the native evidence adapter (C1–C3), and `pathfinder.knowledge-intake/1` (research envelope, not runtime). `numeric/1` and `/2` are bound to the four-log methods file. They are **not** a general skill contract.
+Existing contracts:
 
-| Domain | 1. Supported now | 2. Research provides | 3. Missing | 4. Fits existing contracts | 5. Needs engineering | 6. Unverified or restricted |
+- `pathfinder.interface/1`: catalog quest and route planner. DS1 frozen at `d929b8b`.
+- `pathfinder.numeric/1`: owned-stock Firemaking.
+- `numeric/2`: timed historical bank.
+- Native evidence adapter C1–C3.
+- `pathfinder.knowledge-intake/1`: research envelope only.
+
+`numeric/1` and `/2` are bound to the four-log methods file and are not a general skill contract. Burrow formats (Java, JSON and TSV), workbook rows and `catalog/1` stay separate. Donor files are kept intact and translated by meaning, never imported wholesale.
+
+| Domain | 1. Supported now | 2. Recovered research | 3. Missing | 4. Fits existing contracts | 5. Needs engineering | 6. Unverified or restricted |
 | --- | --- | --- | --- | --- | --- | --- |
-| Firemaking (4 logs, tinderbox) | `numeric/1` and `/2` planning, qualified adapter, default-disabled | K2, K5, K7 | Activation gaps 1–4, policy windows, signed-in acceptance (§3) | Yes, fully | Gap closures in the native lane only | Tool proof is not yet in the native admission path |
-| Firemaking (other methods, Wintertodt) | — | K1 (held), L1 | Cleared facts, variable-outcome model | No | Stochastic and minigame contract | K1 HOLD. **Out of first scope.** |
-| Herblore | — | K1 (held, 115) | Cleared facts, multi-input joint budget, quest-gate evidence | Partially: the K6 multi-input shape exists in the validator only | Generalized methods file or new numeric version | K1 HOLD |
-| Construction | DS1 plank and nail debits in E1 | K1 (held, 49), L1 recipes | POH and room mutable state, multi-input, C-1 | No | Mutable-state model | K1 HOLD, C-1 |
-| Thieving | — | K1 (held, 13) | Variable loot, stun and damage, diary-dependent rates | No | Stochastic outcomes; projections must never credit expected loot as observed | K1 HOLD |
-| Agility | Coarse `train:agility` | L1 only | Any cleared facts | No | Course or lap model | L1 unreviewed |
-| Combat and equipment | DS1 arena readiness | L1 Outfitter metadata | Combat-stat goals, gear progression | Consume the existing Outfitter and Best in Bank systems; do not rebuild | Read-only bridge to Outfitter | L1 unreviewed |
-| Quests and unlocks | `interface/1` plans 44 quests (DS1 frozen) | K3, E1, L1 order | Native quest-completion evidence (PF-N01: readiness and completion only), cleared requirement graph | `interface/1` exists but its qualification is frozen | Quest evidence via the existing intelligence path | E1 restricted (K4), L1 unreviewed |
-| Achievement diaries | — | L1 marks completion as not observable | Observability evidence, cleared requirements | No | Evidence research first | Unknown |
-| Resource acquisition | DS1 acquisition alternatives | E1, K1 resources | Cleared resource and source graph | `interface/1` for DS1 only | Shared stock ledger across routes (K6 seam) | E1 and K1 restricted |
-| Ironman | Account-mode gate in adapter, 3 variants in E1 | K7 mode evidence, L1 ordering | Mode as a constraint applied across every domain | Mode evidence exists (C1 observer) | Gap 2 (stale mode row) | L1 ironman.guide material is restricted |
+| Firemaking (4 logs) | `numeric/1` and `/2`, qualified adapter, default-disabled | K07, K14, PF-K03 | Activation gaps 1–4, policy windows, acceptance | Yes | Native gap closures only | Tool possession not admitted |
+| Firemaking (other logs, campfire, Wintertodt) | — | K07 (16 burns), K02 | Cleared facts, C-4 | No | Stochastic and minigame outcomes | K07 HOLD. **Out of first scope.** |
+| Herblore | — | K07 (115), K03 wave 3, K11, K16 | Seed, herb and secondary sourcing; boosts; decant; crop outcomes (G02) | Partly (K07 multi-input shape) | Multi-input joint ledger | K07 HOLD, K03 private |
+| Construction | DS1 plank and nail debits | K07 (49), K03 wave 1, K16 repair-kit journey | Room and contract state, variable nails, Plank Make distinction | No | Mutable state, multi-input | C-1, holds |
+| Thieving | — | K07 (13), K03 wave 3 | Success, damage and pouch behavior (G02) | No | Stochastic outcomes | Holds |
+| Agility | Coarse `train:agility` | K03 wave 4 (course alternatives) | Cleared facts | No | Course and lap model | K03 private |
+| Other skills | Coarse `train:*` rows | K03 waves 1–4, K11 | Everything numeric | No | Generalized methods data | Private |
+| Magic and spellbooks | — | Fragments across K02, K06, K09 and Outfitter (spell, active book, rune substitution, pouch) | A spell, book and rune catalog (none found); the Dec. 6 voice details | No | Distinct fields for spell, active book, switch, staff substitution, runes, pouch | Open provenance |
+| Combat and equipment | DS1 arena readiness | K08, K09, K10, Outfitter | Exact IDs for K08 (zero populated), variant readiness (G01) | Through Outfitter and Central Intelligence | Read-only Outfitter bridge; no new gear system | K08 third-party, K09 Wiki transcripts |
+| Quests and unlocks | `interface/1` (44 quests, DS1 frozen) | K02, K04, K05, K13 | Per-goal route manifests (G04); quest-completion evidence | `interface/1` exists; its qualification is frozen | Evidence via the existing intelligence path | Guide order restricted |
+| Achievement diaries | — | K06 (492 tasks, 48 tiers) | Native completion mapping per task, tier versus claim (G03) | No | Evidence first | Wiki-derived |
+| Resource acquisition | DS1 alternatives | K02, K07 (284 resources), K16 | One ledger across subgoals | DS1 only | Shared ledger (D5) | Holds |
+| Ironman and account mode | Mode gate (C1), 3 engine variants | K02, K04, K05 | Mode applied as a constraint across all domains | C1 observer | Stale mode row (gap 2) | Guide-derived Ironman order restricted |
 
-**Rule for all future domains:** extend the existing engine, account intelligence and native evidence path. Do not add a second planner, a second ledger, or a parallel catalog to XP Stash's 801-row `XpData`. The material-ledger allocation designed in A2 and the engine's joint-budget seam (K6) should converge on one ledger. That requires an explicit ownership decision before either is built.
+**No duplicate systems.** These existing systems need one owner decision on a shared material ledger (D5) before any second skill is designed:
+
+- the engine's joint-budget seam;
+- K11 XP Stash allocation (801 recipes);
+- K16 sourcing-journey accounting.
+
+K08 to K10 gear and encounter data must flow through Outfitter and Central Intelligence, never into a Pathfinder-owned copy.
 
 ### Dependencies
 
 ```
-account mode (C1) ─┬─> every domain
-skill XP and level ┤
-inventory (INV-1) ─┤
-timed bank (numeric/2)
-quest completion evidence ──> Herblore gate, Construction/Thieving/Agility unlocks, diaries
-diary evidence ──> Thieving rates, L1 diary-gated rules
-multi-input joint ledger ──> Herblore, Construction (and DS1 planks/nails already)
-stochastic outcome contract ──> Thieving, Wintertodt, Gauntlet (E1 ATTEMPT)
-mutable state ──> Construction rooms, farming cycles
-rights clearance per held catalog ──> any data from K1, E1 or L1
+account mode (C1) ────────┬─> every domain (Ironman is a constraint, not a domain)
+skill XP and level ───────┤
+inventory (INV-1/INV-4) ──┤
+timed bank (numeric/2) ───┘
+quest completion evidence ──> Herblore gate, skill unlocks, diaries, Bowfa (K05), spellbook unlocks
+diary completion evidence ──> K06 tiers, Thieving rates, diary-gated rules
+active spellbook, rune pouch, staff ──> Magic actions, Plank Make, diary spell tasks
+shared material ledger (D5) ──> Herblore, Construction, K16 journeys, K11 overlap
+stochastic outcome contract ──> Thieving, Wintertodt, Gauntlet, drop-based acquisition
+mutable state ──> Construction rooms and contracts, farming cycles
+rights clearance per source family ──> any data reuse from K01–K11, K15, K16
 ```
 
 ## 3. Firemaking integration gap analysis
 
-The existing four-log owned-stock planner already preserves every property the brief lists. Nothing new is required at the knowledge or engine level.
+The recovered research does not change the first slice. K07 records 16 log types, campfires and Wintertodt, but the first slice stays at four logs and a tinderbox with no item output.
 
 | Required property | Status | Evidence |
 | --- | --- | --- |
-| Owned resource accounting | Preserved | PFE03-N05 to N07: grouped quantities and per-type shortage alternatives |
-| Skill XP and base level | Preserved | Client integer XP and real level (K5). PFE03-N01 to N03b: thresholds, cap, above-cap is CONFLICT |
-| Level-gated actions | Preserved | PFE03-N05 and N06: maple is unusable when other stock cannot reach 45 |
-| Mixed log inventories | Preserved | PFE03-N05 (61 normal, then oak); `numeric/2` mixed-form overlap example |
-| Resource conservation | Preserved | K7 vectors: 30 current plus 100 historical is never counted as 130; ambiguous noted groups excluded |
-| Banked versus accessible | Preserved | `numeric/2` confirmed and conditional tiers; bank contributes zero to confirmed stock |
-| Unknown and stale evidence | Preserved in contract; **open in native** | Adapter omits unqualified evidence. Activation gaps 2 and 3 remain (below). |
-| Deterministic and honest status | Preserved | PFE05-K05 deterministic output; PFE03-N04 says a forecast never reports COMPLETE |
+| Owned resource accounting | Preserved | PFE03-N05 to N07 |
+| Skill XP and base level | Preserved | PF-K06. PFE03-N01 to N03b. |
+| Level-gated actions | Preserved | PFE03-N05 and N06 |
+| Mixed log inventories | Preserved | PFE03-N05; `numeric/2` mixed-form example |
+| Resource conservation | Preserved | PF-K09 vectors: no 30 + 100 = 130 double count |
+| Banked versus accessible | Preserved | `numeric/2` confirmed and conditional tiers |
+| Unknown and stale evidence | Contract preserved; **native open** | Activation gaps 2 and 3 |
+| Deterministic and honest status | Preserved | PFE05-K05; PFE03-N04 says a forecast never reports COMPLETE |
 
-**Cross-lane fact check (this pass).** All four item, level and XP-tenths tuples in K2 are identical to the engine methods file `data/numeric/firemaking-owned-stock.json` at `04fe81e`. They also match the coordinator-accepted values: normal 1/400, oak 15/600, willow 30/900, maple 45/1350.
+**Cross-lane fact check.** The PF-K03 facts and the engine methods file at `04fe81e` hold identical tuples: 4/4.
 
-**Smallest remaining requirements.** All are already owned and recorded in the queue. None is reassigned here.
+**Recovered-research impact.**
 
-1. Owner implementation clearance for C3-INV, the one-hunk inventory admission. INV-4 still withholds carried inventory.
-2. Close the four activation gaps: same-generation recovery after a hop, stale account-mode row, historical-bank deadline at request and reply, and the producer clock watermark.
-3. Independent lab qualification of those closures. No engine-author self-qualification.
-4. Owner policy values. PF-L11 provisionally recommends 6 s current-source validity and 120 s historical-bank age.
+- C-4 does not touch the slice.
+- The K15 QA false-READY patterns (lost gates, depleted stock) are worth preserving as lab regressions, through the lab owner only.
+
+**Smallest remaining requirements.** These are existing owners and are not reassigned:
+
+1. C3-INV owner clearance. INV-4 still withholds carried inventory.
+2. Close activation gaps 1–4 (recovery G05).
+3. Independent lab qualification of those closures.
+4. Owner policy windows (6 s and 120 s provisional).
 5. Signed-in Windows acceptance, then a separate activation decision.
-
-Not required, and out of scope: further Firemaking methods, Wintertodt, a planner rewrite, or new knowledge records.
 
 ## 4. Remaining native evidence requirements
 
 | Evidence | State | Needed by |
 | --- | --- | --- |
-| Skill XP and real level | Qualified path exists | All skills |
-| Current inventory | INV-1 accepted (DIRECT, SETTLED_EMPTY); C3-INV pending | Firemaking, then all |
-| Timed historical bank | `numeric/2`; deadline gap 3 open | Firemaking, then all |
-| Account mode | C1 observer; stale-row gap 2 open | All, and Ironman especially |
-| World classification | `membersWorld` is nullable and incomplete (K7) | Member-only content |
-| Reusable tool possession | Not proven in admission (K7: missing tool proof limits the result) | Firemaking tinderbox, and every tool-gated method |
-| Quest completion | PF-N01 scope defined: readiness and completion only, no stages | Quests and every unlock |
-| Diary completion | **No evidence in repo.** L1 treats it as not observable | Diaries, Thieving, L1 rules |
-| Equipment worn | Exists for Outfitter; no Pathfinder mapping | Combat and equipment |
-| POH and room state | No evidence | Construction |
+| Skill XP and real level | Qualified path | All skills |
+| Current inventory | INV-1 accepted; C3-INV pending; INV-4 withholds carried stock | All |
+| Timed historical bank | `numeric/2`; gap 3 open | All |
+| Account mode | C1; gap 2 open | All, Ironman especially |
+| World classification | `membersWorld` incomplete | Member content |
+| Reusable tool possession | Not admitted | Every tool-gated method |
+| Worn equipment | Exists for Outfitter; no Pathfinder mapping | Combat, gear gates |
+| Quest completion | PF-N01 scope: readiness and completion only | Quests and every unlock |
+| Diary completion per task and tier, and reward claim | K06 candidate task bits unvalidated (G03) | Diaries |
+| Active spellbook, rune pouch contents, staff substitution | No Pathfinder evidence; K02 and Outfitter fragments only | Magic |
+| POH and room state, activity and contract state | No evidence | Construction, minigames |
+| Special storage and same-opening bank | Scope and identity unresolved | Stock accounting |
 
 ## 5. Provenance and rights exceptions
 
-| Material | Exception | Required action before any use |
+| Material | Exception | Action before any use |
 | --- | --- | --- |
-| K1 held catalog (all four skill files, resources, sources) | Mixed provenance; 192 Wiki sources pending review | Per-skill review like PF-K02, then a fresh independently sourced subset like PF-K03. Do not strip notes from the held files. |
-| E1 engine catalog | Owner review flag (K4); compiled Wiki and Burrow lineage | Owner decision. Do not redistribute further. |
-| L1 legacy Burrow rules | ironman.guide v4 order and annotations, Wiki guide summaries; no rights review for Pathfinder reuse | Rights review before Pathfinder consumes any of it. Treat as reference, not data. |
-| A2 XpData (801 rows) | Private catalogue gate (#98) | Keep under the existing gate. |
-| Recovered research (R-1) | **Unknown.** Not available for review. | Classify on arrival. |
-
-Nothing restricted is reproduced in this report. It contains counts, paths, digests already public in the repo, and project-authored analysis.
+| Source register and recovery report | Local paths, conversation references, private and holdout archive names | Keep private. Cite by SHA-256 (§0). |
+| K01 workbook | Compilation under release hold | Row-grade review per reuse |
+| K02, K03, K10, K16 (Burrow) | Private repository, BSD-2 by aknaus, embedding Wiki and guide material | Owner confirms relicensing intent; field-level origin review |
+| K04 guide orders | BRUHsailer, Oziris and ironman.guide editorial ordering | Comparison evidence only, never eligibility |
+| K06 diaries | Wiki task identifiers and requirements | Rights review; independent source per field |
+| K07 intake | 192 sources `PENDING_RESEARCH_B` | Per-skill review like PF-K02, then an independent subset like PF-K03 |
+| K08 gear | Third-party Theoatrix guide; zero exact IDs | Do not publish. Crosswalk through Outfitter only. |
+| K09 boss transcripts | Wiki text | Do not publish. Use as a source map. |
+| K11 XpData | #98 catalogue gate | Existing gate |
+| K12 holdout | Custodian only | Never disclose |
+| K15 conversation exports | Private conversations | Never publish. Cite guidance by register row only. |
+| Engine catalog | PF-K04 owner flag | Owner decision |
+| Open: Dec. 6 voice details; Fresh Account to SotE plugin | Unresolved provenance | Recover and inspect. Classify on arrival. |
 
 ## 6. Prioritized progression roadmap
 
-Firemaking is the only executable slice. Everything below is preparation, dependency-ordered, and should not start implementation until Firemaking activation is decided.
+Firemaking is the only executable slice. All other work is preparation, dependency-ordered, and not implemented before the Firemaking activation decision.
 
-| Priority | Domain | Why here | Gate before work |
+| Priority | Domain | Strongest recovered donors | Gate before work |
 | --- | --- | --- | --- |
-| 0 | **Firemaking** (active) | Proven planner, qualified adapter | §3 items 1–5 |
-| 1 | Quest and unlock completion **evidence** | It gates nearly every other domain. Reuses the existing intelligence path and PF-N01 readiness and completion scope. | Firemaking activation decision; evidence mapping like PF-K08 |
-| 2 | Herblore | Deterministic conversions. First real multi-input joint-budget case. Largest held dataset. | Priority 1; K1 Herblore rights review; one-ledger ownership decision |
-| 3 | Construction | Multi-input plus mutable POH state. DS1 already exercises planks and nails. | Priority 2's joint ledger; C-1 resolved; POH evidence |
-| 4 | Thieving | Requires the stochastic-outcome contract | Stochastic contract design; diary evidence |
-| 5 | Combat and equipment | Bridge to existing Outfitter and Best in Bank; no new gear system | Ownership agreement with the Outfitter lane |
-| 6 | Agility | No cleared or held facts anywhere | Fresh source-backed research |
-| 7 | Achievement diaries | Observability unproven | Evidence research first |
-| — | Resource acquisition and Ironman | Cross-cutting constraints, not standalone domains | Applied within each domain via the shared ledger and the mode gate |
-
-DS1 and Bowfa stay frozen at `d929b8b` under existing restrictions.
+| 0 | **Firemaking** (active) | K07, K14 | §3 items 1–5 |
+| 1 | Quest, unlock and diary completion **evidence** | K04, K06, K13 | Activation decision; source-only evidence mapping like PF-K08 |
+| 2 | Shared ledger decision (D5) | K11, K16, engine seam | Coordinator decision; no build |
+| 3 | Herblore | K07, K03, K16 | Priorities 1 and 2; K07 Herblore rights review |
+| 4 | Construction (with Plank Make as a Magic-gated alternative) | K07, K03, K16 | Priority 3's ledger; C-1; POH evidence |
+| 5 | Magic requirements (book, runes, pouch, staff) as cross-cutting fields | Fragments, open voice source | Voice and plugin provenance recovered; evidence for book and pouch |
+| 6 | Thieving and other stochastic activities | K07, K03 | Stochastic contract |
+| 7 | Combat and equipment via Outfitter | K08–K10 | Outfitter ownership; exact-ID crosswalk (G01) |
+| 8 | Agility and remaining skills | K03 waves | Rights review; generalized methods data (D4) |
+| 9 | Diary planning (beyond evidence) | K06 | Priority 1 evidence per task |
+| — | Resource acquisition, Ironman | K02, K05, K16 | Applied inside each domain |
+| Held | DS1 (frozen); Bowfa (outside launch scope) | K05, K13 | Existing restrictions |
 
 ## 7. Exact engineering dependencies
 
 | ID | Dependency | Owner (existing) | Blocks |
 | --- | --- | --- | --- |
 | D1 | C3-INV clearance and activation gaps 1–4 | Owner; Solis native | Firemaking activation |
-| D2 | Independent qualification of D1 | Feral lab | Firemaking activation |
-| D3 | Policy windows and signed-in acceptance | Owner | Firemaking activation |
-| D4 | Generalized methods data beyond the four-log file (new numeric version, not a new schema family) | Claude engine; design only, later | Priorities 2–4 |
-| D5 | One shared material ledger: engine joint budget and XP Stash allocation | Coordinator decision | Priority 2 onward; avoids duplicate systems |
-| D6 | Quest-completion evidence through existing intelligence | Native and intelligence owners | Priority 1 onward |
-| D7 | Stochastic-outcome contract | Engine design | Thieving, Wintertodt, E1 ATTEMPT rows |
-| D8 | Per-catalog rights reviews (K1 by skill, E1, L1) | Knowledge, owner | Any data reuse |
-| D9 | Missing recovery inputs (R-1) | Owner | Completing this report's §1 |
+| D2 | Independent qualification of D1 | Feral lab | Activation |
+| D3 | Policy windows and signed-in acceptance | Owner | Activation |
+| D4 | Generalized methods data (a new numeric version, not a new schema family) | Claude engine; design later | Priority 3 onward |
+| D5 | One shared material ledger across engine, XP Stash and sourcing | Coordinator decision | Priority 3 onward |
+| D6 | Quest and diary completion evidence through existing intelligence | Native and intelligence owners | Priorities 1, 3 and 9 |
+| D7 | Stochastic-outcome contract | Engine design | Priority 6, Wintertodt, Gauntlet |
+| D8 | Rights review per source family (§5) | Knowledge, owner | Any data reuse |
+| D9 | Recover the 2 open-provenance items and verify the 42 split transfer parts | Owner and knowledge | Magic (priority 5); custody closure |
 
 ## 8. Recommended next assignments
 
-1. **Owner:** supply the two recovery files or confirm they don't exist. Then a single re-run of §1 and §2 on this branch (PF-K10-R1, documentation only).
-2. **Next engineering dispatch (critical path):** D1, within existing native ownership, once PREP-T01-R2 frees the lane. This is the only work that moves Firemaking toward activation. The knowledge lane adds nothing to it.
-3. **Knowledge, after coordinator review and only if Firemaking activation is decided:** PF-K11-PREP, a quest and unlock completion evidence mapping (source-only, like PF-K08). After that, PF-K12-PREP, a Herblore rights and provenance review of the held K1 file (like PF-K02).
-4. **Coordinator decision (no implementation):** D5 ownership of the shared ledger, before any second skill is designed.
+1. **Next engineering dispatch (critical path):** D1 within existing native ownership, once PREP-T01-R2 frees the lane. No knowledge-lane dependency.
+2. **Next knowledge dispatch, after coordinator review:** PF-K11-PREP, a source-only mapping of quest, unlock and diary-completion evidence through Central Intelligence. It uses K04, K06 and K13 as donors and K06's Desert Hard regressions as test lineage, in the shape of PF-K08. No data import.
+3. **Owner:** D9. Recover the December 6 voice details and the Fresh Account to SotE plugin citation. Decide Burrow relicensing intent (D8).
+4. **Coordinator:** the D5 ledger ownership decision before any second skill is designed.
 
-## Verification performed in this pass
+## Verification performed
 
-- Fetched all remote branch tips and pinned the heads in §0. Confirmed the knowledge head equals the recorded HOLD pin.
-- `sha256sum -c RECOVERED-SHA256SUMS.txt` on the knowledge branch: 5/5 OK.
-- Compared the K2 facts against the engine methods file at `04fe81e`: four of four tuples identical.
-- `bash build.sh test` at engine `04fe81e`, using **OpenJDK 21.0.13.1 with `--release 11`**, **not** the pinned Temurin 11 gate. 312 checks passed across 14 suites, 0 failed, and 1 PF-01d guard check was reported unavailable. This is informational only. It is not a qualification and does not replace lab or hosted gates.
-- Not performed: the knowledge validator against the held catalog (no authorized copy), any lab replay, any native or live-client check, and hosted CI.
+- Pinned all branch heads in §0. Knowledge head equals the HOLD pin.
+- `sha256sum -c RECOVERED-SHA256SUMS.txt`: 5/5 OK.
+- PF-K03 facts versus the engine methods file at `04fe81e`: 4/4 identical.
+- Engine `bash build.sh test` at `04fe81e` under **OpenJDK 21.0.13.1 with `--release 11`**, not the pinned Temurin 11 gate. 312 checks passed across 14 suites, 0 failed, 1 unavailable. Informational only.
+- Register checks (R1):
+  - 325/325 file SHA-256 values match the Git bytes at the cited commits.
+  - 20/20 blob IDs resolve, and all 18 cited commits resolve.
+  - Diary counts were recomputed from Burrow `eb962df`.
+- Not performed:
+  - Bytes for the 98 saved files and 42 split parts, which are outside Git.
+  - Any game-fact verification, validator runs on held data, lab, native, live-client or hosted CI.
