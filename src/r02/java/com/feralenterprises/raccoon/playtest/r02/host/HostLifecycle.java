@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
@@ -43,11 +44,14 @@ public final class HostLifecycle {
 	private final ClassLoader laneLoader;
 	private final Container shellTarget;
 	private final Container controlsTarget;
+	private java.util.function.Consumer<com.feralenterprises.raccoon.ui.shell.RaccoonShell> sidebarWidthMount = shell -> { };
 	private volatile RunRecord record;
 	private java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> nativeByName = (n, r) -> null;
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
 	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
+	private TypographyPreferences typographyPreferences;
+	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private int token;
 	private boolean running;
@@ -169,6 +173,22 @@ public final class HostLifecycle {
 	private volatile boolean liveRecorded;
 
 
+	/** Before {@link #start}: typography uses the active RuneLite configuration profile. */
+	public void setTypographyPreferences(java.util.function.Function<String, String> read,
+		java.util.function.BiConsumer<String, String> write) {
+		typographyPreferences = new TypographyPreferences(read, write);
+	}
+
+	/** Bind the native width preference to the new shell before placing it in its host panel. EDT. */
+	public void setSidebarWidthMount(java.util.function.Consumer<com.feralenterprises.raccoon.ui.shell.RaccoonShell> bind) {
+		sidebarWidthMount = Objects.requireNonNull(bind);
+	}
+
+	/** Set before mount. The host passes existing account-scoped RuneLite configuration to Friends in PLAY. */
+	public void setFriendsPreferences(FriendsPreferences preferences) {
+		friendsPreferences = Objects.requireNonNull(preferences);
+	}
+
 	/** PLAY: the game client (as Object: this class has no RuneLite dependency) and the plugin's event bus hooks. */
 	private Object nativeClient;
 	private Object nativeHiscoreClient;
@@ -239,7 +259,7 @@ public final class HostLifecycle {
 	 * BIB-003.3: the standalone Pre-pot shelf for the open bank's items, from the mounted run's central planner (null
 	 * before a run is mounted or after stop). Read on the RuneLite client thread; independent of the Outfitter.
 	 */
-	public java.util.function.Function<java.util.Map<Integer, Long>, int[]> prePotShelf() {
+	public java.util.function.Function<java.util.Map<Integer, Long>, com.feralenterprises.raccoon.playtest.r02.shared.BankShelf> prePotShelf() {
 		return bank -> {
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a = combatAdvisor;
 			return a == null ? null : a.prePotShelf(bank);
@@ -277,6 +297,8 @@ public final class HostLifecycle {
 
 	/** PLAY: the persistent per-account record, and the owner's home it lives in. */
 	private AccountStore accountStore;
+	/** OBJ-001: closed before the store so its latest unsaved book is handed to the store's terminal budget. */
+	private com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService objectiveService;
 	private Path playHome;
 
 	public Map<String, Integer> stop() {
@@ -316,6 +338,10 @@ public final class HostLifecycle {
 			intelligence = null;
 			intelligenceEvents = null;
 		}
+		if (objectiveService != null) {
+			try { objectiveService.close(); } catch (RuntimeException e) { quiet("objectives", "close failed " + e.getClass().getSimpleName()); }
+			objectiveService = null;
+		}
 		if (accountStore != null) { accountStore.close(); accountStore = null; }
 		if (diagnostics != null) { diagnostics.close(); diagnostics = null; }
 		quiet("stopped", stopped);
@@ -346,9 +372,11 @@ public final class HostLifecycle {
 	private void mount(int mine, PlaytestSession.Package loaded, FixtureDispatcher fixtures, List<RouteRegistration> lanes,
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
+		if (typographyPreferences != null) typographyPreferences.bind(fixtures);
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
+			s.composition().setFriendsPreferences(friendsPreferences);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,
 			// nonthrowing, written to account-events.log by their own daemon writer (review blocker 1).
@@ -364,6 +392,15 @@ public final class HostLifecycle {
 				if (running && session == s) s.refreshLive();
 			});
 			s.setActivityFeed(activityFeed);
+			// OBJ-001: persistent objectives over Central Intelligence snapshots and ACT-02 evidence; reads and writes
+			// share the account store's single worker. Wall time stamps objectives (archived sessions carry wall time).
+			com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService objectives =
+				new com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService(accountStore, fixtures::current, activityFeed,
+					java.time.Instant::now, diagnostics);
+			// Same-scope revisions credit new evidence even with no page open; a new scope binds on its first revision.
+			fixtures.onSnapshot(snapshot -> { if (running && session == s) objectives.sync(); });
+			s.setObjectives(objectives);
+			objectiveService = objectives;
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {
 					if (session != null && running) session.refreshLive();
@@ -382,6 +419,7 @@ public final class HostLifecycle {
 				}
 			}
 		}
+		sidebarWidthMount.accept(s.shell());
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);
 		session = s;

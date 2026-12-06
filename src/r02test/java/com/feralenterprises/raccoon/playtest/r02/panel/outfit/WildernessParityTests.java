@@ -2,6 +2,9 @@ package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
@@ -14,14 +17,29 @@ import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.Exposure;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety.OwnedPlanning;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
-import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.component.Expandable;
+import com.feralenterprises.raccoon.ui.component.RButton;
+import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.component.TextFit;
+import com.feralenterprises.raccoon.ui.component.SegmentedSelector;
+import com.feralenterprises.raccoon.ui.r02.R02Look;
+import com.feralenterprises.raccoon.ui.r02.R02Skin;
+import com.feralenterprises.raccoon.ui.r02.art.ArtCache;
+import com.feralenterprises.raccoon.ui.r02.art.ArtIndex;
+import com.feralenterprises.raccoon.ui.r02.env.AmbientClock;
+import com.feralenterprises.raccoon.ui.r02.env.EnvironmentCatalog;
+import com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops;
+import com.feralenterprises.raccoon.ui.r02.type.R02FontSource;
+import com.feralenterprises.raccoon.ui.r02.type.R02Type;
+import com.feralenterprises.raccoon.ui.shell.RaccoonShell;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
+import com.feralenterprises.raccoon.ui.theme.TextScale;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Constructor;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -41,7 +59,10 @@ public final class WildernessParityTests {
 	public static void main(String[] args) throws Exception {
 		policy();
 		CombatCatalog catalog = catalog();
-		SwingUtilities.invokeAndWait(() -> panels(catalog));
+		SwingUtilities.invokeAndWait(() -> {
+			panels(catalog);
+			chronicleEvidence(catalog);
+		});
 		delayedPlans(catalog);
 		bestInBankRender(catalog);
 		updatingWhilePlanning(catalog);
@@ -51,10 +72,74 @@ public final class WildernessParityTests {
 		bankPreparation(catalog);
 		bib002Integration(catalog);
 		switchLimits(catalog);
+		combatStyleSelection(catalog);
 		wildernessChecks(catalog);
 		for (String failure : FAILURES) System.err.println("FAIL " + failure);
 		if (!FAILURES.isEmpty()) throw new AssertionError(FAILURES.size() + " of " + checks + " Wilderness parity checks failed");
 		System.out.println("WildernessParityTests: " + checks + " passed");
+	}
+
+	private static void chronicleEvidence(CombatCatalog catalog) {
+		FixtureDispatcher dispatcher = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+		R02Composition composition = composition(catalog, dispatcher);
+		int generation = dispatcher.bind();
+		Instant at = Instant.parse("2026-12-02T12:00:00Z");
+		ArchiveRecord mixed = new ArchiveRecord("mixed", null, null, "Mixed session", ArchiveRecord.Kind.COMBAT, at,
+			Evidence.unknown(), Evidence.unknown(), Evidence.count(8, at, "Game"), Evidence.unknown(), "Kills",
+			Evidence.unknown(), Evidence.verified(Map.of(995, 100L, 379, 90L), at, "Loot Tracker"), Evidence.unknown(), null,
+			Map.of(), Map.of("vorkath", 3L, "zulrah", 5L),
+			Map.of("NPC / Vorkath", Map.of(995, 100L), "NPC / Zulrah", Map.of(379, 90L)),
+			Map.of(995, "Coins", 379, "Cross-session item"), Map.of("vorkath", 3L, "zulrah", 5L), Map.of());
+		FixtureSnapshot snapshot = FixtureSnapshot.builder(AccountScope.of("live-aaaaaaaaaaaa", 1)).generation(generation).revision(1)
+			.officialKc("vorkath", Evidence.count(48, at, "Hiscores"))
+			.nativeCount("page:vorkath:pb-ms", Evidence.quantity(1800, at, "Game log"))
+			.combatAchievement(new FixtureSnapshot.CombatAchievement(1, "Observed task title", "Vorkath", 3, Evidence.unknown()))
+			.cataloguedCollectionPage("Bosses:10", new FixtureSnapshot.CollectionPage("Bosses", "Vorkath",
+				Map.of(995, Evidence.verified(true, at, "Log"), 379, Evidence.verified(false, at, "Log"),
+					4151, Evidence.stale(false, at, "Old Log"))))
+			.collectionQuantity(995, Evidence.count(2, at, "Game log"))
+			.archive(Evidence.verified(true, at, "Sessions"), List.of(mixed))
+			.importedLoot(List.of(new ImportedLoot("npc-vorkath", "NPC", "Vorkath", 9L, Map.of(995, 60L))))
+			.build();
+		composition.start(snapshot);
+		try {
+			composition.navigator().navigate(RouteRequest.of("chronicle", RouteRequest.Param.ENCOUNTER, "vorkath"));
+			var page = composition.shell().currentHost().content();
+			check("Chronicle uses scoped lifetime KC, per-boss mixed-session kills and native PB",
+				contains(page, "Official KC: 48") && contains(page, "Recorded trip kills: 3") && contains(page, "Personal best: 1.80 s"));
+			check("unread combat tasks render without throwing", contains(page, "Observed task title") && contains(page, "Hard · Unknown"));
+			SegmentedSelector tabs = (SegmentedSelector) find(page, "chronicle-tabs");
+			tabs.setSelected(1);
+			check("Chronicle distinguishes Collection Log quantities, recorded loot and imported aggregates",
+				contains(page, "Obtained × 2") && contains(page, "· Missing") && contains(page, "· Unknown")
+					&& contains(page, "Coins × 100") && contains(page, "Coins × 60") && !contains(page, "Cross-session item"));
+			for (int width : new int[] {225, 263, 280}) {
+				page.setSize(width, 900);
+				layoutChronicle(page);
+				check("Chronicle controls fit at " + width + "px", controlsFit(page));
+			}
+			tabs.setSelected(2);
+			check("mixed sessions link to Files with exact boss counts", find(page, "chronicle-trip-mixed") != null
+				&& contains(page, "3 kills") && contains(page, "9 Loot Tracker encounters"));
+		} finally {
+			composition.dispose();
+		}
+	}
+
+	private static void layoutChronicle(Container container) {
+		container.doLayout();
+		for (Component child : container.getComponents()) {
+			if (child.isVisible() && child instanceof Container) layoutChronicle((Container) child);
+		}
+	}
+
+	private static boolean controlsFit(Container container) {
+		for (Component child : container.getComponents()) {
+			if (!child.isVisible()) continue;
+			if (child instanceof TextFit && child.getWidth() > 0 && !((TextFit) child).textFits(child.getWidth())) return false;
+			if (child instanceof Container && !controlsFit((Container) child)) return false;
+		}
+		return true;
 	}
 
 	private static CombatCatalog catalog() throws Exception {
@@ -62,7 +147,7 @@ public final class WildernessParityTests {
 		row.setAccessible(true);
 		Map<String, CombatCatalog.Encounter> entries = new LinkedHashMap<>();
 		for (String[] e : new String[][] {
-			{"vorkath", "Vorkath", "Regular"},
+			{"vorkath", "Vorkath", "Regular"}, {"zulrah", "Zulrah", "Regular"},
 			{"king-black-dragon", "King Black Dragon", "Wilderness access"},
 			{"artio", "Artio", "Wilderness"}, {"callisto", "Callisto", "Wilderness"},
 			{"spindel", "Spindel", "Wilderness"}, {"venenatis", "Venenatis", "Wilderness"},
@@ -71,7 +156,7 @@ public final class WildernessParityTests {
 			{"scorpia", "Scorpia", "Wilderness"}, {"crazy-archaeologist", "Crazy archaeologist", "Wilderness"}
 		}) {
 			entries.put(e[0], row.newInstance(Map.of("key", e[0], "name", e[1], "group", e[2], "kitStyle", "ranged", "kits", Map.of()),
-				Map.of("strategyReference", Map.of()), List.of("Unrated")));
+				Map.of("strategyReference", e[0].equals("zulrah") ? Map.of("approaches", List.of("ranged", "magic")) : Map.of()), List.of("Unrated")));
 		}
 		Constructor<CombatCatalog> constructor = CombatCatalog.class.getDeclaredConstructor(Map.class, Map.class, FrozenCombatArt.class);
 		constructor.setAccessible(true);
@@ -119,7 +204,7 @@ public final class WildernessParityTests {
 		composition.start(BestInBankSlotsTests.live("live-aaaaaaaaaaaa", Map.of(9185, 1L), Map.of(), 70, 1000));
 		try {
 			for (CombatCatalog.Encounter encounter : catalog.encounters()) {
-				boolean wild = !encounter.key.equals("vorkath");
+				boolean wild = !"Regular".equals(encounter.category);
 				boolean travel = encounter.key.equals("king-black-dragon");
 				composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, encounter.key));
 				Component page = composition.shell();
@@ -143,6 +228,16 @@ public final class WildernessParityTests {
 			}
 			composition.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
 			Component page = composition.shell();
+			((JComboBox<?>) find(page, "outfit-source")).setSelectedIndex(1);
+			JComboBox<?> bankSource = (JComboBox<?>) find(page, "outfit-source");
+			int beforeMovement = requests[0];
+			check("WASD on closed Gear Source keeps Best in Bank and its planning request",
+				!bankSource.selectWithKeyChar('w') && !bankSource.selectWithKeyChar('a') && !bankSource.selectWithKeyChar('s')
+					&& !bankSource.selectWithKeyChar('d') && bankSource.getSelectedIndex() == 1 && requests[0] == beforeMovement);
+			check("camera arrows on closed Gear Source do not select or open an option",
+				!closedSourceArrow(bankSource, java.awt.event.KeyEvent.VK_UP)
+					&& !closedSourceArrow(bankSource, java.awt.event.KeyEvent.VK_DOWN)
+					&& bankSource.getSelectedIndex() == 1 && requests[0] == beforeMovement);
 			int beforeActivity = requests[0];
 			selectEncounter(page, WildernessSafety.WILDERNESS_SLAYER);
 			JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
@@ -167,13 +262,32 @@ public final class WildernessParityTests {
 		}
 	}
 
+	private static boolean closedSourceArrow(JComboBox<?> source, int code) {
+		var event = new java.awt.event.KeyEvent(source, java.awt.event.KeyEvent.KEY_PRESSED, 0, 0, code,
+			java.awt.event.KeyEvent.CHAR_UNDEFINED);
+		try {
+			var binding = source.getClass().getDeclaredMethod("processKeyBinding", javax.swing.KeyStroke.class,
+				java.awt.event.KeyEvent.class, int.class, boolean.class);
+			binding.setAccessible(true);
+			return (Boolean) binding.invoke(source, javax.swing.KeyStroke.getKeyStrokeForEvent(event), event,
+				javax.swing.JComponent.WHEN_FOCUSED, true);
+		} catch (ReflectiveOperationException failure) {
+			throw new AssertionError(failure);
+		}
+	}
+
 	private static R02Composition composition(CombatCatalog catalog, FixtureDispatcher dispatcher) {
-		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+		return composition(catalog, dispatcher, null);
+	}
+
+	private static R02Composition composition(CombatCatalog catalog, FixtureDispatcher dispatcher, R02Look look) {
+		UiContext ui = new UiContext(look == null ? new DefaultFontSource() : new R02FontSource(look.skin.type), new AssetProvider() {
 			@Override public java.awt.image.BufferedImage art(com.feralenterprises.raccoon.ui.asset.ArtKey key) { return null; }
 			@Override public java.awt.image.BufferedImage nativeSprite(com.feralenterprises.raccoon.ui.asset.NativeSprite key, Runnable ready) { return null; }
 			@Override public java.awt.image.BufferedImage item(int id, int quantity, Runnable ready) { return null; }
 			@Override public String provenance() { return "Synthetic Wilderness test"; }
 		});
+		if (look != null) ui.setLook(look);
 		return new R02Composition(ui, dispatcher, R02Assets.none(),
 			List.of(OutfitPanels.registration(catalog), ChroniclePanels.registration(catalog),
 				com.feralenterprises.raccoon.playtest.r02.panel.settings.SettingsPanels.registration(dispatcher)));
@@ -258,7 +372,7 @@ public final class WildernessParityTests {
 		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
 		R02Composition[] holder = new R02Composition[1];
 		SwingUtilities.invokeAndWait(() -> {
-			R02Composition c = composition(catalog, dispatcher);
+			R02Composition c = composition(catalog, dispatcher, readinessLook());
 			holder[0] = c;
 			c.setCombatAdvisor(new CombatAdvisor() {
 				@Override public boolean supports(String name, String style) { return true; }
@@ -297,6 +411,7 @@ public final class WildernessParityTests {
 					&& grid.getParent().getComponentZOrder(grid) + 1 == details.getParent().getComponentZOrder(details));
 				((AbstractButton) find(page, "outfit-readiness-action")).doClick();
 				check("the equipment action reveals the blocker", contains(page, "Blocked: Weapon"));
+				readinessLayout(holder[0].shell());
 				((AbstractButton) find(page, "outfit-style-ranged")).doClick();
 			});
 			SwingUtilities.invokeAndWait(() -> { });
@@ -311,6 +426,120 @@ public final class WildernessParityTests {
 		} finally {
 			SwingUtilities.invokeAndWait(holder[0]::dispose);
 		}
+	}
+
+	private static void combatStyleSelection(CombatCatalog catalog) throws Exception {
+		FixtureDispatcher dispatcher = new FixtureDispatcher(new Registry(List.of(), List.of()), TestFixtures.clock());
+		List<List<String>> requests = new ArrayList<>();
+		List<Consumer<CombatAdvisor.Plan>> callbacks = new ArrayList<>();
+		R02Composition[] holder = new R02Composition[1];
+		try {
+			SwingUtilities.invokeAndWait(() -> {
+				R02Composition c = composition(catalog, dispatcher);
+				holder[0] = c;
+				c.setCombatAdvisor(new CombatAdvisor() {
+					@Override public boolean supports(String encounter, String style) { return true; }
+					@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<Plan> ready) {
+						bestInBank(s, encounter, List.of(style), Mode.BALANCED, ready);
+					}
+					@Override public List<List<String>> switchStyleCombinations(String encounter) {
+						return "Zulrah".equals(encounter) ? List.of(List.of("magic", "ranged")) : List.of();
+					}
+					@Override public void bestInBank(FixtureSnapshot s, String encounter, List<String> styles, Mode mode, Consumer<Plan> ready) {
+						requests.add(styles);
+						callbacks.add(ready);
+					}
+				});
+				dispatcher.bind();
+				c.start(BestInBankSlotsTests.live("live-aaaaaaaaaaaa", Map.of(11907, 1L), Map.of(), 70, 1000));
+				c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "zulrah"));
+				chooseSource(c.shell(), 1);
+				AbstractButton ranged = (AbstractButton) find(c.shell(), "outfit-style-ranged");
+				AbstractButton magic = (AbstractButton) find(c.shell(), "outfit-style-magic");
+				AbstractButton melee = (AbstractButton) find(c.shell(), "outfit-style-melee");
+				check("style sprites use accessible names and Chronicle approaches", "Ranged".equals(ranged.getAccessibleContext().getAccessibleName())
+					&& magic.getToolTipText() != null && magic.getToolTipText().contains("Boss Chronicle")
+					&& (melee.getToolTipText() == null || !melee.getToolTipText().contains("Boss Chronicle")));
+				magic.doClick();
+				check("magic adds to ranged and requests one combined plan", requests.get(requests.size() - 1).equals(List.of("ranged", "magic"))
+					&& ((AbstractButton) find(c.shell(), "outfit-style-ranged")).isSelected()
+					&& ((AbstractButton) find(c.shell(), "outfit-style-magic")).isSelected());
+				CombatAdvisor.Plan base = renderPlan("magic");
+				CombatAdvisor.Plan combined = new CombatAdvisor.Plan(base.validity, base.status, base.headline, base.trust, base.method,
+					base.gear, base.inventory, base.blockers, base.readiness, base.checks, base.shortages, null, List.of("Magic → Ranged"));
+				callbacks.get(callbacks.size() - 1).accept(combined);
+			});
+			SwingUtilities.invokeAndWait(() -> {
+				Component shell = holder[0].shell();
+				check("the combined plan displays its gear swap instructions", find(shell, "outfit-gear-swaps") != null);
+				((AbstractButton) find(shell, "outfit-style-magic")).doClick();
+				check("clicking a selected style returns to the solo plan", requests.get(requests.size() - 1).equals(List.of("ranged"))
+					&& !((AbstractButton) find(shell, "outfit-style-magic")).isSelected()
+					&& find(shell, "outfit-gear-swaps") == null);
+				((AbstractButton) find(shell, "outfit-style-melee")).doClick();
+				check("an incompatible style opens its solo plan", requests.get(requests.size() - 1).equals(List.of("melee")));
+			});
+		} finally {
+			if (holder[0] != null) SwingUtilities.invokeAndWait(holder[0]::dispose);
+		}
+	}
+
+	private static R02Look readinessLook() {
+		ArtIndex index = ArtIndex.parse("{\"schema\":\"raccoon-art-index/1\",\"entries\":[]}");
+		String tokens = String.join(",", List.of("--ink", "--face", "--edge", "--light", "--shade", "--tint",
+			"--metal", "--text", "--glint", "--accent", "--glow").stream().map(k -> "\"" + k + "\":\"#807060\"")
+			.collect(java.util.stream.Collectors.toList()));
+		R02Skin skin = new R02Skin(new ArtCache(index, p -> { throw new java.io.IOException("No test art"); },
+			Runnable::run, 1, true), new R02Type(),
+			EnvironmentCatalog.parse("{\"outfitter_by_boss\":{\"vorkath\":{\"tokens\":{" + tokens + "}}},\"activity_by_state\":{}}"),
+			RouteBackdrops.parse("{\"$schema\":\"raccoon-route-backgrounds/1\",\"routes\":{}}"), new AmbientClock());
+		return new R02Look(skin, Map.of());
+	}
+
+	private static void readinessLayout(RaccoonShell shell) {
+		RButton action = (RButton) find(shell, "outfit-readiness-action");
+		UiContext ui = action.context();
+		int previousWidth = shell.contentWidth();
+		try {
+			for (TextScale scale : List.of(TextScale.DEFAULT, TextScale.LARGE)) {
+				boolean bold = scale == TextScale.LARGE;
+				ui.setTypography(scale, bold);
+				for (int width : List.of(225, 263, 280)) {
+					shell.setContentWidth(width);
+					shell.setSize(shell.shellWidth(), 850);
+					Component badge = find(shell, "outfit-readiness");
+					Container header = badge.getParent();
+					TextBlock heading = (TextBlock) find(header, "card-heading");
+					Expandable details = (Expandable) find(shell, "outfit-plan-details");
+					details.setExpanded(false);
+					layout(shell);
+					String at = width + " px " + scale + (bold ? " Bold" : " Regular");
+					check(at + " Equipment heading and readiness badge fit side by side",
+						heading.getHeight() >= heading.heightForWidth(heading.getWidth())
+							&& badge.getX() >= heading.getX() + heading.getWidth()
+							&& badge.getX() + badge.getWidth() <= header.getWidth()
+							&& badge.getWidth() >= badge.getPreferredSize().width
+							&& badge.getHeight() >= badge.getPreferredSize().height);
+					check(at + " action and collapsed summary fit",
+						action.getWidth() > 0 && details.getWidth() > 0 && action.getHeight() >= action.heightForWidth(action.getWidth()) && !details.expanded()
+							&& details.getHeight() == details.heightForWidth(details.getWidth()));
+					int collapsed = details.getHeight();
+					action.doClick(0);
+					layout(shell);
+					check(at + " readiness action expands and lays out the blocker",
+						details.expanded() && contains(details, "Blocked: Weapon")
+							&& details.getHeight() > collapsed && details.getHeight() == details.heightForWidth(details.getWidth()));
+				}
+			}
+		} finally {
+			ui.setTypography(TextScale.DEFAULT, false);
+			shell.setContentWidth(previousWidth);
+		}
+	}
+
+	private static void layout(Container parent) {
+		parent.doLayout();
+		for (Component child : parent.getComponents()) if (child instanceof Container) layout((Container) child);
 	}
 
 	/**
@@ -427,7 +656,7 @@ public final class WildernessParityTests {
 				check("objectives: the Outfitter offers the objective for this boss", objective instanceof JComboBox && visible(objective));
 				check("objectives: DPS, Balanced and Defensive", objective instanceof JComboBox && ((JComboBox<?>) objective).getItemCount() == 3);
 				check("objectives: the saved choice is shown", objective instanceof JComboBox && ((JComboBox<?>) objective).getSelectedItem() == CombatAdvisor.Mode.DPS);
-				check("objectives: explained", ((JComponent) find(page, "outfit-objective")).getToolTipText().contains("DPS: the highest damage"));
+				check("objectives: explained", contains(find(page, "outfit-objective-detail"), "DPS: the highest damage"));
 				if (objective instanceof JComboBox) ((JComboBox<?>) objective).setSelectedIndex(2);
 			});
 			SwingUtilities.invokeAndWait(() -> { });
@@ -436,7 +665,7 @@ public final class WildernessParityTests {
 				check("objectives: the choice is saved for this account and boss only", saved.equals(List.of(a + " Vorkath DEFENSIVE")));
 				check("objectives: a Defensive plan is requested after the change", requested.subList(before, requested.size()).contains(a + " Vorkath DEFENSIVE"));
 				check("objectives: the DPS plan is retired, not shown or updating", !contains(page, "Viable alternative") && !contains(page, "Updating"));
-				check("objectives: Defensive is explained", ((JComponent) find(page, "outfit-objective")).getToolTipText().contains("Defensive: the most defence"));
+				check("objectives: Defensive is explained", contains(find(page, "outfit-objective-detail"), "Defensive: the most defence"));
 				Component save = find(page, "outfit-save-bank");
 				check("objectives: nothing from the other objective can be saved", !(save instanceof AbstractButton) || !save.isEnabled());
 				// Settings has no account-wide objective (no global override).

@@ -27,9 +27,9 @@ public final class PrePotShelf {
     private PrePotShelf() {}
     public static final int COLUMNS=8;
     static final int TRAVEL=0, FOOD=1, MELEE=2, RANGED=3, MAGIC=4, PROTECTION=5, RESTORE=6, SPECIAL=7;
-    public static final List<String> LABELS=List.of("Teleports", "Food & overheal",
-        "Melee boosts", "Ranged boosts", "Magic boosts", "Protection",
-        "Restoration", "Special preparation");
+    public static final List<String> LABELS=List.of("Teleports", "Food & Overheal",
+        "Melee Boosts", "Ranged Boosts", "Magic Boosts", "Protection",
+        "Restoration", "Special Preparation");
 
     /** One shown section: its label and the bank position of its first item. */
     public static final class Section {
@@ -152,12 +152,19 @@ public final class PrePotShelf {
 
     /** As the donor: {@code previous} keeps each section's rows while one bank opening lasts (no jumping rows). */
     public static Prepared prepare(Map<Integer,? extends Number> bank, Prepared previous) {
+        return prepareWithRows(bank, previous == null ? List.of() : previous.rows);
+    }
+
+    /** Restores category allocations transported across the host's shelf adapter. */
+    public static Prepared prepareWithRows(Map<Integer,? extends Number> bank, List<Integer> previousRows) {
+        if (!previousRows.isEmpty() && previousRows.size() != GROUPS.size())
+            throw new IllegalArgumentException("Unexpected Pre-Pot category count");
         List<Integer> cells=new ArrayList<>(); Set<Integer> placed=new HashSet<>();
         List<Section> sections=new ArrayList<>(); List<Integer> rows=new ArrayList<>();
         for(int g=0;g<GROUPS.size();g++) {
             List<Integer> owned=new ArrayList<>();
             for(int id:GROUPS.get(g))if(id>0 && bank!=null && quantity(bank,id)>0 && !placed.contains(id))owned.add(id);
-            int count=Math.max((owned.size()+COLUMNS-1)/COLUMNS,previous==null?0:previous.rows.get(g));
+            int count=Math.max((owned.size()+COLUMNS-1)/COLUMNS,previousRows.isEmpty()?0:previousRows.get(g));
             rows.add(count);
             if(count==0)continue;
             // A full empty row belongs to the heading; it is never a fake bank item.

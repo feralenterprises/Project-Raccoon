@@ -70,6 +70,39 @@ public class BurrowCombatAdvisorTest {
 	static String method(String boss, String style) { return BurrowCombatAdvisor.method(boss, style); }
 
 	@Test
+	public void prePotAdapterCarriesAllocationThroughVerifiedEmptyAndDoseChange() {
+		CombatAdvisor advisor = new BurrowCombatAdvisor((event, detail) -> { });
+		try {
+			var first = advisor.prePotShelf(Map.of(385, 8, 2440, 3));
+			assertNotNull(first);
+			var quantityOnly = advisor.prePotShelf(Map.of(385, 1, 2440, 1, 4151, 1), first);
+			assertTrue(first.sameLayout(quantityOnly));
+			var empty = advisor.prePotShelf(Map.of(), first);
+			assertNotNull(empty);
+			assertTrue(empty.headings.isEmpty());
+			assertEquals(first.allocatedRows, empty.allocatedRows);
+			var refill = advisor.prePotShelf(Map.of(157, 1), empty);
+			assertEquals(157, refill.items()[24]);
+			assertEquals(first.headings.get(1), refill.headings.get(0));
+			assertFalse(refill.sameLayout(first));
+			assertNull(advisor.prePotShelf(Map.of()));
+			assertNull(advisor.prePotShelf(null, first));
+		} finally {
+			advisor.close();
+		}
+	}
+
+	@Test
+	public void selectedCombatStylesResolveReviewedEncounterSwitches() {
+		assertEquals("Hybrid · magic + ranged", BurrowCombatAdvisor.hybridMethod("Zulrah", List.of("ranged", "magic")));
+		assertNull(BurrowCombatAdvisor.hybridMethod("Zulrah", List.of("melee", "magic")));
+		assertNull(BurrowCombatAdvisor.hybridMethod("Zulrah", List.of("magic", "ranged", "melee")));
+		assertEquals("Tribrid · Rex Prime Supreme", BurrowCombatAdvisor.hybridMethod("Dagannoth Kings", List.of("ranged", "melee", "magic")));
+		assertEquals("Ranged + Melee (Scorching bow / Emberlight)",
+			BurrowCombatAdvisor.hybridMethod("Tormented Demons", List.of("ranged", "melee")));
+	}
+
+	@Test
 	public void scopedDeathRiskUsesDonorRulesAndRejectsUnverifiedInputs() {
 		long hash = 731L;
 		String key = LiveObservation.accountKey(hash);

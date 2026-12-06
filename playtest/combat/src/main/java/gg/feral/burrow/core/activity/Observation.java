@@ -113,6 +113,25 @@ public interface Observation {
 	}
     }
 
+    /** Exact game-object menu interaction, not proof of completion. */
+    static final class RaeunClick implements Observation {
+        private final long tick;
+        private final int objectId;
+        public RaeunClick(long tick, int objectId) { this.tick = tick; this.objectId = objectId; }
+        public long tick() { return tick; }
+        public int objectId() { return objectId; }
+    }
+
+    /** The game/spam channel's lap duration message; a course witness is required separately. */
+    static final class RaeunLapReceipt implements Observation {
+        private final long tick;
+        private final String eventId, text;
+        public RaeunLapReceipt(long tick, String eventId, String text) { this.tick = tick; this.eventId = eventId; this.text = text; }
+        public long tick() { return tick; }
+        public String eventId() { return eventId; }
+        public String text() { return text; }
+    }
+
     /** The complete carried inventory (item id to quantity) after a change. A snapshot, never a delta. */
     static final class Inventory implements Observation {
 	private final long tick;

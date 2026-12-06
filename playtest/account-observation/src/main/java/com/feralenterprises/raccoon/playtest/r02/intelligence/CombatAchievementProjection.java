@@ -7,6 +7,13 @@ final class CombatAchievementProjection {
     static boolean project(AccountObservationLedger ledger, FixtureSnapshot.Builder builder) {
         if(!ledger.scope().equals(builder.scope()) || !builder.scope().live())return false;
         Map<String,Evidence<?>> rows=ledger.rows(AccountObservation.Source.COMBAT_ACHIEVEMENTS);
+        Evidence<Boolean> complete = QuestDiaryProjection.typed(rows.get("complete"), Boolean.class);
+        if (complete.hasValue()) {
+            CaptureState state = complete.value() ? CaptureState.VERIFIED : CaptureState.PARTIAL;
+            builder.capture("combat-achievements", complete.status() == EvidenceStatus.STALE
+                ? Evidence.stale(state, complete.observedAt(), complete.source())
+                : Evidence.verified(state, complete.observedAt(), complete.source()));
+        }
         for(Map.Entry<String,Evidence<?>> entry:rows.entrySet()) {
             String k=entry.getKey();
             if(!k.matches("task:[0-9]{1,4}:name"))continue;

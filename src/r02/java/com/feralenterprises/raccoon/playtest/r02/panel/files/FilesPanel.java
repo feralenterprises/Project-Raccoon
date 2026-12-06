@@ -3,6 +3,11 @@ package com.feralenterprises.raccoon.playtest.r02.panel.files;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
+import com.feralenterprises.raccoon.playtest.r02.objective.Objective;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveTemplates;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText;
+import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
 import com.feralenterprises.raccoon.playtest.r02.panel.files.FilesModel.Item;
 import com.feralenterprises.raccoon.playtest.r02.panel.files.FilesModel.Rec;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi;
@@ -77,6 +82,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private int lootPage, lootItemsPage;
 	private String lootSource;
 	private Runnable onBackChanged = () -> { };
+	/** OBJ-001: the Objectives tab and its open objective (a local detail level, like a session record). */
+	private boolean objectivesMode, objectivesQueued, disposed, archivedOpen;
+	private String objectiveId;
+	private int levelChoice;
+	private Runnable stopObjectives = () -> { };
 
 	FilesPanel(RouteContext context, FilesModel.Presentation presentation, BufferedImage stone, BufferedImage wood) {
 		super(new StackLayout(7));
@@ -98,9 +108,16 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		render();
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
+		stopObjectives = context.objectives().onChange(() -> {
+			if (objectivesQueued || disposed || !objectivesMode) return;
+			objectivesQueued = true;
+			SwingUtilities.invokeLater(() -> { objectivesQueued = false; if (!disposed && objectivesMode) render(); });
+		});
 	}
 
 	@Override public void dispose() {
+		disposed = true;
+		stopObjectives.run();
 		transition++;
 		listReturn = null;
 		uiContext.removeChangeListener(textScaleChanged);
@@ -123,9 +140,12 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		else if (detailId == null) restoreList();
 	}
 
-	@Override public boolean hasLocalBack() { return detailId != null; }
+	@Override public boolean hasLocalBack() { return detailId != null || objectiveId != null; }
 
-	@Override public void localBack() { closeDetail(true); }
+	@Override public void localBack() {
+		if (objectiveId != null) closeObjective();
+		else closeDetail(true);
+	}
 
 	@Override public void setLocalBackListener(Runnable onChange) { onBackChanged = onChange == null ? () -> { } : onChange; }
 
@@ -197,7 +217,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		removeAll();
 		sessionHistory = null;
 		Rec detail = model.record(detailId);
+		ObjectiveProgress objective = objectiveId == null ? null : objective(objectiveId);
+		if (objectiveId != null && objective == null) { objectiveId = null; onBackChanged.run(); }
 		if (detail != null) renderDetail(detail);
+		else if (objective != null) renderObjective(objective);
 		else renderJournal();
 		Label footer = new Label(uiContext, context.snapshot().scope().live() ? "Saved records" : "Saved records · Offline preview", Style.TINY, new Color(0xb9aa90));
 		footer.setName("files-footer");
@@ -209,14 +232,22 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private void renderJournal() {
 		// Owner decision (2 Dec 2026): no "Adventurer's journal" banner; the page opens on the status line and tabs.
 		add(status());
-		add(tabs(new String[] {"Journal", "Sessions"}, sessions ? 1 : 0, i -> {
+		// OBJ-001: the Objectives tab exists only where an objective service does (PLAY); REVIEW keeps two tabs.
+		boolean withObjectives = context.objectives().board().availability != Objectives.Availability.NONE;
+		String[] modes = withObjectives ? new String[] {"Journal", "Sessions", "Objectives"} : new String[] {"Journal", "Sessions"};
+		add(tabs(modes, objectivesMode && withObjectives ? 2 : sessions ? 1 : 0, i -> {
 			sessions = i == 1;
+			objectivesMode = i == 2;
 			query = "";
 			category = "All";
 			search.setText("");
 			filter.restore("All");
 			render();
 		}, "files-mode"));
+		if (objectivesMode && withObjectives) {
+			renderObjectives();
+			return;
+		}
 		if (model.records == null && model.current == null) {
 			boolean signedIn = model.account != null;
 			add(card(signedIn ? "Archive not verified" : "Log in to view your journal", empty(signedIn
@@ -307,7 +338,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		body.setOpaque(false);
 		if (older.isEmpty()) body.add(note("No earlier records in this fixture."));
 		for (Rec r : older) body.add(row(r));
-		body.add(note("Completed login records only. Unobserved sessions are not reconstructed."));
+		body.add(note("Completed login and activity records. An activity record can also be part of a login total."));
 		body.setVisible(foldOpen);
 		Fold summary = new Fold("Earlier observations & login history", open -> { foldOpen = open; body.setVisible(open); revalidate(); repaint(); });
 		summary.open = foldOpen;
@@ -366,10 +397,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		add(hero(icon(r.icon), r.title, r.date + " · Completed record", "files-detail-hero"));
 		String[] ids = {"loot", "supplies", "details"};
 		add(tabs(new String[] {"Loot", "Supplies", "Details"}, Arrays.asList(ids).indexOf(detailTab), i -> { detailTab = ids[i]; render(); }, "files-detail-tab"));
-		Section summary = card(r.combat() ? "Trip summary" : "Activity summary");
+		Section summary = card(r.combat() ? "Login summary" : "Activity summary");
 		summary.setName("files-summary");
-		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp), "XP observed"));
-		summary.body.add(line("Active time", r.activeMinutes == null ? "Unavailable" : r.activeMinutes + " min"));
+		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp),
+			r.raeun() ? "XP attributed" : "XP observed"));
+		summary.body.add(line("Active time", r.active == null ? "Unavailable" : r.raeun() ? duration(r.active) : r.activeMinutes + " min"));
 		summary.body.add(line("Elapsed time", r.elapsed == null ? "Unavailable" : duration(r.elapsed)));
 		if (r.combat()) summary.body.add(line("Deaths", "Unavailable"));
 		add(summary);
@@ -394,8 +426,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			if (r.combat()) {
 				String kc = model.accountKc(r);
 				d.body.add(line("Account-wide KC", kc == null ? "Unavailable" : kc));
-				d.body.add(line("Trip " + r.countLabel.toLowerCase(Locale.ROOT), FilesModel.number(r.count)));
+				d.body.add(line("Login " + r.countLabel.toLowerCase(Locale.ROOT), FilesModel.number(r.count)));
 			}
+			if (r.raeun()) r.xpBySkill.forEach((skill, xp) -> d.body.add(line(skill + " XP", FilesModel.number(xp))));
 			r.bosses.forEach((boss, count) -> d.body.add(line(
 				context.registry().encounter(boss).map(e -> e.name()).orElse(boss), FilesModel.number(count) + " loot completions")));
 			r.activities.forEach((name, seconds) -> d.body.add(line(name, duration(java.time.Duration.ofSeconds(seconds)))));
@@ -405,6 +438,256 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				d.body.add(action("Open in Boss Chronicle ›", "files-open-chronicle",
 					() -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, r.encounterKey)));
 			add(d);
+		}
+	}
+
+	// ------------------------------------------------------------------ OBJ-001 objectives
+
+	/** Completed-objective gold (approved design language). */
+	static final Color GOLD = new Color(0xe8c46a), METER = new Color(0xb8cc94);
+
+	private ObjectiveProgress objective(String id) {
+		for (ObjectiveProgress p : context.objectives().board().entries) if (p.objective.id.equals(id)) return p;
+		return null;
+	}
+
+	private void openObjective(String id) {
+		transition++;
+		objectiveId = id;
+		render();
+		onBackChanged.run();
+	}
+
+	private void closeObjective() {
+		transition++;
+		objectiveId = null;
+		render();
+		onBackChanged.run();
+	}
+
+	private void renderObjectives() {
+		Objectives.Board board = context.objectives().board();
+		if (board.availability == Objectives.Availability.SIGNED_OUT) {
+			add(card("Log in to view objectives", empty("No active account. Objectives are kept for each account.")));
+			return;
+		}
+		if (board.availability == Objectives.Availability.LOADING) {
+			add(card("Objectives", empty("Reading this account's saved objectives…")));
+			return;
+		}
+		List<ObjectiveProgress> open = new ArrayList<>(), done = new ArrayList<>(), archived = new ArrayList<>();
+		for (ObjectiveProgress p : board.entries)
+			(p.objective.state.open() ? open : p.objective.state == Objective.State.COMPLETED ? done : archived).add(p);
+		Section active = card("Objectives");
+		active.setName("files-objectives");
+		if (board.notice != null) active.body.add(note(board.notice));
+		if (open.isEmpty()) active.body.add(empty("No objectives yet. Choose one below."));
+		for (ObjectiveProgress p : open) active.body.add(new ObjectiveRow(p));
+		add(active);
+		if (board.availability == Objectives.Availability.READY) add(newObjective(open));
+		if (!done.isEmpty()) {
+			Section completed = card("Completed");
+			completed.setName("files-objectives-completed");
+			for (ObjectiveProgress p : done) completed.body.add(new ObjectiveRow(p));
+			add(completed);
+		}
+		if (!archived.isEmpty()) {
+			Section fold = card(null);
+			fold.setName("files-objectives-archived");
+			StackPanel body = new StackPanel(0);
+			body.setOpaque(false);
+			for (ObjectiveProgress p : archived) body.add(new ObjectiveRow(p));
+			body.setVisible(archivedOpen);
+			Fold summary = new Fold("Archived objectives (" + archived.size() + ")", o -> { archivedOpen = o; body.setVisible(o); revalidate(); repaint(); });
+			summary.open = archivedOpen;
+			fold.body.add(summary);
+			fold.body.add(body);
+			add(fold);
+		}
+		add(note("Objectives belong to this account and stay through logout, world hops and restarts. Progress comes only from observed evidence."));
+	}
+
+	/** Templates not already open; Agility only during the Prison of Ræun pilot. */
+	private Section newObjective(List<ObjectiveProgress> open) {
+		Section create = card("New objective");
+		create.setName("files-objectives-new");
+		java.util.Set<String> openTemplates = new java.util.HashSet<>();
+		for (ObjectiveProgress p : open) openTemplates.add(p.objective.templateId + (p.objective.templateId.equals(ObjectiveTemplates.SKILL_LEVEL) ? p.objective.requirements.get(0).key : ""));
+		FixtureSnapshot s = context.snapshot();
+		for (ObjectiveTemplates.Template t : context.objectives().templates()) {
+			if (t.id.equals(ObjectiveTemplates.SKILL_LEVEL)) {
+				if (openTemplates.contains(t.id + "agility")) continue;
+				com.feralenterprises.raccoon.playtest.r02.fixture.Evidence<Integer> level = s.skill("agility").level();
+				int from = level.hasValue() ? Math.min(99, level.value() + 1) : 2;
+				List<Integer> levels = new ArrayList<>();
+				for (int l = from; l <= 99; l++) levels.add(l);
+				if (levels.isEmpty()) continue;
+				if (levelChoice < from || levelChoice > 99) levelChoice = from;
+				RDropdown<Integer> pick = new RDropdown<>(uiContext, "Agility level target", levels, l -> "Level " + l, l -> levelChoice = l);
+				pick.restore(levelChoice);
+				pick.setName("files-objective-level");
+				JPanel p = new StackPanel(0);
+				p.setOpaque(false);
+				p.setBorder(new EmptyBorder(5, 5, 0, 5));
+				p.add(pick);
+				create.body.add(p);
+				create.body.add(action("Track Agility level ›", "files-objective-new-agility", () -> create(t.id,
+					java.util.Map.of("skill", "agility", "level", Integer.toString(levelChoice)))));
+				continue;
+			}
+			if (openTemplates.contains(t.id)) continue;
+			create.body.add(action(t.title + " ›", "files-objective-new-" + t.id, () -> create(t.id, java.util.Map.of())));
+		}
+		if (create.body.getComponentCount() == 0) create.body.add(empty("Every available objective is already open."));
+		return create;
+	}
+
+	private void create(String templateId, java.util.Map<String, String> params) {
+		if (context.objectives().create(context.snapshot().scope(), templateId, params)) render();
+	}
+
+	private void renderObjective(ObjectiveProgress p) {
+		add(status());
+		add(hero(objectiveIcon(p), p.objective.title, ObjectiveText.status(p), "files-objective-hero"));
+		Section progress = card("Progress");
+		progress.setName("files-objective-progress");
+		progress.body.add(new ObjectiveRow(p, false));
+		for (ObjectiveText.Row r : ObjectiveText.requirements(p)) progress.body.add(line(r.label, r.value == null ? "Unknown" : r.value));
+		add(progress);
+		List<ObjectiveText.Row> needed = ObjectiveText.outstanding(p);
+		if (!needed.isEmpty() && !p.complete()) {
+			Section still = card("Still needed");
+			still.setName("files-objective-needed");
+			for (ObjectiveText.Row r : needed) still.body.add(line(r.label.trim(), r.value));
+			still.body.add(note("For missing pieces only. Costs from the OSRS Wiki; Sunken treasure exchanges one for one at Volf Olafson."));
+			add(still);
+		}
+		Section contributions = card("Contributions");
+		contributions.setName("files-objective-contributions");
+		List<ObjectiveText.Row> rows = ObjectiveText.contributions(p);
+		if (rows.isEmpty()) contributions.body.add(empty("No relevant sessions observed since this objective was created."));
+		for (ObjectiveText.Row r : rows) contributions.body.add(line(r.label.trim(), r.value));
+		if (p.objective.requirements.get(0).kind == Objective.Requirement.Kind.SKILL_XP && !p.complete())
+			contributions.body.add(line("Time left", p.etaSeconds == null ? "Unavailable" : ObjectiveText.eta(p)));
+		contributions.body.add(note(p.etaSeconds == null && p.etaReason != null && !p.complete()
+			? p.etaReason + ". " + ObjectiveText.SESSION_NOTE
+			: ObjectiveText.SESSION_NOTE));
+		add(contributions);
+		Section evidence = card("Evidence");
+		evidence.setName("files-objective-evidence");
+		evidence.body.add(line("Source", ObjectiveText.evidence(p)));
+		evidence.body.add(line("Created", java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
+			.withZone(java.time.ZoneId.systemDefault()).format(p.objective.createdAt)));
+		evidence.body.add(note("Owned means seen by the live client: the bank as last opened, the inventory or worn items. Saved values never complete an objective. Costume room storage is not observed."));
+		boolean ready = context.objectives().board().availability == Objectives.Availability.READY;
+		String id = p.objective.id;
+		if (ready && p.objective.state == Objective.State.ACTIVE)
+			evidence.body.add(action("Pause objective", "files-objective-pause", () -> state(id, Objective.State.PAUSED)));
+		if (ready && p.objective.state == Objective.State.PAUSED)
+			evidence.body.add(action("Resume objective", "files-objective-resume", () -> state(id, Objective.State.ACTIVE)));
+		if (ready && p.objective.state != Objective.State.ARCHIVED)
+			evidence.body.add(action("Archive objective", "files-objective-archive", () -> state(id, Objective.State.ARCHIVED)));
+		add(evidence);
+	}
+
+	private void state(String id, Objective.State to) {
+		if (context.objectives().setState(context.snapshot().scope(), id, to)) render();
+	}
+
+	private BufferedImage objectiveIcon(ObjectiveProgress p) {
+		Objective.Requirement r = p.objective.requirements.get(0);
+		if (r.kind == Objective.Requirement.Kind.ITEMS) return itemImage(r.pieces.get(0).iconItemId);
+		if (r.kind == Objective.Requirement.Kind.SKILL_XP) return context.assets().skillIcon(r.key);
+		return null;
+	}
+
+	/** One objective: icon, title (gold once verified complete), progress, status and a thin meter. */
+	private final class ObjectiveRow extends JComponent implements HeightForWidth {
+		private final ObjectiveProgress p;
+		private final BufferedImage img;
+		private final String title, line1, line2;
+		private final double fraction;
+		private final boolean opens;
+
+		ObjectiveRow(ObjectiveProgress p) { this(p, true); }
+
+		ObjectiveRow(ObjectiveProgress p, boolean opens) {
+			this.p = p;
+			this.opens = opens;
+			img = opens ? objectiveIcon(p) : null;
+			title = opens ? p.objective.title : ObjectiveText.summary(p);
+			line1 = opens ? ObjectiveText.summary(p) : ObjectiveText.status(p);
+			line2 = opens ? ObjectiveText.status(p) : null;
+			fraction = ObjectiveText.fraction(p);
+			setName("files-objective-" + p.objective.id);
+			if (opens) AdventureUi.activator(this, () -> openObjective(p.objective.id));
+		}
+
+		private int iconW() { return opens ? 35 : 0; }
+
+		private int textW(int w) { return Math.max(1, w - 10 - iconW() - (opens ? 6 + 14 : 0)); }
+
+		private int textHeight(int w) {
+			FontMetrics t = getFontMetrics(Style.ROW.font(uiContext)), s = getFontMetrics(Style.TINY.font(uiContext));
+			int tw = textW(w);
+			int h = TextWrap.wrap(title, t, tw).size() * t.getHeight() + 3 + TextWrap.wrap(line1, s, tw).size() * s.getHeight();
+			if (line2 != null) h += 2 + TextWrap.wrap(line2, s, tw).size() * s.getHeight();
+			return h + 9;
+		}
+
+		@Override public int heightForWidth(int width) { return Math.max(opens ? 35 : 0, textHeight(width)) + 12; }
+
+		@Override public Dimension getPreferredSize() { return new Dimension(209, heightForWidth(209)); }
+
+		@Override protected void paintComponent(Graphics g) {
+			Graphics2D g2 = AdventureUi.prepare(g);
+			int w = getWidth(), h = getHeight();
+			boolean gold = ObjectiveText.gold(p);
+			if (opens) {
+				if (img != null) AdventureUi.contain(g2, img, 5, (h - 33) / 2, 33, 33);
+				else { g2.setColor(new Color(0x7c, 0x69, 0x43, 0x80)); g2.drawRect(5, (h - 33) / 2, 32, 32); }
+			}
+			int x = opens ? 5 + iconW() + 6 : 6, tw = textW(w), y = (h - textHeight(w)) / 2;
+			FontMetrics t = g2.getFontMetrics(Style.ROW.font(uiContext)), s = g2.getFontMetrics(Style.TINY.font(uiContext));
+			g2.setFont(Style.ROW.font(uiContext));
+			g2.setColor(gold ? GOLD : TITLE);
+			for (String l : TextWrap.wrap(title, t, tw)) { g2.drawString(l, x, y + t.getAscent()); y += t.getHeight(); }
+			g2.setFont(Style.TINY.font(uiContext));
+			g2.setColor(SMALL);
+			y += 3;
+			for (String l : TextWrap.wrap(line1, s, tw)) { g2.drawString(l, x, y + s.getAscent()); y += s.getHeight(); }
+			if (line2 != null) {
+				y += 2;
+				g2.setColor(ObjectiveText.confirm(p) ? FOLD : gold ? GOLD : SMALL);
+				for (String l : TextWrap.wrap(line2, s, tw)) { g2.drawString(l, x, y + s.getAscent()); y += s.getHeight(); }
+			}
+			y += 4;
+			g2.setColor(new Color(0x181610));
+			g2.fillRoundRect(x, y, tw, 5, 4, 4);
+			if (fraction > 0) {
+				g2.setColor(gold ? GOLD : p.objective.state == Objective.State.PAUSED ? OFF : METER);
+				g2.fillRoundRect(x, y, Math.max(3, (int) Math.round(tw * fraction)), 5, 4, 4);
+			}
+			g2.setColor(new Color(0x887041));
+			g2.drawRoundRect(x, y, tw - 1, 4, 4, 4);
+			if (opens) {
+				g2.setFont(Style.HEAD.font(uiContext));
+				FontMetrics c = g2.getFontMetrics();
+				g2.setColor(CHEVRON);
+				g2.drawString("›", w - 5 - c.stringWidth("›"), (h + c.getAscent()) / 2 - 2);
+				g2.setColor(new Color(0x76, 0x60, 0x41, 0x65));
+				g2.fillRect(0, h - 1, w, 1);
+				AdventureUi.focusRing(g2, this);
+			}
+			g2.dispose();
+		}
+
+		@Override public AccessibleContext getAccessibleContext() {
+			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
+				@Override public AccessibleRole getAccessibleRole() { return opens ? AccessibleRole.PUSH_BUTTON : AccessibleRole.PROGRESS_BAR; }
+				@Override public String getAccessibleName() { return p.objective.title + ", " + ObjectiveText.summary(p) + ", " + ObjectiveText.status(p); }
+			};
+			return accessibleContext;
 		}
 	}
 
@@ -865,7 +1148,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		}
 
 		private Font valueFont() { return Style.GOAL.font(uiContext); }
-		private Font dimFont() { return Style.SMALL.font(uiContext).deriveFont(Font.ITALIC); }
+		private Font dimFont() {
+		Font font = Style.SMALL.font(uiContext);
+		return font.deriveFont(font.getStyle() | Font.ITALIC);
+	}
 		private int tileH() {
 			return 5 + getFontMetrics(Style.TINY.font(uiContext)).getHeight() + getFontMetrics(valueFont()).getHeight() + 5;
 		}

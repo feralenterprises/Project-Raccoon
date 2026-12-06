@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.host.HostLifecycle;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.NameAudit;
@@ -12,7 +13,10 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import javax.inject.Inject;
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.plugins.PluginInstantiationException;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -61,18 +65,24 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private SpriteManager spriteManager;
 	@Inject private OverlayManager overlayManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
+	private SidebarWidthProfile sidebarWidth;
 	@Inject private net.runelite.client.hiscore.HiscoreClient hiscoreClient;
 	@Inject private net.runelite.client.config.ConfigManager configManager;
 	@Inject private net.runelite.client.plugins.PluginManager pluginManager;
 	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
 	private volatile com.feralenterprises.raccoon.playtest.r02.host.BankControls bankControls;
 	private volatile R02BankNative bankNative;
+	private volatile R02SavedBankTabs savedBankTabs;
 	private R02BankIcons bankIcons;
 	/** Kill switch: -Draccoon.r02.bankControls=off keeps the bank interface untouched. */
 	static final String BANK_CONTROLS = "raccoon.r02.bankControls";
 	/** ScriptID.BANKMAIN_FINISHBUILDING at the pinned RuneLite (StubSignatureCheck). */
 	static final int BANKMAIN_FINISHBUILDING = 505;
+	/** ScriptID.BANKMAIN_INIT at RuneLite 1.13.8. */
+	static final int BANKMAIN_INIT = 274;
 	static final int BANKMAIN_SEARCH_REFRESH = 283;
+
+	private static final String TYPOGRAPHY_GROUP = "raccoon-r02-appearance", BURROW_APPEARANCE_GROUP = "trashpanda-appearance";
 
 	private HostLifecycle host;
 	private NavigationButton shellButton;
@@ -140,11 +150,27 @@ public class R02PlaytestPlugin extends Plugin {
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
+		boolean inheritBurrow = host.play();
+		if (configManager != null) host.setTypographyPreferences(key -> {
+			String saved = configManager.getConfiguration(TYPOGRAPHY_GROUP, key);
+			return saved != null || !inheritBurrow ? saved : configManager.getConfiguration(BURROW_APPEARANCE_GROUP, key);
+		}, (key, value) -> configManager.setConfiguration(TYPOGRAPHY_GROUP, key, value));
+		if (configManager != null && host.play()) {
+			String group = "raccoonFeralFriends";
+			host.setFriendsPreferences(new FriendsPreferences(
+				key -> configManager.getConfiguration(group, key),
+				(key, value) -> configManager.setConfiguration(group, key, value)));
+		}
 		// PLAY: central account intelligence subscribes to the same event bus when the session mounts (EDT) and is
 		// unregistered at stop; its native reads run only in its own client-thread handlers.
 		if (eventBus != null) host.setNativeIntelligence(client, eventBus::register, eventBus::unregister);
 		host.setNativeHiscores(hiscoreClient);
+		if (configManager != null && eventBus != null) {
+			sidebarWidth = new SidebarWidthProfile(configManager, eventBus);
+			host.setSidebarWidthMount(sidebarWidth::mount);
+		}
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
+		if (sidebarWidth != null) sidebarWidth.start();
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();
 		clientToolbar.addNavigation(shellButton);
@@ -155,6 +181,11 @@ public class R02PlaytestPlugin extends Plugin {
 			HostLifecycle h = host;
 			java.util.function.Consumer<String> record = m -> SwingUtilities.invokeLater(() -> { if (h.record() != null) h.record().event("bank-controls", m); });
 			bankNative = new R02BankNative(client, pluginManager, record);
+			savedBankTabs = new R02SavedBankTabs(bankNative, h.bankPreparation(), h.prePotShelf(),
+				this::askBankTabConsent, () -> disableFromBankConsent(record), record, () -> tick, bankCapture::accepted, bankCapture::closed);
+			bankNative.savedTabs(savedBankTabs);
+			R02SavedBankTabs tabs = savedBankTabs;
+			clientThread.invokeLater(tabs::prepare);
 			if (overlayManager != null) {
 				bankIcons = new R02BankIcons(client, bankNative);
 				overlayManager.add(bankIcons);
@@ -164,10 +195,39 @@ public class R02PlaytestPlugin extends Plugin {
 		maybeAudit(client.getGameState());
 	}
 
+	@com.google.inject.Provides
+	R02BankTabSettings bankTabSettings(net.runelite.client.config.ConfigManager config) {
+		return config.getConfig(R02BankTabSettings.class);
+	}
+
+	private void askBankTabConsent(java.util.List<String> tabs, java.util.function.Consumer<R02SavedBankTabs.Choice> answer) {
+		SwingUtilities.invokeLater(() -> {
+			Object[] choices = {"Keep my tabs", "Replace all my tabs", "Turn plugin off"};
+			int selected = JOptionPane.showOptionDialog(null,
+				"Raccoon can add Pre-Pot and Best in Bank to the RuneLite bank rail.\n"
+					+ "Keep your " + tabs.size() + " existing tabs, or replace them and keep a backup.\n"
+					+ "You can restore backed-up tabs in Raccoon's plugin settings.\n"
+					+ "Your choice applies the next time you open the bank.",
+				"Raccoon Bank Tags", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, choices, choices[0]);
+			if (selected >= 0) clientThread.invokeLater(() -> answer.accept(R02SavedBankTabs.Choice.values()[selected]));
+			else clientThread.invokeLater(() -> answer.accept(null));
+		});
+	}
+
+	private void disableFromBankConsent(java.util.function.Consumer<String> record) {
+		SwingUtilities.invokeLater(() -> {
+			pluginManager.setPluginEnabled(this, false);
+			try { pluginManager.stopPlugin(this); }
+			catch (PluginInstantiationException failure) { record.accept("Could not turn off Raccoon: " + failure.getMessage()); }
+		});
+	}
+
 	@Override
 	protected void shutDown() throws Exception {
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
 		R02BankNative nat = bankNative;
+		R02SavedBankTabs saved = savedBankTabs;
+		savedBankTabs = null;
 		bankControls = null;
 		bankNative = null;
 		if (bankIcons != null) {
@@ -175,9 +235,13 @@ public class R02PlaytestPlugin extends Plugin {
 			bankIcons = null;
 		}
 		if (controls != null) clientThread.invokeLater(() -> {
-			try { controls.stop(); } finally { nat.removeButtons(); }
+			try { controls.stop(); } finally { try { saved.stop(); } finally { nat.removeButtons(); } }
 		});
 		Runnable stop = () -> {
+			if (sidebarWidth != null) {
+				sidebarWidth.stop();
+				sidebarWidth = null;
+			}
 			if (shellButton != null) clientToolbar.removeNavigation(shellButton);
 			if (controlsButton != null) clientToolbar.removeNavigation(controlsButton);
 			if (host != null) host.stop();
@@ -203,7 +267,10 @@ public class R02PlaytestPlugin extends Plugin {
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		else {
 			activityFence++;
-			if (h != null && activityAccount != null) h.activityFeed().pause(tick);
+			if (h != null && activityAccount != null) {
+				if (e.getGameState() == GameState.LOADING) h.activityFeed().pauseForLoading(tick);
+				else h.activityFeed().pause(tick);
+			}
 		}
 		// Signed out or back at the login screen: forget the bank reading (it belongs to the previous session).
 		if (e.getGameState() == GameState.LOGIN_SCREEN || e.getGameState() == GameState.LOGIN_SCREEN_AUTHENTICATOR) {
@@ -232,12 +299,25 @@ public class R02PlaytestPlugin extends Plugin {
 	private void activityXp(Skill skill) {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || skill == null || !activityBound()) return;
-		int total;
-		try { total = client.getSkillExperience(skill); } catch (RuntimeException e) { return; }
-		Integer before = activityXp.put(skill.getName(), total);
-		// The first total seen after login is a baseline, never a gain; a lower total is a reset, not negative XP.
-		if (before == null || total <= before) return;
-		h.activityFeed().xp(tick, "xp" + (++activityEventId), skill.getName(), total - before, total);
+		int total = readActivityXp(skill);
+		if (total < 0) return;
+		String name = skill.getName();
+		Integer before = activityXp.get(name);
+		// XP is monotonic for a bound account. Keep the baseline through transient lower readings.
+		if (before != null && total <= before) return;
+		activityXp.put(name, total);
+		// A first readable total is a baseline, even if it arrives through a stat-change callback.
+		if (before != null) h.activityFeed().xp(tick, "xp" + (++activityEventId), name, total - before, total);
+	}
+
+	private int readActivityXp(Skill skill) {
+		try {
+			int xp = client.getSkillExperience(skill);
+			// A level-one skill can have zero XP. Zero with unreadable or higher base level is not a baseline.
+			return xp == 0 && client.getRealSkillLevel(skill) != 1 ? -1 : xp;
+		} catch (RuntimeException e) {
+			return -1;
+		}
 	}
 
 	/** PLAY, client thread: game messages only (game, spam and message-box channels), for the bound account. */
@@ -250,6 +330,8 @@ public class R02PlaytestPlugin extends Plugin {
 		String id;
 		try { id = e.getMessageNode() == null ? null : "m" + e.getMessageNode().getId(); } catch (RuntimeException x) { id = null; }
 		h.activityFeed().chat(tick, id, e.getMessage());
+		if (t == net.runelite.api.ChatMessageType.SPAM || t == net.runelite.api.ChatMessageType.GAMEMESSAGE)
+			h.activityFeed().raeunLapReceipt(tick, id, e.getMessage());
 	}
 
 	/** Client thread: Current Activity is bound to the signed-in account (bind on first sight; another account rebinds). */
@@ -273,7 +355,8 @@ public class R02PlaytestPlugin extends Plugin {
 			activityXp.clear();
 			h.activityFeed().login(key, tick);
 			for (Skill s : Skill.values()) {
-				try { activityXp.put(s.getName(), client.getSkillExperience(s)); } catch (RuntimeException e) { /* baseline later */ }
+				int xp = readActivityXp(s);
+				if (xp >= 0) activityXp.put(s.getName(), xp);
 			}
 			activityInventory(h);
 		}
@@ -304,6 +387,10 @@ public class R02PlaytestPlugin extends Plugin {
 		if (h == null || !h.play() || event.isConsumed() || !activityBound()) return;
 		com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed feed = h.activityFeed();
 		String option = event.getMenuOption();
+		// Read-only game-object evidence. Never consume or reprioritize a game action.
+		String action = event.getMenuAction() == null ? "" : event.getMenuAction().name();
+		if (action.startsWith("GAME_OBJECT_") && action.endsWith("_OPTION") && !bankOpen(client))
+			feed.raeunInteraction(tick, event.getId());
 		boolean eatOrDrink = "Eat".equalsIgnoreCase(option) || "Drink".equalsIgnoreCase(option);
 		if (!eatOrDrink && !feed.pendingSupplies()) return;
 		if (eatOrDrink && !event.isItemOp()) return;
@@ -419,6 +506,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (bankWasOpen && !open) bankCapture.closed();
 		bankWasOpen = open;
 		if (open && bankCapture.awaitingWitness()) offerBank(h);
+		refreshSavedBankTabs(true);
 		if (bank != null && ++ticksSincePrices >= PRICE_REFRESH_TICKS) { ticksSincePrices = 0; bankItems = describeAll(bank.keySet()); readLive(); return; }
 		LiveObservation last = lastReading;
 		// Only when something new became readable: an idle player is never re-published every tick.
@@ -427,10 +515,47 @@ public class R02PlaytestPlugin extends Plugin {
 		if (last == null || wornNow || invNow) readLive();
 	}
 
-	/** BIB-001.4: after the bank interface is (re)built, keep our two buttons and any open view truthful. */
+	@Subscribe(priority = 1)
+	public void onScriptPreFired(net.runelite.api.events.ScriptPreFired event) {
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs == null || event.getScriptId() != BANKMAIN_INIT) return;
+		try { tabs.beforeBankInit(); }
+		catch (RuntimeException failure) { recordSavedBankFailure(failure); }
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged event) {
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs != null) tabs.configChanged(event);
+	}
+
+	@Subscribe
+	public void onProfileChanged(net.runelite.client.events.ProfileChanged event) {
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs != null) tabs.profileChanged();
+	}
+
+	/** Bank Tags has populated its native rail by the first completed bank build. */
 	@Subscribe(priority = -1)
 	public void onScriptPostFired(net.runelite.api.events.ScriptPostFired e) {
-		if (e.getScriptId() == BANKMAIN_FINISHBUILDING || e.getScriptId() == BANKMAIN_SEARCH_REFRESH) bankControls();
+		if (e.getScriptId() == BANKMAIN_FINISHBUILDING || e.getScriptId() == BANKMAIN_SEARCH_REFRESH) {
+			refreshSavedBankTabs(false);
+			bankControls();
+		}
+	}
+
+	private void refreshSavedBankTabs(boolean redraw) {
+		R02SavedBankTabs tabs = savedBankTabs;
+		if (tabs == null) return;
+		try { tabs.refresh(redraw); }
+		catch (RuntimeException failure) { recordSavedBankFailure(failure); }
+	}
+
+	private void recordSavedBankFailure(RuntimeException failure) {
+		HostLifecycle h = host;
+		SwingUtilities.invokeLater(() -> {
+			if (h != null && h.record() != null) h.record().event("bank-controls", "saved rail failed " + failure.getClass().getSimpleName());
+		});
 	}
 
 	/** Client thread: a failure here never disturbs the host's own readings. */

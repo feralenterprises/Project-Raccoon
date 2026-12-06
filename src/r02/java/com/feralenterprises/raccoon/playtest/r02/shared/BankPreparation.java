@@ -1,6 +1,10 @@
 package com.feralenterprises.raccoon.playtest.r02.shared;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -103,17 +107,100 @@ public final class BankPreparation {
 		Offered(BankPreparation preparation, long version) { this.preparation = preparation; this.version = version; }
 	}
 
+	public enum State { READY, PENDING, VERIFYING, RETRACTED }
+
+	public enum Source { BEST_IN_BANK, SAVED_SETUP, LEGACY, NONE }
+
+	/** The planner's input, independent of publication revision and native bank-opening qualification. */
+	public static final class PlanInput {
+		public final AccountScope scope;
+		public final int bindingGeneration;
+		public final long request;
+		public final String selection, targetName;
+		public final List<Object> evidence;
+		public final Instant observedAt;
+		public final Boolean membersWorld;
+
+		public PlanInput(AccountScope scope, int bindingGeneration, long request, String selection,
+				List<Object> evidence, Instant observedAt, Boolean membersWorld) {
+			this(scope, bindingGeneration, request, selection, evidence, observedAt, membersWorld, "");
+		}
+
+		public PlanInput(AccountScope scope, int bindingGeneration, long request, String selection,
+				List<Object> evidence, Instant observedAt, Boolean membersWorld, String targetName) {
+			this.targetName = Objects.requireNonNull(targetName);
+			this.scope = Objects.requireNonNull(scope);
+			this.bindingGeneration = bindingGeneration;
+			this.request = request;
+			this.selection = Objects.requireNonNull(selection);
+			this.evidence = Collections.unmodifiableList(new ArrayList<>(evidence));
+			this.observedAt = observedAt;
+			this.membersWorld = membersWorld;
+		}
+
+		@Override public boolean equals(Object other) {
+			if (!(other instanceof PlanInput)) return false;
+			PlanInput p = (PlanInput) other;
+			return bindingGeneration == p.bindingGeneration && request == p.request && scope.equals(p.scope)
+				&& selection.equals(p.selection) && targetName.equals(p.targetName) && evidence.equals(p.evidence)
+				&& Objects.equals(observedAt, p.observedAt) && Objects.equals(membersWorld, p.membersWorld);
+		}
+
+		@Override public int hashCode() {
+			return Objects.hash(scope, bindingGeneration, request, selection, targetName, evidence, observedAt, membersWorld);
+		}
+	}
+
+	/** A single atomic read. Non-ready publications have no preparation payload. */
+	public static final class Publication {
+		public final State state;
+		public final Source source;
+		public final PlanInput input;
+		public final BankPreparation preparation;
+		public final long revision;
+		public final long authorizationEpoch;
+		private final long offerVersion;
+
+		private Publication(State state, Source source, PlanInput input, BankPreparation preparation,
+				long revision, long authorizationEpoch, long offerVersion) {
+			this.state = state;
+			this.source = source;
+			this.input = input;
+			this.preparation = preparation;
+			this.revision = revision;
+			this.authorizationEpoch = authorizationEpoch;
+			this.offerVersion = offerVersion;
+		}
+
+		private String account() { return input == null ? preparation.account : input.scope.account(); }
+
+		private boolean sameAuthorization(Source nextSource, PlanInput nextInput, BankPreparation next) {
+			if (source != nextSource) return false;
+			if (input == null) return next != null && preparation.account.equals(next.account) && preparation.epoch == next.epoch;
+			return nextInput != null && input.scope.equals(nextInput.scope)
+				&& input.bindingGeneration == nextInput.bindingGeneration
+				&& (input.membersWorld == null || nextInput.membersWorld == null
+					|| input.membersWorld.equals(nextInput.membersWorld));
+		}
+	}
+
 	/**
-	 * The one shared offer: written on the EDT by the page that shows a kit, read on the RuneLite client thread by the
-	 * host's bank controls. Immutable values behind a volatile reference; a reader only ever sees its own account's.
+	 * One EDT publisher and immutable reads on the client thread. The legacy offer version changes only with its payload.
 	 */
 	public interface Board {
-		/** Offers what the page shows now (EDT). Replaces any earlier offer. */
 		void offer(BankPreparation preparation);
-		/** Withdraws the offer, whatever it was (EDT): a plan updating, another mode, another account, the page closing. */
 		void retract();
-		/** The current offer for {@code account} with its version, in one read (any thread), or null. Never another account's. */
 		Offered current(String account);
+
+		default void bestInBank(State state, PlanInput input, BankPreparation preparation) {
+			if (state == State.READY) offer(preparation);
+			else retract();
+		}
+
+		default void savedSetup(BankPreparation preparation) { offer(preparation); }
+
+		/** Null for another account or a board without publication support. Retractions are payload-free. */
+		default Publication publication(String account) { return null; }
 
 		Board NONE = new Board() {
 			@Override public void offer(BankPreparation preparation) { }
@@ -122,24 +209,55 @@ public final class BankPreparation {
 		};
 	}
 
-	/** The PLAY board: one immutable (offer, version) pair behind an atomic reference; every change gets a new version. */
 	public static final class Live implements Board {
-		private final java.util.concurrent.atomic.AtomicReference<Offered> shown = new java.util.concurrent.atomic.AtomicReference<>(new Offered(null, 0));
+		private final java.util.concurrent.atomic.AtomicReference<Publication> shown =
+			new java.util.concurrent.atomic.AtomicReference<>(new Publication(State.RETRACTED, Source.NONE, null, null, 0, 0, 0));
 
 		@Override public void offer(BankPreparation preparation) {
-			shown.updateAndGet(o -> Objects.equals(o.preparation, preparation) ? o : new Offered(preparation, o.version + 1));
+			if (preparation == null) retract();
+			else publish(State.READY, Source.LEGACY, null, preparation);
 		}
 
-		@Override public void retract() {
-			shown.updateAndGet(o -> o.preparation == null ? o : new Offered(null, o.version + 1));
+		@Override public void savedSetup(BankPreparation preparation) {
+			publish(State.READY, Source.SAVED_SETUP, null, Objects.requireNonNull(preparation));
+		}
+
+		@Override public void bestInBank(State state, PlanInput input, BankPreparation preparation) {
+			Objects.requireNonNull(input);
+			if (state == State.RETRACTED || (state == State.READY) != (preparation != null)
+					|| preparation != null && (preparation.outfit == null || !input.scope.account().equals(preparation.account)
+						|| input.scope.epoch() != preparation.epoch || input.membersWorld == null
+						|| !input.membersWorld.equals(preparation.membersWorld))) {
+				throw new IllegalArgumentException("invalid Best in Bank publication");
+			}
+			publish(Objects.requireNonNull(state), Source.BEST_IN_BANK, input, preparation);
+		}
+
+		@Override public void retract() { publish(State.RETRACTED, Source.NONE, null, null); }
+
+		private void publish(State state, Source source, PlanInput input, BankPreparation preparation) {
+			shown.updateAndGet(previous -> {
+				if (previous.state == state && previous.source == source && Objects.equals(previous.input, input)
+						&& Objects.equals(previous.preparation, preparation)) return previous;
+
+				boolean retired = previous.state != State.RETRACTED && !previous.sameAuthorization(source, input, preparation);
+				long offerVersion = previous.offerVersion + (Objects.equals(previous.preparation, preparation) ? 0 : 1);
+				return new Publication(state, source, input, preparation, previous.revision + 1,
+					previous.authorizationEpoch + (retired ? 1 : 0), offerVersion);
+			});
+		}
+
+		@Override public Publication publication(String account) {
+			Publication p = shown.get();
+			return p.state == State.RETRACTED || Objects.equals(account, p.account()) ? p : null;
 		}
 
 		@Override public Offered current(String account) {
-			Offered o = shown.get();
-			return o.preparation != null && account != null && o.preparation.account.equals(account) ? o : null;
+			Publication p = publication(account);
+			return p != null && p.state == State.READY ? new Offered(p.preparation, p.offerVersion) : null;
 		}
 
-		/** Every change's version (tests). */
-		public long version() { return shown.get().version; }
+		/** The legacy version, kept separate from changes to publication metadata. */
+		public long version() { return shown.get().offerVersion; }
 	}
 }

@@ -117,22 +117,25 @@ public class SegmentedSelector extends RComponent implements TextFit {
 		return 1;
 	}
 
-	private int cellHeight() {
-		if (look() != null) {
-			int w = getWidth() > 0 ? getWidth() : 211, c = columnsFor(w), cw = (w - (c - 1) * 5) / c, lines = 1;
-			FontMetrics fm = tabMetrics();
-			for (String o : options) lines = Math.max(lines, TextWrap.wrap(o, fm, cw - 8).size());
-			return Math.max(28, lines * fm.getHeight() + 14);
+	private int cellHeight(int width) {
+		boolean r02 = look() != null;
+		int gap = r02 ? 5 : Tokens.GAP_SMALL;
+		int columns = columnsFor(width);
+		int cellWidth = (width - (columns - 1) * gap) / columns;
+		FontMetrics fm = tabMetrics();
+		int lines = 1;
+		for (String option : options) {
+			lines = Math.max(lines, TextWrap.wrap(option, fm, cellWidth - (r02 ? 8 : 2 * Tokens.PAD_X)).size());
 		}
-		FontMetrics fm = ctx.metrics(FontRole.BODY);
-		return fm.getHeight() + 2 * Tokens.PAD_Y + 2;
+		int height = lines * fm.getHeight() + (r02 ? 14 : 2 * Tokens.PAD_Y + 2);
+		return r02 ? Math.max(28, height) : height;
 	}
 
 	public Rectangle cell(int i, int width) {
 		int c = columnsFor(width), gap = look() != null ? 5 : Tokens.GAP_SMALL;
 		int cw = (width - (c - 1) * gap) / c;
 		int row = i / c, col = i % c;
-		int ch = cellHeight();
+		int ch = cellHeight(width);
 		int x = col * (cw + gap);
 		int w = (col == c - 1) ? width - x : cw;
 		return new Rectangle(x, row * (ch + gap), w, ch);
@@ -143,7 +146,7 @@ public class SegmentedSelector extends RComponent implements TextFit {
 		return -1;
 	}
 
-	/** One column needs the widest option on one line (a cell shows only its first wrapped line). */
+	/** One-column width for single-line options. Narrow cells wrap. */
 	@Override
 	public int requiredTextWidth() { return minimumContentWidth(); }
 
@@ -159,7 +162,7 @@ public class SegmentedSelector extends RComponent implements TextFit {
 	public int heightForWidth(int width) {
 		int c = columnsFor(width);
 		int rows = (options.size() + c - 1) / c;
-		return rows * cellHeight() + (rows - 1) * (look() != null ? 5 : Tokens.GAP_SMALL);
+		return rows * cellHeight(width) + (rows - 1) * (look() != null ? 5 : Tokens.GAP_SMALL);
 	}
 
 	@Override
@@ -168,7 +171,7 @@ public class SegmentedSelector extends RComponent implements TextFit {
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		g2.setFont(ctx.font(FontRole.BODY));
-		FontMetrics fm = g2.getFontMetrics();
+		FontMetrics fm = tabMetrics();
 		for (int i = 0; i < options.size(); i++) {
 			Rectangle r = cell(i, getWidth());
 			boolean on = i == selected;
@@ -183,8 +186,12 @@ public class SegmentedSelector extends RComponent implements TextFit {
 				g2.setStroke(new BasicStroke(1f));
 			}
 			g2.setColor(on ? p.text : p.muted);
-			String label = TextWrap.wrap(options.get(i), fm, r.width - 2 * Tokens.PAD_X).get(0);
-			g2.drawString(label, r.x + (r.width - fm.stringWidth(label)) / 2, r.y + Tokens.PAD_Y + 1 + fm.getAscent());
+			List<String> lines = TextWrap.wrap(options.get(i), fm, r.width - 2 * Tokens.PAD_X);
+			int y = r.y + (r.height - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
+			for (String line : lines) {
+				g2.drawString(line, r.x + (r.width - fm.stringWidth(line)) / 2, y);
+				y += fm.getHeight();
+			}
 		}
 		g2.dispose();
 	}
@@ -194,7 +201,7 @@ public class SegmentedSelector extends RComponent implements TextFit {
 		Graphics2D g2 = Paints.prepare(g0);
 		java.awt.Font f = look.skin.type.font(com.feralenterprises.raccoon.ui.r02.type.TypeRole.TAB);
 		g2.setFont(f);
-		FontMetrics fm = g2.getFontMetrics();
+		FontMetrics fm = tabMetrics();
 		for (int i = 0; i < options.size(); i++) {
 			Rectangle r = cell(i, getWidth());
 			boolean on = i == selected;

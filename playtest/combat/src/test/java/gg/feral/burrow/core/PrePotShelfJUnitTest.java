@@ -31,7 +31,7 @@ class PrePotShelfJUnitTest {
 		assertEquals(shown.size(), shown.stream().distinct().count(), "each item once");
 		List<String> labels = new ArrayList<>();
 		for (PrePotShelf.Section s : p.sections) labels.add(s.label);
-		assertEquals(List.of("Teleports", "Food & overheal", "Melee boosts", "Restoration"), labels, "the donor order, empty sections omitted");
+		assertEquals(List.of("Teleports", "Food & Overheal", "Melee Boosts", "Restoration"), labels, "the donor order, empty sections omitted");
 		for (PrePotShelf.Section s : p.sections) {
 			assertEquals(0, s.firstItemPosition % PrePotShelf.COLUMNS, s.label + " starts a row");
 			for (int c = 1; c <= PrePotShelf.COLUMNS; c++) assertEquals(-1, ids[s.firstItemPosition - c], s.label + ": an empty heading row above");
@@ -60,6 +60,23 @@ class PrePotShelfJUnitTest {
 		PrePotShelf.Prepared withdrawn = PrePotShelf.prepare(Map.of(PRAYER, 5L, SHARK, 20L), first);
 		assertEquals(first.rows, withdrawn.rows, "a withdrawn last item keeps its section's rows (no jumping)");
 		assertEquals(first.ids().length, withdrawn.ids().length);
+	}
+
+	@Test void transportPreservesRowsThroughAnEmptyBankAndExactDoseRefill() {
+		PrePotShelf.Prepared initial = PrePotShelf.prepare(Map.of(SHARK, 8, 2440, 3), null);
+		PrePotShelf.Prepared empty = PrePotShelf.prepareWithRows(Map.of(), initial.rows);
+		assertTrue(empty.empty());
+		assertEquals(initial.rows, empty.rows);
+		assertTrue(Arrays.stream(empty.ids()).allMatch(id -> id == -1));
+
+		PrePotShelf.Prepared refill = PrePotShelf.prepareWithRows(Map.of(157, 1, WHIP, 1), empty.rows);
+		assertEquals(initial.rows, refill.rows);
+		assertEquals(1, refill.sections.size());
+		assertEquals(initial.sections.get(1).firstItemPosition, refill.sections.get(0).firstItemPosition);
+		assertEquals(157, refill.ids()[refill.sections.get(0).firstItemPosition]);
+		assertTrue(Arrays.stream(refill.ids()).noneMatch(id -> id == 2440 || id == WHIP));
+		assertTrue(PrePotShelf.prepare(Map.of(157, 1), null).sections.get(0).firstItemPosition
+			< refill.sections.get(0).firstItemPosition, "a new opening compacts the reserved rows");
 	}
 
 	@Test void donorNamesResolveAtThePinnedRuneLite() {

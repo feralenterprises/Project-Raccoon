@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.ui.component;
 
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
+import com.feralenterprises.raccoon.ui.layout.TextWrap;
 import com.feralenterprises.raccoon.ui.lifecycle.ContextAware;
 import com.feralenterprises.raccoon.ui.paint.Paints;
 import com.feralenterprises.raccoon.ui.paint.ThemedToolTip;
@@ -9,10 +10,11 @@ import com.feralenterprises.raccoon.ui.theme.Palette;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.LayoutManager;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
-import java.awt.Rectangle;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -24,6 +26,7 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JList;
 import javax.swing.JToolTip;
+import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicComboBoxUI;
 import javax.swing.plaf.basic.BasicComboPopup;
 import javax.swing.plaf.basic.ComboPopup;
@@ -37,7 +40,7 @@ import javax.swing.plaf.basic.ComboPopup;
  * @param <T> option type; shown through the label function, compared with {@code equals}
  */
 public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, ContextAware, TextFit {
-	private static final int ARROW_W = 16;
+	private static final int ARROW_W = 16, LABEL_PADDING = 7, ROW_PADDING = 6;
 
 	private final UiContext ctx;
 	private final Function<? super T, String> label;
@@ -58,6 +61,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 		setRenderer(new Renderer());
 		setOptions(options);
 		addActionListener(e -> {
+			revalidate();
 			if (!quiet && onSelect != null && getSelectedIndex() >= 0) onSelect.accept(getItemAt(getSelectedIndex()));
 		});
 		installWheel(this);
@@ -146,11 +150,21 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 	@Override
 	public JToolTip createToolTip() { return ThemedToolTip.create(ctx, this); }
 
+	private String currentLabel() {
+		T value = selected();
+		return value == null ? "" : selectedLabel(value);
+	}
+
+	private List<String> labelLines(FontMetrics metrics, int width) {
+		return TextWrap.wrap(currentLabel(), metrics, width - ARROW_W - 2 * LABEL_PADDING);
+	}
+
 	@Override
 	public int heightForWidth(int width) {
-		// R02 select: 26-29 px (bank__populated select, settings select)
-		if (com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null) return Math.max(28, ctx.metrics(FontRole.BODY).getHeight() + 12);
-		return ctx.metrics(FontRole.BODY).getHeight() + 8;
+		FontMetrics metrics = ctx.metrics(FontRole.BODY);
+		int lines = width <= 0 ? 1 : Math.max(1, labelLines(metrics, width).size());
+		boolean r02 = com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null;
+		return Math.max(r02 ? 28 : 0, lines * metrics.getHeight() + (r02 ? 12 : 8));
 	}
 
 	@Override
@@ -159,14 +173,13 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 		int w = closedLabel == null ? 0 : fm.stringWidth(closedLabel);
 		if (closedLabel == null)
 			for (int i = 0; i < getItemCount(); i++) w = Math.max(w, fm.stringWidth(label.apply(getItemAt(i))));
-		return new Dimension(w + 12 + ARROW_W, heightForWidth(0));
+		return new Dimension(w + 2 * LABEL_PADDING + ARROW_W, heightForWidth(0));
 	}
 
-	/** The selected label on one line plus the arrow (the closed control does not wrap). */
+	/** The width at which the selected label fits on one line. Narrow controls grow vertically. */
 	@Override
 	public int requiredTextWidth() {
-		T sel = selected();
-		return (sel == null ? 0 : ctx.metrics(FontRole.BODY).stringWidth(selectedLabel(sel))) + 12 + ARROW_W;
+		return ctx.metrics(FontRole.BODY).stringWidth(currentLabel()) + 2 * LABEL_PADDING + ARROW_W;
 	}
 
 	@Override
@@ -185,6 +198,38 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 			setBackground(selected ? p.accentDim : p.panel);
 			setForeground(p.text);
 			return this;
+		}
+
+		private int rowWidth() {
+			int scrollbar = UIManager.getInt("ScrollBar.width");
+			int control = RDropdown.this.getWidth();
+			return control <= 0 ? super.getPreferredSize().width
+				: Math.max(2 * ROW_PADDING + 1, control - Math.max(16, scrollbar) - 2);
+		}
+
+		@Override
+		public Dimension getPreferredSize() {
+			int width = rowWidth();
+			FontMetrics metrics = ctx.metrics(FontRole.BODY);
+			int lines = Math.max(1, TextWrap.wrap(getText(), metrics, width - 2 * ROW_PADDING).size());
+			return new Dimension(width, lines * metrics.getHeight() + 4);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			Graphics2D copy = Paints.prepare(g);
+			copy.setColor(getBackground());
+			copy.fillRect(0, 0, getWidth(), getHeight());
+			copy.setColor(getForeground());
+			copy.setFont(getFont());
+			FontMetrics metrics = ctx.metrics(FontRole.BODY);
+			int width = Math.min(getWidth(), rowWidth());
+			int y = 2 + metrics.getAscent();
+			for (String line : TextWrap.wrap(getText(), metrics, width - 2 * ROW_PADDING)) {
+				copy.drawString(line, ROW_PADDING, y);
+				y += metrics.getHeight();
+			}
+			copy.dispose();
 		}
 	}
 
@@ -225,6 +270,15 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 		}
 
 		@Override
+		protected LayoutManager createLayoutManager() {
+			return new ComboBoxLayoutManager() {
+				@Override public void layoutContainer(java.awt.Container parent) {
+					arrowButton.setBounds(Math.max(0, parent.getWidth() - ARROW_W), 0, ARROW_W, parent.getHeight());
+				}
+			};
+		}
+
+		@Override
 		protected Insets getInsets() { return new Insets(0, 0, 0, 0); }
 
 		@Override
@@ -239,15 +293,7 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 					g2.setStroke(new java.awt.BasicStroke(2f));
 					g2.draw(new java.awt.geom.RoundRectangle2D.Double(0, 0, c.getWidth() - 1, c.getHeight() - 1, 10, 10));
 				}
-				T sel = selected();
-				if (sel != null) {
-					g2.setFont(ctx.font(FontRole.BODY));
-					java.awt.FontMetrics fm = g2.getFontMetrics();
-					Rectangle r = rectangleForCurrentValue();
-					String s = clip(selectedLabel(sel), fm, r.width - 8);
-					g2.setColor(comboBox.isEnabled() ? new java.awt.Color(0xf3e5c9) : p.muted);
-					g2.drawString(s, 7, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
-				}
+				paintLabel(g2, c, comboBox.isEnabled() ? new java.awt.Color(0xf3e5c9) : p.muted);
 				g2.dispose();
 				return;
 			}
@@ -255,28 +301,20 @@ public class RDropdown<T> extends JComboBox<T> implements HeightForWidth, Contex
 			g2.fillRect(0, 0, c.getWidth(), c.getHeight());
 			g2.setColor(comboBox.isFocusOwner() || isPopupVisible(comboBox) ? p.focus : p.border);
 			g2.drawRect(0, 0, c.getWidth() - 1, c.getHeight() - 1);
-			T sel = selected();
-			if (sel != null) {
-				g2.setFont(ctx.font(FontRole.BODY));
-				java.awt.FontMetrics fm = g2.getFontMetrics();
-				Rectangle r = rectangleForCurrentValue();
-				String s = clip(selectedLabel(sel), fm, r.width - 8);
-				g2.setColor(comboBox.isEnabled() ? p.text : p.muted);
-				g2.drawString(s, 6, (c.getHeight() - fm.getHeight()) / 2 + fm.getAscent());
-			}
+			paintLabel(g2, c, comboBox.isEnabled() ? p.text : p.muted);
 			g2.dispose();
 		}
 
-		@Override
-		public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean hasFocus) { }
-	}
-
-	/** Fits text to a width with an ellipsis; the full label remains the accessible value and the option text. */
-	static String clip(String s, java.awt.FontMetrics fm, int width) {
-		if (fm.stringWidth(s) <= width) return s;
-		String e = "…";
-		int n = s.length();
-		while (n > 0 && fm.stringWidth(s.substring(0, n) + e) > width) n--;
-		return s.substring(0, n) + e;
+		private void paintLabel(Graphics2D g, JComponent control, java.awt.Color color) {
+			g.setFont(ctx.font(FontRole.BODY));
+			g.setColor(color);
+			FontMetrics metrics = ctx.metrics(FontRole.BODY);
+			List<String> lines = labelLines(metrics, control.getWidth());
+			int y = (control.getHeight() - lines.size() * metrics.getHeight()) / 2 + metrics.getAscent();
+			for (String line : lines) {
+				g.drawString(line, LABEL_PADDING, y);
+				y += metrics.getHeight();
+			}
+		}
 	}
 }

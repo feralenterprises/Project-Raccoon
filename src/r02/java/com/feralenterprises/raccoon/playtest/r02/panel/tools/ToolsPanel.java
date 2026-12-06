@@ -34,7 +34,7 @@ import javax.swing.border.EmptyBorder;
 /**
  * R02 Tools (frozen {@code freshTools}): the map-desk illustration and the Adventure tools card. Five actions are typed
  * route links; Biggest Wins opens a local view (local Back) showing the latest verified notable loot from this scope's
- * archive, by the same rule as Feral Files. Tools opens from Settings, Interface (no rail entry).
+ * archive, by the same rule as Feral Files. Tools has no rail entry.
  */
 final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disposable {
 	private final RouteContext context;

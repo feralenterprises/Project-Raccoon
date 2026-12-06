@@ -65,6 +65,7 @@ public final class R02LookTests {
 		artPackVerification();
 		SwingUtilities.invokeAndWait(R02LookTests::prototypeUnchanged);
 		SwingUtilities.invokeAndWait(R02LookTests::storedSuppliesNavigation);
+		SwingUtilities.invokeAndWait(() -> SidebarOrderTests.run(R02LookTests::that));
 		String pack = System.getProperty("raccoon.artPack");
 		if (pack != null && Files.isRegularFile(Paths.get(pack))) SwingUtilities.invokeAndWait(() -> withPack(Paths.get(pack)));
 		else { skipped += 14; }
@@ -72,13 +73,13 @@ public final class R02LookTests {
 		System.exit(fail == 0 ? 0 : 1);
 	}
 
-	/** The approved master's rail, in order (layout/home/default.layout.json; APPROVED-RAIL-ICONS/ICON-MAPPING.csv). */
+	/** Visible rail destinations in approved order with their approved icons. */
 	static final String[][] APPROVED_RAIL = {
 		{"home", "rail-home"}, {"pathfinder", "sprite-3039_0-icon-compass"}, {"outfit", "sprite-778_0-rs2-tab-equipment--v1"},
 		{"activity", "rail-activity"}, {"files", "rail-files"}, {"bank", "rail-bank"},
 		{"quests", "sprite-835_0-quests-page-icon-blue-quests"}, {"chronicle", "rail-chronicle"},
 		{"bounties", "sprite-1096_0-bounty-hunter-target-wealth-1-very-low"}, {"friends", "rail-friends"},
-		{"capture", "sprite-1709_0-side-icons-22"}, {"xpstash", "sprite-1196_0-minimap-orb-xp"}};
+		{"xpstash", "sprite-1196_0-minimap-orb-xp"}};
 
 	private static void mapping() {
 		Map<String, String> m = R02RailIcons.byDestination();
@@ -86,18 +87,17 @@ public final class R02LookTests {
 		for (RouteId r : RouteId.values()) if (r.inRail()) rail.add(r.id());
 		List<String> want = new ArrayList<>();
 		for (String[] e : APPROVED_RAIL) want.add(e[0]);
-		that("rail: the 12 rail routes in the approved order", rail.equals(want));
+		that("rail: the 11 rail routes in the approved order", rail.equals(want));
 		boolean all = true;
 		for (String[] e : APPROVED_RAIL) all &= e[1].equals(m.get(e[0]));
-		that("rail: every route has the approved master's icon (no monograms, none missing) " + m, all && m.size() == 12);
-		that("rail: Account Capture uses the sprite the approved master renders (1709/0), not the unrendered rail-capture art",
-			"sprite-1709_0-side-icons-22".equals(m.get("capture")) && !m.containsValue("rail-capture"));
-		that("rail: Tools and Settings have no rail icon (header utility / Settings entry)", !m.containsKey("tools") && !m.containsKey("settings"));
+		that("rail: every route has the approved master's icon (no monograms, none missing) " + m, all && m.size() == 11);
+		that("rail: Capture, Tools and Settings have no rail icon",
+			!m.containsKey("capture") && !m.containsKey("tools") && !m.containsKey("settings"));
 		that("rail: native sprite ids parse", Arrays.equals(new int[] {3039, 0}, R02RailIcons.sprite("sprite-3039_0-icon-compass"))
-			&& Arrays.equals(new int[] {1709, 0}, R02RailIcons.sprite(m.get("capture"))) && R02RailIcons.sprite("rail-home") == null);
+			&& R02RailIcons.sprite("rail-home") == null);
 		int bundled = 0;
 		for (String v : m.values()) if (v.startsWith("rail-")) bundled++;
-		that("rail: six bundled, six native (SpriteManager)", bundled == 6);
+		that("rail: six bundled, five native (SpriteManager)", bundled == 6);
 	}
 
 	private static void artPackVerification() throws IOException {
@@ -187,6 +187,8 @@ public final class R02LookTests {
 				&& name.equals(button.getAccessibleContext().getAccessibleName()));
 			that("Stored Supplies: destination menu name", Arrays.stream(shell.buildDestinationMenu().getComponents())
 				.anyMatch(item -> item instanceof JMenuItem && name.equals(((JMenuItem) item).getText())));
+			that("Account Capture is absent from the destination menu", Arrays.stream(shell.buildDestinationMenu().getComponents())
+				.noneMatch(item -> item instanceof JMenuItem && RouteId.CAPTURE.label().equals(((JMenuItem) item).getText())));
 		} finally {
 			c.dispose();
 		}
@@ -209,8 +211,8 @@ public final class R02LookTests {
 			that("look: approved palette", ui.palette() == Palette.R02);
 			that("look: shell is the approved 263 px (38 rail + 225 content, overlay bar)", w == 263 && s.geometry().railVisible && s.geometry().railWidth == 38);
 			NavRail.RailButton home = rail.button("home");
-			that("look: 12 rail buttons of 32x34 at the approved positions", rail.buttonCount() == 12 && home.getWidth() == 32 && home.getHeight() == 34
-				&& home.getY() == 5 && rail.button("pathfinder").getY() == 42 && rail.button("xpstash").getY() == 412);
+			that("look: 11 rail buttons of 32x34", rail.buttonCount() == 11 && home.getWidth() == 32 && home.getHeight() == 34
+				&& home.getY() == 5 && rail.button("pathfinder").getY() == 42 && rail.button("xpstash").getY() == 375);
 			boolean bundledShown = true, nativeFallback = true;
 			for (String[] e : APPROVED_RAIL) {
 				NavRail.RailButton b = rail.button(e[0]);

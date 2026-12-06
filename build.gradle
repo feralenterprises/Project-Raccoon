@@ -34,7 +34,7 @@ sourceSets {
 	}
 	// R02 playtest (dispatch Assignment 0): dev-only module, never packaged into the framework or production JARs.
 	r02 {
-		java.srcDirs = ['src/r02/java']; resources.srcDirs = []
+		java.srcDirs = ['src/r02/java']; resources.srcDirs = ['src/r02/resources']
 		compileClasspath += main.output; runtimeClasspath += main.output
 	}
 	r02test {
@@ -225,6 +225,13 @@ tasks.register('itemIconCacheTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.itemicon.ItemIconCacheTests'
 	headless(it)
 }
+tasks.register('friendsRecoveryTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.friends.FriendsRecoveryTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'friendsRecoveryTests' }
 tasks.register('bankPerformanceTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-02 (#10): Bank Memory with a 1,400-item live bank at 2x: no shadow re-render, bounded repaint and interactions (categories cold/warm, search, sort, grid/list, scroll, hover, live update, Settings), view reuse'
@@ -425,4 +432,45 @@ tasks.register('activityParityTests', JavaExec) {
 	headless(it)
 }
 
-tasks.named('check') { dependsOn 'activityParityTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.register('activityRaeunTests', JavaExec) {
+	group = 'verification'
+	description = 'ACT-02: Prison of Raeun presentation rules from the typed course projection, without private art'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityRaeunTests'
+	headless(it)
+}
+tasks.register('objectiveTests', JavaExec) {
+	group = 'verification'
+	description = 'OBJ-001: persistent objective service, ledger, persistence and evaluation from synthetic observations'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveTests'
+	headless(it)
+}
+// OBJ-001 public Feral Files rendering regression (no private inputs): part of check, so hosted CI runs it.
+tasks.register('objectiveFilesRendering', JavaExec) {
+	group = 'verification'
+	description = 'OBJ-001: Feral Files objective states at 225/263/280 px, every text scale, regular and bold'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.files.ObjectiveFilesRendering'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'objectiveFilesRendering' }
+tasks.register('objectiveNativeEvidence', JavaExec) {
+	group = 'verification'
+	description = 'OBJ-001 owner-run native presentation evidence: -PlaneInputs=ZIP -Pr02Package=DIR -PobjectiveEvidence=DIR'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.files.ObjectiveNativeEvidence'
+	args = [project.findProperty('laneInputs') ?: 'missing-laneInputs', project.findProperty('r02Package') ?: 'missing-r02Package',
+		project.findProperty('objectiveEvidence') ?: layout.buildDirectory.dir('objective-evidence').get().asFile.path]
+	headless(it)
+}
+tasks.register('raeunNativeEvidence', JavaExec) {
+	group = 'verification'
+	description = 'ACT-02 owner-run native evidence: -PlaneInputs=ZIP -Pr02Package=DIR (its sibling Raccoon-Activity-Overrides is the installed pack) -PraeunEvidence=DIR'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityRaeunEvidence'
+	args = [project.findProperty('laneInputs') ?: 'missing-laneInputs', project.findProperty('r02Package') ?: 'missing-r02Package',
+		project.findProperty('raeunEvidence') ?: layout.buildDirectory.dir('raeun-evidence').get().asFile.path]
+	headless(it)
+}
+tasks.named('check') { dependsOn 'activityParityTests', 'activityRaeunTests', 'objectiveTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }

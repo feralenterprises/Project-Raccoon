@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.host.test;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import com.feralenterprises.raccoon.playtest.launcher.PlaytestLauncher;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.ArchiveState;
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenScenarios.BankState;
@@ -75,6 +76,9 @@ public final class HostTests {
 		forbiddenApis();
 		artifacts();
 		bankControls();
+		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
+		com.feralenterprises.raccoon.playtest.r02.host.TypographyLayoutTests.run(T::that);
+		com.feralenterprises.raccoon.playtest.r02.runelite.SidebarWidthTests.run(work, T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -125,6 +129,11 @@ public final class HostTests {
 				return true;
 			}
 			@Override public boolean viewShown(String name) { return name.equals(active); }
+			List<BankShelf.Heading> headings;
+			@Override public boolean openPrePot(BankShelf shelf) {
+				headings = shelf.headings;
+				return openView("raccoon-pre-pot", shelf.items());
+			}
 			@Override public java.util.Map<Integer, Long> bankItems() { return bank ? bankItems : java.util.Map.of(); }
 			@Override public void closeView(String name) {
 				log.add("close " + name);
@@ -140,13 +149,13 @@ public final class HostTests {
 		// BIB-003.3: the standalone Pre-pot shelf comes from the central planner for the open bank's own items. This double
 		// puts a super combat potion (12695) after one heading row; the real layout is PrePotShelf (combat module).
 		List<java.util.Map<Integer, Long>> shelfAsked = new ArrayList<>();
-		java.util.function.Function<java.util.Map<Integer, Long>, int[]> shelf = bank -> {
+		java.util.function.Function<java.util.Map<Integer, Long>, BankShelf> shelf = bank -> {
 			shelfAsked.add(bank);
 			if (!bank.containsKey(12695)) return null;
 			int[] ids = new int[56];
 			java.util.Arrays.fill(ids, -1);
 			ids[8] = 12695;
-			return ids;
+			return new BankShelf(ids, List.of(new BankShelf.Heading("Melee boosts", 0)));
 		};
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(board, n, records::add, shelf);
 		c.refresh();
@@ -165,7 +174,8 @@ public final class HostTests {
 		T.that("bank controls: Pre-pot is enabled by the bank's own supplies without any offer", n.prePot.enabled && !n.outfit.enabled
 			&& n.prePot.tooltip.contains("withdraw the items yourself"));
 		n.press.accept(PRE_POT);
-		T.that("bank controls: Pre-pot opens the bank's own shelf", "raccoon-pre-pot".equals(n.active) && n.activeIds[8] == 12695);
+		T.that("bank controls: Pre-pot opens the bank's own shelf", "raccoon-pre-pot".equals(n.active) && n.activeIds[8] == 12695
+			&& n.headings.size() == 1 && n.headings.get(0).row == 0 && n.headings.get(0).label.equals("Melee boosts"));
 		int asked = shelfAsked.size();
 		c.refresh();
 		c.refresh();
@@ -502,6 +512,8 @@ public final class HostTests {
 			"net/runelite/api/WorldType",
 			// Session recovery reads native loot, item menu observations and the active RS profile.
 			"net/runelite/api/events/MenuOptionClicked", "net/runelite/client/game/ItemStack",
+			// ACT-02 Prison of Ræun: the clicked menu action type and game-object id, read only; nothing consumed or reprioritised.
+			"net/runelite/api/MenuAction",
 			"net/runelite/client/events/ClientShutdown",
 			"net/runelite/client/plugins/loottracker/LootReceived", "net/runelite/http/api/loottracker/LootRecordType",
 			"net/runelite/client/config/RuneScapeProfile", "net/runelite/client/config/RuneScapeProfileType",
@@ -510,6 +522,12 @@ public final class HostTests {
 			"net/runelite/api/FontTypeFace", "net/runelite/api/Point",
 			"net/runelite/client/ui/overlay/Overlay", "net/runelite/client/ui/overlay/OverlayPosition",
 			"net/runelite/client/ui/overlay/OverlayLayer", "net/runelite/client/ui/overlay/OverlayManager", "net/runelite/api/ScriptEvent", "net/runelite/api/events/ScriptPostFired",
+			// PREP-T01-R3 publishes at native hydration and follows native tab identity.
+			"net/runelite/api/events/ScriptPreFired", "net/runelite/client/events/ProfileChanged", "net/runelite/client/events/ConfigChanged",
+			"net/runelite/client/config/Config", "net/runelite/client/config/ConfigGroup", "net/runelite/client/config/ConfigItem",
+			"net/runelite/client/plugins/PluginInstantiationException", "net/runelite/client/util/Text",
+			"net/runelite/client/plugins/bank/BankSearch", "net/runelite/client/plugins/banktags/BankTagsService",
+			"net/runelite/client/plugins/banktags/tabs/TabManager", "net/runelite/client/plugins/banktags/tabs/TagTab",
 			"net/runelite/api/widgets/JavaScriptCallback", "net/runelite/api/widgets/WidgetPositionMode", "net/runelite/api/widgets/WidgetSizeMode",
 			"net/runelite/api/widgets/WidgetType", "net/runelite/client/plugins/PluginManager",
 			"net/runelite/client/config/ConfigManager", "net/runelite/client/config/ConfigProfile", "net/runelite/client/plugins/banktags/BankTag",
@@ -531,33 +549,49 @@ public final class HostTests {
 			"net/runelite/api/Client.getMapRegions", "net/runelite/api/Client.getVarpValue",
 			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite",
 			"net/runelite/api/Client.getWorldType", "net/runelite/api/Client.getMouseCanvasPosition",
-			"net/runelite/api/Client.getMouseCurrentButton")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getMouseCurrentButton", "net/runelite/api/Client.isMenuOpen",
+			"net/runelite/api/Client.getDraggedWidget")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
-		T.that("scan: event bus used only to register and unregister the intelligence subscriber", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
+		T.that("scan: event bus used only to register and unregister host subscribers", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
-		T.that("scan: widgets only used for bank geometry, click targets and the temporary title", subset(glue.methods, "net/runelite/api/widgets/Widget.",
-			"isHidden", "getBounds", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName",
+		T.that("scan: widgets only used for bank geometry, click targets, temporary title and reading the native rail", subset(glue.methods, "net/runelite/api/widgets/Widget.",
+			"getType", "getClickMask", "getParent", "getRelativeX", "getRelativeY", "getWidth", "getHeight", "getScrollX",
+			"getOriginalX", "getOriginalY", "getOriginalWidth", "getOriginalHeight", "getActions", "hasListener", "getXPositionMode", "getYPositionMode", "getXTextAlignment", "getWidthMode", "getHeightMode",
+			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName", "getName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate"));
 		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
 			subset(glue.methods, "net/runelite/client/ui/overlay/OverlayManager.", "add", "remove"));
-		T.that("scan: Bank Tags only opens, reads and closes one temporary view", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",
+		T.that("scan: Bank Tags view access is restricted to selection, layout and release", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",
 			"openTag", "closeBankTag", "getActiveTag", "getActiveLayout", "getInjector"));
 		T.that("scan: Bank Tags membership is only registered, unregistered and checked for a name clash", subset(glue.methods,
-			"net/runelite/client/plugins/banktags/TagManager.", "registerTag", "unregisterTag", "getItemsForTag"));
-		T.that("scan: Bank Tags layouts are only read, and only our exact copy removed", subset(glue.methods,
-			"net/runelite/client/plugins/banktags/tabs/LayoutManager.", "loadLayout", "removeLayout"));
-		T.that("scan: plugins are only listed and checked for enabled", subset(glue.methods, "net/runelite/client/plugins/PluginManager.", "getPlugins", "isPluginEnabled"));
-		T.that("scan: Bank Tags config only reads and restores the remembered tab", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsConfig.", "tab"));
-		T.that("scan: config only reads the selected profile and import sources", subset(glue.methods,
+			"net/runelite/client/plugins/banktags/TagManager.", "registerTag", "unregisterTag", "getItemsForTag", "isHidden"));
+		T.that("scan: Bank Tags layouts use the native load/save/remove APIs", subset(glue.methods,
+			"net/runelite/client/plugins/banktags/tabs/LayoutManager.", "loadLayout", "removeLayout", "saveLayout"));
+		T.that("scan: plugin manager only finds Bank Tags and supports the explicit off action", subset(glue.methods, "net/runelite/client/plugins/PluginManager.", "getPlugins", "isPluginEnabled", "setPluginEnabled", "stopPlugin"));
+		T.that("scan: Bank Tags config only reads tab availability and handles remembered selection", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsConfig.", "tabs", "tab"));
+		T.that("scan: config reads profile/import sources and writes authorized preferences or saved tab keys", subset(glue.methods,
 			"net/runelite/client/config/ConfigManager.", "getProfile", "getRSProfileKey", "getRSProfiles",
-			"getRSProfileConfigurationKeys", "getConfiguration"));
+			"getRSProfileConfigurationKeys", "getConfiguration", "setConfiguration", "unsetConfiguration", "getConfig"));
+		T.that("scan: saved rail reads native tab identity and refreshes the active view only",
+			subset(glue.methods, "net/runelite/client/plugins/banktags/tabs/TabManager.", "getTabs")
+			&& subset(glue.methods, "net/runelite/client/plugins/banktags/tabs/TagTab.", "getTag")
+			&& subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsService.", "getActiveTag", "closeBankTag")
+			&& subset(glue.methods, "net/runelite/client/plugins/banktags/tabs/Layout.", "<init>", "getLayout", "getTag", "setItemAtPos")
+			&& subset(glue.methods, "net/runelite/client/plugins/bank/BankSearch.", "layoutBank")
+			&& subset(glue.methods, "net/runelite/client/events/ConfigChanged.", "getGroup", "getKey")
+			&& subset(glue.methods, "net/runelite/client/util/Text.", "standardize", "fromCSV", "toCSV", "removeTags"));
+		T.that("scan: configuration profile identity and pre-init script are read-only",
+			subset(glue.methods, "net/runelite/client/config/ConfigProfile.")
+				&& subset(glue.methods, "net/runelite/api/events/ScriptPreFired.", "getScriptId"));
 		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
 			"net/runelite/client/events/ClientShutdown.", "waitFor"));
 		T.that("scan: item menu observations are read-only", subset(glue.methods,
-			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp"));
+			"net/runelite/api/events/MenuOptionClicked.", "isConsumed", "getMenuOption", "getItemId", "isItemOp",
+			// ACT-02: Ræun course-object evidence reads the game-object id and menu action of an already-delivered click.
+			"getId", "getMenuAction"));
 		T.that("scan: launcher uses no RuneLite or host class", none(launcher.types, "net/runelite/", "com/feralenterprises/raccoon/playtest/r02/", "com/feralenterprises/raccoon/ui/"));
 	}
 
@@ -895,6 +929,15 @@ public final class HostTests {
 		inject(plugin, "clientThread", ct);
 		inject(plugin, "itemManager", items);
 		inject(plugin, "spriteManager", new net.runelite.client.game.SpriteManager());
+		net.runelite.client.eventbus.EventBus events = new net.runelite.client.eventbus.EventBus();
+		net.runelite.client.config.ConfigProfile configProfile = new net.runelite.client.config.ConfigProfile();
+		inject(plugin, "eventBus", events);
+		inject(plugin, "configManager", new net.runelite.client.config.ConfigManager() {
+			@Override public net.runelite.client.config.ConfigProfile getProfile() { return configProfile; }
+			@Override public String getConfiguration(String group, String key) {
+				return "raccoon-r02-appearance".equals(group) && "sidebarTotalWidth".equals(key) ? "300" : null;
+			}
+		});
 		T.that("plugin: descriptor is a developer plugin", pc.getAnnotation(net.runelite.client.plugins.PluginDescriptor.class).developerPlugin());
 		java.lang.reflect.Method startUp = pc.getDeclaredMethod("startUp"), shutDown = pc.getDeclaredMethod("shutDown");
 		java.lang.reflect.Method host = pc.getDeclaredMethod("host");
@@ -904,6 +947,11 @@ public final class HostTests {
 		T.that("plugin: two sidebar tabs added", toolbar.buttons.size() == 2 && toolbar.buttons.get(0).getTooltip().equals("Raccoon R02 playtest"));
 		HostLifecycle h = (HostLifecycle) host.invoke(plugin);
 		T.that("plugin: session mounts", await(() -> h.session() != null, 30000));
+		flush();
+		T.that("plugin: width subscriber registers and restores width at mount",
+			events.registered.size() == 1 && h.session().shell().shellWidth() == 300
+				&& toolbar.buttons.get(0).getPanel().getPreferredSize().width == 300);
+
 		T.that("plugin: name audit queued on the client thread at the login screen", ct.queue.size() == 1);
 		net.runelite.api.events.GameStateChanged ev = new net.runelite.api.events.GameStateChanged();
 		ev.setGameState(net.runelite.api.GameState.LOGGED_IN);
@@ -923,6 +971,7 @@ public final class HostTests {
 		T.that("plugin: shutDown removes both tabs and tears down cleanly", toolbar.buttons.isEmpty() && host.invoke(plugin) == null && !h.running()
 			&& h.record().has("stopped") && String.join("\n", h.record().lines()).contains("teardown clean"));
 		edt(() -> shutDown.invoke(plugin));
+		T.that("plugin: width subscriber unregisters at shutdown", events.registered.isEmpty());
 		T.that("plugin: shutDown twice is harmless", toolbar.buttons.isEmpty());
 
 		System.clearProperty(ProfileGuard.PROFILE_PROPERTY);

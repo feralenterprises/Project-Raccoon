@@ -71,7 +71,7 @@ final class HomeModel {
 	final boolean showNext, showCooking, showConstruction;
 	final String constructionValue, otherNote, nextNote;
 
-	private HomeModel(FixtureSnapshot s, Registry r, HomeInputs in) {
+	private HomeModel(FixtureSnapshot s, Registry r, HomeInputs in, com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View view) {
 		boolean signedIn = s.scope().signedIn();
 		encounterKey = in.milestoneEncounter;
 		target = in.milestoneTarget;
@@ -84,7 +84,7 @@ final class HomeModel {
 		primaryRoute = kc == null || kc >= target ? RouteId.CHRONICLE : RouteId.OUTFIT;
 		primaryLabel = primaryRoute == RouteId.OUTFIT ? "Prepare loadout ›" : "View boss record ›";
 		tuna = signedIn ? tuna(s.container(Container.BANK), in) : "Raw tuna availability unknown";
-		recent = signedIn ? Collections.unmodifiableList(recent(s, r)) : Collections.emptyList();
+		recent = signedIn ? Collections.unmodifiableList(recent(s, r, view)) : Collections.emptyList();
 		// Only from a complete verified skill observation of this scope (the live reading); demo fixtures carry none.
 		boolean live = s.scope().live();
 		Integer total = live ? totalLevel(s) : null, combat = live ? combatLevel(s) : null;
@@ -103,7 +103,7 @@ final class HomeModel {
 			: "No personalized next step yet: boss kill counts are not observed in this build.";
 	}
 
-	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in) { return new HomeModel(s, r, in); }
+	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in) { return of(s, r, in, null); }
 
 	/** Every skill of the account: the pinned client's exact set (RuneLite 1.13.8, 24 including Sailing). */
 	static final String[] SKILLS = com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills.ALL.toArray(new String[0]);
@@ -161,11 +161,22 @@ final class HomeModel {
 		return e.status() == EvidenceStatus.VERIFIED && (e.value() == CaptureState.VERIFIED || e.value() == CaptureState.PARTIAL);
 	}
 
-	private static List<Recent> recent(FixtureSnapshot s, Registry r) {
+	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in,
+			com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View view) {
+		return new HomeModel(s, r, in, view);
+	}
+
+	private static List<Recent> recent(FixtureSnapshot s, Registry r,
+			com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.View view) {
 		List<Recent> rows = new ArrayList<>();
 		ActivityObservation a = s.activity();
 		String replayId = null;
-		if (a.mode() == ActivityObservation.Mode.REPLAY || LIVE.contains(a.mode())) {
+		if (s.scope().live() && a.mode() != ActivityObservation.Mode.REPLAY && view != null
+				&& view.account.equals(s.scope().account()) && !view.activityId.isEmpty() && !view.title.isBlank()) {
+			rows.add(new Recent(view.title, view.active ? CURRENT : "Last activity",
+				view.attributedXp == null ? "— XP" : fmt(view.attributedXp) + " XP",
+				null, view.activityId, null, RouteId.ACTIVITY, null, null));
+		} else if (a.mode() == ActivityObservation.Mode.REPLAY || (!s.scope().live() && LIVE.contains(a.mode()))) {
 			boolean replay = a.mode() == ActivityObservation.Mode.REPLAY;
 			ArchiveRecord rec = replay && a.replayRecordId() != null ? s.record(a.replayRecordId()).orElse(null) : null;
 			replayId = replay ? a.replayRecordId() : null;
@@ -182,7 +193,10 @@ final class HomeModel {
 				if (rec.id().equals(replayId)) continue;
 				if (added++ == 2) break;
 				String key = rec.encounterKey() != null ? rec.encounterKey() : rec.activityKey();
-				rows.add(new Recent(name(r, key), SAVED, xp(rec.xp()) + " XP", rec.encounterKey(), rec.activityKey(), rec.id(),
+				String title = key == null || s.scope().live() && rec.encounterKey() == null ? rec.title() : name(r, key);
+				long rewardItems = "prison_of_raeun".equals(key) ? rec.loot().values().stream().mapToLong(Long::longValue).sum() : 0;
+				String subtitle = rewardItems > 0 ? SAVED + " · " + fmt(rewardItems) + " loot" : SAVED;
+				rows.add(new Recent(title, subtitle, xp(rec.xp()) + " XP", rec.encounterKey(), rec.activityKey(), rec.id(),
 					RouteId.FILES, RouteRequest.Param.SESSION, rec.id()));
 			}
 		}
