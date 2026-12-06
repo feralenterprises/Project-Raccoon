@@ -224,7 +224,8 @@ def parse_req(expr, fm, line, depth=0):
 def collect_list(body, base, fm):
     """Requirements listed in a getGeneralRequirements-style body."""
     out = []
-    for m in re.finditer(r"(List\.of|Arrays\.asList|\.add|\.addAll)\s*\(", body):
+    # Every list builder Quest Helper uses for requirement lists (QuestUtil.toArrayList and singletonList were missed before).
+    for m in re.finditer(r"(List\.of|Arrays\.asList|QuestUtil\.toArrayList|Collections\.singletonList|\.add|\.addAll)\s*\(", body):
         if m.group(1) == ".addAll":
             continue
         start = m.end() - 1

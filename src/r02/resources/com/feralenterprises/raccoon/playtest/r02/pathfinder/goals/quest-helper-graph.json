@@ -123,7 +123,16 @@
    "difficulty": "EXPERIENCED",
    "name": "Dragon Slayer I",
    "runeliteQuest": "DRAGON_SLAYER_I",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "questPoints",
+     "points": 32,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/dragonslayer/DragonSlayer.java",
+      "line": 589
+     }
+    }
+   ],
    "questPointReward": 2,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/dragonslayer/DragonSlayer.java"
@@ -1915,7 +1924,18 @@
    "difficulty": "NOVICE",
    "name": "Eagles' Peak",
    "runeliteQuest": "EAGLES_PEAK",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "HUNTER",
+     "level": 27,
+     "boostable": true,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/eaglespeak/EaglesPeak.java",
+      "line": 502
+     }
+    }
+   ],
    "questPointReward": 2,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/eaglespeak/EaglesPeak.java"
@@ -2404,7 +2424,18 @@
    "difficulty": "INTERMEDIATE",
    "name": "The Feud",
    "runeliteQuest": "THE_FEUD",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "THIEVING",
+     "level": 30,
+     "boostable": null,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/thefeud/TheFeud.java",
+      "line": 476
+     }
+    }
+   ],
    "questPointReward": 1,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/thefeud/TheFeud.java"
@@ -2432,7 +2463,18 @@
    "difficulty": "NOVICE",
    "name": "Fishing Contest",
    "runeliteQuest": "FISHING_CONTEST",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "FISHING",
+     "level": 10,
+     "boostable": null,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/fishingcontest/FishingContest.java",
+      "line": 282
+     }
+    }
+   ],
    "questPointReward": 1,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/fishingcontest/FishingContest.java"
@@ -2881,7 +2923,18 @@
    "difficulty": "INTERMEDIATE",
    "name": "The Grand Tree",
    "runeliteQuest": "THE_GRAND_TREE",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "AGILITY",
+     "level": 25,
+     "boostable": true,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/thegrandtree/TheGrandTree.java",
+      "line": 421
+     }
+    }
+   ],
    "questPointReward": 5,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/thegrandtree/TheGrandTree.java"
@@ -3300,7 +3353,17 @@
    "difficulty": "INTERMEDIATE",
    "name": "Icthlarin's Little Helper",
    "runeliteQuest": "ICTHLARINS_LITTLE_HELPER",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "quest",
+     "quest": "GERTRUDES_CAT",
+     "state": "FINISHED",
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/icthlarinslittlehelper/IcthlarinsLittleHelper.java",
+      "line": 435
+     }
+    }
+   ],
    "questPointReward": 2,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/icthlarinslittlehelper/IcthlarinsLittleHelper.java"
@@ -4291,7 +4354,18 @@
    "difficulty": "INTERMEDIATE",
    "name": "Mountain Daughter",
    "runeliteQuest": "MOUNTAIN_DAUGHTER",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "AGILITY",
+     "level": 20,
+     "boostable": true,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/mountaindaughter/MountainDaughter.java",
+      "line": 410
+     }
+    }
+   ],
    "questPointReward": 2,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/mountaindaughter/MountainDaughter.java"
@@ -5799,7 +5873,18 @@
    "difficulty": "INTERMEDIATE",
    "name": "Sleeping Giants",
    "runeliteQuest": "SLEEPING_GIANTS",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "SMITHING",
+     "level": 15,
+     "boostable": null,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/sleepinggiants/SleepingGiants.java",
+      "line": 436
+     }
+    }
+   ],
    "questPointReward": 1,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/sleepinggiants/SleepingGiants.java"
@@ -6139,7 +6224,17 @@
    "difficulty": "INTERMEDIATE",
    "name": "A Tail of Two Cats",
    "runeliteQuest": "A_TAIL_OF_TWO_CATS",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "quest",
+     "quest": "ICTHLARINS_LITTLE_HELPER",
+     "state": "FINISHED",
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/atailoftwocats/ATailOfTwoCats.java",
+      "line": 291
+     }
+    }
+   ],
    "questPointReward": 2,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/atailoftwocats/ATailOfTwoCats.java"
@@ -6510,7 +6605,18 @@
    "difficulty": "NOVICE",
    "name": "Tower of Life",
    "runeliteQuest": "TOWER_OF_LIFE",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "CONSTRUCTION",
+     "level": 10,
+     "boostable": null,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/toweroflife/TowerOfLife.java",
+      "line": 446
+     }
+    }
+   ],
    "questPointReward": 2,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/toweroflife/TowerOfLife.java"
@@ -6538,7 +6644,18 @@
    "difficulty": "INTERMEDIATE",
    "name": "Tribal Totem",
    "runeliteQuest": "TRIBAL_TOTEM",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "skill",
+     "skill": "THIEVING",
+     "level": 21,
+     "boostable": true,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/tribaltotem/TribalTotem.java",
+      "line": 168
+     }
+    }
+   ],
    "questPointReward": 1,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/tribaltotem/TribalTotem.java"
@@ -6678,7 +6795,52 @@
    "difficulty": "INTERMEDIATE",
    "name": "Wanted!",
    "runeliteQuest": "WANTED",
-   "requires": [],
+   "requires": [
+    {
+     "kind": "questPoints",
+     "points": 32,
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/wanted/Wanted.java",
+      "line": 527
+     }
+    },
+    {
+     "kind": "quest",
+     "quest": "ENTER_THE_ABYSS",
+     "state": "FINISHED",
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/wanted/Wanted.java",
+      "line": 527
+     }
+    },
+    {
+     "kind": "quest",
+     "quest": "RECRUITMENT_DRIVE",
+     "state": "FINISHED",
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/wanted/Wanted.java",
+      "line": 527
+     }
+    },
+    {
+     "kind": "quest",
+     "quest": "THE_LOST_TRIBE",
+     "state": "FINISHED",
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/wanted/Wanted.java",
+      "line": 527
+     }
+    },
+    {
+     "kind": "quest",
+     "quest": "PRIEST_IN_PERIL",
+     "state": "FINISHED",
+     "source": {
+      "file": "src/main/java/com/questhelper/helpers/quests/wanted/Wanted.java",
+      "line": 527
+     }
+    }
+   ],
    "questPointReward": 1,
    "source": {
     "file": "src/main/java/com/questhelper/helpers/quests/wanted/Wanted.java"
