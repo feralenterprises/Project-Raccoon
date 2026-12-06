@@ -44,6 +44,20 @@ public final class SnapshotAccount {
 		return region + " " + tier.charAt(0) + tier.substring(1).toLowerCase(Locale.ROOT);
 	}
 
+	/**
+	 * Diary completion readings for the live client: snapshot diary key ("Ardougne Easy") to {varbit id, value that
+	 * means complete}, from the same varbits Quest Helper reads.
+	 */
+	public static Map<String, int[]> diaryVarbits(Knowledge k) {
+		Map<String, int[]> out = new LinkedHashMap<>();
+		for (Knowledge.Node n : k.nodes.values()) {
+			if (!n.isDiary() || n.completionVarbit == null) continue;
+			String key = diaryKey(n.id);
+			if (key != null) out.put(key, new int[]{n.completionVarbit, n.completionAtLeast});
+		}
+		return out;
+	}
+
 	public static Account of(FixtureSnapshot s, Knowledge k, Instant now) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("name", s.scope().signedIn() ? s.scope().label() : "Signed out");
@@ -59,10 +73,19 @@ public final class SnapshotAccount {
 		Map<String, Object> quests = new LinkedHashMap<>();
 		Map<String, Object> diaries = new LinkedHashMap<>();
 		int diaryRows = 0, diaryTiers = 0;
+		java.util.List<String> questsUnknown = new java.util.ArrayList<>();
 		for (Knowledge.Node n : k.nodes.values()) {
 			if (n.isQuest() || n.isMiniquest()) {
 				QuestState q = s.verifiedQuest(n.name);
+				if (q == null) {
+					// Quest Helper splits some quests (Shield of Arrav gangs, Recipe for Disaster parts). The client lists
+					// only the parent: a finished parent finishes every part and an unstarted parent leaves every part
+					// unstarted; a parent in progress, or an entry with no client parent, stays unknown.
+					QuestState parent = s.verifiedQuest(parentName(n.name));
+					if (parent == QuestState.COMPLETE || parent == QuestState.NOT_STARTED) q = parent;
+				}
 				if (q != null) quests.put(n.id, q == QuestState.COMPLETE ? "FINISHED" : q == QuestState.IN_PROGRESS ? "IN_PROGRESS" : "NOT_STARTED");
+				else questsUnknown.add(n.id);
 			} else if (n.isDiary()) {
 				diaryTiers++;
 				String key = diaryKey(n.id);
@@ -76,7 +99,12 @@ public final class SnapshotAccount {
 		}
 		m.put("quests", quests);
 		Evidence<Coverage> cov = s.questCoverage();
+		// Complete coverage applies only to quests the client listed: every knowledge entry must have a state, else the
+		// remaining ones stay unknown instead of being assumed not started.
 		m.put("questsComplete", s.scope().signedIn() && cov.status() == EvidenceStatus.VERIFIED && cov.value() == Coverage.COMPLETE);
+		m.put("questsUnknown", questsUnknown);
+		Evidence<Integer> qp = s.questPoints();
+		if (s.scope().signedIn() && qp.status() == EvidenceStatus.VERIFIED) m.put("questPoints", (long) qp.value());
 		m.put("diaries", diaries);
 		m.put("diariesComplete", diaryRows == diaryTiers);
 		ContainerObservation bank = s.container(Container.BANK);
@@ -109,6 +137,14 @@ public final class SnapshotAccount {
 	private static void merge(Map<String, Object> out, ContainerObservation c) {
 		for (Map.Entry<Integer, Long> e : c.items().entrySet())
 			out.merge(String.valueOf(e.getKey()), e.getValue(), (a, b) -> (Long) a + (Long) b);
+	}
+
+	/** "Recipe for Disaster" for "RFD - Evil Dave", "Shield of Arrav" for "Shield of Arrav - Phoenix Gang". */
+	static String parentName(String name) {
+		int cut = name.indexOf(" - ");
+		if (cut < 0) return name;
+		String head = name.substring(0, cut);
+		return head.equals("RFD") ? "Recipe for Disaster" : head;
 	}
 
 	static String age(Instant at, Instant now) {

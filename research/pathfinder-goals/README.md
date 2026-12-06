@@ -29,6 +29,21 @@ The engine, knowledge and UI live in the R02 plugin source. This folder holds th
 4. **Uses the bank.** Bank supplies are converted to XP through chained recipes; for example, herb, then unfinished potion, then potion. Each item is debited once across the whole plan, so two skills never count the same supplies.
 5. **Lays out the map.** The goal is on top and prerequisites sit below. Rows are crossing-reduced and wide rows wrap. Each step's skill levels collapse into one "Skills for …" node, which can be expanded onto the map.
 
+## Live evidence from the client
+
+On top of skills, bank, inventory and equipment, the host plugin now reads three more things on the client thread. All three are read-only.
+
+- **Quest states:** RuneLite's `Quest.getState` for every quest the client lists, re-read at most once a minute per account.
+- **Quest point total:** varp 101.
+- **Diary completion:** the varbit Quest Helper uses for each of the 48 tiers.
+
+The rules for this evidence:
+
+- Quests are published as verified with complete coverage. Quest Helper's split entries (Shield of Arrav gangs, Recipe for Disaster parts) take their parent's state only when the parent is finished or not started. Anything else, including Balloon Transport, stays unknown individually.
+- Only completed diary tiers are published. An incomplete tier stays unknown, because "not complete" can't be stated without inventing a zero.
+- `HostTests` allows the two new RuneLite types (`Quest`, `QuestState`).
+- `StubSignatureCheck` pins them to the 1.13.8 blobs.
+
 ## Evidence rules (never broken)
 
 - Missing evidence is never zero and never complete.
@@ -42,8 +57,8 @@ The engine, knowledge and UI live in the R02 plugin source. This folder holds th
 
 | File | Source | Licence |
 | --- | --- | --- |
-| `quest-helper-graph.json` | [Quest Helper](https://github.com/Zoinkwiz/quest-helper) `077d2357`: `QuestHelperQuest`, `getGeneralRequirements()`, quest-point rewards, diary `getPanels()` task requirements, item collections. Quest names and item IDs come from [RuneLite](https://github.com/runelite/runelite) `53b7a5ec`. | BSD-2-Clause |
-| `methods.json` | RuneLite skill-calculator actions (method, level, XP per action) and item IDs. [Banked Experience](https://github.com/TheStonedTurtle/banked-experience) `983d5e04` recipes, secondaries and outputs. Quest Helper `Boosts` ceilings. | BSD-2-Clause |
+| `quest-helper-graph.json` | [Quest Helper](https://github.com/Zoinkwiz/quest-helper) `077d2357`: `QuestHelperQuest`, `getGeneralRequirements()`, quest-point rewards, diary `getPanels()` task requirements and diary completion varbits, item collections. Quest names, item IDs and varbit IDs come from [RuneLite](https://github.com/runelite/runelite) 1.13.8 (`8397ec71`), the client the host is pinned to. | BSD-2-Clause |
+| `methods.json` | RuneLite 1.13.8 skill-calculator actions (method, level, XP per action) and item IDs. [Banked Experience](https://github.com/TheStonedTurtle/banked-experience) `983d5e04` recipes, secondaries and outputs. Quest Helper `Boosts` ceilings. | BSD-2-Clause |
 | `skill-unlocks.json` | OSRS Wiki pages, checked 2026-12-06, cited per entry. Facts only. | CC BY-NC-SA 3.0 (source) |
 
 Coverage at these pins:
@@ -64,7 +79,7 @@ Anything the extractor can't classify is kept as a "Check in game" node with its
 #   runelite-api/.../gameval/ItemID.java, runelite-api/.../Quest.java,
 #   runelite-client/.../plugins/skillcalculator/
 R=src/r02/resources/com/feralenterprises/raccoon/playtest/r02/pathfinder/goals
-python3 research/pathfinder-goals/tools/extract_quest_helper.py <quest-helper> <qh-commit> $R/quest-helper-graph.json <runelite> <rl-commit>
+python3 research/pathfinder-goals/tools/extract_quest_helper.py <quest-helper> <qh-commit> $R/quest-helper-graph.json <runelite-1.13.8> <rl-commit>
 python3 research/pathfinder-goals/tools/extract_methods.py <runelite> <rl-commit> <banked-experience> <be-commit> <quest-helper> <qh-commit> $R/methods.json
 ```
 
@@ -82,4 +97,5 @@ The output is deterministic: re-running at the same pins gives byte-identical no
 - **Training data.** The method source has no XP-per-hour or AFK rating, so methods are ordered by XP per action only. Combat skills have no calculator methods.
 - **Item goals.** Item and gear goals (e.g. Bowfa, blowpipe), boss and Slayer goals, and acquisition routes are not in the planner yet. The curated Bow of Faerdhinen route remains in the sidebar as a featured route.
 - **Membership and account type.** The account adapter doesn't yet read membership or account type (Ironman). The planner only filters F2P quest-point options when membership is known.
+- **Quest refresh.** Quest states are re-read at most once a minute, so a quest finished seconds ago can lag by up to a minute.
 - **Per-task diary completion.** Only tier completion is used.
