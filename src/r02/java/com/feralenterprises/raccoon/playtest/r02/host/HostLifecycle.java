@@ -424,6 +424,7 @@ public final class HostLifecycle {
 			// Same-scope revisions credit new evidence even with no page open; a new scope binds on its first revision.
 			fixtures.onSnapshot(snapshot -> { if (running && session == s) objectives.sync(); });
 			s.setObjectives(objectives);
+			s.setLiveAcceptance(plannerAcceptance());
 			objectiveService = objectives;
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
 				AccountIntelligence ai = accountIntelligence(laneLoader, nativeClient, accountStore, diagnostics, () -> {

@@ -85,6 +85,7 @@ public final class HostTests {
 			startSuspended(pkg);
 			controls(pkg);
 			playSeparation(pkg);
+			liveAcceptanceWiring(pkg);
 			lifecycle();
 			plugin();
 		} else {
@@ -791,6 +792,46 @@ public final class HostTests {
 		T.that("PLAY signed in: no fixture action or simulated control changes the live observation (scope "
 			+ after.scope() + ", revision " + after.revision() + ")", after == live && after.scope().live());
 		edt(() -> { s.dispose(); return null; });
+	}
+
+	/**
+	 * PF-N01-C3-W: the session installs the planner acceptance hook on the live frame it creates for the first reading,
+	 * delivers the exact accepted snapshot and its reading, refuses a hook set after that frame exists, and leaves a
+	 * session without one unchanged. The planner gate behind the host's hook stays default-disabled (PlannerQualificationTests).
+	 */
+	private static void liveAcceptanceWiring(PlaytestSession.Package pkg) throws Exception {
+		List<Object[]> accepted = new ArrayList<>();
+		PlaytestSession s = edt(() -> new PlaytestSession(pkg, new DefaultFontSource(), null, Collections.emptyList(), RunRecord.memory()));
+		edt(() -> {
+			s.setMode(PlaytestSession.Mode.PLAY);
+			s.setLiveAcceptance((snapshot, origin, saved) -> accepted.add(new Object[] {snapshot, origin}));
+			s.start(ClientPhase.OPEN);
+			s.clientPhase(ClientPhase.SUSPENDED);
+			return null;
+		});
+		LiveObservation o = LiveObservation.builder(LiveObservation.accountKey(78L), Instant.parse("2026-12-06T12:00:00Z"))
+			.skill("FIREMAKING", 50, 101_333L).inventory(Collections.singletonMap(1511, 3L)).build();
+		edt(() -> s.live(o));
+		FixtureSnapshot live = edt(() -> s.fixtures().current());
+		T.that("C3-W: the first live reading's frame delivers the exact accepted snapshot and its reading",
+			accepted.size() == 1 && accepted.get(0)[0] == live && accepted.get(0)[1] == o && live.scope().live());
+		boolean refused;
+		try { edt(() -> { s.setLiveAcceptance((snapshot, origin, saved) -> { }); return null; }); refused = false; }
+		catch (Exception expected) { refused = true; }
+		T.that("C3-W: a hook set after the live frame exists is refused", refused);
+		LiveObservation next = LiveObservation.builder(LiveObservation.accountKey(78L), Instant.parse("2026-12-06T12:00:01Z"))
+			.skill("FIREMAKING", 50, 101_400L).inventory(Collections.singletonMap(1511, 2L)).build();
+		edt(() -> s.live(next));
+		T.that("C3-W: each accepted revision is delivered once, with its own reading",
+			accepted.size() == 2 && accepted.get(1)[0] == edt(() -> s.fixtures().current()) && accepted.get(1)[1] == next);
+		edt(() -> { s.dispose(); return null; });
+
+		PlaytestSession plain = edt(() -> new PlaytestSession(pkg, new DefaultFontSource(), null, Collections.emptyList(), RunRecord.memory()));
+		edt(() -> { plain.setMode(PlaytestSession.Mode.PLAY); plain.start(ClientPhase.OPEN); plain.clientPhase(ClientPhase.SUSPENDED); return null; });
+		edt(() -> plain.live(o));
+		T.that("C3-W: a session without the hook publishes live readings unchanged",
+			edt(() -> plain.fixtures().current()) != null && edt(() -> plain.fixtures().current().scope().live()));
+		edt(() -> { plain.dispose(); return null; });
 	}
 
 	private static Path profile(String name) throws IOException {
