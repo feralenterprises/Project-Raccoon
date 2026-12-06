@@ -403,9 +403,6 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	public void onVarbitChanged(VarbitChanged event) {
 		if (event != null && event.getVarbitId() == VarbitID.IRONMAN) {
 			// The existing observer re-reads the mode on this same event; until its new row is projected, no witness.
-			modeChangedAt = Instant.now();
-			modeEpoch.incrementAndGet();
-			retireModeWitness();
 		}
 		events.onVarbitChanged(event);
 	}
@@ -427,7 +424,6 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event) {
 		if (event != null && event.getGameState() != GameState.LOGGED_IN) {
-			retireModeWitness();
 			hash = -1;
 			calibrationBinding = null;
 			collectionRequest.set(null);
