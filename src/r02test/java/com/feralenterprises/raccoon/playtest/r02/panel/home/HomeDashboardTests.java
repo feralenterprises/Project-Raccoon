@@ -27,6 +27,7 @@ import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
+import com.feralenterprises.raccoon.ui.theme.TextScale;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
@@ -159,6 +160,15 @@ public final class HomeDashboardTests {
 				}
 				if (width != 300) shot(comp, screenshots, "home-001-signed-in-synthetic-" + width + ".png");
 			}
+			for (TextScale scale : TextScale.values()) {
+				ui.setTypography(scale, true);
+				size(comp, 263);
+				for (String id : List.of("home-win-link", "home-activity", "home-goal", "home-tip")) {
+					AdventureUi.Row row = row(comp, id);
+					check(row.getHeight() >= row.heightForWidth(row.getWidth()), id + " fits at " + scale + " bold");
+				}
+			}
+			ui.setTypography(TextScale.DEFAULT, false);
 			check(row(comp, "home-activity").subtitle().contains("3,579 XP"), "Home uses the Current Activity publication");
 			check(row(comp, "home-goal").subtitle().equals("68 / 100"), "Home displays verified goal progress");
 			click(row(comp, "home-goal"));

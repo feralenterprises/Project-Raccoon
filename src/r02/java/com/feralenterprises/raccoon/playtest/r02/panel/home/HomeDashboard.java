@@ -38,6 +38,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 	private final Timer clock = new Timer(60_000, e -> refresh());
 	private List<Entry> lastSpotlight = List.of(), lastDashboard = List.of(), lastTip = List.of();
 	private boolean refreshQueued, disposed;
+	private Row activityRow;
 
 	HomeDashboard(RouteContext context, HomeInputs inputs) {
 		super(new StackLayout(7));
@@ -180,6 +181,16 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 
 	private List<Entry> replace(Section section, List<Entry> before, List<Entry> entries) {
 		if (before.equals(entries) && section.isVisible() == !entries.isEmpty()) return before;
+		if (section == dashboard && activityRow != null && before.size() == entries.size()
+				&& !entries.isEmpty() && before.subList(1, before.size()).equals(entries.subList(1, entries.size()))) {
+			Entry activity = entries.get(0);
+			var icon = activity.itemId > 0 ? context.assets().item(activity.itemId) : null;
+			activityRow.set(activity.title, activity.subtitle, null, icon, activity.title);
+			activityRow.setIconless(icon == null);
+			relayout();
+			return List.copyOf(entries);
+		}
+		if (section == dashboard) activityRow = null;
 		section.body.removeAll();
 		List<JComponent> components = new ArrayList<>();
 		for (Entry entry : entries) {
@@ -194,7 +205,8 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 			Row row = new Row(context.ui(), icon, null, entry.title, entry.subtitle, null,
 				"›", entry.detail, open);
 			row.setName(entry.id);
-			row.setIconless(entry.itemId <= 0);
+			row.setIconless(icon == null);
+			if (entry.id.equals("home-activity")) activityRow = row;
 			if (section == spotlight) row.setTitleColor(new java.awt.Color(0xf3ca75));
 			row.setToolTipText(entry.detail);
 			components.add(row);

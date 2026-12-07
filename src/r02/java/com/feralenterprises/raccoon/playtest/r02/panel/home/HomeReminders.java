@@ -60,7 +60,8 @@ final class HomeReminders {
 			"Lundail offers runes daily in the Deep Wilderness Dungeon.", 554);
 		if (complete(s.quest("Tears of Guthix")))
 			rows.add(claim("Tears of Guthix", "Weekly", maintenance.claim(Benefit.TEARS_OF_GUTHIX),
-				"Juna can confirm eligibility. Timer expiry alone cannot confirm entry.", 590, now));
+				"After your first game, entry requires one quest point or 100,000 XP since you last played. Juna can confirm eligibility.",
+				0, now));
 
 		rows.sort(Comparator.comparingInt(row -> row.priority));
 		return rows;

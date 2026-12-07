@@ -21,6 +21,7 @@ import com.feralenterprises.raccoon.ui.asset.NativeSprite;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.TextScale;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import java.awt.Component;
 import java.awt.image.BufferedImage;
 import java.time.Instant;
@@ -91,10 +92,10 @@ public final class ObjectiveFilesRendering {
 
 		// Content: the live course is labelled whole; credited archive is "Counted sessions"; the note explains both.
 		ObjectiveNativeEvidence.size(comp, 263);
-		comp.navigator().navigate("files");
-		ObjectiveNativeEvidence.click(comp, "files-mode-objectives");
-		ObjectiveNativeEvidence.open(comp, "files-objective-" + agility);
+		comp.navigator().navigate(RouteRequest.of("files", RouteRequest.Param.OBJECTIVE, agility));
 		ObjectiveNativeEvidence.size(comp, 263);
+		check("typed objective navigation opens the exact Feral Files detail",
+			ObjectiveNativeEvidence.page(comp) instanceof FilesPanel && ((FilesPanel) ObjectiveNativeEvidence.page(comp)).hasLocalBack());
 		check("agility detail: live session labelled whole", ObjectiveNativeEvidence.named(comp.shell(), "files-line-activity-session-whole-") != null);
 		check("agility detail: credited archive labelled counted sessions", ObjectiveNativeEvidence.named(comp.shell(), "files-line-counted-sessions") != null);
 		back(comp);
