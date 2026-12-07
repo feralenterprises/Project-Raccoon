@@ -1132,7 +1132,7 @@ See [canonical roadmap #1](https://github.com/feralenterprises/Project-Raccoon/i
 
 ### SETTINGS-001 — native Settings consolidation (Dec 6 Pacific)
 
-**Candidate published / HOLD before promotion.** [Draft PR #113](https://github.com/feralenterprises/Project-Raccoon/pull/113) at `86be954f4d884e230a6125798b12d942501039de`, based on Windows playtest `11dcef858e3aaae7c99bb54453e509499c10c1eb`. Exact-head [hosted run 47719563673](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719563673). Local Java 11 compile against RuneLite 1.13.8 passed. Native Swing evidence includes 263 px and 320 px fixture renders, 14 Settings checks, 18 width checks, 6 icon-order checks, and four fresh JVM typography phases. Signed-in RuneLite verification and owner acceptance are pending.
+**Candidate published / HOLD before promotion.** [Draft PR #113](https://github.com/feralenterprises/Project-Raccoon/pull/113) at `86be954f4d884e230a6125798b12d942501039de`, based on Windows playtest `11dcef858e3aaae7c99bb54453e509499c10c1eb`. Exact-head [hosted run 47719563673](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719563673) passed all five jobs. Local Java 11 compile against RuneLite 1.13.8 passed. Native Swing evidence includes 263 px and 320 px fixture renders, 14 Settings checks, 18 width checks, 6 icon-order checks, and four fresh JVM typography phases. Signed-in RuneLite verification and owner acceptance are pending.
 
 | Component | Disposition |
 |---|---|
