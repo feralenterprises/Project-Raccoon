@@ -80,6 +80,7 @@ public final class HostTests {
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyLayoutTests.run(T::that);
 		com.feralenterprises.raccoon.playtest.r02.runelite.SidebarWidthTests.run(work, T::that);
+		com.feralenterprises.raccoon.playtest.r02.runelite.SwapOverlayTests.run(T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -500,7 +501,7 @@ public final class HostTests {
 			// P0 round 2: the tick re-poll of worn items and inventory (an event only; nothing is written or sent).
 			"net/runelite/api/events/GameTick",
 			// Solis review of #14: the bank capture gate reads bank widget visibility (root, items, PIN); read-only.
-			"net/runelite/api/widgets/Widget",
+			"net/runelite/api/widgets/Widget", "net/runelite/api/widgets/WidgetItem", "net/runelite/client/ui/overlay/WidgetItemOverlay",
 			// Owner native at 06c7155: the appearance confirms nothing is worn when the server sends no worn container.
 			"net/runelite/api/PlayerComposition",
 			// R02 Current Activity (Burrow's engine): game messages and the local player's tile; read-only, nothing sent.
@@ -556,7 +557,9 @@ public final class HostTests {
 			"net/runelite/api/Client.getDraggedWidget")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
-		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
+		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice", "getItemOutline"));
+		T.that("scan: swap overlay only reads current item widget geometry and quantity",
+			subset(glue.methods, "net/runelite/api/widgets/WidgetItem.", "getWidget", "getCanvasBounds", "getQuantity"));
 		T.that("scan: event bus used only to register and unregister host subscribers", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
 		T.that("scan: widgets only used for bank geometry, click targets, temporary title and reading the native rail", subset(glue.methods, "net/runelite/api/widgets/Widget.",
@@ -565,7 +568,7 @@ public final class HostTests {
 			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName", "getName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate"));
-		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
+		T.that("scan: the overlay manager only adds and removes overlays",
 			subset(glue.methods, "net/runelite/client/ui/overlay/OverlayManager.", "add", "remove"));
 		T.that("scan: Bank Tags view access is restricted to selection, layout and release", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",
 			"openTag", "closeBankTag", "getActiveTag", "getActiveLayout", "getInjector"));

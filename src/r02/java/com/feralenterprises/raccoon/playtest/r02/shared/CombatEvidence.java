@@ -44,6 +44,13 @@ public final class CombatEvidence {
 		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12)));
 	}
 
+	/** An armed swap tolerates changes in carried and worn item contents only. */
+	public static List<Object> swapAuthority(List<Object> key) {
+		if (key.size() != 13) return List.of();
+		return Collections.unmodifiableList(Arrays.asList(key.get(0), key.get(1), key.get(2), key.get(3),
+			key.get(4), key.get(5), key.get(7), key.get(9), key.get(10), key.get(11), key.get(12)));
+	}
+
 	/** Verified real levels only, by skill key. */
 	public static Map<String, Integer> levels(FixtureSnapshot s) {
 		Map<String, Integer> out = new LinkedHashMap<>();

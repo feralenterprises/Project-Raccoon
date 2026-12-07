@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
+import com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
@@ -99,6 +101,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private Runnable onBackChanged = () -> { };
 	/** Solis review of #17: the plan is held only with its boss/style and evidence; used only while both are current. */
 	private final BankPlanFence bankPlan = new BankPlanFence();
+	private final SwapHighlight swapHighlight;
+	private long swapEpoch;
+	private long swapControls;
+	private String highlightPlanKey;
+	private boolean swapsOpen, disposed;
 	/** The outstanding request (boss/style and evidence), so an unchanged body never asks again. */
 	private BankPlanFence.Request pendingPlan;
 	/** The current snapshot's evidence key, computed once per snapshot. */
@@ -115,6 +122,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		super(5);
 		this.context = context;
 		this.catalog = catalog;
+		swapHighlight = context.swapHighlight();
+		swapEpoch = swapHighlight == null ? 0 : swapHighlight.epoch();
 		ui = context.ui();
 		selected = catalog.encounter("vorkath");
 		setName("outfitter");
@@ -145,7 +154,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			@Override public void actionPerformed(java.awt.event.ActionEvent e) { if (hasLocalBack()) localBack(); }
 		});
 		context.onSnapshot(s -> {
-			trackPlanningScope(s);
+			boolean refreshed = trackPlanningScope(s);
+			if (swapHighlight != null) swapHighlight.validate(this, CombatEvidence.swapAuthority(evidence(s)));
 			if (saved != null && !saved.account.equals(s.scope().account()) || savedRequested && !s.scope().live()) {
 				saved = null; savedRequested = false; setupMessage = ""; chosenSetup.clear();
 				if (source == Source.CUSTOM) refreshBody();
@@ -156,7 +166,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			if (dropped || pendingPlan != null && !pendingPlan.matches(bankKey(), evidence(s))) retirePlanRequest();
 			if (source != Source.BANK && source != Source.CUSTOM) return;
 			offerBankPreparation(); // publish the current preparation or its status in one update
-			if (dropped || showingUpdatingPlan && updatingBankPlan() == null) {
+			if (refreshed || dropped || showingUpdatingPlan && updatingBankPlan() == null) {
 				refreshBody();
 				restore(this, bodyControl("outfit-source"), null);
 			} else {
@@ -243,6 +253,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	/** Stops the header's ambient animation and art listener when the shell disposes this cached page. */
 	@Override
 	public void dispose() {
+		disposed = true;
+		clearSwap();
+		retirePlanRequest();
 		if (heroView != null) { heroView.dispose(); heroView = null; }
 	}
 
@@ -256,6 +269,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private void select(Encounter encounter) {
 		if (selected != encounter) {
+			clearSwap();
 			riskOpen = false;
 			planDetailsOpen = false;
 			retirePlanRequest();
@@ -373,6 +387,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private void refreshBody() {
+		long controls = ++swapControls;
+		if (highlightPlanKey != null && !highlightPlanKey.equals(bankKey())) clearSwap();
 		if (slotOpener != null) closeSlot(false);
 		body.removeAll();
 		bankTitle = null;
@@ -384,6 +400,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() || !context.snapshot().scope().signedIn() && !context.preview() ? List.of(Source.WIKI) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
 			if (source != s) {
+				clearSwap();
 				retirePlanRequest();
 				bankPlan.forgetPrevious(); // another gear source retires any Updating display
 				planDetailsOpen = false;
@@ -463,17 +480,69 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		inventory.add(note(ui, kit == null ? "Unknown" : supplied + " / 28"));
 		inventory.add(grid(kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory, false));
 		body.add(inventory);
-		if (kit != null && plan != null && !plan.switches.isEmpty()) {
-			StackPanel switches = new StackPanel(4);
-			for (String instruction : plan.switches) switches.add(note(ui, instruction));
-			Expandable swapDetails = new Expandable(ui, "Gear swaps", switches);
-			swapDetails.setName("outfit-gear-swaps");
-			body.add(card(null).addAll(swapDetails));
-		}
+		addGearSwaps(kit == null ? null : plan, controls);
+
 		body.add(prepNotes(example, kit));
 		if (!activity()) body.add(rareDrops());
 		revalidate();
 		repaint();
+	}
+
+	private void addGearSwaps(CombatAdvisor.Plan plan, long controls) {
+		SwapHighlight.Selection active = swapHighlight == null ? null : swapHighlight.selected();
+		boolean hasSets = swapHighlight != null && plan != null && !plan.swapSets.isEmpty();
+		if (!hasSets && active == null && (plan == null || plan.switches.isEmpty())) return;
+		StackPanel swaps = new StackPanel(4);
+		if (plan != null) for (String instruction : plan.switches) swaps.add(note(ui, instruction));
+		if (hasSets || active != null) {
+			TextBlock status = note(ui, "");
+			RButton clear = new RButton(ui, "Clear highlight");
+			clear.setName("outfit-clear-swap");
+			Runnable update = () -> {
+				SwapHighlight.Selection selection = swapHighlight.selected();
+				status.setText(selection == null ? "" : "Highlighting " + swapName(selection.set));
+				status.setVisible(selection != null);
+				clear.setEnabled(selection != null);
+			};
+			if (hasSets) {
+				long epoch = swapEpoch;
+				String key = bankKey();
+				for (CombatAdvisor.SwapSet set : plan.swapSets) {
+					RButton button = new RButton(ui, "Highlight swap · " + swapName(set));
+					button.addActionListener(event -> {
+						if (disposed || controls != swapControls || source != Source.BANK || !key.equals(bankKey())) return;
+						if (trackPlanningScope(context.snapshot())) { refreshBody(); return; }
+						CombatAdvisor.Plan current = currentBankPlan();
+						if (current != null && current.swapSets.contains(set)
+							&& swapHighlight.select(epoch, this, context.snapshot().scope(), set,
+								CombatEvidence.swapAuthority(evidence(context.snapshot())), context.combatAdvisor()::resolveSwapItem)) highlightPlanKey = key;
+						update.run();
+					});
+					swaps.add(button);
+				}
+			}
+			clear.addActionListener(event -> {
+				if (controls == swapControls) clearSwap();
+				update.run();
+			});
+			swaps.add(status);
+			swaps.add(clear);
+			update.run();
+		}
+		Expandable details = new Expandable(ui, "Gear swaps", swaps);
+		details.setName("outfit-gear-swaps");
+		details.setExpanded(swapsOpen);
+		details.addExpansionListener(open -> swapsOpen = open);
+		body.add(card(null).addAll(details));
+	}
+
+	private static String swapName(CombatAdvisor.SwapSet set) {
+		return set.label.equalsIgnoreCase(set.style) ? set.style : set.style + " · " + set.label;
+	}
+
+	private void clearSwap() {
+		highlightPlanKey = null;
+		if (swapHighlight != null) swapHighlight.clear(this);
 	}
 
 	private Expandable bankEquipmentDetails(Card equipment, CombatAdvisor.Plan plan, CombatAdvisor.Plan updating,
@@ -555,6 +624,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		FixtureSnapshot s = context.snapshot();
 		trackPlanningScope(s);
 		if (!s.scope().live() || activity() || !bankPermitted()) {
+			clearSwap();
 			retirePlanRequest();
 			board.retract();
 			return;
@@ -898,12 +968,18 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return bankPermitted() ? bankPlan.updating(bankKey(), evidence(context.snapshot())) : null;
 	}
 
-	private void trackPlanningScope(FixtureSnapshot s) {
-		if (planningScope != null && (!s.scope().equals(planningScope.scope()) || s.generation() != planningScope.generation())) {
+	private boolean trackPlanningScope(FixtureSnapshot s) {
+		long epoch = swapHighlight == null ? 0 : swapHighlight.epoch();
+		boolean changed = swapEpoch != epoch || planningScope != null
+			&& (!s.scope().equals(planningScope.scope()) || s.generation() != planningScope.generation());
+		if (changed) {
+			clearSwap();
 			pendingPlan = null;
 			bankPlan.clear();
 		}
+		swapEpoch = epoch;
 		planningScope = s;
+		return changed;
 	}
 
 	private void retirePlanRequest() {
@@ -927,15 +1003,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (bankPlan.current(key, ev) != null) return; // already planned from this evidence
 		if (pendingPlan != null && pendingPlan.matches(key, ev)) return;
 		BankPlanFence.Request r = bankPlan.request(key, ev);
+		long requestedSwapEpoch = swapEpoch;
 		pendingPlan = r;
 		// Delivered on a later EDT turn: never re-entering refreshBody while it is building. Accepted only when the
 		// boss/style and the evidence it was requested for are still current (a queued plan for older evidence is dropped).
 		advisor.bestInBank(s, boss, styles, mode, plan -> SwingUtilities.invokeLater(() -> {
-			if (pendingPlan != r) return;
+			if (pendingPlan != r || (swapHighlight != null && swapHighlight.epoch() != requestedSwapEpoch)) return;
 			pendingPlan = null;
 			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()
 					|| !bankPermitted() || source != Source.BANK && source != Source.CUSTOM) return;
 			Boolean changed = bankPlan.deliver(r, plan, bankKey(), evidence(context.snapshot()));
+			if (changed != null && swapHighlight != null) {
+				SwapHighlight.Selection active = swapHighlight.selected();
+				if (active != null && (!plan.showsEquipment() || plan.swapSets.stream().noneMatch(set ->
+					set.style.equals(active.set.style) && set.label.equals(active.set.label)))) clearSwap();
+			}
 			if (Boolean.TRUE.equals(changed)) {
 				refreshBody();
 				restore(this, bodyControl("outfit-source"), null);
@@ -1073,6 +1155,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private void chooseStyles(List<String> chosen, String focus) {
 		if (!chosen.equals(selectedStyles())) {
+			clearSwap();
 			retirePlanRequest();
 			planDetailsOpen = false;
 			bankPlan.forgetPrevious();
@@ -1357,7 +1440,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
 			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(request.paramId());
 		if (target == null) return;
-		if (source != Source.WIKI) retirePlanRequest();
+		if (source != Source.WIKI) { clearSwap(); retirePlanRequest(); }
 		source = Source.WIKI;
 		select(target);
 	}
