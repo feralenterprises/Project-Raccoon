@@ -97,8 +97,8 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.setBorder(new EmptyBorder(7, 7, 10, 7));
 		main.add(new StatusRow());
 		main.add(card());
-		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		objectives(main);
+		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
 		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
 		if (!model.observedLoot.isEmpty()) {

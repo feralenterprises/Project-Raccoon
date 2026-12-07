@@ -574,16 +574,24 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private void renderObjective(ObjectiveProgress p) {
 		add(status());
-		add(hero(objectiveIcon(p), p.objective.title, ObjectiveText.status(p), "files-objective-hero"));
+		String subtitle = p.objective.goal == null ? ObjectiveText.status(p) : durationLabel(p.objective.goal);
+		add(hero(objectiveIcon(p), p.objective.title, subtitle, "files-objective-hero"));
 		Section progress = card("Progress");
 		progress.setName("files-objective-progress");
 		progress.body.add(new ObjectiveRow(p, false));
-		for (ObjectiveText.Row r : ObjectiveText.requirements(p)) progress.body.add(line(r.label, r.value == null ? "Unknown" : r.value));
-		add(progress);
 		if (p.objective.goal != null) {
+			if (p.objective.goal.metric == PersonalGoal.Metric.SKILL_LEVEL) {
+				ObjectiveProgress.Line l = p.lines.get(0);
+				String level = l.have == null ? "Unavailable" : Integer.toString(Math.min(99, ObjectiveTemplates.levelForXp(l.have)));
+				progress.body.add(line("Current level", level));
+				progress.body.add(line("Target level", Integer.toString(ObjectiveTemplates.levelForXp(l.need))));
+			}
+			add(progress);
 			renderPersonalGoal(p);
 			return;
 		}
+		for (ObjectiveText.Row r : ObjectiveText.requirements(p)) progress.body.add(line(r.label, r.value == null ? "Unknown" : r.value));
+		add(progress);
 		List<ObjectiveText.Row> needed = ObjectiveText.outstanding(p);
 		if (!needed.isEmpty() && !p.complete()) {
 			Section still = card("Still needed");
@@ -620,11 +628,14 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		add(evidence);
 	}
 
+	private static String durationLabel(PersonalGoal goal) {
+		return goal.scope == PersonalGoal.Scope.LOGIN_SESSION ? "This login" : "Across logins";
+	}
+
 	private void renderPersonalGoal(ObjectiveProgress p) {
 		Objective goal = p.objective;
 		Section section = card("Goal details");
-		section.body.add(line("Duration", goal.goal.scope == PersonalGoal.Scope.LOGIN_SESSION ? "This login" : "Across logins"));
-		section.body.add(line("Evidence", ObjectiveText.evidence(p)));
+		section.body.add(line(goal.state == Objective.State.COMPLETED ? "Completion evidence" : "Evidence", ObjectiveText.evidence(p)));
 		if (goal.goal.scope == PersonalGoal.Scope.LOGIN_SESSION && model.record(goal.goal.loginId) != null)
 			section.body.add(action("View login session ›", "files-goal-session", () -> {
 				objectiveId = null;
