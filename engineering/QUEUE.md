@@ -1241,3 +1241,51 @@ Local Temurin 11 compiled the candidate changes against the baseline RuneLite 1.
 **Evidence.** Ræun treasure and laps, supported registry-backed boss counts, skill XP gains and skill level targets. Generic resources, other courses and unsupported goal producers remain pending verified evidence. Local checks on the exact combined tree passed Objectives 182/182, Home 71/71, Host 598/598, Live 140/140, Contract 240/240, Files return 24/24, Ræun Activity 48/48, Activity parity 8/8, Feral Files layout 120/120 and frozen-art Swing layout 72/72. [Exact combined hosted run](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47722731676) passed 5/5, including both pinned gates, both classpath locks and Windows launch preparation. The local workbench's four private sprite assertions use a separate review-asset fixture pack and are skipped in the public-input gate.
 
 **Native acceptance.** [Owner walkthrough](https://github.com/feralenterprises/Project-Raccoon/blob/7c4e49de12ceb28e38ab2abf00888885c33b7353/docs/GOALS-001-ACCEPTANCE.md) covers signed-in treasure and lap evidence, duplicate prevention, pause/resume, a world hop, logout and full restart, Feral Files and Home, account isolation, and an incomplete login objective. The owner authorized Windows playtest promotion. The expected-base-guarded fast-forward moved `test/r02-windows-playtest` from `9faef4ec9b7e99e7666b1e9f2e1da2f54b9f8245` to the exact tested `7c4e49de12ceb28e38ab2abf00888885c33b7353`. Branch readback and GitHub merge status agree. Signed-in Windows verification remains pending. No planned activity is started automatically.
+
+## PATHFINDER R3 — coordination of the seven R2 dispatches · Dec 7 Pacific
+
+**HOLD before promotion or activation. Main is unchanged.** This is the coordinator receipt for the owner's R3 directive. It turns dispatches D1–D7 of the published packet ([COORDINATION-RECEIPT-R2.md](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/COORDINATION-RECEIPT-R2.md)) into permanent tickets.
+
+Canonical playtest was refreshed at the start: `test/r02-windows-playtest` `1081b7f940b954b8bfc2749986fa67a49bb3c88b` (unchanged since the R2 base). DS1 stays FROZEN at `d929b8b`. The Firemaking qualification boundaries and the PF-N01-B-INTEGRATION scope are unchanged.
+
+**Acknowledgement status.** The coordinator acknowledges every ticket below. Owner-lane acknowledgement stays PENDING until the named lane writes its own receipt; none is assumed here.
+
+| ID | Owner / lane | State | Depends on | Scope (≤3 requirements) |
+|---|---|---|---|---|
+| PF-G-R2-Q | Feral, independent qualification (same role as PF-L11) | READY on NEXT | none (hosted CI green) | 1. Qualify candidate `f6651e0c305c2dbb4017d7e069318953b9cf8d3b` on `dev/pathfinder-goals-r2-candidate` against base `1081b7f`. 2. Re-run the shared suites, the planner (76) and the map (35); HostTests should match canonical (same 2 jar failures). 3. Return a receipt; no promotion. |
+| E-NUM-2 | Claude, existing engine lane `dev/pathfinder-engine` | READY (design only) | Implementation waits on owner contract approval; PF-E03 sequencing is unchanged | 1. Answer the five questions in [NUMERIC-MODEL-EXTENSIONS.md](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/proposals/NUMERIC-MODEL-EXTENSIONS.md) for secondary ingredients, shared inputs, non-monotonic rewards, optional tools and recipe chains. 2. Keep one numeric authority; no method is discarded. 3. Write a contract draft, with no engine code until approval. |
+| K-TRANSPORT-1 | ChatGPT Work, knowledge `dev/pathfinder-knowledge` | READY (research); bundling HOLD | Licence clearance for Shortest Path TSVs (BSD-2, but the copyright line is a placeholder) | 1. Build a transport and teleport knowledge model from sources cleared in [R2-SOURCE-INVESTIGATION.md](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-knowledge/sources/R2-SOURCE-INVESTIGATION.md). 2. Keep provenance per row. 3. No wiki (CC BY-NC-SA) text in the bundle. |
+| K-RATES-1 | ChatGPT Work, knowledge | READY (research); bundling HOLD | Same clearance path; Wise Old Man (MIT) needs attribution | 1. Add training-rate knowledge, with every figure labelled "best-case estimate" plus its source and conditions. 2. Keep AFK and slower methods. 3. Rates stay advisory, never a gate or completion input. |
+| K-DROPS-0 | ChatGPT Work, knowledge (investigation); **Owner** (redistribution clearance) | READY (investigation only); redistribution HOLD | Owner clearance before any dataset enters the repo | 1. Survey compliant drop-table acquisition: runtime lookup versus licensed bundle versus observed loot. 2. Write a licence matrix. 3. Do not redistribute restricted datasets. |
+| N-SPELL-1 | Solis, Native Account Intelligence `dev/pathfinder-native` | WAITING | Solis is on PF-N01-B-INTEGRATION (Firemaking only); needs owner authorization to widen scope | 1. Put central spellbook evidence (varbit 4070) into the Central Account Intelligence snapshot with a freshness state. 2. Planner consumer is `Account.spellbook` (already wired; reads null as UNKNOWN). 3. Native read only; no second account store. |
+| N-ORIGIN-1 | Solis, bank custody | WAITING | Same as N-SPELL-1; must respect the PREP-T01 bank-custody design | 1. Expose the qualified bank capture origin (`ACCEPTED_HOST_CAPTURE` or `SAME_ACCOUNT_STORE_RESTORE`) in the central snapshot. 2. Pathfinder then sends numeric/2 timed banks; until then, historical banks are omitted (never zero). 3. No `capturedRevision`. |
+| UI-SKILL-ICONS | Codex, UI / shared `NativeSprite` | READY | none | 1. Add all 24 authentic skill sprites as `NativeSprite.SKILL_*`. 2. Sailing uses a verified gameval-only rule: no invented sprite ID; `SpriteIdCheck` evidence must be recorded. 3. The Pathfinder consumer (`PathfinderGoalMap.skillIcon`) needs no change. |
+| PF-G-AC-DENOM | Claude, `dev/pathfinder-goals-r2` | READY | none | Remove untracked GEAR (14 of 302 on DT2) from the journey denominator; all views must show the same done/total. |
+| PF-G-AC-UNTRACKED | Claude, goals | READY | none | Add a separate UNTRACKED (player choice) state distinct from UNKNOWN (missing evidence), and re-check quantity-bearing GEAR lines as items. |
+| PF-G-AC-FIGHT | Claude, goals | READY | none | Make the 63 required encounters NEEDED, not OPTIONAL prep; advice stays INFO; no strategy text. |
+| PF-G-AC-PRIORITY | Claude, goals | READY | PF-G-AC-DENOM | Close Goal ordering: critical-path gates, then the largest training gaps, then items scheduled before their consumer. Non-actionable rows never lead. |
+| PF-G-AC-XOBJ | Claude, goals | BLOCKED | Owner decision on the goal-set source (GOALS-001 producer) | Read-only cross-goal shared-requirement and shared-stock detection; one numeric authority; no second goal store. |
+| PF-G-AC-DS1 | Coordinator / Owner review | HOLD | none | Extractor fix `e1b5236` gave the generic-graph DS1 node `requires: questPoints 32` and populated its items, combat and rewards. The graph is new in the candidate and read only by `pathfinder/goals/Knowledge.java`; the frozen DS1 path does not read it. This needs an acknowledgement before promotion. |
+
+**Receipt PF-G-R2-Q (hosted CI).**
+- The original candidate `9f903473e99481e01635dc8a9a1b85cc9b2c9d1b` ran as [run 47808073681](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47808073681). The pinned gate **failed** on Ubuntu and Windows at the first r02test-compiling step, because three `[unchecked]` casts break `-Xlint:all -Werror`. Local verification had used `-nowarn`.
+- The fix successor `f6651e0c305c2dbb4017d7e069318953b9cf8d3b` adds annotations only. It was pushed to `dev/pathfinder-goals-r2-candidate` as a fast-forward and mirrored to `recovery/solis/ci/pf-g-r2-q`, the CI trigger namespace.
+- On the successor, [run 47808739744](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47808739744) **passed all five jobs**: quick launch on Windows, the pinned gate on Ubuntu and Windows, and classpath resolution and lock on Ubuntu and Windows.
+- Locally: planner 76/76, map 35/35, and r02/r02test lint-clean.
+- The goals lane carries the same fix at `359cdeca3902ff98337bd73daeadaf770e578ee4`. The acceptance investigation is at `e7a21e7d0f5c74c7e765f57b39d01c262bdc5478` ([ACCEPTANCE-INVESTIGATION-R3.md](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/ACCEPTANCE-INVESTIGATION-R3.md)).
+- No PR is open: the session's GitHub token cannot create one.
+
+**Next executable (parallel, no shared files):**
+- Feral: PF-G-R2-Q on `f6651e0`.
+- Codex: UI-SKILL-ICONS.
+- ChatGPT Work: K-TRANSPORT-1, K-RATES-1 and K-DROPS-0 (research only).
+- Claude engine: E-NUM-2 (design only).
+- Claude goals: PF-G-AC-DENOM, then PF-G-AC-UNTRACKED and PF-G-AC-FIGHT, then PF-G-AC-PRIORITY.
+
+**Owner decisions needed:**
+- widen Solis scope for N-SPELL-1 and N-ORIGIN-1;
+- clearance for the K-* bundles and K-DROPS-0;
+- the goal-set source for PF-G-AC-XOBJ;
+- acknowledgement of PF-G-AC-DS1.
+
+**HOLD after handback.**
