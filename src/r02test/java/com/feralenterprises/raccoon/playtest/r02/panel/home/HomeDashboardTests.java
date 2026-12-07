@@ -191,7 +191,8 @@ public final class HomeDashboardTests {
 			check(treasure.objective.id.equals(comp.navigator().currentRequest().paramId()), "Home opens the exact authored goal");
 			comp.shell().goBack();
 			ObjectiveProgress accomplishment = authored.get(1);
-			check(HomeHighlights.win(List.of(accomplishment), history(), TestFixtures.registry(), NOW).id.equals("recent-1"),
+			var previousWin = HomeHighlights.win(List.of(), history(), TestFixtures.registry(), NOW);
+			check(previousWin.id.equals(HomeHighlights.win(List.of(accomplishment), history(), TestFixtures.registry(), NOW).id),
 				"An authored goal does not displace an existing verified session win automatically");
 			check(HomeHighlights.win(List.of(accomplishment), List.of(), TestFixtures.registry(), NOW).id.equals(accomplishment.objective.id),
 				"A verified authored completion is eligible for the weekly spotlight");
