@@ -753,7 +753,7 @@ public final class GoalPlanner {
 		n.detail.put("numericBasis", auth != null ? "AUTHORITY" : "PROVISIONAL");
 		if (auth != null) {
 			// Completion comes only from the authority's observation of the goal's own kind (never from a projection).
-			Map<String, Object> obs = auth.get("observed") instanceof Map ? (Map<String, Object>) auth.get("observed") : null;
+			@SuppressWarnings("unchecked") Map<String, Object> obs = auth.get("observed") instanceof Map ? (Map<String, Object>) auth.get("observed") : null;
 			String os = obs == null ? "ERROR" : String.valueOf(obs.get("status"));
 			n.detail.put("numericAuthority", authoritySummary(auth));
 			if ("COMPLETE".equals(os)) { n.status = DONE; n.sub = "Level " + target + " reached"; return; }
