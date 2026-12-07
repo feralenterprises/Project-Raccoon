@@ -1132,13 +1132,13 @@ See [canonical roadmap #1](https://github.com/feralenterprises/Project-Raccoon/i
 
 ### POL-001 — account isolation and production data integrity
 
-**Draft published · HOLD before promotion.** [PR #115](https://github.com/feralenterprises/Project-Raccoon/pull/115) at `f7979f30bdbe596e6291dab3008e602ccb35abb9`, reconciled with promoted HOME-001 on Windows playtest `ece26c1fe9022f1c22e252a008c3cba1b9e79e84`. Branch `polish/pol-001-account-data-integrity`.
+**ON_PLAYTEST · signed-in Windows acceptance pending.** The owner authorized promotion of [PR #115](https://github.com/feralenterprises/Project-Raccoon/pull/115). A guarded fast-forward moved Windows playtest from `7c4e49de12ceb28e38ab2abf00888885c33b7353` to `1081b7f940b954b8bfc2749986fa67a49bb3c88b`. The candidate preserves the promoted HOME-001, SETTINGS-001 and GOALS-001 work. Settings retains its profile controls across scope changes, clears account evidence on logout, and opens Capture for the current account.
+
+The combined tree passed HostTests 614/614, LiveTests 140/140, AccountCacheTests 33/33, HOME-001 73/73, objectives 182/182 and the assembled panel suite 434/434. The real RuneLite 1.13.8 combat suite passed 743 checks with 15 fixture-dependent skips. All five hosted jobs passed. [Exact-head hosted CI](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47725603431)
+
+Signed-in native acceptance remains pending. Follow the same-account bank restoration, account switch, world hop and restart checks at the promoted commit. [Native acceptance checklist](https://github.com/feralenterprises/Project-Raccoon/blob/1081b7f940b954b8bfc2749986fa67a49bb3c88b/docs/POL-001-ACCOUNT-DATA-INTEGRITY.md)
 
 A mounted baseline PLAY session at the login screen showed Demo A and Scurrius `12 / 10 kills · demo goal`. Normal PLAY now starts from a neutral account scope and admits live and restored evidence through the authenticated account binding. Logout, connection transitions and identity changes retire pending observations and account-bound views. Signed-out Home retains its sign-in prompt and tips. Settings and the reviewed reference routes stay accessible. The isolated REVIEW launch still provides fixtures.
-
-Local Temurin 11.0.33+10 compiled the host against RuneLite 1.13.8. HostTests 598/598, LiveTests 140/140, AccountCacheTests 33/33, P0LiveTests 54/54 and HOME-001 67/67 passed. The saved-bank tests cover delayed restore, logout, clean and returning accounts, and capture-time preservation. Hosted CI passed all five jobs on this exact candidate after retrying the Linux Maven Central rate limit. [Exact-head run 47721371410](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47721371410)
-
-The SETTINGS-001 draft (#113) can consume the same neutral snapshot and preview contract. On later composition, reconcile the overlapping Pathfinder host and session changes (#102/#103) and the Best in Bank Outfitter changes (#105) while retaining their existing activation decisions. Signed-in Windows acceptance and owner promotion remain pending. [Native acceptance checklist](https://github.com/feralenterprises/Project-Raccoon/blob/f7979f30bdbe596e6291dab3008e602ccb35abb9/docs/POL-001-ACCOUNT-DATA-INTEGRITY.md)
 
 ### SETTINGS-001 — native Settings consolidation (Dec 6 Pacific)
 
