@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -59,9 +60,26 @@ public final class GoalPlanner {
 	}
 
 	private final Knowledge k;
+	/** The authoritative numeric system, or null when no transport to it is wired (then every number is provisional). */
+	private final NumericAuthority numeric;
 
 	public GoalPlanner(Knowledge k) {
+		this(k, null);
+	}
+
+	public GoalPlanner(Knowledge k, NumericAuthority numeric) {
 		this.k = k;
+		this.numeric = numeric;
+	}
+
+	private boolean authoritative(String skill) {
+		return numeric != null && numeric.declaredSkills().contains(skill.toLowerCase(Locale.ROOT));
+	}
+
+	/** The authority's reply for one base-level goal of a declared skill; one request per (skill, level) per plan. */
+	private Map<String, Object> authorityReply(Build b, String skill, int level) {
+		return b.numericReplies.computeIfAbsent(skill + ":" + level, key ->
+			numeric.handle(NumericRequests.baseLevel("pf-goals:" + skill.toLowerCase(Locale.ROOT) + ":" + level, skill, level, b.a)));
 	}
 
 	/** Goals the planner can map: every quest, miniquest and diary tier, plus composite goals. */
@@ -118,6 +136,7 @@ public final class GoalPlanner {
 		/** skill -> required level -> requiring node ids, with the requirement's boost flag. */
 		final Map<String, TreeMap<Integer, List<Object[]>>> skillNeeds = new TreeMap<>();
 		final Set<String> expanding = new HashSet<>();
+		final Map<String, Map<String, Object>> numericReplies = new HashMap<>();
 
 		Build(Account a) {
 			this.a = a;
@@ -569,6 +588,12 @@ public final class GoalPlanner {
 			for (Map.Entry<Integer, List<Object[]>> lv : e.getValue().entrySet())
 				for (Object[] need : lv.getValue()) if (active.contains((String) need[0])) top = Math.max(top, lv.getKey());
 			if (top < 0) continue;
+			if (authoritative(skill)) {
+				// The authority plans this skill's owned stock; reserve what its confirmed projection uses so no other
+				// skill in the plan counts the same items again. The planner computes no projection of its own here.
+				reserve(ledger, authorityReply(b, skill, top));
+				continue;
+			}
 			if (have == null || have >= top || !k.recipes.containsKey(skill)) continue;
 			long fromXp = a.xp.containsKey(skill) ? a.xp.get(skill) : xpForLevel(have);
 			banked.put(skill, bankedXp(skill, have, fromXp, xpForLevel(top), ledger));
@@ -689,6 +714,20 @@ public final class GoalPlanner {
 	 * One stock ledger for the whole plan, so bank supplies counted toward one skill are not counted again for another.
 	 * Quantities are in tenths of an item to keep fractional secondaries exact.
 	 */
+	@SuppressWarnings("unchecked")
+	private static void reserve(Ledger ledger, Map<String, Object> reply) {
+		Object proj = reply == null ? null : reply.get("projection");
+		Object conf = proj instanceof Map ? ((Map<String, Object>) proj).get("confirmed") : null;
+		Object groups = conf instanceof Map ? ((Map<String, Object>) conf).get("groups") : null;
+		if (!(groups instanceof List)) return;
+		for (Object o : (List<Object>) groups) {
+			Map<String, Object> g = (Map<String, Object>) o;
+			String item = String.valueOf(g.get("item"));
+			if (!item.startsWith("item:")) continue;
+			ledger.tenths.merge(Integer.parseInt(item.substring(5)), -((Number) g.get("quantity")).longValue() * 10, Long::sum);
+		}
+	}
+
 	private static final class Ledger {
 		final Map<Integer, Long> tenths;
 		final boolean known, complete;
@@ -708,6 +747,23 @@ public final class GoalPlanner {
 		Long xp = b.a.xp.get(skill);
 		n.detail.put("haveLevel", have);
 		n.detail.put("haveXp", xp);
+		Map<String, Object> auth = authoritative(skill) ? authorityReply(b, skill, target) : null;
+		n.detail.put("numericBasis", auth != null ? "AUTHORITY" : "PROVISIONAL");
+		if (auth != null) {
+			// Completion comes only from the authority's observation of the goal's own kind (never from a projection).
+			Map<String, Object> obs = auth.get("observed") instanceof Map ? (Map<String, Object>) auth.get("observed") : null;
+			String os = obs == null ? "ERROR" : String.valueOf(obs.get("status"));
+			n.detail.put("numericAuthority", authoritySummary(auth));
+			if ("COMPLETE".equals(os)) { n.status = DONE; n.sub = "Level " + target + " reached"; return; }
+			if (!"NOT_COMPLETE".equals(os)) {
+				n.status = UNKNOWN;
+				n.sub = "ERROR".equals(os) ? "Numeric authority could not answer" : "Level not verified (" + os.toLowerCase(Locale.ROOT) + ")";
+				List<Map<String, Object>> options = new ArrayList<>();
+				options.add(authorityOption(auth));
+				n.detail.put("options", options);
+				return;
+			}
+		}
 		if (have == null) {
 			n.status = UNKNOWN;
 			n.sub = "Level unknown";
@@ -716,6 +772,13 @@ public final class GoalPlanner {
 		if (have >= target) {
 			n.status = DONE;
 			n.sub = "Level " + have;
+			return;
+		}
+		if (b.a.levelsStale.contains(skill)) {
+			// Saved level below the target proves nothing about now: the player may already have trained it.
+			n.status = UNKNOWN;
+			n.sub = "Saved level " + have + " · current level not read";
+			n.detail.put("levelStale", true);
 			return;
 		}
 		n.status = READY;
@@ -740,7 +803,8 @@ public final class GoalPlanner {
 		}
 		options.add(bo);
 		// Option: banked supplies.
-		if (bankedBySkill.containsKey(skill)) {
+		if (auth != null) options.add(authorityOption(auth));
+		else if (bankedBySkill.containsKey(skill)) {
 			// Computed once per skill toward its highest level the destination requires now (never toward a level only
 			// an alternative route asks for), so supplies are never counted twice or reserved for an optional path.
 			Map<String, Object> banked = new LinkedHashMap<>(bankedBySkill.get(skill));
@@ -777,6 +841,49 @@ public final class GoalPlanner {
 		}
 		options.add(train);
 		n.detail.put("options", options);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> authoritySummary(Map<String, Object> r) {
+		Map<String, Object> m = new LinkedHashMap<>();
+		m.put("schema", r.get("schema"));
+		Object kn = r.get("knowledge");
+		if (kn instanceof Map) {
+			m.put("engine", ((Map<String, Object>) kn).get("engine"));
+			m.put("methodsVersion", ((Map<String, Object>) kn).get("methodsVersion"));
+			m.put("methodsSha256", ((Map<String, Object>) kn).get("methodsSha256"));
+		}
+		if (r.get("observed") instanceof Map) m.put("observed", ((Map<String, Object>) r.get("observed")).get("status"));
+		m.put("remaining", r.get("remaining"));
+		m.put("reachability", r.get("reachability"));
+		if ("ERROR".equals(r.get("type")) || r.get("error") != null) m.put("error", r.get("error"));
+		return m;
+	}
+
+	/** The authority's owned-stock projection as the skill's bank option: confirmed (current stock) and conditional. */
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> authorityOption(Map<String, Object> r) {
+		Map<String, Object> o = option("bank", "Use owned supplies (authoritative)");
+		o.put("authority", "pathfinder.numeric/1");
+		Map<String, Object> proj = r.get("projection") instanceof Map ? (Map<String, Object>) r.get("projection") : null;
+		if (proj == null) {
+			o.put("available", null);
+			o.put("text", "The numeric authority gave no projection" + (r.get("error") != null ? ": " + r.get("error") : ""));
+			return o;
+		}
+		Map<String, Object> conf = (Map<String, Object>) proj.get("confirmed"), cond = (Map<String, Object>) proj.get("conditional");
+		o.put("confirmed", conf);
+		o.put("conditional", cond);
+		o.put("reachability", r.get("reachability"));
+		boolean reaches = conf != null && Boolean.TRUE.equals(conf.get("reachesTarget"));
+		boolean condReaches = cond != null && Boolean.TRUE.equals(cond.get("reachesTarget"));
+		o.put("available", reaches);
+		o.put("coversGap", reaches);
+		o.put("text", reaches ? "Current owned stock reaches the level (" + conf.get("burns") + " actions)"
+			: condReaches ? "Only stock last seen in a saved bank would reach it; not confirmed now"
+			: "Owned stock reaches level " + (conf == null ? "?" : conf.get("projectedLevel")) + " at most");
+		o.put("note", proj.get("note"));
+		return o;
 	}
 
 	private static Map<String, Object> option(String id, String label) {

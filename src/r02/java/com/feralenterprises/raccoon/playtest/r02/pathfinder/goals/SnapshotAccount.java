@@ -52,6 +52,8 @@ public final class SnapshotAccount {
 			SkillObservation o = s.skill(skill.toLowerCase(Locale.ROOT));
 			Map<String, Object> e = new LinkedHashMap<>();
 			if (o.level().hasValue()) e.put("level", (long) o.level().value());
+			// A saved level is a lower bound (base levels never fall), not proof of the current level.
+			if (o.level().hasValue() && o.level().status() != EvidenceStatus.VERIFIED) e.put("levelStale", true);
 			if (o.exactXp().hasValue() && o.exactXp().status() == EvidenceStatus.VERIFIED) e.put("xp", o.exactXp().value());
 			if (!e.isEmpty()) skills.put(skill, e);
 		}

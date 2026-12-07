@@ -29,6 +29,7 @@ public final class GoalPlannerTests {
 		layoutGoalOnTop();
 		livingMap();
 		alternativesNeverMandatory();
+		numericAuthority();
 		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
 			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
 				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
@@ -245,6 +246,60 @@ public final class GoalPlannerTests {
 		}
 		check("ALT-INV over all " + goals + " goals: no alternative-only node is ever a route step, next step or outstanding requirement"
 			+ (first == null ? "" : " (first leak: " + first + ")"), bad == 0 && goals > 250);
+	}
+
+	/** A stand-in authority that records requests and answers like the engine's numeric planner would. */
+	static final class StubAuthority implements NumericAuthority {
+		final List<Map<String, Object>> requests = new ArrayList<>();
+		final String observed;
+		StubAuthority(String observed) { this.observed = observed; }
+		public java.util.Set<String> declaredSkills() { return java.util.Collections.singleton("firemaking"); }
+		@SuppressWarnings("unchecked")
+		public Map<String, Object> handle(Map<String, Object> request) {
+			requests.add(request);
+			String json = "{\"schema\":\"pathfinder.numeric/1\",\"type\":\"NUMERIC_PLAN_RESPONSE\","
+				+ "\"knowledge\":{\"engine\":\"pf-e03\",\"methodsVersion\":\"stub\"},"
+				+ "\"observed\":{\"status\":\"" + observed + "\"},\"remaining\":{\"atMost\":100},\"reachability\":\"CONFIRMED_REACHABLE\","
+				+ "\"projection\":{\"confirmed\":{\"groups\":[{\"method\":\"fm:burn:normal\",\"item\":\"item:1511\",\"quantity\":40}],"
+				+ "\"burns\":40,\"reachesTarget\":true,\"projectedLevel\":75},\"conditional\":{\"reachesTarget\":true}}}";
+			return (Map<String, Object>) Json.parse(json);
+		}
+	}
+
+	/** Owner response: one authoritative numeric system. The planner defers to it for every skill it declares. */
+	@SuppressWarnings("unchecked")
+	static void numericAuthority() throws Exception {
+		Knowledge kf = k.withFacts(java.util.Collections.singletonList(sheet()));
+		Map<String, Object> m = acct(bank(0), true);
+		((Map<String, Object>) m.get("bank")).put("1511", 40L);
+		StubAuthority notYet = new StubAuthority("NOT_COMPLETE");
+		Map<String, Object> plan = new GoalPlanner(kf, notYet).plan("DESERT_TREASURE_II", new Account(m), false);
+		Map<String, Object> fm = node(plan, "skill:FIREMAKING:75");
+		Map<String, Object> bankOpt = option(fm, "bank");
+		Map<String, Object> req = notYet.requests.get(0);
+		check("NUM-1 a declared skill's owned-stock projection comes from the authority, in a strict numeric/1 request",
+			"AUTHORITY".equals(detail(fm).get("numericBasis")) && "pathfinder.numeric/1".equals(bankOpt.get("authority"))
+				&& "pathfinder.numeric/1".equals(req.get("schema")) && "firemaking".equals(((Map<String, Object>) req.get("goal")).get("skill"))
+				&& ((Map<String, Object>) req.get("account")).get("containers") != null);
+		check("NUM-2 a skill the authority does not declare stays visibly provisional",
+			"PROVISIONAL".equals(detail(node(plan, "skill:MAGIC:75")).get("numericBasis")));
+		StubAuthority done = new StubAuthority("COMPLETE");
+		Map<String, Object> low = acct(bank(0), true); // planner's own evidence says level 50, below 75
+		Map<String, Object> donePlan = new GoalPlanner(kf, done).plan("DESERT_TREASURE_II", new Account(low), false);
+		StubAuthority unsure = new StubAuthority("INDETERMINATE");
+		Map<String, Object> unsurePlan = new GoalPlanner(kf, unsure).plan("DESERT_TREASURE_II", new Account(low), false);
+		check("NUM-3 completion of a declared skill comes only from the authority's observation; indeterminate is unknown",
+			"DONE".equals(node(donePlan, "skill:FIREMAKING:75").get("status")) && "UNKNOWN".equals(node(unsurePlan, "skill:FIREMAKING:75").get("status")));
+		Map<String, Object> staleLv = acct(bank(0), true);
+		((Map<String, Object>) ((Map<String, Object>) staleLv.get("skills")).get("MAGIC")).put("levelStale", true);
+		((Map<String, Object>) ((Map<String, Object>) staleLv.get("skills")).get("HERBLORE")).put("level", 70L);
+		((Map<String, Object>) ((Map<String, Object>) staleLv.get("skills")).get("HERBLORE")).put("levelStale", true);
+		Map<String, Object> stalePlan = new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(staleLv), false);
+		check("STALE-1 a saved level below the target is unknown, not a gap to train; a saved level above it still proves it",
+			"UNKNOWN".equals(node(stalePlan, "skill:MAGIC:75").get("status")) && "DONE".equals(node(stalePlan, "skill:HERBLORE:62").get("status")));
+		Map<String, Object> noAuth = new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(m), false);
+		check("NUM-4 without a wired authority the planner's figures are marked provisional, never authoritative",
+			"PROVISIONAL".equals(detail(node(noAuth, "skill:FIREMAKING:75")).get("numericBasis")));
 	}
 
 	static void check(String name, boolean ok) {

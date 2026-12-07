@@ -36,6 +36,8 @@ public final class Account {
 	/** Quest points the client itself reported, or null; preferred over summing quest rewards. */
 	public final Integer questPointsObserved;
 	public final Integer combatLevel;
+	/** Skills whose level comes from saved (stale) evidence: a lower bound, not the current level. */
+	public final java.util.Set<String> levelsStale;
 	/** Verified account type (REGULAR, IRONMAN, ULTIMATE, HARDCORE, GROUP, ...), or null when unknown. */
 	public final String accountType;
 
@@ -51,6 +53,10 @@ public final class Account {
 			if (s.get("xp") != null) x.put(e.getKey(), (Long) s.get("xp"));
 		}
 		levels = Collections.unmodifiableMap(lv);
+		java.util.Set<String> st = new java.util.TreeSet<>();
+		if (skills != null) for (Map.Entry<String, Object> e : ((Map<String, Object>) skills).entrySet())
+			if (Boolean.TRUE.equals(((Map<String, Object>) e.getValue()).get("levelStale"))) st.add(e.getKey());
+		levelsStale = Collections.unmodifiableSet(st);
 		xp = Collections.unmodifiableMap(x);
 		Map<String, String> q = new LinkedHashMap<>();
 		if (m.get("quests") != null) for (Map.Entry<String, Object> e : ((Map<String, Object>) m.get("quests")).entrySet())
