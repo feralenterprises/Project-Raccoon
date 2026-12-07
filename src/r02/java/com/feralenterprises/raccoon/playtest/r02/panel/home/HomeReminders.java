@@ -70,8 +70,10 @@ final class HomeReminders {
 
 		if (complete(s.diary("Morytania Medium")) || complete(s.diary("Morytania Hard")) || complete(s.diary("Morytania Elite")))
 			rows.add(new Row("Robin's bone exchange", "Daily perk unlocked", "Bring bones to Robin in Port Phasmatys for bonemeal and buckets of slime. Check with Robin for today's allowance.", 526, 4));
-		if (complete(s.diary("Falador Elite")) || complete(s.diary("Falador Hard")))
-			rows.add(new Row("Falador shield Prayer restore", "Daily perk unlocked", "Use the shield's Restore option to replenish Prayer. The shield shows its remaining uses.", 13120, 4));
+		boolean faladorElite = complete(s.diary("Falador Elite"));
+		if (faladorElite || complete(s.diary("Falador Hard")))
+			rows.add(new Row("Falador shield Prayer restore", "Daily perk unlocked",
+				"Use Recharge Prayer on your shield. Use Check to see the remaining daily charges.", faladorElite ? 13120 : 13119, 4));
 		if (complete(s.diary("Lumbridge & Draynor Elite")))
 			rows.add(new Row("Explorer's ring alchemy", "Daily perk unlocked", "Explorer's ring 4 offers 30 daily High Alchemy casts without runes. Check the ring for remaining casts.", 13128, 4));
 		if (complete(s.quest("The Hand in the Sand"))

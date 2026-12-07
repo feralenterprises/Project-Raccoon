@@ -25,7 +25,7 @@ final class HomeTips {
 		// https://oldschool.runescape.wiki/w/Food/Fast_foods
 		new Tip("How does combo eating work?",
 			"Within one game tick, click regular food, then a combo food such as cooked karambwan or halibut. "
-				+ "For a triple eat, sip a Saradomin brew in between: food → brew → combo food.", 3144),
+				+ "For a triple eat, sip a Saradomin brew in between: food → brew → combo food. Food attack delays still add together.", 3144),
 		// https://oldschool.runescape.wiki/w/Bob_Barter
 		new Tip("Can Bob Barter decant noted potions?",
 			"Members can take noted or unnoted potions to Bob at the Grand Exchange and choose the doses per vial.", 139)

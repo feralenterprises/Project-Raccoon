@@ -9,6 +9,8 @@ import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveTemplates;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -101,7 +103,11 @@ final class HomeProgress {
 	}
 
 	private static void addMilestone(List<Row> rows, FixtureSnapshot snapshot) {
-		Map<String, Long> trained = snapshot.currentLogin().map(ArchiveRecord::xpBySkill).orElse(Map.of());
+		Map<String, Long> trained = new LinkedHashMap<>();
+		snapshot.currentLogin().ifPresent(login -> {
+			if (current(login.xp())) login.xpBySkill().forEach((skill, xp) -> trained.merge(skill.toLowerCase(Locale.ROOT), xp, Long::sum));
+		});
+		if (trained.isEmpty()) return;
 		List<String> skills = new ArrayList<>(AccountSkills.ALL);
 		skills.sort(Comparator.<String>comparingLong(skill -> trained.getOrDefault(skill, 0L)).reversed()
 			.thenComparing(Comparator.naturalOrder()));
