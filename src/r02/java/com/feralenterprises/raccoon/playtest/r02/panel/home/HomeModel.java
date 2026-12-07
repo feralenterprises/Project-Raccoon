@@ -97,7 +97,7 @@ final class HomeModel {
 		showNext = signedIn && target > 0 && (!live || kc != null && kc < target);
 		showCooking = signedIn && (!live || cooking != null && cooking < COOKING_TARGET);
 		showConstruction = signedIn && (!live || construction != null && construction < CONSTRUCTION_TARGET);
-		constructionValue = live && construction != null ? "Level " + construction + " · " + (CONSTRUCTION_TARGET - construction) + " to go" : "XP remaining unavailable";
+		constructionValue = live && showConstruction ? "Level " + construction + " · " + (CONSTRUCTION_TARGET - construction) + " to go" : "XP remaining unavailable";
 		otherNote = !live || showCooking || showConstruction ? null
 			: cooking == null || construction == null ? "Suggestions appear once your levels are observed."
 			: "No outstanding milestones from your verified levels.";

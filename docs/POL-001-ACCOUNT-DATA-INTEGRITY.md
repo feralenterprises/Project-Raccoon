@@ -35,12 +35,13 @@ The review retains its demo controls. PLAY creates its account view from the ver
   and counts carry no progress. Fixture values remain usable in the explicit review.
 
 Home and Settings work can consume `RouteContext.snapshot()` and `RouteContext.preview()`. Personal actions and
-services use the view's current scope. The existing Pathfinder activation policy applies. Native composition work
-on the host or Outfitter should reconcile the shared-file hunks before integration.
+services use the view's current scope. The existing Pathfinder activation policy applies. Native composition work on the host or Outfitter should reconcile the shared-file hunks before integration.
+Pathfinder C2/C3 (#102 and #103) overlaps the native host, live frame, session or host tests. Best in Bank
+retention (#105) overlaps Outfitter. The independent Home and Settings redesigns can use the same account contract.
 
 ## Windows acceptance at the draft PR’s exact head
 
-Use the three existing verified owner input ZIPs. Work in a checkout of the exact candidate SHA in the PR and verify
+Use the three existing verified owner input ZIPs. Work in a clean checkout of the exact candidate SHA in the PR and verify
 it with `git rev-parse HEAD`. Use the existing owner playtest folder and approved RuneLite profiles. Use two game
 test accounts with visibly different banks, boss counts or history, ideally one with no TPT history. The same RuneLite
 configuration profile for both accounts exercises the account boundary separately from UI preferences.
