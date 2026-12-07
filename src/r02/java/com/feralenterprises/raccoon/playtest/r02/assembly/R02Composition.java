@@ -150,8 +150,10 @@ public final class R02Composition implements Disposable {
 		return reg.factory().create(new PageContext(r));
 	}
 
-	private static boolean referenceRoute(RouteId r) {
+	private boolean referenceRoute(RouteId r) {
 		switch (r) {
+			case HOME:
+				return unavailable == StateNotice.Presence.SIGNED_OUT;
 			case SETTINGS:
 			case PATHFINDER:
 			case OUTFIT:

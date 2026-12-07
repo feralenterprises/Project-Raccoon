@@ -4,7 +4,9 @@
 
 Windows playtest at `11dcef858e3aaae7c99bb54453e509499c10c1eb` was the implementation base. Main was
 `0f550725b503b60d942f17ee8c5e5c6619c06a71`, with the same source tree. The engineering queue was
-`26e2c227d9db7c6680a44c210a9cd5ae65c40be8`. The toolchain is Temurin 11.0.33+10, Gradle 8.10 and RuneLite 1.13.8.
+`26e2c227d9db7c6680a44c210a9cd5ae65c40be8`. HOME-001 landed during review. The draft integrates the promoted
+Windows playtest head `ece26c1fe9022f1c22e252a008c3cba1b9e79e84` and keeps its signed-out Home and tips.
+The toolchain is Temurin 11.0.33+10, Gradle 8.10 and RuneLite 1.13.8.
 
 A headless mount of the baseline PLAY session with the accepted lane inputs at `LOGIN_SCREEN` produced
 `Demo A · Offline`, a Scurrius kill count of 12 and the Home card text `12 / 10 kills · demo goal`.
@@ -20,8 +22,8 @@ The review retains its demo controls. PLAY creates its account view from the ver
 `LiveObservation`, `LiveFrame` and the existing Central Account Intelligence projection.
 
 - Signed out, waiting for a verified identity, and reconnecting all publish a neutral scope. Personal route factories
-  are withheld. Settings, Pathfinder reference views, Wiki Outfitter, Boss Chronicle reference views and Feral Friends
-  reference views can read the empty snapshot. The existing per-source account readiness still applies after login.
+  are withheld. Signed-out Home keeps its tips and sign-in prompt. Settings, Pathfinder reference views, Wiki
+  Outfitter, Boss Chronicle reference views and Feral Friends reference views can read the empty snapshot. The existing per-source account readiness still applies after login.
 - Scope change disposes scoped pages and their subscriptions, resets navigation history, retires Best in Bank offers
   and withdraws account services from old contexts. Chronicle's manual count editor and the existing Pathfinder map
   close with their page. Loot import invalidates its confirmation at the native account boundary.

@@ -1,0 +1,120 @@
+package com.feralenterprises.raccoon.playtest.r02.panel.home;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Benefit;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Claim;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+final class HomeReminders {
+	static final class Row {
+		final String title, text, detail;
+		final int itemId, priority;
+
+		Row(String title, String text, String detail, int itemId, int priority) {
+			this.title = title;
+			this.text = text;
+			this.detail = detail;
+			this.itemId = itemId;
+			this.priority = priority;
+		}
+	}
+
+	private static final String[] TIERS = {"Elite", "Hard", "Medium", "Easy"};
+
+	private HomeReminders() { }
+
+	static List<Row> rows(FixtureSnapshot s, Instant now) {
+		if (!s.scope().live()) return List.of();
+		List<Row> rows = new ArrayList<>();
+		boolean membersWorld = !current(s.membersWorld()) || s.membersWorld().value();
+		if (!membersWorld) return rows;
+
+		AccountMaintenance maintenance = s.maintenance();
+		if (complete(s.quest("Throne of Miscellania"))) {
+			boolean attention = current(maintenance.reducedYield) && maintenance.reducedYield.value()
+				|| current(maintenance.approval) && maintenance.approval.value() < 100;
+			String status = attention ? "Needs attention" : "Status unknown";
+			if (current(maintenance.reducedYield) && current(maintenance.approval) && !attention)
+				status = "Yield on track · Verified";
+			else if (current(maintenance.approval) && attention)
+				status = "Needs attention · Verified";
+			String detail = "Coffer " + number(maintenance.coffer, " coins")
+				+ ". Approval " + number(maintenance.approval, "%")
+				+ ". " + (current(maintenance.reducedYield)
+					? maintenance.reducedYield.value() ? "Reduced yield observed." : "No yield reduction observed."
+					: "Resource yield impact unknown.");
+			rows.add(new Row("Kingdom of Miscellania", status, detail, 995, attention ? 0 : 3));
+		}
+
+		addDiary(rows, s, now, "Varrock", Benefit.BATTLESTAVES, "Battlestaves", "Zaff sells these daily after the Varrock diary unlock.", 1391);
+		addDiary(rows, s, now, "Kandarin", Benefit.FLAX, "Flax exchange", "Take noted flax to the flax keeper for the daily bow string exchange.", 1779);
+		addDiary(rows, s, now, "Wilderness", Benefit.WILDERNESS_RUNES, "Wilderness runes",
+			"Lundail offers runes daily in the Deep Wilderness Dungeon.", 554);
+		if (complete(s.quest("Tears of Guthix")))
+			rows.add(claim("Tears of Guthix", "Weekly", maintenance.claim(Benefit.TEARS_OF_GUTHIX),
+				"After your first game, entry requires one quest point or 100,000 XP since you last played. Juna can confirm eligibility.",
+				0, now));
+
+		rows.sort(Comparator.comparingInt(row -> row.priority));
+		return rows;
+	}
+
+	private static void addDiary(List<Row> rows, FixtureSnapshot s, Instant now, String region, Benefit benefit,
+			String title, String detail, int itemId) {
+		for (String tier : TIERS) {
+			if (!complete(s.diary(region + " " + tier))) continue;
+			rows.add(claim(title, "Daily", s.maintenance().claim(benefit), detail, itemId, now));
+			return;
+		}
+	}
+
+	private static Row claim(String title, String cadence, Claim claim, String detail, int itemId, Instant now) {
+		if (claim == null || now.isBefore(claim.observedAt) || !now.isBefore(claim.validUntil)
+				|| claim.nextCheck != null && !now.isBefore(claim.nextCheck) && claim.status != AccountMaintenance.Status.AVAILABLE)
+			return new Row(title, cadence + " · Status unknown", detail, itemId, 3);
+
+		String state;
+		switch (claim.status) {
+			case AVAILABLE: state = "Available"; break;
+			case CLAIMED: state = "Claimed"; break;
+			case INELIGIBLE: state = "Ineligible"; break;
+			default: state = "On cooldown"; break;
+		}
+		String confidence;
+		switch (claim.confidence) {
+			case VERIFIED: confidence = "Verified"; break;
+			case ESTIMATED: confidence = "Estimated"; break;
+			default: confidence = "Manually confirmed"; break;
+		}
+		if (claim.nextCheck != null && claim.nextCheck.isAfter(now)) {
+			long minutes = Math.max(1, Duration.between(now, claim.nextCheck).toMinutes());
+			detail += minutes < 60 ? " Check again in " + minutes + " min."
+				: " Check again in " + (minutes / 60) + "h " + (minutes % 60) + "m.";
+		}
+		int priority = claim.status == AccountMaintenance.Status.AVAILABLE
+			&& claim.confidence != AccountMaintenance.Confidence.ESTIMATED ? 1 : 2;
+		return new Row(title, cadence + " · " + state + " · " + confidence, detail + " " + claim.evidence, itemId, priority);
+	}
+
+	private static boolean complete(Evidence<QuestState> e) {
+		return current(e) && e.value() == QuestState.COMPLETE;
+	}
+
+	static boolean current(Evidence<?> e) {
+		return e.status() == EvidenceStatus.VERIFIED || e.status() == EvidenceStatus.VERIFIED_ZERO;
+	}
+
+	private static String number(Evidence<? extends Number> e, String suffix) {
+		if (!e.hasValue()) return "unknown";
+		String value = HomeModel.fmt(e.value().longValue()) + suffix;
+		return current(e) ? value + " · verified" : value + " · saved";
+	}
+}

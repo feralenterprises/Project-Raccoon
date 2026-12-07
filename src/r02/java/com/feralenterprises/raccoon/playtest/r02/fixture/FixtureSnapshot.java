@@ -80,6 +80,7 @@ public final class FixtureSnapshot {
 	private final List<ImportedLoot> importedLoot;
 	private final ActivityObservation activity;
 	private final Evidence<Boolean> archiveAvailable;
+	private final AccountMaintenance maintenance;
 	private final Evidence<Boolean> membersWorld;
 	private final Map<String, Evidence<Integer>> goalProgress;
 	private final Map<Integer, ObservedItem> observedItems;
@@ -118,6 +119,7 @@ public final class FixtureSnapshot {
 		importedLoot = List.copyOf(b.importedLoot);
 		activity = b.activity;
 		archiveAvailable = b.archiveAvailable;
+		maintenance = scope.live() ? b.maintenance : AccountMaintenance.UNKNOWN;
 		membersWorld = b.membersWorld;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
@@ -223,6 +225,7 @@ public final class FixtureSnapshot {
 	public Evidence<Ownership> ownership(String petKey) { return collection.getOrDefault(petKey, Evidence.unknown()); }
 	/** Whether the archive was observed at all; when not, an empty {@link #archive()} means unknown, not "no sessions". */
 	public Evidence<Boolean> archiveAvailable() { return archiveAvailable; }
+	public AccountMaintenance maintenance() { return maintenance; }
 	/** The world this live scope is on: true members, false free-to-play; unknown when not observed (never assumed). */
 	public Evidence<Boolean> membersWorld() { return membersWorld; }
 	public List<ArchiveRecord> archive() { return archive; }
@@ -262,6 +265,7 @@ public final class FixtureSnapshot {
 		private List<ImportedLoot> importedLoot = List.of();
 		private ActivityObservation activity = ActivityObservation.none();
 		private Evidence<Boolean> archiveAvailable = Evidence.unknown();
+		private AccountMaintenance maintenance = AccountMaintenance.UNKNOWN;
 		private Evidence<Boolean> membersWorld = Evidence.unknown();
 		public Builder membersWorld(Evidence<Boolean> e) { membersWorld = Objects.requireNonNull(e); return this; }
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
@@ -314,6 +318,10 @@ public final class FixtureSnapshot {
 		public Builder currentLogin(ArchiveRecord record) { currentLogin = record; return this; }
 		public Builder importedLoot(List<ImportedLoot> rows) { importedLoot = List.copyOf(rows); return this; }
 
+		public Builder maintenance(AccountMaintenance observations) {
+			maintenance = Objects.requireNonNull(observations);
+			return this;
+		}
 		public Builder archive(Evidence<Boolean> available, List<ArchiveRecord> records) {
 			archiveAvailable = Objects.requireNonNull(available);
 			if (!available.hasValue() && !records.isEmpty()) throw new IllegalArgumentException("records need an observed archive");

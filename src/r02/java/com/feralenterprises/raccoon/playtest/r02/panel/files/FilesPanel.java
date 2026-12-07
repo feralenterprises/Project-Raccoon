@@ -135,9 +135,17 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
 		transition++;
-		if (!returning && request != null && request.param() == RouteRequest.Param.SESSION && model.record(request.paramId()) != null)
+		if (!returning && request != null && request.param() == RouteRequest.Param.OBJECTIVE
+				&& objective(request.paramId()) != null) {
+			detailId = null;
+			listReturn = null;
+			objectivesMode = true;
+			openObjective(request.paramId());
+		} else if (!returning && request != null && request.param() == RouteRequest.Param.SESSION
+				&& model.record(request.paramId()) != null) {
+			objectiveId = null;
 			openDetail(request.paramId(), null);
-		else if (detailId == null) restoreList();
+		} else if (detailId == null) restoreList();
 	}
 
 	@Override public boolean hasLocalBack() { return detailId != null || objectiveId != null; }
@@ -447,7 +455,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	static final Color GOLD = new Color(0xe8c46a), METER = new Color(0xb8cc94);
 
 	private ObjectiveProgress objective(String id) {
-		for (ObjectiveProgress p : context.objectives().board().entries) if (p.objective.id.equals(id)) return p;
+		Objectives.Board board = context.objectives().board();
+		if (!java.util.Objects.equals(board.account, context.snapshot().scope().account())) return null;
+		for (ObjectiveProgress p : board.entries) if (p.objective.id.equals(id)) return p;
 		return null;
 	}
 

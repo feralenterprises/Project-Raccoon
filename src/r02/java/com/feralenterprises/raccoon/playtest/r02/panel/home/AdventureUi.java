@@ -431,7 +431,8 @@ public final class AdventureUi {
 		private String fallback, title, subtitle, end;
 		private final String chevron;
 		private final Label detail;
-		private boolean open, last;
+		private boolean open, last, iconless;
+		private Color titleColor = ROW_TITLE;
 
 		Row(UiContext ui, BufferedImage icon, String fallback, String title, String subtitle, String end, String chevron,
 			String detailText, Runnable action) {
@@ -456,6 +457,8 @@ public final class AdventureUi {
 		}
 
 		void setLast(boolean last) { this.last = last; repaint(); }
+		void setIconless(boolean iconless) { this.iconless = iconless; }
+		void setTitleColor(Color titleColor) { this.titleColor = titleColor; }
 
 		boolean open() { return open; }
 
@@ -487,7 +490,9 @@ public final class AdventureUi {
 			return w;
 		}
 
-		private int copyWidth(int width) { return Math.max(1, width - 25 - 5 - (endWidth() > 0 ? 5 + endWidth() : 0)); }
+		private int copyX() { return iconless ? 0 : 30; }
+
+		private int copyWidth(int width) { return Math.max(1, width - copyX() - (endWidth() > 0 ? 5 + endWidth() : 0)); }
 
 		private int copyHeight(int width) {
 			int cw = copyWidth(width);
@@ -505,7 +510,7 @@ public final class AdventureUi {
 			return h;
 		}
 
-		@Override public int minimumContentWidth() { return 25 + 5 + 40 + endWidth(); }
+		@Override public int minimumContentWidth() { return copyX() + 40 + endWidth(); }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(225, heightForWidth(225)); }
 
@@ -521,7 +526,7 @@ public final class AdventureUi {
 			int w = getWidth(), sh = summaryHeight(w);
 			int iy = (sh - 25) / 2;
 			if (icon != null) contain(g2, icon, 0, iy, 25, 25);
-			else {
+			else if (!iconless) {
 				g2.setColor(new Color(0x7c, 0x69, 0x43, 0x80));
 				g2.drawRect(0, iy, 24, 24);
 				g2.setFont(Style.TINY.font(ui));
@@ -530,11 +535,11 @@ public final class AdventureUi {
 				g2.setColor(MUTED);
 				g2.drawString(ab, (25 - fm.stringWidth(ab)) / 2, iy + (25 + fm.getAscent()) / 2 - 2);
 			}
-			int cx = 30, cw = copyWidth(w);
+			int cx = copyX(), cw = copyWidth(w);
 			FontMetrics t = g2.getFontMetrics(Style.ROW.font(ui)), m = g2.getFontMetrics(Style.TINY.font(ui));
 			int y = (sh - copyHeight(w)) / 2;
 			g2.setFont(Style.ROW.font(ui));
-			g2.setColor(ROW_TITLE);
+			g2.setColor(titleColor);
 			for (String l : TextWrap.wrap(title, t, cw)) { g2.drawString(l, cx, y + t.getAscent()); y += t.getHeight(); }
 			if (subtitle != null && !subtitle.isEmpty()) {
 				g2.setFont(Style.TINY.font(ui));
@@ -577,7 +582,7 @@ public final class AdventureUi {
 					StringBuilder b = new StringBuilder(title);
 					if (subtitle != null && !subtitle.isEmpty()) b.append(", ").append(subtitle);
 					if (end != null) b.append(", ").append(end);
-					if (icon == null) b.append(" (image unavailable: ").append(fallback).append(')');
+					if (icon == null && !iconless) b.append(" (image unavailable: ").append(fallback).append(')');
 					return b.toString();
 				}
 				@Override public String getAccessibleDescription() { return detail != null && open ? detail.text() : null; }

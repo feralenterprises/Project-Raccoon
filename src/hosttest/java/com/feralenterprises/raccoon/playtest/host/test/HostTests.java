@@ -806,8 +806,8 @@ public final class HostTests {
 		edt(() -> { s.setMode(PlaytestSession.Mode.PLAY); s.start(ClientPhase.OPEN); return null; });
 		checkNeutral(s, "Signed out");
 		crawl(s);
-		T.that("PLAY signed out mounts Settings and static reference routes only", contexts.keySet().equals(Set.of(
-			RouteId.SETTINGS, RouteId.OUTFIT, RouteId.PATHFINDER, RouteId.CHRONICLE, RouteId.FRIENDS)));
+		T.that("PLAY signed out mounts Home, Settings and static reference routes only", contexts.keySet().equals(Set.of(
+			RouteId.HOME, RouteId.SETTINGS, RouteId.OUTFIT, RouteId.PATHFINDER, RouteId.CHRONICLE, RouteId.FRIENDS)));
 		edt(() -> {
 			var settings = contexts.get(RouteId.SETTINGS);
 			T.that("PLAY signed out Settings is outside preview", !settings.preview());

@@ -4,11 +4,11 @@ import java.util.Objects;
 
 /**
  * An immutable navigation target: a route id plus at most one typed payload id (R02 dispatch: "route plus optional
- * encounter/session/milestone ID"). Payloads are stable ids, never objects, so no route compiles against another.
+ * encounter/session/milestone/objective ID"). Payloads are stable ids, never objects, so no route compiles against another.
  */
 public final class RouteRequest {
 	/** The payload kinds a route may receive. */
-	public enum Param { ENCOUNTER, SESSION, MILESTONE }
+	public enum Param { ENCOUNTER, SESSION, MILESTONE, OBJECTIVE }
 
 	private final String route;
 	private final Param param;

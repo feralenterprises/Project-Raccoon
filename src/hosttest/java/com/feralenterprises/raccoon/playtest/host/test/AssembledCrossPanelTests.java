@@ -203,8 +203,16 @@ public final class AssembledCrossPanelTests {
 		List<RouteRegistration> lanes = LaneDiscovery.load(loader, zip, pkg.root, dispatcher);
 		PlaytestSession live = edt(() -> new PlaytestSession(pkg, dispatcher, new DefaultFontSource(), null, lanes, RunRecord.memory()));
 		Set<RouteId> reference = Set.of(RouteId.PATHFINDER, RouteId.OUTFIT, RouteId.CHRONICLE, RouteId.FRIENDS, RouteId.SETTINGS);
+		Set<RouteId> signedOutReference = java.util.EnumSet.copyOf(reference);
+		signedOutReference.add(RouteId.HOME);
 		edt(() -> { live.setMode(PlaytestSession.Mode.PLAY); live.start(ClientPhase.OPEN); return null; });
-		assertNeutralRoutes(live, reference, "clean signed-out launch");
+		assertNeutralRoutes(live, signedOutReference, "clean signed-out launch");
+		T.that("PLAY signed-out Home retains its tip and sign-in prompt without personal rows", edt(() -> {
+			live.shell().navigator().navigate(RouteId.HOME.id());
+			JComponent home = content(live.shell());
+			return !named(home, "home-sign-in").isEmpty() && !named(home, "home-tip").isEmpty()
+				&& named(home, "home-activity").isEmpty() && named(home, "home-goal").isEmpty() && named(home, "home-win-link").isEmpty();
+		}));
 		var time = java.time.Instant.parse("2026-12-06T12:00:00Z");
 		var reading = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(
 			com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.accountKey(73L), time)
@@ -219,7 +227,7 @@ public final class AssembledCrossPanelTests {
 		T.that("PLAY the same account after reconnect can access its bank capture", edt(() ->
 			dispatcher.current().container(com.feralenterprises.raccoon.playtest.r02.fixture.Container.BANK).items().equals(Map.of(995, 123_456L))));
 		edt(() -> { live.clientPhase(ClientPhase.OPEN); return null; });
-		assertNeutralRoutes(live, reference, "logout after every actual lane was visited");
+		assertNeutralRoutes(live, signedOutReference, "logout after every actual lane was visited");
 		edt(() -> { live.dispose(); return null; });
 		T.that("PLAY actual lane teardown is clean", PlaytestSession.clean(live.teardownReport()));
 	}

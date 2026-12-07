@@ -29,6 +29,7 @@ public final class ArchiveRecord {
 	private final Map<String, Map<Integer, Long>> lootBySource;
 	private final Map<Integer, String> itemNames;
 	private final List<PetRollBatch> petRolls;
+	private final CourseTiming courseTiming;
 
 	/** Compact form for fully observed records (used by {@link TestFixtures}). */
 	public ArchiveRecord(String id, String activityKey, String encounterKey, Instant started, Duration active, int units,
@@ -61,6 +62,16 @@ public final class ArchiveRecord {
 		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
 		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
 		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds, List<PetRollBatch> petRolls) {
+		this(id, activityKey, encounterKey, title, kind, started, active, elapsed, count, deaths, unitLabel, xp, loot, supplies,
+			notes, xpBySkill, bossLootEncounters, lootBySource, itemNames, bossKills, activitySeconds, petRolls, null);
+	}
+
+	public ArchiveRecord(String id, String activityKey, String encounterKey, String title, Kind kind, Instant started,
+		Evidence<Duration> active, Evidence<Duration> elapsed, Evidence<Integer> count, Evidence<Integer> deaths, String unitLabel,
+		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
+		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
+		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds,
+		List<PetRollBatch> petRolls, CourseTiming courseTiming) {
 		this.id = Objects.requireNonNull(id);
 		this.activityKey = activityKey;
 		this.encounterKey = encounterKey;
@@ -85,6 +96,7 @@ public final class ArchiveRecord {
 		this.bossKills = Map.copyOf(bossKills);
 		this.activitySeconds = Map.copyOf(activitySeconds);
 		this.petRolls = List.copyOf(petRolls);
+		this.courseTiming = courseTiming;
 	}
 
 	private static Evidence<Map<Integer, Long>> immutable(Evidence<Map<Integer, Long>> e) {
@@ -122,6 +134,23 @@ public final class ArchiveRecord {
 	public Map<Integer, String> itemNames() { return itemNames; }
 	public Map<String, Long> bossKills() { return bossKills; }
 	public Map<String, Long> activitySeconds() { return activitySeconds; }
+
+	public CourseTiming courseTiming() { return courseTiming; }
+
+	/** Timed game receipts, with only uniformly observed traversal styles eligible for comparison. */
+	public static final class CourseTiming {
+		public enum Style { FAST, SLOW }
+
+		public final Style style;
+		public final long laps, millis;
+
+		public CourseTiming(Style style, long laps, long millis) {
+			this.style = Objects.requireNonNull(style);
+			if (laps < 1 || millis < laps) throw new IllegalArgumentException("course timing");
+			this.laps = laps;
+			this.millis = millis;
+		}
+	}
 
 	/** Qualified, non-overlapping skilling rolls in this saved session. Legacy sessions have no batches. */
 	public List<PetRollBatch> petRolls() { return petRolls; }
