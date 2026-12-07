@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills;
 import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
@@ -62,6 +63,8 @@ public final class LiveSnapshots {
 		if (!scope.signedIn() || !scope.account().equals(o.accountKey()))
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
+		if (o.banking()) b.activity(new ActivityObservation(ActivityObservation.Mode.BANKING, null, null,
+			o.observedAt(), null, 0, Evidence.unavailable()));
 		if (o.membersWorld() != null) b.membersWorld(Evidence.verified(o.membersWorld(), o.observedAt(), "Game client world type"));
 		int known = 0, missing = 0;
 		boolean useSaved = saved != null && AccountStore.skillsConsistent(saved, o);

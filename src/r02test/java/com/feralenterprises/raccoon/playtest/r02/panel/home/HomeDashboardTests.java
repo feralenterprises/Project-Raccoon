@@ -65,7 +65,20 @@ public final class HomeDashboardTests {
 		System.out.println("HOME-001: " + checks + "/" + checks + " checks passed");
 	}
 
+	private static void bankingProjection() {
+		var scope = AccountScope.of(ACCOUNT, 1);
+		var observed = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(ACCOUNT, NOW)
+			.banking(true).build();
+		var opened = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(observed, scope, 1, 1);
+		var closed = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(
+			observed.toBuilder(NOW).banking(false).build(), scope, 1, 2);
+		check(opened.activity().mode() == com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode.BANKING
+			&& closed.activity().mode() == com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode.NONE,
+			"Banking follows the live interface even without an accepted bank inventory");
+	}
+
 	private static void model() {
+		bankingProjection();
 		List<ArchiveRecord> history = history();
 		FixtureSnapshot live = advanced(1, history);
 		var improvement = HomeHighlights.improvement(history, NOW);
@@ -184,6 +197,15 @@ public final class HomeDashboardTests {
 			check(find(comp.shell(), "home-goal") == null && find(comp.shell(), "home-win-link") == null
 				&& "Waiting for activity evidence".equals(row(comp, "home-activity").subtitle()),
 				"Account switching hides the previous account's goal, win and activity");
+			generation = fixtures.bind();
+			String banker = "live-cccccccccccc";
+			var bankScope = AccountScope.of(banker, generation);
+			var liveBank = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(banker, NOW)
+				.banking(true).build();
+			check(fixtures.publish(com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(
+				liveBank, bankScope, generation, 1)), "Open bank interface mounts a live scope");
+			check("Banking".equals(row(comp, "home-activity").subtitle()), "Home shows Banking without an activity feed");
+
 			generation = fixtures.bind();
 			check(fixtures.publish(TestFixtures.signedOut(generation, 1)), "Logout publishes a new scope");
 			check(find(comp.shell(), "home-activity") == null && find(comp.shell(), "home-sign-in") != null,

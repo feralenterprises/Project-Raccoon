@@ -35,9 +35,16 @@ public final class AccountMaintenance {
 	public final Evidence<Long> coffer;
 	public final Evidence<Integer> approval;
 	public final Evidence<Boolean> reducedYield;
+	public final boolean kingdomEstimated;
 
 	public AccountMaintenance(Map<Benefit, Claim> claims, Evidence<Long> coffer, Evidence<Integer> approval,
 			Evidence<Boolean> reducedYield) {
+		this(claims, coffer, approval, reducedYield, false);
+	}
+
+	public AccountMaintenance(Map<Benefit, Claim> claims, Evidence<Long> coffer, Evidence<Integer> approval,
+			Evidence<Boolean> reducedYield, boolean kingdomEstimated) {
+		this.kingdomEstimated = kingdomEstimated;
 		this.claims = Map.copyOf(claims);
 		this.coffer = Objects.requireNonNull(coffer);
 		this.approval = Objects.requireNonNull(approval);
