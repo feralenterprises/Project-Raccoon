@@ -1,112 +1,151 @@
-# PF-OBJ-CONTRACT-1 — Feral Files objectives → Pathfinder (draft for review)
+# PF-OBJ-CONTRACT-1 — Objectives contract: Feral Files ↔ Pathfinder (complete draft v2)
 
-**Status: DRAFT, REVIEW REQUESTED.** No native wiring exists or will be added before this is approved. The planner side,
-`GoalPlanner.planObjectives`, is implemented and tested on fixtures only (`dev/pathfinder-goals-r2`, XOBJ-1..3).
+**Status: COMPLETE DRAFT FOR REVIEW.** The owner approved it in principle on Dec 7, 04:10. **No native wiring** until this text is approved.
+Objective resume stays **deferred**. Supersedes the v1 draft (`f1aae1f`), which is kept in history.
 
-Owner decision R3 §3:
-- Feral Files is the authoritative source of saved, player-selected progression objectives.
-- Pathfinder consumes them through a shared contract and reports opportunities that advance several goals at once.
-- Hypothetical and exploratory goals are supported and are never saved automatically.
-- The deferred objective-resume feature stays deferred.
+## 0. Principles
 
-## 1. Authorities (one of each, nothing duplicated)
+1. **One store.** Feral Files (OBJ-001 / GOALS-001: `ObjectiveService`, `ObjectiveBook`, `ObjectiveBookFile`) is the only
+   persistent store of player objectives. Pathfinder keeps no competing store, cache file or shadow list.
+2. **One account intelligence.** All evidence comes from the Central Account Intelligence snapshot, and numeric figures from the
+   single numeric authority. Neither side adds a collector.
+3. **One network.** Every destination resolves to nodes of the one connected progression network. Destinations share
+   nodes; they never fork copies.
+4. **Hypothetical by default.** Anything Pathfinder explores is unsaved until the player explicitly saves it.
+5. **Nothing invented.** Completion only from verified evidence; missing evidence is UNKNOWN, never zero or done.
 
-| Concern | Authority | Pathfinder's role |
-|---|---|---|
-| Which objectives the player saved, and their lifecycle state | Feral Files: `objective.ObjectiveService` / `Objectives.Board` (OBJ-001, GOALS-001) | Read only. Never writes, reorders, pauses, completes or archives. |
-| Whether an objective is COMPLETED | Feral Files `ObjectiveEvaluator` (verified Central Account Intelligence evidence) | Displays Feral Files' state. Where its own journey view disagrees, Feral Files wins and the difference is shown as "evidence pending". |
-| Account evidence (skills, quests, bank, spellbook, bank origin) | Central Account Intelligence snapshot | Consumes as today. No Pathfinder collector. |
-| Numeric progress (XP, owned-stock projections) | The engine numeric authority (numeric/1, numeric/2) | Consumes as today. |
-| Journey, alternatives, shared opportunities | Pathfinder planner (one connected network) | Produces advice only, with no persisted state. |
+## 1. Destination model (extensible)
 
-## 2. Shape: `pathfinder.objectives/1`
-
-Feral Files publishes a read-only snapshot. An adapter in the shared objective package, owned by the Feral Files lane,
-translates `Objectives.Board` into this shape:
+A destination is a typed, versioned value. Feral Files stores it; Pathfinder resolves it.
 
 ```
-ObjectivesSnapshot {
-  schema: "pathfinder.objectives/1"
-  account: String                 // ObjectiveBook.account (live-xxxxxxxxxxxx | single letter)
-  availability: NONE | SIGNED_OUT | LOADING | READY | READ_ONLY   // Objectives.Availability, verbatim
-  readAt: Instant
-  entries: [ObjectiveEntry]       // open objectives only (ACTIVE, PAUSED); closed ones are not progression targets
-}
-ObjectiveEntry {
-  objectiveId: "obj-<16 hex>"     // Objective.id, never re-minted
-  title: String
-  state: ACTIVE | PAUSED
-  origin: SAVED                   // always SAVED here; HYPOTHETICAL exists only inside a Pathfinder session
-  targets: [Target]               // one per Objective.Requirement
-}
-Target {
-  kind: SKILL_XP | ITEMS | COUNT | DELTA | PROGRESSION
-  networkId: String | null        // the planner destination, or null when not in the progression network
-  targetXp: Long | null           // SKILL_XP only: exact XP, kept (the level is derived, never the reverse)
-  unsupportedReason: String | null
+Destination {
+  type: String            // registered type id, see table; unknown types are preserved, never dropped
+  version: 1
+  key: String             // type-specific identity (quest id, skill id, item-set key, diary tier id…)
+  measure: STATE | LEVEL | XP | QUANTITY | POSSESSION | EQUIPPED | COUNT
+  target: Long | null     // QUANTITY/LEVEL/XP/COUNT target; null for STATE/POSSESSION/EQUIPPED
+  pieces: [Piece] | null  // item-bearing types; Piece = { key, label, acceptedIds[≥1], quantity ≥1 }
+  label: String
 }
 ```
 
-### Mapping of existing requirement kinds (no Feral Files change needed)
+| type | measure | Network resolution | Completion evidence (authority) |
+|---|---|---|---|
+| `quest` | STATE (FINISHED) | `quest:<ID>`, the whole requirement journey | Central quest state |
+| `quest-start` | STATE (STARTED) | `start:<ID>` | Central quest state |
+| `miniquest` | STATE | `quest:<ID>` (MINIQUEST) | Central quest state |
+| `diary-tier` | STATE | `diary:<AREA>:<TIER>` | Central diary state |
+| `skill-level` | LEVEL | `skill:<SKILL>:<L>` | Central skill XP → level |
+| `skill-xp` | XP | `skill:<SKILL>:<level(target)>`; the exact XP is kept for the numeric authority | Numeric authority (observed XP) |
+| `item-possession` | POSSESSION | one ITEM node per piece (any accepted id counts), with all sources and alternatives | CURRENT bank + inventory + worn only |
+| `item-quantity` | QUANTITY | ITEM node with quantity `target`, with all sources and making routes | CURRENT holdings; the numeric authority for production projections |
+| `equipment-set` | EQUIPPED or POSSESSION | one ITEM node per slot piece plus each piece's wear requirements (skills, quests) | Worn items (EQUIPPED) or holdings (POSSESSION), CURRENT only |
+| `aggregate` | STATE | `GOAL:<ID>` (for example `GOAL:QUEST_CAPE`) requiring member destinations | Derived from member evidence only |
+| `count` | COUNT | not in the network; shown with its Feral Files progress | Feral Files evaluator (KC, laps) |
+| *future* | any | resolved when a resolver for `type` is registered | as the resolver declares |
 
-| `Objective.Requirement.Kind` | `networkId` | Planner behaviour |
-|---|---|---|
-| `SKILL_XP(key, targetXp)` | `skill:<KEY>:<level for targetXp>` | A skill milestone node. The exact `targetXp` stays with the numeric authority for completion. |
-| `ITEMS(pieces[acceptedIds])` | `items:<requirement key>` (proposed) | **Gap:** the planner has no item-set destination yet. Proposed as an ITEM node per piece, any accepted id counting, sources from knowledge. Until then the target is shown with `unsupportedReason = "item destinations pending"`. |
-| `COUNT(kcKey, target)` | null | Shown, but not part of the progression network: "kill counts are tracked by Feral Files". |
-| `DELTA` (login-session gain) | null | Excluded: session-scoped, not a progression destination. |
+**Extensibility rules:**
+- A new category (for example a collection-log slot, combat achievement or minigame unlock) is a new `type` with a
+  resolver in Pathfinder and an evaluator in Feral Files. There is no schema break.
+- An unregistered `type` stays stored and shown, with status `NOT_IN_NETWORK` and its Feral Files progress. It is never deleted or rewritten.
+- Mapping of today's Feral Files requirement kinds:
+  - `SKILL_XP` → `skill-xp`;
+  - `ITEMS` → `item-possession`, whose pieces keep their accepted ids;
+  - `COUNT` → `count`;
+  - `DELTA` (login session) → not a destination, so it is excluded.
+- Feral Files gains one additive requirement kind, `DESTINATION(Destination)`, for the other types. Existing files stay valid. The
+  `ObjectiveBookFile` version bump and migration belong to the Feral Files lane.
 
-### Proposed addition (needs Feral Files owner review)
+## 2. Snapshot: `pathfinder.objectives/2`
 
-`Requirement.Kind.PROGRESSION(key = network id)` would let the player save a Pathfinder destination (quest, diary tier,
-`skill:X:L` or a `GOAL:` aggregate) as a Feral Files objective. Completion is still evaluated only by Feral Files from verified
-evidence (quest state, diary state, skill XP). This is the only change requested of the Feral Files model. It is
-additive: existing objective files stay valid, and the `ObjectiveBookFile` schema version is bumped by the Feral Files lane.
-
-## 3. Hypothetical and exploratory goals
-
-- A Pathfinder session may add any destination as `origin: HYPOTHETICAL`. It is planned identically, in the same call
-  (`planObjectives(saved ∪ hypothetical)`), and is visibly labelled "Exploring — not saved".
-- Hypothetical goals are never written to Feral Files, the Pathfinder session file or any account store. They end with the
-  session, and nothing resumes them (the deferred objective-resume feature stays deferred).
-- Saving is an explicit player action ("Save to Feral Files"). It calls `ObjectiveService` through its own public creation API,
-  after the PROGRESSION kind is approved. Pathfinder never saves on the player's behalf.
-
-## 4. Planner contract (implemented)
-
-`GoalPlanner.planObjectives(List<String> goalIds, Account, boolean)` returns the normal plan, plus:
+Published by a read-only adapter in the objective package, owned by the Feral Files lane.
 
 ```
-objectives: {
-  schema: "pathfinder.objectives-plan/1",
-  goals: { <goalId>: { goal, node, status | "NOT_IN_NETWORK", progress: pathfinder.completion/1 } },
-  sharedOpportunities: [ { node, label, kind, status, serves: [goalId…], actionable } ],   // serves ≥ 2
-  note: "Advice only. …"
-}
+ObjectivesSnapshot { schema, account, availability: NONE|SIGNED_OUT|LOADING|READY|READ_ONLY, readAt,
+                     entries: [ { objectiveId, title, state: ACTIVE|PAUSED, origin: SAVED,
+                                  destinations: [Destination], feralFilesStatus: OPEN|COMPLETED_VERIFIED } ] }
 ```
 
-- **One network:** shared requirements and shared consumed stock are planned once (`planDemand`), so 8 + 2 death runes need 10.
-- **Own completion:** each objective's progress equals its single-goal completion (XOBJ-3). Another objective never inflates it.
-- **Opportunities:** outstanding nodes needed by two or more objectives, a destination never counting as its own opportunity.
-  They are ordered by how many objectives they serve, then actionability. Lower skill milestones implied by a higher shared
-  one are collapsed. Alternatives and full knowledge are untouched.
-- **Availability:**
-  - `SIGNED_OUT` / `NONE`: hypothetical goals only.
-  - `LOADING`: plan hypothetical goals and mark saved ones "loading".
-  - `READ_ONLY`: plan as READY, and the Save action is disabled.
-- **PAUSED** objectives appear in `goals`, but by default are excluded from `sharedOpportunities` (the player can include them).
+- Only open objectives (ACTIVE, PAUSED) are published as targets. Closed ones never re-enter planning.
+- PAUSED objectives are shown, but by default are excluded from shared opportunities.
+- The adapter exposes no write method. Saving goes only through `ObjectiveService`'s public creation API, invoked by an
+  explicit player action (§4).
 
-## 5. Acceptance for review
+## 3. Planning semantics
 
-1. The snapshot is read-only; the adapter has no write path into `ObjectiveBook`.
-2. Hypothetical goals never appear in `ObjectiveBookFile` after a session ends (file byte-identical).
-3. COMPLETED comes only from Feral Files; a Pathfinder disagreement is shown, never applied.
-4. Switching accounts drops the previous account's saved and hypothetical goals from the plan.
-5. Per-objective completion equals its single-goal completion; opportunities list ≥ 2 objectives each.
+`GoalPlanner.planObjectives(destinations, account)`, implemented for quest, diary, aggregate and skill-level
+destinations:
 
-## 6. Ownership and order
+**3.1 Shared opportunities.** An outstanding node is an opportunity when it lies on the mandatory journey of two or
+more active destinations, a destination never counting as its own opportunity. Opportunities are ordered by number of
+objectives served, then actionability. Lower skill milestones implied by a higher shared one are collapsed. Each
+opportunity names exactly which objectives it serves. Alternatives and full knowledge stay intact.
 
-1. **Owner review:** this document, and the PROGRESSION kind.
-2. **Feral Files lane** (GOALS-001 / OBJ-001 owner): the snapshot adapter, and PROGRESSION if approved.
-3. **Claude (goals lane):** the planner consumer (done), the ITEMS destination, and the session-side hypothetical list.
-4. **Native wiring** only after 1–3, behind HOLD.
+**3.2 Resource conservation: no double-counting.** One plan-wide ledger:
+- **Consumed** items: demand is the sum over every unfinished owner on any active destination's mandatory path. For example,
+  8 + 5 death runes need 13. Twelve runes cover DT2 alone but not DT2 with A Tail of Two Cats (verified by probe XOBJ-DC).
+- **Kept** items (tools, equipment) are needed once, however many destinations use them.
+- **Possession and quantity destinations** add their target to the same ledger as quest consumption. An `item-quantity` target of
+  100 plus a quest consuming 10 of the same item needs 110 on hand to satisfy both, so the item is never counted twice.
+  An `equipment-set` piece that a quest consumes is flagged as a conflict, never silently satisfied.
+- **Owned stock** is allocated once across destinations, and **XP** is never credited twice. One milestone node serves every
+  destination that needs it, and banked-XP projections reserve their inputs (numeric authority `reserve`).
+- A finished destination, or anything below finished work, reserves nothing.
+
+**3.3 Single-goal preservation.** For every destination, its node statuses and completion inside a set equal its
+single-goal plan. The only exception is a consumed-item node whose plan-wide demand is larger, and that difference is shown
+("13 across 2 quests"). Verified by probes SOLO-1 (0 differing nodes of 861) and SOLO-2.
+
+**3.4 Completion.** Each destination reports `pathfinder.completion/1`:
+- `done + unknown + remaining = total`, with a denominator fixed by the destination and the knowledge;
+- untracked choices and required encounters are reported outside the total.
+
+Feral Files' `COMPLETED_VERIFIED` is authoritative. If Pathfinder disagrees, the difference is shown as "evidence pending"
+and never applied.
+
+**3.5 Evidence currency.** Possession, quantity and equipment are satisfied only by CURRENT holdings. A historical (saved)
+bank makes them UNKNOWN, labelled "last seen N", never done or zero (probe EVID-1). Combat readiness is never inferred,
+so required encounters never complete anything on their own (probe FIGHT-2).
+
+## 4. Hypothetical objectives
+
+- These are session-only destinations (`origin: HYPOTHETICAL`), planned in the same call as saved ones and labelled "Exploring — not saved".
+- They are never written to Feral Files, Pathfinder settings or any account file. They end with the session or an account switch.
+- **Save** is an explicit player action per destination. It creates a Feral Files objective through `ObjectiveService`, and the
+  result is read back through the snapshot, so Pathfinder never holds the saved copy itself.
+- Objective resume stays deferred. Nothing restores hypothetical goals or prior sessions.
+
+## 5. Availability and accounts
+
+| Availability | Behaviour |
+|---|---|
+| NONE or SIGNED_OUT | Hypothetical only. Save disabled. |
+| LOADING | Plan hypothetical; saved entries shown as "loading". |
+| READY | Saved and hypothetical planned together. |
+| READ_ONLY | As READY, with Save disabled and Feral Files' notice shown. |
+
+Switching accounts drops every saved and hypothetical destination of the previous account from the plan.
+
+## 6. Acceptance (qualification of the wiring, after approval)
+
+1. The adapter has no write path; `ObjectiveBookFile` is byte-identical after any Pathfinder session with no explicit Save.
+2. Hypothetical goals never persist (restart: none restored).
+3. Each mapped destination type resolves to the documented node or is `NOT_IN_NETWORK`; unknown types are preserved.
+4. No double-counting: consumed sums, kept once, possession or quantity added to the same ledger, owned stock allocated once.
+5. Single-goal preservation holds for every destination.
+6. Completion: invariant holds; Feral Files COMPLETED wins; historical evidence never completes possession; encounters never complete.
+7. Account switch and every availability state behave as in §5.
+
+## 7. Ownership and order
+
+1. Owner approves this text.
+2. **Feral Files lane** (OBJ-001 / GOALS-001 owner): the `DESTINATION` requirement kind with evaluators for the item and
+   equipment types, plus the read-only snapshot adapter.
+3. **Claude (goals lane):** resolvers for `item-possession`, `item-quantity` and `equipment-set` (planner support pending), plus the
+   session hypothetical list.
+4. **Native wiring** after 1–3, independently qualified, HOLD before activation.
+
+**Implemented today**, on fixtures only: quest, quest-start, miniquest, diary-tier, aggregate and skill-level destinations; shared
+opportunities; consumed-stock ledger; per-objective completion.
+**Pending:** item, quantity and equipment resolvers; the Feral Files additions; wiring.
