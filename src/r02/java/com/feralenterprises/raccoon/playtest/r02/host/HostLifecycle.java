@@ -45,6 +45,7 @@ public final class HostLifecycle {
 	private final Container shellTarget;
 	private final Container controlsTarget;
 	private java.util.function.Consumer<com.feralenterprises.raccoon.ui.shell.RaccoonShell> sidebarWidthMount = shell -> { };
+	private com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement bankPlacement;
 	private volatile RunRecord record;
 	private java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> nativeByName = (n, r) -> null;
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
@@ -177,6 +178,16 @@ public final class HostLifecycle {
 	public void setTypographyPreferences(java.util.function.Function<String, String> read,
 		java.util.function.BiConsumer<String, String> write) {
 		typographyPreferences = new TypographyPreferences(read, write);
+	}
+
+	public void refreshTypographyPreferences() {
+		if (running && session != null && typographyPreferences != null)
+			typographyPreferences.refresh(session.fixtures());
+	}
+
+	/** Install the profile-backed bank setting before the native panel mounts. EDT. */
+	public void setBankPlacement(com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement placement) {
+		bankPlacement = Objects.requireNonNull(placement);
 	}
 
 	/** Bind the native width preference to the new shell before placing it in its host panel. EDT. */
@@ -373,9 +384,10 @@ public final class HostLifecycle {
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
 		if (typographyPreferences != null) typographyPreferences.bind(fixtures);
-		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
+		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look, play());
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
+			s.composition().setBankPlacement(bankPlacement);
 			s.composition().setFriendsPreferences(friendsPreferences);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,

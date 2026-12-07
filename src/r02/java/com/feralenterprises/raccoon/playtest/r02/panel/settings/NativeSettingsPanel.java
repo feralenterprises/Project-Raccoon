@@ -1,0 +1,289 @@
+package com.feralenterprises.raccoon.playtest.r02.panel.settings;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
+import com.feralenterprises.raccoon.ui.component.Card;
+import com.feralenterprises.raccoon.ui.component.RButton;
+import com.feralenterprises.raccoon.ui.component.RDropdown;
+import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.component.Tone;
+import com.feralenterprises.raccoon.ui.layout.StackPanel;
+import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
+import com.feralenterprises.raccoon.ui.shell.RaccoonShell;
+import com.feralenterprises.raccoon.ui.shell.RouteAware;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
+import com.feralenterprises.raccoon.ui.theme.FontRole;
+import com.feralenterprises.raccoon.ui.theme.UiContext;
+import java.beans.PropertyChangeListener;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Objects;
+import javax.swing.JComponent;
+import javax.swing.JSlider;
+import javax.swing.Timer;
+
+/** The configuration page stays available while its account evidence is withdrawn. */
+final class NativeSettingsPanel extends StackPanel implements Disposable, RouteAware {
+	private final RouteContext context;
+	private final UiContext ui;
+	private final RaccoonShell shell;
+	private final RDropdown<Appearance.Size> size;
+	private final RDropdown<Appearance.Weight> weight;
+	private final JSlider width = new JSlider(RaccoonShell.minimumSidebarWidth(), RaccoonShell.maximumSidebarWidth());
+	private final TextBlock widthSummary;
+	private final RButton resetWidth;
+	private final BankPlacement bank;
+	private final RDropdown<BankPlacement.Preference> placement;
+	private final TextBlock effective;
+	private final TextBlock accountNotice;
+	private final StackPanel accountRows = new StackPanel(3);
+	private final TextBlock skills, equipment, inventory, collection, bankMemory, activity, files;
+	private final Runnable clearAccount = () -> renderAccount(null);
+	private final PropertyChangeListener widthChanged = event -> refreshWidth();
+	private final Timer refreshTimer = new Timer(400, event -> refresh());
+	private final DateTimeFormatter time = DateTimeFormatter.ofPattern("MMM d, uuuu, HH:mm z").withZone(ZoneId.systemDefault());
+	private boolean updatingWidth;
+	private FixtureSnapshot displayedSnapshot;
+
+	NativeSettingsPanel(RouteContext context) {
+		super(5);
+		this.context = context;
+		ui = context.ui();
+		shell = context.settingsShell();
+		setName("r02-settings");
+
+		Card appearance = new Card(ui, "Appearance");
+		size = new RDropdown<>(ui, "Text size", List.of(Appearance.Size.values()), Appearance.Size::label,
+			value -> context.setAppearance(context.appearance().withSize(value)));
+		weight = new RDropdown<>(ui, "Text weight", List.of(Appearance.Weight.values()),
+			value -> value == Appearance.Weight.BOLD ? "Bold" : "Regular",
+			value -> context.setAppearance(context.appearance().withWeight(value)));
+		field(appearance, "size", "Text size", size);
+		field(appearance, "weight", "Text weight", weight);
+		appearance.add(button("reset-appearance", "Restore appearance defaults", () -> {
+			context.setAppearance(Appearance.DEFAULTS);
+			refreshAppearance();
+		}));
+		add(appearance);
+
+		Card sidebar = new Card(ui, "Sidebar");
+		widthSummary = note("");
+		width.setName("settings-width");
+		width.setOpaque(false);
+		width.getAccessibleContext().setAccessibleName("Total sidebar width");
+		width.setToolTipText("Total width includes the fixed 38 px icon rail.");
+		width.addChangeListener(event -> {
+			if (!updatingWidth && !shell.resizeSidebar(width.getValue())) refreshWidth();
+		});
+		resetWidth = button("reset-width", "Restore default width", () -> shell.resizeSidebar(RaccoonShell.minimumSidebarWidth()));
+		sidebar.addAll(widthSummary, width, resetWidth, note("Right-click a sidebar icon to move it."),
+			button("reset-order", "Restore default icon order", () -> shell.rail().restoreDefaultOrder()));
+		add(sidebar);
+
+		Card integration = new Card(ui, "Bank Integration");
+		bank = context.bankPlacement();
+		placement = new RDropdown<>(ui, "Bank placement preference", List.of(BankPlacement.Preference.values()),
+			value -> value.label, value -> {
+				if (bank != null) bank.setPreference(value);
+				refreshBank();
+			});
+		String placementHelp = "Auto uses the side-tab rail when available and falls back to the bank header. "
+			+ "Header uses the bank header. Reopen the bank to apply.";
+		placement.setToolTipText(placementHelp);
+		field(integration, "bank-placement", "Best in Bank and Pre-Pot", placement);
+		effective = note("");
+		effective.setToolTipText(placementHelp);
+		integration.add(effective);
+		add(integration);
+
+		Card intelligence = new Card(ui, "Account Intelligence");
+		accountNotice = note("Sign in to see your account evidence.");
+		intelligence.addAll(accountNotice, accountRows);
+		accountRows.setVisible(false);
+		accountRows.add(heading("Account Capture"));
+		skills = evidence("skills", "Skills are verified when their readings are available from the game.");
+		equipment = evidence("equipment", "The last complete equipment container and its observation time.");
+		inventory = evidence("inventory", "The last complete inventory container and its observation time.");
+		collection = evidence("collection", "A full Collection Log capture is available after a successful sync. Partial observations have their own timestamps.");
+		accountRows.add(button("capture", "Manage Collection Log sync", () -> {
+			if (context.settingsAccountSnapshot() != null) context.navigate(RouteId.CAPTURE);
+		}));
+		accountRows.add(heading("Bank Memory"));
+		bankMemory = evidence("bank", "A capture records the bank contents and time of capture. A saved snapshot can be restored after restart.");
+		accountRows.add(heading("Current Activity"));
+		activity = evidence("activity", "Tracking status comes from the current account's activity feed.");
+		accountRows.add(heading("Feral Files"));
+		files = evidence("files", "Last saved login shows the recorded end time of the latest completed login in your archive.");
+		add(intelligence);
+
+		shell.addClearListener(clearAccount);
+		shell.addPropertyChangeListener("sidebarWidth", widthChanged);
+		shell.addPropertyChangeListener("sidebarWidthBound", widthChanged);
+		refresh();
+	}
+
+	private void refresh() {
+		refreshWidth();
+		refreshAppearance();
+		refreshBank();
+		renderAccount(context.settingsAccountSnapshot());
+	}
+
+	private void refreshAppearance() {
+		Appearance current = context.appearance();
+		if (size.selected() != current.size()) size.restore(current.size());
+		if (weight.selected() != current.weight()) weight.restore(current.weight());
+	}
+
+	private void refreshWidth() {
+		updatingWidth = true;
+		try {
+			width.setEnabled(shell.canResizeSidebar());
+			resetWidth.setEnabled(shell.canResizeSidebar() && shell.shellWidth() != RaccoonShell.minimumSidebarWidth());
+			width.setValue(shell.shellWidth());
+			show(widthSummary, shell.shellWidth() + " px total · " + shell.contentWidth() + " px content");
+		} finally {
+			updatingWidth = false;
+		}
+	}
+
+	private void refreshBank() {
+		BankPlacement.Preference preferred = bank == null ? null : bank.preference();
+		placement.setEnabled(preferred != null);
+		if (preferred != null && placement.selected() != preferred) placement.restore(preferred);
+		BankPlacement.Status actual = bank == null ? null : bank.effective();
+		if (preferred == null) {
+			show(effective, "Bank placement settings unavailable.");
+		} else if (actual == null) {
+			show(effective, "Open the bank to see actual placement. Changes apply on reopen.");
+		} else {
+			show(effective, "In the open bank\nBest in Bank · " + actual.bestInBank.label
+				+ "\nPre-Pot · " + actual.prePot.label);
+		}
+	}
+
+	private void renderAccount(FixtureSnapshot snapshot) {
+		if (snapshot != null) refreshActivity(snapshot);
+		if (snapshot == displayedSnapshot) return;
+		displayedSnapshot = snapshot;
+		accountNotice.setVisible(snapshot == null);
+		accountRows.setVisible(snapshot != null);
+		if (snapshot == null) {
+			for (TextBlock row : List.of(skills, equipment, inventory, collection, bankMemory, activity, files)) show(row, "");
+			return;
+		}
+
+		show(skills, capture("Skills", snapshot.capture(LiveSnapshots.SKILLS)));
+		show(equipment, capture("Equipment", snapshot.capture(LiveSnapshots.EQUIPMENT)));
+		show(inventory, capture("Inventory", snapshot.capture(LiveSnapshots.INVENTORY)));
+		Evidence<CaptureState> log = snapshot.capture("collection");
+		String logLabel = log.hasValue() && log.value() == CaptureState.VERIFIED ? "Collection Log full sync" : "Collection Log";
+		show(collection, capture(logLabel, log));
+
+		ContainerObservation contents = snapshot.container(Container.BANK);
+		String bankStatus;
+		switch (contents.state()) {
+			case CURRENT: bankStatus = "Captured" + at(contents.observedAt()); break;
+			case HISTORICAL:
+				bankStatus = (LiveSnapshots.bankCapturedThisSession(contents) ? "Captured this login" : "Saved") + at(contents.observedAt());
+				break;
+			case INCOMPLETE:
+				ContainerObservation previous = contents.retained();
+				bankStatus = previous == null ? "Partial capture" + at(contents.observedAt())
+					: "Partial capture" + at(contents.observedAt()) + "\nSaved" + at(previous.observedAt());
+				break;
+			default: bankStatus = "No complete capture available";
+		}
+		show(bankMemory, bankStatus);
+
+		Instant latest = snapshot.archive().stream().filter(record -> record.activityKey() == null)
+			.map(ArchiveRecord::elapsedTime).map(Evidence::observedAt).filter(Objects::nonNull)
+			.max(Instant::compareTo).orElse(null);
+		String archiveStatus = latest != null ? "Last saved login" + at(latest)
+			: snapshot.archiveAvailable().hasValue() ? "No completed login saved yet" : "Archive unavailable";
+		show(files, archiveStatus);
+	}
+
+	private void refreshActivity(FixtureSnapshot snapshot) {
+		ActivityFeed feed = context.activityFeed();
+		ActivityFeed.View view = feed.view();
+		String status = feed == ActivityFeed.NONE ? "Unavailable" : "No current activity evidence";
+		if (view != null && snapshot.scope().account().equals(view.account))
+			status = view.state.isBlank() ? (view.active ? "Live" : "Idle") : view.state;
+		show(activity, status);
+	}
+
+	private String capture(String label, Evidence<CaptureState> evidence) {
+		if (!evidence.hasValue()) return label + " · " + (evidence.status() == EvidenceStatus.UNAVAILABLE ? "Unavailable" : "No capture yet");
+		String status;
+		if (evidence.value() == CaptureState.PARTIAL) status = evidence.status() == EvidenceStatus.STALE ? "Saved partial capture" : "Partial";
+		else if (evidence.value() == CaptureState.VERIFIED) status = evidence.status() == EvidenceStatus.STALE ? "Saved" : "Verified";
+		else status = evidence.value() == CaptureState.PENDING ? "Pending" : "Unavailable";
+		return label + " · " + status + at(evidence.observedAt());
+	}
+
+	private String at(Instant instant) { return instant == null ? "" : "\n" + time.format(instant); }
+
+	private static void show(TextBlock row, String text) {
+		if (!text.equals(row.text())) row.setText(text);
+	}
+
+	private TextBlock evidence(String id, String tooltip) {
+		TextBlock row = note("");
+		row.setName("settings-evidence-" + id);
+		row.setToolTipText(tooltip);
+		accountRows.add(row);
+		return row;
+	}
+
+	private TextBlock note(String copy) { return new TextBlock(ui, copy, FontRole.SMALL, Tone.MUTED); }
+	private TextBlock heading(String copy) { return new TextBlock(ui, copy, FontRole.BODY, Tone.TEXT); }
+
+	private RButton button(String id, String label, Runnable action) {
+		RButton button = new RButton(ui, label);
+		button.setName("settings-" + id);
+		button.addActionListener(event -> action.run());
+		return button;
+	}
+
+	private void field(Card card, String id, String name, JComponent component) {
+		StackPanel field = new StackPanel(1);
+		component.setName("settings-" + id);
+		field.add(note(name));
+		field.add(component);
+		card.add(field);
+	}
+
+	@Override public void routeShown(RouteRequest request, boolean returning) { refresh(); }
+
+	@Override public void addNotify() {
+		super.addNotify();
+		refresh();
+		refreshTimer.start();
+	}
+
+	@Override public void removeNotify() {
+		refreshTimer.stop();
+		super.removeNotify();
+	}
+
+	@Override public void dispose() {
+		refreshTimer.stop();
+		shell.removeClearListener(clearAccount);
+		shell.removePropertyChangeListener("sidebarWidth", widthChanged);
+		shell.removePropertyChangeListener("sidebarWidthBound", widthChanged);
+	}
+}

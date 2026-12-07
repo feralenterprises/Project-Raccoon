@@ -105,6 +105,12 @@ public final class PlaytestSession implements Disposable {
 	/** {@code look}: the approved R02 look (owner repair) over the private art pack; null keeps the prototype painting. */
 	public PlaytestSession(Package pkg, FixtureDispatcher dispatcher, FontSource fonts, AssetProvider nativeAssets,
 		Collection<RouteRegistration> lanes, RunRecord record, com.feralenterprises.raccoon.ui.r02.R02Look look) {
+		this(pkg, dispatcher, fonts, nativeAssets, lanes, record, look, false);
+	}
+
+	PlaytestSession(Package pkg, FixtureDispatcher dispatcher, FontSource fonts, AssetProvider nativeAssets,
+			Collection<RouteRegistration> lanes, RunRecord record, com.feralenterprises.raccoon.ui.r02.R02Look look,
+			boolean nativeSettings) {
 		requireEdt();
 		this.pkg = Objects.requireNonNull(pkg);
 		this.record = Objects.requireNonNull(record);
@@ -115,7 +121,7 @@ public final class PlaytestSession implements Disposable {
 		fixtures = Objects.requireNonNull(dispatcher);
 		fixtures.setListenerFailureHandler(e -> record.event("listener-failure", e.getClass().getSimpleName()));
 		scenarios = new FrozenScenarios(pkg.data);
-		composition = new R02Composition(ui, fixtures, pkg.assets, lanes);
+		composition = new R02Composition(ui, fixtures, pkg.assets, lanes, nativeSettings);
 		fixtures.setActionHandler(this::action);
 		record.event("session", "package=" + pkg.root.getFileName() + " sums=" + PackagePin.SUMS_SHA256.substring(0, 12)
 			+ " lanes=" + lanes.size() + " placeholders=" + composition.unregisteredRoutes().size());
