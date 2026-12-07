@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement;
 import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.host.HostLifecycle;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
@@ -72,6 +73,7 @@ public class R02PlaytestPlugin extends Plugin {
 	/** BIB-001.4 (PAR-05): the player's own bank preparation controls (PLAY only; client thread). */
 	private volatile com.feralenterprises.raccoon.playtest.r02.host.BankControls bankControls;
 	private volatile R02BankNative bankNative;
+	private volatile BankPlacement.Status effectiveBankPlacement;
 	private volatile R02SavedBankTabs savedBankTabs;
 	private R02BankIcons bankIcons;
 	/** Kill switch: -Draccoon.r02.bankControls=off keeps the bank interface untouched. */
@@ -171,6 +173,8 @@ public class R02PlaytestPlugin extends Plugin {
 			sidebarWidth = new SidebarWidthProfile(configManager, eventBus);
 			host.setSidebarWidthMount(sidebarWidth::mount);
 		}
+		if (configManager != null && host.play() && pluginManager != null && !"off".equals(System.getProperty(BANK_CONTROLS)))
+			host.setBankPlacement(profileBankPlacement());
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
 		if (sidebarWidth != null) sidebarWidth.start();
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
@@ -195,6 +199,28 @@ public class R02PlaytestPlugin extends Plugin {
 			bankControls = new com.feralenterprises.raccoon.playtest.r02.host.BankControls(h.bankPreparation(), bankNative, record, h.prePotShelf());
 		}
 		maybeAudit(client.getGameState());
+	}
+
+	private BankPlacement profileBankPlacement() {
+		return new BankPlacement() {
+			@Override public Preference preference() {
+				synchronized (configManager) {
+					if (configManager.getProfile() == null) return null;
+					String saved = configManager.getConfiguration(R02SavedBankTabs.GROUP, R02SavedBankTabs.PLACEMENT);
+					return Preference.HEADER.name().equals(saved) ? Preference.HEADER : Preference.AUTO;
+				}
+			}
+
+			@Override public boolean setPreference(Preference preference) {
+				synchronized (configManager) {
+					if (configManager.getProfile() == null) return false;
+					configManager.setConfiguration(R02SavedBankTabs.GROUP, R02SavedBankTabs.PLACEMENT, preference.name());
+					return true;
+				}
+			}
+
+			@Override public Status effective() { return effectiveBankPlacement; }
+		};
 	}
 
 	@com.google.inject.Provides
@@ -232,6 +258,7 @@ public class R02PlaytestPlugin extends Plugin {
 		savedBankTabs = null;
 		bankControls = null;
 		bankNative = null;
+		effectiveBankPlacement = null;
 		if (bankIcons != null) {
 			overlayManager.remove(bankIcons);
 			bankIcons = null;
@@ -268,6 +295,7 @@ public class R02PlaytestPlugin extends Plugin {
 		maybeAudit(e.getGameState());
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		else {
+			effectiveBankPlacement = null;
 			retireActivityRequests();
 			wornEvent = null; invEvent = null; carriedAccount = null; lastReading = null;
 			ticksLoggedIn = 0; ticksAccount = null; lastGrid = null;
@@ -300,6 +328,7 @@ public class R02PlaytestPlugin extends Plugin {
 	}
 
 	private void clearBankReading() {
+		effectiveBankPlacement = null;
 		bank = null;
 		bankAt = null;
 		bankAccount = null;
@@ -557,8 +586,11 @@ public class R02PlaytestPlugin extends Plugin {
 
 	@Subscribe
 	public void onProfileChanged(net.runelite.client.events.ProfileChanged event) {
+		effectiveBankPlacement = null;
 		R02SavedBankTabs tabs = savedBankTabs;
 		if (tabs != null) tabs.profileChanged();
+		HostLifecycle mounted = host;
+		if (mounted != null) SwingUtilities.invokeLater(mounted::refreshTypographyPreferences);
 	}
 
 	/** Bank Tags has populated its native rail by the first completed bank build. */
@@ -588,8 +620,12 @@ public class R02PlaytestPlugin extends Plugin {
 	private void bankControls() {
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls c = bankControls;
 		if (c == null) return;
-		try { c.refresh(); }
-		catch (RuntimeException failure) {
+		try {
+			c.refresh();
+			R02BankNative nativeBank = bankNative;
+			effectiveBankPlacement = nativeBank == null ? null : nativeBank.effectivePlacement();
+		} catch (RuntimeException failure) {
+			effectiveBankPlacement = null;
 			HostLifecycle h = host;
 			String what = failure.getClass().getSimpleName();
 			SwingUtilities.invokeLater(() -> { if (h != null && h.record() != null) h.record().event("bank-controls", "refresh failed " + what); });

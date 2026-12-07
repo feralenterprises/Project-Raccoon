@@ -107,6 +107,8 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 		}
 	}
 
+	public void restoreDefaultOrder() { applyChange(order.reset(), this); }
+
 	JMenuItem resetOrderItem(Component anchor) {
 		return orderItem("Restore default sidebar order", !order.isDefault(), () -> applyChange(order.reset(), anchor));
 	}

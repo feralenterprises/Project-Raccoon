@@ -509,11 +509,13 @@ final class R02SavedBankTabs {
 
 	Layout activeLayout() { return plugin.getActiveLayout(); }
 
+	boolean isDeleted(Button button) { return DELETED.equals(get(key(button))); }
+
 	boolean hasPlacement(Button button) {
 		if (headerPlacement || !current() || !bank.nativeRailInitialized()) return false;
 		Tab tab = owned.get(button);
 		// A player deletion intentionally removes the action from the bank.
-		return DELETED.equals(get(key(button))) || tab != null && bank.nativeRailContains(tab.name);
+		return isDeleted(button) || tab != null && bank.nativeRailContains(tab.name);
 	}
 
 	void profileChanged() { profileEpoch++; }

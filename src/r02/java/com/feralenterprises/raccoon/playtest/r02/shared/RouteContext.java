@@ -29,6 +29,11 @@ public interface RouteContext {
 	FixtureClock clock();
 	Appearance appearance();
 
+	/** The native configuration surface and its current, account-scoped publication, when mounted in PLAY. */
+	default com.feralenterprises.raccoon.ui.shell.RaccoonShell settingsShell() { return null; }
+	default FixtureSnapshot settingsAccountSnapshot() { return null; }
+	default BankPlacement bankPlacement() { return null; }
+
 	/** Newer revisions of the same scope, on the EDT. Closed automatically with the page. */
 	Subscription onSnapshot(Consumer<FixtureSnapshot> listener);
 	/** Appearance changes, on the EDT. Closed automatically with the page. */

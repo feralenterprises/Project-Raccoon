@@ -66,6 +66,7 @@ public final class HostTests {
 		build = Paths.get(args[0]);
 		pkgDir = args.length > 1 ? Paths.get(args[1]) : null;
 		work = Files.createTempDirectory("r02-hosttests");
+		SettingsConsolidationTests.run(T::that);
 		phaseMapping();
 		profileGuard();
 		laneDiscovery();

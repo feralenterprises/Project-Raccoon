@@ -16,7 +16,7 @@ public interface R02BankTabSettings extends Config {
 
 	@ConfigItem(keyName = R02SavedBankTabs.PLACEMENT, name = "Bank control placement",
 		description = "Auto uses the bank rail when available. Header uses the bank header. Changes apply when you reopen the bank.",
-		position = 0)
+		position = 0, hidden = true)
 	default Placement placement() { return Placement.AUTO; }
 
 	@ConfigItem(keyName = R02SavedBankTabs.RESTORE_PERSONAL, name = "Restore personal Bank Tags",
