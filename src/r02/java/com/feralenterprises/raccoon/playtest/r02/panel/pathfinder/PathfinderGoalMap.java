@@ -179,6 +179,7 @@ final class PathfinderGoalMap extends JPanel {
 			int pct = model.total == 0 ? 0 : (int) Math.round(100.0 * model.done / model.total);
 			Object bankNote = model.evidence.get("bankNote");
 			goalProgress.setText(model.done + " / " + model.total + " steps complete (" + pct + "%)"
+				+ (model.unknown > 0 ? " · " + model.unknown + " need evidence" : "")
 				+ " · quests " + (Boolean.TRUE.equals(model.evidence.get("questsComplete")) ? "read" : "not fully read")
 				+ " · bank " + (Boolean.TRUE.equals(model.evidence.get("bank")) ? (bankNote == null ? "read" : bankNote) : "not seen"));
 		}

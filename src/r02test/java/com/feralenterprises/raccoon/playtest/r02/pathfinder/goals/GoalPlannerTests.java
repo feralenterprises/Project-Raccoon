@@ -30,11 +30,98 @@ public final class GoalPlannerTests {
 		livingMap();
 		alternativesNeverMandatory();
 		numericAuthority();
+		r3Acceptance();
 		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
 			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
 				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
 		System.out.println(pass + " goal planner checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
+	}
+
+	// ---------------------------------------------------------------- R3 owner decisions: acceptance corrections
+
+	@SuppressWarnings("unchecked")
+	static void r3Acceptance() {
+		Map<String, Object> fresh = p.plan("DESERT_TREASURE_II", new Account(acct(bank(0), true)), false);
+		Map<String, Object> pg = (Map<String, Object>) fresh.get("progress");
+		int done = (Integer) pg.get("done"), total = (Integer) pg.get("total"), unknown = (Integer) pg.get("unknown"),
+			remaining = (Integer) pg.get("remaining"), untracked = (Integer) pg.get("untracked");
+		check("COMP-1 every unit is in exactly one class: done + unknown + remaining = total",
+			done + unknown + remaining == total && total > 0);
+		int gear = 0, gearCounted = 0;
+		for (Map<String, Object> n : nodes(fresh)) if ("GEAR".equals(n.get("kind"))) gear++;
+		check("COMP-2 untracked player choices sit outside the denominator and are reported separately",
+			gear > 0 && untracked == gear && gearCounted == 0);
+		// Finishing prerequisites moves units from remaining to done; the denominator depends only on the destination.
+		Map<String, Object> some = acct(bank(0), true);
+		for (String q : new String[]{"THE_DIG_SITE", "TEMPLE_OF_IKOV", "THE_TOURIST_TRAP", "TROLL_STRONGHOLD", "PRIEST_IN_PERIL", "WATERFALL_QUEST"})
+			((Map<String, Object>) some.get("quests")).put(q, "FINISHED");
+		Map<String, Object> later = p.plan("DESERT_TREASURE_II", new Account(some), false);
+		Map<String, Object> pl = (Map<String, Object>) later.get("progress");
+		check("COMP-3 the total never shrinks as work is finished; done only grows",
+			((Integer) pl.get("total")) == total && (Integer) pl.get("done") > done);
+		Map<String, Object> finished = acct(bank(0), true);
+		((Map<String, Object>) finished.get("quests")).put("DESERT_TREASURE_II", "FINISHED");
+		Map<String, Object> pf = (Map<String, Object>) p.plan("DESERT_TREASURE_II", new Account(finished), false).get("progress");
+		check("COMP-4 a finished destination is 100%: every unit is covered by finished work",
+			pf.get("done").equals(pf.get("total")) && ((Integer) pf.get("total")) == total);
+
+		Map<String, Object> sand = null, combat = null;
+		for (Map<String, Object> n : nodes(fresh)) {
+			if (String.valueOf(n.get("label")).equals("52 kg of sandstone")) sand = n;
+			if ("gear:DESERT_TREASURE_II:Combat gear".equals(n.get("id"))) combat = n;
+		}
+		check("ITEMS-1 a specific required item without a resolvable id is an item whose ownership is unknown, not a choice",
+			sand != null && "ITEM".equals(sand.get("kind")) && "UNKNOWN".equals(sand.get("status"))
+				&& "UNRESOLVED_ITEM".equals(((Map<String, Object>) sand.get("detail")).get("classification")));
+		check("UNTRACKED-1 a free choice of equipment is untracked, distinct from unknown evidence, and never actionable",
+			combat != null && "UNTRACKED".equals(combat.get("status")) && !Boolean.TRUE.equals(combat.get("actionable"))
+				&& ((List<?>) ((Map<String, Object>) ((Map<String, Object>) fresh.get("views")).get("closeGoal")).get("playerChoices")).contains(combat.get("id"))
+				&& !((List<?>) ((Map<String, Object>) ((Map<String, Object>) fresh.get("views")).get("closeGoal")).get("needsEvidence")).contains(combat.get("id")));
+		boolean fightsMandatory = true;
+		int fights = 0;
+		for (Map<String, Object> n : nodes(fresh)) if ("FIGHT".equals(n.get("kind"))) { fights++; if ("OPTIONAL".equals(n.get("relevance"))) fightsMandatory = false; }
+		check("FIGHT-1 every required encounter is mandatory, never optional prep, and counted with its quest",
+			fights > 0 && fightsMandatory && ((Integer) pg.get("encounters")) > 0);
+
+		List<String> next = (List<String>) fresh.get("nextSteps");
+		int firstItem = -1, firstGate = -1;
+		for (int i = 0; i < next.size(); i++) {
+			Map<String, Object> n = node(fresh, next.get(i));
+			String kind = (String) n.get("kind");
+			if (firstGate < 0 && ("QUEST".equals(kind) || "QUEST_START".equals(kind) || "MINIQUEST".equals(kind))) firstGate = i;
+			if (firstItem < 0 && "ITEM".equals(kind)) {
+				boolean consumerReady = false;
+				for (Map<String, Object> o : nodes(fresh)) {
+					Object prep = o.get("prepares");
+					if (prep instanceof List && ((List<?>) prep).contains(n.get("id")) && "READY".equals(o.get("status"))) consumerReady = true;
+				}
+				if (!consumerReady) firstItem = i;
+			}
+		}
+		// Items for a quest that can start now are scheduled just before it; items for quests not yet startable never lead.
+		check("PRIO-1 Close Goal leads with the mandatory path, never items for quests that can't start yet",
+			firstGate >= 0 && (firstItem < 0 || firstItem > firstGate));
+		List<String> route = (List<String>) fresh.get("route");
+		check("PRIO-2 the route never opens with something the player can't act on",
+			!route.isEmpty() && "READY".equals(node(fresh, route.get(0)).get("status")));
+
+		Map<String, Object> set = p.planObjectives(java.util.Arrays.asList("DESERT_TREASURE_II", "SONG_OF_THE_ELVES", "skill:AGILITY:70"),
+			new Account(acct(bank(0), true)), false);
+		Map<String, Object> obj = (Map<String, Object>) set.get("objectives");
+		List<Map<String, Object>> shared = (List<Map<String, Object>>) obj.get("sharedOpportunities");
+		boolean agility = false;
+		for (Map<String, Object> m : shared) if ("skill:AGILITY:70".equals(m.get("node"))) agility = true;
+		Map<String, Object> goals = (Map<String, Object>) obj.get("goals");
+		check("XOBJ-1 several objectives plan as one network; steps advancing more than one objective are reported with what they serve",
+			!shared.isEmpty() && ((List<?>) shared.get(0).get("serves")).size() >= 2 && goals.size() == 3
+				&& ((Map<String, Object>) goals.get("skill:AGILITY:70")).get("progress") != null);
+		check("XOBJ-2 a destination is never its own shared opportunity", !agility || ((List<?>) shared.stream()
+			.filter(m -> "skill:AGILITY:70".equals(m.get("node"))).findFirst().get().get("serves")).size() >= 2);
+		Map<String, Object> single = p.plan("DESERT_TREASURE_II", new Account(acct(bank(0), true)), false);
+		Map<String, Object> inSet = (Map<String, Object>) ((Map<String, Object>) goals.get("DESERT_TREASURE_II")).get("progress");
+		check("XOBJ-3 an objective's own completion in a set equals its single-goal completion",
+			inSet.get("total").equals(((Map<String, Object>) single.get("progress")).get("total")));
 	}
 
 	// ---------------------------------------------------------------- owner directive: living map, fact sheets, views
@@ -136,8 +223,11 @@ public final class GoalPlannerTests {
 
 		Map<String, Object> fight = node(shortPlan, "fight:DESERT_TREASURE_II:Vardorvis");
 		Map<String, Object> advice = node(shortPlan, "advice:DESERT_TREASURE_II:0");
-		check("PREP-1 combat prep is an optional branch: fights and advice never gate the quest",
-			"OPTIONAL".equals(fight.get("relevance")) && "INFO".equals(advice.get("status")) && "OPTIONAL".equals(advice.get("relevance"))
+		// Owner decision R3: encounters the quest requires are mandatory parts of it; only advice is optional preparation.
+		check("PREP-1 required fights are mandatory (never optional prep); advice stays optional and never gates the quest",
+			!"OPTIONAL".equals(fight.get("relevance")) && "UNKNOWN".equals(fight.get("status"))
+				&& ((List<String>) goal.get("prepares")).contains("fights:DESERT_TREASURE_II")
+				&& "INFO".equals(advice.get("status")) && "OPTIONAL".equals(advice.get("relevance"))
 				&& ((List<String>) goal.get("optional")).contains("prep:DESERT_TREASURE_II")
 				&& !((List<String>) goal.get("requires")).contains("prep:DESERT_TREASURE_II"));
 		Map<String, Object> reward = node(shortPlan, "reward:DESERT_TREASURE_II:0");
@@ -238,7 +328,8 @@ public final class GoalPlannerTests {
 		Map<String, Object> close = (Map<String, Object>) ((Map<String, Object>) shortPlan.get("views")).get("closeGoal");
 		check("VIEW-1 the close-goal view is the same plan: actionable equals next steps; benefits are the rewards",
 			close.get("actionable").equals(shortPlan.get("nextSteps")) && ((List<?>) close.get("benefits")).contains("reward:DESERT_TREASURE_II:0")
-				&& ((List<?>) close.get("itemsToBring")).contains("item:[560]:8") && ((List<?>) close.get("optionalPrep")).contains("fight:DESERT_TREASURE_II:Vardorvis"));
+				&& ((List<?>) close.get("itemsToBring")).contains("item:[560]:8") && ((List<?>) close.get("requiredEncounters")).contains("fight:DESERT_TREASURE_II:Vardorvis")
+				&& !((List<?>) close.get("optionalPrep")).contains("fight:DESERT_TREASURE_II:Vardorvis"));
 		boolean allPresent = true;
 		for (Object id : (List<?>) close.get("alternatives")) if (node(shortPlan, (String) id) == null) allPresent = false;
 		check("VIEW-2 every close-goal entry is a node of the big tree", allPresent);
@@ -496,7 +587,9 @@ public final class GoalPlannerTests {
 			@SuppressWarnings("unchecked") List<String> prep = (List<String>) n.get("prepares");
 			if (prep != null) todo.addAll(prep);
 		}
-		journey.removeIf(id -> "CHOICE".equals(node(plan, id).get("kind")) || "GROUP".equals(node(plan, id).get("kind")));
+		// Player choices (untracked by design) and required encounters (parts of their quest) are not separate work.
+		journey.removeIf(id -> "CHOICE".equals(node(plan, id).get("kind")) || "GROUP".equals(node(plan, id).get("kind"))
+			|| "FIGHT".equals(node(plan, id).get("kind")) || "UNTRACKED".equals(node(plan, id).get("status")));
 		List<?> route = (List<?>) plan.get("route");
 		check("SOTE-6 route lists every unfinished node of the required journey once, and nothing else",
 			route.size() == journey.size() && new java.util.HashSet<>(route).equals(journey));

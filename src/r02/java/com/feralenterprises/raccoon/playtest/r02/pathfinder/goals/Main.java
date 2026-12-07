@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * CLI: {@code Main <knowledge dir|--bundled> <goal id|--list> <account.json> [--spicy-stew] [--facts <dir>] [--subgoals]} prints
+ * CLI: {@code Main <knowledge dir|--bundled> <goal id[,goal id...]|--list> <account.json> [--spicy-stew] [--facts <dir>] [--subgoals]} prints
  * the plan as JSON. {@code --facts} adds fact sheets (reference maps) read from a directory; they are never bundled.
  * {@code --subgoals} prints {@code {"root": id, "plans": {id: plan}}} for the goal and every quest in its tree, each planned
  * as its own destination: any dependency can become the goal.
@@ -34,7 +34,9 @@ public final class Main {
 			return;
 		}
 		Account a = Account.parse(Files.readString(Path.of(args[2]), StandardCharsets.UTF_8));
-		Map<String, Object> root = p.plan(args[1], a, stew);
+		// A comma-separated goal list plans those objectives together as one network (saved or hypothetical alike).
+		Map<String, Object> root = args[1].contains(",")
+			? p.planObjectives(java.util.Arrays.asList(args[1].split(",")), a, stew) : p.plan(args[1], a, stew);
 		if (!subgoals) {
 			System.out.println(Json.write(root));
 			return;

@@ -63,7 +63,8 @@ final class GoalSidebar extends StackPanel {
 		ProgressBar bar = new ProgressBar(uiContext, new ProgressView("Goal steps", gm.done, Math.max(1, gm.total), DataState.ACTIVE, Evidence.NONE),
 			ProgressBar.Variant.PROGRESS);
 		bar.setName("pf-pg-bar");
-		bar.getAccessibleContext().setAccessibleDescription(gm.done + " of " + gm.total + " steps complete");
+		bar.getAccessibleContext().setAccessibleDescription(gm.done + " of " + gm.total + " steps complete"
+			+ (gm.unknown > 0 ? ", " + gm.unknown + " need evidence" : ""));
 		RButton change = new RButton(uiContext, "Change goal ▾");
 		change.setName("pf-pg-change");
 		change.addActionListener(e -> { if (!GraphicsEnvironment.isHeadless()) GoalPicker.show(change, goals, null); });
