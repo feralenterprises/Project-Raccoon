@@ -149,7 +149,10 @@ final class SessionRecorder {
 
     void xp(String skill, long delta) {
         Login login = active;
-        if (login != null && delta > 0) login.xp.merge(skill, delta, Long::sum);
+        if (login != null && delta > 0) {
+            login.xp.merge(skill, delta, Long::sum);
+            goalChanged(login, "xp:" + skill.toLowerCase(Locale.ROOT));
+        }
     }
 
     void tick(String activity) {
@@ -158,17 +161,32 @@ final class SessionRecorder {
         login.ticks++;
         login.lastObserved = Math.max(login.lastObserved, clock.getAsLong());
         login.activity = activity;
-        if (login.ticks % 10 == 1) {
-            load(login);
-            publish(login);
-        }
+        boolean periodic = login.ticks % 10 == 1;
+        if (periodic) load(login);
+        if (periodic || login.goalCountersChanged) publish(login);
     }
 
     void observeCourse(CurrentActivitySnapshot snapshot) {
         Login login = active;
         if (login == null || snapshot.course() == null) return;
+        observeGoalCourse(login, snapshot);
         login.courseFirstSeen.putIfAbsent(snapshot.sessionId(), Math.max(login.lastObserved, clock.getAsLong()));
         if (login.courseFirstSeen.size() > 200) login.courseFirstSeen.remove(login.courseFirstSeen.keySet().iterator().next());
+    }
+
+    private void observeGoalCourse(Login login, CurrentActivitySnapshot snapshot) {
+        long laps = snapshot.course().laps;
+        long treasure = snapshot.lootQuantity(RaeunAdapter.SUNKEN_TREASURE);
+        long[] prior = login.courseGoalCounters.computeIfAbsent(snapshot.sessionId(), id -> {
+            login.goalCountersChanged = true;
+            return new long[2];
+        });
+        if (laps > prior[0]) goalChanged(login, "raeun:laps");
+        if (treasure > prior[1]) goalChanged(login, "raeun:treasure");
+        login.goalLaps += Math.max(0, laps - prior[0]);
+        login.goalTreasure += Math.max(0, treasure - prior[1]);
+        prior[0] = Math.max(prior[0], laps);
+        prior[1] = Math.max(prior[1], treasure);
     }
 
     void pause() {
@@ -187,9 +205,11 @@ final class SessionRecorder {
                 var course = activity.course();
                 Map<String, Long> xp = attributedXp(activity);
                 long firstSeen = login.courseFirstSeen.getOrDefault(activity.sessionId(), login.lastObserved);
+                long treasure = activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE);
+                observeGoalCourse(login, activity);
                 login.raeunSessions.add(new RaeunSession(activity.sessionId(), firstSeen, activity.activeSeconds(),
                     course.bestLapMillis, course.laps, course.partialLaps, course.chestOpens, xp,
-                    activity.lootQuantity(RaeunAdapter.SUNKEN_TREASURE), Map.of(
+                    treasure, Map.of(
                         "clicks", (long) course.courseClicks, "completed", (long) course.completedTraversals,
                         "fast", (long) course.fastObstacles, "slow", (long) course.slowGaps,
                         "timedLaps", course.timedLaps, "timedMillis", course.timedLapMillis,
@@ -216,7 +236,10 @@ final class SessionRecorder {
             Long before = login.countBaselines.get(name);
             if (before != null && value <= before) return;
             login.countBaselines.put(name, value);
-            if (before != null && value == before + 1) login.verifiedKills.merge(boss, 1L, Long::sum);
+            if (before != null && value == before + 1) {
+                login.verifiedKills.merge(boss, 1L, Long::sum);
+                goalChanged(login, "kill:" + boss);
+            }
         });
     }
 
@@ -263,8 +286,15 @@ final class SessionRecorder {
         if (records != null) builder.archive(Evidence.verified(true, Instant.ofEpochMilli(login.started), SOURCE), records);
     }
 
+    private void goalChanged(Login login, String metric) {
+        login.goalCountersChanged = true;
+        login.goalTimes.put(metric, Instant.ofEpochMilli(Math.max(login.lastObserved, clock.getAsLong())));
+    }
+
     private void publish(Login login) {
-        login.current = project(summary(login, "LIVE"), login.activity);
+        login.current = project(summary(login, "LIVE"), login.activity).withGoalCounters(new ArchiveRecord.GoalCounters(
+            login.goalLaps, login.goalTreasure, !login.courseGoalCounters.isEmpty(), Instant.ofEpochMilli(login.lastObserved), login.goalTimes));
+        login.goalCountersChanged = false;
         notifyRefresh();
     }
 
@@ -292,7 +322,13 @@ final class SessionRecorder {
         List<ArchiveRecord> records = new ArrayList<>(summaries.size());
         for (Summary summary : summaries) {
             for (RaeunSession session : summary.activity().raeunSessions()) records.add(projectRaeun(session));
-            records.add(project(summary, null));
+            long laps = 0, treasure = 0;
+            for (RaeunSession course : summary.activity().raeunSessions()) {
+                laps += course.laps;
+                treasure += course.sunkenTreasure;
+            }
+            records.add(project(summary, null).withGoalCounters(new ArchiveRecord.GoalCounters(
+                laps, treasure, !summary.activity().raeunSessions().isEmpty(), Instant.ofEpochMilli(summary.endMillis()))));
         }
         return List.copyOf(records);
     }
@@ -410,7 +446,11 @@ final class SessionRecorder {
         final List<RaeunSession> raeunSessions = new ArrayList<>();
         final Map<String, Drop> drops = new LinkedHashMap<>(), supplies = new LinkedHashMap<>();
         long ticks, lastObserved;
+        final Map<String, Instant> goalTimes = new LinkedHashMap<>();
+        final Map<String, long[]> courseGoalCounters = new LinkedHashMap<>();
+        long goalLaps, goalTreasure;
         String activity;
+        boolean goalCountersChanged;
         boolean loading;
         volatile ArchiveRecord current;
         volatile List<ArchiveRecord> records;

@@ -29,6 +29,7 @@ public final class ArchiveRecord {
 	private final Map<String, Map<Integer, Long>> lootBySource;
 	private final Map<Integer, String> itemNames;
 	private final List<PetRollBatch> petRolls;
+	private final GoalCounters goalCounters;
 
 	/** Compact form for fully observed records (used by {@link TestFixtures}). */
 	public ArchiveRecord(String id, String activityKey, String encounterKey, Instant started, Duration active, int units,
@@ -61,6 +62,17 @@ public final class ArchiveRecord {
 		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
 		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
 		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds, List<PetRollBatch> petRolls) {
+		this(id, activityKey, encounterKey, title, kind, started, active, elapsed, count, deaths, unitLabel, xp, loot,
+			supplies, notes, xpBySkill, bossLootEncounters, lootBySource, itemNames, bossKills, activitySeconds, petRolls, null);
+	}
+
+	private ArchiveRecord(String id, String activityKey, String encounterKey, String title, Kind kind, Instant started,
+		Evidence<Duration> active, Evidence<Duration> elapsed, Evidence<Integer> count, Evidence<Integer> deaths, String unitLabel,
+		Evidence<Long> xp, Evidence<Map<Integer, Long>> loot, Evidence<Map<Integer, Long>> supplies, String notes,
+		Map<String, Long> xpBySkill, Map<String, Long> bossLootEncounters, Map<String, Map<Integer, Long>> lootBySource,
+		Map<Integer, String> itemNames, Map<String, Long> bossKills, Map<String, Long> activitySeconds, List<PetRollBatch> petRolls,
+		GoalCounters goalCounters) {
+		this.goalCounters = goalCounters;
 		this.id = Objects.requireNonNull(id);
 		this.activityKey = activityKey;
 		this.encounterKey = encounterKey;
@@ -122,6 +134,38 @@ public final class ArchiveRecord {
 	public Map<Integer, String> itemNames() { return itemNames; }
 	public Map<String, Long> bossKills() { return bossKills; }
 	public Map<String, Long> activitySeconds() { return activitySeconds; }
+
+	/** Session recorder checkpoints. These are projected from native observations or the exact terminal login record. */
+	public static final class GoalCounters {
+		public final long raeunLaps, sunkenTreasure;
+		public final boolean raeunObserved;
+		public final Instant observedAt;
+		private final Map<String, Instant> metricTimes;
+
+		public GoalCounters(long raeunLaps, long sunkenTreasure, boolean raeunObserved, Instant observedAt) {
+			this(raeunLaps, sunkenTreasure, raeunObserved, observedAt, Map.of());
+		}
+
+		public GoalCounters(long raeunLaps, long sunkenTreasure, boolean raeunObserved, Instant observedAt,
+				Map<String, Instant> metricTimes) {
+			if (raeunLaps < 0 || sunkenTreasure < 0) throw new IllegalArgumentException("course counters");
+			this.raeunLaps = raeunLaps;
+			this.sunkenTreasure = sunkenTreasure;
+			this.raeunObserved = raeunObserved;
+			this.observedAt = Objects.requireNonNull(observedAt);
+			this.metricTimes = Map.copyOf(metricTimes);
+		}
+
+		public Instant metricTime(String key) { return metricTimes.getOrDefault(key, observedAt); }
+	}
+
+	public ArchiveRecord withGoalCounters(GoalCounters counters) {
+		return new ArchiveRecord(id, activityKey, encounterKey, title, kind, started, active, elapsed, count, deaths, unitLabel,
+			xp, loot, supplies, notes, xpBySkill, bossLootEncounters, lootBySource, itemNames, bossKills, activitySeconds,
+			petRolls, Objects.requireNonNull(counters));
+	}
+
+	public GoalCounters goalCounters() { return goalCounters; }
 
 	/** Qualified, non-overlapping skilling rolls in this saved session. Legacy sessions have no batches. */
 	public List<PetRollBatch> petRolls() { return petRolls; }

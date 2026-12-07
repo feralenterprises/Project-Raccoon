@@ -34,6 +34,7 @@ public final class ObjectiveEvaluator {
 
 	public static ObjectiveProgress evaluate(Objective objective, ObjectiveLedger ledger, FixtureSnapshot snapshot,
 			ActivityFeed.View live) {
+		if (objective.goal != null) return evaluateGoal(objective, ledger, snapshot);
 		Holdings holdings = new Holdings(snapshot);
 		List<Line> lines = new ArrayList<>();
 		Map<String, Outstanding> outstanding = new LinkedHashMap<>();
@@ -60,6 +61,23 @@ public final class ObjectiveEvaluator {
 		}
 		return new ObjectiveProgress(objective, status, lines, new ArrayList<>(outstanding.values()), session, cumulative,
 			eta, etaReason, evidence, completedAt);
+	}
+
+	private static ObjectiveProgress evaluateGoal(Objective o, ObjectiveLedger ledger, FixtureSnapshot snapshot) {
+		PersonalGoal goal = o.goal;
+		Requirement target = o.requirements.get(0);
+		PersonalGoal.Reading reading = PersonalGoal.read(goal.metric, target.key, snapshot);
+		boolean waiting = o.state == Objective.State.ACTIVE && (reading == null
+			|| goal.metric != PersonalGoal.Metric.SKILL_LEVEL && reading.value < goal.cursor);
+		Long have = goal.progress < 0 ? null : goal.progress;
+		LineState lineState = have == null || waiting ? LineState.UNKNOWN : have >= target.target ? LineState.MET : LineState.PARTIAL;
+		Status status = ledger.completion != null ? Status.RECORDED_COMPLETE
+			: lineState == LineState.MET && o.state == Objective.State.ACTIVE ? Status.VERIFIED_COMPLETE
+			: lineState == LineState.UNKNOWN ? Status.UNKNOWN : Status.IN_PROGRESS;
+		Line line = new Line(target.key, target.label, -1, lineState, have, target.target, goal.metric.source, goal.verifiedAt);
+		return new ObjectiveProgress(o, status, List.of(line), List.of(), null,
+			new Cumulative(0, 0, 0, 0, 0, null, false), null, null,
+			ledger.completion == null ? null : ledger.completion.evidence, ledger.completion == null ? null : ledger.completion.at);
 	}
 
 	private static void items(Requirement r, Holdings holdings, List<Line> lines, Map<String, Outstanding> outstanding) {

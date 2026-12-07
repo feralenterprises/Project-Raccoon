@@ -1,7 +1,14 @@
 package com.feralenterprises.raccoon.playtest.r02.objective;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
+import java.time.Instant;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.List;
 import java.util.Map;
 
@@ -56,6 +63,62 @@ public interface Objectives {
 
 	/** Pause, resume ({@link Objective.State#ACTIVE}) or archive; false when refused. */
 	default boolean setState(AccountScope scope, String objectiveId, Objective.State state) { return false; }
+
+	default boolean editGoal(AccountScope scope, String id, String title, String target) { return false; }
+
+	/** The Home read contract. A matching open goal takes priority, then a verified recent accomplishment. */
+	default Optional<GoalSummary> homeGoal(String activityId, Instant since) {
+		List<GoalSummary> goals = summaries();
+		Optional<GoalSummary> relevant = goals.stream()
+			.filter(g -> g.state.open() && activityId != null && g.activities.contains(activityId)).findFirst();
+		return relevant.isPresent() ? relevant : goals.stream()
+			.filter(g -> g.completedAt != null && !g.completedAt.isBefore(since) && g.state == Objective.State.COMPLETED)
+			.max(Comparator.comparing(g -> g.completedAt));
+	}
+
+	default List<GoalSummary> summaries() {
+		return board().entries.stream().filter(p -> p.objective.goal != null).map(GoalSummary::new).collect(Collectors.toUnmodifiableList());
+	}
+
+	/** Stable, replay-safe accomplishment read model. The objective ID is the achievement identity. */
+	default List<GoalSummary> verifiedCompletions(Instant since) {
+		return summaries().stream().filter(g -> g.completedAt != null && !g.completedAt.isBefore(since))
+			.collect(Collectors.toUnmodifiableList());
+	}
+
+	final class GoalSummary {
+		public final String id, title, metricLabel, evidence, loginId;
+		public final Objective.State state;
+		public final Set<String> activities;
+		public final PersonalGoal.Scope scope;
+		public final Long progress, remaining;
+		public final long target;
+		public final Double completionFraction;
+		public final Instant lastVerifiedAt, completedAt;
+		public final boolean evidenceAvailable;
+		public final RouteRequest destination;
+
+		GoalSummary(ObjectiveProgress entry) {
+			Objective o = entry.objective;
+			ObjectiveProgress.Line line = entry.lines.get(0);
+			id = o.id;
+			title = o.title;
+			metricLabel = line.label;
+			state = o.state;
+			activities = o.relevantActivities;
+			scope = o.goal.scope;
+			loginId = o.goal.loginId;
+			progress = line.have;
+			target = line.need;
+			remaining = progress == null ? null : Math.max(0, target - progress);
+			completionFraction = progress == null ? null : ObjectiveText.fraction(entry);
+			lastVerifiedAt = line.asOf;
+			completedAt = entry.completedAt;
+			evidence = entry.completionEvidence;
+			evidenceAvailable = line.state != ObjectiveProgress.LineState.UNKNOWN;
+			destination = RouteRequest.of(RouteId.FILES.id(), RouteRequest.Param.OBJECTIVE, id);
+		}
+	}
 
 	/** Runs on the EDT after any change to the board; returns a handle that removes the listener. */
 	default Runnable onChange(Runnable listener) { return () -> { }; }

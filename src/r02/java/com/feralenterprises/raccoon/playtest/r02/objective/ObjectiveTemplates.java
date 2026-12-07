@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.objective;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountSkills;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective.Cost;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective.Piece;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective.Requirement;
@@ -103,6 +104,53 @@ public final class ObjectiveTemplates {
 			default:
 				throw new IllegalArgumentException("template " + templateId);
 		}
+	}
+
+	public static final String PERSONAL = "personal-goal";
+
+	/** Bosses with ordinary kill-count chat evidence and straightforward kill units in the encounter registry. */
+	public static final List<String> PERSONAL_BOSSES = List.of("Sarachnis", "Scurrius", "Vorkath");
+
+	static Objective personal(String id, Map<String, String> params, Instant now, FixtureSnapshot snapshot) {
+		PersonalGoal.Metric metric = PersonalGoal.Metric.valueOf(params.getOrDefault("metric", ""));
+		PersonalGoal.Scope scope = PersonalGoal.Scope.valueOf(params.getOrDefault("scope", ""));
+		String subject = params.getOrDefault("subject", "");
+		String key, label;
+		Set<String> activities;
+		switch (metric) {
+			case RAEUN_TREASURE:
+			case RAEUN_LAPS:
+				key = RAEUN;
+				label = metric.label;
+				activities = Set.of(RAEUN);
+				break;
+			case BOSS_KILLS:
+				if (!PERSONAL_BOSSES.contains(subject)) throw new IllegalArgumentException("boss");
+				key = subject.toLowerCase(Locale.ROOT);
+				label = subject + " kills";
+				activities = Set.of(key);
+				break;
+			default:
+				key = subject.toLowerCase(Locale.ROOT);
+				if (!AccountSkills.ALL.contains(key)) throw new IllegalArgumentException("skill");
+				label = Character.toUpperCase(key.charAt(0)) + key.substring(1) + " XP";
+				activities = key.equals("agility") || key.equals("thieving") ? Set.of(key, RAEUN) : Set.of(key);
+		}
+		long target = personalTarget(metric, params.get("target"));
+		PersonalGoal goal = PersonalGoal.start(scope, metric, key, snapshot);
+		String title = params.getOrDefault("name", "").strip();
+		if (title.isEmpty()) title = metric == PersonalGoal.Metric.SKILL_LEVEL
+			? label.substring(0, label.length() - 3) + " level " + params.get("target").strip() : label;
+		Requirement requirement = metric == PersonalGoal.Metric.SKILL_LEVEL
+			? Requirement.skillXp(key, label, target) : Requirement.delta(key, label, target);
+		Map<String, Long> baseline = metric == PersonalGoal.Metric.SKILL_LEVEL && goal.initial >= 0
+			? Map.of("xp:" + key, goal.initial) : Map.of();
+		return new Objective(id, PERSONAL, title, now, Objective.State.ACTIVE, now, List.of(requirement), activities, baseline, goal);
+	}
+
+	static long personalTarget(PersonalGoal.Metric metric, String target) {
+		if (metric == PersonalGoal.Metric.SKILL_LEVEL) return xpForLevel(parse(target, 2, 99));
+		return parse(target, 1, metric == PersonalGoal.Metric.XP_GAIN ? 200_000_000 : 1_000_000);
 	}
 
 	/** Each slot accepts any recolour (inventory or worn id); a missing one costs its first-purchase marks. */

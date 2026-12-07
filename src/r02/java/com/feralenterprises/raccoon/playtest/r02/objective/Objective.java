@@ -19,7 +19,7 @@ import java.util.Set;
  */
 public final class Objective {
 	/** ACTIVE and PAUSED are open; COMPLETED is set only from verified evidence; ARCHIVED is the player's own choice. */
-	public enum State { ACTIVE, PAUSED, COMPLETED, ARCHIVED;
+	public enum State { ACTIVE, PAUSED, COMPLETED, ARCHIVED, ENDED_INCOMPLETE, ABANDONED;
 		public boolean open() { return this == ACTIVE || this == PAUSED; }
 	}
 
@@ -31,9 +31,16 @@ public final class Objective {
 	public final Set<String> relevantActivities;
 	/** Verified values when the objective was created ({@code "xp:agility"}); a missing key means it was not known. */
 	public final Map<String, Long> baseline;
+	public final PersonalGoal goal;
 
 	public Objective(String id, String templateId, String title, Instant createdAt, State state, Instant stateAt,
 			List<Requirement> requirements, Set<String> relevantActivities, Map<String, Long> baseline) {
+		this(id, templateId, title, createdAt, state, stateAt, requirements, relevantActivities, baseline, null);
+	}
+
+	Objective(String id, String templateId, String title, Instant createdAt, State state, Instant stateAt,
+			List<Requirement> requirements, Set<String> relevantActivities, Map<String, Long> baseline, PersonalGoal goal) {
+		this.goal = goal;
 		if (id == null || !id.matches("obj-[0-9a-f]{16}")) throw new IllegalArgumentException("objective id");
 		this.id = id;
 		this.templateId = text(templateId, "template");
@@ -42,6 +49,11 @@ public final class Objective {
 		this.state = Objects.requireNonNull(state);
 		this.stateAt = Objects.requireNonNull(stateAt);
 		if (requirements == null || requirements.isEmpty()) throw new IllegalArgumentException("requirements");
+		boolean personal = ObjectiveTemplates.PERSONAL.equals(templateId);
+		if (personal != (goal != null) || personal && (requirements.size() != 1 || requirements.get(0).kind
+			!= (goal.metric == PersonalGoal.Metric.SKILL_LEVEL ? Requirement.Kind.SKILL_XP : Requirement.Kind.DELTA))
+			|| !personal && requirements.stream().anyMatch(r -> r.kind == Requirement.Kind.DELTA))
+			throw new IllegalArgumentException("goal requirement");
 		this.requirements = Collections.unmodifiableList(new ArrayList<>(requirements));
 		this.relevantActivities = Collections.unmodifiableSet(new LinkedHashSet<>(relevantActivities));
 		this.baseline = Collections.unmodifiableMap(new LinkedHashMap<>(baseline));
@@ -49,7 +61,15 @@ public final class Objective {
 	}
 
 	public Objective withState(State next, Instant at) {
-		return new Objective(id, templateId, title, createdAt, next, at, requirements, relevantActivities, baseline);
+		return new Objective(id, templateId, title, createdAt, next, at, requirements, relevantActivities, baseline, goal);
+	}
+
+	Objective withGoal(PersonalGoal updated) {
+		return new Objective(id, templateId, title, createdAt, state, stateAt, requirements, relevantActivities, baseline, updated);
+	}
+
+	Objective withTarget(String name, Requirement target) {
+		return new Objective(id, templateId, name, createdAt, state, stateAt, List.of(target), relevantActivities, baseline, goal);
 	}
 
 	public boolean relevantTo(String activityId) { return activityId != null && relevantActivities.contains(activityId); }
@@ -62,7 +82,9 @@ public final class Objective {
 			/** Hold every {@link Piece}: owned in the bank, inventory or worn. */
 			ITEMS,
 			/** Reach {@code target} on an observed account count ({@code key}: an official KC key). */
-			COUNT
+			COUNT,
+			/** Verified gain from the live login recorder. */
+			DELTA
 		}
 
 		public final Kind kind;
@@ -89,6 +111,12 @@ public final class Objective {
 		public static Requirement count(String key, String label, long target) {
 			return new Requirement(Kind.COUNT, key, label, target, List.of());
 		}
+
+		static Requirement delta(String key, String label, long target) {
+			return new Requirement(Kind.DELTA, key, label, target, List.of());
+		}
+
+		Requirement withTarget(long next) { return new Requirement(kind, key, label, next, pieces); }
 
 		private List<Object> identity() { return Arrays.asList(kind, key, label, target, pieces); }
 		@Override public boolean equals(Object o) { return o instanceof Requirement && identity().equals(((Requirement) o).identity()); }
@@ -149,7 +177,7 @@ public final class Objective {
 	}
 
 	private List<Object> identity() {
-		return Arrays.asList(id, templateId, title, createdAt, state, stateAt, requirements, relevantActivities, baseline);
+		return Arrays.asList(id, templateId, title, createdAt, state, stateAt, requirements, relevantActivities, baseline, goal);
 	}
 	@Override public boolean equals(Object o) { return o instanceof Objective && identity().equals(((Objective) o).identity()); }
 	@Override public int hashCode() { return identity().hashCode(); }
