@@ -1130,6 +1130,19 @@ No implementation assignment, owner change, new branch, merge, or reopening of c
 
 See [canonical roadmap #1](https://github.com/feralenterprises/Project-Raccoon/issues/1). Audit dispatch and exact file ownership require separate clearance.
 
+### SETTINGS-001 — native Settings consolidation (Dec 6 Pacific)
+
+**Candidate published / HOLD before promotion.** [Draft PR #113](https://github.com/feralenterprises/Project-Raccoon/pull/113) at `86be954f4d884e230a6125798b12d942501039de`, based on Windows playtest `11dcef858e3aaae7c99bb54453e509499c10c1eb`. Exact-head [hosted run 47719563673](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719563673). Local Java 11 compile against RuneLite 1.13.8 passed. Native Swing evidence includes 263 px and 320 px fixture renders, 14 Settings checks, 18 width checks, 6 icon-order checks, and four fresh JVM typography phases. Signed-in RuneLite verification and owner acceptance are pending.
+
+| Component | Disposition |
+|---|---|
+| Appearance | Text size and weight plus appearance defaults. Original Ashen Burrow HTML checkpoint and artwork inventory recovered. Native theme switching needs a shared R02 skin and native art mapping that preserve the approved layouts. |
+| Sidebar | Slider and drag handle share `sidebarTotalWidth`, with a 263–350 px total range and 38 px rail. Existing icon context menu handles individual moves. Native profile binding restores saved icon order. Settings supplies independent width and order resets. |
+| Bank Integration | Settings owns the existing shared Auto/Header preference. Actual placement is read from the open bank per action. Independent preferences would require per-action placement keys that inherit the shared setting plus per-action reconciliation in the saved-tab lifecycle. |
+| Account Intelligence | Capture and saved timestamps use admitted account evidence. Current Activity shows the account's tracking status. The producer does not publish a separate capture or calibration timestamp. Feral Files shows the latest completed login's recorded end time. Scope suspension clears all account rows. |
+
+Owner walkthrough on the exact candidate: verify slider, handle, order reset and profile restart. Reopen the bank in both modes, verify fallback and personal tags, then sign out and switch accounts while checking that Settings clears account evidence. Hold the candidate pending review.
+
 ### PREP-L02-I — independent scope receipt (Dec 6 Pacific)
 
 **Engineering scope ACCEPTED; HOLD before combined integration.** [Draft PR #105](https://github.com/feralenterprises/Project-Raccoon/pull/105), exact head `de88da185b43f66d68f8f3cf3c1e10fb8b1c2bb1`, dispatched base `3c7335a2a4c90f8351f8fa2569ac3e69e0ff1fcc`. Coordinator inspected all five authorized paths, publication and pure decision logic, request fencing and timeout regressions. [Run 47664046604](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47664046604) exact head 5/5; both pinned logs BestInBankSlotsTests 153/153, WildernessParityTests 199/199, HostTests 346/346. A→B→A and timeout red controls implementer-reported, not independently rerun. Native controller remains unchanged; no native behavior acceptance. Preserve Work branch and receipt.
