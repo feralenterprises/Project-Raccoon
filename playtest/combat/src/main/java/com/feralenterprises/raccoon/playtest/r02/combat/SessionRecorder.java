@@ -408,7 +408,22 @@ final class SessionRecorder {
             course.xp.isEmpty() ? Evidence.unavailable() : Evidence.verified(xp, firstSeen, source),
             treasure.isEmpty() ? Evidence.unavailable() : Evidence.verified(treasure, firstSeen, chest),
             Evidence.unavailable(), note, course.xp, Map.of(), treasure.isEmpty() ? Map.of() : Map.of(chest, treasure),
-            treasure.isEmpty() ? Map.of() : Map.of(RaeunAdapter.SUNKEN_TREASURE, "Sunken treasure"), Map.of(), Map.of());
+            treasure.isEmpty() ? Map.of() : Map.of(RaeunAdapter.SUNKEN_TREASURE, "Sunken treasure"), Map.of(), Map.of(),
+            List.of(), courseTiming(course));
+    }
+
+    private static ArchiveRecord.CourseTiming courseTiming(RaeunSession course) {
+        long laps = course.traversalStats.getOrDefault("timedLaps", 0L);
+        long millis = course.traversalStats.getOrDefault("timedMillis", 0L);
+        long fast = course.traversalStats.getOrDefault("fast", -1L);
+        long slow = course.traversalStats.getOrDefault("slow", -1L);
+        // A receipt-only, partial, mixed-style or legacy sample cannot qualify for a pace comparison.
+        if (laps < 1 || laps != course.laps || millis < laps || course.unfinishedLaps != 0) return null;
+        ArchiveRecord.CourseTiming.Style style;
+        if (fast >= laps && slow == 0) style = ArchiveRecord.CourseTiming.Style.FAST;
+        else if (slow >= laps && fast == 0) style = ArchiveRecord.CourseTiming.Style.SLOW;
+        else return null;
+        return new ArchiveRecord.CourseTiming(style, laps, millis);
     }
 
     /**

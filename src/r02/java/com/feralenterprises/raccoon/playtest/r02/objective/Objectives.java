@@ -48,6 +48,17 @@ public interface Objectives {
 			this.entries = Collections.unmodifiableList(entries);
 			this.notice = notice;
 		}
+
+		public List<GoalSummary> personalGoals() {
+			return entries.stream().filter(p -> p.objective.goal != null).map(GoalSummary::new).collect(Collectors.toUnmodifiableList());
+		}
+
+		public Optional<GoalSummary> activeGoal(String activityId) {
+			List<GoalSummary> active = personalGoals().stream().filter(g -> g.state == Objective.State.ACTIVE)
+				.collect(Collectors.toUnmodifiableList());
+			return active.stream().filter(g -> activityId != null && g.activities.contains(activityId)).findFirst()
+				.or(() -> active.stream().findFirst());
+		}
 	}
 
 	default Board board() { return Board.NONE; }
@@ -68,16 +79,14 @@ public interface Objectives {
 
 	/** The Home read contract. A matching open goal takes priority, then a verified recent accomplishment. */
 	default Optional<GoalSummary> homeGoal(String activityId, Instant since) {
-		List<GoalSummary> goals = summaries();
-		Optional<GoalSummary> relevant = goals.stream()
-			.filter(g -> g.state.open() && activityId != null && g.activities.contains(activityId)).findFirst();
-		return relevant.isPresent() ? relevant : goals.stream()
+		Board board = board();
+		return board.activeGoal(activityId).or(() -> board.personalGoals().stream()
 			.filter(g -> g.completedAt != null && !g.completedAt.isBefore(since) && g.state == Objective.State.COMPLETED)
-			.max(Comparator.comparing(g -> g.completedAt));
+			.max(Comparator.comparing(g -> g.completedAt)));
 	}
 
 	default List<GoalSummary> summaries() {
-		return board().entries.stream().filter(p -> p.objective.goal != null).map(GoalSummary::new).collect(Collectors.toUnmodifiableList());
+		return board().personalGoals();
 	}
 
 	/** Stable, replay-safe accomplishment read model. The objective ID is the achievement identity. */
@@ -91,6 +100,7 @@ public interface Objectives {
 		public final Objective.State state;
 		public final Set<String> activities;
 		public final PersonalGoal.Scope scope;
+		public final PersonalGoal.Metric metric;
 		public final Long progress, remaining;
 		public final long target;
 		public final Double completionFraction;
@@ -107,6 +117,7 @@ public interface Objectives {
 			state = o.state;
 			activities = o.relevantActivities;
 			scope = o.goal.scope;
+			metric = o.goal.metric;
 			loginId = o.goal.loginId;
 			progress = line.have;
 			target = line.need;

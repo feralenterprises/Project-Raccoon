@@ -17,7 +17,8 @@ public final class HomePanels {
 	private HomePanels() { }
 
 	public static RouteRegistration registration(HomeInputs inputs) {
-		return new RouteRegistration(RouteId.HOME, Lane.ADVENTURE.name(), context -> new HomePanel(context, inputs));
+		return new RouteRegistration(RouteId.HOME, Lane.ADVENTURE.name(), context -> context.snapshot().scope().signedIn() && !context.snapshot().scope().live()
+			? new HomePanel(context, inputs) : new HomeDashboard(context, inputs));
 	}
 
 	/** {@code laneInputs}: the accepted Lane Inputs ZIP. Images otherwise come from the host's shared R02 assets. */

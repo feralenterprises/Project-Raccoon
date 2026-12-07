@@ -14,7 +14,7 @@ Open **Feral Files → Objectives → Create personal goal**. Choose a metric, t
 
 Feral Files owns goal management. Current Activity shows up to three relevant objectives and links to the journal. Contextual creation uses the same form and provider. In a finished login’s details, the journal links to objectives created for that login. All goal counters retain verified overshoot.
 
-The Home assignment can call `RouteContext.objectives().homeGoal(activityId, since)` and navigate using `GoalSummary.destination`. The summary includes verified progress, remaining quantity, fraction, state, evidence time, relevant activities and completion date. `verifiedCompletions(since)` is an idempotent achievement read model keyed by objective ID. Home’s live consumer and weekly ranking are separate assignments.
+Home reads the account-scoped goal summary, prioritizes an active goal that matches Current Activity and links to the exact journal record. The shared summary includes verified progress, remaining quantity, fraction, state, evidence time, relevant activities and completion date. `verifiedCompletions(since)` is an idempotent achievement read model keyed by objective ID. A recorded personal goal is eligible for the weekly spotlight when the existing Home selection has no verified accomplishment to show.
 
 The existing OBJ-001 service and checksummed account storage own these goals. The reader accepts the previous objective schema. It writes a new version when personal goals are present so earlier clients preserve the newer file as read-only. The session archive format stays compatible. A terminal login record can supply the last increment after restoration when the live report did not reach the sidebar before sign-out. Missing evidence preserves the last verified result.
 
@@ -30,7 +30,7 @@ Fetch `polish/goals-001-session-objectives` in a separate clean checkout. Run `g
 4. Pause the treasure goal, collect another corroborated reward, resume, and collect again. Verify only the gain during the active period advances progress. Edit an active target and confirm its verified count stays accurate.
 5. Hop worlds and continue in Ræun. Confirm both goals retain their login scope and progress. Log out before reaching the lap target. The journal should hide goals while signed out.
 6. Exit RuneLite fully, relaunch the same candidate and sign back into the original account. Confirm the treasure goal resumes with the verified total and the prior login’s lap goal reads **Login ended · incomplete**. Verify it also appears in that login’s journal details.
-7. Reach the treasure target. If the last reward crosses the target, verify the display keeps the actual quantity and marks the goal complete once. Confirm the historical completion date and evidence. Reopen the panel and repeat the restart.
+7. Reach the treasure target. If the last reward crosses the target, verify the display keeps the actual quantity and marks the goal complete once. Confirm the historical completion date and evidence. Check that Home links to an active goal and shows the same verified count. Reopen the panel and repeat the restart.
 8. If a second account is available, sign in to it and confirm its own objective list. Return to the original account and check its history. Compare standard and expanded widths and exercise Compact and Extra Large text.
 9. Record the exact test SHA, the game-observed deltas, screenshots and any discrepancy. The automated test harness checks the Home summary and verified achievement output over the same evidence checkpoints.
 
