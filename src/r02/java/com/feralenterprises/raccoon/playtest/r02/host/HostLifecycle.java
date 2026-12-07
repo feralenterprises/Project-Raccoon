@@ -202,6 +202,9 @@ public final class HostLifecycle {
 	}
 
 	/** Install the profile-backed bank setting before the native panel mounts. EDT. */
+	private com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight;
+	public void setSwapHighlight(com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight) { swapHighlight = highlight; }
+
 	public void setBankPlacement(com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement placement) {
 		bankPlacement = Objects.requireNonNull(placement);
 	}
@@ -406,6 +409,7 @@ public final class HostLifecycle {
 			s.setMode(PlaytestSession.Mode.PLAY);
 			s.setLiveAccountCheck(dispatch::acceptsAccount);
 			s.composition().setBankPlacement(bankPlacement);
+			s.composition().setSwapHighlight(swapHighlight);
 			s.composition().setFriendsPreferences(friendsPreferences);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,

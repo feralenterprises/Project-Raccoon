@@ -38,6 +38,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
@@ -816,7 +817,28 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		List<String> switches = show ? p.switches().stream().filter(s -> s.verified() && s.fits())
 			.map(BestBankPlanner.SwitchCheck::label).collect(java.util.stream.Collectors.toList()) : List.of();
 		return new Plan(v, status, headline(status, p, readiness, show), p.trust(), p.method(), gear, inv,
-			equipment, readiness, checks, p.shortages(), ready ? prePot : null, switches);
+			equipment, readiness, checks, p.shortages(), ready ? prePot : null, switches, show ? swapSets(p) : List.of());
+	}
+
+	@Override public int resolveSwapItem(int target, Set<Integer> observed) {
+		var match = gg.feral.burrow.core.ItemVariantPolicy.resolve(target, observed);
+		switch (match.kind()) {
+			case EXACT: case EQUIVALENT_VARIANT: return match.layoutId();
+			default: return -1;
+		}
+	}
+
+	static List<SwapSet> swapSets(BestBankPlanner.Plan plan) {
+		List<SwapSet> sets = new ArrayList<>();
+		for (var stage : plan.hybridStages()) {
+			Map<Integer, Integer> equipment = new LinkedHashMap<>();
+			for (int i = 0; i < stage.gear().size(); i++) {
+				var item = stage.gear().get(i);
+				if (item != null && item.id() > 0) equipment.put(ItemFacts.CATALOG_TO_SLOT[i], item.id());
+			}
+			if (equipment.containsKey(ItemFacts.WEAPON)) sets.add(new SwapSet(stage.style().label(), stage.label(), equipment));
+		}
+		return List.copyOf(sets);
 	}
 
 	/**
@@ -880,7 +902,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		String trust = mode == Mode.DEFENSIVE ? " · Defensive (defence first; healing and supplies not counted)"
 			: " · Balanced (damage first; healing and supplies not counted)";
 		return new Plan(p.validity, p.status, p.headline, p.trust + trust, p.method, p.gear,
-			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot, p.switches);
+			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot, p.switches, p.swapSets);
 	}
 
 	static Plan notViablePlan(String encounter, String style, String reason) {

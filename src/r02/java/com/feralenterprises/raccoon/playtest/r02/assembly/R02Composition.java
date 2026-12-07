@@ -66,6 +66,8 @@ public final class R02Composition implements Disposable {
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
 	private final boolean nativeSettings;
+	private com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight;
+	public void setSwapHighlight(com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight) { swapHighlight = highlight; }
 	private com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement bankPlacement;
 	public void setBankPlacement(com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement placement) { bankPlacement = placement; }
 	private final R02Assets assets;
@@ -242,6 +244,9 @@ public final class R02Composition implements Disposable {
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed() { return ((owner.live() && current()) || settingsAccountSnapshot() != null) ? activityFeed : com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() { return owner.live() && current() ? objectives : com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return owner.live() && current() ? bankPreparation : com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight() {
+			return owner.live() && current() ? swapHighlight : null;
+		}
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public FriendsPreferences friendsPreferences() { return owner.live() && current() ? friendsPreferences : FriendsPreferences.NONE; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }

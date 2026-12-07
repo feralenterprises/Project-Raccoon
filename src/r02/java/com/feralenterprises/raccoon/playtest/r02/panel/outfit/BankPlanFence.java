@@ -117,7 +117,8 @@ final class BankPlanFence {
 	static String signature(CombatAdvisor.Plan p) {
 		List<Object> out = new ArrayList<>();
 		out.add(p.validity); out.add(p.status); out.add(p.headline); out.add(p.trust); out.add(p.method); out.add(p.readiness);
-		out.add(p.blockers); out.add(p.checks); out.add(p.shortages); out.add(p.switches);
+		out.add(p.blockers); out.add(p.checks); out.add(p.shortages); out.add(p.switches); out.add(p.swapSets.stream().map(set -> List.of(set.style, set.label, set.equipment))
+			.collect(java.util.stream.Collectors.toList()));
 		for (CombatAdvisor.Cell c : p.gear) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
 		for (CombatAdvisor.Cell c : p.inventory) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
 		if (p.prePot != null) {

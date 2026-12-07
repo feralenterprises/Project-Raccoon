@@ -21,6 +21,7 @@ import com.feralenterprises.raccoon.ui.component.Tone;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.RaccoonShell;
+import com.feralenterprises.raccoon.ui.shell.RaccoonShell.NavigationMode;
 import com.feralenterprises.raccoon.ui.shell.RouteAware;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
@@ -31,6 +32,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.swing.JComponent;
 import javax.swing.JSlider;
 import javax.swing.Timer;
@@ -45,6 +48,12 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private final JSlider width = new JSlider(RaccoonShell.minimumSidebarWidth(), RaccoonShell.maximumSidebarWidth());
 	private final TextBlock widthSummary;
 	private final RButton resetWidth;
+	private final RDropdown<NavigationMode> navigationMode;
+	private final RDropdown<String> orderDestination;
+	private final RDropdown<Integer> orderPosition;
+	private final RButton moveDestination, resetOrder;
+	private final TextBlock sidebarStatus;
+	private List<String> displayedOrder = List.of();
 	private final BankPlacement bank;
 	private final RDropdown<BankPlacement.Preference> placement;
 	private final TextBlock effective;
@@ -53,6 +62,8 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private final TextBlock skills, equipment, inventory, collection, bankMemory, activity, files;
 	private final Runnable clearAccount = () -> renderAccount(null);
 	private final PropertyChangeListener widthChanged = event -> refreshWidth();
+	private final PropertyChangeListener navigationChanged = event -> refreshNavigationMode();
+	private final PropertyChangeListener orderChanged = event -> refreshOrder();
 	private final Timer refreshTimer = new Timer(400, event -> refresh());
 	private final DateTimeFormatter time = DateTimeFormatter.ofPattern("MMM d, uuuu, HH:mm z").withZone(ZoneId.systemDefault());
 	private boolean updatingWidth;
@@ -84,13 +95,38 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		width.setName("settings-width");
 		width.setOpaque(false);
 		width.getAccessibleContext().setAccessibleName("Total sidebar width");
-		width.setToolTipText("Total width includes the fixed 38 px icon rail.");
+		width.setToolTipText("Sets the total width of the TPT panel.");
 		width.addChangeListener(event -> {
 			if (!updatingWidth && !shell.resizeSidebar(width.getValue())) refreshWidth();
 		});
 		resetWidth = button("reset-width", "Restore default width", () -> shell.resizeSidebar(RaccoonShell.minimumSidebarWidth()));
-		sidebar.addAll(widthSummary, width, resetWidth, note("Right-click a sidebar icon to move it."),
-			button("reset-order", "Restore default icon order", () -> shell.rail().restoreDefaultOrder()));
+		sidebarStatus = note("");
+		sidebarStatus.setVisible(false);
+		navigationMode = new RDropdown<>(ui, "Sidebar navigation", List.of(NavigationMode.values()), NavigationMode::label,
+			value -> {
+				showSidebarStatus(shell.setNavigationMode(value) ? "" : "The navigation preference could not be saved.");
+				refreshNavigationMode();
+			});
+		field(sidebar, "sidebar-navigation", "Navigation", navigationMode);
+		sidebar.addAll(widthSummary, width, resetWidth);
+
+		orderDestination = new RDropdown<>(ui, "Page to move", List.of(), id ->
+			(displayedOrder.indexOf(id) + 1) + ". " + shell.navigator().destination(id).label(),
+			id -> {
+				showSidebarStatus("");
+				syncOrderPosition();
+			});
+		orderPosition = new RDropdown<>(ui, "New position", IntStream.rangeClosed(1, shell.rail().buttonCount())
+			.boxed().collect(Collectors.toList()), Object::toString, position -> refreshMoveButton());
+		moveDestination = button("move-destination", "Move page", () -> {
+			showSidebarStatus(shell.rail().moveToPosition(orderDestination.selected(), orderPosition.selected() - 1)
+				? "" : "The sidebar order could not be saved.");
+		});
+		resetOrder = button("reset-order", "Restore default page order", () ->
+			showSidebarStatus(shell.rail().restoreDefaultOrder() ? "" : "The sidebar order could not be saved."));
+		field(sidebar, "order-destination", "Page to move", orderDestination);
+		field(sidebar, "order-position", "New position", orderPosition);
+		sidebar.addAll(moveDestination, resetOrder, sidebarStatus);
 		add(sidebar);
 
 		Card integration = new Card(ui, "Bank Integration");
@@ -132,11 +168,15 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		shell.addClearListener(clearAccount);
 		shell.addPropertyChangeListener("sidebarWidth", widthChanged);
 		shell.addPropertyChangeListener("sidebarWidthBound", widthChanged);
+		shell.addPropertyChangeListener("sidebarNavigationMode", navigationChanged);
+		shell.addPropertyChangeListener("sidebarNavigationBound", navigationChanged);
+		shell.rail().addPropertyChangeListener("sidebarOrder", orderChanged);
 		refresh();
 	}
 
 	private void refresh() {
-		refreshWidth();
+		refreshNavigationMode();
+		refreshOrder();
 		refreshAppearance();
 		refreshBank();
 		renderAccount(context.settingsAccountSnapshot());
@@ -154,10 +194,43 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 			width.setEnabled(shell.canResizeSidebar());
 			resetWidth.setEnabled(shell.canResizeSidebar() && shell.shellWidth() != RaccoonShell.minimumSidebarWidth());
 			width.setValue(shell.shellWidth());
-			show(widthSummary, shell.shellWidth() + " px total · " + shell.contentWidth() + " px content");
+			show(widthSummary, shell.shellWidth() + " px total · " + shell.preferredVisibleContentWidth() + " px content");
 		} finally {
 			updatingWidth = false;
 		}
+	}
+
+	private void refreshNavigationMode() {
+		navigationMode.setEnabled(shell.canSetNavigationMode());
+		if (navigationMode.selected() != shell.navigationMode()) navigationMode.restore(shell.navigationMode());
+		refreshWidth();
+	}
+
+	private void refreshOrder() {
+		List<String> order = shell.rail().orderedIds();
+		if (!displayedOrder.equals(order)) {
+			displayedOrder = order;
+			orderDestination.setOptions(order);
+			syncOrderPosition();
+		}
+		resetOrder.setEnabled(shell.rail().hasCustomOrder());
+	}
+
+	private void syncOrderPosition() {
+		String id = orderDestination.selected();
+		if (id != null) orderPosition.restore(displayedOrder.indexOf(id) + 1);
+		refreshMoveButton();
+	}
+
+	private void refreshMoveButton() {
+		String id = orderDestination.selected();
+		int current = id == null ? 0 : displayedOrder.indexOf(id) + 1;
+		moveDestination.setEnabled(current > 0 && orderPosition.selected() != null && orderPosition.selected() != current);
+	}
+
+	private void showSidebarStatus(String message) {
+		show(sidebarStatus, message);
+		sidebarStatus.setVisible(!message.isEmpty());
 	}
 
 	private void refreshBank() {
@@ -285,5 +358,8 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		shell.removeClearListener(clearAccount);
 		shell.removePropertyChangeListener("sidebarWidth", widthChanged);
 		shell.removePropertyChangeListener("sidebarWidthBound", widthChanged);
+		shell.removePropertyChangeListener("sidebarNavigationMode", navigationChanged);
+		shell.removePropertyChangeListener("sidebarNavigationBound", navigationChanged);
+		shell.rail().removePropertyChangeListener("sidebarOrder", orderChanged);
 	}
 }

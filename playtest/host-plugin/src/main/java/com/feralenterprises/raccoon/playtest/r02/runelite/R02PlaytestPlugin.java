@@ -64,6 +64,9 @@ public class R02PlaytestPlugin extends Plugin {
 	@Inject private ClientThread clientThread;
 	@Inject private ItemManager itemManager;
 	@Inject private SpriteManager spriteManager;
+	private R02SwapOverlay swapOverlay;
+	private com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight;
+
 	@Inject private OverlayManager overlayManager;
 	@Inject private net.runelite.client.eventbus.EventBus eventBus;
 	private SidebarWidthProfile sidebarWidth;
@@ -175,7 +178,16 @@ public class R02PlaytestPlugin extends Plugin {
 		}
 		if (configManager != null && host.play() && pluginManager != null && !"off".equals(System.getProperty(BANK_CONTROLS)))
 			host.setBankPlacement(profileBankPlacement());
+		if (host.play() && overlayManager != null && eventBus != null && itemManager != null) {
+			swapHighlight = new com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight();
+			swapOverlay = new R02SwapOverlay(client, itemManager, swapHighlight);
+			host.setSwapHighlight(swapHighlight);
+		}
 		host.start(RuneLite.RUNELITE_DIR.toPath(), () -> com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.ofGameState(client.getGameState().name()));
+		if (swapOverlay != null) {
+			eventBus.register(swapOverlay);
+			overlayManager.add(swapOverlay);
+		}
 		if (sidebarWidth != null) sidebarWidth.start();
 		shellButton = NavigationButton.builder().tooltip("Raccoon R02 playtest").icon(tptIcon()).priority(98).panel(shellPanel).build();
 		controlsButton = NavigationButton.builder().tooltip("R02 playtest controls").icon(icon(0x6f8f9a)).priority(99).panel(controlsPanel).build();
@@ -252,6 +264,13 @@ public class R02PlaytestPlugin extends Plugin {
 
 	@Override
 	protected void shutDown() throws Exception {
+		if (swapOverlay != null) {
+			swapHighlight.retire();
+			eventBus.unregister(swapOverlay);
+			overlayManager.remove(swapOverlay);
+			swapOverlay = null;
+			swapHighlight = null;
+		}
 		com.feralenterprises.raccoon.playtest.r02.host.BankControls controls = bankControls;
 		R02BankNative nat = bankNative;
 		R02SavedBankTabs saved = savedBankTabs;

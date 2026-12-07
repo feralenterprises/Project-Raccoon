@@ -3,6 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.shared;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -212,6 +213,29 @@ public interface CombatAdvisor {
 	}
 
 	/** A Best in Bank plan: 11 equipment cells (Outfitter slot order) and 28 inventory cells. */
+	/** Resolve only against positively observed item IDs for a combat swap. */
+	default int resolveSwapItem(int target, java.util.Set<Integer> observed) { return observed.contains(target) ? target : -1; }
+
+	/** Actual planner stage. Keys are RuneLite worn-container slot indices. */
+	final class SwapSet {
+		public final String style, label;
+		public final Map<Integer, Integer> equipment;
+
+		public SwapSet(String style, String label, Map<Integer, Integer> equipment) {
+			this.style = Objects.requireNonNull(style);
+			this.label = Objects.requireNonNull(label);
+			this.equipment = Collections.unmodifiableMap(new java.util.LinkedHashMap<>(equipment));
+		}
+
+		@Override public boolean equals(Object other) {
+			if (!(other instanceof SwapSet)) return false;
+			SwapSet set = (SwapSet) other;
+			return style.equals(set.style) && label.equals(set.label) && equipment.equals(set.equipment);
+		}
+
+		@Override public int hashCode() { return Objects.hash(style, label, equipment); }
+	}
+
 	final class Plan {
 		public enum Validity { VERIFIED, PROVISIONAL, INVALID, UNKNOWN, OFF }
 
@@ -233,6 +257,7 @@ public interface CombatAdvisor {
 		public final String headline, trust, method;
 		public final List<Cell> gear, inventory;
 		public final List<String> blockers, checks, shortages, switches;
+		public final List<SwapSet> swapSets;
 		/** Burrow's advisory pre-pot routine for the same evidence; null when not planned (never a guess). */
 		public final PrePot prePot;
 
@@ -254,6 +279,14 @@ public interface CombatAdvisor {
 
 		public Plan(Validity validity, Status status, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
 				List<String> blockers, List<String> readiness, List<String> checks, List<String> shortages, PrePot prePot, List<String> switches) {
+			this(validity, status, headline, trust, method, gear, inventory, blockers, readiness, checks, shortages,
+				prePot, switches, List.of());
+		}
+
+		public Plan(Validity validity, Status status, String headline, String trust, String method, List<Cell> gear, List<Cell> inventory,
+				List<String> blockers, List<String> readiness, List<String> checks, List<String> shortages, PrePot prePot,
+				List<String> switches, List<SwapSet> swapSets) {
+			this.swapSets = List.copyOf(swapSets);
 			this.switches = List.copyOf(switches);
 			this.prePot = prePot;
 			this.status = Objects.requireNonNull(status);
