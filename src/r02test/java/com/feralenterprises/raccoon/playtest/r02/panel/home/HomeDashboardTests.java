@@ -17,6 +17,8 @@ import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveEvaluator;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveLedger;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveTemplates;
 import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
 import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
@@ -41,6 +43,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -140,11 +143,10 @@ public final class HomeDashboardTests {
 		int generation = fixtures.bind();
 		FixtureSnapshot signedIn = advanced(generation, history());
 		var open = objective("obj-0123456789abcdef", "Reach 100 Vorkath kills", 100);
+		AtomicReference<List<ObjectiveProgress>> goals = new AtomicReference<>(
+			List.of(completed(signedIn), ObjectiveEvaluator.evaluate(open, ObjectiveLedger.EMPTY, signedIn, null)));
 		comp.setObjectives(new Objectives() {
-			@Override public Board board() {
-				return new Board(Availability.READY, ACCOUNT,
-					List.of(completed(signedIn), ObjectiveEvaluator.evaluate(open, ObjectiveLedger.EMPTY, signedIn, null)), null);
-			}
+			@Override public Board board() { return new Board(Availability.READY, ACCOUNT, goals.get(), null); }
 		});
 		try {
 			comp.start(TestFixtures.signedOut(generation, 1));
@@ -184,6 +186,23 @@ public final class HomeDashboardTests {
 			comp.shell().goBack();
 
 			generation = fixtures.bind();
+			List<ObjectiveProgress> authored = authoredGoals(generation);
+			ObjectiveProgress treasure = authored.get(0);
+			goals.set(List.of(ObjectiveEvaluator.evaluate(open, ObjectiveLedger.EMPTY, signedIn, null), treasure));
+			check(fixtures.publish(advanced(generation, history())), "Home rebinds over an authored goal");
+			check(row(comp, "home-goal").subtitle().equals("68 / 100") && treasure.objective.title.equals("Sunken treasure"),
+				"Home displays the relevant authored goal's verified progress ahead of unrelated objectives");
+			click(row(comp, "home-goal"));
+			check(treasure.objective.id.equals(comp.navigator().currentRequest().paramId()), "Home opens the exact authored goal");
+			comp.shell().goBack();
+			ObjectiveProgress accomplishment = authored.get(1);
+			var previousWin = HomeHighlights.win(List.of(), history(), TestFixtures.registry(), NOW);
+			check(previousWin.id.equals(HomeHighlights.win(List.of(accomplishment), history(), TestFixtures.registry(), NOW).id),
+				"An authored goal does not displace an existing verified session win automatically");
+			check(HomeHighlights.win(List.of(accomplishment), List.of(), TestFixtures.registry(), NOW).id.equals(accomplishment.objective.id),
+				"A verified authored completion is eligible for the weekly spotlight");
+
+			generation = fixtures.bind();
 			check(fixtures.publish(FixtureSnapshot.builder(AccountScope.of("live-bbbbbbbbbbbb", generation))
 				.generation(generation).revision(1).build()), "Another account binds");
 			check(find(comp.shell(), "home-goal") == null && find(comp.shell(), "home-win-link") == null
@@ -196,6 +215,35 @@ public final class HomeDashboardTests {
 		} finally {
 			comp.dispose();
 		}
+	}
+
+	private static List<ObjectiveProgress> authoredGoals(int generation) {
+		AccountScope scope = AccountScope.of(ACCOUNT, generation);
+		Instant created = NOW.minusSeconds(90);
+		AtomicReference<FixtureSnapshot> snapshot = new AtomicReference<>(goalSnapshot(scope, 1, 0, created));
+		AtomicReference<Instant> clock = new AtomicReference<>(created);
+		ObjectiveService svc = new ObjectiveService(null, snapshot::get, ActivityFeed.NONE, clock::get, (event, detail) -> { });
+		try {
+			Map<String, String> params = Map.of("metric", "RAEUN_TREASURE", "scope", "PERSISTENT", "target", "100");
+			check(svc.create(scope, ObjectiveTemplates.PERSONAL, params), "Can create a goal through the native service");
+			clock.set(NOW.minusSeconds(60));
+			snapshot.set(goalSnapshot(scope, 2, 68, clock.get()));
+			ObjectiveProgress active = svc.board().entries.get(0);
+			clock.set(NOW.minusSeconds(1));
+			snapshot.set(goalSnapshot(scope, 3, 107, clock.get()));
+			ObjectiveProgress complete = svc.board().entries.get(0);
+			return List.of(active, complete);
+		} finally {
+			svc.close();
+		}
+	}
+
+	private static FixtureSnapshot goalSnapshot(AccountScope scope, int revision, long treasure, Instant at) {
+		ArchiveRecord login = new ArchiveRecord("home-goal-login", null, null, "Login session", ArchiveRecord.Kind.PROGRESS,
+			NOW.minusSeconds(100), Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(),
+			"Kills", Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(), null)
+			.withGoalCounters(new ArchiveRecord.GoalCounters(4, treasure, true, at));
+		return FixtureSnapshot.builder(scope).revision(revision).currentLogin(login).build();
 	}
 
 	private static FixtureSnapshot advanced(int generation, List<ArchiveRecord> history) {

@@ -146,6 +146,134 @@ public final class ObjectiveTests {
 		feralFilesRecordsCompatibility();
 		nonRaeunObjectives();
 		archiveRollbackConsumerContract();
+		personalGoals();
+	}
+
+	static void personalGoals() throws Exception {
+		Instant started = T0.minusSeconds(60), nextStarted = T0.plusSeconds(100);
+		Snap fixture = new Snap(A, 1).inv(Map.of(TREASURE, 300L)).xp("agility", ObjectiveTemplates.xpForLevel(50));
+		ArchiveRecord original = goalLogin("login-one", started, T0, 20, 30, Map.of("Agility", 800L), Map.of("vorkath", 10L));
+		fixture.b.currentLogin(original);
+		AtomicReference<FixtureSnapshot> published = new AtomicReference<>(fixture.build());
+		AtomicReference<Instant> clock = new AtomicReference<>(T0);
+		ObjectiveBook[] persisted = new ObjectiveBook[1];
+		SwingUtilities.invokeAndWait(() -> {
+			ObjectiveService svc = new ObjectiveService(null, published::get, ActivityFeed.NONE, clock::get, (e, d) -> { });
+			AccountScope scope = fixture.scope;
+			Map<String, String> treasure = goalParams(PersonalGoal.Metric.RAEUN_TREASURE, "", "100", PersonalGoal.Scope.PERSISTENT);
+			check("G01 create personal goal", svc.create(scope, ObjectiveTemplates.PERSONAL, treasure));
+			Objective goal = svc.book().objectives.get(0);
+			String id = goal.id;
+			check("G01 persisted ownership and baseline", svc.book().account.equals(A) && goal.state == State.ACTIVE
+				&& goal.goal.initial == 30 && goal.goal.loginId.equals("login-one") && goal.requirements.get(0).target == 100);
+			for (String bad : List.of("0", "-1", "NaN", "1000001")) {
+				check("G02 reject " + bad, !svc.create(scope, ObjectiveTemplates.PERSONAL,
+					goalParams(PersonalGoal.Metric.RAEUN_TREASURE, "", bad, PersonalGoal.Scope.PERSISTENT)));
+			}
+			check("G03 pre-owned and earlier login resource do not count", svc.summaries().get(0).progress == 0);
+			check("G18 alongside session laps", svc.create(scope, ObjectiveTemplates.PERSONAL,
+				goalParams(PersonalGoal.Metric.RAEUN_LAPS, "", "30", PersonalGoal.Scope.LOGIN_SESSION)));
+			String lap = svc.book().objectives.get(1).id;
+			check("boss and XP goals use separate counters",
+				svc.create(scope, ObjectiveTemplates.PERSONAL, goalParams(PersonalGoal.Metric.BOSS_KILLS, "Vorkath", "2", PersonalGoal.Scope.LOGIN_SESSION))
+				&& svc.create(scope, ObjectiveTemplates.PERSONAL, goalParams(PersonalGoal.Metric.XP_GAIN, "Agility", "1000", PersonalGoal.Scope.PERSISTENT)));
+			String boss = svc.book().objectives.get(2).id, xp = svc.book().objectives.get(3).id;
+			check("G19 start skill level from exact live XP", svc.create(scope, ObjectiveTemplates.PERSONAL,
+				goalParams(PersonalGoal.Metric.SKILL_LEVEL, "Agility", "51", PersonalGoal.Scope.PERSISTENT))
+				&& svc.book().objectives.get(4).goal.progress == ObjectiveTemplates.xpForLevel(50));
+			String level = svc.book().objectives.get(4).id;
+
+			clock.set(T0.plusSeconds(2));
+			ArchiveRecord live = goalLogin("login-one", started, clock.get(), 21, 98, Map.of("Agility", 950L), Map.of("vorkath", 12L));
+			fixture.b.currentLogin(live);
+			published.set(fixture.rev(2).build());
+			svc.sync();
+			check("G04 exact 68 acquired and 32 remaining", svc.summaries().get(0).progress == 68 && svc.summaries().get(0).remaining == 32);
+			check("G06 XP, kills and laps read their own metrics", svc.book().find(lap).goal.progress == 1 && svc.book().find(xp).goal.progress == 150
+				&& svc.book().find(boss).goal.progress == 2);
+			check("G10 verified session completion tied to login", svc.book().find(boss).state == State.COMPLETED
+				&& svc.book().find(boss).goal.loginId.equals("login-one"));
+			check("G21 Feral Files and Current Activity agree with Home", svc.board().entries.get(0).lines.get(0).have == 68
+				&& svc.relevantTo(ObjectiveTemplates.RAEUN).get(0).lines.get(0).have == 68
+				&& svc.homeGoal(ObjectiveTemplates.RAEUN, T0).orElseThrow().progress == 68
+				&& svc.summaries().get(0).destination.paramId().equals(id));
+			ObjectiveBook before = svc.book();
+			published.set(fixture.rev(3).build());
+			svc.sync();
+			check("G05 replay across revisions is idempotent", before == svc.book());
+			published.set(new Snap(A, 2).rev(4).build());
+			svc.sync();
+			check("G17 missing checkpoint preserves last observed progress", svc.summaries().get(0).progress == 68
+				&& !svc.summaries().get(0).evidenceAvailable);
+
+			Snap hop = new Snap(A, 3);
+			hop.b.currentLogin(live);
+			published.set(hop.rev(5).build());
+			svc.sync();
+			check("G13 same login survives scope/world transition", svc.book().find(id).goal.progress == 68 && svc.book().find(lap).state == State.ACTIVE);
+			check("G09 pause", svc.setState(hop.scope, id, State.PAUSED));
+			clock.set(T0.plusSeconds(10));
+			hop.b.currentLogin(goalLogin("login-one", started, clock.get(), 21, 120, Map.of("Agility", 950L), Map.of("vorkath", 12L)));
+			published.set(hop.rev(6).build());
+			check("G09 paused progress is frozen", svc.board().entries.get(0).lines.get(0).have == 68);
+			check("G09 resume establishes continuation cursor", svc.setState(hop.scope, id, State.ACTIVE) && svc.book().find(id).goal.cursor == 120);
+			check("G20 edit target without changing progress", svc.editGoal(hop.scope, id, "Sunken treasure", "110")
+				&& svc.book().find(id).goal.progress == 68 && svc.book().find(id).requirements.get(0).target == 110);
+			clock.set(T0.plusSeconds(11));
+			ArchiveRecord terminal = goalLogin("login-one", started, clock.get(), 22, 130, Map.of("Agility", 950L), Map.of("vorkath", 12L));
+			persisted[0] = svc.book().endLogin(clock.get());
+			check("G11 a login goal ends incomplete", persisted[0].find(lap).state == State.ENDED_INCOMPLETE);
+			clock.set(nextStarted.plusSeconds(1));
+			Snap again = new Snap(A, 4).archive(terminal).xp("agility", ObjectiveTemplates.xpForLevel(51));
+			again.b.currentLogin(goalLogin("login-two", nextStarted, clock.get(), 0, 39, Map.of(), Map.of()));
+			published.set(again.rev(7).build());
+			ObjectiveBook next = persisted[0].observe(published.get(), clock.get());
+			check("G07/G08/G12 terminal handoff plus next login completes with overshoot", next.find(id).state == State.COMPLETED
+				&& next.find(id).goal.progress == 117 && next.ledger(id).completion != null);
+			check("G11 terminal evidence counts once in historical login", next.find(lap).goal.progress == 2 && next.find(lap).state == State.ENDED_INCOMPLETE);
+			check("G19 verified skill milestone completes", next.find(level).state == State.COMPLETED);
+			check("G07 replay keeps stable timestamp and evidence", next.observe(published.get(), clock.get().plusSeconds(1)) == next);
+			persisted[0] = next;
+			svc.sync();
+			check("G20 cannot edit completed goal", !svc.editGoal(again.scope, id, "Different", "200"));
+			check("G20 archive completion retains its verified observation", svc.setState(again.scope, id, State.ARCHIVED)
+				&& svc.verifiedCompletions(T0).stream().anyMatch(g -> g.id.equals(id) && g.progress == 117));
+			check("G20 abandon retains result", svc.setState(again.scope, xp, State.ABANDONED) && svc.book().find(xp).goal.progress == 150);
+			published.set(FixtureSnapshot.builder(AccountScope.signedOut(5)).revision(1).build());
+			check("G14 goals hidden on signout", svc.summaries().isEmpty() && svc.board().availability == Objectives.Availability.SIGNED_OUT);
+			published.set(new Snap(B, 6).build());
+			check("G15 other account sees no previous goals and refuses stale action", svc.summaries().isEmpty()
+				&& !svc.create(again.scope, ObjectiveTemplates.PERSONAL, treasure));
+			svc.close();
+		});
+		Path dir = Files.createTempDirectory("goals001");
+		ObjectiveBookFile.write(dir, persisted[0]);
+		ObjectiveBook restored = ObjectiveBookFile.read(dir, A).book;
+		check("G16 goals, cursor, terminal states and completions survive restart", restored.equals(persisted[0]));
+		ArchiveRecord earlier = goalLogin("login-queued", started, T0.minusSeconds(1), 3, 10, Map.of(), Map.of());
+		ArchiveRecord queued = goalLogin("login-queued", started, T0.minusMillis(100), 3, 20, Map.of(), Map.of());
+		Snap fenced = new Snap(A, 1);
+		fenced.b.currentLogin(earlier);
+		Objective late = ObjectiveTemplates.personal(G, goalParams(PersonalGoal.Metric.RAEUN_TREASURE, "", "100",
+			PersonalGoal.Scope.PERSISTENT), T0, fenced.build());
+		fenced.b.currentLogin(queued);
+		ObjectiveBook fencedBook = ObjectiveBook.empty(A).add(late).observe(fenced.build(), T0.plusSeconds(1));
+		check("G03 delayed pre-creation observation advances the checkpoint without credit", fencedBook.find(G).goal.cursor == 20
+			&& fencedBook.find(G).goal.progress == 0);
+
+		check("G15 same file cannot be restored for another account", ObjectiveBookFile.parse(ObjectiveBookFile.serialize(restored), B) == null);
+	}
+
+	static Map<String, String> goalParams(PersonalGoal.Metric metric, String subject, String target, PersonalGoal.Scope scope) {
+		return Map.of("metric", metric.name(), "subject", subject, "target", target, "scope", scope.name());
+	}
+
+	static ArchiveRecord goalLogin(String id, Instant start, Instant observed, long laps, long treasure,
+			Map<String, Long> xp, Map<String, Long> kills) {
+		return new ArchiveRecord(id, null, null, "Login session", ArchiveRecord.Kind.PROGRESS, start,
+			Evidence.unavailable(), Evidence.verified(Duration.between(start, observed), observed, LIVE), Evidence.unavailable(),
+			Evidence.unavailable(), "Kills", Evidence.unavailable(), Evidence.unavailable(), Evidence.unavailable(), null,
+			xp, Map.of(), Map.of(), Map.of(), kills, Map.of()).withGoalCounters(new ArchiveRecord.GoalCounters(laps, treasure, true, observed));
 	}
 
 	/** Catalog: item ids checked against RuneLite gameval (master 53b7a5ec), mark costs against the wiki. */
@@ -393,10 +521,10 @@ public final class ObjectiveTests {
 		ObjectiveBookFile.Loaded recovered = ObjectiveBookFile.read(dir, A);
 		check("a tampered file is quarantined and the backup is used", recovered.state == ObjectiveBookFile.LoadState.RECOVERED_FROM_BACKUP
 			&& recovered.book.equals(book) && Files.exists(dir.resolve(A + ".objectives.corrupt-1")));
-		Files.write(dir.resolve(A + ".objectives"), "raccoon-objectives/2\nanything\n".getBytes(StandardCharsets.UTF_8));
+		Files.write(dir.resolve(A + ".objectives"), "raccoon-objectives/3\nanything\n".getBytes(StandardCharsets.UTF_8));
 		ObjectiveBookFile.Loaded newer = ObjectiveBookFile.read(dir, A);
 		check("a newer schema is left untouched and read-only", newer.state == ObjectiveBookFile.LoadState.NEWER_VERSION && !newer.writable()
-			&& new String(Files.readAllBytes(dir.resolve(A + ".objectives")), StandardCharsets.UTF_8).startsWith("raccoon-objectives/2"));
+			&& new String(Files.readAllBytes(dir.resolve(A + ".objectives")), StandardCharsets.UTF_8).startsWith("raccoon-objectives/3"));
 	}
 
 	/** Service: creation, logout and hop, restart, account switch, scope fences, all through the account store worker. */

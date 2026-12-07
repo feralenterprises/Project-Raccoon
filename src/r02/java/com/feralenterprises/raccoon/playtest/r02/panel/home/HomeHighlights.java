@@ -71,11 +71,9 @@ final class HomeHighlights {
 	}
 
 	static Win win(List<ObjectiveProgress> goals, List<ArchiveRecord> history, Registry registry, Instant now) {
-		// A recorded personal objective takes priority for its full seven-day window. Older wins of
-		// the same kind stay in place until they expire.
-		ObjectiveProgress goal = goals.stream().filter(g -> g.complete() && inWeek(g.completedAt, now))
-			.min(Comparator.comparing((ObjectiveProgress g) -> g.completedAt).thenComparing(g -> g.objective.id)).orElse(null);
-		if (goal != null) return new Win(goal.objective.title, "Saved objective completion", goal.objective.id, RouteRequest.Param.OBJECTIVE);
+		// Preserve the established weekly selection. Authored numeric goals can fill an empty spotlight.
+		Win established = goalWin(goals, now, false);
+		if (established != null) return established;
 
 		Win best = null;
 		int rank = 0;
@@ -102,7 +100,14 @@ final class HomeHighlights {
 				rank = priority;
 			}
 		}
-		return best;
+		return best == null ? goalWin(goals, now, true) : best;
+	}
+
+	private static Win goalWin(List<ObjectiveProgress> goals, Instant now, boolean authored) {
+		ObjectiveProgress goal = goals.stream()
+			.filter(g -> (g.objective.goal != null) == authored && g.complete() && inWeek(g.completedAt, now))
+			.min(Comparator.comparing((ObjectiveProgress g) -> g.completedAt).thenComparing(g -> g.objective.id)).orElse(null);
+		return goal == null ? null : new Win(goal.objective.title, "Saved objective completion", goal.objective.id, RouteRequest.Param.OBJECTIVE);
 	}
 
 	static Improvement improvement(List<ArchiveRecord> history, Instant now) {

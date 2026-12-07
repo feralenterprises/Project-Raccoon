@@ -39,6 +39,12 @@ public final class ObjectiveText {
 			return p.met + " / " + p.total + " pieces" + (unknown > 0 && p.met < p.total ? " · " + unknown + " unread" : "");
 		}
 		Line l = p.lines.get(0);
+		if (p.objective.goal != null) {
+			String separator = " / ";
+			String suffix = p.objective.goal.metric == PersonalGoal.Metric.SKILL_LEVEL
+				|| p.objective.goal.metric == PersonalGoal.Metric.XP_GAIN ? " XP" : "";
+			return (l.have == null ? "?" : number(l.have)) + separator + number(l.need) + suffix;
+		}
 		String unit = r.kind == Requirement.Kind.SKILL_XP ? " XP" : "";
 		if (l.have == null) return "? / " + compact(l.need) + unit;
 		return compact(Math.min(l.have, l.need)) + " / " + compact(l.need) + unit;
@@ -63,6 +69,12 @@ public final class ObjectiveText {
 	public static String status(ObjectiveProgress p) {
 		if (p.objective.state == Objective.State.ARCHIVED) return "Archived";
 		if (p.objective.state == Objective.State.PAUSED) return "Paused";
+		if (p.objective.state == Objective.State.ENDED_INCOMPLETE) return "Login ended · incomplete";
+		if (p.objective.state == Objective.State.ABANDONED) return "Abandoned";
+		if (p.objective.goal != null && p.status == Status.IN_PROGRESS) {
+			Line line = p.lines.get(0);
+			return number(Math.max(0, line.need - line.have)) + " remaining";
+		}
 		switch (p.status) {
 			case VERIFIED_COMPLETE: return "Complete";
 			case RECORDED_COMPLETE: return p.completedAt == null ? "Complete" : "Completed " + DATE.format(p.completedAt);
@@ -158,7 +170,7 @@ public final class ObjectiveText {
 		if (p.completionEvidence != null && p.complete()) return p.completionEvidence;
 		Line first = p.lines.get(0);
 		for (Line l : p.lines) if (l.source != null) { first = l; break; }
-		if (first.source == null) return "Not observed yet";
+		if (first.source == null || p.objective.goal != null && first.asOf == null) return "Not observed yet";
 		return first.source + (first.asOf == null ? "" : " · " + time(first.asOf));
 	}
 

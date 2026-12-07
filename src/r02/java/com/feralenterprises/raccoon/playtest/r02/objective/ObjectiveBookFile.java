@@ -33,6 +33,7 @@ public final class ObjectiveBookFile {
 	private ObjectiveBookFile() { }
 
 	public static final String HEADER = "raccoon-objectives/1";
+	private static final String GOALS_HEADER = "raccoon-objectives/2";
 	static final int MAX_BYTES = 1024 * 1024;
 
 	public enum LoadState { NEW, LOADED, RECOVERED_FROM_BACKUP, DAMAGED_STARTED_EMPTY, NEWER_VERSION }
@@ -55,7 +56,7 @@ public final class ObjectiveBookFile {
 		if (!Files.exists(f) && !Files.exists(bak)) return new Loaded(ObjectiveBook.empty(account), LoadState.NEW);
 		if (Files.exists(f)) {
 			String text = Files.size(f) > MAX_BYTES ? null : new String(Files.readAllBytes(f), StandardCharsets.UTF_8);
-			if (text != null && text.startsWith("raccoon-objectives/") && !text.startsWith(HEADER + "\n"))
+			if (text != null && text.startsWith("raccoon-objectives/") && header(text) == null)
 				return new Loaded(ObjectiveBook.empty(account), LoadState.NEWER_VERSION);
 			ObjectiveBook book = text == null ? null : parse(text, account);
 			if (book != null) return new Loaded(book, LoadState.LOADED);
@@ -74,7 +75,12 @@ public final class ObjectiveBookFile {
 		byte[] bytes = serialize(book).getBytes(StandardCharsets.UTF_8);
 		if (bytes.length > MAX_BYTES) throw new IOException("objective book too large");
 		Files.createDirectories(dir);
-		if (Files.exists(f) && Arrays.equals(Files.readAllBytes(f), bytes)) return false;
+		if (Files.exists(f) && Files.size(f) <= MAX_BYTES) {
+			byte[] existing = Files.readAllBytes(f);
+			String text = new String(existing, StandardCharsets.UTF_8);
+			if (text.startsWith("raccoon-objectives/") && header(text) == null) throw new IOException("newer objective book");
+			if (Arrays.equals(existing, bytes)) return false;
+		}
 		Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
 		Files.write(tmp, bytes, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
 		try (FileChannel ch = FileChannel.open(tmp, StandardOpenOption.WRITE)) { ch.force(true); }
@@ -90,6 +96,12 @@ public final class ObjectiveBookFile {
 		for (Objective o : book.objectives) {
 			line(body, "O", o.id, o.templateId, o.title, o.createdAt.toString(), o.state.name(), o.stateAt.toString(),
 				String.join(",", o.relevantActivities), pairs(o.baseline));
+			if (o.goal != null) {
+				PersonalGoal g = o.goal;
+				line(body, "G", o.id, g.scope.name(), g.metric.name(), g.loginId == null ? "" : g.loginId,
+					instant(g.loginStarted), Long.toString(g.cursor), Long.toString(g.initial), Long.toString(g.progress),
+					instant(g.verifiedAt));
+			}
 			for (int r = 0; r < o.requirements.size(); r++) {
 				Requirement q = o.requirements.get(r);
 				line(body, "R", o.id, q.kind.name(), q.key, q.label, Long.toString(q.target));
@@ -109,20 +121,31 @@ public final class ObjectiveBookFile {
 			if (l.completion != null) line(body, "D", o.id, l.completion.at.toString(), l.completion.evidence);
 		}
 		String b = body.toString();
-		return HEADER + "\n" + "account\t" + book.account + "\n" + b + "sha256\t" + sha(HEADER + "\n" + book.account + "\n" + b) + "\n";
+		String header = book.objectives.stream().anyMatch(o -> o.goal != null) ? GOALS_HEADER : HEADER;
+		return header + "\n" + "account\t" + book.account + "\n" + b + "sha256\t" + sha(header + "\n" + book.account + "\n" + b) + "\n";
 	}
+
+	private static String header(String text) {
+		if (text.startsWith(GOALS_HEADER + "\n")) return GOALS_HEADER;
+		if (text.startsWith(HEADER + "\n")) return HEADER;
+		return null;
+	}
+
+	private static String instant(Instant time) { return time == null ? "" : time.toString(); }
+	private static Instant parseInstant(String time) { return time.isEmpty() ? null : Instant.parse(time); }
 
 	/** Null when the text is not a complete, intact book for this account. */
 	static ObjectiveBook parse(String text, String account) {
 		try {
-			if (!text.startsWith(HEADER + "\n") || !text.endsWith("\n")) return null;
-			String[] rows = text.substring(HEADER.length() + 1).split("\n", -1);
+			String header = header(text);
+			if (header == null || !text.endsWith("\n")) return null;
+			String[] rows = text.substring(header.length() + 1).split("\n", -1);
 			if (rows.length < 3 || !rows[0].equals("account\t" + account)) return null;
 			String last = rows[rows.length - 2];
 			if (!last.startsWith("sha256\t")) return null;
 			StringBuilder body = new StringBuilder();
 			for (int i = 1; i < rows.length - 2; i++) body.append(rows[i]).append('\n');
-			if (!last.substring(7).equals(sha(HEADER + "\n" + account + "\n" + body))) return null;
+			if (!last.substring(7).equals(sha(header + "\n" + account + "\n" + body))) return null;
 
 			Map<String, String[]> heads = new LinkedHashMap<>();
 			Map<String, List<String[]>> reqs = new LinkedHashMap<>(), pieces = new LinkedHashMap<>(), costs = new LinkedHashMap<>();
@@ -130,11 +153,21 @@ public final class ObjectiveBookFile {
 			Map<String, Map<String, ObjectiveLedger.Contribution>> contrib = new LinkedHashMap<>();
 			Map<String, List<ObjectiveLedger.Pause>> pauses = new LinkedHashMap<>();
 			Map<String, ObjectiveLedger.Completion> done = new LinkedHashMap<>();
+			Map<String, PersonalGoal> goals = new LinkedHashMap<>();
 			for (int i = 1; i < rows.length - 2; i++) {
 				String[] f = fields(rows[i]);
 				String id = f[1];
 				switch (f[0]) {
 					case "O": if (f.length != 9 || heads.put(id, f) != null) return null; break;
+					case "G": {
+						if (!GOALS_HEADER.equals(header)) return null;
+						need(f, 10, heads, id);
+						PersonalGoal goal = new PersonalGoal(PersonalGoal.Scope.valueOf(f[2]), PersonalGoal.Metric.valueOf(f[3]),
+							f[4].isEmpty() ? null : f[4], parseInstant(f[5]), Long.parseLong(f[6]), Long.parseLong(f[7]),
+							Long.parseLong(f[8]), parseInstant(f[9]));
+						if (goals.put(id, goal) != null) return null;
+						break;
+					}
 					case "R": need(f, 6, heads, id); reqs.computeIfAbsent(id, k -> new ArrayList<>()).add(f); break;
 					case "P": need(f, 7, heads, id); pieces.computeIfAbsent(id, k -> new ArrayList<>()).add(f); break;
 					case "C": need(f, 10, heads, id); costs.computeIfAbsent(id, k -> new ArrayList<>()).add(f); break;
@@ -162,7 +195,12 @@ public final class ObjectiveBookFile {
 					Requirement.Kind kind = Requirement.Kind.valueOf(q[2]);
 					if (kind != Requirement.Kind.ITEMS) {
 						long target = Long.parseLong(q[5]);
-						requirements.add(kind == Requirement.Kind.SKILL_XP ? Requirement.skillXp(q[3], q[4], target) : Requirement.count(q[3], q[4], target));
+						switch (kind) {
+							case SKILL_XP: requirements.add(Requirement.skillXp(q[3], q[4], target)); break;
+							case DELTA: requirements.add(Requirement.delta(q[3], q[4], target)); break;
+							case COUNT: requirements.add(Requirement.count(q[3], q[4], target)); break;
+							default: return null;
+						}
 						continue;
 					}
 					List<String[]> ps = new ArrayList<>();
@@ -180,7 +218,7 @@ public final class ObjectiveBookFile {
 				}
 				Set<String> relevant = o[7].isEmpty() ? Set.of() : new LinkedHashSet<>(Arrays.asList(o[7].split(",")));
 				objectives.add(new Objective(id, o[2], o[3], Instant.parse(o[4]), Objective.State.valueOf(o[5]), Instant.parse(o[6]),
-					requirements, relevant, longPairs(o[8])));
+					requirements, relevant, longPairs(o[8]), goals.get(id)));
 				ledgers.put(id, new ObjectiveLedger(contrib.getOrDefault(id, Map.of()), pauses.getOrDefault(id, List.of()), done.get(id)));
 			}
 			return new ObjectiveBook(account, objectives, ledgers);

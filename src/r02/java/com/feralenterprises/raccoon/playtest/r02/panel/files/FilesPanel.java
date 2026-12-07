@@ -15,6 +15,8 @@ import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Label;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Section;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Style;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.shared.PersonalGoalDialog;
+import com.feralenterprises.raccoon.playtest.r02.objective.PersonalGoal;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.component.RDropdown;
@@ -413,6 +415,18 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		summary.body.add(line("Elapsed time", r.elapsed == null ? "Unavailable" : duration(r.elapsed)));
 		if (r.combat()) summary.body.add(line("Deaths", "Unavailable"));
 		add(summary);
+		Section goals = card("Login objectives");
+		for (ObjectiveProgress goal : context.objectives().board().entries) {
+			if (goal.objective.goal == null || goal.objective.goal.scope != PersonalGoal.Scope.LOGIN_SESSION
+				|| !r.id.equals(goal.objective.goal.loginId)) continue;
+			goals.body.add(action(goal.objective.title + " · " + ObjectiveText.status(goal), "files-login-goal-" + goal.objective.id,
+				() -> {
+					detailId = null;
+					objectivesMode = true;
+					openObjective(goal.objective.id);
+				}));
+		}
+		if (goals.body.getComponentCount() > 0) add(goals);
 		if (detailTab.equals("loot")) {
 			Section loot = card("Observed loot");
 			loot.setName("files-loot");
@@ -508,19 +522,21 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			body.setOpaque(false);
 			for (ObjectiveProgress p : archived) body.add(new ObjectiveRow(p));
 			body.setVisible(archivedOpen);
-			Fold summary = new Fold("Archived objectives (" + archived.size() + ")", o -> { archivedOpen = o; body.setVisible(o); revalidate(); repaint(); });
+			Fold summary = new Fold("Objective history (" + archived.size() + ")", o -> { archivedOpen = o; body.setVisible(o); revalidate(); repaint(); });
 			summary.open = archivedOpen;
 			fold.body.add(summary);
 			fold.body.add(body);
 			add(fold);
 		}
-		add(note("Objectives belong to this account and stay through logout, world hops and restarts. Progress comes only from observed evidence."));
+		add(note("Personal goals can track one login or continue across logins."));
 	}
 
 	/** Templates not already open; Agility only during the Prison of Ræun pilot. */
 	private Section newObjective(List<ObjectiveProgress> open) {
 		Section create = card("New objective");
 		create.setName("files-objectives-new");
+		if (context.snapshot().scope().live()) create.body.add(action("Create personal goal ›", "files-goal-new",
+			() -> PersonalGoalDialog.create(this, context, null)));
 		java.util.Set<String> openTemplates = new java.util.HashSet<>();
 		for (ObjectiveProgress p : open) openTemplates.add(p.objective.templateId + (p.objective.templateId.equals(ObjectiveTemplates.SKILL_LEVEL) ? p.objective.requirements.get(0).key : ""));
 		FixtureSnapshot s = context.snapshot();
@@ -558,10 +574,22 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private void renderObjective(ObjectiveProgress p) {
 		add(status());
-		add(hero(objectiveIcon(p), p.objective.title, ObjectiveText.status(p), "files-objective-hero"));
+		String subtitle = p.objective.goal == null ? ObjectiveText.status(p) : durationLabel(p.objective.goal);
+		add(hero(objectiveIcon(p), p.objective.title, subtitle, "files-objective-hero"));
 		Section progress = card("Progress");
 		progress.setName("files-objective-progress");
 		progress.body.add(new ObjectiveRow(p, false));
+		if (p.objective.goal != null) {
+			if (p.objective.goal.metric == PersonalGoal.Metric.SKILL_LEVEL) {
+				ObjectiveProgress.Line l = p.lines.get(0);
+				String level = l.have == null ? "Unavailable" : Integer.toString(Math.min(99, ObjectiveTemplates.levelForXp(l.have)));
+				progress.body.add(line("Current level", level));
+				progress.body.add(line("Target level", Integer.toString(ObjectiveTemplates.levelForXp(l.need))));
+			}
+			add(progress);
+			renderPersonalGoal(p);
+			return;
+		}
 		for (ObjectiveText.Row r : ObjectiveText.requirements(p)) progress.body.add(line(r.label, r.value == null ? "Unknown" : r.value));
 		add(progress);
 		List<ObjectiveText.Row> needed = ObjectiveText.outstanding(p);
@@ -600,12 +628,53 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		add(evidence);
 	}
 
+	private static String durationLabel(PersonalGoal goal) {
+		return goal.scope == PersonalGoal.Scope.LOGIN_SESSION ? "This login" : "Across logins";
+	}
+
+	private void renderPersonalGoal(ObjectiveProgress p) {
+		Objective goal = p.objective;
+		Section section = card("Goal details");
+		section.body.add(line(goal.state == Objective.State.COMPLETED ? "Completion evidence" : "Evidence", ObjectiveText.evidence(p)));
+		if (goal.goal.scope == PersonalGoal.Scope.LOGIN_SESSION && model.record(goal.goal.loginId) != null)
+			section.body.add(action("View login session ›", "files-goal-session", () -> {
+				objectiveId = null;
+				openDetail(goal.goal.loginId, null);
+			}));
+		if (context.objectives().board().availability == Objectives.Availability.READY) {
+			if (goal.state == Objective.State.ACTIVE) {
+				section.body.add(action("Edit target or name", "files-goal-edit", () -> PersonalGoalDialog.edit(this, context, p)));
+				if (goal.goal.scope == PersonalGoal.Scope.PERSISTENT)
+					section.body.add(action("Pause goal", "files-objective-pause", () -> state(goal.id, Objective.State.PAUSED)));
+			}
+			if (goal.state == Objective.State.PAUSED)
+				section.body.add(action("Resume goal", "files-objective-resume", () -> state(goal.id, Objective.State.ACTIVE)));
+			if (goal.state.open())
+				section.body.add(action("Abandon goal", "files-goal-abandon", () -> confirmGoal(goal.id, Objective.State.ABANDONED)));
+			if (goal.state == Objective.State.COMPLETED)
+				section.body.add(action("Archive goal", "files-objective-archive", () -> confirmGoal(goal.id, Objective.State.ARCHIVED)));
+		}
+		add(section);
+	}
+
+	private void confirmGoal(String id, Objective.State to) {
+		com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scope = context.snapshot().scope();
+		String message = to == Objective.State.ABANDONED ? "Stop tracking this goal and keep its result in your journal?"
+			: "Move this accomplishment to objective history?";
+		if (javax.swing.JOptionPane.showConfirmDialog(this, message, "Personal goal", javax.swing.JOptionPane.OK_CANCEL_OPTION)
+			== javax.swing.JOptionPane.OK_OPTION && context.objectives().setState(scope, id, to)) render();
+	}
+
 	private void state(String id, Objective.State to) {
 		if (context.objectives().setState(context.snapshot().scope(), id, to)) render();
 	}
 
 	private BufferedImage objectiveIcon(ObjectiveProgress p) {
 		Objective.Requirement r = p.objective.requirements.get(0);
+		if (p.objective.goal != null && p.objective.goal.metric == PersonalGoal.Metric.RAEUN_TREASURE)
+			return itemImage(ObjectiveTemplates.SUNKEN_TREASURE);
+		if (p.objective.goal != null && p.objective.goal.metric == PersonalGoal.Metric.XP_GAIN)
+			return context.assets().skillIcon(r.key);
 		if (r.kind == Objective.Requirement.Kind.ITEMS) return itemImage(r.pieces.get(0).iconItemId);
 		if (r.kind == Objective.Requirement.Kind.SKILL_XP) return context.assets().skillIcon(r.key);
 		return null;

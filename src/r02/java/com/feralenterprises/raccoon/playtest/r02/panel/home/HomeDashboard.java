@@ -4,6 +4,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
+import com.feralenterprises.raccoon.playtest.r02.objective.PersonalGoal;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Art;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Label;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Row;
@@ -125,7 +126,12 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 				for (HomeReminders.Row reminder : reminders)
 					rows.add(new Entry("home-maintenance", reminder.title, reminder.text, reminder.detail, reminder.itemId, null));
 			}
-			addGoal(rows, snapshot, goals);
+			ActivityFeed.View view = context.activityFeed().view();
+			String activity = view != null && view.active && snapshot.scope().account().equals(view.account) ? view.activityId : null;
+			Objectives.GoalSummary personalGoal = snapshot.scope().account().equals(board.account)
+				? board.activeGoal(activity).orElse(null) : null;
+			if (personalGoal != null) addPersonalGoal(rows, personalGoal);
+			else addGoal(rows, snapshot, goals);
 			rows.add(new Entry("home-profile-action", "Account Capture", null, null, 0, RouteRequest.of(RouteId.CAPTURE.id())));
 		}
 		HomeTips.Tip tip = HomeTips.at(now);
@@ -147,6 +153,13 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 			summary += " · " + HomeModel.fmt(view.attributedXp) + " XP";
 		rows.add(new Entry("home-activity", "Current Activity", summary, null, view.iconItemId,
 			RouteRequest.of(RouteId.ACTIVITY.id())));
+	}
+
+	private static void addPersonalGoal(List<Entry> rows, Objectives.GoalSummary goal) {
+		String unit = goal.metric == PersonalGoal.Metric.SKILL_LEVEL || goal.metric == PersonalGoal.Metric.XP_GAIN ? " XP" : "";
+		String value = goal.progress == null ? "Waiting for evidence" : progress(goal.progress, goal.target, unit);
+		if (goal.progress != null && !goal.evidenceAvailable) value += " · Waiting for evidence";
+		rows.add(new Entry("home-goal", goal.title, value, null, 0, goal.destination));
 	}
 
 	private static void addGoal(List<Entry> rows, FixtureSnapshot snapshot, List<ObjectiveProgress> goals) {
