@@ -50,7 +50,7 @@ public final class GoalPlannerTests {
 			+ "\"general\":[{\"name\":\"Food\",\"why\":\"player's choice\"}]},"
 			+ "\"recommendations\":{\"wiki\":[{\"name\":\"Stamina potions\",\"itemIds\":[12625]}]},"
 			+ "\"combatPrep\":{\"hardGates\":[{\"enemy\":\"Vardorvis\",\"level\":572}],\"bossAdvice\":[{\"boss\":\"Vardorvis\",\"attacks\":\"slash\"}]},"
-			+ "\"rewards\":{\"questPoints\":{\"value\":5},\"unlocks\":[{\"text\":\"Wearing ancient rings\"}]}}";
+			+ "\"rewards\":{\"questPoints\":{\"value\":5},\"experience\":{\"text\":\"3 ancient lamps, 100,000 XP each in a combat skill\"},\"items\":[{\"name\":\"Ancient lamp\",\"itemId\":28409,\"quantity\":3}],\"unlocks\":[{\"text\":\"Wearing ancient rings\"}]}}";
 		@SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) Json.parse(json);
 		return m;
 	}
@@ -188,6 +188,21 @@ public final class GoalPlannerTests {
 		}
 		check("DEDUP-3 rewards and unlocks stated by both sources appear once (quest points; the ancient-ring unlock by wording)",
 			qpRewards == 1 && ringUnlocks == 1);
+		int lampRewards = 0;
+		Map<String, Object> lamp = null;
+		for (Map<String, Object> n : nodes(shortPlan)) {
+			if (!"REWARD".equals(n.get("kind")) || !"DESERT_TREASURE_II".equals(((Map<String, Object>) n.get("detail")).get("questId"))) continue;
+			if (String.valueOf(n.get("label")).toLowerCase().contains("lamp")) { lampRewards++; lamp = (Map<String, Object>) n.get("detail"); }
+		}
+		check("DEDUP-4 the lamps stated as an XP reward and as an item reward (and by both sources) are one reward, provenance kept",
+			lampRewards == 1 && ((List<Object>) lamp.get("sources")).contains("quest-helper") && lamp.get("foldedFrom") != null
+				&& String.valueOf(lamp.get("text")).contains("100,000 XP"));
+		check("DEDUP-5 a single source's item reward and unlock naming the same thing are one reward (The Final Dawn's Arkan blade)",
+			arkanRewards() == 1);
+		check("DEDUP-6 merging by wording never drops words: different items with a shared note stay apart",
+			!FactSheets.sameItemName("Rubies (by using a chisel and hammer on the throne)", "Emeralds (by using a chisel and hammer on the throne)")
+				&& !FactSheets.similar("Access to Prifddinas", "Ability to respawn at Prifddinas")
+				&& FactSheets.similar("Wearing ancient rings", "Ability to use Ancient Rings."));
 		Map<String, Object> cooks = p.plan("COOKS_ASSISTANT", account("fresh-account.json"), false);
 		boolean cooksItem = false, cooksXp = false;
 		for (Map<String, Object> n : nodes(cooks)) {
@@ -322,6 +337,16 @@ public final class GoalPlannerTests {
 		Map<String, Object> noAuth = new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(m), false);
 		check("NUM-4 without a wired authority the planner's figures are marked provisional, never authoritative",
 			"PROVISIONAL".equals(detail(node(noAuth, "skill:FIREMAKING:75")).get("numericBasis")));
+	}
+
+	@SuppressWarnings("unchecked")
+	static int arkanRewards() {
+		Map<String, Object> plan = p.plan("THE_FINAL_DAWN", account("fresh-account.json"), false);
+		int c = 0;
+		for (Map<String, Object> n : nodes(plan))
+			if ("REWARD".equals(n.get("kind")) && "THE_FINAL_DAWN".equals(((Map<String, Object>) n.get("detail")).get("questId"))
+				&& String.valueOf(n.get("label")).toLowerCase().contains("arkan blade")) c++;
+		return c;
 	}
 
 	static void check(String name, boolean ok) {

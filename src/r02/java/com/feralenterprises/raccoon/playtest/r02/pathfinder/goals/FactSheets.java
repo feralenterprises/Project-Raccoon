@@ -186,7 +186,12 @@ public final class FactSheets {
 	@SuppressWarnings("unchecked")
 	public static Map<String, Object> merge(Map<String, Object> primarySheet, Map<String, Object> secondarySheet) {
 		Map<String, Object> p = canonical(primarySheet);
-		if (secondarySheet == null) return p;
+		if (secondarySheet == null) {
+			List<Object> log = new ArrayList<>();
+			foldEquivalents(p, log);
+			if (!log.isEmpty()) p.put("deduplicated", log);
+			return p;
+		}
 		Map<String, Object> s = secondarySheet;
 		String ps = sourceOf(p), ss = sourceOf(s);
 		Map<String, Object> out = p;
@@ -221,8 +226,68 @@ public final class FactSheets {
 			pRw.put("items", mergeRewardItems(list(pRw.get("items")), list(sRw.get("items")), ps, ss, dedupLog));
 			pRw.put("unlocks", mergeUnlocks(list(pRw.get("unlocks")), list(sRw.get("unlocks")), ps, ss, dedupLog));
 		}
+		foldEquivalents(out, dedupLog);
 		out.put("deduplicated", dedupLog);
 		return out;
+	}
+
+	/**
+	 * Cross-category equivalence: a text-only experience reward that names an item reward ("3 ancient lamps, 100,000 XP
+	 * each…" and "3 × Ancient lamp") is one fact seen two ways. It is folded into the item reward: the wording is kept
+	 * as the item's description, its sources and evidence are added, and the fold is logged. Nothing is dropped silently.
+	 */
+	@SuppressWarnings("unchecked")
+	static void foldEquivalents(Map<String, Object> sheet, List<Object> log) {
+		Map<String, Object> rw = obj(sheet, "rewards");
+		if (rw == null) return;
+		List<Object> xp = list(rw.get("experience")), items = list(rw.get("items"));
+		if (xp.isEmpty() || items.isEmpty()) return;
+		List<Object> keep = new ArrayList<>();
+		for (Object o : xp) {
+			Map<String, Object> x = (Map<String, Object>) o;
+			Map<String, Object> target = null;
+			if (x.get("skill") == null && x.get("text") != null) {
+				Set<String> text = tokens(String.valueOf(x.get("text")));
+				for (Object io : items) {
+					Map<String, Object> it = (Map<String, Object>) io;
+					Set<String> name = tokens(String.valueOf(it.get("name")).replaceAll("\\(.*\\)", ""));
+					if (!name.isEmpty() && text.containsAll(name)) { target = it; break; }
+				}
+			}
+			if (target == null) { keep.add(x); continue; }
+			fold(target, x, "experience");
+			target.put("text", x.get("text"));
+			log.add("experience '" + x.get("text") + "' = item reward " + target.get("name"));
+		}
+		rw.put("experience", keep);
+		// An unlock that is just an item reward's name ("The Arkan Blade" / item "Arkan blade") is the same fact.
+		List<Object> keepUnlocks = new ArrayList<>();
+		for (Object o : list(rw.get("unlocks"))) {
+			Map<String, Object> u = (Map<String, Object>) o;
+			Map<String, Object> target = null;
+			Set<String> ut = tokens(String.valueOf(u.get("text")));
+			for (Object io : list(rw.get("items"))) {
+				Map<String, Object> it = (Map<String, Object>) io;
+				if (!ut.isEmpty() && ut.equals(tokens(String.valueOf(it.get("name")).replaceAll("\\(.*?\\)", " ")))) { target = it; break; }
+			}
+			if (target == null) { keepUnlocks.add(u); continue; }
+			fold(target, u, "unlock");
+			log.add("unlock '" + u.get("text") + "' = item reward " + target.get("name"));
+		}
+		rw.put("unlocks", keepUnlocks);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static void fold(Map<String, Object> target, Map<String, Object> x, String category) {
+		List<Object> sources = target.get("sources") instanceof List ? (List<Object>) target.get("sources") : new ArrayList<>();
+		for (Object src : list(x.get("sources"))) if (!sources.contains(src)) sources.add(src);
+		target.put("sources", sources);
+		List<Object> ev = evidenceList(target.get("evidence"), null);
+		for (Object e : evidenceList(x.get("evidence"), null)) if (!ev.contains(e)) ev.add(e);
+		target.put("evidence", ev);
+		List<Object> folded = target.get("foldedFrom") instanceof List ? (List<Object>) target.get("foldedFrom") : new ArrayList<>();
+		folded.add(map("category", category, "text", x.get("text"), "sources", x.get("sources")));
+		target.put("foldedFrom", folded);
 	}
 
 	@SuppressWarnings("unchecked")
@@ -318,7 +383,7 @@ public final class FactSheets {
 			for (Object q : out) {
 				Map<String, Object> pe = (Map<String, Object>) q;
 				boolean byId = pe.get("itemId") != null && pe.get("itemId").equals(se.get("itemId"));
-				if (byId || (pe.get("itemId") == null || se.get("itemId") == null) && similar(String.valueOf(pe.get("name")), String.valueOf(se.get("name")))) { match = pe; break; }
+				if (byId || (pe.get("itemId") == null || se.get("itemId") == null) && sameItemName(String.valueOf(pe.get("name")), String.valueOf(se.get("name")))) { match = pe; break; }
 			}
 			if (match == null) { out.add(tag(new LinkedHashMap<>(se), ss, ps)); continue; }
 			agree(match, se, ss, "quantity", log, "reward " + match.get("name"));
@@ -340,6 +405,10 @@ public final class FactSheets {
 			if (match == null) { out.add(tag(new LinkedHashMap<>(se), ss, ps)); continue; }
 			agree(match, se, ss, null, log, "unlock " + match.get("text"));
 			match.put("matchedBy", "wording");
+			// Wording matches are fuzzy: keep the other source's words so no fact text is ever lost by a merge.
+			List<Object> also = match.get("alsoStatedAs") instanceof List ? (List<Object>) match.get("alsoStatedAs") : new ArrayList<>();
+			if (!String.valueOf(se.get("text")).equals(String.valueOf(match.get("text")))) also.add(map("source", ss, "text", se.get("text")));
+			if (!also.isEmpty()) match.put("alsoStatedAs", also);
 		}
 		return out;
 	}
@@ -387,7 +456,15 @@ public final class FactSheets {
 			for (Integer i : ia) if (ib.contains(i)) return true;
 			return false;
 		}
-		return similar(String.valueOf(a.get("name")), String.valueOf(b.get("name")));
+		return sameItemName(String.valueOf(a.get("name")), String.valueOf(b.get("name")));
+	}
+
+	/** Item names match only with the same head word, notes in parentheses ignored ("Rubies (…)" is not "Emeralds (…)"). */
+	static boolean sameItemName(String a, String b) {
+		String x = a.replaceAll("\\(.*?\\)", " "), y = b.replaceAll("\\(.*?\\)", " ");
+		Set<String> tx = tokens(x), ty = tokens(y);
+		if (tx.isEmpty() || ty.isEmpty() || !tx.iterator().next().equals(ty.iterator().next())) return false;
+		return similar(x, y);
 	}
 
 	static boolean similar(String a, String b) {
@@ -397,10 +474,13 @@ public final class FactSheets {
 		inter.retainAll(tb);
 		Set<String> union = new HashSet<>(ta);
 		union.addAll(tb);
-		if (inter.size() * 2 >= union.size()) return true;
-		// One wording contained in the other ("Combat gear" / "Combat gear for melee, ranged and magic").
-		int small = Math.min(ta.size(), tb.size()), large = Math.max(ta.size(), tb.size());
-		return inter.size() == small && (small >= 2 || large <= 4);
+		// Identical one-word names ("Food") match; otherwise at least two meaningful words must be shared, so that
+		// "Access to Prifddinas" and "Ability to respawn at Prifddinas" stay two facts. Then either most words are
+		// shared, or one wording contains the other ("Combat gear" / "Combat gear for melee, ranged and magic").
+		if (ta.size() == 1 && tb.size() == 1) return ta.equals(tb);
+		if (inter.size() < 2) return false;
+		int small = Math.min(ta.size(), tb.size());
+		return inter.size() * 2 >= union.size() || inter.size() == small;
 	}
 
 	private static Set<String> tokens(String s) {

@@ -288,6 +288,11 @@ public final class Knowledge {
 		Map<String, Object> graph = n.extras.isEmpty() ? null : FactSheets.fromGraph(n, questHelperCommit);
 		Map<String, Object> sheet = facts.get(questId);
 		Map<String, Object> merged = sheet == null ? graph : graph == null ? FactSheets.merge(sheet, null) : FactSheets.merge(sheet, graph);
+		if (sheet == null && graph != null) {
+			List<Object> log = new ArrayList<>();
+			FactSheets.foldEquivalents(graph, log);
+			if (!log.isEmpty()) graph.put("deduplicated", log);
+		}
 		mergedSheets.put(questId, merged == null ? Collections.emptyMap() : merged);
 		return merged;
 	}
