@@ -22,6 +22,8 @@ import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import java.awt.Dimension;
 import java.awt.image.BufferedImage;
+import com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityInputs;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -40,6 +42,7 @@ import javax.swing.border.EmptyBorder;
 final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 	private final RouteContext context;
 	private final Art art;
+	private final BufferedImage rogue = ActivityInputs.bundledRogue();
 	private final SectionRows spotlight, dashboard, tips;
 	private final Label signIn;
 	private final Runnable stopActivity, stopObjectives;
@@ -130,7 +133,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 			HomeHighlights.Improvement improvement = HomeHighlights.improvement(history, now);
 			if (improvement != null)
 				rows.add(new Entry("home-improvement", improvement.percent + "% shorter Ræun laps",
-					"Compared with your earlier timed laps", improvement.evidence, 0, null, "agility", null));
+					"Compared with your earlier timed laps", improvement.evidence, 0, null, "agility", "prison_of_raeun"));
 			List<HomeReminders.Row> reminders = HomeReminders.rows(snapshot, now);
 			if (!reminders.isEmpty()) {
 				rows.add(new Entry("home-maintenance-heading", "Account upkeep", null, null, 0, null));
@@ -142,7 +145,10 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 			Objectives.GoalSummary personalGoal = snapshot.scope().account().equals(board.account)
 				? board.activeGoal(activity).orElse(null) : null;
 			if (personalGoal != null) addPersonalGoal(rows, personalGoal, goals);
-			else addGoal(rows, snapshot, goals);
+			else addGoal(rows, goals);
+			for (HomeProgress.Row row : HomeProgress.rows(snapshot, context.registry())) {
+				rows.add(new Entry(row.id, row.title, row.summary, row.detail, row.itemId, null, row.skill, null));
+			}
 		}
 		HomeTips.Tip tip = HomeTips.at(now);
 		spotlight.update(winRows);
@@ -178,28 +184,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 		rows.add(goalEntry("home-goal", goal.title, value, goal.destination, source));
 	}
 
-	private static void addGoal(List<Entry> rows, FixtureSnapshot snapshot, List<ObjectiveProgress> goals) {
+	private static void addGoal(List<Entry> rows, List<ObjectiveProgress> goals) {
 		ObjectiveProgress goal = goals.stream().filter(g -> g.objective.state == Objective.State.ACTIVE && !g.complete())
 			.findFirst().orElse(null);
 		if (goal == null) return;
-		String progress = "Progress unverified";
-		if (goal.objective.requirements.size() == 1) {
-			Objective.Requirement requirement = goal.objective.requirements.get(0);
-			if (requirement.kind == Objective.Requirement.Kind.SKILL_XP) {
-				var xp = snapshot.skill(requirement.key).exactXp();
-				if (HomeReminders.current(xp)) progress = progress(xp.value(), requirement.target, " XP");
-			} else if (requirement.kind == Objective.Requirement.Kind.COUNT) {
-				var count = snapshot.officialKc(requirement.key);
-				if (HomeReminders.current(count)) progress = progress(count.value(), requirement.target, "");
-			}
-		}
-		int verified = 0, relevant = 0;
-		for (ObjectiveProgress.Line line : goal.lines) {
-			if (line.iconItemId <= 0 || line.need == null) continue;
-			relevant++;
-			if (line.state == ObjectiveProgress.LineState.MET) verified++;
-		}
-		if (relevant > 0 && verified > 0) progress = progress(verified, relevant, " items verified");
+		String progress = ObjectiveText.summary(goal);
 		rows.add(goalEntry("home-goal", goal.objective.title, progress,
 			RouteRequest.of(RouteId.FILES.id(), RouteRequest.Param.OBJECTIVE, goal.objective.id), goal));
 	}
@@ -223,7 +212,8 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 		}
 		ArchiveRecord record = history.stream().filter(r -> r.id().equals(win.id)).findFirst().orElse(null);
 		return new Entry("home-win-link", win.title, win.detail, null, 0, link,
-			record == null ? null : activitySkill(record.activityKey()), record == null ? null : record.encounterKey());
+			record == null ? null : activitySkill(record.activityKey()), record == null ? null
+				: "prison_of_raeun".equals(record.activityKey()) ? record.activityKey() : record.encounterKey());
 	}
 
 	private static Entry goalEntry(String id, String title, String subtitle, RouteRequest link, ObjectiveProgress goal) {
@@ -247,6 +237,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 	}
 
 	private BufferedImage icon(Entry entry) {
+		if (rogue != null && "prison_of_raeun".equals(entry.portrait)) return rogue;
 		var assets = context.assets();
 		BufferedImage image = entry.itemId > 0 ? assets.item(entry.itemId) : null;
 		if (image == null && entry.portrait != null) image = assets.portrait(entry.portrait);

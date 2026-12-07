@@ -115,7 +115,9 @@ public final class ActivityInputs {
 	private static final java.util.Set<String> AMBIENTS = java.util.Set.of("snow", "embers", "bubbles", "wisps", "spores", "motes", "none");
 
 	private final Map<String, Override> overrides = new HashMap<>();
-	private final BufferedImage bundledRogue = loadBundledRogue();
+	private static final BufferedImage BUNDLED_ROGUE = loadBundledRogue();
+
+	public static BufferedImage bundledRogue() { return BUNDLED_ROGUE; }
 	/** Human-readable state of the overrides pack: "not installed", "<version>", or the reason it was refused. */
 	private String overridesStatus = "not installed";
 
@@ -180,7 +182,7 @@ public final class ActivityInputs {
 
 	/** Shared default portrait, independent of the optional activity environment override pack. */
 	BufferedImage rogueHero() {
-		if (bundledRogue != null) return bundledRogue;
+		if (BUNDLED_ROGUE != null) return BUNDLED_ROGUE;
 		Override original = override("prison_of_raeun");
 		return original == null ? null : original.hero;
 	}

@@ -82,8 +82,29 @@ public final class HomeDashboardTests {
 			"Banking follows the live interface even without an accepted bank inventory");
 	}
 
+	private static void accountCoverage() {
+		FixtureSnapshot.SlayerAssignment task = new FixtureSnapshot.SlayerAssignment(
+			Evidence.verified(true, NOW, "Game"), Evidence.count(14, NOW, "Game"), Evidence.unknown(),
+			Evidence.unknown(), Evidence.verified("Bloodveld", NOW, "Game"), Evidence.unknown());
+		FixtureSnapshot live = FixtureSnapshot.builder(AccountScope.of(ACCOUNT, 1))
+			.questPoints(Evidence.count(198, NOW, "Game")).slayer(task)
+			.diary("Morytania Medium", Evidence.verified(QuestState.COMPLETE, NOW, "Game"))
+			.diary("Lumbridge & Draynor Elite", Evidence.stale(QuestState.COMPLETE, NOW, "Saved")).build();
+		List<HomeProgress.Row> progress = HomeProgress.rows(live, TestFixtures.registry());
+		check(progress.stream().anyMatch(row -> row.title.contains("Bloodveld") && row.summary.equals("14 left")),
+			"Home shows the verified Slayer assignment and remaining count");
+		check(progress.stream().anyMatch(row -> row.summary.contains("198 quest points")), "Home shows verified account progress");
+		check(HomeReminders.rows(live, NOW).stream().anyMatch(row -> row.title.equals("Robin's bone exchange")
+			&& row.text.equals("Daily perk unlocked")), "An observed diary tier unlocks its recurring perk");
+		check(HomeReminders.rows(live, NOW).stream().noneMatch(row -> row.title.equals("Explorer's ring alchemy")),
+			"Saved diary evidence does not introduce a live reminder");
+		check(HomeProgress.rows(FixtureSnapshot.builder(AccountScope.signedOut(2)).build(), TestFixtures.registry()).isEmpty(),
+			"Signed-out Home does not project account progress");
+	}
+
 	private static void model() {
 		bankingProjection();
+		accountCoverage();
 		List<ArchiveRecord> history = history();
 		FixtureSnapshot live = advanced(1, history);
 		var improvement = HomeHighlights.improvement(history, NOW);

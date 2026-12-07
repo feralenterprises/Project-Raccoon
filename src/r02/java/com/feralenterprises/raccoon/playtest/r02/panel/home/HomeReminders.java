@@ -68,6 +68,19 @@ final class HomeReminders {
 				"After your first game, entry requires one quest point or 100,000 XP since you last played. Juna can confirm eligibility.",
 				4704, now));
 
+		if (complete(s.diary("Morytania Medium")) || complete(s.diary("Morytania Hard")) || complete(s.diary("Morytania Elite")))
+			rows.add(new Row("Robin's bone exchange", "Daily perk unlocked", "Bring bones to Robin in Port Phasmatys for bonemeal and buckets of slime. Check with Robin for today's allowance.", 526, 4));
+		if (complete(s.diary("Falador Elite")) || complete(s.diary("Falador Hard")))
+			rows.add(new Row("Falador shield Prayer restore", "Daily perk unlocked", "Use the shield's Restore option to replenish Prayer. The shield shows its remaining uses.", 13120, 4));
+		if (complete(s.diary("Lumbridge & Draynor Elite")))
+			rows.add(new Row("Explorer's ring alchemy", "Daily perk unlocked", "Explorer's ring 4 offers 30 daily High Alchemy casts without runes. Check the ring for remaining casts.", 13128, 4));
+		if (complete(s.quest("The Hand in the Sand"))
+				&& current(s.accountType()) && s.accountType().value() != FixtureSnapshot.AccountType.ULTIMATE) {
+			boolean delivered = complete(s.diary("Ardougne Elite"));
+			rows.add(new Row("Bert's sand", delivered ? "Daily bank delivery unlocked" : "Daily collection unlocked",
+				delivered ? "Bert can deliver sand to your bank on login." : "Visit or contact Bert in Yanille to request your daily sand.", 1783, 4));
+		}
+
 		rows.sort(Comparator.comparingInt(row -> row.priority));
 		return rows;
 	}
