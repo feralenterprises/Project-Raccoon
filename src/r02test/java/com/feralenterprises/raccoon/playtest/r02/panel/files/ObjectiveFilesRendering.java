@@ -102,8 +102,10 @@ public final class ObjectiveFilesRendering {
 		var footer = comp.shell().footnote();
 		var container = footer.getParent();
 		check("one pinned footer outside the scrolling Feral Files route", container != null
-			&& !SwingUtilities.isDescendingFrom(footer, filesPage)
-			&& footer.getY() + footer.getHeight() == container.getHeight()
+			&& container.getLayout() instanceof java.awt.BorderLayout
+			&& java.awt.BorderLayout.SOUTH.equals(((java.awt.BorderLayout) container.getLayout()).getConstraints(footer))
+			&& !SwingUtilities.isDescendingFrom(footer, comp.shell().scrollPane())
+			&& footer.getY() + footer.getHeight() == container.getHeight() - container.getInsets().bottom
 			&& ObjectiveNativeEvidence.named(comp.shell(), "files-footer") == null);
 
 		// Content: the live course is labelled whole; credited archive is "Counted sessions"; the note explains both.
