@@ -19,7 +19,9 @@ import java.util.TreeMap;
  */
 final class GoalMapModel {
 	enum Status {
-		DONE("Completed"), READY("Available"), BLOCKED("Locked"), UNKNOWN("Unknown"), INFO("Information");
+		DONE("Completed"), READY("Available"), BLOCKED("Locked"), UNKNOWN("Unknown"), INFO("Information"),
+		/** A player choice not tracked by design: never missing evidence, never counted toward completion. */
+		UNTRACKED("Your choice");
 		final String label;
 		Status(String label) { this.label = label; }
 	}
@@ -75,6 +77,8 @@ final class GoalMapModel {
 	final Map<String, List<String>> unlocks = new LinkedHashMap<>();
 	final List<String> nextSteps, route;
 	final int done, total;
+	/** Completion units without qualified evidence, and untracked player choices (outside the total). */
+	final int unknown, untracked;
 	final Map<String, Object> evidence;
 	/** Skill groups shown expanded (their milestones drawn as separate nodes). */
 	final Set<String> expanded;
@@ -101,6 +105,8 @@ final class GoalMapModel {
 		Map<String, Object> progress = (Map<String, Object>) plan.get("progress");
 		done = ((Number) progress.get("done")).intValue();
 		total = ((Number) progress.get("total")).intValue();
+		unknown = progress.get("unknown") instanceof Number ? ((Number) progress.get("unknown")).intValue() : 0;
+		untracked = progress.get("untracked") instanceof Number ? ((Number) progress.get("untracked")).intValue() : 0;
 		evidence = (Map<String, Object>) plan.get("evidence");
 		for (Object o : (List<Object>) plan.get("nodes")) {
 			Map<String, Object> m = (Map<String, Object>) o;
@@ -602,6 +608,7 @@ final class GoalMapModel {
 	String nextAction(MapNode n) {
 		switch (n.status) {
 			case DONE: return "Done. Nothing to do here.";
+			case UNTRACKED: return "Your choice: bring what suits you. Pathfinder doesn't track this, so it never counts as missing.";
 			case UNKNOWN:
 				if ("CHECK".equals(n.kind)) return "Check this in game; it can't be read from account evidence yet.";
 				return "Needs evidence: log in and open the quest list, skills and bank so Pathfinder can see it.";
