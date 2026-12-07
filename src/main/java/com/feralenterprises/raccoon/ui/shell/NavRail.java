@@ -83,14 +83,16 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 	public RailButton button(String id) { return buttons.get(id); }
 	public int buttonCount() { return buttons.size(); }
 
-	List<String> orderedIds() { return order.ids(); }
+	public List<String> orderedIds() { return order.ids(); }
+	public boolean hasCustomOrder() { return !order.isDefault(); }
 
 	void bindOrder(Supplier<String> read, Consumer<String> write) {
+		List<String> previous = order.ids();
 		order.bind(read, write);
-		applyOrder();
+		applyOrder(previous);
 	}
 
-	private void applyOrder() {
+	private void applyOrder(List<String> previous) {
 		List<String> ids = order.ids();
 		RailButton focused = null;
 		for (int i = 0; i < ids.size(); i++) {
@@ -105,12 +107,14 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			doLayout();
 			focused.scrollRectToVisible(new java.awt.Rectangle(0, 0, focused.getWidth(), focused.getHeight()));
 		}
+		firePropertyChange("sidebarOrder", previous, ids);
 	}
 
-	public void restoreDefaultOrder() { applyChange(order.reset(), this); }
+	public boolean moveToPosition(String id, int index) { return changeOrder(() -> order.moveTo(id, index)); }
+	public boolean restoreDefaultOrder() { return changeOrder(order::reset); }
 
 	JMenuItem resetOrderItem(Component anchor) {
-		return orderItem("Restore default sidebar order", !order.isDefault(), () -> applyChange(order.reset(), anchor));
+		return orderItem("Restore default sidebar order", !order.isDefault(), () -> applyChange(order::reset, anchor));
 	}
 
 	private JMenuItem orderItem(String label, boolean enabled, Runnable action) {
@@ -127,9 +131,15 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 		item.setForeground(ctx.palette().text);
 	}
 
-	private void applyChange(SidebarOrder.Change change, Component anchor) {
-		if (change == SidebarOrder.Change.CHANGED) applyOrder();
-		if (change == SidebarOrder.Change.SAVE_FAILED && anchor.isShowing())
+	private boolean changeOrder(Supplier<SidebarOrder.Change> action) {
+		List<String> previous = order.ids();
+		SidebarOrder.Change change = action.get();
+		if (change == SidebarOrder.Change.CHANGED) applyOrder(previous);
+		return change != SidebarOrder.Change.SAVE_FAILED;
+	}
+
+	private void applyChange(Supplier<SidebarOrder.Change> action, Component anchor) {
+		if (!changeOrder(action) && anchor.isShowing())
 			JOptionPane.showMessageDialog(anchor, "The sidebar order could not be saved.", "Sidebar order", JOptionPane.WARNING_MESSAGE);
 	}
 
@@ -141,8 +151,8 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			this.button = button;
 			String id = button.destination().id();
 			String name = button.destination().label();
-			up = orderItem("Move " + name + " up", true, () -> applyChange(order.move(id, -1), button));
-			down = orderItem("Move " + name + " down", true, () -> applyChange(order.move(id, 1), button));
+			up = orderItem("Move " + name + " up", true, () -> applyChange(() -> order.move(id, -1), button));
+			down = orderItem("Move " + name + " down", true, () -> applyChange(() -> order.move(id, 1), button));
 			reset = resetOrderItem(button);
 			add(up);
 			add(down);

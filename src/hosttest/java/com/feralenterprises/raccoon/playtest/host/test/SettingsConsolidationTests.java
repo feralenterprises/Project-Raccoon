@@ -16,6 +16,7 @@ import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.shell.RaccoonShell.NavigationMode;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
@@ -25,6 +26,7 @@ import java.awt.image.BufferedImage;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BiConsumer;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
@@ -60,6 +62,8 @@ final class SettingsConsolidationTests {
 		composition.setBankPlacement(bank);
 		AtomicInteger saved = new AtomicInteger(263);
 		composition.shell().bindSidebarWidth(null, value -> { saved.set(value); return true; });
+		AtomicReference<NavigationMode> savedMode = new AtomicReference<>();
+		composition.shell().bindNavigationMode(null, mode -> { savedMode.set(mode); return true; });
 		try {
 			composition.suspend();
 			composition.shell().header().settings().doClick(0);
@@ -76,6 +80,29 @@ final class SettingsConsolidationTests {
 			composition.shell().bindSidebarWidth("305", value -> false);
 			slider.setValue(310);
 			check.accept("Settings shows the profile width and rolls back a refused write", slider.getValue() == 305);
+			JComboBox<?> navigation = (JComboBox<?>) find(page, "settings-sidebar-navigation");
+			navigation.setSelectedItem(NavigationMode.DROPDOWN_ONLY);
+			composition.shell().setSize(305, 480);
+			composition.shell().doLayout();
+			check.accept("Settings saves dropdown-only and expands the content across the old rail",
+				savedMode.get() == NavigationMode.DROPDOWN_ONLY && composition.shell().header().menu().isVisible()
+					&& composition.shell().geometry().contentWidth == 305 && slider.getValue() == 305);
+			composition.shell().bindNavigationMode(NavigationMode.DROPDOWN_ONLY.name(), mode -> false);
+			navigation.setSelectedItem(NavigationMode.ICON_RAIL);
+			check.accept("Settings rolls back a refused navigation preference",
+				navigation.getSelectedItem() == NavigationMode.DROPDOWN_ONLY);
+			JComboBox<?> destination = (JComboBox<?>) find(page, "settings-order-destination");
+			JComboBox<?> position = (JComboBox<?>) find(page, "settings-order-position");
+			destination.setSelectedItem("xpstash");
+			position.setSelectedItem(1);
+			((AbstractButton) find(page, "settings-move-destination")).doClick(0);
+			check.accept("Settings can move a page directly to the first position while the rail is hidden",
+				composition.shell().rail().orderedIds().get(0).equals("xpstash") && destination.getItemAt(0).equals("xpstash")
+					&& position.getSelectedItem().equals(1));
+			((AbstractButton) find(page, "settings-reset-order")).doClick(0);
+			check.accept("Settings restores default page order and retains the selected page",
+				destination.getItemAt(0).equals("home") && destination.getSelectedItem().equals("xpstash")
+					&& position.getSelectedItem().equals(11));
 			((JComboBox<?>) find(page, "settings-bank-placement")).setSelectedItem(BankPlacement.Preference.HEADER);
 			check.accept("bank Settings writes the shared placement preference", bank.preference() == BankPlacement.Preference.HEADER);
 			check.accept("appearance starts at the current default",

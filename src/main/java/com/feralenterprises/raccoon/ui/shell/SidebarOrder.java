@@ -1,7 +1,6 @@
 package com.feralenterprises.raccoon.ui.shell;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -55,9 +54,14 @@ final class SidebarOrder {
 
 	Change move(String id, int offset) {
 		if (!canMove(id, offset)) return Change.UNCHANGED;
+		return moveTo(id, ids.indexOf(id) + offset);
+	}
+
+	Change moveTo(String id, int index) {
 		int from = ids.indexOf(id);
+		if (from < 0 || index < 0 || index >= ids.size() || from == index) return Change.UNCHANGED;
 		List<String> next = new ArrayList<>(ids);
-		Collections.swap(next, from, from + offset);
+		next.add(index, next.remove(from));
 		return change(List.copyOf(next));
 	}
 

@@ -163,6 +163,7 @@ public final class StubSignatureCheck {
 		{C + "plugins/Plugin.java", "1e17cbb4c9f2d2f19cba7ed06d0242ede952e5c7", "protected Injector injector;", "public final Injector getInjector()"},
 		{C + "plugins/PluginManager.java", "d7ee2a375aab56aacc093819b3c223d0667a2a30", "public boolean isPluginEnabled(Plugin plugin)", "public Collection<Plugin> getPlugins()", "public void setPluginEnabled(Plugin plugin, boolean enabled)",
 			"public boolean stopPlugin(Plugin plugin) throws PluginInstantiationException"},
+		{C + "config/ConfigProfile.java", "7cd4ecff73cb398caf01d7c861b98a98b14da68c", "@Getter", "private final long id;"},
 		{C + "config/ConfigManager.java", "6bdd1cf40c47252d35e05217ffc3089d569fc8b8", "@Getter", "private ConfigProfile profile;",
 			"public void switchProfile(ConfigProfile newProfile)", "synchronized (this)", "eventBus.post(new ProfileChanged());",
 			"public <T extends Config> T getConfig(Class<T> clazz)", "public String getConfiguration(String groupName, String key)", "public void setConfiguration(String groupName, String key, String value)"},
