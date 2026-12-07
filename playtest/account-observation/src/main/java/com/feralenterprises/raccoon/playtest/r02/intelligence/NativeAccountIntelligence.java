@@ -111,6 +111,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	private final BiConsumer<String, String> record;
 	private final Runnable refresh;
 	private final NativeAccountEvents events;
+	private final MaintenanceObservations maintenance;
 	/** Client thread writes: the authenticated hash while LOGGED_IN, else -1. */
 	private volatile long hash = -1;
 	/** EDT offers, client thread attaches. */
@@ -146,6 +147,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		// Receipts can never throw out of the terminal paths (the host also makes them nonblocking: DiagnosticLog).
 		this.record = (event, detail) -> { try { record.accept(event, detail); } catch (RuntimeException ignored) { /* receipt only */ } };
 		this.refresh = Objects.requireNonNull(refresh);
+		this.maintenance = new MaintenanceObservations(this.client);
 		this.events = new NativeAccountEvents(this.client, true, this::signal, this::detached);
 	}
 
@@ -182,7 +184,9 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		// No binding yet (hash pending) or another scope: the base snapshot stands as before.
 		if (b == null || !b.scope.equals(scope) || b.generation != generation) return false;
 		if (!b.bridge.project(builder, generation)) return false;
-		b.worker.checkpoint(Instant.now(), false);
+		Instant now = Instant.now();
+		builder.maintenance(maintenance.forAccount(b.hash, now));
+		b.worker.checkpoint(now, false);
 		return true;
 	}
 
@@ -284,7 +288,9 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 				calibrationTicks = 0;
 			} else if (!b.bridge.retired()) attach.compareAndSet(null, b);
 		}
-		events.tick(Instant.now());
+		Instant now = Instant.now();
+		if (maintenance.tick(now)) signalMaintenance();
+		events.tick(now);
 		Binding request=collectionRequest.getAndSet(null);
 		if (request != null && loggedIn && request.hash == h && !request.bridge.retired())
 			events.requestCollectionSync(request.scope, Instant.now());
@@ -339,7 +345,10 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	}
 
 	@Subscribe
-	public void onVarbitChanged(VarbitChanged event) { events.onVarbitChanged(event); }
+	public void onVarbitChanged(VarbitChanged event) {
+		if (event != null && maintenance.varChanged(event.getVarpId(), event.getVarbitId())) signalMaintenance();
+		events.onVarbitChanged(event);
+	}
 
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event) { events.onWidgetLoaded(event); }
@@ -349,7 +358,18 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	@Subscribe public void onScriptPreFired(net.runelite.api.events.ScriptPreFired e) { events.onScriptPreFired(e); }
 
 	@Subscribe
-	public void onChatMessage(ChatMessage event) { events.onChatMessage(event); }
+	public void onChatMessage(ChatMessage event) {
+		if (event != null && maintenance.chat(event.getType(), event.getName(), event.getMessage(), Instant.now())) signalMaintenance();
+		events.onChatMessage(event);
+	}
+
+	private void signalMaintenance() {
+		if (!refreshQueued.compareAndSet(false, true)) return;
+		SwingUtilities.invokeLater(() -> {
+			refreshQueued.set(false);
+			requestRefresh();
+		});
+	}
 
 	@Override public void setSessionCounts(BiConsumer<String, java.util.Map<String, Long>> listener) {
 		events.setSessionCounts(listener);
@@ -359,6 +379,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	public void onGameStateChanged(GameStateChanged event) {
 		if (event != null && event.getGameState() != GameState.LOGGED_IN) {
 			hash = -1;
+			if (event.getGameState() != GameState.LOADING) maintenance.reset();
 			calibrationBinding = null;
 			collectionRequest.set(null);
 		}

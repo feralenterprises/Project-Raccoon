@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.home;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objective;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
@@ -135,6 +136,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 	}
 
 	private void addActivity(List<Entry> rows, FixtureSnapshot snapshot) {
+		if (snapshot.activity().mode() == ActivityObservation.Mode.BANKING) {
+			rows.add(new Entry("home-activity", "Current Activity", "Banking", null, 0,
+				RouteRequest.of(RouteId.ACTIVITY.id())));
+			return;
+		}
 		ActivityFeed.View view = context.activityFeed().view();
 		// The feed can still hold the previous login's last publication while the new scope mounts.
 		if (view == null || !snapshot.scope().account().equals(view.account) || view.title.isBlank()) {

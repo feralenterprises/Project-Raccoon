@@ -540,7 +540,7 @@ public class R02PlaytestPlugin extends Plugin {
 		// Only when something new became readable: an idle player is never re-published every tick.
 		boolean wornNow = last != null && last.equipment() == null && read(client.getItemContainer(InventoryID.WORN)) != null;
 		boolean invNow = last != null && last.inventory() == null && read(client.getItemContainer(InventoryID.INV)) != null;
-		if (last == null || wornNow || invNow) readLive();
+		if (last == null || wornNow || invNow || last.banking() != open) readLive();
 	}
 
 	@Subscribe(priority = 1)
@@ -802,7 +802,7 @@ public class R02PlaytestPlugin extends Plugin {
 		if (hash == -1) return null;
 		String key = LiveObservation.accountKey(hash);
 		Player p = client.getLocalPlayer();
-		LiveObservation.Builder b = LiveObservation.builder(key, now).displayName(p == null ? null : p.getName());
+		LiveObservation.Builder b = LiveObservation.builder(key, now).displayName(p == null ? null : p.getName()).banking(bankOpen(client));
 		// BIB-001: members equipment is usable only on a members world (a free world never; unread stays unknown).
 		java.util.EnumSet<net.runelite.api.WorldType> world = client.getWorldType();
 		if (world != null) b.membersWorld(world.contains(net.runelite.api.WorldType.MEMBERS));

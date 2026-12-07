@@ -28,6 +28,7 @@ public final class LiveObservation {
 	private final Instant bankObservedAt;
 	/** The current world's members flag (true members, false free-to-play); null when not read. */
 	private final Boolean membersWorld;
+	private final boolean banking;
 
 	private LiveObservation(Builder b) {
 		accountKey = Objects.requireNonNull(b.accountKey, "accountKey");
@@ -41,6 +42,7 @@ public final class LiveObservation {
 		bank = copy(b.bank);
 		bankObservedAt = b.bank == null ? null : Objects.requireNonNull(b.bankObservedAt, "bank time");
 		membersWorld = b.membersWorld;
+		banking = b.banking;
 	}
 
 	private static Map<Integer, Long> copy(Map<Integer, Long> m) { return m == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(m)); }
@@ -75,6 +77,7 @@ public final class LiveObservation {
 
 	/** True on a members world, false on a free-to-play world, null when the world type was not read. */
 	public Boolean membersWorld() { return membersWorld; }
+	public boolean banking() { return banking; }
 
 	public static Builder builder(String accountKey, Instant observedAt) { return new Builder(accountKey, observedAt); }
 
@@ -85,6 +88,7 @@ public final class LiveObservation {
 		b.xp.putAll(xp);
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
 		b.membersWorld = membersWorld;
+		b.banking = banking;
 		return b;
 	}
 
@@ -98,6 +102,7 @@ public final class LiveObservation {
 		private Map<Integer, Long> equipment, inventory, bank;
 		private Instant bankObservedAt;
 		private Boolean membersWorld;
+		private boolean banking;
 
 		private Builder(String accountKey, Instant observedAt) { this.accountKey = accountKey; this.observedAt = observedAt; }
 
@@ -111,6 +116,7 @@ public final class LiveObservation {
 		public Builder inventory(Map<Integer, Long> items) { inventory = items; return this; }
 		public Builder bank(Map<Integer, Long> items, Instant at) { bank = items; bankObservedAt = at; return this; }
 		public Builder membersWorld(Boolean members) { membersWorld = members; return this; }
+		public Builder banking(boolean open) { banking = open; return this; }
 		public LiveObservation build() { return new LiveObservation(this); }
 	}
 }
