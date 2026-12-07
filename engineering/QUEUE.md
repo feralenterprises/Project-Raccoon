@@ -1229,6 +1229,15 @@ Local Temurin 11 compiled the candidate changes against the baseline RuneLite 1.
 | HOME-001-TEARS | Waiting for last game, cooldown and account eligibility observations. The quest unlock is available. |
 | HOME-001-MILESTONES | Waiting for dated first boss kills, quest or combat achievement completions and skill milestones outside recorded objectives. Available weekly wins use recorded objectives and verified archived activity. |
 | HOME-001-SUPPLIES | Waiting for boss-attributed consumption and sufficiently comparable kill samples. Ræun timed-lap comparisons use the available producer. Adaptive Outfitter work remains post-release. |
-| HOME-001-SESSION-GOAL | Deferred dependency on the separate authored session-goal producer for goals such as a sunken treasure target. The existing Feral Files objective service is wired. |
+| HOME-001-SESSION-GOAL | GOALS-001 provides the authored login and persistent goal producer in [draft PR #116](https://github.com/feralenterprises/Project-Raccoon/pull/116). The combined candidate consumes the shared Home summary and leaves this dependency pending owner acceptance. |
 
 **Owner walkthrough.** From signed-out Home, sign in and open Current Activity and a verified goal. Resize from 263 to 338 px total, restart in the same profile, and recheck layout. Switch accounts and log out. Confirm previous-account evidence disappears. Inspect the spotlight and a tip or improvement hover. Record signed-in verification and owner acceptance separately.
+
+
+## GOALS-001 personal goals and login objectives · Dec 6 Pacific
+
+**Candidate published / HOLD before promotion.** [Draft PR #116](https://github.com/feralenterprises/Project-Raccoon/pull/116) at `099630bc36f8a1bf3f94158001f37d52f2ad383f`, based on Windows playtest `ece26c1fe9022f1c22e252a008c3cba1b9e79e84`. The combination retains HOME-001's course timing and adds verified login checkpoints to the existing account-scoped OBJ-001 service. Feral Files manages goals. Current Activity and Home show the same goal evidence and link to its journal entry. Completed personal goals are available to the weekly spotlight without displacing existing eligible wins.
+
+**Evidence.** Ræun treasure and laps, supported registry-backed boss counts, skill XP gains and skill level targets. Generic resources, other courses and unsupported goal producers remain pending verified evidence. Local checks on the combined tree passed Objectives 182/182, Home 71/71, Files return 24/24, Ræun Activity 48/48, Activity parity 8/8, Feral Files layout 120/120 and frozen-art Swing layout 72/72. The standalone GOALS-001 candidate passed [5/5 hosted jobs](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47720811934). [Exact combined hosted run](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47722127198) is in progress.
+
+**Native acceptance.** [Owner walkthrough](https://github.com/feralenterprises/Project-Raccoon/blob/099630bc36f8a1bf3f94158001f37d52f2ad383f/docs/GOALS-001-ACCEPTANCE.md) covers signed-in treasure and lap evidence, duplicate prevention, pause/resume, a world hop, logout and full restart, Feral Files and Home, account isolation, and an incomplete login objective. Signed-in verification and owner promotion approval remain pending. No planned activity is started automatically.
