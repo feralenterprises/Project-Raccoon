@@ -1205,3 +1205,20 @@ Local Java 11 compiled the host against RuneLite 1.13.8. Focused Host 522, pinne
 The owner authorized merging [PR #111](https://github.com/feralenterprises/Project-Raccoon/pull/111). Fast-forwarded Windows playtest with an expected-base guard from `957812754b0ef140c0e53cdbe9294e4fd9a2c6dc` to `11dcef858e3aaae7c99bb54453e509499c10c1eb` and verified the new branch head. The combined commit preserves WIDTH-P1 and incorporates the bank-tab follow-up. [Hosted run 47712136159](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47712136159) passed all five jobs on the combined SHA. The local Java 11 build against RuneLite 1.13.8 and focused regressions also passed, including 584 host checks.
 
 **ON_PLAYTEST.** Signed-in Windows acceptance is pending on this SHA. See the PR for the bank-tab acceptance steps.
+
+## HOME-001 — Account-aware Home candidate · Dec 6 Pacific
+
+**IMPLEMENTED IN DRAFT · HOLD BEFORE PROMOTION.** [PR #114](https://github.com/feralenterprises/Project-Raccoon/pull/114), branch `polish/home-001-account-intelligence`, exact candidate `ece26c1fe9022f1c22e252a008c3cba1b9e79e84`, Windows playtest base `11dcef858e3aaae7c99bb54453e509499c10c1eb`. The candidate mounts the native Home route and consumes account-scoped activity, diary/quest unlocks, saved session evidence and Feral Files objectives. It links directly to the selected objective or session. The frozen Home remains available for labelled demo accounts.
+
+Local Temurin 11 compiled the candidate changes against the baseline RuneLite 1.13.8 host. The mounted Home suite passed 65/65, including 263/300/338 px total widths with the 38 px rail, account switching, sign-out, goal routing, tip hover, claim provenance and age-out. Feral Files passed 7/7 with 120/120 layout cases and its exact objective link. The frozen demo suite scored 75/76 at both base and candidate because its 225 px extra-large footer already exceeded the available width. Screen captures show the signed-out state and explicitly synthetic signed-in states at 263 and 338 px total. [Hosted pinned CI](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719570059): 5/5 jobs passed on the exact candidate. Signed-in RuneLite verification and owner acceptance remain pending.
+
+| Permanent dependency | Status and scope |
+|---|---|
+| HOME-001-MISC | Waiting for a scoped Kingdom coffer, approval and resource-yield observation. The quest unlock is available; attention and impact depend on independently dated evidence. |
+| HOME-001-DIARY | Waiting for daily claim observations for Zaff, the flax keeper and Lundail. The account's verified diary unlocks are available; Home displays unknown claim status when observations are absent or expired. |
+| HOME-001-TEARS | Waiting for last game, cooldown and account eligibility observations. The quest unlock is available. |
+| HOME-001-MILESTONES | Waiting for dated first boss kills, quest or combat achievement completions and skill milestones outside recorded objectives. Available weekly wins use recorded objectives and verified archived activity. |
+| HOME-001-SUPPLIES | Waiting for boss-attributed consumption and sufficiently comparable kill samples. Ræun timed-lap comparisons use the available producer. Adaptive Outfitter work remains post-release. |
+| HOME-001-SESSION-GOAL | Deferred dependency on the separate authored session-goal producer for goals such as a sunken treasure target. The existing Feral Files objective service is wired. |
+
+**Owner walkthrough.** From signed-out Home, sign in and open Current Activity and a verified goal. Resize from 263 to 338 px total, restart in the same profile, and recheck layout. Switch accounts and log out. Confirm previous-account evidence disappears. Inspect the spotlight and a tip or improvement hover. Record signed-in verification and owner acceptance separately.
