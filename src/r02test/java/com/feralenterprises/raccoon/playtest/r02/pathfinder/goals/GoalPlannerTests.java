@@ -49,7 +49,7 @@ public final class GoalPlannerTests {
 			+ "\"general\":[{\"name\":\"Food\",\"why\":\"player's choice\"}]},"
 			+ "\"recommendations\":{\"wiki\":[{\"name\":\"Stamina potions\",\"itemIds\":[12625]}]},"
 			+ "\"combatPrep\":{\"hardGates\":[{\"enemy\":\"Vardorvis\",\"level\":572}],\"bossAdvice\":[{\"boss\":\"Vardorvis\",\"attacks\":\"slash\"}]},"
-			+ "\"rewards\":{\"questPoints\":{\"value\":5},\"unlocks\":[{\"text\":\"Ancient rings\"}]}}";
+			+ "\"rewards\":{\"questPoints\":{\"value\":5},\"unlocks\":[{\"text\":\"Wearing ancient rings\"}]}}";
 		@SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) Json.parse(json);
 		return m;
 	}
@@ -167,6 +167,44 @@ public final class GoalPlannerTests {
 		((Map<String, Object>) herbs.get("quests")).put("DESERT_TREASURE_II", "FINISHED");
 		Map<String, Object> herbDone = pf.plan("DESERT_TREASURE_II", new Account(herbs), false);
 		check("ALT-2 a finished quest's own levels reserve nothing", option(node(herbDone, "skill:HERBLORE:62"), "bank") == null);
+		// Owner response: equivalent facts from different sources are kept once, with provenance; differences are recorded.
+		int deathRuneNodes = 0;
+		for (Map<String, Object> n : nodes(shortPlan))
+			if ("ITEM".equals(n.get("kind")) && ((List<Object>) ((Map<String, Object>) n.get("detail")).get("itemIds")).stream()
+				.anyMatch(i -> ((Number) i).intValue() == 560)) deathRuneNodes++;
+		List<Object> runeSources = (List<Object>) ((Map<String, Object>) runes.get("detail")).get("sources");
+		check("DEDUP-1 the sheet's and the helper's death runes are one node carrying both sources",
+			deathRuneNodes == 1 && runeSources.size() == 2 && runeSources.contains("quest-helper"));
+		Map<String, Object> vard = (Map<String, Object>) fight.get("detail");
+		check("DEDUP-2 a fight both sources list is kept once; their different levels are recorded as a conflict, the primary's used",
+			Boolean.TRUE.equals(vard.get("levelConflict")) && Long.valueOf(572).equals(vard.get("level"))
+				&& vard.get("conflicts") != null && ((List<Object>) vard.get("sources")).size() == 2);
+		int qpRewards = 0, ringUnlocks = 0;
+		for (Map<String, Object> n : nodes(shortPlan)) {
+			if (!"REWARD".equals(n.get("kind")) || !"DESERT_TREASURE_II".equals(((Map<String, Object>) n.get("detail")).get("questId"))) continue;
+			if (String.valueOf(n.get("label")).endsWith("quest points")) qpRewards++;
+			if (String.valueOf(n.get("label")).toLowerCase().contains("ancient ring")) ringUnlocks++;
+		}
+		check("DEDUP-3 rewards and unlocks stated by both sources appear once (quest points; the ancient-ring unlock by wording)",
+			qpRewards == 1 && ringUnlocks == 1);
+		Map<String, Object> cooks = p.plan("COOKS_ASSISTANT", account("fresh-account.json"), false);
+		boolean cooksItem = false, cooksXp = false;
+		for (Map<String, Object> n : nodes(cooks)) {
+			if ("ITEM".equals(n.get("kind"))) cooksItem = true;
+			if ("REWARD".equals(n.get("kind")) && String.valueOf(n.get("label")).contains("Cooking XP")) cooksXp = true;
+		}
+		check("GRAPH-1 a quest with no curated sheet still gets items to bring and rewards from the bundled helper data",
+			cooksItem && cooksXp);
+		String dt1 = "{\"schema\":\"pathfinder.reference-map/1\",\"goal\":{\"id\":\"DESERT_TREASURE\"},"
+			+ "\"itemsToBring\":{\"items\":[{\"name\":\"Death runes\",\"itemIds\":[560],\"quantity\":2,\"consumed\":true}]}}";
+		Knowledge both = k.withFacts(java.util.Arrays.asList(sheet(), (Map<String, Object>) Json.parse(dt1)));
+		Map<String, Object> nine = pf.plan("DESERT_TREASURE_II", new Account(acct(bank(9), true)), false);
+		Map<String, Object> nineBoth = new GoalPlanner(both).plan("DESERT_TREASURE_II", new Account(acct(bank(9), true)), false);
+		Map<String, Object> tenBoth = new GoalPlanner(both).plan("DESERT_TREASURE_II", new Account(acct(bank(10), true)), false);
+		Map<String, Object> d8 = (Map<String, Object>) node(nineBoth, "item:[560]:8").get("detail");
+		check("DEMAND-1 death runes used up by two unfinished quests add up: 9 covers 8 alone, not 8 + 2; 10 covers both",
+			"DONE".equals(node(nine, "item:[560]:8").get("status")) && "READY".equals(node(nineBoth, "item:[560]:8").get("status"))
+				&& Long.valueOf(10).equals(d8.get("planDemand")) && "DONE".equals(node(tenBoth, "item:[560]:8").get("status")));
 		Map<String, Object> close = (Map<String, Object>) ((Map<String, Object>) shortPlan.get("views")).get("closeGoal");
 		check("VIEW-1 the close-goal view is the same plan: actionable equals next steps; benefits are the rewards",
 			close.get("actionable").equals(shortPlan.get("nextSteps")) && ((List<?>) close.get("benefits")).contains("reward:DESERT_TREASURE_II:0")
@@ -325,8 +363,20 @@ public final class GoalPlannerTests {
 			&& node(plan, "skill:CONSTRUCTION:70") != null && node(plan, "skill:WOODCUTTING:70") != null);
 		check("SOTE-4 a lower Agility milestone sits beneath the 70 milestone", ((List<?>) node(plan, "skill:AGILITY:70").get("requires")).contains("skill:AGILITY:56"));
 		check("SOTE-5 next steps include an actionable quest with no prerequisites", ((List<?>) plan.get("nextSteps")).contains("quest:WATERFALL_QUEST"));
-		check("SOTE-6 route lists every unfinished node once", ((List<?>) plan.get("route")).size()
-			== nodes(plan).stream().filter(n -> !"DONE".equals(n.get("status")) && !"CHOICE".equals(n.get("kind"))).count());
+		// The route is the unfinished required journey: requirements and items to bring, never alternatives,
+		// optional prep or rewards (owner directive), each exactly once.
+		java.util.Set<String> journey = new java.util.HashSet<>();
+		java.util.ArrayDeque<String> todo = new java.util.ArrayDeque<>(java.util.Collections.singletonList("quest:SONG_OF_THE_ELVES"));
+		while (!todo.isEmpty()) {
+			Map<String, Object> n = node(plan, todo.poll());
+			if (n == null || "DONE".equals(n.get("status")) || !journey.add((String) n.get("id"))) continue;
+			todo.addAll((List<String>) n.get("requires"));
+			if (n.get("prepares") != null) todo.addAll((List<String>) n.get("prepares"));
+		}
+		journey.removeIf(id -> "CHOICE".equals(node(plan, id).get("kind")) || "GROUP".equals(node(plan, id).get("kind")));
+		List<?> route = (List<?>) plan.get("route");
+		check("SOTE-6 route lists every unfinished node of the required journey once, and nothing else",
+			route.size() == journey.size() && new java.util.HashSet<>(route).equals(journey));
 	}
 
 	static void unknownEvidenceStaysUnknown() {
@@ -359,9 +409,17 @@ public final class GoalPlannerTests {
 
 	static void herbloreGateAndBankChain() throws Exception {
 		Map<String, Object> fresh = p.plan("SONG_OF_THE_ELVES", account("fresh-account.json"), false);
+		// The quest gate sits on the lowest Herblore milestone in the plan and blocks every milestone above it.
+		String lowestHerb = null;
+		for (Map<String, Object> n : nodes(fresh)) {
+			String id = (String) n.get("id");
+			if (id.startsWith("skill:HERBLORE:") && (lowestHerb == null
+				|| Integer.parseInt(id.substring(15)) < Integer.parseInt(lowestHerb.substring(15)))) lowestHerb = id;
+		}
 		check("HERB-1 fresh account: Herblore 70 is BLOCKED behind Druidic Ritual",
 			"BLOCKED".equals(node(fresh, "skill:HERBLORE:70").get("status"))
-				&& ((List<?>) node(fresh, "skill:HERBLORE:70").get("requires")).contains("quest:DRUIDIC_RITUAL"));
+				&& String.valueOf(node(fresh, "skill:HERBLORE:70").get("sub")).contains("Druidic Ritual")
+				&& ((List<?>) node(fresh, lowestHerb).get("requires")).contains("quest:DRUIDIC_RITUAL"));
 		Map<String, Object> plan = p.plan("SONG_OF_THE_ELVES", account("herblore-bank.json"), false);
 		Map<String, Object> herb = node(plan, "skill:HERBLORE:70");
 		check("HERB-2 with Druidic Ritual finished, Herblore is READY and the gate shows as a completed (green) prerequisite",
@@ -459,12 +517,16 @@ public final class GoalPlannerTests {
 	static void layoutGoalOnTop() throws Exception {
 		Map<String, Object> plan = p.plan("DESERT_TREASURE_II", account("fresh-account.json"), false);
 		int top = 0;
-		for (Map<String, Object> n : nodes(plan)) top = Math.max(top, ((Number) n.get("layer")).intValue());
+		boolean rewardsAbove = true;
+		for (Map<String, Object> n : nodes(plan)) if (!"REWARD".equals(n.get("kind"))) top = Math.max(top, ((Number) n.get("layer")).intValue());
+		for (Map<String, Object> n : nodes(plan))
+			if (n.get("unlocks") != null) for (Object r : (List<Object>) n.get("unlocks"))
+				if (((Number) node(plan, (String) r).get("layer")).intValue() <= ((Number) n.get("layer")).intValue()) rewardsAbove = false;
 		boolean below = true;
 		for (Map<String, Object> n : nodes(plan))
 			for (Object r : (List<Object>) n.get("requires"))
 				if (((Number) node(plan, (String) r).get("layer")).intValue() >= ((Number) n.get("layer")).intValue()) below = false;
-		check("MAP-1 goal is on the top row and every requirement sits on a lower row",
-			((Number) node(plan, "quest:DESERT_TREASURE_II").get("layer")).intValue() == top && below);
+		check("MAP-1 goal is on the top row of the journey, every requirement sits lower, and rewards sit above what grants them",
+			((Number) node(plan, "quest:DESERT_TREASURE_II").get("layer")).intValue() == top && below && rewardsAbove);
 	}
 }

@@ -73,6 +73,11 @@ public final class Knowledge {
 		public final Integer completionVarbit, completionAtLeast;
 		public final List<Req> requires;
 		public final List<Task> tasks;
+		/**
+		 * Quest preparation facts as extracted from the helper (items, recommended, combat, rewards), raw. Read them through
+		 * {@link Knowledge#factSheet}, which merges every source; never read both, or facts would be counted twice.
+		 */
+		final Map<String, Object> extras;
 
 		@SuppressWarnings("unchecked")
 		Node(Map<String, Object> m) {
@@ -103,6 +108,9 @@ public final class Knowledge {
 			tasks = Collections.unmodifiableList(t);
 			Map<String, Object> src = (Map<String, Object>) m.get("source");
 			sourceFile = src == null ? null : (String) src.get("file");
+			Map<String, Object> ex = new LinkedHashMap<>();
+			for (String key : new String[]{"items", "recommended", "combat", "rewards"}) if (m.get(key) != null) ex.put(key, m.get(key));
+			extras = Collections.unmodifiableMap(ex);
 		}
 
 		public boolean isQuest() {
@@ -264,6 +272,24 @@ public final class Knowledge {
 			if (o instanceof Map && "pathfinder.reference-map/1".equals(((Map<String, Object>) o).get("schema"))) sheets.add((Map<String, Object>) o);
 		}
 		return withFacts(sheets);
+	}
+
+	private final Map<String, Map<String, Object>> mergedSheets = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/**
+	 * The single fact sheet for a quest: every source merged by {@link FactSheets#merge} (equivalent facts deduplicated,
+	 * provenance kept, conflicts recorded). Null when no source has preparation facts for it.
+	 */
+	public Map<String, Object> factSheet(String questId) {
+		Node n = nodes.get(questId);
+		if (n == null) return null;
+		Map<String, Object> cached = mergedSheets.get(questId);
+		if (cached != null) return cached.isEmpty() ? null : cached;
+		Map<String, Object> graph = n.extras.isEmpty() ? null : FactSheets.fromGraph(n, questHelperCommit);
+		Map<String, Object> sheet = facts.get(questId);
+		Map<String, Object> merged = sheet == null ? graph : graph == null ? FactSheets.merge(sheet, null) : FactSheets.merge(sheet, graph);
+		mergedSheets.put(questId, merged == null ? Collections.emptyMap() : merged);
+		return merged;
 	}
 
 	private static volatile Knowledge bundled;

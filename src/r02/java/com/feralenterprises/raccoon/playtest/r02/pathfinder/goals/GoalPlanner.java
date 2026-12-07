@@ -149,7 +149,8 @@ public final class GoalPlanner {
 			// longer needed rather than hidden.
 			expanding.add(id);
 			reqs(n, kn.requires);
-			Map<String, Object> f = k.facts.get(qid);
+			// One merged sheet per quest: every source, equivalent facts once, provenance and conflicts kept.
+			Map<String, Object> f = k.factSheet(qid);
 			if (f != null) facts(n, qid, f);
 			expanding.remove(id);
 			return id;
@@ -181,6 +182,8 @@ public final class GoalPlanner {
 				case "quest":
 					return "FINISHED".equals(r.state) ? quest(r.quest) : questStart(r.quest);
 				case "skill":
+					// Level 1 is met by every account: not a requirement worth a node (recipe routes list it).
+					if (r.level == null || r.level <= 1) return null;
 					skillNeeds.computeIfAbsent(r.skill, s -> new TreeMap<>())
 						.computeIfAbsent(r.level, l -> new ArrayList<>()).add(new Object[]{owner.id, r.boostable});
 					return "skill:" + r.skill + ":" + r.level;
@@ -279,10 +282,25 @@ public final class GoalPlanner {
 			}
 			if (sb != null && timing.containsKey("spellbook:" + sb.get("spellbook"))) timing.put("spellbook:" + sb.get("spellbook"), "START");
 			q.detail.put("requirementTiming", timing);
+			// Which sources state each requirement: the graph lists all of them; a curated sheet confirms some.
+			Map<String, Object> reqSources = new LinkedHashMap<>();
+			for (String r : q.requires) reqSources.put(r, new ArrayList<>(Collections.singletonList(FactSheets.QUEST_HELPER)));
+			if (f.get("upstream") != null) {
+				List<String> confirmed = new ArrayList<>();
+				for (Object o : arr(start, "skills")) { Map<String, Object> sk = (Map<String, Object>) o; confirmed.add("skill:" + sk.get("skill") + ":" + sk.get("level")); }
+				if (sb != null) confirmed.add("spellbook:" + sb.get("spellbook"));
+				for (Object o : arr(obj(pre, "quests"), "direct")) confirmed.add("quest:" + o);
+				for (String id : confirmed) {
+					@SuppressWarnings("unchecked") List<Object> l = (List<Object>) reqSources.get(id);
+					if (l != null && !l.contains(FactSheets.WIKI)) l.add(FactSheets.WIKI);
+				}
+			}
+			q.detail.put("requirementSources", reqSources);
 			Map<String, Object> goal = obj(f, "goal");
-			if (goal != null) q.detail.put("startPoint", goal.get("startPoint"));
-			q.detail.put("factSheet", f.get("schema"));
-			q.detail.put("scope", f.get("scope"));
+			if (goal != null && goal.get("startPoint") != null) q.detail.put("startPoint", goal.get("startPoint"));
+			q.detail.put("factSheet", f.get("merged") != null ? f.get("merged") : f.get("source") != null ? Collections.singletonList(f.get("source")) : f.get("schema"));
+			if (f.get("scope") != null) q.detail.put("scope", f.get("scope"));
+			if (f.get("deduplicated") instanceof List && !((List<?>) f.get("deduplicated")).isEmpty()) q.detail.put("deduplicatedFacts", ((List<?>) f.get("deduplicated")).size());
 
 			Map<String, Object> items = obj(f, "itemsToBring");
 			for (Object o : arr(items, "items")) {
@@ -294,29 +312,26 @@ public final class GoalPlanner {
 				N n = add(new N("gear:" + qid + ":" + g.get("name"), "GEAR", String.valueOf(g.get("name"))));
 				n.detail.put("note", g.get("why"));
 				n.detail.put("evidence", g.get("evidence"));
-				q.prepares.add(n.id);
+				n.detail.put("sources", g.get("sources"));
+				if (!q.prepares.contains(n.id)) q.prepares.add(n.id);
 			}
 			List<Object> during = arr(items, "obtainableDuringQuest");
 			if (!during.isEmpty()) q.detail.put("obtainableDuringQuest", during);
 
 			Map<String, Object> recs = obj(f, "recommendations");
-			if (recs != null) {
+			if (recs != null && !arr(recs, "items").isEmpty()) {
 				N g = add(new N("recs:" + qid, "GROUP", "Recommended"));
-				g.detail.put("note", recs.get("note"));
-				List<Object> all = new ArrayList<>(arr(recs, "wiki"));
-				for (Object o : arr(obj(recs, "crossCheckOnly"), "items")) {
-					Map<String, Object> m = new LinkedHashMap<>((Map<String, Object>) o);
-					m.put("singleSource", true);
-					all.add(m);
-				}
+				g.detail.put("note", recs.get("note") != null ? recs.get("note") : "Optional. Never a gate.");
 				int i = 0;
-				for (Object o : all) {
+				for (Object o : arr(recs, "items")) {
 					Map<String, Object> r = (Map<String, Object>) o;
 					N n = add(new N("rec:" + qid + ":" + (i++), "RECOMMENDATION", String.valueOf(r.get("name"))));
 					n.detail.put("itemIds", ids(r.get("itemIds")));
 					n.detail.put("quantity", r.get("quantity") == null ? 1L : r.get("quantity"));
 					n.detail.put("singleSource", Boolean.TRUE.equals(r.get("singleSource")));
 					n.detail.put("evidence", r.get("evidence"));
+					n.detail.put("sources", r.get("sources"));
+					if (r.get("anyOf") != null) n.detail.put("anyOf", r.get("anyOf"));
 					if (r.get("crossCheckNote") != null) n.detail.put("note", r.get("crossCheckNote"));
 					g.requires.add(n.id);
 				}
@@ -324,7 +339,7 @@ public final class GoalPlanner {
 			}
 
 			Map<String, Object> cp = obj(f, "combatPrep");
-			if (cp != null) {
+			if (cp != null && (!arr(cp, "hardGates").isEmpty() || !arr(cp, "bossAdvice").isEmpty())) {
 				N prep = add(new N("prep:" + qid, "GROUP", "Combat prep"));
 				prep.detail.put("note", cp.get("note"));
 				N gates = add(new N("fights:" + qid, "GROUP", "Required fights"));
@@ -332,7 +347,9 @@ public final class GoalPlanner {
 				gates.detail.put("evidence", cp.get("hardGateEvidence"));
 				for (Object o : arr(cp, "hardGates")) {
 					Map<String, Object> h = (Map<String, Object>) o;
-					N n = add(new N("fight:" + qid + ":" + h.get("enemy"), "FIGHT", String.valueOf(h.get("enemy"))));
+					String fid = "fight:" + qid + ":" + h.get("enemy");
+					if (nodes.containsKey(fid)) continue;
+					N n = add(new N(fid, "FIGHT", String.valueOf(h.get("enemy"))));
 					n.detail.putAll(h);
 					gates.requires.add(n.id);
 				}
@@ -364,11 +381,16 @@ public final class GoalPlanner {
 				int i = 0;
 				Map<String, Object> qp = obj(rw, "questPoints");
 				if (qp != null) reward(q, qid, i++, qp.get("value") + " quest points", qp);
-				Map<String, Object> xp = obj(rw, "experience");
-				if (xp != null) reward(q, qid, i++, String.valueOf(xp.get("text")), xp);
+				for (Object o : arr(rw, "experience")) {
+					Map<String, Object> xp = (Map<String, Object>) o;
+					String label = xp.get("skill") != null ? String.format("%,d %s XP", ((Number) xp.get("xp")).longValue(), title(String.valueOf(xp.get("skill"))))
+						: String.valueOf(xp.get("text"));
+					reward(q, qid, i++, label, xp);
+				}
 				for (Object o : arr(rw, "items")) {
 					Map<String, Object> it = (Map<String, Object>) o;
-					reward(q, qid, i++, (it.get("quantity") == null ? "" : it.get("quantity") + " × ") + it.get("name"), it);
+					long qty = it.get("quantity") instanceof Number ? ((Number) it.get("quantity")).longValue() : 1;
+					reward(q, qid, i++, (qty > 1 ? qty + " × " : "") + it.get("name"), it);
 				}
 				for (Object o : arr(rw, "unlocks")) {
 					Map<String, Object> u = (Map<String, Object>) o;
@@ -402,6 +424,8 @@ public final class GoalPlanner {
 				n.detail.put("consumed", it.get("consumed"));
 				n.detail.put("timing", Boolean.TRUE.equals(it.get("neededLater")) ? "LATER" : "NOT_STATED");
 				n.detail.put("evidence", it.get("evidence"));
+				for (String field : new String[]{"sources", "conflicts", "singleSource", "anyOf", "idsOnlyFrom"})
+					if (it.get(field) != null) n.detail.put(field, it.get(field));
 				int i = 0;
 				for (Object o : arr(it, "whereToGet")) {
 					Map<String, Object> w = (Map<String, Object>) o;
@@ -429,7 +453,8 @@ public final class GoalPlanner {
 							sr.put("kind", "skill");
 							sr.put("skill", r.skill);
 							sr.put("level", (long) r.level);
-							src.requires.add(req(src, new Knowledge.Req(sr)));
+							String rid = req(src, new Knowledge.Req(sr));
+							if (rid != null) src.requires.add(rid);
 						}
 						n.alternatives.add(new ArrayList<>(Collections.singletonList(sid)));
 						n.alternativeLabels.add("Make: " + r.name);
@@ -536,6 +561,7 @@ public final class GoalPlanner {
 		// Shared supplies are reserved only for levels the destination really requires now: a level asked for only by an
 		// alternative route, or only by an already finished quest, must never consume the plan-wide ledger.
 		Set<String> active = activeOwners(b, goal, a);
+		planDemand(b, active);
 		for (Map.Entry<String, TreeMap<Integer, List<Object[]>>> e : b.skillNeeds.entrySet()) {
 			String skill = e.getKey();
 			Integer have = a.levels.get(skill);
@@ -573,6 +599,39 @@ public final class GoalPlanner {
 			q.addAll(n.prepares);
 		}
 		return out;
+	}
+
+	/**
+	 * Consumed items needed by several unfinished required quests add up: 8 and 2 death runes need 10, so one bank of 8
+	 * cannot satisfy both. Items kept (not consumed) are needed once. Only owners on the live mandatory path count.
+	 */
+	@SuppressWarnings("unchecked")
+	private void planDemand(Build b, Set<String> active) {
+		Map<String, Long> demand = new HashMap<>();
+		Map<String, List<String>> owners = new HashMap<>();
+		for (N n : b.nodes.values()) {
+			if (!"ITEM".equals(n.kind) || Boolean.FALSE.equals(n.detail.get("consumed"))) continue;
+			List<Integer> ids = (List<Integer>) n.detail.get("itemIds");
+			if (ids == null || ids.isEmpty()) continue;
+			String key = new TreeSet<>(ids).toString();
+			long qty = ((Number) n.detail.get("quantity")).longValue();
+			for (Object o : (List<Object>) n.detail.getOrDefault("for", Collections.emptyList())) {
+				if (!active.contains(String.valueOf(o))) continue;
+				demand.merge(key, qty, Long::sum);
+				owners.computeIfAbsent(key, x -> new ArrayList<>()).add(String.valueOf(o));
+			}
+		}
+		for (N n : b.nodes.values()) {
+			if (!"ITEM".equals(n.kind) || Boolean.FALSE.equals(n.detail.get("consumed"))) continue;
+			List<Integer> ids = (List<Integer>) n.detail.get("itemIds");
+			if (ids == null || ids.isEmpty()) continue;
+			String key = new TreeSet<>(ids).toString();
+			List<String> who = owners.getOrDefault(key, Collections.emptyList());
+			if (who.size() > 1) {
+				n.detail.put("planDemand", demand.get(key));
+				n.detail.put("planDemandFrom", who);
+			}
+		}
 	}
 
 	/** One node per distinct (skill, level) required; each milestone requires the previous one for the same skill. */
@@ -860,8 +919,11 @@ public final class GoalPlanner {
 				s = n.status;
 				if (READY.equals(s)) for (String r : n.requires) {
 					N rn = b.nodes.get(r);
-					// A lower milestone of the same skill can be trained through; a quest gate blocks training.
-					if (!"SKILL".equals(rn.kind) && !DONE.equals(status(b, rn, memo, stack))) { s = BLOCKED; n.sub = "Needs " + rn.label + " first"; }
+					// A lower milestone of the same skill can be trained through; a quest gate blocks training, and a gate on
+					// a lower milestone blocks every higher one too.
+					String rs = status(b, rn, memo, stack);
+					if (!"SKILL".equals(rn.kind) && !DONE.equals(rs)) { s = BLOCKED; n.sub = "Needs " + rn.label + " first"; }
+					else if ("SKILL".equals(rn.kind) && BLOCKED.equals(rs)) { s = BLOCKED; n.sub = rn.sub; }
 				}
 				break;
 			case "QUEST":
@@ -903,6 +965,8 @@ public final class GoalPlanner {
 					break;
 				}
 				long need = ((Number) n.detail.get("quantity")).longValue();
+				// Shared consumption across the plan: the whole demand must be on hand, not each quest's share.
+				if (n.detail.get("planDemand") != null) need = Math.max(need, ((Number) n.detail.get("planDemand")).longValue());
 				// Only current evidence proves anything about now: a saved bank never proves an item is owned or missing.
 				long now = b.a.ownedNow(ids);
 				Long seen = b.a.owned(ids);
@@ -910,7 +974,10 @@ public final class GoalPlanner {
 				n.detail.put("lastSeen", seen);
 				n.detail.put("bankNote", b.a.bankNote);
 				if (now >= need) { s = DONE; n.sub = "Have " + now; }
-				else if (b.a.ownershipComplete()) { s = READY; n.sub = "Need " + (need - now) + " more"; }
+				else if (b.a.ownershipComplete()) {
+					s = READY;
+					n.sub = "Need " + (need - now) + " more" + (n.detail.get("planDemand") != null ? " (" + need + " across " + ((List<?>) n.detail.get("planDemandFrom")).size() + " quests)" : "");
+				}
 				else {
 					s = UNKNOWN;
 					n.sub = seen == null ? "No bank evidence" : seen > 0 ? "Last seen " + seen + " · not proof of now" : "Bank not current";
@@ -953,8 +1020,18 @@ public final class GoalPlanner {
 				break;
 			}
 			case "GROUP": {
+				// A branch is done only when something in it is actually done; a branch of advice or optional
+				// recommendations with nothing owned is information, not a completed step.
+				boolean anyDone = false, allInfo = true;
+				for (String r : n.requires) {
+					String rs = status(b, b.nodes.get(r), memo, stack);
+					if (DONE.equals(rs)) anyDone = true;
+					if (!INFO.equals(rs)) allInfo = false;
+				}
 				s = combine(b, n, memo, stack);
-				if (READY.equals(s)) s = DONE;
+				if (allInfo) s = INFO;
+				else if ((READY.equals(s) || DONE.equals(s)) && !anyDone) s = INFO;
+				else if (READY.equals(s)) s = DONE;
 				break;
 			}
 			case "CHECK":
@@ -1128,7 +1205,12 @@ public final class GoalPlanner {
 			int t = tag.getOrDefault(n.id, T_NONE);
 			n.tag = t;
 			String rel;
-			if ("REWARD".equals(n.kind)) rel = DONE.equals(n.status) ? COMPLETE : BENEFIT;
+			if ("REWARD".equals(n.kind)) {
+				// A reward is a benefit to earn only while the quest granting it is part of the journey.
+				N owner = b.nodes.get("quest:" + n.detail.get("questId"));
+				int ot = owner == null ? T_NONE : tag.getOrDefault(owner.id, T_NONE);
+				rel = DONE.equals(n.status) ? COMPLETE : ot >= T_CANDIDATE ? BENEFIT : UNNECESSARY;
+			}
 			else if (DONE.equals(n.status)) rel = COMPLETE;
 			else if (t >= T_CANDIDATE) rel = UNKNOWN.equals(n.status) ? UNKNOWN : RELEVANT;
 			else if (t == T_UNCERTAIN) rel = UNKNOWN;

@@ -200,6 +200,23 @@ def parse_req(expr, fm, line, depth=0):
             rest = rest[1:]
         return {"kind": "any" if logic == "OR" else "all", "logic": logic, "name": name,
                 "of": [parse_req(a, fm, line, depth + 1) for a in rest], "source": src}
+    if cls == "ItemRequirements":
+        # A bundle of item requirements (AND by default, OR with LogicType.OR), each with its own quantity: keep the
+        # members as a group instead of merging every id into one item of quantity 1.
+        logic, rest = "AND", list(args)
+        if rest and rest[0].startswith("LogicType."):
+            logic = rest[0].split(".")[1]; rest = rest[1:]
+        name = java_string(rest[0]) if rest and rest[0].startswith('"') else None
+        if name is not None:
+            rest = rest[1:]
+        members = [parse_req(a, fm, line, depth + 1) for a in rest if a.strip()]
+        if members and all(mb.get("kind") in ("item", "any", "all") for mb in members):
+            g = {"kind": "any" if logic == "OR" else "all", "logic": logic, "name": name, "of": members, "itemGroup": True,
+                 "consumed": ".isNotConsumed()" not in tail, "source": src}
+            q = quantity_of(tail)
+            if q is not None:
+                g["quantity"] = q
+            return g
     if cls in ("ItemRequirement", "KeyringRequirement", "TeleportItemRequirement", "ItemRequirements", "FollowerItemRequirement"):
         name = java_string(args[0]) if args and args[0].startswith('"') else (
             java_string(args[1]) if cls == "ItemRequirements" and len(args) > 1 and args[1].startswith('"') else None)
@@ -253,6 +270,61 @@ def collect_list(body, base, fm):
     return out
 
 
+STRING_RE = r'"(?:[^"\\]|\\.)*"(?:\s*\+\s*"(?:[^"\\]|\\.)*")*'
+ENEMY_RE = re.compile(r"^(.*?)\s*\((?:level|lvl)s?\s*([0-9]+)(?:\s*(?:-|–|/|to|and|,)\s*([0-9]+))?[^)]*\)", re.I)
+
+
+def quest_extras(fm):
+    """Items to bring, recommendations, combat requirements and rewards from a quest helper (no steps, no walkthrough)."""
+    out = {}
+    for method, key in (("getItemRequirements", "items"), ("getItemRecommended", "recommended")):
+        body, base = fm.method_body(method)
+        if body is not None:
+            out[key] = collect_list(body, base, fm)
+    body, base = fm.method_body("getCombatRequirements")
+    if body is not None:
+        fights = []
+        for m in re.finditer(STRING_RE, body):
+            text = java_string(m.group(0))
+            e = ENEMY_RE.match(text)
+            f = {"text": text, "source": {"file": fm.rel, "line": line_of(fm.src, base + m.start())}}
+            if e:
+                f["enemy"] = e.group(1).strip()
+                f["level"] = int(e.group(2))
+                if e.group(3):
+                    f["levelMax"] = int(e.group(3))
+            else:
+                f["enemy"] = text.rstrip(".")
+            fights.append(f)
+        out["combat"] = fights
+    rewards = {}
+    qp = re.search(r"new\s+QuestPointReward\s*\(\s*(\d+)\s*\)", fm.src)
+    if qp:
+        rewards["questPoints"] = {"value": int(qp.group(1)), "source": {"file": fm.rel, "line": line_of(fm.src, qp.start())}}
+    body, base = fm.method_body("getExperienceRewards")
+    if body is not None:
+        rewards["experience"] = [{"skill": m.group(1), "xp": int(m.group(2).replace("_", "")),
+                                  "source": {"file": fm.rel, "line": line_of(fm.src, base + m.start())}}
+                                 for m in re.finditer(r"new\s+ExperienceReward\s*\(\s*Skill\.(\w+)\s*,\s*([\d_]+)", body)]
+    body, base = fm.method_body("getItemRewards")
+    if body is not None:
+        items = []
+        for m in re.finditer(r"new\s+ItemReward\s*\(\s*(" + STRING_RE + r")\s*,\s*(?:ItemID\.(\w+)|(-?\d+))(?:\s*,\s*(\d+))?", body):
+            it = {"name": java_string(m.group(1)), "quantity": int(m.group(4)) if m.group(4) else 1,
+                  "source": {"file": fm.rel, "line": line_of(fm.src, base + m.start())}}
+            if m.group(2) and m.group(2) in ITEM_IDS:
+                it["itemId"] = ITEM_IDS[m.group(2)]
+            items.append(it)
+        rewards["items"] = items
+    body, base = fm.method_body("getUnlockRewards")
+    if body is not None:
+        rewards["unlocks"] = [{"text": java_string(m.group(1)), "source": {"file": fm.rel, "line": line_of(fm.src, base + m.start())}}
+                              for m in re.finditer(r"new\s+UnlockReward\s*\(\s*(" + STRING_RE + r")", body)]
+    if rewards:
+        out["rewards"] = rewards
+    return out
+
+
 def parse_panels(fm):
     body, base = fm.method_body("getPanels")
     if body is None:
@@ -285,11 +357,19 @@ def main():
         for qm in re.finditer(r"^\s*([A-Z][A-Z0-9_]*)\s*\(\s*-?\d+\s*,\s*\"((?:[^\"\\]|\\.)*)\"", qsrc, re.M):
             QUEST_NAMES[qm.group(1)] = qm.group(2).replace('\\"', '"')
         csrc = strip_comments(open(os.path.join(root, ROOT_SUB, "collections/ItemCollections.java"), encoding="utf-8").read())
+        # Static id lists that enum entries refer to by name (e.g. SLAYER_HELMETS(SharedCollections.slayer_helmets)).
+        shared = {}
+        for sm in re.finditer(r"\b([a-z]\w*)\s*=\s*ImmutableList\.of\s*\(", csrc):
+            send = match_paren(csrc, sm.end() - 1)
+            shared[sm.group(1)] = [ITEM_IDS[x] for x in re.findall(r"ItemID\.(\w+)", csrc[sm.end():send]) if x in ITEM_IDS]
         cm = re.search(r"enum ItemCollections[^{]*\{", csrc)
         cbody = csrc[cm.end():]
         for em in re.finditer(r"^\s*([A-Z][A-Z0-9_]*)\s*\(", cbody, re.M):
             end = match_paren(cbody, em.end() - 1)
-            members = [ITEM_IDS[x] for x in re.findall(r"ItemID\.(\w+)", cbody[em.end():end]) if x in ITEM_IDS]
+            inner = cbody[em.end():end]
+            members = [ITEM_IDS[x] for x in re.findall(r"ItemID\.(\w+)", inner) if x in ITEM_IDS]
+            for ref in re.findall(r"\b([a-z]\w*)\b", inner):
+                members += [i for i in shared.get(ref, []) if i not in members]
             if members:
                 COLLECTIONS[em.group(1)] = members
             if cbody[end + 1:].lstrip().startswith(";"):
@@ -353,6 +433,8 @@ def main():
         node["questPointReward"] = int(qp.group(1)) if qp else None
         node["source"] = {"file": rel}
         node["parseStatus"] = "ok" if gb is not None else "no getGeneralRequirements"
+        if e["type"] != "ACHIEVEMENT_DIARY":
+            node.update(quest_extras(fm))
         if e["type"] == "ACHIEVEMENT_DIARY":
             raw_tasks = [t for t in parse_panels(fm) if t["title"].lower() not in ("finishing off", "finishing up")]
             # Quest Helper lists one task twice when it can be done two ways (e.g. a route that depends on an
