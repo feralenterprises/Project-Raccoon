@@ -184,7 +184,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			case HELP: help(); break;
 			default: throw new AssertionError(view);
 		}
-		body.add(note((scope.live() ? "Preview" : "Offline preview") + " · pins are temporary · no live account collection"));
 		revalidate();
 		repaint();
 	}

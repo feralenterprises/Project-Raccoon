@@ -6,7 +6,7 @@ name: r02-candidate
 
 on:
   push:
-    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch', 'recovery/solis/**', 'recovery/par04-wilderness', 'recovery/sessions-feral-files', 'recovery/work/chronicle-calibration', 'polish/home-001-account-intelligence', 'polish/settings-001-consolidation', 'polish/goals-001-session-objectives']
+    branches: ['dev/r02-final-assembly', 'fix/r02-normal-account-launch', 'recovery/solis/**', 'recovery/par04-wilderness', 'recovery/sessions-feral-files', 'recovery/work/chronicle-calibration', 'polish/home-001-account-intelligence', 'polish/settings-001-consolidation', 'polish/goals-001-session-objectives', 'polish/home-001-live-upkeep']
   workflow_dispatch:
 
 permissions:

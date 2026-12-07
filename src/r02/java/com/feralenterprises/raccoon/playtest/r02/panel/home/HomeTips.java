@@ -22,9 +22,10 @@ final class HomeTips {
 		// https://oldschool.runescape.wiki/w/Knight_(Falador_Party_Room)
 		new Tip("Why do the Falador knights dance in the Party Room?",
 			"They parody the Knights of Camelot scene in Monty Python and the Holy Grail.", 995),
-		// https://oldschool.runescape.wiki/w/Food#Combo_eating
-		new Tip("Can you eat a shark and a karambwan in the same tick?",
-			"Eat the shark first and follow immediately with a cooked karambwan to receive both heals in one game tick.", 385),
+		// https://oldschool.runescape.wiki/w/Food/Fast_foods
+		new Tip("How does combo eating work?",
+			"Within one game tick, click regular food, then a combo food such as cooked karambwan or halibut. "
+				+ "For a triple eat, sip a Saradomin brew in between: food → brew → combo food.", 3144),
 		// https://oldschool.runescape.wiki/w/Bob_Barter
 		new Tip("Can Bob Barter decant noted potions?",
 			"Members can take noted or unnoted potions to Bob at the Grand Exchange and choose the doses per vial.", 139)
