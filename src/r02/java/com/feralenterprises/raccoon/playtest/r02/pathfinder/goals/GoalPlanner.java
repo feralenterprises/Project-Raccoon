@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -602,6 +603,7 @@ public final class GoalPlanner {
 		evaluate(b);
 		for (N n : b.nodes.values()) if ("QUEST_POINTS".equals(n.kind)) questPointOptions(b, n, goal);
 		relevance(b, goal);
+		compareRoutes(b);
 		layout(b, goal);
 		return output(b, goal, a);
 	}
@@ -1327,6 +1329,117 @@ public final class GoalPlanner {
 			n.actionable = RELEVANT.equals(rel) && READY.equals(n.status) && !"CHOICE".equals(n.kind) && !"GROUP".equals(n.kind)
 				&& !"DIARY_TIER".equals(n.kind);
 		}
+	}
+
+	// ------------------------------------------------------------------ route comparison
+
+	/**
+	 * For each node with alternative routes, compares the routes on what the data supports: what each still needs,
+	 * XP still to train, coin cost where a price is known, and secondary benefits gained on the way (quest points, XP
+	 * rewards, unlocks, XP from making the item). Time is not estimated (no cleared rates data) and says so. The order
+	 * is advice only; every route stays available and the player decides.
+	 */
+	@SuppressWarnings("unchecked")
+	private void compareRoutes(Build b) {
+		for (N n : b.nodes.values()) {
+			if (n.alternatives.size() < 2) continue;
+			List<Map<String, Object>> rows = new ArrayList<>();
+			for (int i = 0; i < n.alternatives.size(); i++) {
+				List<String> opt = n.alternatives.get(i);
+				Set<String> closure = new LinkedHashSet<>();
+				// A route's own node is the action itself (buy, craft); only what it requires counts as still needed.
+				java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
+				for (String o : opt) {
+					N on = b.nodes.get(o);
+					if (on != null && "SOURCE".equals(on.kind)) { q.addAll(on.requires); q.addAll(on.prepares); }
+					else q.add(o);
+				}
+				while (!q.isEmpty()) {
+					N x = b.nodes.get(q.poll());
+					if (x == null || !closure.add(x.id) || DONE.equals(x.status)) continue;
+					q.addAll(x.requires);
+					q.addAll(x.prepares);
+				}
+				int unmet = 0, unknown = 0, questPoints = 0, unlocks = 0;
+				List<String> needs = new ArrayList<>();
+				Map<String, Long> xpToTrain = new TreeMap<>(), xpGained = new TreeMap<>();
+				Long coins = null;
+				for (String id : closure) {
+					N x = b.nodes.get(id);
+					if ("CHOICE".equals(x.kind) || "GROUP".equals(x.kind) || DONE.equals(x.status) || INFO.equals(x.status)) continue;
+					if (UNKNOWN.equals(x.status)) unknown++;
+					else unmet++;
+					if (needs.size() < 5) needs.add(x.label);
+					if ("SKILL".equals(x.kind) && x.detail.get("xpNeeded") instanceof Number)
+						xpToTrain.merge(String.valueOf(x.detail.get("skill")), ((Number) x.detail.get("xpNeeded")).longValue(), Math::max);
+					if (("QUEST".equals(x.kind) || "MINIQUEST".equals(x.kind)) && x.detail.get("questPoints") instanceof Number)
+						questPoints += ((Number) x.detail.get("questPoints")).intValue();
+					for (String r : x.unlocks) {
+						N rw = b.nodes.get(r);
+						if (rw == null) continue;
+						if (rw.detail.get("skill") != null && rw.detail.get("xp") instanceof Number)
+							xpGained.merge(title(String.valueOf(rw.detail.get("skill"))), ((Number) rw.detail.get("xp")).longValue(), Long::sum);
+						if (Boolean.TRUE.equals(rw.detail.get("unlock"))) unlocks++;
+					}
+				}
+				for (String id : opt) {
+					N x = b.nodes.get(id);
+					if (x == null || !"SOURCE".equals(x.kind)) continue;
+					long qty = n.detail.get("quantity") instanceof Number ? ((Number) n.detail.get("quantity")).longValue() : 1;
+					Long c = coinCost(x.detail.get("price"), qty);
+					if (c != null) coins = coins == null ? c : coins + c;
+					Object recipe = x.detail.get("recipe");
+					if (recipe != null) for (List<Knowledge.Recipe> rs : k.recipes.values()) for (Knowledge.Recipe r : rs)
+						if (r.id.equals(recipe)) xpGained.merge(title(r.skill), r.xpTenths * qty / 10, Long::sum);
+				}
+				Map<String, Object> row = new LinkedHashMap<>();
+				row.put("option", i);
+				row.put("label", i < n.alternativeLabels.size() ? n.alternativeLabels.get(i) : "Way " + (i + 1));
+				row.put("status", n.detail.get("optionStatus") instanceof List && i < ((List<?>) n.detail.get("optionStatus")).size()
+					? ((List<?>) n.detail.get("optionStatus")).get(i) : worst(b, opt));
+				row.put("stillNeeds", unmet);
+				row.put("needsEvidence", unknown);
+				row.put("firstNeeds", needs);
+				row.put("xpToTrain", xpToTrain);
+				row.put("coins", coins);
+				Map<String, Object> benefits = new LinkedHashMap<>();
+				if (questPoints > 0) benefits.put("questPoints", questPoints);
+				if (!xpGained.isEmpty()) benefits.put("xp", xpGained);
+				if (unlocks > 0) benefits.put("unlocks", unlocks);
+				row.put("secondaryBenefits", benefits);
+				row.put("time", null);
+				rows.add(row);
+			}
+			List<Map<String, Object>> order = new ArrayList<>(rows);
+			order.sort(Comparator.comparingInt((Map<String, Object> r) -> rank(String.valueOf(r.get("status"))))
+				.thenComparingInt(r -> (Integer) r.get("stillNeeds") + (Integer) r.get("needsEvidence"))
+				.thenComparingLong(r -> ((Map<String, Long>) r.get("xpToTrain")).values().stream().mapToLong(Long::longValue).sum())
+				.thenComparingLong(r -> r.get("coins") == null ? Long.MAX_VALUE : (Long) r.get("coins")));
+			for (int i = 0; i < order.size(); i++) order.get(i).put("rank", i + 1);
+			Map<String, Object> cmp = new LinkedHashMap<>();
+			cmp.put("routes", rows);
+			cmp.put("orderedBy", "can do now, then fewest unmet requirements, then least XP to train, then fewest coins");
+			cmp.put("timeNote", "Time is not estimated: no cleared rates data. Training methods list the actions each would take.");
+			cmp.put("advisory", true);
+			n.detail.put("comparison", cmp);
+		}
+	}
+
+	private String worst(Build b, List<String> opt) {
+		String os = DONE;
+		for (String r : opt) { N x = b.nodes.get(r); if (x != null && rank(x.status) > rank(os)) os = x.status; }
+		return os;
+	}
+
+	/** Coins for {@code qty} items from a price text: "free", "200 coins", "180 coins each", "400-560 coins each" (low end). */
+	static Long coinCost(Object price, long qty) {
+		if (price == null) return null;
+		String t = String.valueOf(price).toLowerCase(Locale.ROOT).replace(",", "");
+		if (t.startsWith("free")) return 0L;
+		java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)(?:\\s*[-–]\\s*\\d+)?\\s*coins?(\\s+each)?").matcher(t);
+		if (!m.find()) return null;
+		long c = Long.parseLong(m.group(1));
+		return m.group(2) != null ? c * qty : c;
 	}
 
 	// ------------------------------------------------------------------ layout

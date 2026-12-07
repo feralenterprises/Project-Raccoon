@@ -206,6 +206,20 @@ public final class GoalPlannerTests {
 		check("DEMAND-1 death runes used up by two unfinished quests add up: 9 covers 8 alone, not 8 + 2; 10 covers both",
 			"DONE".equals(node(nine, "item:[560]:8").get("status")) && "READY".equals(node(nineBoth, "item:[560]:8").get("status"))
 				&& Long.valueOf(10).equals(d8.get("planDemand")) && "DONE".equals(node(tenBoth, "item:[560]:8").get("status")));
+		// Owner response: meaningful comparisons of routes (time, resources, secondary benefits) where data supports them.
+		Map<String, Object> cmp = (Map<String, Object>) ((Map<String, Object>) runes.get("detail")).get("comparison");
+		List<Map<String, Object>> routes = (List<Map<String, Object>>) cmp.get("routes");
+		Map<String, Object> shop = routes.get(0), craft = null;
+		for (Map<String, Object> r : routes) if (String.valueOf(r.get("label")).startsWith("Craft")) craft = r;
+		check("CMP-1 item routes are compared: buying ranks first at 8 × 180 = 1,440 coins; crafting shows Runecraft XP still to train",
+			Integer.valueOf(1).equals(shop.get("rank")) && Long.valueOf(1440).equals(shop.get("coins"))
+				&& craft != null && ((Map<String, Object>) craft.get("xpToTrain")).containsKey("RUNECRAFT") && (Integer) craft.get("rank") > 1);
+		check("CMP-2 time is never invented: no estimate, with the reason given; the order is advice only",
+			shop.get("time") == null && String.valueOf(cmp.get("timeNote")).contains("not estimated") && Boolean.TRUE.equals(cmp.get("advisory")));
+		check("CMP-3 coin parsing: free, flat, per-item and price ranges (low end)",
+			Long.valueOf(0).equals(GoalPlanner.coinCost("free", 3)) && Long.valueOf(200).equals(GoalPlanner.coinCost("200 coins", 5))
+				&& Long.valueOf(1440).equals(GoalPlanner.coinCost("180 coins each", 8)) && Long.valueOf(800).equals(GoalPlanner.coinCost("400-560 coins each by shop", 2))
+				&& GoalPlanner.coinCost("ask the shopkeeper", 1) == null);
 		Map<String, Object> close = (Map<String, Object>) ((Map<String, Object>) shortPlan.get("views")).get("closeGoal");
 		check("VIEW-1 the close-goal view is the same plan: actionable equals next steps; benefits are the rewards",
 			close.get("actionable").equals(shortPlan.get("nextSteps")) && ((List<?>) close.get("benefits")).contains("reward:DESERT_TREASURE_II:0")

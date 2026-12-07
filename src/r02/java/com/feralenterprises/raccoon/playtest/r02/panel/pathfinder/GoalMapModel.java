@@ -3,6 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.pathfinder;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -184,7 +185,16 @@ final class GoalMapModel {
 	}
 
 	/** Requirements drawn on the map: a collapsed group shows only the non-skill gates beneath its milestones. */
+	/** An item with more ways to get it than this shows them on demand (dock and expand); none is dropped. */
+	static final int ROUTES_SHOWN = 6;
+
 	List<String> visibleRequires(MapNode n) {
+		if (!isGroup(n) && n.alternatives.size() > ROUTES_SHOWN && !expanded.contains(n.id)) {
+			List<String> l = new ArrayList<>(n.requires);
+			for (String r : n.prepares) if (!l.contains(r)) l.add(r);
+			for (String r : n.optional) if (!l.contains(r)) l.add(r);
+			return l;
+		}
 		if (!isGroup(n) || expanded.contains(n.id)) return allRequires(n);
 		List<String> gates = new ArrayList<>();
 		java.util.Deque<String> todo = new ArrayDeque<>(n.requires);
@@ -512,6 +522,26 @@ final class GoalMapModel {
 			}
 			out.add(ways);
 		}
+		Object cmp = d.get("comparison");
+		if (cmp instanceof Map && ((Map<String, Object>) cmp).get("routes") instanceof List) {
+			// Advice only: every route stays open. Ranked by what the data supports; time is not estimated.
+			Section c = new Section("Compare routes");
+			List<Map<String, Object>> routes = new ArrayList<>((List<Map<String, Object>>) ((Map<String, Object>) cmp).get("routes"));
+			routes.sort(Comparator.comparingInt(r -> ((Number) r.get("rank")).intValue()));
+			for (Map<String, Object> r : routes) {
+				StringBuilder line = new StringBuilder("#" + r.get("rank") + " " + r.get("label"));
+				int needs = ((Number) r.get("stillNeeds")).intValue(), unk = ((Number) r.get("needsEvidence")).intValue();
+				line.append(needs == 0 && unk == 0 ? " — nothing else needed" : " — needs " + needs + (unk > 0 ? " (+" + unk + " unverified)" : ""));
+				if (r.get("coins") != null) line.append(" · ").append(fmt((Number) r.get("coins"))).append(" coins");
+				Map<String, Object> xp = (Map<String, Object>) r.get("xpToTrain");
+				if (xp != null && !xp.isEmpty()) line.append(" · train ").append(xp.keySet().size()).append(xp.size() == 1 ? " skill" : " skills");
+				Map<String, Object> ben = (Map<String, Object>) r.get("secondaryBenefits");
+				if (ben != null && !ben.isEmpty()) line.append(" · also gives ").append(benefitText(ben));
+				c.lines.add(mark(Status.valueOf(String.valueOf(r.get("status")))) + line);
+			}
+			c.lines.add("Time is not estimated (no cleared rates data). The order is advice; every route stays open.");
+			out.add(c);
+		}
 		if (!n.prepares.isEmpty()) {
 			Section bring = new Section("Bring (needed later)");
 			for (String r : n.prepares) { MapNode rn = all.get(r); if (rn != null) bring.lines.add(mark(rn.status) + rn.label + (rn.sub == null ? "" : " — " + rn.sub)); }
@@ -534,6 +564,16 @@ final class GoalMapModel {
 			out.add(rew);
 		}
 		return out;
+	}
+
+	@SuppressWarnings("unchecked")
+	static String benefitText(Map<String, Object> ben) {
+		List<String> parts = new ArrayList<>();
+		if (ben.get("questPoints") != null) parts.add(ben.get("questPoints") + " QP");
+		if (ben.get("xp") instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) ben.get("xp")).entrySet())
+			parts.add(fmt((Number) e.getValue()) + " " + e.getKey() + " XP");
+		if (ben.get("unlocks") != null) parts.add(ben.get("unlocks") + (((Number) ben.get("unlocks")).intValue() == 1 ? " unlock" : " unlocks"));
+		return String.join(", ", parts);
 	}
 
 	/** One line on the best-known way to close a skill gap: banked supplies, a boost, or the top training method. */

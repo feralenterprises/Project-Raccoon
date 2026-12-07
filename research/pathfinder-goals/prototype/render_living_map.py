@@ -132,23 +132,26 @@ function glyph(n){if(n.kind==='SKILL')return SK[n.detail.skill]||'Sk';return GL[
 function kids(n){const out=[],seen=new Set();const add=(id,t)=>{if(by[id]&&!seen.has(id)){seen.add(id);out.push([id,t])}};
  (n.requires||[]).forEach(id=>add(id,'req'));(n.prepares||[]).forEach(id=>add(id,'prep'));(n.optional||[]).forEach(id=>add(id,'opt'));
  (n.alternatives||[]).forEach(a=>a.forEach(id=>add(id,'alt')));return out}
+let grantor={},userOpened=new Set(),allOpen=false;
 function load(){const acc=DATA.accounts[acctIx].data;plan=acc.plans[goalId]||acc.plans[acc.root];goalId=plan.goal.replace(/^quest:/,'');
- by={};plan.nodes.forEach(n=>by[n.id]=n);parents={};plan.nodes.forEach(n=>kids(n).forEach(([c,t])=>{(parents[c]=parents[c]||[]).push([n.id,t])}));
+ by={};plan.nodes.forEach(n=>by[n.id]=n);grantor={};plan.nodes.forEach(n=>(n.unlocks||[]).forEach(r=>grantor[r]=n.id));parents={};plan.nodes.forEach(n=>kids(n).forEach(([c,t])=>{(parents[c]=parents[c]||[]).push([n.id,t])}));
  initExpand();if(selected&&!by[selected])selected=null;render();}
 function goalNode(){return by[plan.goal]}
-function defaultOpen(n){if(n.id===plan.goal)return true;if(n.kind==='GROUP')return false;
- return n.relevance==='RELEVANT'||n.relevance==='UNKNOWN'}
-function initExpand(){expanded=new Set(plan.nodes.filter(defaultOpen).map(n=>n.id))}
+// Progressive disclosure, never removal: alternative-only routes and items with many routes start closed ("+N").
+function defaultOpen(n){if(n.id===plan.goal)return true;if(n.kind==='GROUP'||n.alternative)return false;
+ if((n.alternatives||[]).length>6)return false;return n.relevance==='RELEVANT'||n.relevance==='UNKNOWN'}
+function initExpand(){expanded=new Set(plan.nodes.filter(defaultOpen).map(n=>n.id));userOpened=new Set();allOpen=false}
 function visibleSet(){const g=goalNode(),vis=new Set([g.id]),q=[g.id];
  while(q.length){const id=q.shift();if(!expanded.has(id))continue;for(const[c]of kids(by[id]))if(!vis.has(c)){vis.add(c);q.push(c)}}
- (g.unlocks||[]).forEach(r=>vis.add(r));return vis}
-function hiddenCount(id,vis){const seen=new Set(),q=[id];let c=0;while(q.length){const x=q.shift();for(const[k]of kids(by[x]))if(!seen.has(k)){seen.add(k);if(!vis.has(k))c++;q.push(k)}}return c}
+ // Rewards sit above what grants them: the destination's always, any other quest's once it is opened.
+ (g.unlocks||[]).forEach(r=>vis.add(r));[...vis].forEach(id=>{if(id!==g.id&&(allOpen||userOpened.has(id)))(by[id].unlocks||[]).forEach(r=>vis.add(r))});return vis}
+function hiddenCount(id,vis){const seen=new Set(),q=[id];let c=0;while(q.length){const x=q.shift();const ks=kids(by[x]).map(k=>k[0]).concat(x===id?(by[x].unlocks||[]):[]);for(const k of ks)if(!seen.has(k)){seen.add(k);if(!vis.has(k))c++;if(by[k].kind!=='REWARD')q.push(k)}}return c}
 
 function layout(vis){const L={},stack=new Set();
  const lay=id=>{if(L[id]!=null)return L[id];if(stack.has(id))return 0;stack.add(id);let l=0;
   if(expanded.has(id))for(const[c]of kids(by[id]))if(vis.has(c)&&by[c].kind!=='REWARD')l=Math.max(l,lay(c)+1);stack.delete(id);return L[id]=l};
  vis.forEach(id=>{if(by[id].kind!=='REWARD')lay(id)});const g=goalNode();let top=0;Object.values(L).forEach(v=>top=Math.max(top,v));L[g.id]=top;
- vis.forEach(id=>{if(by[id].kind==='REWARD')L[id]=top+1});
+ vis.forEach(id=>{if(by[id].kind==='REWARD'){const o=grantor[id];L[id]=o&&L[o]!=null?L[o]+1:top+1}});
  const rows={};vis.forEach(id=>{(rows[L[id]]=rows[L[id]]||[]).push(id)});const maxL=Math.max(...Object.keys(rows).map(Number));
  Object.values(rows).forEach(r=>r.sort((a,b)=>(by[a].order-by[b].order)||(a<b?-1:1)));
  const idx={};const reindex=()=>Object.values(rows).forEach(r=>r.forEach((id,i)=>idx[id]=i));reindex();
@@ -179,14 +182,14 @@ function renderTree(){$('#tree').style.display='block';$('#close').style.display
    const x1=a.x+66,y1=a.y+50,x2=b.x+66,y2=b.y;const col=cn.relevance==='COMPLETE'?'#d9a957':cn.relevance==='RELEVANT'?'#f4e3bb':cn.relevance==='UNKNOWN'?'#8c93b3':cn.relevance==='OPTIONAL'||t==='alt'?'#6f9fe0':'#5b5446';
    const dash=t==='alt'||t==='opt'?' stroke-dasharray="6 5"':'';const op=cn.relevance==='UNNECESSARY'?.25:t==='alt'?.7:.85;const wdt=cn.relevance==='RELEVANT'&&t!=='alt'?2.4:1.6;
    paths+=`<path d="M${x1},${y1} C${x1},${(y1+y2)/2} ${x2},${(y1+y2)/2} ${x2},${y2}" stroke="${col}" stroke-width="${wdt}" fill="none" opacity="${op}"${dash}/>`}
-  (n.unlocks||[]).forEach(r=>{if(vis.has(r)){const a=pos[r],b=pos[id];paths+=`<path d="M${b.x+66},${b.y} C${b.x+66},${b.y-40} ${a.x+66},${a.y+90} ${a.x+66},${a.y+50}" stroke="#e8bb65" stroke-width="1.4" fill="none" opacity=".6" stroke-dasharray="2 4"/>`}})});
+  (n.unlocks||[]).forEach(r=>{if(vis.has(r)&&pos[r]&&pos[id]){const a=pos[r],b=pos[id];paths+=`<path d="M${b.x+66},${b.y} C${b.x+66},${b.y-40} ${a.x+66},${a.y+90} ${a.x+66},${a.y+50}" stroke="#e8bb65" stroke-width="1.4" fill="none" opacity=".6" stroke-dasharray="2 4"/>`}})});
  $('#wires').innerHTML=paths;
  vis.forEach(id=>{const n=by[id],d=document.createElement('div');d.className=nodeClass(n);d.style.left=pos[id].x+'px';d.style.top=pos[id].y+'px';d.dataset.id=id;
   const hidden=kids(n).length&&!expanded.has(id)?hiddenCount(id,vis):0;
   d.innerHTML=medal(n).replace('</div>',(hidden?'<span class="badge" title="Open this branch">⊕'+hidden+'</span>':'')+'</div>')+'<div class="lbl">'+esc(n.label)+'</div><div class="sub">'+esc(n.sub||'')+'</div>';
   d.onclick=e=>{e.stopPropagation();if(e.target.classList.contains('badge')){toggle(id);return}select(id)};d.ondblclick=e=>{e.stopPropagation();toggle(id)};W.appendChild(d)});
  apply()}
-function toggle(id){if(expanded.has(id))expanded.delete(id);else expanded.add(id);renderTree();renderDock()}
+function toggle(id){if(expanded.has(id)&&(userOpened.has(id)||!(by[id].unlocks||[]).length||id===plan.goal)){expanded.delete(id);userOpened.delete(id)}else{expanded.add(id);userOpened.add(id)}renderTree();renderDock()}
 function reveal(id){const prev={},q=[plan.goal],seen=new Set(q);while(q.length){const x=q.shift();if(x===id)break;for(const[c]of kids(by[x]))if(!seen.has(c)){seen.add(c);prev[c]=x;q.push(c)}}
  let x=prev[id];while(x){expanded.add(x);x=prev[x]}expanded.add(plan.goal)}
 function select(id,push=true){if(push&&selected!==id)hist.push({goal:goalId,sel:selected,view});selected=id;if(view==='tree'){reveal(id);renderTree()}else renderClose();renderDock()}
@@ -229,6 +232,9 @@ function renderDock(){const D=$('#dock');const n=by[selected]||goalNode();const 
  if((n.requires||[]).length)h+='<h3>Requirements</h3><ul>'+n.requires.map(id=>'<li>'+link(id)+(timing[id]?` <span class="stat">· ${timing[id]==='START'?'to start':timing[id]==='LATER'?'needed later':'timing not stated'}</span>`:'')+'</li>').join('')+'</ul>';
  if((n.prepares||[]).length)h+='<h3>Bring (needed later)</h3><ul>'+n.prepares.map(id=>'<li>'+link(id)+'</li>').join('')+'</ul>';
  if((n.alternatives||[]).length)h+='<h3>'+(n.kind==='ITEM'?'Ways to get it':'Any one of these')+'</h3><ul>'+n.alternatives.map((a,i)=>'<li>'+a.map(link).join(' + ')+(d.optionStatus?` <span class="stat">(${esc(STNAME[d.optionStatus[i]]||'')})</span>`:'')+'</li>').join('')+'</ul>';
+ if(d.comparison&&d.comparison.routes){const rs=[...d.comparison.routes].sort((a,b)=>a.rank-b.rank);
+  h+='<h3>Compare routes (advice only)</h3><table><tr><th>#</th><th>Route</th><th>Still needs</th><th>Coins</th><th>Also gives</th></tr>'+rs.map(r=>{const b=r.secondaryBenefits||{};const g=[];if(b.questPoints)g.push(b.questPoints+' QP');Object.entries(b.xp||{}).forEach(([k,v])=>g.push(v.toLocaleString()+' '+k+' XP'));if(b.unlocks)g.push(b.unlocks+' unlock'+(b.unlocks>1?'s':''));
+   const tr=Object.keys(r.xpToTrain||{});return `<tr><td>${r.rank}</td><td>${esc(r.label)}</td><td>${r.stillNeeds}${r.needsEvidence?' (+'+r.needsEvidence+' ?)':''}${tr.length?'<br><span class="stat">train '+esc(tr.join(', ').toLowerCase())+'</span>':''}</td><td>${r.coins==null?'—':r.coins.toLocaleString()}</td><td>${esc(g.join(', ')||'—')}</td></tr>`}).join('')+'</table><div class="note">'+esc(d.comparison.timeNote)+' Ordered by '+esc(d.comparison.orderedBy)+'.</div>'}
  if((n.optional||[]).length)h+='<h3>Optional branches</h3><ul>'+n.optional.map(id=>'<li>'+link(id)+'</li>').join('')+'</ul>';
  if((n.unlocks||[]).length)h+='<h3>Rewards & unlocks</h3><ul>'+n.unlocks.map(id=>'<li>'+link(id)+'</li>').join('')+'</ul>';
  if(n.kind==='ITEM'||n.kind==='RECOMMENDATION'){h+='<h3>Your account</h3>'+[['Needed',d.quantity],['Proven owned now',d.ownedNow],['Last seen (any evidence)',d.lastSeen==null?'no bank evidence':d.lastSeen],['Bank',d.bankNote||'—'],['Used up by the quest',d.consumed===false?'no (kept)':d.consumed?'yes':'—']].map(r=>`<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('');
@@ -255,7 +261,7 @@ DATA.accounts.forEach((a,i)=>{const o=document.createElement('option');o.value=i
 $('#acct').onchange=e=>{acctIx=+e.target.value;load();if(view==='tree')home()};
 $('#dest').onclick=()=>{select(plan.goal);if(view==='tree')center(plan.goal)};
 $('#fit').onclick=fit;$('#zin').onclick=()=>{z*=1.2;apply()};$('#zout').onclick=()=>{z/=1.2;apply()};$('#jump').onclick=()=>{select(plan.goal);home()};
-$('#exp').onclick=()=>{expanded=new Set(plan.nodes.map(n=>n.id));renderTree();fit()};$('#col').onclick=()=>{initExpand();renderTree();fit()};
+$('#exp').onclick=()=>{expanded=new Set(plan.nodes.map(n=>n.id));allOpen=true;renderTree();fit()};$('#col').onclick=()=>{initExpand();renderTree();fit()};
 $('#back').onclick=()=>{const h=hist.pop();if(!h)return;const sw=h.goal!==goalId;goalId=h.goal;selected=h.sel;view=h.view;if(sw)load();else render();if(view==='tree')fit()};
 const T=$('#tree');let dg=null;T.onmousedown=e=>{if(e.target.closest('.node')||e.target.closest('#ctl'))return;dg={x:e.clientX-tx,y:e.clientY-ty};T.classList.add('drag')};
 window.addEventListener('mouseup',()=>{dg=null;T.classList.remove('drag')});window.addEventListener('mousemove',e=>{if(dg){tx=e.clientX-dg.x;ty=e.clientY-dg.y;apply()}});
