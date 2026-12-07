@@ -1312,3 +1312,32 @@ The owner accepted the R3 coordination at `a49da3b616d4709bc779024d33ffc3a829ead
 **Dispatch acknowledgements.** The coordinator acknowledges every ticket above, and Claude acknowledges its own tickets. Acknowledgement from Feral, Codex, Solis and ChatGPT Work stays PENDING until each lane writes its own receipt.
 
 **Shared-file guard.** Solis owns the Central Account Intelligence snapshot fields (spellbook, bank origin). Codex owns `NativeSprite` and `SpriteIdCheck`. Claude does not edit either; the Pathfinder consumers are already wired to read them.
+
+### Claude receipt: PF-G-AC-*, PF-G-AC-DS1, PF-OBJ-CONTRACT-1, E-NUM-2 · Dec 7 Pacific
+
+**CANDIDATE, HOLD.** Canonical was refreshed before integration: `test/r02-windows-playtest` is still `1081b7f940b954b8bfc2749986fa67a49bb3c88b`. Main is unchanged. PF-G-R2-Q stays on `f6651e0` for Feral; that branch was not moved.
+
+- **R3 candidate:** `9d86ee249eeb189519461fa5360cf6041b8f019d` on new branch `dev/pathfinder-goals-r3-candidate`, a single commit on `f6651e0`. It is the net of goals-lane `e7a21e7..f1aae1f`, and touches only Pathfinder goals and panel files plus research.
+- **Hosted CI:** [run 47814530264](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47814530264) passed all five jobs. It was mirrored to `recovery/solis/ci/pf-g-r3-q`, the trigger namespace.
+- **Local:** lint-clean under `-Xlint:all -Werror`; planner 88/88 (12 new R3 checks); map 35/35; 21/21 shared suites.
+- **Goals lane head:** `b531c0cb6b8e7dc4f157a1be53db30fe025464cf`.
+
+| Ticket | State | Delivered |
+|---|---|---|
+| PF-G-AC-DENOM | CANDIDATE | `pathfinder.completion/1`: done + unknown + remaining = total. The total depends only on the destination and never shrinks as work finishes; a finished destination is 100%. Untracked choices and required encounters are reported outside the total. |
+| PF-G-AC-FIGHT | CANDIDATE | Required encounters are mandatory parts of their quest (63 on DT2). Only advice remains optional prep. |
+| PF-G-AC-UNTRACKED | CANDIDATE | New status UNTRACKED (player choice), distinct from UNKNOWN (missing evidence), with its own close-view list and UI label. |
+| PF-G-AC-ITEMS | CANDIDATE | A specific item without a resolvable id (for example "52 kg of sandstone") is `UNRESOLVED_ITEM`: mandatory, ownership unknown, never a choice. |
+| PF-G-AC-PRIORITY | CANDIDATE | Ordering: actionable first; then gates, plus items for quests startable now (just before their consumer); then training, then sources, then items for later quests; ties broken by unblock count, then level gap. |
+| PF-G-AC-XOBJ | CANDIDATE (planner); native wiring BLOCKED on contract review | `planObjectives`: saved and hypothetical goals planned as one network. Each objective's completion equals its single-goal completion. Shared opportunities list what each step serves. |
+| PF-OBJ-CONTRACT-1 | REVIEW REQUESTED | [Draft](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/contracts/PF-OBJ-CONTRACT-1.md): Feral Files stays authoritative and read-only for Pathfinder; hypothetical goals are never saved; resume stays deferred. Proposed additive `Requirement.Kind.PROGRESSION` for the Feral Files lane. |
+| PF-G-AC-DS1 | COMPLETE (verification only) | [Note](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/DS1-VERIFICATION-R3.md): 32 QP, items, 7 encounters, 2 QP + 18,650 Str/Def and the unlocks all agree with an independent source. Frozen `d929b8b` paths (`research/pathfinder-engine/**`, `pathfinder-engine.yml`) are untouched. DS1 stays frozen. |
+| E-NUM-2 | DESIGN SUBMITTED, awaiting owner approval | [Contract draft](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/proposals/E-NUM-2-CONTRACT-DRAFT.md): EXACT vs BOUNDED solve reported honestly; tiers solved separately with intermediate taint; overlap rule per input; Firemaking v1 untouched; one extractor, engine-pinned. |
+
+**Residual blockers:**
+- owner review of PF-OBJ-CONTRACT-1 and the PROGRESSION kind;
+- owner approval of E-NUM-2;
+- the ITEMS destination (goals lane, after contract review);
+- receipts from Feral (PF-G-R2-Q), Codex (UI-SKILL-ICONS), Solis (N-SPELL-1, N-ORIGIN-1) and ChatGPT Work (K-*), still pending.
+
+**Next eligible:** Feral may qualify `9d86ee2` after, or alongside, `f6651e0`; the owner decides which candidate to qualify for playtest. **HOLD after handback.**
