@@ -1341,3 +1341,67 @@ The owner accepted the R3 coordination at `a49da3b616d4709bc779024d33ffc3a829ead
 - receipts from Feral (PF-G-R2-Q), Codex (UI-SKILL-ICONS), Solis (N-SPELL-1, N-ORIGIN-1) and ChatGPT Work (K-*), still pending.
 
 **Next eligible:** Feral may qualify `9d86ee2` after, or alongside, `f6651e0`; the owner decides which candidate to qualify for playtest. **HOLD after handback.**
+
+## PATHFINDER R3 — owner response: qualification redirected; complete contracts · Dec 7 04:10 Pacific
+
+The owner accepted the R3 development milestone for independent qualification. **HOLD before promotion or activation. Main is unchanged.** All tickets, commits and receipts are preserved.
+
+**Qualification redirect (owner decision):**
+
+| ID | Owner | State | Exact target |
+|---|---|---|---|
+| **PF-G-R3-Q** (new) | Feral, independent qualification | **READY on NEXT** | Candidate **`9d86ee249eeb189519461fa5360cf6041b8f019d`** on `dev/pathfinder-goals-r3-candidate`. Its base is `f6651e0` and the original canonical is `1081b7f`. Scope: all inherited R2 functionality plus every R3 correction. |
+| PF-G-R2-Q | Feral | **SUPERSEDED by PF-G-R3-Q; R2 is preserved as the historical baseline** | `f6651e0c305c2dbb4017d7e069318953b9cf8d3b` (hosted CI 47808739744 green). The branch is not moved or deleted. |
+
+**PF-G-R3-Q scope** (three requirements; the full list is in the owner response):
+1. Re-qualify R2 behaviour: the shared suites; HostTests matching canonical; planner and map tests.
+2. Independently verify each R3 correction:
+   - denominator stability;
+   - mandatory encounters versus optional advice;
+   - no false completion from unknown combat readiness;
+   - item and resource classification;
+   - Close Goal priority;
+   - shared objectives with no double-counting;
+   - single-goal preservation;
+   - current versus historical evidence.
+3. Return a receipt: no promotion.
+
+The coordinator's own independent probe is [qualification/R3AcceptanceProbe.java](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/qualification/R3AcceptanceProbe.java), 6/6. Feral should write its own probes rather than reuse it.
+
+**Canonical refresh:**
+- Canonical moved `1081b7f` → `b979fad` → `767ba4661b39c15faa8112e45bfe1b7f73c50208`; none of these changes overlaps the candidate's files.
+- The integration preview **`84c6cafb3e239eaa024b3fe9dd6da1812630fb41`** (`dev/pathfinder-goals-r3-integration`) is the candidate's net delta on `b979fad`. Its tree equals the clean merge `fa85beb`. Lint-clean; planner 88/88; map 35/35; 21/21 shared suites; probe 6/6; hosted [run 47818598313](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47818598313) green.
+- A dry merge onto `767ba46` is also clean (tree `e4fbe03`). Final integration is refreshed again at promotion time.
+
+**Contracts returned for review (complete drafts; no wiring or engine code before approval):**
+- [PF-OBJ-CONTRACT-1 v2](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/contracts/PF-OBJ-CONTRACT-1.md):
+  - Feral Files is the only store, and its adapter is read-only.
+  - Extensible destination types: quest, quest start, miniquest, diary tier, skill level or XP, item possession, item quantity, equipment set, aggregate, count, and future types. Unknown types are preserved.
+  - One no-double-count ledger; single-goal preservation; currency of evidence.
+  - Hypothetical goals are never saved without an explicit Save; resume stays deferred.
+  - Acceptance criteria and ownership are included.
+- [E-NUM-2 v2](https://github.com/feralenterprises/Project-Raccoon/blob/dev/pathfinder-goals-r2/research/pathfinder-goals/proposals/E-NUM-2-CONTRACT-DRAFT.md):
+  - methods/2 schema.
+  - Five distinct classes: observed, exact, achievable, optimistic bound, unknown. A bound is never a plan or a headline.
+  - Resource-conservation invariants I1–I10; EXACT and BOUNDED solve.
+  - Qualification by golden byte-identity, an invariant checker, a brute-force oracle, real-data cases and independent lab re-run.
+  - DS1 and Firemaking v1 are untouched.
+- The goals lane head is `fa84b792f7fffea331ea666d02091ac1c01415f5`.
+
+**Actual acknowledgements and receipts** (from branch and queue activity, Dec 7 04:30 Pacific). Publication alone does not count as acknowledgement.
+
+| Lane | Tickets | Actual receipt |
+|---|---|---|
+| Feral | PF-G-R3-Q | **None yet.** Last lab activity: `af386ab` PF-L11, Dec 6. |
+| Codex | UI-SKILL-ICONS | **None yet.** |
+| Solis | N-SPELL-1, N-ORIGIN-1 | **None yet.** Last native activity: `0ff20ca` PF-N01-C2, Dec 6. |
+| ChatGPT Work | K-TRANSPORT-1, K-RATES-1, K-DROPS-0, K-MONSTERS-1, K-MINIGAMES-1 | **None yet.** The last knowledge-branch commit, `d2b5af2`, is Claude's R2 work and does not count as a ChatGPT Work receipt. |
+| Claude | PF-G-AC-*, PF-OBJ-CONTRACT-1, E-NUM-2 | Acknowledged and delivered, as above. |
+
+**Outstanding blockers:**
+- independent qualification of `9d86ee2` (Feral);
+- owner review of both complete contracts;
+- receipts from Codex, Solis and ChatGPT Work;
+- the item, quantity and equipment destination resolvers (goals lane, after contract approval).
+
+**Next eligible:** Feral PF-G-R3-Q; Codex UI-SKILL-ICONS; Solis N-SPELL-1 and N-ORIGIN-1; ChatGPT Work K-*. Claude holds for contract review. **HOLD after handback.**
