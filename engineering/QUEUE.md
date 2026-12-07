@@ -1130,6 +1130,16 @@ No implementation assignment, owner change, new branch, merge, or reopening of c
 
 See [canonical roadmap #1](https://github.com/feralenterprises/Project-Raccoon/issues/1). Audit dispatch and exact file ownership require separate clearance.
 
+### POL-001 — account isolation and production data integrity
+
+**Draft published · HOLD before promotion.** [PR #115](https://github.com/feralenterprises/Project-Raccoon/pull/115) at `f7979f30bdbe596e6291dab3008e602ccb35abb9`, reconciled with promoted HOME-001 on Windows playtest `ece26c1fe9022f1c22e252a008c3cba1b9e79e84`. Branch `polish/pol-001-account-data-integrity`.
+
+A mounted baseline PLAY session at the login screen showed Demo A and Scurrius `12 / 10 kills · demo goal`. Normal PLAY now starts from a neutral account scope and admits live and restored evidence through the authenticated account binding. Logout, connection transitions and identity changes retire pending observations and account-bound views. Signed-out Home retains its sign-in prompt and tips. Settings and the reviewed reference routes stay accessible. The isolated REVIEW launch still provides fixtures.
+
+Local Temurin 11.0.33+10 compiled the host against RuneLite 1.13.8. HostTests 598/598, LiveTests 140/140, AccountCacheTests 33/33, P0LiveTests 54/54 and HOME-001 67/67 passed. The saved-bank tests cover delayed restore, logout, clean and returning accounts, and capture-time preservation. Hosted qualification is pinned to this candidate. [Exact-head run 47721371410](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47721371410)
+
+The SETTINGS-001 draft (#113) can consume the same neutral snapshot and preview contract. On later composition, reconcile the overlapping Pathfinder host and session changes (#102/#103) and the Best in Bank Outfitter changes (#105) while retaining their existing activation decisions. Signed-in Windows acceptance and owner promotion remain pending. [Native acceptance checklist](https://github.com/feralenterprises/Project-Raccoon/blob/f7979f30bdbe596e6291dab3008e602ccb35abb9/docs/POL-001-ACCOUNT-DATA-INTEGRITY.md)
+
 ### SETTINGS-001 — native Settings consolidation (Dec 6 Pacific)
 
 **Candidate published / HOLD before promotion.** [Draft PR #113](https://github.com/feralenterprises/Project-Raccoon/pull/113) at `86be954f4d884e230a6125798b12d942501039de`, based on Windows playtest `11dcef858e3aaae7c99bb54453e509499c10c1eb`. Exact-head [hosted run 47719563673](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719563673) passed all five jobs. Local Java 11 compile against RuneLite 1.13.8 passed. Native Swing evidence includes 263 px and 320 px fixture renders, 14 Settings checks, 18 width checks, 6 icon-order checks, and four fresh JVM typography phases. Signed-in RuneLite verification and owner acceptance are pending.
