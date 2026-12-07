@@ -381,7 +381,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Kit example = selected.kits.get(style());
 		Kit kit = shownKit();
 		Card prep = card("Prepare your kit");
-		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : List.of(Source.values()),
+		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() || !context.snapshot().scope().signedIn() && !context.preview() ? List.of(Source.WIKI) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
 			if (source != s) {
 				retirePlanRequest();
@@ -731,7 +731,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		FixtureSnapshot s = context.snapshot();
 		if (!s.scope().live()) return;
 		if (advisor.neverRisk(s.scope().account()) == null) {
-			advisor.loadWilderness(s, () -> { if (source == Source.CUSTOM) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+			advisor.loadWilderness(s, () -> { if (source == Source.CUSTOM && s.scope().equals(context.snapshot().scope())) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
 			TextBlock reading = note(ui, "Reading your Never Risk items…");
 			reading.setName("outfit-wilderness-check");
 			prep.add(reading);
@@ -838,7 +838,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private void setupsArrived(CombatAdvisor.Loadouts r) {
-		if (!r.account.equals(context.snapshot().scope().account())) return; // another account's answer: never shown
+		if (!r.account.equals(context.snapshot().scope().account())) return; // a retired page has no account
 		saved = r;
 		if (source == Source.CUSTOM) {
 			refreshBody();

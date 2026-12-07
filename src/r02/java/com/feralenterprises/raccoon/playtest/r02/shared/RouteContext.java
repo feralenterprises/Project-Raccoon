@@ -22,6 +22,8 @@ public interface RouteContext {
 
 	/** The current immutable snapshot; never null while the page exists. */
 	FixtureSnapshot snapshot();
+	/** Whether this page is running with the explicit offline review. */
+	default boolean preview() { return !snapshot().scope().live(); }
 	Registry registry();
 	R02Assets assets();
 	FixtureClock clock();

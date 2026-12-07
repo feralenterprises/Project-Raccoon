@@ -41,8 +41,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private final RouteContext context;
 	private final UiContext ui;
 	private final AccountScope openedScope;
-	/** A live game account (PLAY): no demo or preview wording, and the demo observation reset does not exist. */
-	private final boolean live;
+	/** Normal PLAY, including when signed out: no demo or preview wording, and the demo observation reset does not exist. */
+	private final boolean play;
 	private final Consumer<Appearance> updateAppearance;
 	private final StackPanel page = new StackPanel(5);
 	private final StackPanel confirmation = new StackPanel(0);
@@ -65,7 +65,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		this.updateAppearance = updateAppearance;
 		ui = context.ui();
 		openedScope = context.snapshot().scope();
-		live = openedScope.live();
+		play = !context.preview();
 		setName("r02-settings");
 		add(page);
 		add(confirmation);
@@ -92,7 +92,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		field(interfacePage, "accent", "Accent", accent);
 		field(interfacePage, "weight", "Text weight", weight);
 		field(interfacePage, "surface", "Surface", surface);
-		notice = note(live ? "Text size and weight apply across TPT."
+		notice = note(play ? "Text size and weight apply across TPT."
 			: "Text size and weight apply across this preview.");
 		notice.setName("settings-appearance-status");
 		interfacePage.add(notice);
@@ -101,7 +101,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		StackPanel bestInBank = new StackPanel(3);
 		CombatAdvisor advisor = context.combatAdvisor();
 		// BIB-003: no account-wide objective. DPS, Balanced and Defensive are chosen per boss in the Outfitter.
-		TextBlock objectives = note(live && advisor.storesSettings()
+		TextBlock objectives = note(play && advisor.storesSettings()
 			? "Optimization objective (DPS, Balanced or Defensive) is chosen for each boss in the Outfitter and kept for this account. New bosses start on Balanced."
 			: "Optimization objective: Balanced. DPS and Defensive are chosen per boss in the Outfitter while signed in to the game.");
 		objectives.setName("settings-best-in-bank-objective-note");
@@ -115,19 +115,19 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		account = new Card(ui, "Account & data").addAll(
 			button("settings-capture", "Account Capture", () -> navigate(RouteId.CAPTURE)),
 			button("settings-bank", "Bank Memory", () -> navigate(RouteId.BANK)),
-			note(live ? "Skills, worn items, inventory and the bank (when opened) are read from the game; other sources are not observed in this build."
+			note(play ? (openedScope.live() ? "Account Capture shows which sources RuneLite has observed." : "Sign in to capture account information.")
 				: "All observations are simulated. Changes stay in this review."));
-		privacy = new Card(ui, "Privacy").addAll(note(live
+		privacy = new Card(ui, "Privacy").addAll(note(play
 			? "Raccoon reads no credentials; RuneLite handles your sign-in. Only this account's own observations are shown."
 			: "This offline review reads no credentials and has no account connection."));
 		experimental = new Card(ui, "Experimental features").addAll(
-			note(live ? "Bandit’s Bounties is experimental and does not read your account. Public availability and GIM are deferred."
+			note(play ? "Bandit’s Bounties is experimental and does not read your account. Public availability and GIM are deferred."
 				: "Bandit’s Bounties is an offline preview. Public availability and GIM are deferred."));
 
-		resetPreferences = button("settings-reset-preferences", live ? Reset.PREFERENCES.liveLabel : Reset.PREFERENCES.label, () -> confirm(Reset.PREFERENCES));
+		resetPreferences = button("settings-reset-preferences", play ? Reset.PREFERENCES.liveLabel : Reset.PREFERENCES.label, () -> confirm(Reset.PREFERENCES));
 		resetObservations = button("settings-reset-observations", Reset.OBSERVATIONS.label, () -> confirm(Reset.OBSERVATIONS));
 		// Live account observations come only from the game client: there is no demo observation reset to offer.
-		if (live) page.add(new Card(ui, "Reset").addAll(resetPreferences));
+		if (play) page.add(new Card(ui, "Reset").addAll(resetPreferences));
 		else page.add(new Card(ui, "Reset").addAll(resetPreferences, resetObservations));
 
 		getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(KeyStroke.getKeyStroke("ESCAPE"), "cancelReset");
@@ -197,7 +197,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			apply(context.appearance().withSurface(Appearance.Surface.STONE));
 		} else if (value.equals("Bronze")) {
 			surface.restore(label(context.appearance().surface()));
-			notice.setText("The Bronze surface is unavailable in this " + (live ? "build." : "preview."));
+			notice.setText("The Bronze surface is unavailable in this " + (play ? "build." : "preview."));
 		}
 	}
 
@@ -206,14 +206,14 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	private void navigate(RouteId route) { if (currentScope()) context.navigate(route); }
 
 	private void confirm(Reset reset) {
-		if (!currentScope() || pending != null || (live && reset == Reset.OBSERVATIONS)) return;
+		if (!currentScope() || pending != null || (play && reset == Reset.OBSERVATIONS)) return;
 		pending = reset;
 		RButton cancel = button("settings-cancel", "Cancel", this::localBack);
 		RButton submit = button("settings-confirm", "Reset", this::applyReset);
 		ColumnsPanel actions = new ColumnsPanel(2, 4);
 		actions.add(cancel);
 		actions.add(submit);
-		confirmation.add(new Card(ui, live ? "Reset preferences?" : "Reset demo?").addAll(note(live ? reset.liveDetail : reset.detail), actions));
+		confirmation.add(new Card(ui, play ? "Reset preferences?" : "Reset demo?").addAll(note(play ? reset.liveDetail : reset.detail), actions));
 		page.setVisible(false);
 		confirmation.setVisible(true);
 		backChanged.run();
@@ -228,9 +228,9 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		localBack();
 		if (reset == Reset.PREFERENCES) {
 			apply(Appearance.DEFAULTS);
-			notice.setText(live ? "Preferences restored." : "Demo preferences restored.");
+			notice.setText(play ? "Preferences restored." : "Demo preferences restored.");
 			showTab(false);
-		} else if (!live) {
+		} else if (!play) {
 			context.dispatch(FixtureAction.of(FixtureAction.Kind.RESET_OBSERVATIONS));
 		}
 	}

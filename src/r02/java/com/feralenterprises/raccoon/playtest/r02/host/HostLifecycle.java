@@ -35,8 +35,9 @@ public final class HostLifecycle {
 		LOCK_SHA = "raccoon.r02.lock.sha256", COMMIT = "raccoon.r02.commit", MODE = "raccoon.r02.mode",
 		/** The private approved-art pack (owner repair): with it the shell and components use the approved R02 look. */
 		ART = "raccoon.r02.art";
-	/** {@value #MODE} value of the play launch (the owner signs in); anything else is the no-login review. */
+	/** Launch mode. Only an explicit REVIEW request with an isolated profile can load the demo. */
 	public static final String MODE_PLAY = "play";
+	public static final String MODE_REVIEW = "review";
 
 	private final Properties props;
 	private final FontSource fonts;
@@ -50,6 +51,7 @@ public final class HostLifecycle {
 	private com.feralenterprises.raccoon.ui.r02.art.ArtPack artPack;
 	private java.util.concurrent.ExecutorService artDecoder;
 	private PlaytestSession session;
+	private LiveObservation pendingMountReading;
 	private TypographyPreferences typographyPreferences;
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
@@ -145,13 +147,22 @@ public final class HostLifecycle {
 	/** Phases and readings reach the session on the EDT through one fenced, coalescing dispatch. */
 	private final LiveDispatch dispatch = new LiveDispatch(new LiveDispatch.Target() {
 		@Override public void phase(ClientPhase p) { applyPhase(p); }
+		@Override public void accountUnavailable() {
+			if (session != null && running && play()) session.accountUnavailable();
+		}
 		@Override public void live(LiveObservation latest) {
-			if (session != null && running && session.live(latest) && !liveRecorded) {
-				liveRecorded = true;
-				record.event("live", "first reading published");
-			}
+			if (!running || !play()) return;
+			if (session == null) pendingMountReading = latest;
+			else publishLive(latest);
 		}
 	}, LiveDispatch.swing());
+
+	private void publishLive(LiveObservation latest) {
+		if (session.live(latest) && !liveRecorded) {
+			liveRecorded = true;
+			record.event("live", "first reading published");
+		}
+	}
 
 	/**
 	 * Before {@link #start}: native game art by approved manifest name ({@code sprite-<archive>_<file>-...},
@@ -160,13 +171,18 @@ public final class HostLifecycle {
 	 */
 	public void setNativeArtByName(java.util.function.BiFunction<String, Runnable, java.awt.image.BufferedImage> f) { nativeByName = Objects.requireNonNull(f); }
 
-	/** PLAY launch: the launcher set {@value #MODE}={@value #MODE_PLAY}. */
-	public boolean play() { return MODE_PLAY.equals(props.getProperty(MODE)); }
+	/** The normal account experience is the default. */
+	public boolean play() { return !MODE_REVIEW.equals(props.getProperty(MODE)); }
 
 	/** Any thread: a live reading from the game client (PLAY mode only; ignored before mount and after stop). */
 	public void live(LiveObservation o) {
 		// Coalesced: readings arrive on every XP drop and container change; only the newest pending one is published.
 		dispatch.live(o);
+	}
+
+	/** Client thread: the authenticated identity has become unreadable. */
+	public void liveAccountUnavailable() {
+		dispatch.accountUnavailable();
 	}
 
 	private volatile boolean loggedIn;
@@ -305,6 +321,7 @@ public final class HostLifecycle {
 		requireEdt();
 		if (!running) return lastTeardown;
 		running = false;
+		pendingMountReading = null;
 		token++;
 		if (watchdog != null) { watchdog.stop(); watchdog = null; }
 		// Solis review of #17: the planner's two workers and Current Activity's publications end with the run; queued
@@ -376,6 +393,7 @@ public final class HostLifecycle {
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look);
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
+			s.setLiveAccountCheck(dispatch::acceptsAccount);
 			s.composition().setFriendsPreferences(friendsPreferences);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,
@@ -398,7 +416,7 @@ public final class HostLifecycle {
 				new com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService(accountStore, fixtures::current, activityFeed,
 					java.time.Instant::now, diagnostics);
 			// Same-scope revisions credit new evidence even with no page open; a new scope binds on its first revision.
-			fixtures.onSnapshot(snapshot -> { if (running && session == s) objectives.sync(); });
+			fixtures.setOnPublication(snapshot -> { if (running && session == s) objectives.sync(); });
 			s.setObjectives(objectives);
 			objectiveService = objectives;
 			if (!"off".equals(props.getProperty(INTELLIGENCE, System.getProperty(INTELLIGENCE)))) {
@@ -428,6 +446,10 @@ public final class HostLifecycle {
 		if (c != null) place(controlsTarget, c);
 		phase = initialPhase.get();
 		s.start(phase);
+		LiveObservation waiting = pendingMountReading;
+		pendingMountReading = null;
+		if (waiting != null && phase == ClientPhase.AUTHENTICATED && dispatch.acceptsAccount(waiting.accountKey()))
+			publishLive(waiting);
 	}
 
 	private void fail(int mine, String msg) {

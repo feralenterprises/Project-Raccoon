@@ -38,6 +38,11 @@ public final class LiveFrame {
 	/** PLAY: central account intelligence for each live scope (null: none, as in REVIEW and tests). */
 	private AccountIntelligence intelligence;
 	private int generation;
+	private java.util.function.Predicate<String> accountCheck = account -> true;
+
+	void setAccountCheck(java.util.function.Predicate<String> check) {
+		accountCheck = Objects.requireNonNull(check);
+	}
 	private BiConsumer<String, FixtureSnapshot.Builder> historyProjection = (account, builder) -> { };
 
 	void setHistoryProjection(BiConsumer<String, FixtureSnapshot.Builder> projection) {
@@ -64,7 +69,8 @@ public final class LiveFrame {
 	 */
 	public void refresh() {
 		requireEdt();
-		if (ended || scope == null || last == null || !last.accountKey().equals(scope.account()) || fixtures.generation() != generation) return;
+		if (ended || scope == null || last == null || !last.accountKey().equals(scope.account()) || fixtures.generation() != generation
+			|| !accountCheck.test(scope.account())) return;
 		AccountStore.Saved saved = store == null ? null : store.cached(last.accountKey());
 		revision++;
 		if (!fixtures.publish(snapshot(last, saved, scope, generation, revision))) record.accept("account-intelligence", "refresh refused");
@@ -93,15 +99,15 @@ public final class LiveFrame {
 		reset();
 	}
 
-	public void publish(LiveObservation o) {
+	public boolean publish(LiveObservation o) {
 		requireEdt();
 		Objects.requireNonNull(o);
-		if (ended) { record.accept("refused", "live reading after the session ended"); return; }
+		if (ended || !accountCheck.test(o.accountKey())) return false;
 		// Never the disk on the EDT: the saved record is used once loaded (asynchronously, fenced below).
 		AccountStore.Saved saved = store == null ? null : store.cached(o.accountKey());
 		if (scope == null || !scope.account().equals(o.accountKey())) {
 			// Another account's reading: the old scope's terminal handoff runs before anything replaces it.
-			endScope();
+			reset();
 			int g = fixtures.bind();
 			revision = 1;
 			scope = AccountScope.of(o.accountKey(), nextEpoch.getAsInt());
@@ -110,11 +116,14 @@ public final class LiveFrame {
 				try { intelligence.begin(scope, g); }
 				catch (RuntimeException e) { note("listener-failure", "intelligence begin " + e.getClass().getSimpleName()); }
 			}
-			if (!fixtures.publish(snapshot(o, saved, scope, g, revision))) throw new IllegalStateException("live scope refused by the dispatcher");
-			record.accept("scope", scope + " generation=" + g + " live");
+			if (!fixtures.publish(snapshot(o, saved, scope, g, revision))) {
+				reset();
+				return false;
+			}
+			record.accept("scope", "epoch=" + scope.epoch() + " generation=" + g + " live");
 		} else {
 			revision++;
-			if (!fixtures.publish(snapshot(o, saved, scope, fixtures.generation(), revision))) throw new IllegalStateException("live reading refused by the dispatcher");
+			if (!fixtures.publish(snapshot(o, saved, scope, generation, revision))) return false;
 		}
 		if (store != null) store.update(o.accountKey(), o);
 		name = o.displayName();
@@ -125,6 +134,7 @@ public final class LiveFrame {
 			int fenceGeneration = fixtures.generation();
 			store.request(o.accountKey(), () -> restored(fenceScope, fenceGeneration));
 		}
+		return true;
 	}
 
 	private LiveObservation last;
@@ -136,7 +146,7 @@ public final class LiveFrame {
 	 */
 	private void restored(AccountScope fenceScope, int fenceGeneration) {
 		if (scope == null || !scope.equals(fenceScope) || fixtures.generation() != fenceGeneration || last == null
-			|| !last.accountKey().equals(scope.account())) { record.accept("account-cache", "restore discarded (scope changed)"); return; }
+			|| !last.accountKey().equals(scope.account()) || !accountCheck.test(scope.account())) { record.accept("account-cache", "restore discarded (scope changed)"); return; }
 		AccountStore.Saved saved = store.cached(last.accountKey());
 		if (saved == null) return;
 		revision++;
@@ -147,6 +157,7 @@ public final class LiveFrame {
 	public void reset() {
 		endScope();
 		name = null;
+		last = null;
 	}
 
 	/**

@@ -59,7 +59,7 @@ public final class LiveSnapshots {
 	static FixtureSnapshot build(LiveObservation o, AccountStore.Saved saved, AccountScope scope, int generation,
 			long revision, java.util.function.BiPredicate<FixtureSnapshot.Builder, Integer> projection,
 			java.util.function.Consumer<FixtureSnapshot.Builder> history) {
-		if (!scope.signedIn() || !scope.account().equals(o.accountKey()))
+		if (!scope.live() || !scope.account().equals(o.accountKey()))
 			throw new IllegalArgumentException("a live snapshot needs the observation's own signed-in scope");
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(scope).generation(generation).revision(revision);
 		if (o.membersWorld() != null) b.membersWorld(Evidence.verified(o.membersWorld(), o.observedAt(), "Game client world type"));

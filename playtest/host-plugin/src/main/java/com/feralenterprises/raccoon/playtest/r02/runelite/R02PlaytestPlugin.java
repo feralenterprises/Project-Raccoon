@@ -55,7 +55,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
  * (ItemManager / SpriteManager), never account state. It starts only inside a launcher-made isolated profile.
  * Never part of the framework, the foundation build or a Plugin Hub package.
  */
-@PluginDescriptor(name = "Raccoon R02 Playtest (dev)", description = "R02 interface: simulated data at the login screen; in the play launch, your signed-in account's own live values",
+@PluginDescriptor(name = "Raccoon R02 Playtest (dev)", description = "R02 interface with signed-in account information and an isolated offline review mode",
 	developerPlugin = true, enabledByDefault = true)
 public class R02PlaytestPlugin extends Plugin {
 	@Inject private ClientToolbar clientToolbar;
@@ -141,6 +141,8 @@ public class R02PlaytestPlugin extends Plugin {
 
 	/** The last reading forwarded to the host (client thread; for the stub glue test). */
 	private volatile LiveObservation lastReading;
+	private boolean liveIdentityUnavailable;
+	private long liveAccountHash = -1;
 
 	@Override
 	protected void startUp() throws Exception {
@@ -266,7 +268,10 @@ public class R02PlaytestPlugin extends Plugin {
 		maybeAudit(e.getGameState());
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		else {
-			activityFence++;
+			retireActivityRequests();
+			wornEvent = null; invEvent = null; carriedAccount = null; lastReading = null;
+			ticksLoggedIn = 0; ticksAccount = null; lastGrid = null;
+			bankCapture.closed();
 			if (h != null && activityAccount != null) {
 				if (e.getGameState() == GameState.LOADING) h.activityFeed().pauseForLoading(tick);
 				else h.activityFeed().pause(tick);
@@ -282,10 +287,25 @@ public class R02PlaytestPlugin extends Plugin {
 			});
 			if (h != null && activityAccount != null) h.activityFeed().logout();
 			activityAccount = null; activityXp.clear();
-			bank = null; bankAt = null; bankAccount = null; bankCapture.reset(); bankItems = java.util.Collections.emptyMap(); bankWasOpen = false;
-			wornEvent = null; invEvent = null; carriedAccount = null; lastPresence = null; lastReading = null;
-			ticksLoggedIn = 0; ticksAccount = null; lastGrid = null;
+			clearBankReading();
+			lastPresence = null;
+			liveIdentityUnavailable = false;
+			liveAccountHash = -1;
 		}
+	}
+
+	private void retireActivityRequests() {
+		activityFence++;
+		if (lootImport != null) lootImport.invalidate();
+	}
+
+	private void clearBankReading() {
+		bank = null;
+		bankAt = null;
+		bankAccount = null;
+		bankCapture.reset();
+		bankItems = java.util.Collections.emptyMap();
+		bankWasOpen = false;
 	}
 
 	/** PLAY mode: a skill changed (client thread). */
@@ -350,7 +370,7 @@ public class R02PlaytestPlugin extends Plugin {
 			activityAccount = null;
 		}
 		if (!key.equals(activityAccount)) {
-			activityFence++;
+			retireActivityRequests();
 			activityAccount = key;
 			activityXp.clear();
 			h.activityFeed().login(key, tick);
@@ -462,7 +482,7 @@ public class R02PlaytestPlugin extends Plugin {
 		int id = e.getContainerId();
 		if (id != InventoryID.INV && id != InventoryID.WORN && id != InventoryID.BANK) return;
 		HostLifecycle h = host;
-		if (h == null || !h.play()) return;
+		if (h == null || !h.play() || !RuneLiteLootImport.persistentWorld(client)) return;
 		long hash = client.getAccountHash();
 		if (id == InventoryID.BANK) {
 			// Never the event's container as such: only a gated, stable read may stand as the bank (Solis review of #14).
@@ -491,9 +511,15 @@ public class R02PlaytestPlugin extends Plugin {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
 		tick++;
+		long hash = client.getAccountHash();
+		String acct = hash == -1 ? null : LiveObservation.accountKey(hash);
+		if (acct == null || !RuneLiteLootImport.persistentWorld(client)) {
+			readLive();
+			return;
+		}
+		if (lastReading != null && !acct.equals(lastReading.accountKey())) readLive();
 		bankControls();
-		String acct = client.getAccountHash() == -1 ? null : LiveObservation.accountKey(client.getAccountHash());
-		if (acct == null || !acct.equals(ticksAccount)) { ticksAccount = acct; ticksLoggedIn = 0; }
+		if (!acct.equals(ticksAccount)) { ticksAccount = acct; ticksLoggedIn = 0; }
 		else if (ticksLoggedIn < Integer.MAX_VALUE) ticksLoggedIn++;
 		activityTick(h);
 		LiveObservation prior = lastReading;
@@ -700,9 +726,28 @@ public class R02PlaytestPlugin extends Plugin {
 	private void readLive() {
 		HostLifecycle h = host;
 		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
+		long hash = client.getAccountHash();
+		if (hash == -1 || !RuneLiteLootImport.persistentWorld(client)) {
+			if (!liveIdentityUnavailable) {
+				liveIdentityUnavailable = true;
+				retireActivityRequests();
+				lastReading = null;
+				wornEvent = null; invEvent = null; carriedAccount = null;
+				ticksLoggedIn = 0; ticksAccount = null; lastGrid = null;
+				clearBankReading();
+				h.liveAccountUnavailable();
+			}
+			return;
+		}
+		if (liveAccountHash != -1 && liveAccountHash != hash) {
+			retireActivityRequests();
+			clearBankReading();
+		}
+		liveAccountHash = hash;
 		boolean invEmpty = inventorySettledEmpty();
 		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), invEmpty, Instant.now());
 		if (o == null) return;
+		liveIdentityUnavailable = false;
 		lastReading = o;
 		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + (invEmpty && o.inventory() != null && o.inventory().isEmpty() ? "settled-empty" : presence(client, InventoryID.INV, o.inventory()));
 		if (!presence.equals(lastPresence)) {
@@ -771,7 +816,11 @@ public class R02PlaytestPlugin extends Plugin {
 		// BIB-001: members equipment is usable only on a members world (a free world never; unread stays unknown).
 		java.util.EnumSet<net.runelite.api.WorldType> world = client.getWorldType();
 		if (world != null) b.membersWorld(world.contains(net.runelite.api.WorldType.MEMBERS));
-		for (Skill s : Skill.values()) b.skill(s.name(), client.getRealSkillLevel(s), client.getSkillExperience(s));
+		for (Skill s : Skill.values()) {
+			int level = client.getRealSkillLevel(s);
+			int xp = client.getSkillExperience(s);
+			if (level > 0) b.skill(s.name(), level, xp == 0 && level > 1 ? -1 : xp);
+		}
 		// The client's own container first; otherwise the copy its change event delivered to this same account.
 		boolean mine = key.equals(carriedAccount);
 		Map<Integer, Long> worn = read(client.getItemContainer(InventoryID.WORN)), inv = read(client.getItemContainer(InventoryID.INV));

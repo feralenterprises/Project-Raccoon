@@ -1273,7 +1273,7 @@ public final class PlaytestLauncher {
 		if (s.laneInputs != null) c.add("-Draccoon.r02.laneInputs=" + s.laneInputs);
 		if (s.art != null) c.add("-Draccoon.r02.art=" + s.art);
 		c.add("-Draccoon.r02.run=" + runId);
-		if (s.play) c.add("-Draccoon.r02.mode=play");
+		c.add("-Draccoon.r02.mode=" + (s.play ? "play" : "review"));
 		c.add("-Draccoon.r02.commit=" + commit);
 		c.add("-Draccoon.r02.host.sha256=" + hostSha);
 		c.add("-Draccoon.r02.lock.sha256=" + lockDigest);

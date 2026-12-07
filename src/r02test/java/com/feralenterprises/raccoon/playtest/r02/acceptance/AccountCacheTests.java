@@ -183,6 +183,31 @@ public final class AccountCacheTests {
 			check("account switch during a slow load: B is shown, A's late record never appears in B's scope",
 				cur.scope().account().equals(b) && cur.container(Container.BANK).state() == ContainerState.UNAVAILABLE
 				&& sw.events.stream().anyMatch(e -> e.contains("restore discarded")));
+			sw.store.close();
+			// The account file exists, but a late callback must not repopulate a signed-out binding.
+			World logout = new World(dir2);
+			SwingUtilities.invokeAndWait(() -> {
+				logout.fx.restrictToLiveAccounts(a::equals);
+				logout.fx.publishUnavailable(logout.epoch.incrementAndGet());
+			});
+			check("cached account remains unavailable on a signed-out launch", !logout.fx.current().scope().signedIn()
+				&& logout.fx.current().container(Container.BANK).state() == ContainerState.UNAVAILABLE);
+			logout.publishNow(skills(a, T0.plusSeconds(125), 80, 2_000_000L).build());
+			SwingUtilities.invokeAndWait(() -> {
+				logout.frame.reset();
+				logout.fx.publishUnavailable(logout.epoch.incrementAndGet());
+			});
+			logout.settle();
+			check("logout fences a late disk callback and leaves the bank file intact",
+				!logout.fx.current().scope().signedIn() && logout.fx.current().container(Container.BANK).state() == ContainerState.UNAVAILABLE
+				&& logout.events.stream().anyMatch(e -> e.contains("restore discarded")) && Files.isRegularFile(dir2.resolve(a + ".properties")));
+			logout.store.close();
+			World restarted = new World(dir2);
+			FixtureSnapshot restored = restarted.publish(skills(a, T0.plusSeconds(130), 80, 2_000_000L).build());
+			check("restart after logout restores only the authenticating account's bank at its original source time",
+				restored.scope().account().equals(a) && restored.container(Container.BANK).state() == ContainerState.HISTORICAL
+				&& T0.equals(restored.container(Container.BANK).observedAt()) && restored.container(Container.BANK).items().get(995) == 7L);
+			restarted.store.close();
 			// Same account A, B, then A again while A's first read is still pending: restored to the current A scope.
 			World aba = new World(dir2);
 			aba.publishNow(skills(a, T0.plusSeconds(200), 80, 2_000_000L).build());

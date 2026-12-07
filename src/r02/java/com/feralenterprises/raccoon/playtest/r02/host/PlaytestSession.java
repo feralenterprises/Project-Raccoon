@@ -14,6 +14,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.R02Environment;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.asset.ArtKey;
+import com.feralenterprises.raccoon.ui.component.StateNotice;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.RaccoonShell;
@@ -73,7 +74,7 @@ public final class PlaytestSession implements Disposable {
 	private final Package pkg;
 	private final UiContext ui;
 	private final FixtureDispatcher fixtures;
-	private final FrozenScenarios scenarios;
+	private FrozenScenarios scenarios;
 	private final R02Composition composition;
 	private final RunRecord record;
 	private final int uiListenerBaseline;
@@ -87,6 +88,11 @@ public final class PlaytestSession implements Disposable {
 	private Map<String, Integer> teardown;
 	private Mode mode = Mode.REVIEW;
 	private LiveFrame liveFrame;
+	private java.util.function.Predicate<String> liveAccountCheck = account -> true;
+
+	void setLiveAccountCheck(java.util.function.Predicate<String> check) {
+		liveAccountCheck = Objects.requireNonNull(check);
+	}
 
 	/** The session's dispatcher, made before the lanes load (a lane entry may keep it). Any thread. */
 	public static FixtureDispatcher newDispatcher(Package pkg) {
@@ -114,7 +120,6 @@ public final class PlaytestSession implements Disposable {
 		uiListenerBaseline = ui.listenerCount();
 		fixtures = Objects.requireNonNull(dispatcher);
 		fixtures.setListenerFailureHandler(e -> record.event("listener-failure", e.getClass().getSimpleName()));
-		scenarios = new FrozenScenarios(pkg.data);
 		composition = new R02Composition(ui, fixtures, pkg.assets, lanes);
 		fixtures.setActionHandler(this::action);
 		record.event("session", "package=" + pkg.root.getFileName() + " sums=" + PackagePin.SUMS_SHA256.substring(0, 12)
@@ -177,7 +182,7 @@ public final class PlaytestSession implements Disposable {
 	/** PLAY, EDT: the intelligence has news for the shown live scope; a same-scope revision (pages kept). */
 	public void refreshLive() {
 		requireEdt();
-		if (!started || disposed || mode != Mode.PLAY || phase == ClientPhase.OPEN || liveFrame == null) return;
+		if (!started || disposed || mode != Mode.PLAY || phase != ClientPhase.AUTHENTICATED || liveFrame == null) return;
 		liveFrame.refresh();
 		fire();
 	}
@@ -204,8 +209,9 @@ public final class PlaytestSession implements Disposable {
 		Objects.requireNonNull(o);
 		if (!started || disposed) return false;
 		if (mode != Mode.PLAY) return refused("live reading in " + mode + " mode");
-		if (phase == ClientPhase.OPEN) return refused("live reading at the login screen");
-		frame().publish(o);
+		if (phase != ClientPhase.AUTHENTICATED || !liveAccountCheck.test(o.accountKey()))
+			return refused("reading without a current account binding");
+		if (!frame().publish(o)) return false;
 		fire();
 		return true;
 	}
@@ -215,9 +221,15 @@ public final class PlaytestSession implements Disposable {
 		requireEdt();
 		if (started || disposed) throw new IllegalStateException("start once");
 		started = true;
-		selection = Selection.demoA(++epoch);
 		phase = Objects.requireNonNull(initial);
 		record.event("phase", "initial=" + initial);
+		if (mode == Mode.PLAY) {
+			fixtures.restrictToLiveAccounts(liveAccountCheck);
+			accountUnavailable();
+			return;
+		}
+		scenarios = new FrozenScenarios(pkg.data);
+		selection = Selection.demoA(++epoch);
 		if (phase == ClientPhase.OPEN) publishNewScope(true);
 		else composition.suspend();
 		fire();
@@ -230,15 +242,30 @@ public final class PlaytestSession implements Disposable {
 		if (!started || disposed || p == phase) return;
 		phase = p;
 		record.event("phase", p.name());
-		if (p == ClientPhase.SUSPENDED) {
-			composition.suspend();
-			// Loading, hopping or a relog: the next live reading opens a fresh scope (never the previous pages).
-			if (liveFrame != null) liveFrame.reset();
-		} else {
-			if (liveFrame != null) liveFrame.reset();
+		if (mode == Mode.PLAY) {
+			accountUnavailable();
+			return;
+		}
+		if (p != ClientPhase.OPEN) composition.suspend();
+		else {
 			selection = reEpoch(selection, ++epoch);
 			publishNewScope(false);
 		}
+		fire();
+	}
+
+	/** Revoke personal presentation on a raw client transition or loss of identity. EDT. */
+	void accountUnavailable() {
+		requireEdt();
+		if (!started || disposed || mode != Mode.PLAY) return;
+		if (liveFrame != null) liveFrame.reset();
+		StateNotice.Presence notice;
+		switch (phase) {
+			case OPEN: notice = StateNotice.Presence.SIGNED_OUT; break;
+			case TRANSITION: notice = StateNotice.Presence.RECONNECTING; break;
+			default: notice = StateNotice.Presence.WAITING;
+		}
+		composition.accountUnavailable(notice, ++epoch);
 		fire();
 	}
 
@@ -291,14 +318,14 @@ public final class PlaytestSession implements Disposable {
 
 	public String status() {
 		if (disposed) return "Closed";
-		if (mode == Mode.PLAY && suspended()) {
-			if (liveScope() == null) return "Signed in: demo data hidden; waiting for the first live reading from the game client";
+		if (mode == Mode.PLAY) {
+			if (liveScope() == null) return footnote();
 			return "LIVE: " + (liveName() == null ? "your account" : liveName()) + " | only what the game client reports is shown; everything else reads Unknown"
 				+ " | readings " + liveFrame.readings();
 		}
 		if (suspended()) return "Simulated data hidden: a game account may be signed in";
 		FixtureSnapshot s = fixtures.current();
-		String acct = (mode == Mode.PLAY ? "DEMO (not your account) " : "") + (selection.account == null ? "Signed out" : "Demo " + selection.account);
+		String acct = selection.account == null ? "Signed out" : "Demo " + selection.account;
 		return acct + " | scope " + (s == null ? "-" : s.scope()) + " | revision " + revision + " | "
 			+ composition.unregisteredRoutes().size() + " of " + RouteId.values().length + " routes awaiting lanes";
 	}
@@ -339,6 +366,7 @@ public final class PlaytestSession implements Disposable {
 	private LiveFrame frame() {
 		if (liveFrame == null) {
 			liveFrame = new LiveFrame(fixtures, () -> ++epoch, record::event, accountStore);
+			liveFrame.setAccountCheck(liveAccountCheck);
 			liveFrame.setHistoryProjection(historyFeed::projectHistory);
 			if (liveScopeEnded != null) liveFrame.setScopeEnded(liveScopeEnded);
 			if (intelligence != null) liveFrame.setIntelligence(intelligence);
@@ -363,6 +391,7 @@ public final class PlaytestSession implements Disposable {
 	}
 
 	private void action(FixtureAction a) {
+		if (mode == Mode.PLAY) return;
 		record.event("action", a.toString().replaceAll("[^A-Za-z0-9_:-]", "_"));
 		if (a.kind() == FixtureAction.Kind.SWITCH_SCENARIO) {
 			String t = a.target();
@@ -393,8 +422,10 @@ public final class PlaytestSession implements Disposable {
 	 * says so. Nothing here is recorded.
 	 */
 	public String footnote() {
-		if (mode == Mode.PLAY && suspended()) {
-			if (liveScope() == null) return "Signed in · waiting for live data";
+		if (mode == Mode.PLAY) {
+			if (phase == ClientPhase.OPEN) return "Signed out";
+			if (phase == ClientPhase.TRANSITION) return "Waiting for the game connection";
+			if (liveScope() == null) return "Waiting for account data";
 			return (liveName() == null ? "Your account" : liveName()) + " · Live";
 		}
 		if (suspended()) return "Signed in · demo data hidden";

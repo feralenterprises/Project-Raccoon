@@ -73,6 +73,7 @@ public final class R02Composition implements Disposable {
 	private final List<Subscription> pageSubscriptions = new ArrayList<>();
 	private final Runnable onClear = this::closePageSubscriptions;
 	private boolean disposed;
+	private StateNotice.Presence unavailable;
 
 	public R02Composition(UiContext ui, FixtureDispatcher fixtures, R02Assets assets, Collection<RouteRegistration> lanes) {
 		requireEdt();
@@ -127,16 +128,39 @@ public final class R02Composition implements Disposable {
 		closePageSubscriptions();
 	}
 
+	/** Publishes a neutral scope, replacing every page and retiring account-specific subscriptions. */
+	public void accountUnavailable(StateNotice.Presence notice, int epoch) {
+		requireEdt();
+		if (disposed || notice == unavailable) return;
+		unavailable = Objects.requireNonNull(notice);
+		fixtures.publishUnavailable(epoch);
+	}
+
 	private void scopeChanged(FixtureSnapshot s) {
 		if (disposed || shell.isDisposed()) return;
+		if (s.scope().live()) unavailable = null;
 		nav.resetHistory(RouteRequest.of(RouteId.HOME.id()));
 		shell.showAccount(source, s.scope());
 	}
 
 	private JComponent page(RouteId r) {
+		if (unavailable != null && !referenceRoute(r)) return new StateNotice(ui, unavailable);
 		RouteRegistration reg = registrations.get(r);
 		if (reg == null) return Placeholder.forDestination(ui, nav.destination(r.id()));
 		return reg.factory().create(new PageContext(r));
+	}
+
+	private static boolean referenceRoute(RouteId r) {
+		switch (r) {
+			case SETTINGS:
+			case PATHFINDER:
+			case OUTFIT:
+			case CHRONICLE:
+			case FRIENDS:
+				return true;
+			default:
+				return false;
+		}
 	}
 
 	private void closePageSubscriptions() {
@@ -175,19 +199,35 @@ public final class R02Composition implements Disposable {
 
 	private final class PageContext implements RouteContext {
 		private final RouteId route;
-		PageContext(RouteId route) { this.route = route; }
+		private final AccountScope owner;
+		private final FixtureSnapshot detached;
+		private final boolean preview;
+
+		PageContext(RouteId route) {
+			this.route = route;
+			owner = fixtures.current().scope();
+			preview = unavailable == null && !owner.live();
+			detached = FixtureSnapshot.builder(AccountScope.signedOut(owner.epoch())).build();
+		}
+
+		private boolean current() {
+			FixtureSnapshot s = fixtures.current();
+			return !disposed && s != null && owner.equals(s.scope()) && s.generation() == fixtures.generation();
+		}
+
+		@Override public boolean preview() { return preview; }
 
 		@Override public RouteId route() { return route; }
 		@Override public UiContext ui() { return ui; }
-		@Override public FixtureSnapshot snapshot() { return fixtures.current(); }
+		@Override public FixtureSnapshot snapshot() { return current() ? fixtures.current() : detached; }
 		@Override public Registry registry() { return fixtures.registry(); }
 		@Override public R02Assets assets() { return assets; }
-		@Override public com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor() { return combatAdvisor; }
-		@Override public com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed() { return activityFeed; }
-		@Override public com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() { return objectives; }
-		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return bankPreparation; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor() { return owner.live() && current() ? combatAdvisor : com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed() { return owner.live() && current() ? activityFeed : com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() { return owner.live() && current() ? objectives : com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return owner.live() && current() ? bankPreparation : com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE; }
 		@Override public FixtureClock clock() { return fixtures.clock(); }
-		@Override public FriendsPreferences friendsPreferences() { return friendsPreferences; }
+		@Override public FriendsPreferences friendsPreferences() { return owner.live() && current() ? friendsPreferences : FriendsPreferences.NONE; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 
 		@Override public Subscription onSnapshot(Consumer<FixtureSnapshot> l) { return track(fixtures.onSnapshot(l)); }
@@ -198,15 +238,15 @@ public final class R02Composition implements Disposable {
 			return () -> { pageSubscriptions.remove(s); s.close(); };
 		}
 
-		@Override public void navigate(RouteId r) { nav.navigate(r.id()); }
-		@Override public void navigate(RouteId r, RouteRequest.Param p, String id) { nav.navigate(RouteRequest.of(r.id(), p, id)); }
+		@Override public void navigate(RouteId r) { if (current()) nav.navigate(r.id()); }
+		@Override public void navigate(RouteId r, RouteRequest.Param p, String id) { if (current()) nav.navigate(RouteRequest.of(r.id(), p, id)); }
 		@Override public boolean requestCollectionSync(AccountScope scope) {
 			FixtureSnapshot s=fixtures.current();
-			return !disposed&&accountIntelligence!=null&&s!=null&&s.scope().equals(scope)&&s.generation()==fixtures.generation()&&accountIntelligence.requestCollectionSync(scope);
+			return current()&&accountIntelligence!=null&&s!=null&&s.scope().equals(scope)&&s.generation()==fixtures.generation()&&accountIntelligence.requestCollectionSync(scope);
 		}
 		@Override public boolean canEnterManualKc(AccountScope scope, String key) {
 			FixtureSnapshot current = fixtures.current();
-			return !disposed && accountIntelligence != null && current != null && current.scope().equals(scope)
+			return current() && accountIntelligence != null && current != null && current.scope().equals(scope)
 				&& current.generation() == fixtures.generation() && !current.officialKc(key).hasValue()
 				&& accountIntelligence.canEnterManualKc(scope, key);
 		}
@@ -215,7 +255,7 @@ public final class R02Composition implements Disposable {
 			return canEnterManualKc(scope, key) && accountIntelligence.enterManualKc(scope, key, value);
 		}
 
-		@Override public void dispatch(FixtureAction a) { fixtures.dispatch(a); }
-		@Override public void setAppearance(Appearance a) { fixtures.setAppearance(a); }
+		@Override public void dispatch(FixtureAction a) { if (current()) fixtures.dispatch(a); }
+		@Override public void setAppearance(Appearance a) { if (current()) fixtures.setAppearance(a); }
 	}
 }

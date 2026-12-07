@@ -285,19 +285,14 @@ public final class LiveTests {
 		T.that("terminal handoff regression: " + String.join("; ", failures), failures.isEmpty());
 	}
 
-	/**
-	 * Promotion blocker 2 (Solis review of 111332dc): the host's real phase/reading dispatch with a held EDT across a
-	 * world hop (LOGGED_IN, HOPPING, LOADING, LOGGED_IN all map to SUSPENDED), logout/relogin of the same account and
-	 * relogin as another account. A reading taken before a state change must drain before that change is applied and a
-	 * reading taken after it only after; no previous-phase reading may become current or land in a new scope; a hop
-	 * keeps the same scope (same panels). The target is the session's phase rule (any change resets the live frame,
-	 * readings at the login screen are refused) over the real LiveFrame and dispatcher.
-	 */
+	/** A held Swing queue must drop expired native readings before a new phase or identity is displayed. */
 	private static void dispatchFence() throws Exception {
 		List<String> failures = new ArrayList<>();
 		String a = LiveObservation.accountKey(31L), b = LiveObservation.accountKey(32L);
 		String[][] cases = {
 			{"hop", a, "HOPPING,LOADING,LOGGED_IN", a},
+			{"connection loss", a, "CONNECTION_LOST,LOGGED_IN", a},
+			{"switch without phase event", a, "", b},
 			{"relog same account", a, "LOGIN_SCREEN,LOGGED_IN", a},
 			{"relog another account", a, "LOGIN_SCREEN,LOGGED_IN", b}};
 		for (String[] c : cases) {
@@ -309,19 +304,17 @@ public final class LiveTests {
 				LiveFrame frame = new LiveFrame(d, () -> ++epoch[0], (e, x) -> { });
 				List<Runnable> heldEdt = new ArrayList<>();
 				List<String> order = new ArrayList<>();
-				Map<Instant, com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope> landed = new HashMap<>();
 				com.feralenterprises.raccoon.playtest.r02.host.ClientPhase[] cur = {com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.SUSPENDED};
 				com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch dispatch = new com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch(
 					new com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch.Target() {
 						@Override public void phase(com.feralenterprises.raccoon.playtest.r02.host.ClientPhase p) {
 							order.add("phase");
-							if (p != cur[0]) { cur[0] = p; frame.reset(); }
+							if (p != cur[0]) { cur[0] = p; if (p == com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.OPEN) frame.reset(); }
 						}
 						@Override public void live(LiveObservation o) {
 							order.add("live@" + o.observedAt().getEpochSecond());
 							if (cur[0] == com.feralenterprises.raccoon.playtest.r02.host.ClientPhase.OPEN) return;
 							frame.publish(o);
-							landed.put(o.observedAt(), d.current().scope());
 						}
 					}, heldEdt::add);
 				// Signed in and shown; then the EDT is held while the client keeps running.
@@ -331,19 +324,19 @@ public final class LiveTests {
 				heldEdt.clear();
 				com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope before = d.current().scope();
 				dispatch.live(LiveObservation.builder(a, NOW.plusSeconds(2)).build());
-				for (String st : c[2].split(",")) dispatch.gameState(st);
+				if (!c[2].isEmpty()) for (String st : c[2].split(",")) dispatch.gameState(st);
 				dispatch.live(LiveObservation.builder(c[3], NOW.plusSeconds(3)).build());
 				for (Runnable r : new ArrayList<>(heldEdt)) r.run();
 				String tag = c[0] + ": ";
 				int pre = order.indexOf("live@" + NOW.plusSeconds(2).getEpochSecond()), post = order.indexOf("live@" + NOW.plusSeconds(3).getEpochSecond());
 				int lastPhase = order.lastIndexOf("phase");
-				if (pre < 0) failures.add(tag + "the reading taken before the state change was never delivered " + order);
-				else if (landed.containsKey(NOW.plusSeconds(2)) && !landed.get(NOW.plusSeconds(2)).equals(before)) failures.add(tag + "the pre-change reading landed in a new scope");
+				if (pre >= 0) failures.add(tag + "a pending reading from the retired phase was delivered " + order);
 				if (post < 0 || post < lastPhase) failures.add(tag + "the reading taken after the state change ran before it was applied " + order);
 				com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope now = d.current().scope();
 				if (!c[3].equals(now.account())) failures.add(tag + "the post-change reading is not current (" + now + ")");
-				if (c[0].equals("hop") && !now.equals(before)) failures.add(tag + "a hop replaced the scope (panels rebuilt)");
-				if (!c[0].equals("hop") && now.equals(before)) failures.add(tag + "relog reused the previous scope");
+				boolean sameLogin = c[0].equals("hop") || c[0].equals("connection loss");
+				if (sameLogin && !now.equals(before)) failures.add(tag + "the same account lost its scope in the dispatch target");
+				if (!sameLogin && now.equals(before)) failures.add(tag + "the previous account's scope was reused");
 			});
 		}
 		T.that("dispatch fence regression: " + String.join("; ", failures), failures.isEmpty());
@@ -805,7 +798,7 @@ public final class LiveTests {
 	private static void activityGlue() throws Exception {
 		List<String> calls = com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeed.CALLS;
 		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
-		for (String mode : new String[] {null, HostLifecycle.MODE_PLAY}) {
+		for (String mode : new String[] {HostLifecycle.MODE_REVIEW, HostLifecycle.MODE_PLAY}) {
 			calls.clear();
 			AtomicReference<GameState> st = new AtomicReference<>(GameState.LOGGED_IN);
 			FakeClient c = new FakeClient(st::get);
@@ -835,7 +828,7 @@ public final class LiveTests {
 			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.WOODCUTTING));
 			c.xp.put(Skill.WOODCUTTING, 1037);
 			stat.invoke(plugin, new net.runelite.api.events.StatChanged(Skill.WOODCUTTING));
-			if (mode == null) {
+			if (HostLifecycle.MODE_REVIEW.equals(mode)) {
 				T.that("activity glue REVIEW: nothing is passed to Current Activity " + calls, calls.isEmpty());
 				continue;
 			}
@@ -1261,11 +1254,12 @@ public final class LiveTests {
 		Method startUp = pc.getDeclaredMethod("startUp"), shutDown = pc.getDeclaredMethod("shutDown");
 		startUp.setAccessible(true); shutDown.setAccessible(true);
 		try {
-			for (String mode : new String[] {HostLifecycle.MODE_PLAY, null}) {
-				if (mode == null) {
-					System.clearProperty(HostLifecycle.MODE);
+			for (String mode : new String[] {null, HostLifecycle.MODE_REVIEW}) {
+				if (mode == null) System.clearProperty(HostLifecycle.MODE);
+				else {
+					System.setProperty(HostLifecycle.MODE, mode);
 					Files.write(home.resolve(ProfileGuard.MARKER), ProfileGuard.MARKER_CONTENT.getBytes(StandardCharsets.UTF_8));
-				} else System.setProperty(HostLifecycle.MODE, mode);
+				}
 				Object plugin = pc.getDeclaredConstructor().newInstance();
 				net.runelite.client.ui.ClientToolbar tb = new net.runelite.client.ui.ClientToolbar();
 				inject(plugin, "clientToolbar", tb);
@@ -1276,11 +1270,11 @@ public final class LiveTests {
 				SwingUtilities.invokeAndWait(() -> { try { startUp.invoke(plugin); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } });
 				List<String> tips = new ArrayList<>();
 				for (net.runelite.client.ui.NavigationButton b : tb.buttons) tips.add(b.getTooltip());
-				if (mode != null) T.that("PLAY: only the Raccoon panel is added; no simulated-data controls tab " + tips,
+				if (mode == null) T.that("PLAY: only the Raccoon panel is added; no simulated-data controls tab " + tips,
 					tips.equals(Collections.singletonList("Raccoon R02 playtest")));
 				else T.that("REVIEW: the isolated review keeps both tabs " + tips, tips.equals(Arrays.asList("Raccoon R02 playtest", "R02 playtest controls")));
 				SwingUtilities.invokeAndWait(() -> { try { shutDown.invoke(plugin); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } });
-				T.that((mode != null ? "PLAY" : "REVIEW") + ": shutDown removes every tab it added", tb.buttons.isEmpty());
+				T.that((mode == null ? "PLAY" : "REVIEW") + ": shutDown removes every tab it added", tb.buttons.isEmpty());
 			}
 		} finally {
 			System.clearProperty(HostLifecycle.MODE);
@@ -1292,7 +1286,7 @@ public final class LiveTests {
 	/** The glue: REVIEW never reads account state; PLAY reads only while LOGGED_IN. */
 	private static void glue() throws Exception {
 		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
-		for (String mode : new String[] {null, HostLifecycle.MODE_PLAY}) {
+		for (String mode : new String[] {HostLifecycle.MODE_REVIEW, HostLifecycle.MODE_PLAY}) {
 			AtomicReference<GameState> st = new AtomicReference<>(GameState.LOGGED_IN);
 			FakeClient c = new FakeClient(st::get);
 			c.hash = 5L;
@@ -1313,7 +1307,7 @@ public final class LiveTests {
 				.invoke(plugin, new net.runelite.api.events.ItemContainerChanged(95, container(95, new Item(995, 5))));
 			List<String> calls = new ArrayList<>(c.calls);
 			calls.removeIf("getGameState"::equals);
-			if (mode == null) {
+			if (HostLifecycle.MODE_REVIEW.equals(mode)) {
 				T.that("glue REVIEW: no account state is read while signed in " + calls, calls.isEmpty() && !h.play());
 			} else {
 				T.that("glue PLAY: reads the signed-in account " + new java.util.TreeSet<>(calls), h.play() && calls.containsAll(Arrays.asList(

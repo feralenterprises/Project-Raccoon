@@ -30,6 +30,8 @@ public final class FixtureDispatcher {
 	private int rejected, listenerFailures;
 	private Consumer<RuntimeException> listenerFailure = e -> { };
 	private boolean retired;
+	private java.util.function.Predicate<String> liveAccountCheck;
+	private Consumer<FixtureSnapshot> onPublication = s -> { };
 
 	public FixtureDispatcher(Registry registry, FixtureClock clock) {
 		this.registry = Objects.requireNonNull(registry);
@@ -40,6 +42,23 @@ public final class FixtureDispatcher {
 	public void setOnScopeChange(Consumer<FixtureSnapshot> c) { onScopeChange = Objects.requireNonNull(c); }
 	/** The scenario driver that turns fixture actions into new publications. */
 	public void setActionHandler(Consumer<FixtureAction> h) { actionHandler = Objects.requireNonNull(h); }
+
+	/** Selected before a PLAY session starts. Ordinary publications must carry a live scope. */
+	public void restrictToLiveAccounts(java.util.function.Predicate<String> check) {
+		requireEdt();
+		if (current != null || retired) throw new IllegalStateException("set publication policy before start");
+		liveAccountCheck = Objects.requireNonNull(check);
+	}
+
+	/** Host services that must observe a binding change as well as revisions. */
+	public void setOnPublication(Consumer<FixtureSnapshot> listener) {
+		onPublication = Objects.requireNonNull(listener);
+	}
+
+	/** Retire the prior binding and publish a fresh snapshot with no account evidence. */
+	public void publishUnavailable(int epoch) {
+		apply(FixtureSnapshot.builder(AccountScope.signedOut(epoch)).generation(bind()).revision(1).build());
+	}
 
 	public Registry registry() { return registry; }
 	public FixtureClock clock() { return clock; }
@@ -65,6 +84,7 @@ public final class FixtureDispatcher {
 		generation++;
 		actionHandler = a -> { };
 		onScopeChange = s -> { };
+		onPublication = s -> { };
 		snapshotListeners.clear();
 		appearanceListeners.clear();
 	}
@@ -82,6 +102,14 @@ public final class FixtureDispatcher {
 	/** Applies a publication now. EDT only. Returns false when it was refused. */
 	public boolean publish(FixtureSnapshot s) {
 		requireEdt();
+		if (liveAccountCheck != null && (!s.scope().live() || !liveAccountCheck.test(s.scope().account()))) {
+			rejected++;
+			return false;
+		}
+		return apply(s);
+	}
+
+	private boolean apply(FixtureSnapshot s) {
 		if (retired || s.generation() != generation) { rejected++; return false; }
 		boolean newScope = current == null || !current.scope().equals(s.scope());
 		if (!newScope && s.revision() <= current.revision()) { rejected++; return false; }
@@ -91,6 +119,8 @@ public final class FixtureDispatcher {
 			// One failing page must not leave the pages after it showing an older reading (owner P0-01 round 2).
 			try { l.accept(s); } catch (RuntimeException e) { listenerFailures++; listenerFailure.accept(e); }
 		}
+		try { onPublication.accept(s); }
+		catch (RuntimeException e) { listenerFailures++; listenerFailure.accept(e); }
 		return true;
 	}
 

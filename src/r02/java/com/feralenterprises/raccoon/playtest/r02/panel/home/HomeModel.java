@@ -75,12 +75,14 @@ final class HomeModel {
 		boolean signedIn = s.scope().signedIn();
 		encounterKey = in.milestoneEncounter;
 		target = in.milestoneTarget;
-		goalTitle = r.encounter(encounterKey).map(e -> e.name()).orElse(titleCase(encounterKey)) + " KC goal";
-		kc = signedIn ? verifiedCount(s.officialKc(encounterKey)) : null;
-		goalValue = kc == null ? "Kill count unavailable" : fmt(kc) + " / " + target + " kills · demo goal";
+		String encounter = r.encounter(encounterKey).map(e -> e.name()).orElse(titleCase(encounterKey));
+		goalTitle = encounter + (s.scope().live() ? " KC milestone" : " KC goal");
+		kc = signedIn && target > 0 ? verifiedCount(s.officialKc(encounterKey)) : null;
+		goalValue = kc == null ? "Kill count unavailable" : kc >= target ? fmt(kc) + " kills"
+			: fmt(kc) + " / " + target + " kills";
 		goalRemaining = kc == null ? "Waiting for a kill-log observation"
 			: kc >= target ? "Goal complete" : (target - kc) + " kills remaining";
-		reason = "This personal demo milestone uses your observed " + goalTitle.replace(" KC goal", "") + " kill count.";
+		reason = "Reference target based on the observed " + encounter + " kill count.";
 		primaryRoute = kc == null || kc >= target ? RouteId.CHRONICLE : RouteId.OUTFIT;
 		primaryLabel = primaryRoute == RouteId.OUTFIT ? "Prepare loadout ›" : "View boss record ›";
 		tuna = signedIn ? tuna(s.container(Container.BANK), in) : "Raw tuna availability unknown";
@@ -92,15 +94,15 @@ final class HomeModel {
 		combatLevel = combat == null ? "Unavailable" : String.valueOf(combat);
 		questProgress = signedIn && observedQuestCoverage(s.capture("quests")) ? "Partial" : "Unknown";
 		Integer cooking = live ? level(s, "cooking") : null, construction = live ? level(s, "construction") : null;
-		showNext = !live || (kc != null && kc < target);
-		showCooking = !live || (cooking != null && cooking < COOKING_TARGET);
-		showConstruction = !live || (construction != null && construction < CONSTRUCTION_TARGET);
+		showNext = signedIn && target > 0 && (!live || kc != null && kc < target);
+		showCooking = signedIn && (!live || cooking != null && cooking < COOKING_TARGET);
+		showConstruction = signedIn && (!live || construction != null && construction < CONSTRUCTION_TARGET);
 		constructionValue = live && construction != null ? "Level " + construction + " · " + (CONSTRUCTION_TARGET - construction) + " to go" : "XP remaining unavailable";
 		otherNote = !live || showCooking || showConstruction ? null
 			: cooking == null || construction == null ? "Suggestions appear once your levels are observed."
 			: "No outstanding milestones from your verified levels.";
-		nextNote = showNext ? null : kc != null ? "Goal complete: " + goalTitle.replace(" KC goal", "") + " " + fmt(kc) + " / " + target + " kills."
-			: "No personalized next step yet: boss kill counts are not observed in this build.";
+		nextNote = showNext ? null : kc != null ? encounter + " milestone complete · " + fmt(kc) + " kills (target " + target + ")."
+			: "No kill count has been verified for this milestone.";
 	}
 
 	static HomeModel of(FixtureSnapshot s, Registry r, HomeInputs in) { return of(s, r, in, null); }
@@ -140,7 +142,8 @@ final class HomeModel {
 
 	/** Official KC only when verified for this scope; stale, unknown and unavailable are never shown as a count. */
 	static Integer verifiedCount(Evidence<Integer> e) {
-		return e.status() == EvidenceStatus.VERIFIED || e.status() == EvidenceStatus.VERIFIED_ZERO ? e.value() : null;
+		return (e.status() == EvidenceStatus.VERIFIED || e.status() == EvidenceStatus.VERIFIED_ZERO)
+			&& e.value() != null && e.value() >= 0 ? e.value() : null;
 	}
 
 	/** Frozen raw-tuna wording; "fewer than" only from a current bank observation (absent counts as verified zero). */
