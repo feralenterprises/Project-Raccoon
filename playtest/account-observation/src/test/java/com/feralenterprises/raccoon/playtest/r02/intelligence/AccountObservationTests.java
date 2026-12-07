@@ -67,6 +67,8 @@ public final class AccountObservationTests {
 		nativeDetachRegression();
 		cacheRoundTrip();
 		boundedTickWork();
+		modeWitnessContract();
+		modeWitnessLifecycle();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
 	}
 
@@ -1513,6 +1515,206 @@ public final class AccountObservationTests {
 		Widget[] rows = new Widget[texts.length];
 		for (int i = 0; i < rows.length; i++) rows[i] = widget(texts[i], false, null, -1, 0);
 		return rows;
+	}
+
+	/** PF-N01-C1: the witness type and the snapshot builder refuse anything but the exact projected mode. */
+	private static void modeWitnessContract() {
+		AccountScope scope = AccountScope.of(LiveObservation.accountKey(20), 1);
+		AccountScope other = AccountScope.of(LiveObservation.accountKey(21), 2);
+		java.util.UUID run = java.util.UUID.randomUUID();
+		Instant at = Instant.parse("2026-12-06T10:00:00Z");
+		String source = "Game account-type varbit";
+		FixtureSnapshot.ModeWitness w = new FixtureSnapshot.ModeWitness(run, 3, scope, FixtureSnapshot.AccountType.IRONMAN, at, source);
+		check(w.witnesses(run, 3, scope.account()), "mode witness: exact run, binding and account match");
+		check(!w.witnesses(java.util.UUID.randomUUID(), 3, scope.account()) && !w.witnesses(run, 4, scope.account())
+			&& !w.witnesses(run, 3, other.account()), "mode witness: another run, binding or account never matches");
+		boolean refused = true;
+		for (Runnable bad : List.<Runnable>of(
+				() -> new FixtureSnapshot.ModeWitness(run, 0, scope, FixtureSnapshot.AccountType.IRONMAN, at, source),
+				() -> new FixtureSnapshot.ModeWitness(run, 1, AccountScope.of("demo", 1), FixtureSnapshot.AccountType.IRONMAN, at, source),
+				() -> new FixtureSnapshot.ModeWitness(run, 1, scope, FixtureSnapshot.AccountType.IRONMAN, at, " "))) {
+			try { bad.run(); refused = false; } catch (IllegalArgumentException expected) { /* refused */ }
+		}
+		check(refused, "mode witness: binding 0, non-live scope and blank source refused");
+		FixtureSnapshot.Builder verified = FixtureSnapshot.builder(scope)
+			.accountType(Evidence.verified(FixtureSnapshot.AccountType.IRONMAN, at, source));
+		check(verified.modeWitness(w).build().modeWitness().equals(java.util.Optional.of(w)), "mode witness: matching projection accepted");
+		check(!FixtureSnapshot.builder(scope).build().modeWitness().isPresent(), "mode witness: absent by default");
+		boolean mismatches = true;
+		for (FixtureSnapshot.Builder bad : List.of(
+				FixtureSnapshot.builder(other).accountType(Evidence.verified(FixtureSnapshot.AccountType.IRONMAN, at, source)),
+				FixtureSnapshot.builder(scope).accountType(Evidence.stale(FixtureSnapshot.AccountType.IRONMAN, at, source)),
+				FixtureSnapshot.builder(scope).accountType(Evidence.verified(FixtureSnapshot.AccountType.HARDCORE, at, source)),
+				FixtureSnapshot.builder(scope).accountType(Evidence.verified(FixtureSnapshot.AccountType.IRONMAN, at.plusSeconds(1), source)),
+				FixtureSnapshot.builder(scope))) {
+			try { bad.modeWitness(w); mismatches = false; } catch (IllegalArgumentException expected) { /* refused */ }
+		}
+		check(mismatches, "mode witness: other scope, stale, other mode, newer time or unknown mode refused by the snapshot");
+	}
+
+	/**
+	 * PF-N01-C1 end to end on the real dispatcher, frame, store and intelligence: the witness carries the original
+	 * ledger observation time, retires on account-type change, unreadable mode, hop, account change and close, never
+	 * returns across A->B->A, and a restart restores history only as stale (no witness) until a live re-observation.
+	 */
+	private static void modeWitnessLifecycle() {
+		List<String> failures = new ArrayList<>();
+		Fixture f = new Fixture();
+		f.varbits.put(VarbitID.IRONMAN, 1);
+		java.nio.file.Path dir;
+		try { dir = java.nio.file.Files.createTempDirectory("raccoon-mode-witness"); }
+		catch (java.io.IOException e) { throw new AssertionError(e); }
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore store =
+			new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, x) -> { });
+		com.feralenterprises.raccoon.playtest.r02.host.AccountStore[] reopened = new com.feralenterprises.raccoon.playtest.r02.host.AccountStore[1];
+		com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher d = new com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher(
+			com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.registry(), new com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock(Instant.EPOCH));
+		com.feralenterprises.raccoon.playtest.r02.host.LiveFrame[] frame = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame[1];
+		NativeAccountIntelligence[] ai = new NativeAccountIntelligence[1];
+		int[] epoch = {50};
+		onEdt(() -> {
+			frame[0] = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame(d, () -> ++epoch[0], (e, x) -> { }, store);
+			ai[0] = new NativeAccountIntelligence(f.client, store, (e, x) -> { }, () -> frame[0].refresh(), d.registry());
+			frame[0].setIntelligence(ai[0]);
+		});
+		String a = LiveObservation.accountKey(20), b = LiveObservation.accountKey(21);
+		Runnable clientTick = () -> { f.tick++; ai[0].onGameTick(new net.runelite.api.events.GameTick()); };
+		java.util.function.IntConsumer ticks = n -> { for (int i = 0; i < n; i++) { clientTick.run(); onEdt(() -> { }); } };
+		java.util.function.IntConsumer typeChanged = value -> {
+			f.varbits.put(VarbitID.IRONMAN, value);
+			net.runelite.api.events.VarbitChanged changed = new net.runelite.api.events.VarbitChanged();
+			changed.setVarbitId(VarbitID.IRONMAN);
+			changed.setValue(value);
+			ai[0].onVarbitChanged(changed);
+		};
+		java.util.function.Function<String, FixtureSnapshot.ModeWitness> witness = account -> ai[0].modeWitness(account).orElse(null);
+		try {
+			clientTick.run();
+			onEdt(() -> frame[0].publish(LiveObservation.builder(a, Instant.EPOCH.plusSeconds(1)).build()));
+			AccountScope scopeA = d.current().scope();
+			ticks.accept(400);
+			FixtureSnapshot.ModeWitness w1 = witness.apply(a);
+			FixtureSnapshot s = d.current();
+			if (w1 == null) failures.add("no witness for a verified mode");
+			else {
+				if (w1.mode() != FixtureSnapshot.AccountType.IRONMAN || !w1.scope().equals(scopeA) || w1.binding() < 1)
+					failures.add("witness mode/scope/binding wrong: " + w1);
+				if (!s.accountType().hasValue() || !w1.observedAt().equals(s.accountType().observedAt())
+						|| !w1.source().equals(s.accountType().source()) || !"Game account-type varbit".equals(w1.source()))
+					failures.add("witness did not keep the ledger row's original time and source");
+				if (!s.modeWitness().equals(java.util.Optional.of(w1))) failures.add("snapshot did not carry the same witness");
+			}
+			if (ai[0].modeWitness(b).isPresent() || ai[0].modeWitness(null).isPresent()) failures.add("another account read A's witness");
+
+			// Later publications (a quest-point resurvey) neither renew the time nor the binding.
+			f.varps.put(VarPlayerID.QP, 12);
+			net.runelite.api.events.VarbitChanged qp = new net.runelite.api.events.VarbitChanged();
+			qp.setVarpId(VarPlayerID.QP);
+			ai[0].onVarbitChanged(qp);
+			ticks.accept(400);
+			if (!java.util.Objects.equals(witness.apply(a), w1)) failures.add("later publications changed the witness");
+
+			// An account-type change retires the witness at once; the old row cannot requalify before the new read.
+			Instant changeAt = Instant.now();
+			typeChanged.accept(3);
+			if (witness.apply(a) != null) failures.add("account-type change left the old witness readable");
+			onEdt(() -> frame[0].refresh());
+			if (witness.apply(a) != null || d.current().modeWitness().isPresent()) failures.add("old mode row requalified before the new read");
+			ticks.accept(400);
+			FixtureSnapshot.ModeWitness w2 = witness.apply(a);
+			if (w2 == null || w2.mode() != FixtureSnapshot.AccountType.HARDCORE || w2.observedAt().isBefore(changeAt)
+					|| w1 == null || w2.binding() != w1.binding() || !w2.run().equals(w1.run()))
+				failures.add("new mode not witnessed from its own observation: " + w2);
+
+			// Unreadable mode: stale, no witness; readable again: a new observation.
+			typeChanged.accept(99);
+			ticks.accept(400);
+			if (witness.apply(a) != null || d.current().modeWitness().isPresent()
+					|| d.current().accountType().status() == EvidenceStatus.VERIFIED)
+				failures.add("unreadable mode kept a witness (" + d.current().accountType() + ")");
+			typeChanged.accept(1);
+			ticks.accept(400);
+			if (witness.apply(a) == null) failures.add("readable mode not witnessed again");
+
+			// Hop: retired on the client thread at once; the new binding is witnessed only from a new observation.
+			Instant hopAt = Instant.now();
+			f.phase = GameState.HOPPING;
+			net.runelite.api.events.GameStateChanged hop = new net.runelite.api.events.GameStateChanged();
+			hop.setGameState(GameState.HOPPING);
+			ai[0].onGameStateChanged(hop);
+			if (witness.apply(a) != null) failures.add("hop left the witness readable");
+			onEdt(() -> { });
+			f.phase = GameState.LOGGED_IN;
+			ticks.accept(400);
+			FixtureSnapshot.ModeWitness w3 = witness.apply(a);
+			if (w3 == null || w2 == null || w3.binding() <= w2.binding() || w3.observedAt().isBefore(hopAt) || !w3.run().equals(w2.run()))
+				failures.add("hop did not produce a new binding with a new observation: " + w3);
+
+			// A -> B -> A: B never reads A's witness; returning to A never revives an earlier A binding.
+			f.hash = 21;
+			clientTick.run();
+			if (witness.apply(a) != null) failures.add("account change left A's witness readable");
+			onEdt(() -> frame[0].publish(LiveObservation.builder(b, Instant.EPOCH.plusSeconds(9)).build()));
+			ticks.accept(400);
+			FixtureSnapshot.ModeWitness wb = witness.apply(b);
+			if (wb == null || !b.equals(wb.scope().account()) || w3 == null || wb.binding() <= w3.binding() || witness.apply(a) != null)
+				failures.add("B witness not its own: " + wb);
+			Instant backAt = Instant.now();
+			f.hash = 20;
+			clientTick.run();
+			if (witness.apply(b) != null) failures.add("account change left B's witness readable");
+			onEdt(() -> frame[0].publish(LiveObservation.builder(a, Instant.EPOCH.plusSeconds(19)).build()));
+			ticks.accept(400);
+			FixtureSnapshot.ModeWitness w4 = witness.apply(a);
+			if (w4 == null || wb == null || w4.binding() <= wb.binding() || w4.observedAt().isBefore(backAt) || w4.equals(w3))
+				failures.add("A->B->A revived an earlier A witness: " + w4);
+
+			// Close: nothing readable; final history on disk.
+			onEdt(() -> { frame[0].end(); ai[0].close(); });
+			if (witness.apply(a) != null) failures.add("closed intelligence left a witness readable");
+			store.flush();
+			store.close();
+			long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+			while (System.nanoTime() < deadline && !java.nio.file.Files.exists(AccountHistory.file(dir, a))) Thread.sleep(10);
+
+			// Restart: a new run restores A only as stale history at its original time, with no witness, until a
+			// live re-observation qualifies a new witness.
+			reopened[0] = new com.feralenterprises.raccoon.playtest.r02.host.AccountStore(dir, (e, x) -> { });
+			com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher d2 = new com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher(
+				com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.registry(), new com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock(Instant.EPOCH));
+			onEdt(() -> {
+				frame[0] = new com.feralenterprises.raccoon.playtest.r02.host.LiveFrame(d2, () -> ++epoch[0], (e, x) -> { }, reopened[0]);
+				ai[0] = new NativeAccountIntelligence(f.client, reopened[0], (e, x) -> { }, () -> frame[0].refresh(), d2.registry());
+				frame[0].setIntelligence(ai[0]);
+			});
+			clientTick.run();
+			onEdt(() -> frame[0].publish(LiveObservation.builder(a, Instant.EPOCH.plusSeconds(29)).build()));
+			deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+			while (System.nanoTime() < deadline && d2.current().accountType().status() != EvidenceStatus.STALE) {
+				Thread.sleep(10);
+				onEdt(() -> frame[0].refresh());
+			}
+			FixtureSnapshot restored = d2.current();
+			if (restored.accountType().status() != EvidenceStatus.STALE || w4 == null
+					|| !w4.observedAt().equals(restored.accountType().observedAt()))
+				failures.add("restart did not restore the mode as stale at its original time (" + restored.accountType() + ")");
+			if (witness.apply(a) != null || restored.modeWitness().isPresent()) failures.add("restored history produced a witness");
+			Instant restartAt = Instant.now();
+			ticks.accept(400);
+			FixtureSnapshot.ModeWitness w5 = witness.apply(a);
+			if (w5 == null || w4 == null || w5.run().equals(w4.run()) || w5.observedAt().isBefore(restartAt))
+				failures.add("restart did not qualify a new witness from a live observation: " + w5);
+			onEdt(() -> { frame[0].end(); ai[0].close(); });
+		} catch (InterruptedException e) { throw new AssertionError(e); }
+		finally {
+			store.close();
+			if (reopened[0] != null) { reopened[0].flush(); reopened[0].close(); }
+			try (java.util.stream.Stream<java.nio.file.Path> paths = java.nio.file.Files.list(dir)) {
+				for (java.nio.file.Path path : (Iterable<java.nio.file.Path>) paths::iterator) java.nio.file.Files.deleteIfExists(path);
+			} catch (java.io.IOException e) { throw new AssertionError(e); }
+			try { java.nio.file.Files.deleteIfExists(dir); } catch (java.io.IOException e) { throw new AssertionError(e); }
+		}
+		check(failures.isEmpty(), "mode witness lifecycle: " + String.join("; ", failures));
 	}
 
 	private static void check(boolean pass, String label) {
