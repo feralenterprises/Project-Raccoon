@@ -19,7 +19,7 @@ import com.feralenterprises.raccoon.ui.component.RDropdown;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.component.Tone;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
-import com.feralenterprises.raccoon.ui.shell.Disposable;
+import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.RaccoonShell;
 import com.feralenterprises.raccoon.ui.shell.RouteAware;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
