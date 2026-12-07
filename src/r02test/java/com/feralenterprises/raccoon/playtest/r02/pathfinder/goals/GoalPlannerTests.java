@@ -334,6 +334,25 @@ public final class GoalPlannerTests {
 			"DONE".equals(node(new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(anc), false), "spellbook:ANCIENT").get("status"))
 				&& "READY".equals(node(new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(lun), false), "spellbook:ANCIENT").get("status"))
 				&& "UNKNOWN".equals(node(stalePlan, "spellbook:ANCIENT").get("status")));
+		// numeric/2 (timed historical bank): historical evidence semantics preserved, nothing invented, unqualified omitted.
+		Map<String, Object> saved = acct(bank(0), false);
+		((Map<String, Object>) saved.get("bank")).put("1511", 40L);
+		saved.put("bankCapturedAt", "2026-12-06T10:15:00Z");
+		Map<String, Object> savedNoOrigin = NumericRequests.baseLevel("t", "FIREMAKING", 75, new Account(saved));
+		saved.put("bankOrigin", "ACCEPTED_HOST_CAPTURE");
+		Map<String, Object> timed = NumericRequests.baseLevel("t", "FIREMAKING", 75, new Account(saved));
+		Map<String, Object> tBank = (Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) timed.get("account")).get("containers")).get("bank");
+		check("NUM-5 a saved bank with a qualified origin goes as a numeric/2 timed capture with its original time, never a revision",
+			NumericRequests.V2.equals(timed.get("schema")) && "pathfinder.engine.account/3".equals(((Map<String, Object>) timed.get("account")).get("schema"))
+				&& "HISTORICAL".equals(tBank.get("scope")) && !tBank.containsKey("capturedRevision")
+				&& "2026-12-06T10:15:00Z".equals(((Map<String, Object>) tBank.get("provenance")).get("capturedAtUtc"))
+				&& "TIMED_BANK_CAPTURE".equals(((Map<String, Object>) tBank.get("provenance")).get("kind")));
+		check("NUM-6 a saved bank without a qualified origin is omitted, never sent (and never as an invented numeric/1 revision)",
+			NumericRequests.V1.equals(savedNoOrigin.get("schema"))
+				&& !((Map<String, Object>) ((Map<String, Object>) savedNoOrigin.get("account")).get("containers")).containsKey("bank"));
+		Map<String, Object> cur = NumericRequests.baseLevel("t", "FIREMAKING", 75, new Account(m));
+		Map<String, Object> cBank = (Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) cur.get("account")).get("containers")).get("bank");
+		check("NUM-7 a current bank stays on the unchanged numeric/1 path as CURRENT", NumericRequests.V1.equals(cur.get("schema")) && "CURRENT".equals(cBank.get("scope")));
 		Map<String, Object> noAuth = new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(m), false);
 		check("NUM-4 without a wired authority the planner's figures are marked provisional, never authoritative",
 			"PROVISIONAL".equals(detail(node(noAuth, "skill:FIREMAKING:75")).get("numericBasis")));

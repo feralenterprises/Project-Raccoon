@@ -42,6 +42,12 @@ public final class Account {
 	public final String accountType;
 	/** Verified active spellbook (NORMAL, ANCIENT, LUNAR, ARCEUUS), or null until central evidence provides it. */
 	public final String spellbook;
+	/**
+	 * A saved bank's original capture time (UTC, ISO-8601) and its host-qualified origin, for timed historical evidence
+	 * (pathfinder.numeric/2). The origin is set only when central evidence qualifies the capture; without it the saved
+	 * bank is never sent to the numeric authority (unqualified evidence is omitted, never sent).
+	 */
+	public final String bankCapturedAt, bankOrigin;
 
 	@SuppressWarnings("unchecked")
 	public Account(Map<String, Object> m) {
@@ -83,6 +89,8 @@ public final class Account {
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
 		accountType = (String) m.get("accountType");
 		spellbook = (String) m.get("spellbook");
+		bankCapturedAt = (String) m.get("bankCapturedAt");
+		bankOrigin = (String) m.get("bankOrigin");
 	}
 
 	@SuppressWarnings("unchecked")

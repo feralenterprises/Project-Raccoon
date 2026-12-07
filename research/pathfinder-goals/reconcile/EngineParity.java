@@ -24,6 +24,8 @@ public final class EngineParity {
 		GoalPlanner p = new GoalPlanner(k, engine);
 		// Desert Treasure II needs 75 Firemaking: a real goal through the engine.
 		Map<String, Object> current = account(60, 10000, true), stale = account(60, 10000, false), none = account(60, 0, true), done = account(80, 0, true);
+		Map<String, Object> staleUnqualified = account(60, 10000, false);
+		staleUnqualified.remove("bankOrigin");
 		Map<String, Object> pc = p.plan("DESERT_TREASURE_II", new Account(current), false);
 		Map<String, Object> ps = p.plan("DESERT_TREASURE_II", new Account(stale), false);
 		Map<String, Object> pn = p.plan("DESERT_TREASURE_II", new Account(none), false);
@@ -41,6 +43,13 @@ public final class EngineParity {
 			!Boolean.TRUE.equals(bank(fn).get("coversGap")));
 		check("PAR-6 level 80 observed: complete, from the engine's observation", "DONE".equals(fd.get("status")) && "COMPLETE".equals(auth(fd).get("observed")));
 		check("PAR-7 the stale-bank milestone is still needed, not completed", !"DONE".equals(fs.get("status")) && !"DONE".equals(fn.get("status")));
+		check("PAR-8 a saved bank with a qualified origin is answered on numeric/2 by pf-e05 (timed historical evidence)",
+			"pathfinder.numeric/2".equals(auth(fs).get("schema")) && "pf-e05".equals(auth(fs).get("engine")));
+		Map<String, Object> fu = node(p.plan("DESERT_TREASURE_II", new Account(staleUnqualified), false), "skill:FIREMAKING:75");
+		check("PAR-9 a saved bank without a qualified origin is omitted: numeric/1, no conditional coverage, never MALFORMED",
+			"pathfinder.numeric/1".equals(auth(fu).get("schema")) && auth(fu).get("error") == null
+				&& !Boolean.TRUE.equals(bank(fu).get("coversGap"))
+				&& (bank(fu).get("conditional") == null || !Boolean.TRUE.equals(((Map<?, ?>) bank(fu).get("conditional")).get("reachesTarget"))));
 		System.out.println("engine reply sample: " + Json.write(bank(fc).get("confirmed")).substring(0, 200));
 		System.out.println(pass + " parity checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
@@ -58,7 +67,11 @@ public final class EngineParity {
 		if (mapleLogs > 0) bank.put("1517", mapleLogs);
 		m.put("bank", bank);
 		m.put("bankComplete", bankCurrent);
-		if (!bankCurrent) m.put("bankNote", "saved 3 h ago");
+		if (!bankCurrent) {
+			m.put("bankNote", "saved 3 h ago");
+			m.put("bankCapturedAt", "2026-12-06T10:15:00Z");
+			m.put("bankOrigin", "ACCEPTED_HOST_CAPTURE");
+		}
 		Map<String, Object> carried = new LinkedHashMap<>();
 		carried.put("590", 1L);
 		m.put("carried", carried);

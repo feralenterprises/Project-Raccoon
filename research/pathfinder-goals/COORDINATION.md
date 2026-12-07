@@ -39,7 +39,20 @@ All constants were checked against the pinned client, RuneLite 1.13.8 (`8397ec71
 | SKILL_CONSTRUCTION | 221 | Staticons2.CONSTRUCTION | SKILL_CONSTRUCTION |
 | SKILL_SAILING | 228 | Staticons2.SAILING | **none in 1.13.8** |
 
-**Decision needed from the owner:** Sailing has no legacy `SpriteID` constant at the pinned client, and `SpriteIdCheck` requires both. Either the check allows gameval-only entries, or Sailing waits.
+**Verification evidence (all 24).** The proposed entries were checked with `SpriteIdCheck`'s own parsing rules (nested `gameval` classes with aliases, and legacy constants) against the pinned sources:
+
+- `gameval/SpriteID.java` sha256 `79bfb6d3…63bf0a8`
+- `SpriteID.java` sha256 `431aaac9…bf721b8e794`
+
+The 23 skills from Attack to Construction are `SOURCE_VERIFIED`: the id matches both constants.
+
+**Sailing: proposed verified contract.** `Staticons2.SAILING` = 228 at the pinned client; there is no legacy `SKILL_SAILING`, and no legacy constant uses id 228. The proposal is a declared `GAMEVAL_ONLY` entry: the legacy constant is null and the entry is explicitly marked. `SpriteIdCheck` would then require three things:
+
+1. the `gameval` constant resolves to the declared id;
+2. the legacy file has **no** constant of the entry's legacy-style name;
+3. no legacy constant uses that id for anything else.
+
+It would report `SOURCE_VERIFIED_GAMEVAL_ONLY`. Sailing passes all three today. This keeps both-constants verification for every entry that has both, and verifies Sailing as strictly as the pinned sources allow. Owner decision: adopt this rule, or keep Sailing unresolved until a client version adds the legacy constant.
 
 **Pathfinder side (done, inert):** `PathfinderGoalMap.skillIcon` looks up `NativeSprite.valueOf("SKILL_" + skill)` and draws the icon through the existing asset provider. Until an entry exists, it draws the current medallion. No Pathfinder change is needed when the entries land.
 
@@ -61,6 +74,14 @@ All constants were checked against the pinned client, RuneLite 1.13.8 (`8397ec71
 - Pathfinder adds no collector of its own (directive §9).
 
 ---
+
+## Request 4: qualified capture origin for saved banks
+
+**Owners:** Native Account Intelligence, together with the Firemaking native lane's bank custody work (PF-N01, bank custody candidate `a61b93a`). This stays within their existing qualification gates.
+
+**Ask:** when a saved (HISTORICAL) bank is admitted to the shared snapshot, carry its qualified capture origin alongside the existing `observedAt`. The values are the ones `pathfinder.numeric/2` accepts: `ACCEPTED_HOST_CAPTURE` or `SAME_ACCOUNT_STORE_RESTORE`. Per ADDENDUM-PF-E05, the host qualifies account, world, mode, clock and freshness before a capture may be sent. Pathfinder must not invent this.
+
+**Pathfinder side (done, inert):** `SnapshotAccount` passes the capture time. `NumericRequests` sends a timed numeric/2 capture only when an origin is present, and omits the bank otherwise. This is verified against the real engine (PAR-8, PAR-9).
 
 ## Request 3 (information): numeric authority model extensions
 

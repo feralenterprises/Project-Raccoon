@@ -84,7 +84,7 @@ font-size:10px;line-height:16px;color:var(--gold)}
 .col p{margin:0 0 8px;color:var(--muted);font-size:11.5px}
 .card{display:flex;gap:9px;align-items:center;padding:6px;border-radius:9px;cursor:pointer}
 .card:hover{background:#2e2619}.card .m{width:30px;height:30px;font-size:10.5px;margin:0;flex:none}
-.card .kind-ITEM{}.card b{display:block;font-weight:600;font-size:12.5px}.card small{color:var(--muted)}
+.card .kind-ITEM{}.card b{display:block;font-weight:600;font-size:12.5px}.card small{color:var(--muted);display:block}.col{max-height:520px;overflow:auto}
 .empty{color:var(--dim);font-style:italic}
 aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:14px 16px}
 aside h2{margin:0 0 4px;font-size:17px}aside .chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
@@ -200,20 +200,40 @@ function fit(){const r=$('#tree').getBoundingClientRect(),W=$('#world');const w=
 
 function list(ids,emptyText){if(!ids.length)return '<div class="empty">'+emptyText+'</div>';
  return ids.map(id=>{const n=by[id];return n?`<div class="card" data-id="${esc(id)}"><div class="${nodeClass(n)}" style="position:static;width:auto">${medal(n)}</div><div><b>${esc(n.label)}</b><small>${esc(n.sub||'')}</small></div></div>`:''}).join('')}
+// Close Goal: the same plan, focused on what matters now. Every card opens the same dock and can jump to the Big Tree.
+function leadsTo(id){const ps=(parents[id]||[]).filter(([p,t])=>t!=='opt').map(([p])=>by[p]).filter(Boolean);
+ if(!ps.length)return '';const n=ps.find(x=>x.id===plan.goal)||ps[0];return 'for '+n.label+(ps.length>1?' +'+(ps.length-1)+' more':'')}
+function bestRoute(n){const c=n.detail&&n.detail.comparison;if(!c||!c.routes)return '';const r=[...c.routes].sort((a,b)=>a.rank-b.rank)[0];
+ const bits=[];if(r.stillNeeds===0&&r.needsEvidence===0)bits.push('nothing else needed');else bits.push('needs '+r.stillNeeds+(r.needsEvidence?' (+'+r.needsEvidence+' ?)':''));if(r.coins!=null)bits.push(r.coins.toLocaleString()+' coins');
+ return 'Best-ranked route: '+r.label+' · '+bits.join(' · ')}
+function skillWay(n){const o=(n.detail.options||[]).find(x=>x.coversGap)||(n.detail.options||[]).find(x=>x.id==='train');return o?o.label+(o.text?': '+o.text:''):''}
+function card(id,extra){const n=by[id];if(!n)return '';let why=n.sub||'';const lt=leadsTo(id);
+ let more=extra?extra(n):'';if(!more&&n.kind==='SKILL')more=skillWay(n);if(!more&&n.detail&&n.detail.comparison)more=bestRoute(n);
+ return `<div class="card" data-id="${esc(id)}"><div class="${nodeClass(n)}" style="position:static;width:auto">${medal(n)}</div><div style="flex:1"><b>${esc(n.label)}</b><small>${esc(why)}${lt?' · '+esc(lt):''}</small>${more?`<div class="stat" style="font-size:11px;margin-top:2px">${esc(more)}</div>`:''}</div><span class="link" data-map="${esc(id)}" title="Show on the Big Tree">map ↗</span></div>`}
+function cards(ids,empty,extra){return ids.length?ids.map(id=>card(id,extra)).join(''):'<div class="empty">'+empty+'</div>'}
 function renderClose(){$('#tree').style.display='none';const c=$('#close');c.style.display='block';const v=plan.views.closeGoal,g=goalNode();
- const col=(t,p,ids,e)=>`<div class="col"><h3>${t}</h3><p>${p}</p>${list(ids,e)}</div>`;
- c.innerHTML=`<div class="destcard"><div class="${nodeClass(g)}" style="position:static;width:auto">${medal(g)}</div><div><div class="stat">Destination</div><h2 style="margin:2px 0">${esc(g.label)}</h2>
- <div class="stat">${esc(g.sub||'')} · ${plan.progress.done} / ${plan.progress.total} of the required journey complete</div>
- <button class="primary" id="toTree">Open the full map</button></div></div><div class="cols">`+
- col('Do now','Relevant and possible with what the account shows today.',v.actionable,'Nothing can be done yet with the evidence available.')+
- col('Still needed for the destination','Its own outstanding requirements.',v.outstanding,'Every direct requirement is met.')+
- col('Items to bring','Needed at some point in the quest. When and how is never shown.',v.itemsToBring,'Every item is accounted for.')+
- col('Choices along the way','Needed steps with more than one way: training methods, boosts, banked supplies, routes, either/or.',v.alternatives,'No open choices.')+
- col('Needs evidence','Can\'t be verified from the account right now. Never treated as missing.',v.needsEvidence,'Nothing unverified.')+
- col('Serves several goals','Progress here counts toward more than one requirement.',v.servesSeveral,'Nothing shared yet.')+
- col('Optional preparation','Combat prep and recommendations. Never a gate.',v.optionalPrep,'No optional preparation listed.')+
- col('Rewards & unlocks','What finishing the destination opens up.',v.benefits,'No rewards recorded for this destination yet.')+'</div>';
- c.querySelectorAll('.card').forEach(e=>e.onclick=()=>select(e.dataset.id));$('#toTree').onclick=()=>setView('tree')}
+ const timing=(g.detail&&g.detail.requirementTiming)||{};const startIds=(g.requires||[]).filter(r=>timing[r]==='START'||!Object.keys(timing).length);
+ const met=startIds.filter(r=>by[r]&&by[r].status==='DONE'),unk=startIds.filter(r=>by[r]&&by[r].status==='UNKNOWN'),miss=startIds.filter(r=>by[r]&&!['DONE','UNKNOWN','INFO'].includes(by[r].status));
+ const ready=g.status==='DONE'?'Completed':miss.length?'Not ready to start yet':unk.length?'Possibly ready: some evidence is missing':'Ready to start';
+ const items=(g.prepares||[]).map(i=>by[i]).filter(n=>n&&n.kind==='ITEM');
+ const col=(t,p,body,cls)=>`<div class="col${cls?' '+cls:''}"><h3>${t}</h3><p>${p}</p>${body}</div>`;
+ c.innerHTML=`<div class="destcard"><div class="${nodeClass(g)}" style="position:static;width:auto">${medal(g)}</div><div style="flex:1"><div class="stat">Destination</div><h2 style="margin:2px 0">${esc(g.label)}</h2>
+ <div class="stat">${plan.progress.done} / ${plan.progress.total} of the required journey complete · ${v.actionable.length} things you can do now</div>
+ <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><span class="chip ${miss.length?'UNNECESSARY':unk.length?'UNKNOWN':'COMPLETE'}">${esc(ready)}</span>
+ <span class="chip">To start: ${met.length} met · ${miss.length} missing · ${unk.length} unverified</span><span class="chip">Items: ${items.filter(i=>i.status==='DONE').length} have · ${items.filter(i=>i.status==='READY').length} short · ${items.filter(i=>i.status==='UNKNOWN').length} unverified</span></div></div>
+ <div><button class="primary" id="toTree">Open the full map</button></div></div><div class="cols">`+
+ col('Do now','Relevant and possible with what the account shows today, nearest the destination first.',cards(v.actionable,'Nothing can be done yet with the evidence available.'))+
+ col('Still needed to start',(Object.keys(timing).length?'The destination\'s start requirements that are not met yet.':'The destination\'s own outstanding requirements.'),cards(miss.concat(Object.keys(timing).length?[]:v.outstanding.filter(x=>!miss.includes(x))),'Every start requirement is met or unverified.'))+
+ col('Also required (timing not stated)','Required for the quest; the sources do not say whether before starting.',cards(v.outstanding.filter(r=>!startIds.includes(r)),'Nothing else outstanding.'))+
+ col('Items to bring','Needed at some point in the quest. When and how is never shown.',cards(v.itemsToBring,'Every item is accounted for.',n=>{const d=n.detail;if(n.kind!=='ITEM'||d.quantity==null)return '';return 'Need '+(d.planDemand||d.quantity)+' · proven now '+(d.ownedNow||0)+(d.lastSeen!=null&&n.status==='UNKNOWN'?' · last seen '+d.lastSeen:'')}))+
+ col('Choices along the way','Needed steps with more than one way. Every way stays open; the ranking is advice.',cards(v.alternatives,'No open choices.'))+
+ col('Needs evidence','Can\'t be verified from the account right now. Never treated as missing.',cards(v.needsEvidence,'Nothing unverified.'))+
+ col('Serves several goals','Progress here counts toward more than one requirement.',cards(v.servesSeveral,'Nothing shared yet.'))+
+ col('Optional preparation','Combat prep and recommendations. Never a gate.',cards(v.optionalPrep.filter(i=>by[i]&&by[i].kind!=='ADVICE').slice(0),'No optional preparation listed.'))+
+ col('Rewards & unlocks','What finishing the destination opens up.',cards(v.benefits.filter(i=>by[i]&&by[i].detail.questId===goalId),'No rewards recorded for this destination yet.'))+'</div>'+
+ `<div class="note" style="margin-top:14px">Close Goal and the Big Tree are two views of one plan. Pathfinder prepares the adventure; it never shows quest steps, dialogue, puzzle solutions or an in-quest route.</div>`;
+ c.querySelectorAll('.card').forEach(e=>e.onclick=ev2=>{if(ev2.target.dataset.map){view='tree';document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v==='tree'));select(ev2.target.dataset.map);center(ev2.target.dataset.map);return}select(e.dataset.id)});
+ $('#toTree').onclick=()=>setView('tree')}
 
 function ev(e,out){if(!e)return out;if(Array.isArray(e)){e.forEach(x=>ev(x,out));return out}
  if(e.source==='osrs-wiki')out.push(`<a href="${esc(e.url)}" target="_blank" rel="noopener">OSRS Wiki</a> · retrieved ${esc(e.retrieved)}`);

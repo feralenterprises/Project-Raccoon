@@ -68,7 +68,28 @@ These are **genuine model limits, not data gaps.** Exporting only the fitting su
 
 Once the engine declares a skill, the goal planner defers to it immediately. No planner change is needed; the authority's `declaredSkills()` decides. The planner's provisional projection for that skill then stops being computed. Firemaking's own coverage (16 log types here versus 4 qualified methods) is likewise for the engine and Firemaking owners to decide. Nothing here changes the qualified Firemaking boundary.
 
+## numeric/2 timed-bank contract (R2 owner response, reconciled)
+
+`NumericRequests` follows ADDENDUM-PF-E05 exactly, preserving historical evidence semantics:
+
+| Evidence | Sent as |
+|---|---|
+| Current, complete bank | `numeric/1`, `account/2`, bank `CURRENT` (the unchanged path) |
+| Saved bank **with** a host-qualified origin | `numeric/2`, `account/3`, bank `HISTORICAL` with `provenance {TIMED_BANK_CAPTURE, capturedAtUtc (original capture time), origin}`. **No `capturedRevision`.** |
+| Saved bank **without** a qualified origin | **Omitted** ("unqualified evidence is omitted, never sent") |
+| Partly seen bank, inventory that isn't current | **Omitted** |
+
+The R2 adapter sent a saved bank as `numeric/1` HISTORICAL with an invented `capturedRevision: 0`. **That is removed.** No revision or capture field is ever invented.
+
+- The capture time comes from the central snapshot (`ContainerObservation.observedAt`).
+- The central snapshot doesn't yet carry a qualified capture origin. Today a saved bank therefore never reaches the authority, and the planner shows it only as "last seen, not proof of now". COORDINATION.md request 4 asks the central and native owners for the origin.
+
+Against the real engine (`04fe81e`), **9/9** (PAR-1…9):
+
+- PAR-8: a saved bank with a qualified origin is answered on numeric/2 by `pf-e05` as conditional stock only.
+- PAR-9: without an origin, the bank is omitted. No MALFORMED, no conditional coverage.
+- Unit tests: NUM-5…7.
+
 ## Not reconciled here (needs the engine owner)
 
-- `pathfinder.numeric/2` (timed historical bank). The port is version-neutral; the request builder currently sends numeric/1, where a saved bank is HISTORICAL with `capturedRevision` 0.
 - Per-skill evidence status: **fixed in this pass.** A saved level now travels as `levelStale` from the central snapshot, is sent to the authority as STALE, proves a requirement only when it already meets it, and otherwise shows unknown (STALE-1).

@@ -103,6 +103,10 @@ public final class SnapshotAccount {
 			m.put("bankComplete", bank.state() == ContainerState.CURRENT);
 			m.put("bankNote", bank.state() == ContainerState.CURRENT ? "current"
 				: bank.state() == ContainerState.HISTORICAL ? "saved " + age(bank.observedAt(), now) : "partly seen");
+			// The original capture time travels with a saved bank. Its origin is not set: the central snapshot does not yet
+			// qualify a capture's origin (ACCEPTED_HOST_CAPTURE / SAME_ACCOUNT_STORE_RESTORE), so the numeric authority
+			// never receives this bank (see research/pathfinder-goals/COORDINATION.md, request 4).
+			if (bank.state() == ContainerState.HISTORICAL && bank.observedAt() != null) m.put("bankCapturedAt", bank.observedAt().toString());
 		}
 		ContainerObservation inv = s.container(Container.INVENTORY);
 		ContainerObservation eq = s.container(Container.EQUIPMENT);
