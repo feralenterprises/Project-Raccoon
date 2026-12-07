@@ -157,6 +157,7 @@ public final class HomeDashboardTests {
 	}
 
 	private static void mounted(HomeInputs inputs, FrozenPackageAssets assets, Path screenshots) {
+		Set<Integer> requestedItemIcons = new java.util.HashSet<>();
 		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
 			@Override public BufferedImage art(ArtKey key) {
 				String file = key.candidateFile();
@@ -164,6 +165,10 @@ public final class HomeDashboardTests {
 			}
 			@Override public BufferedImage nativeSprite(NativeSprite sprite, Runnable loaded) { return null; }
 			@Override public BufferedImage item(int itemId, int quantity, Runnable loaded) { return assets == null ? null : assets.item(itemId); }
+			@Override public BufferedImage itemIcon(int itemId, int quantity, Runnable loaded) {
+				requestedItemIcons.add(itemId);
+				return item(itemId, quantity, loaded);
+			}
 			@Override public String provenance() { return "Synthetic HOME-001 fixture"; }
 		});
 		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
@@ -194,6 +199,7 @@ public final class HomeDashboardTests {
 
 			generation = fixtures.bind();
 			check(fixtures.publish(advanced(generation, history())), "Signed-in account publishes through the normal dispatcher");
+			if (assets == null) check(requestedItemIcons.contains(1391), "Missing frozen upkeep sprites request the native item cache");
 			for (int width : new int[] {263, 300, 338}) {
 				size(comp, width);
 				for (String id : List.of("home-win-link", "home-activity", "home-goal", "home-tip")) {

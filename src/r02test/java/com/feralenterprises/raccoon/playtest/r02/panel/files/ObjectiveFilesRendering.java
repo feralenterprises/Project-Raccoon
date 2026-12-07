@@ -57,10 +57,15 @@ public final class ObjectiveFilesRendering {
 	}
 
 	private static void run() {
+		java.util.Set<Integer> requestedItemIcons = new java.util.HashSet<>();
 		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
 			public BufferedImage art(ArtKey key) { return null; }
 			public BufferedImage nativeSprite(NativeSprite sprite, Runnable onLoaded) { return null; }
 			public BufferedImage item(int itemId, int quantity, Runnable onLoaded) { return null; }
+			@Override public BufferedImage itemIcon(int itemId, int quantity, Runnable onLoaded) {
+				requestedItemIcons.add(itemId);
+				return null;
+			}
 			public String provenance() { return "OBJ-001 public rendering"; }
 		});
 		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
@@ -151,6 +156,8 @@ public final class ObjectiveFilesRendering {
 			}
 		}
 		ui.setTypography(TextScale.DEFAULT, false);
+		check("Graceful progress requests all six exact native item sprites",
+			requestedItemIcons.containsAll(List.of(11850, 11852, 11854, 11856, 11858, 11860)));
 		check("paused agility detail marks the live session not counted", pausedLabelSeen);
 		check("layout audit " + (audited - issues.size()) + "/" + audited + " (5 Feral Files states x 225/263/280 px x " + TextScale.values().length
 			+ " scales x regular/bold)" + (issues.isEmpty() ? "" : " " + issues.subList(0, Math.min(3, issues.size()))), issues.isEmpty() && audited == 5 * 3 * 2 * TextScale.values().length);

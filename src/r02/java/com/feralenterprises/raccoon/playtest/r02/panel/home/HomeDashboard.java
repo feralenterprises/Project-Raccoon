@@ -47,6 +47,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 	private final Label signIn;
 	private final Runnable stopActivity, stopObjectives;
 	private final Runnable layoutChanged = this::relayout;
+	private final Runnable itemSpriteLoaded = this::repaint;
 	private final Timer clock = new Timer(60_000, e -> refresh());
 	private AccountScope renderedScope;
 	private boolean refreshQueued, disposed;
@@ -240,6 +241,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 		if (rogue != null && "prison_of_raeun".equals(entry.portrait)) return rogue;
 		var assets = context.assets();
 		BufferedImage image = entry.itemId > 0 ? assets.item(entry.itemId) : null;
+		if (image == null && entry.itemId > 0) image = context.ui().assets().itemIcon(entry.itemId, 1, itemSpriteLoaded);
 		if (image == null && entry.portrait != null) image = assets.portrait(entry.portrait);
 		if (image == null && entry.skill != null) image = assets.skillIcon(entry.skill);
 		return image;

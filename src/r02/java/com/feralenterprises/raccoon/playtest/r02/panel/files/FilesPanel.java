@@ -72,6 +72,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private final FilesModel.Presentation presentation;
 	private final BufferedImage stone, wood;
 	private final Runnable textScaleChanged = this::render;
+	private final Runnable itemSpriteLoaded = this::repaint;
 	private final SearchField search;
 	private final RDropdown<String> filter;
 	private final StackPanel sessionList = new StackPanel(0);
@@ -927,14 +928,17 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		g.setFont(oldFont);
 	}
 
-	private BufferedImage itemImage(int id) { return context.assets().item(id); }
+	private BufferedImage itemImage(int id) {
+		BufferedImage frozen = context.assets().item(id);
+		return frozen != null ? frozen : uiContext.assets().itemIcon(id, 1, itemSpriteLoaded);
+	}
 
 	/** Frozen icon keys: {@code i<id>.png} item, {@code s-<skill>.png} skill, {@code <encounter>.png} portrait. */
 	private BufferedImage icon(String key) {
 		if (key == null || !key.endsWith(".png")) return null;
 		String k = key.substring(0, key.length() - 4);
 		R02Assets a = context.assets();
-		if (k.matches("i\\d+")) return a.item(Integer.parseInt(k.substring(1)));
+		if (k.matches("i\\d+")) return itemImage(Integer.parseInt(k.substring(1)));
 		if (k.startsWith("s-")) return a.skillIcon(k.substring(2));
 		return a.portrait(k);
 	}
