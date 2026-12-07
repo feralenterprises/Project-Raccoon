@@ -104,7 +104,7 @@ final class GoalSidebar extends StackPanel {
 			if (++shown == 3) break;
 		}
 		add(next);
-		add(button("pf-open-journey", "View Full Journey (" + gm.route.size() + " steps)", () -> openGoalMap.accept(JOURNEY)));
+		add(button("pf-open-journey", "View Full Journey", () -> openGoalMap.accept(JOURNEY)));
 		add(button("pf-open-goal-map", "Open Pathfinder Map", () -> openGoalMap.accept(null)));
 	}
 }
