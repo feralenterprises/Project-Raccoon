@@ -1142,7 +1142,7 @@ The SETTINGS-001 draft (#113) can consume the same neutral snapshot and preview 
 
 ### SETTINGS-001 — native Settings consolidation (Dec 6 Pacific)
 
-**Candidate published / HOLD before promotion.** [Draft PR #113](https://github.com/feralenterprises/Project-Raccoon/pull/113) at `86be954f4d884e230a6125798b12d942501039de`, based on Windows playtest `11dcef858e3aaae7c99bb54453e509499c10c1eb`. Exact-head [hosted run 47719563673](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719563673) passed all five jobs. Local Java 11 compile against RuneLite 1.13.8 passed. Native Swing evidence includes 263 px and 320 px fixture renders, 14 Settings checks, 18 width checks, 6 icon-order checks, and four fresh JVM typography phases. Signed-in RuneLite verification and owner acceptance are pending.
+**ON_PLAYTEST / signed-in RuneLite acceptance pending.** The owner authorized promotion of [PR #113](https://github.com/feralenterprises/Project-Raccoon/pull/113). Windows playtest was fast-forwarded from HOME-001 `ece26c1fe9022f1c22e252a008c3cba1b9e79e84` to the combined `9faef4ec9b7e99e7666b1e9f2e1da2f54b9f8245`, and the branch head was verified. [Combined hosted run 47721115875](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47721115875) passed all five jobs. The combined build also passed 65 local HOME-001 checks and 14 SETTINGS-001 checks, plus a Java 11 build against RuneLite 1.13.8. The original Settings candidate `86be954f4d884e230a6125798b12d942501039de` passed its five-job qualification in [run 47719563673](https://github.com/feralenterprises/Project-Raccoon/actions/runs/47719563673). Existing native Swing evidence covers 263 px and 320 px fixture renders, 18 width checks, 6 icon-order checks, and four fresh JVM typography phases.
 
 | Component | Disposition |
 |---|---|
@@ -1151,7 +1151,7 @@ The SETTINGS-001 draft (#113) can consume the same neutral snapshot and preview 
 | Bank Integration | Settings owns the existing shared Auto/Header preference. Actual placement is read from the open bank per action. Independent preferences would require per-action placement keys that inherit the shared setting plus per-action reconciliation in the saved-tab lifecycle. |
 | Account Intelligence | Capture and saved timestamps use admitted account evidence. Current Activity shows the account's tracking status. The producer does not publish a separate capture or calibration timestamp. Feral Files shows the latest completed login's recorded end time. Scope suspension clears all account rows. |
 
-Owner walkthrough on the exact candidate: verify slider, handle, order reset and profile restart. Reopen the bank in both modes, verify fallback and personal tags, then sign out and switch accounts while checking that Settings clears account evidence. Hold the candidate pending review.
+Owner walkthrough on the exact candidate: verify slider, handle, order reset and profile restart. Reopen the bank in both modes, verify fallback and personal tags, then sign out and switch accounts while checking that Settings clears account evidence.
 
 ### PREP-L02-I — independent scope receipt (Dec 6 Pacific)
 
