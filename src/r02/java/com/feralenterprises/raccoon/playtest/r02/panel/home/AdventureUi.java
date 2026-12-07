@@ -430,7 +430,7 @@ public final class AdventureUi {
 		private BufferedImage icon;
 		private String fallback, title, subtitle, end;
 		private final String chevron;
-		private final Label detail;
+		private Label detail;
 		private boolean open, last, iconless;
 		private Color titleColor = ROW_TITLE;
 
@@ -456,7 +456,24 @@ public final class AdventureUi {
 			});
 		}
 
-		void setLast(boolean last) { this.last = last; repaint(); }
+		void setDetailText(String text) {
+			if (text == null) {
+				if (detail == null) return;
+				remove(detail);
+				detail = null;
+				open = false;
+			} else if (detail == null) {
+				detail = new Label(ui, text, Style.TINY, DETAIL).detailRule();
+				detail.setVisible(false);
+				add(detail);
+			} else {
+				detail.setText(text);
+			}
+			revalidate();
+			repaint();
+		}
+
+		void setLast(boolean last) { if (this.last != last) { this.last = last; repaint(); } }
 		void setIconless(boolean iconless) { this.iconless = iconless; }
 		void setTitleColor(Color titleColor) { this.titleColor = titleColor; }
 

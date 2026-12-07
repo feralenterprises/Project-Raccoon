@@ -33,6 +33,8 @@ import com.feralenterprises.raccoon.ui.theme.TextScale;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
+import java.awt.SecondaryLoop;
+import java.awt.Toolkit;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -178,8 +180,23 @@ public final class HomeDashboardTests {
 			ui.setTypography(TextScale.DEFAULT, false);
 			check(row(comp, "home-activity").subtitle().contains("3,579 XP"), "Home uses the Current Activity publication");
 			check(row(comp, "home-goal").subtitle().equals("68 / 100"), "Home displays verified goal progress");
+			AdventureUi.Row kingdom = row(comp, "home-maintenance");
+			kingdom.setOpen(true);
+			var activityBefore = row(comp, "home-activity");
+			var tipBefore = row(comp, "home-tip");
+			tipBefore.setOpen(true);
+			check(fixtures.publish(advanced(generation, history(), 2, 90000)), "Same-account upkeep changes while Home is open");
+			flushEdt();
+			check(row(comp, "home-maintenance") == kingdom && kingdom.open()
+				&& kingdom.getToolTipText().contains("90,000") && kingdom.getAccessibleContext().getAccessibleDescription().contains("90,000"),
+				"Live upkeep refresh changes an expanded row in place");
+			check(row(comp, "home-activity") == activityBefore && row(comp, "home-tip") == tipBefore && tipBefore.open(),
+				"Unrelated Home controls are not replaced by an upkeep refresh");
 			click(row(comp, "home-goal"));
 			check(RouteId.FILES.id().equals(comp.navigator().current()), "Goal opens Feral Files");
+			check(fixtures.publish(advanced(generation, history(), 3, 95000)), "Same-account reading publishes while Feral Files is open");
+			flushEdt();
+			check(RouteId.FILES.id().equals(comp.navigator().current()), "Background data cannot replace the selected route");
 			comp.shell().goBack();
 			click(row(comp, "home-activity"));
 			check(RouteId.ACTIVITY.id().equals(comp.navigator().current()), "Activity opens its native route");
@@ -246,7 +263,17 @@ public final class HomeDashboardTests {
 		return FixtureSnapshot.builder(scope).revision(revision).currentLogin(login).build();
 	}
 
+	private static void flushEdt() {
+		SecondaryLoop loop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+		SwingUtilities.invokeLater(loop::exit);
+		if (!loop.enter()) throw new AssertionError("Unable to drain pending Swing refresh");
+	}
+
 	private static FixtureSnapshot advanced(int generation, List<ArchiveRecord> history) {
+		return advanced(generation, history, 1, 120000);
+	}
+
+	private static FixtureSnapshot advanced(int generation, List<ArchiveRecord> history, int revision, long coffer) {
 		Instant expiry = NOW.plus(Duration.ofHours(2));
 		AccountMaintenance maintenance = new AccountMaintenance(Map.of(
 			Benefit.BATTLESTAVES, new Claim(AccountMaintenance.Confidence.VERIFIED, AccountMaintenance.Status.AVAILABLE,
@@ -255,9 +282,9 @@ public final class HomeDashboardTests {
 				NOW, expiry, expiry, "Synthetic player confirmation."),
 			Benefit.TEARS_OF_GUTHIX, new Claim(AccountMaintenance.Confidence.ESTIMATED, AccountMaintenance.Status.COOLDOWN,
 				NOW, expiry, expiry, "Synthetic last-play estimate.")),
-			Evidence.quantity(120000, NOW, "Synthetic"), Evidence.count(88, NOW, "Synthetic"), Evidence.verified(true, NOW, "Synthetic"));
+			Evidence.quantity(coffer, NOW, "Synthetic"), Evidence.count(88, NOW, "Synthetic"), Evidence.verified(true, NOW, "Synthetic"));
 		Evidence<QuestState> complete = Evidence.verified(QuestState.COMPLETE, NOW, "Synthetic");
-		return FixtureSnapshot.builder(AccountScope.of(ACCOUNT, generation)).generation(generation).revision(1)
+		return FixtureSnapshot.builder(AccountScope.of(ACCOUNT, generation)).generation(generation).revision(revision)
 			.quest("Throne of Miscellania", complete).quest("Tears of Guthix", complete)
 			.diary("Varrock Easy", complete).diary("Kandarin Hard", complete)
 			.diary("Wilderness Easy", Evidence.verified(QuestState.NOT_STARTED, NOW, "Synthetic"))
