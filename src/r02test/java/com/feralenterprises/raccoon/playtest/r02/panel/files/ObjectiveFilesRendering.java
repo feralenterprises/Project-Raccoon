@@ -90,6 +90,22 @@ public final class ObjectiveFilesRendering {
 		feed.listener.run();
 		String graceful = svc.book().objectives.get(0).id, agility = svc.book().objectives.get(2).id;
 
+		var agilityProgress = svc.board().entries.stream().filter(p -> p.objective.id.equals(agility)).findFirst().orElseThrow();
+		var agilityXp = agilityProgress.lines.get(0);
+		check("level meter uses absolute XP shown in the objective headline", agilityXp.have != null && agilityXp.need != null
+			&& Math.abs(FilesPanel.visibleObjectiveFraction(agilityProgress) - agilityXp.have / (double) agilityXp.need) < 0.00001);
+		ObjectiveNativeEvidence.size(comp, 263);
+		comp.navigator().navigate("files");
+		ObjectiveNativeEvidence.size(comp, 263);
+		FilesPanel filesPage = (FilesPanel) ObjectiveNativeEvidence.page(comp);
+		check("Ræun resolves the bundled Rogue without private pictures", filesPage.activityIcon(ObjectiveTemplates.RAEUN) != null);
+		var footer = comp.shell().footnote();
+		var container = footer.getParent();
+		check("one pinned footer outside the scrolling Feral Files route", container != null
+			&& !SwingUtilities.isDescendingFrom(footer, filesPage)
+			&& footer.getY() + footer.getHeight() == container.getHeight()
+			&& ObjectiveNativeEvidence.named(comp.shell(), "files-footer") == null);
+
 		// Content: the live course is labelled whole; credited archive is "Counted sessions"; the note explains both.
 		ObjectiveNativeEvidence.size(comp, 263);
 		comp.navigator().navigate(RouteRequest.of("files", RouteRequest.Param.OBJECTIVE, agility));
