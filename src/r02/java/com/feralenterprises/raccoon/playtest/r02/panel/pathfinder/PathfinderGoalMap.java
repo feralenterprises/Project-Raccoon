@@ -527,8 +527,9 @@ final class PathfinderGoalMap extends JPanel {
 			}
 		}
 
-		/** Item art for item and recommendation nodes, or null (no ids, or the client has not loaded it yet). */
+		/** Item art for item and recommendation nodes, skill icons for skill nodes; null when unavailable. */
 		private java.awt.image.BufferedImage itemIcon(MapNode n) {
+			if ("SKILL".equals(n.kind)) return skillIcon(String.valueOf(n.detail.get("skill")));
 			if (!"ITEM".equals(n.kind) && !"RECOMMENDATION".equals(n.kind)) return null;
 			Object ids = n.detail.get("itemIds");
 			if (!(ids instanceof List) || ((List<?>) ids).isEmpty()) return null;
@@ -537,6 +538,19 @@ final class PathfinderGoalMap extends JPanel {
 			int qty = q instanceof Number ? (int) Math.max(1, Math.min(Integer.MAX_VALUE, ((Number) q).longValue())) : 1;
 			try {
 				return uiContext.assets().itemIcon(id, qty, this::repaint);
+			} catch (RuntimeException e) {
+				return null;
+			}
+		}
+
+		/**
+		 * Authentic skill icon from the shared sprite catalogue, looked up by name ({@code SKILL_<SKILL>}) so the map draws
+		 * it as soon as the catalogue owner adds the entry, and draws the plain medallion until then. Nothing is bundled.
+		 */
+		private java.awt.image.BufferedImage skillIcon(String skill) {
+			try {
+				com.feralenterprises.raccoon.ui.asset.NativeSprite s = com.feralenterprises.raccoon.ui.asset.NativeSprite.valueOf("SKILL_" + skill);
+				return uiContext.assets().nativeSprite(s, this::repaint);
 			} catch (RuntimeException e) {
 				return null;
 			}

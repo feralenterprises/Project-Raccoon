@@ -40,6 +40,8 @@ public final class Account {
 	public final java.util.Set<String> levelsStale;
 	/** Verified account type (REGULAR, IRONMAN, ULTIMATE, HARDCORE, GROUP, ...), or null when unknown. */
 	public final String accountType;
+	/** Verified active spellbook (NORMAL, ANCIENT, LUNAR, ARCEUUS), or null until central evidence provides it. */
+	public final String spellbook;
 
 	@SuppressWarnings("unchecked")
 	public Account(Map<String, Object> m) {
@@ -80,6 +82,7 @@ public final class Account {
 		questPointsObserved = m.get("questPoints") == null ? null : ((Long) m.get("questPoints")).intValue();
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
 		accountType = (String) m.get("accountType");
+		spellbook = (String) m.get("spellbook");
 	}
 
 	@SuppressWarnings("unchecked")

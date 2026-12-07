@@ -311,6 +311,14 @@ public final class GoalPlannerTests {
 		Map<String, Object> stalePlan = new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(staleLv), false);
 		check("STALE-1 a saved level below the target is unknown, not a gap to train; a saved level above it still proves it",
 			"UNKNOWN".equals(node(stalePlan, "skill:MAGIC:75").get("status")) && "DONE".equals(node(stalePlan, "skill:HERBLORE:62").get("status")));
+		Map<String, Object> anc = acct(bank(0), true);
+		anc.put("spellbook", "ANCIENT");
+		Map<String, Object> lun = acct(bank(0), true);
+		lun.put("spellbook", "LUNAR");
+		check("BOOK-1 the spellbook requirement is met only from verified evidence; another book is a step; none is unknown",
+			"DONE".equals(node(new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(anc), false), "spellbook:ANCIENT").get("status"))
+				&& "READY".equals(node(new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(lun), false), "spellbook:ANCIENT").get("status"))
+				&& "UNKNOWN".equals(node(stalePlan, "spellbook:ANCIENT").get("status")));
 		Map<String, Object> noAuth = new GoalPlanner(kf).plan("DESERT_TREASURE_II", new Account(m), false);
 		check("NUM-4 without a wired authority the planner's figures are marked provisional, never authoritative",
 			"PROVISIONAL".equals(detail(node(noAuth, "skill:FIREMAKING:75")).get("numericBasis")));

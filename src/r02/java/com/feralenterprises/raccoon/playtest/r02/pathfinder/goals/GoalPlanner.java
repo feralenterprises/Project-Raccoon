@@ -1094,10 +1094,14 @@ public final class GoalPlanner {
 				if ("RECOMMENDATION".equals(n.kind) && !DONE.equals(s)) s = UNKNOWN.equals(s) ? UNKNOWN : INFO;
 				break;
 			}
-			case "SPELLBOOK":
-				s = UNKNOWN;
-				n.sub = "Spellbook not read";
+			case "SPELLBOOK": {
+				// Evaluated only from verified central evidence (VarbitID.SPELLBOOK via Native Account Intelligence).
+				String want = (String) n.detail.get("spellbook");
+				if (b.a.spellbook == null) { s = UNKNOWN; n.sub = "Spellbook not read"; }
+				else if (b.a.spellbook.equals(want)) { s = DONE; n.sub = "On the " + title(want) + " spellbook"; }
+				else { s = READY; n.sub = "Currently " + title(b.a.spellbook); }
 				break;
+			}
 			case "GEAR":
 				s = UNKNOWN;
 				n.sub = "Your choice · not tracked";

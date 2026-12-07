@@ -75,3 +75,23 @@
 - **All 20 other R02 suites:** results and exit codes identical to base `7347b49`.
 - **HostTests:** 409 passed, with the same 2 jar-build failures as base (the framework and workbench jars can't be built offline).
 - **Living-map prototype:** headless Chrome; 0 script errors; 182 of 182 nodes reachable with "Expand all"; screenshots in the knowledge package.
+
+## 5. Follow-up to the owner response (2026-12-06, second pass)
+
+This pass is on `dev/pathfinder-goals-r2`, rebased onto canonical playtest `9578127`. The delivered `dev/pathfinder-goals` (`d30d8f8`) and its patches are unchanged.
+
+| Owner priority | What was done |
+|---|---|
+| Reconcile with the research engine; one numeric authority | `NumericAuthority` port to the engine's `pathfinder.numeric/1`. For skills the engine declares, completion and owned-stock projections come only from the engine; everything else is marked PROVISIONAL. Verified against the real engine (`04fe81e`), 7/7. See `reconcile/RECONCILIATION.md`, which also lists the engine model extensions needed for one system across every skill. |
+| Alternatives never become mandatory | Two leaks fixed: shared-supply reservation and quest-point planning no longer count alternative-only levels or quests, or finished ones. Property check over all 269 goals (ALT-INV). |
+| Deduplicate across sources | `FactSheets` merges every source into one sheet per quest. Matched facts are kept once with every source listed; differences are recorded as conflicts. Consumed items needed by several quests add up across the plan. |
+| Expand reusable knowledge | Items to bring, recommendations, fights and rewards for all 232 quests and miniquests from Quest Helper (BSD-2, bundled). Bundles keep each member's quantity; shared item collections resolve. |
+| Route comparisons | Per alternative: still needed, XP to train, coin cost, secondary benefits. Time is explicitly not estimated (no cleared rates data). |
+| Big Tree and Close Goal preserved | Both views unchanged in structure. Comparisons appear in both docks. Disclosure is progressive (alternative-only routes and other quests' rewards open on demand); "Expand all" reaches every node. |
+| Skill sprites and spellbook evidence | Requests to the shared-system owners, with constants verified at the pinned client, are in `COORDINATION.md`. The Pathfinder side of both is built and inert. |
+| Spoiler-free | Only preparation facts: items, recommendations, fights, rewards. No steps, sections, dialogue or puzzle content. |
+
+Not done, and why:
+
+- **Monsters, drops, minigames, transportation:** no cleared redistributable source has been imported yet. Shortest Path (BSD-2) transports and the Wiki's drop tables are the candidates. The research authorization covers studying them; redistribution still needs clearance per source.
+- **Time estimates:** no cleared rates data.
