@@ -57,10 +57,15 @@ public final class ObjectiveFilesRendering {
 	}
 
 	private static void run() {
+		java.util.Set<Integer> requestedItemIcons = new java.util.HashSet<>();
 		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
 			public BufferedImage art(ArtKey key) { return null; }
 			public BufferedImage nativeSprite(NativeSprite sprite, Runnable onLoaded) { return null; }
 			public BufferedImage item(int itemId, int quantity, Runnable onLoaded) { return null; }
+			@Override public BufferedImage itemIcon(int itemId, int quantity, Runnable onLoaded) {
+				requestedItemIcons.add(itemId);
+				return null;
+			}
 			public String provenance() { return "OBJ-001 public rendering"; }
 		});
 		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
@@ -89,6 +94,24 @@ public final class ObjectiveFilesRendering {
 			new Course(2, 0, 70, 2, 9, 0, 118_600, 239_800, 2, 420, 29, 300, 525, 20, 0, true, laps, List.of(), 2));
 		feed.listener.run();
 		String graceful = svc.book().objectives.get(0).id, agility = svc.book().objectives.get(2).id;
+
+		var agilityProgress = svc.board().entries.stream().filter(p -> p.objective.id.equals(agility)).findFirst().orElseThrow();
+		var agilityXp = agilityProgress.lines.get(0);
+		check("level meter uses absolute XP shown in the objective headline", agilityXp.have != null && agilityXp.need != null
+			&& Math.abs(FilesPanel.visibleObjectiveFraction(agilityProgress) - agilityXp.have / (double) agilityXp.need) < 0.00001);
+		ObjectiveNativeEvidence.size(comp, 263);
+		comp.navigator().navigate("files");
+		ObjectiveNativeEvidence.size(comp, 263);
+		FilesPanel filesPage = (FilesPanel) ObjectiveNativeEvidence.page(comp);
+		check("Ræun resolves the bundled Rogue without private pictures", filesPage.activityIcon(ObjectiveTemplates.RAEUN) != null);
+		var footer = comp.shell().footnote();
+		var container = footer.getParent();
+		check("one pinned footer outside the scrolling Feral Files route", container != null
+			&& container.getLayout() instanceof java.awt.BorderLayout
+			&& java.awt.BorderLayout.SOUTH.equals(((java.awt.BorderLayout) container.getLayout()).getConstraints(footer))
+			&& !SwingUtilities.isDescendingFrom(footer, comp.shell().scrollPane())
+			&& footer.getY() + footer.getHeight() == container.getHeight() - container.getInsets().bottom
+			&& ObjectiveNativeEvidence.named(comp.shell(), "files-footer") == null);
 
 		// Content: the live course is labelled whole; credited archive is "Counted sessions"; the note explains both.
 		ObjectiveNativeEvidence.size(comp, 263);
@@ -133,6 +156,8 @@ public final class ObjectiveFilesRendering {
 			}
 		}
 		ui.setTypography(TextScale.DEFAULT, false);
+		check("Graceful progress requests all six exact native item sprites",
+			requestedItemIcons.containsAll(List.of(11850, 11852, 11854, 11856, 11858, 11860)));
 		check("paused agility detail marks the live session not counted", pausedLabelSeen);
 		check("layout audit " + (audited - issues.size()) + "/" + audited + " (5 Feral Files states x 225/263/280 px x " + TextScale.values().length
 			+ " scales x regular/bold)" + (issues.isEmpty() ? "" : " " + issues.subList(0, Math.min(3, issues.size()))), issues.isEmpty() && audited == 5 * 3 * 2 * TextScale.values().length);

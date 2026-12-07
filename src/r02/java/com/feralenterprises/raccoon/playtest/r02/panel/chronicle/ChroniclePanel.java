@@ -239,7 +239,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 			case ZA: return alphabet.reversed();
 			case APPROACHES: return Comparator.<Encounter>comparingInt(e -> -e.approaches.size()).thenComparing(alphabet);
 			default: return Comparator.<Encounter, Boolean>comparing(e -> e.rank == 0)
-				.thenComparingInt(e -> sort == Sort.HARD ? -e.rank : e.rank).thenComparing(alphabet);
+				.thenComparingInt(e -> sort == Sort.HARD ? -e.rank : e.rank)
+				.thenComparingInt(e -> e.ladderSourceOrder).thenComparing(alphabet);
 		}
 	}
 

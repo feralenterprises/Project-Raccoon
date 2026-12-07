@@ -33,6 +33,8 @@ import com.feralenterprises.raccoon.ui.theme.TextScale;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
+import java.awt.SecondaryLoop;
+import java.awt.Toolkit;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -68,7 +70,41 @@ public final class HomeDashboardTests {
 		System.out.println("HOME-001: " + checks + "/" + checks + " checks passed");
 	}
 
+	private static void bankingProjection() {
+		var scope = AccountScope.of(ACCOUNT, 1);
+		var observed = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(ACCOUNT, NOW)
+			.banking(true).build();
+		var opened = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(observed, scope, 1, 1);
+		var closed = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(
+			observed.toBuilder(NOW).banking(false).build(), scope, 1, 2);
+		check(opened.activity().mode() == com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode.BANKING
+			&& closed.activity().mode() == com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode.NONE,
+			"Banking follows the live interface even without an accepted bank inventory");
+	}
+
+	private static void accountCoverage() {
+		FixtureSnapshot.SlayerAssignment task = new FixtureSnapshot.SlayerAssignment(
+			Evidence.verified(true, NOW, "Game"), Evidence.count(14, NOW, "Game"), Evidence.unknown(),
+			Evidence.unknown(), Evidence.verified("Bloodveld", NOW, "Game"), Evidence.unknown());
+		FixtureSnapshot live = FixtureSnapshot.builder(AccountScope.of(ACCOUNT, 1))
+			.questPoints(Evidence.count(198, NOW, "Game")).slayer(task)
+			.diary("Morytania Medium", Evidence.verified(QuestState.COMPLETE, NOW, "Game"))
+			.diary("Lumbridge & Draynor Elite", Evidence.stale(QuestState.COMPLETE, NOW, "Saved")).build();
+		List<HomeProgress.Row> progress = HomeProgress.rows(live, TestFixtures.registry());
+		check(progress.stream().anyMatch(row -> row.title.contains("Bloodveld") && row.summary.equals("14 left")),
+			"Home shows the verified Slayer assignment and remaining count");
+		check(progress.stream().anyMatch(row -> row.summary.contains("198 quest points")), "Home shows verified account progress");
+		check(HomeReminders.rows(live, NOW).stream().anyMatch(row -> row.title.equals("Robin's bone exchange")
+			&& row.text.equals("Daily perk unlocked")), "An observed diary tier unlocks its recurring perk");
+		check(HomeReminders.rows(live, NOW).stream().noneMatch(row -> row.title.equals("Explorer's ring alchemy")),
+			"Saved diary evidence does not introduce a live reminder");
+		check(HomeProgress.rows(FixtureSnapshot.builder(AccountScope.signedOut(2)).build(), TestFixtures.registry()).isEmpty(),
+			"Signed-out Home does not project account progress");
+	}
+
 	private static void model() {
+		bankingProjection();
+		accountCoverage();
 		List<ArchiveRecord> history = history();
 		FixtureSnapshot live = advanced(1, history);
 		var improvement = HomeHighlights.improvement(history, NOW);
@@ -121,6 +157,7 @@ public final class HomeDashboardTests {
 	}
 
 	private static void mounted(HomeInputs inputs, FrozenPackageAssets assets, Path screenshots) {
+		Set<Integer> requestedItemIcons = new java.util.HashSet<>();
 		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
 			@Override public BufferedImage art(ArtKey key) {
 				String file = key.candidateFile();
@@ -128,6 +165,10 @@ public final class HomeDashboardTests {
 			}
 			@Override public BufferedImage nativeSprite(NativeSprite sprite, Runnable loaded) { return null; }
 			@Override public BufferedImage item(int itemId, int quantity, Runnable loaded) { return assets == null ? null : assets.item(itemId); }
+			@Override public BufferedImage itemIcon(int itemId, int quantity, Runnable loaded) {
+				requestedItemIcons.add(itemId);
+				return item(itemId, quantity, loaded);
+			}
 			@Override public String provenance() { return "Synthetic HOME-001 fixture"; }
 		});
 		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
@@ -158,6 +199,7 @@ public final class HomeDashboardTests {
 
 			generation = fixtures.bind();
 			check(fixtures.publish(advanced(generation, history())), "Signed-in account publishes through the normal dispatcher");
+			if (assets == null) check(requestedItemIcons.contains(1391), "Missing frozen upkeep sprites request the native item cache");
 			for (int width : new int[] {263, 300, 338}) {
 				size(comp, width);
 				for (String id : List.of("home-win-link", "home-activity", "home-goal", "home-tip")) {
@@ -178,8 +220,23 @@ public final class HomeDashboardTests {
 			ui.setTypography(TextScale.DEFAULT, false);
 			check(row(comp, "home-activity").subtitle().contains("3,579 XP"), "Home uses the Current Activity publication");
 			check(row(comp, "home-goal").subtitle().equals("68 / 100"), "Home displays verified goal progress");
+			AdventureUi.Row kingdom = row(comp, "home-maintenance");
+			kingdom.setOpen(true);
+			var activityBefore = row(comp, "home-activity");
+			var tipBefore = row(comp, "home-tip");
+			tipBefore.setOpen(true);
+			check(fixtures.publish(advanced(generation, history(), 2, 90000)), "Same-account upkeep changes while Home is open");
+			flushEdt();
+			check(row(comp, "home-maintenance") == kingdom && kingdom.open()
+				&& kingdom.getToolTipText().contains("90,000") && kingdom.getAccessibleContext().getAccessibleDescription().contains("90,000"),
+				"Live upkeep refresh changes an expanded row in place");
+			check(row(comp, "home-activity") == activityBefore && row(comp, "home-tip") == tipBefore && tipBefore.open(),
+				"Unrelated Home controls are not replaced by an upkeep refresh");
 			click(row(comp, "home-goal"));
 			check(RouteId.FILES.id().equals(comp.navigator().current()), "Goal opens Feral Files");
+			check(fixtures.publish(advanced(generation, history(), 3, 95000)), "Same-account reading publishes while Feral Files is open");
+			flushEdt();
+			check(RouteId.FILES.id().equals(comp.navigator().current()), "Background data cannot replace the selected route");
 			comp.shell().goBack();
 			click(row(comp, "home-activity"));
 			check(RouteId.ACTIVITY.id().equals(comp.navigator().current()), "Activity opens its native route");
@@ -208,6 +265,15 @@ public final class HomeDashboardTests {
 			check(find(comp.shell(), "home-goal") == null && find(comp.shell(), "home-win-link") == null
 				&& "Waiting for activity evidence".equals(row(comp, "home-activity").subtitle()),
 				"Account switching hides the previous account's goal, win and activity");
+			generation = fixtures.bind();
+			String banker = "live-cccccccccccc";
+			var bankScope = AccountScope.of(banker, generation);
+			var liveBank = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(banker, NOW)
+				.banking(true).build();
+			check(fixtures.publish(com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(
+				liveBank, bankScope, generation, 1)), "Open bank interface mounts a live scope");
+			check("Banking".equals(row(comp, "home-activity").subtitle()), "Home shows Banking without an activity feed");
+
 			generation = fixtures.bind();
 			check(fixtures.publish(TestFixtures.signedOut(generation, 1)), "Logout publishes a new scope");
 			check(find(comp.shell(), "home-activity") == null && find(comp.shell(), "home-sign-in") != null,
@@ -246,7 +312,17 @@ public final class HomeDashboardTests {
 		return FixtureSnapshot.builder(scope).revision(revision).currentLogin(login).build();
 	}
 
+	private static void flushEdt() {
+		SecondaryLoop loop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+		SwingUtilities.invokeLater(loop::exit);
+		if (!loop.enter()) throw new AssertionError("Unable to drain pending Swing refresh");
+	}
+
 	private static FixtureSnapshot advanced(int generation, List<ArchiveRecord> history) {
+		return advanced(generation, history, 1, 120000);
+	}
+
+	private static FixtureSnapshot advanced(int generation, List<ArchiveRecord> history, int revision, long coffer) {
 		Instant expiry = NOW.plus(Duration.ofHours(2));
 		AccountMaintenance maintenance = new AccountMaintenance(Map.of(
 			Benefit.BATTLESTAVES, new Claim(AccountMaintenance.Confidence.VERIFIED, AccountMaintenance.Status.AVAILABLE,
@@ -255,9 +331,9 @@ public final class HomeDashboardTests {
 				NOW, expiry, expiry, "Synthetic player confirmation."),
 			Benefit.TEARS_OF_GUTHIX, new Claim(AccountMaintenance.Confidence.ESTIMATED, AccountMaintenance.Status.COOLDOWN,
 				NOW, expiry, expiry, "Synthetic last-play estimate.")),
-			Evidence.quantity(120000, NOW, "Synthetic"), Evidence.count(88, NOW, "Synthetic"), Evidence.verified(true, NOW, "Synthetic"));
+			Evidence.quantity(coffer, NOW, "Synthetic"), Evidence.count(88, NOW, "Synthetic"), Evidence.verified(true, NOW, "Synthetic"));
 		Evidence<QuestState> complete = Evidence.verified(QuestState.COMPLETE, NOW, "Synthetic");
-		return FixtureSnapshot.builder(AccountScope.of(ACCOUNT, generation)).generation(generation).revision(1)
+		return FixtureSnapshot.builder(AccountScope.of(ACCOUNT, generation)).generation(generation).revision(revision)
 			.quest("Throne of Miscellania", complete).quest("Tears of Guthix", complete)
 			.diary("Varrock Easy", complete).diary("Kandarin Hard", complete)
 			.diary("Wilderness Easy", Evidence.verified(QuestState.NOT_STARTED, NOW, "Synthetic"))

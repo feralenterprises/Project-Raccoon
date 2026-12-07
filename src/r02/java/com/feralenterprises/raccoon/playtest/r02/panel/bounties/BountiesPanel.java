@@ -3,6 +3,8 @@ package com.feralenterprises.raccoon.playtest.r02.panel.bounties;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderData;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.component.Card;
 import com.feralenterprises.raccoon.ui.component.Expandable;
@@ -19,10 +21,13 @@ import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
 import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 
 /**
@@ -38,6 +43,12 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private final SearchField search;
 	private final Set<BountiesModel.Readiness> closed = new HashSet<>();
 	private BountiesModel model;
+	private final Map<String, CombatAdvisor.Plan> checked = new HashMap<>();
+	private List<Object> evidence;
+	private int generation;
+	private long request;
+	private String checking, checkingNote, chosenStyle;
+	private final Timer timeout = new Timer(20_000, e -> checkTimedOut());
 	private BountiesModel.Readiness filter;
 	private String query = "", detail, focusAfter;
 	private Runnable onBackChanged = () -> { };
@@ -58,19 +69,79 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			render();
 		});
 		search.setName("bb-search");
+		evidence = CombatEvidence.key(context.snapshot());
+		generation = context.snapshot().generation();
+		timeout.setRepeats(false);
 		model = BountiesModel.of(context.snapshot(), data);
 		render();
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
-	@Override public void dispose() { uiContext.removeChangeListener(textScaleChanged); }
+	@Override public void dispose() { retireCheck(); uiContext.removeChangeListener(textScaleChanged); }
 
 	BountiesModel model() { return model; }
 
 	private void onSnapshot(FixtureSnapshot s) {
-		model = BountiesModel.of(s, data);
+		List<Object> current = CombatEvidence.key(s);
+		if (generation == s.generation() && evidence.equals(current)) return;
+		evidence = current;
+		generation = s.generation();
+		checked.clear();
+		retireCheck();
+		model = BountiesModel.of(s, data, checked);
 		render();
+	}
+
+	private void retireCheck() {
+		request++;
+		checking = null;
+		checkingNote = null;
+		timeout.stop();
+	}
+
+	private void checkTimedOut() {
+		retireCheck();
+		checkingNote = "No result arrived for this check. Try again or open Outfitter.";
+		render();
+	}
+
+	private List<List<String>> methods(BountiesData.Entry entry) {
+		// Do not attribute a combined Kings setup to an individual King without an exact supported profile.
+		CombatAdvisor advisor = context.combatAdvisor();
+		List<List<String>> choices = new ArrayList<>();
+		for (String style : List.of("melee", "ranged", "magic"))
+			if (advisor.supports(entry.name, style)) choices.add(List.of(style));
+		choices.addAll(advisor.switchStyleCombinations(entry.name));
+		return choices;
+	}
+
+	private void checkReadiness(BountiesData.Entry entry, List<String> styles) {
+		FixtureSnapshot snapshot = context.snapshot();
+		CombatAdvisor advisor = context.combatAdvisor();
+		if (checking != null || !snapshot.scope().live() || !methods(entry).contains(styles)) return;
+		BountiesModel.Result current = model.result(entry.key);
+		if (current == null || current.readiness == BountiesModel.Readiness.LOCKED) return;
+		List<Object> nextEvidence = CombatEvidence.key(snapshot);
+		if (snapshot.generation() != generation || !evidence.equals(nextEvidence)) return;
+		long token = ++request;
+		checking = entry.key;
+		checkingNote = null;
+		timeout.restart();
+		render();
+		advisor.bestInBank(snapshot, entry.name, styles, advisor.objective(snapshot.scope().account(), entry.name), plan -> {
+			FixtureSnapshot now = context.snapshot();
+			if (token != request || !entry.key.equals(checking) || now.generation() != snapshot.generation()
+					|| !nextEvidence.equals(CombatEvidence.key(now))) return;
+			retireCheck();
+			if (plan != null) {
+				CombatAdvisor.Plan old = checked.get(entry.key);
+				if (old == null || !BountiesModel.isReady(old) || BountiesModel.isReady(plan)) checked.put(entry.key, plan);
+				model = BountiesModel.of(now, data, checked);
+				checkingNote = plan.headline;
+			}
+			render();
+		});
 	}
 
 	@Override public boolean hasLocalBack() { return detail != null; }
@@ -79,6 +150,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (detail == null) return;
 		focusAfter = "bb-row-" + detail;
 		detail = null;
+		retireCheck();
 		render();
 		onBackChanged.run();
 	}
@@ -149,6 +221,24 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		Card c = new Card(uiContext, e.name);
 		c.setName("bb-detail");
 		c.addAll(text("bb-state", FontRole.BODY, Tone.ACCENT, r.readiness.label), text("bb-reason", FontRole.SMALL, Tone.TEXT, r.reason));
+		if (context.snapshot().scope().live() && r.readiness != BountiesModel.Readiness.LOCKED) {
+			List<List<String>> choices = methods(e);
+			if (choices.isEmpty()) c.addAll(text("bb-planner-note", FontRole.SMALL, Tone.MUTED,
+				"No encounter-specific Outfitter check is available yet."));
+			else {
+				List<String> options = new ArrayList<>();
+				for (List<String> choice : choices) options.add(String.join(" + ", choice));
+				if (!options.contains(chosenStyle)) chosenStyle = options.get(0);
+				RDropdown<String> method = new RDropdown<>(uiContext, "Combat style", options, value -> value, value -> chosenStyle = value);
+				method.setName("bb-method");
+				method.restore(chosenStyle);
+				RButton check = button("bb-check", checking == null ? "Check readiness" : "Checking…",
+					() -> checkReadiness(e, choices.get(options.indexOf(chosenStyle))));
+				check.setEnabled(checking == null);
+				c.addAll(method, check);
+				if (checkingNote != null) c.addAll(text("bb-check-note", FontRole.SMALL, Tone.MUTED, checkingNote));
+			}
+		}
 		StackPanel ref = new StackPanel(3);
 		ref.setOpaque(false);
 		ref.add(text("bb-ref-gear", FontRole.SMALL, Tone.TEXT, e.gear));
@@ -170,6 +260,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void openDetail(String key) {
+		retireCheck();
+		chosenStyle = null;
 		detail = key;
 		render();
 		onBackChanged.run();

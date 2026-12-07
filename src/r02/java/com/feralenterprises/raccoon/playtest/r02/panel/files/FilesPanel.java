@@ -72,6 +72,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private final FilesModel.Presentation presentation;
 	private final BufferedImage stone, wood;
 	private final Runnable textScaleChanged = this::render;
+	private final Runnable itemSpriteLoaded = this::repaint;
 	private final SearchField search;
 	private final RDropdown<String> filter;
 	private final StackPanel sessionList = new StackPanel(0);
@@ -232,9 +233,6 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		if (detail != null) renderDetail(detail);
 		else if (objective != null) renderObjective(objective);
 		else renderJournal();
-		Label footer = new Label(uiContext, context.snapshot().scope().live() ? "Saved records" : "Saved records · Offline preview", Style.TINY, new Color(0xb9aa90));
-		footer.setName("files-footer");
-		add(centered(footer, 8));
 		revalidate();
 		repaint();
 	}
@@ -295,7 +293,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				? "No activity yet" : model.current.activity;
 			String time = model.current.elapsed != null ? duration(model.current.elapsed)
 				: model.current.activeMinutes != null ? model.current.activeMinutes + " min" : null;
-			current.body.add(new Lead(null, activity, time == null ? "Current login" : "Logged in " + time, "files-current-lead"));
+			var view = context.activityFeed().view();
+			String activityKey = view != null && view.active && java.util.Objects.equals(context.snapshot().scope().account(), view.account)
+				? view.activityId : null;
+			current.body.add(new Lead(activityIcon(activityKey), activity, time == null ? "Current login" : "Logged in " + time, "files-current-lead"));
 			List<Tile> tiles = new ArrayList<>();
 			Long xp = model.current.xp, count = model.current.count;
 			tiles.add(new Tile("Observed XP", xp == null ? null : FilesModel.compact(xp), xp == null ? null : FilesModel.number(xp)));
@@ -404,7 +405,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private void renderDetail(Rec r) {
 		add(status());
-		add(hero(icon(r.icon), r.title, r.date + " · Completed record", "files-detail-hero"));
+		add(hero(recordIcon(r), r.title, r.date + " · Completed record", "files-detail-hero"));
 		String[] ids = {"loot", "supplies", "details"};
 		add(tabs(new String[] {"Loot", "Supplies", "Details"}, Arrays.asList(ids).indexOf(detailTab), i -> { detailTab = ids[i]; render(); }, "files-detail-tab"));
 		Section summary = card(r.combat() ? "Login summary" : "Activity summary");
@@ -671,13 +672,35 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private BufferedImage objectiveIcon(ObjectiveProgress p) {
 		Objective.Requirement r = p.objective.requirements.get(0);
-		if (p.objective.goal != null && p.objective.goal.metric == PersonalGoal.Metric.RAEUN_TREASURE)
-			return itemImage(ObjectiveTemplates.SUNKEN_TREASURE);
-		if (p.objective.goal != null && p.objective.goal.metric == PersonalGoal.Metric.XP_GAIN)
+		if (p.objective.goal != null && p.objective.goal.metric == PersonalGoal.Metric.RAEUN_TREASURE) {
+			BufferedImage treasure = itemImage(ObjectiveTemplates.SUNKEN_TREASURE);
+			return treasure != null ? treasure : activityIcon(ObjectiveTemplates.RAEUN);
+		}
+		if (r.kind == Objective.Requirement.Kind.ITEMS) {
+			for (Objective.Piece piece : r.pieces) {
+				BufferedImage sprite = itemImage(piece.iconItemId);
+				if (sprite != null) return sprite;
+			}
+			BufferedImage mark = itemImage(ObjectiveTemplates.MARK_OF_GRACE);
+			return mark != null ? mark : context.assets().skillIcon("agility");
+		}
+		if (r.kind == Objective.Requirement.Kind.SKILL_XP
+				|| p.objective.goal != null && p.objective.goal.metric == PersonalGoal.Metric.XP_GAIN) {
 			return context.assets().skillIcon(r.key);
-		if (r.kind == Objective.Requirement.Kind.ITEMS) return itemImage(r.pieces.get(0).iconItemId);
-		if (r.kind == Objective.Requirement.Kind.SKILL_XP) return context.assets().skillIcon(r.key);
-		return null;
+		}
+		return context.assets().portrait(r.key);
+	}
+
+	/** The level goal displays absolute XP; the progress meter must use the same numerator and denominator. */
+	static double visibleObjectiveFraction(ObjectiveProgress p) {
+		Objective.Requirement req = p.objective.requirements.get(0);
+		if (req.kind != Objective.Requirement.Kind.SKILL_XP
+				|| p.objective.goal != null && p.objective.goal.metric != PersonalGoal.Metric.SKILL_LEVEL)
+			return ObjectiveText.fraction(p);
+		if (p.complete()) return 1;
+		ObjectiveProgress.Line line = p.lines.get(0);
+		return line.have == null || line.need == null || line.need <= 0 ? -1
+			: Math.max(0, Math.min(1, line.have / (double) line.need));
 	}
 
 	/** One objective: icon, title (gold once verified complete), progress, status and a thin meter. */
@@ -687,6 +710,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		private final String title, line1, line2;
 		private final double fraction;
 		private final boolean opens;
+		private final List<BufferedImage> outfitSprites;
 
 		ObjectiveRow(ObjectiveProgress p) { this(p, true); }
 
@@ -696,8 +720,21 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			img = opens ? objectiveIcon(p) : null;
 			title = opens ? p.objective.title : ObjectiveText.summary(p);
 			line1 = opens ? ObjectiveText.summary(p) : ObjectiveText.status(p);
-			line2 = opens ? ObjectiveText.status(p) : null;
-			fraction = ObjectiveText.fraction(p);
+			String status = ObjectiveText.status(p);
+			if (opens && p.status == ObjectiveProgress.Status.IN_PROGRESS && p.objective.state == Objective.State.ACTIVE
+					&& p.objective.requirements.get(0).kind == Objective.Requirement.Kind.SKILL_XP
+					&& (p.objective.goal == null || p.objective.goal.metric == PersonalGoal.Metric.SKILL_LEVEL)) {
+				ObjectiveProgress.Line xp = p.lines.get(0);
+				if (xp.have != null && xp.need != null) status = ObjectiveText.number(Math.max(0, xp.need - xp.have)) + " XP to target";
+			}
+			line2 = opens ? status : null;
+			fraction = visibleObjectiveFraction(p);
+			boolean graceful = ObjectiveTemplates.GRACEFUL.equals(p.objective.templateId)
+				|| ObjectiveTemplates.FREMENNIK.equals(p.objective.templateId);
+			outfitSprites = graceful && p.lines.size() == 6 ? new ArrayList<>() : java.util.Collections.emptyList();
+			if (graceful && p.lines.size() == 6) {
+				for (ObjectiveProgress.Line piece : p.lines) outfitSprites.add(itemImage(piece.iconItemId));
+			}
 			setName("files-objective-" + p.objective.id);
 			if (opens) AdventureUi.activator(this, () -> openObjective(p.objective.id));
 		}
@@ -714,7 +751,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			return h + 9;
 		}
 
-		@Override public int heightForWidth(int width) { return Math.max(opens ? 35 : 0, textHeight(width)) + 12; }
+		private int stripHeight() { return outfitSprites.isEmpty() ? 0 : 28; }
+
+		@Override public int heightForWidth(int width) { return Math.max(opens ? 35 : 0, textHeight(width)) + stripHeight() + 12; }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(209, heightForWidth(209)); }
 
@@ -722,11 +761,18 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
 			boolean gold = ObjectiveText.gold(p);
+			int rowHeight = h - stripHeight();
 			if (opens) {
-				if (img != null) AdventureUi.contain(g2, img, 5, (h - 33) / 2, 33, 33);
-				else { g2.setColor(new Color(0x7c, 0x69, 0x43, 0x80)); g2.drawRect(5, (h - 33) / 2, 32, 32); }
+				if (img != null) {
+					// Native skill icons can be dark silhouettes against the stone artwork.
+					if (p.objective.requirements.get(0).kind == Objective.Requirement.Kind.SKILL_XP) {
+						g2.setColor(new Color(0xb79a68));
+						g2.fillRoundRect(5, (rowHeight - 33) / 2, 33, 33, 8, 8);
+					}
+					AdventureUi.contain(g2, img, 7, (rowHeight - 29) / 2, 29, 29);
+				} else paintCategoryBadge(g2, "Goal", 5, (rowHeight - 33) / 2);
 			}
-			int x = opens ? 5 + iconW() + 6 : 6, tw = textW(w), y = (h - textHeight(w)) / 2;
+			int x = opens ? 5 + iconW() + 6 : 6, tw = textW(w), y = (rowHeight - textHeight(w)) / 2;
 			FontMetrics t = g2.getFontMetrics(Style.ROW.font(uiContext)), s = g2.getFontMetrics(Style.TINY.font(uiContext));
 			g2.setFont(Style.ROW.font(uiContext));
 			g2.setColor(gold ? GOLD : TITLE);
@@ -749,11 +795,12 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			}
 			g2.setColor(new Color(0x887041));
 			g2.drawRoundRect(x, y, tw - 1, 4, 4, 4);
+			if (!outfitSprites.isEmpty()) paintOutfit(g2, w, rowHeight);
 			if (opens) {
 				g2.setFont(Style.HEAD.font(uiContext));
 				FontMetrics c = g2.getFontMetrics();
 				g2.setColor(CHEVRON);
-				g2.drawString("›", w - 5 - c.stringWidth("›"), (h + c.getAscent()) / 2 - 2);
+				g2.drawString("›", w - 5 - c.stringWidth("›"), (rowHeight + c.getAscent()) / 2 - 2);
 				g2.setColor(new Color(0x76, 0x60, 0x41, 0x65));
 				g2.fillRect(0, h - 1, w, 1);
 				AdventureUi.focusRing(g2, this);
@@ -761,10 +808,38 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			g2.dispose();
 		}
 
+		private void paintOutfit(Graphics2D g, int width, int y) {
+			int size = Math.min(23, (width - 24) / 6);
+			if (size < 12) return;
+			int x = (width - (6 * size + 5 * 3)) / 2;
+			for (int i = 0; i < outfitSprites.size(); i++, x += size + 3) {
+				ObjectiveProgress.Line line = p.lines.get(i);
+				g.setColor(new Color(0x2e2618));
+				g.fillRoundRect(x, y, size, size, 4, 4);
+				BufferedImage art = outfitSprites.get(i);
+				boolean verified = line.state == ObjectiveProgress.LineState.MET;
+				if (art != null) AdventureUi.contain(g, art, x + 2, y + 2, size - 4, size - 4);
+				else {
+					g.setFont(Style.TINY.font(uiContext).deriveFont(8f));
+					FontMetrics fm = g.getFontMetrics();
+					String slot = line.key.substring(0, Math.min(line.key.length(), 2)).toUpperCase(Locale.ROOT);
+					g.setColor(SMALL);
+					g.drawString(slot, x + (size - fm.stringWidth(slot)) / 2,
+						y + (size - fm.getHeight()) / 2 + fm.getAscent());
+				}
+				g.setColor(verified ? GOLD : new Color(0x79694b));
+				g.drawRoundRect(x, y, size - 1, size - 1, 4, 4);
+			}
+		}
+
+
 		@Override public AccessibleContext getAccessibleContext() {
 			if (accessibleContext == null) accessibleContext = new AccessibleJComponent() {
 				@Override public AccessibleRole getAccessibleRole() { return opens ? AccessibleRole.PUSH_BUTTON : AccessibleRole.PROGRESS_BAR; }
-				@Override public String getAccessibleName() { return p.objective.title + ", " + ObjectiveText.summary(p) + ", " + ObjectiveText.status(p); }
+				@Override public String getAccessibleName() { return p.objective.title + ", " + ObjectiveText.summary(p)
+					+ ", " + (line2 == null ? ObjectiveText.status(p) : line2)
+					+ (outfitSprites.isEmpty() ? "" : p.lines.stream().map(l -> ", " + l.label + " "
+						+ l.state.name().toLowerCase(Locale.ROOT).replace('_', ' ')).collect(java.util.stream.Collectors.joining())); }
 			};
 			return accessibleContext;
 		}
@@ -791,7 +866,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		return new Status(text, ok ? OK : OFF);
 	}
 
-	private JComponent row(Rec r) { return new RecordRow(icon(r.icon), r.title, r.rowMetric + " · " + r.rowTime, r.date, false, r.id, "files-row-" + r.id); }
+	private JComponent row(Rec r) { return new RecordRow(recordIcon(r), r.title, r.rowMetric + " · " + r.rowTime, r.date, false, r.id, "files-row-" + r.id); }
 
 	private JComponent empty(String text) {
 		Label l = new Label(uiContext, text, Style.SMALL, EMPTY);
@@ -813,27 +888,57 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		return p;
 	}
 
-	private JComponent centered(JComponent c, int top) {
-		JPanel p = new StackPanel(0) {
-			@Override public void doLayout() {
-				int w = Math.min(getWidth(), c.getPreferredSize().width);
-				c.setBounds((getWidth() - w) / 2, top, w, StackLayout.heightFor(c, w));
-			}
-			@Override public int heightForWidth(int width) { return top + 2 + StackLayout.heightFor(c, Math.min(width, c.getPreferredSize().width)); }
-		};
-		p.setOpaque(false);
-		p.add(c);
-		return p;
+	private static final class SessionArt {
+		// Same bundled, approved artwork used by Current Activity.
+		private static final BufferedImage ROGUE = load();
+		private static BufferedImage load() {
+			try (java.io.InputStream in = FilesPanel.class.getResourceAsStream(
+					"/com/feralenterprises/raccoon/playtest/r02/panel/activity/Raccoon-Rogue.png")) {
+				return in == null ? null : javax.imageio.ImageIO.read(in);
+			} catch (java.io.IOException e) { return null; }
+		}
 	}
 
-	private BufferedImage itemImage(int id) { return context.assets().item(id); }
+	BufferedImage activityIcon(String activityKey) {
+		if (activityKey == null) return null;
+		if (ObjectiveTemplates.RAEUN.equals(activityKey)) {
+			return SessionArt.ROGUE != null ? SessionArt.ROGUE : context.assets().skillIcon("agility");
+		}
+		BufferedImage portrait = context.assets().portrait(activityKey);
+		if (portrait != null) return portrait;
+		return context.assets().skillIcon(activityKey.startsWith("slayer") ? "slayer" : activityKey);
+	}
+
+	private BufferedImage recordIcon(Rec r) {
+		BufferedImage existing = icon(r.icon);
+		if (existing != null) return existing;
+		BufferedImage activity = activityIcon(r.activityKey);
+		if (activity != null) return activity;
+		return r.combat() ? context.assets().skillIcon("attack") : null;
+	}
+
+	private void paintCategoryBadge(Graphics2D g, String title, int x, int y) {
+		g.setColor(new Color(0x53452d));
+		g.fillRoundRect(x, y, 33, 33, 7, 7);
+		Font oldFont = g.getFont();
+		g.setFont(Style.TINY.font(uiContext).deriveFont(9f));
+		FontMetrics fm = g.getFontMetrics();
+		g.setColor(TITLE);
+		g.drawString(title, x + (33 - fm.stringWidth(title)) / 2, y + (33 - fm.getHeight()) / 2 + fm.getAscent());
+		g.setFont(oldFont);
+	}
+
+	private BufferedImage itemImage(int id) {
+		BufferedImage frozen = context.assets().item(id);
+		return frozen != null ? frozen : uiContext.assets().itemIcon(id, 1, itemSpriteLoaded);
+	}
 
 	/** Frozen icon keys: {@code i<id>.png} item, {@code s-<skill>.png} skill, {@code <encounter>.png} portrait. */
 	private BufferedImage icon(String key) {
 		if (key == null || !key.endsWith(".png")) return null;
 		String k = key.substring(0, key.length() - 4);
 		R02Assets a = context.assets();
-		if (k.matches("i\\d+")) return a.item(Integer.parseInt(k.substring(1)));
+		if (k.matches("i\\d+")) return itemImage(Integer.parseInt(k.substring(1)));
 		if (k.startsWith("s-")) return a.skillIcon(k.substring(2));
 		return a.portrait(k);
 	}
@@ -1103,10 +1208,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				g2.drawRoundRect(5, (h - 38) / 2, 38, 38, 6, 6);
 				if (img != null) AdventureUi.contain(g2, img, 7, (h - 38) / 2 + 2, 34, 34);
 			} else if (img != null) AdventureUi.contain(g2, img, 5, (h - ih) / 2, 33, 35);
-			if (img == null) {
-				g2.setColor(new Color(0x7c, 0x69, 0x43, 0x80));
-				g2.drawRect(5, (h - 33) / 2, 32, 32);
-			}
+			if (img == null) paintCategoryBadge(g2, boxed ? "Loot" : "Log", 5, (h - 33) / 2);
 			int x = 5 + iconW() + 6, tw = textW(w), y = (h - textHeight(w)) / 2;
 			FontMetrics t = g2.getFontMetrics(Style.ROW.font(uiContext)), s = g2.getFontMetrics(Style.TINY.font(uiContext));
 			g2.setFont(Style.ROW.font(uiContext));

@@ -100,7 +100,15 @@ final class HomeHighlights {
 				rank = priority;
 			}
 		}
-		return best == null ? goalWin(goals, now, true) : best;
+		if (best != null) return best;
+		Win authored = goalWin(goals, now, true);
+		if (authored != null) return authored;
+		return history.stream().filter(record -> record.xp().status() == EvidenceStatus.VERIFIED
+				&& record.xp().value() > 0 && inWeek(record.xp().observedAt(), now))
+			.max(Comparator.<ArchiveRecord>comparingLong(record -> record.xp().value())
+				.thenComparing(ArchiveRecord::id))
+			.map(record -> new Win(HomeModel.fmt(record.xp().value()) + " XP gained", record.title(),
+				record.id(), RouteRequest.Param.SESSION)).orElse(null);
 	}
 
 	private static Win goalWin(List<ObjectiveProgress> goals, Instant now, boolean authored) {

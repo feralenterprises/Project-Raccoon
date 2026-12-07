@@ -254,7 +254,7 @@ public final class CombatCatalog {
 	public static final class Encounter {
 		public final String key, name, category, area, environment, wiki, defaultStyle, strategy, strategySource,
 			strategyQuality, accessReference, difficulty, rewardSource;
-		public final int rank;
+		public final int rank, ladderSourceOrder;
 		public final List<String> aliases, approaches, rewardGaps;
 		public final Map<String, Kit> kits;
 		public final List<Reward> rewards;
@@ -276,8 +276,10 @@ public final class CombatCatalog {
 			Map<String, Kit> kitsByStyle = new LinkedHashMap<>();
 			object(row.get("kits")).forEach((style, raw) -> kitsByStyle.put(style, new Kit(object(raw))));
 			kits = Collections.unmodifiableMap(kitsByStyle);
-			rank = details.get("difficulty") == null ? 0 : integer(details.get("difficulty"));
-			difficulty = ranks.get(rank);
+			BossingLadder.Position ladder = BossingLadder.position(key);
+			rank = ladder.tier;
+			ladderSourceOrder = ladder.sourceOrder;
+			difficulty = rank == 0 ? ranks.get(0) : BossingLadder.label(rank);
 			Map<String, Object> reference = object(details.get("strategyReference"));
 			approaches = strings(reference.get("approaches"));
 			strategy = string(reference, "strategy");
