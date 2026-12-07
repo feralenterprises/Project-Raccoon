@@ -491,8 +491,10 @@ public final class GoalPlannerTests {
 		while (!todo.isEmpty()) {
 			Map<String, Object> n = node(plan, todo.poll());
 			if (n == null || "DONE".equals(n.get("status")) || !journey.add((String) n.get("id"))) continue;
-			todo.addAll((List<String>) n.get("requires"));
-			if (n.get("prepares") != null) todo.addAll((List<String>) n.get("prepares"));
+			@SuppressWarnings("unchecked") List<String> req = (List<String>) n.get("requires");
+			todo.addAll(req);
+			@SuppressWarnings("unchecked") List<String> prep = (List<String>) n.get("prepares");
+			if (prep != null) todo.addAll(prep);
 		}
 		journey.removeIf(id -> "CHOICE".equals(node(plan, id).get("kind")) || "GROUP".equals(node(plan, id).get("kind")));
 		List<?> route = (List<?>) plan.get("route");
