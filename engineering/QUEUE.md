@@ -1289,3 +1289,26 @@ Canonical playtest was refreshed at the start: `test/r02-windows-playtest` `1081
 - acknowledgement of PF-G-AC-DS1.
 
 **HOLD after handback.**
+
+## PATHFINDER R3 — owner decisions and parallel dispatch · Dec 7 03:38 Pacific
+
+The owner accepted the R3 coordination at `a49da3b616d4709bc779024d33ffc3a829ead1be` and made these decisions. Canonical was refreshed: `test/r02-windows-playtest` is still `1081b7f940b954b8bfc2749986fa67a49bb3c88b`. **HOLD before promotion or activation. Main unchanged.** All earlier tickets, commits and receipts are preserved.
+
+| Decision | Ticket effect |
+|---|---|
+| 1. Solis clearance (narrow) | **N-SPELL-1 → READY on NEXT for Solis** and **N-ORIGIN-1 → READY on NEXT for Solis**, through Central Account Intelligence only. No Pathfinder-specific account collector, and no widening of unrelated native scope. PF-N01-B-INTEGRATION (Firemaking) is unchanged. |
+| 2. Knowledge acquisition | **K-TRANSPORT-1, K-RATES-1, K-DROPS-0 → READY for ChatGPT Work.** New **K-MONSTERS-1** (monster facts) and **K-MINIGAMES-1** (minigame progression relationships), READY. Every ticket keeps attribution, per-row provenance, source verification and licence compliance. Where redistribution is restricted, investigate runtime lookup and independently sourced facts. Restricted datasets are not bundled without clearance. A missing source never permanently limits the planner. |
+| 3. Active objectives | **PF-G-AC-XOBJ → READY for Claude, contract-first.** Feral Files is the authoritative store of saved, player-selected objectives. Pathfinder consumes it through a shared contract, which comes before any native wiring: new **PF-OBJ-CONTRACT-1**, review requested. Hypothetical and exploratory goals are supported and are never saved to Feral Files automatically. The deferred objective-resume feature stays deferred. |
+| 4. Dragon Slayer I | **PF-G-AC-DS1 → READY for Claude (verification only).** The owner acknowledges the generic-extractor side effect. Claude independently verifies the corrected DS1 facts in the goal-network graph. The frozen DS1 scenario, fixtures, engine behaviour and qualification evidence stay unchanged. DS1 is not unfrozen. |
+| 5. Acceptance corrections | **PF-G-AC-DENOM, -FIGHT, -UNTRACKED, -PRIORITY → READY for Claude**, plus new **PF-G-AC-ITEMS** (accurate item classification). The owner's priority order: completion model, mandatory versus optional, unknown versus untracked, item classification, Close Goal priority, cross-objective. Full knowledge and all legitimate alternatives are kept. |
+
+**Parallel dispatch (established owners, no shared write files):**
+- **Feral:** PF-G-R2-Q on `f6651e0c305c2dbb4017d7e069318953b9cf8d3b` (hosted CI run 47808739744 passed all five jobs).
+- **Codex:** UI-SKILL-ICONS.
+- **Solis:** N-SPELL-1, N-ORIGIN-1.
+- **ChatGPT Work:** K-TRANSPORT-1, K-RATES-1, K-DROPS-0, K-MONSTERS-1, K-MINIGAMES-1.
+- **Claude:** E-NUM-2 (design), PF-OBJ-CONTRACT-1, PF-G-AC-* (including DS1 verification).
+
+**Dispatch acknowledgements.** The coordinator acknowledges every ticket above, and Claude acknowledges its own tickets. Acknowledgement from Feral, Codex, Solis and ChatGPT Work stays PENDING until each lane writes its own receipt.
+
+**Shared-file guard.** Solis owns the Central Account Intelligence snapshot fields (spellbook, bank origin). Codex owns `NativeSprite` and `SpriteIdCheck`. Claude does not edit either; the Pathfinder consumers are already wired to read them.
