@@ -333,6 +333,16 @@ public final class CombatLaneTests {
 	private void chronicle() {
 		comp.navigator().navigate("chronicle");
 		check("Chronicle index lists all 60 encounters", count(page(), "chronicle-boss-") == 60);
+		get("chronicle-sort", JComboBox.class).setSelectedIndex(0);
+		List<String> easy = names(page(), "chronicle-boss-");
+		check("Chronicle Easy takes the recovered tier sequence", easy.get(0).equals("chronicle-boss-brutus")
+			&& easy.indexOf("chronicle-boss-scurrius") < easy.indexOf("chronicle-boss-shellbane-gryphon")
+			&& easy.indexOf("chronicle-boss-zulrah") < easy.indexOf("chronicle-boss-vorkath")
+			&& easy.indexOf("chronicle-boss-hespori") >= 58);
+		get("chronicle-sort", JComboBox.class).setSelectedIndex(1);
+		List<String> hard = names(page(), "chronicle-boss-");
+		check("Chronicle Hard reverses tiers and keeps unranked encounters last", hard.get(0).equals("chronicle-boss-the-nightmare")
+			&& hard.indexOf("chronicle-boss-hespori") >= 58);
 		screenshot("02-chronicle-index.png");
 		get("chronicle-sort", JComboBox.class).setSelectedIndex(2);
 		check("Chronicle sorts A–Z", names(page(), "chronicle-boss-").get(0).equals("chronicle-boss-abyssal-sire"));
