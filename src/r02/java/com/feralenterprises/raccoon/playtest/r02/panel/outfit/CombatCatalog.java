@@ -279,7 +279,7 @@ public final class CombatCatalog {
 			BossingLadder.Position ladder = BossingLadder.position(key);
 			rank = ladder.tier;
 			ladderSourceOrder = ladder.sourceOrder;
-			difficulty = ranks.get(rank);
+			difficulty = rank == 0 ? ranks.get(0) : BossingLadder.label(rank);
 			Map<String, Object> reference = object(details.get("strategyReference"));
 			approaches = strings(reference.get("approaches"));
 			strategy = string(reference, "strategy");

@@ -18,6 +18,7 @@ final class BossingLadder {
 		List.of("zulrah", "vorkath", "phantom-muspah", "duke-sucellus", "maggot-king", "kree-arra",
 			"general-graardor", "the-whisperer", "the-leviathan", "vardorvis", "nex", "yama"),
 		List.of("the-nightmare", "phosani-s-nightmare", "doom-of-mokhaiotl"));
+	private static final List<String> LABELS = List.of("Difficulty unavailable", "Easy", "Medium", "Hard", "Elite", "Master");
 	private static final Map<String, Position> RANKS = positions();
 	private static final Position UNRANKED = new Position(0, 0);
 
@@ -31,6 +32,8 @@ final class BossingLadder {
 			this.sourceOrder = order;
 		}
 	}
+
+	static String label(int tier) { return LABELS.get(tier); }
 
 	static Position position(String encounter) { return RANKS.getOrDefault(encounter, UNRANKED); }
 
