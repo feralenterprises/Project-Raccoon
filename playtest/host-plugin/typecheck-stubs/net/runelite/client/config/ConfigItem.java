@@ -4,4 +4,5 @@ public @interface ConfigItem {
 	String name();
 	String description();
 	int position();
+	boolean hidden() default false;
 }

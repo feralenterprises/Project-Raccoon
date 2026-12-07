@@ -113,8 +113,13 @@ final class SidebarResizeHandle extends JButton {
 		return clamp(startWidth + startX - event.getXOnScreen());
 	}
 
-	private void commitWidth(int width) {
-		if (save != null && width != shell.shellWidth() && save.test(width)) applyWidth(width);
+	boolean commitWidth(int requested) {
+		int width = clamp(requested);
+		if (save == null) return false;
+		if (width == shell.shellWidth()) return true;
+		if (!save.test(width)) return false;
+		applyWidth(width);
+		return true;
 	}
 
 	private void applyWidth(int totalWidth) {

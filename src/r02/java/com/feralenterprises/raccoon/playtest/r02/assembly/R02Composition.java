@@ -65,6 +65,9 @@ public final class R02Composition implements Disposable {
 	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { bankPreparation = java.util.Objects.requireNonNull(b); }
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
+	private final boolean nativeSettings;
+	private com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement bankPlacement;
+	public void setBankPlacement(com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement placement) { bankPlacement = placement; }
 	private final R02Assets assets;
 	private final Navigator nav;
 	private final RaccoonShell shell;
@@ -75,7 +78,13 @@ public final class R02Composition implements Disposable {
 	private boolean disposed;
 
 	public R02Composition(UiContext ui, FixtureDispatcher fixtures, R02Assets assets, Collection<RouteRegistration> lanes) {
+		this(ui, fixtures, assets, lanes, false);
+	}
+
+	public R02Composition(UiContext ui, FixtureDispatcher fixtures, R02Assets assets, Collection<RouteRegistration> lanes,
+			boolean nativeSettings) {
 		requireEdt();
+		this.nativeSettings = nativeSettings;
 		this.ui = Objects.requireNonNull(ui);
 		this.fixtures = Objects.requireNonNull(fixtures);
 		this.assets = Objects.requireNonNull(assets);
@@ -86,7 +95,11 @@ public final class R02Composition implements Disposable {
 			if (registrations.put(r.route(), r) != null) throw new IllegalArgumentException("duplicate registration for " + r.route());
 		}
 		List<Destination> all = new ArrayList<>();
-		for (RouteId r : RouteId.values()) all.add(r.destination());
+		for (RouteId r : RouteId.values()) {
+			Destination d = r.destination();
+			all.add(nativeSettings && r == RouteId.SETTINGS
+				? new Destination(d.id(), d.label(), d.monogram(), d.group(), d.deferred(), false, d.inRail()) : d);
+		}
 		nav = new Navigator(all);
 		applyTypography(fixtures.appearance());
 		shell = new RaccoonShell(ui, nav);
@@ -189,6 +202,12 @@ public final class R02Composition implements Disposable {
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public FriendsPreferences friendsPreferences() { return friendsPreferences; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
+		@Override public RaccoonShell settingsShell() { return nativeSettings ? shell : null; }
+		@Override public FixtureSnapshot settingsAccountSnapshot() {
+			FixtureSnapshot s = fixtures.current();
+			return !disposed && s != null && s.scope().live() && s.generation() == fixtures.generation() ? s : null;
+		}
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement bankPlacement() { return bankPlacement; }
 
 		@Override public Subscription onSnapshot(Consumer<FixtureSnapshot> l) { return track(fixtures.onSnapshot(l)); }
 		@Override public Subscription onAppearance(Consumer<Appearance> l) { return track(fixtures.onAppearance(l)); }

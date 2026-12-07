@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.runelite;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement;
 import com.feralenterprises.raccoon.playtest.r02.host.BankCapture;
 import com.feralenterprises.raccoon.playtest.r02.host.BankControls;
 import com.feralenterprises.raccoon.playtest.r02.host.BankHeaderLayout;
@@ -163,6 +164,18 @@ final class R02BankNative implements BankControls.Native {
 
 	private boolean inRail(BankControls.Button button) {
 		return savedTabs != null && savedTabs.hasPlacement(button);
+	}
+
+	BankPlacement.Status effectivePlacement() {
+		if (!bankOpen()) return null;
+		return new BankPlacement.Status(effective(BankControls.Button.OUTFIT, attached(outfit)),
+			effective(BankControls.Button.PRE_POT, attached(prePot) || compactPair && attached(outfit)));
+	}
+
+	private BankPlacement.Effective effective(BankControls.Button button, boolean header) {
+		if (header) return BankPlacement.Effective.HEADER;
+		if (inRail(button) && !savedTabs.isDeleted(button)) return BankPlacement.Effective.RAIL;
+		return BankPlacement.Effective.UNAVAILABLE;
 	}
 
 	// ------------------------------------------------------------------ buttons
