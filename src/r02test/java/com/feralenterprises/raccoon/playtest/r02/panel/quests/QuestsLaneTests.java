@@ -137,9 +137,16 @@ public final class QuestsLaneTests {
 				check("journal: 215 entries, partial coverage, one verified complete", text("qd-count").equals("215 of 215 archived entries · 1 verified complete")
 					&& text("qd-coverage").equals("Partial quest observations") && accessible("qd-quest-1").equals("Learning the Ropes, Unknown"));
 				shot("01-quests.png");
-				((SearchField) named("qd-search")).setText("dragon slayer");
+				SearchField search = (SearchField) named("qd-search");
+				var reparented = new java.util.concurrent.atomic.AtomicBoolean();
+				search.addHierarchyListener(event -> {
+					if ((event.getChangeFlags() & java.awt.event.HierarchyEvent.PARENT_CHANGED) != 0)
+						reparented.set(true);
+				});
+				for (char key : "dragon slayer".toCharArray()) search.replaceSelection(String.valueOf(key));
 				size(225);
-				check("search narrows the journal", text("qd-count").startsWith("2 of 215"));
+				check("search accepts every letter and filters without detaching the focused field",
+					!reparented.get() && search.getText().equals("dragon slayer") && text("qd-count").startsWith("2 of 215"));
 				JComponent ds2 = named("qd-list").getComponentCount() > 0 ? (JComponent) find(comp.shell(), "Dragon Slayer II") : null;
 				activate(ds2);
 				check("quest detail is a local Back level with curated requirements", page().hasLocalBack() && text("qd-detail-state").equals("Complete")
@@ -178,6 +185,9 @@ public final class QuestsLaneTests {
 				size(225);
 				check("Diaries: twelve regions per tier, states Unknown without evidence", ((Expandable) named("qd-tier-Easy")).expanded()
 					&& accessible("qd-diary-Ardougne-Easy").equals("Ardougne, Unknown"));
+				check("Diaries names its own search and evidence",
+					named("qd-search").getAccessibleContext().getAccessibleName().equals("Search diary regions…")
+					&& text("qd-coverage").equals("Diary tier observations unknown"));
 				activate(named("qd-diary-Ardougne-Easy"));
 				check("diary detail lists archived tasks; completion unobserved", text("qd-tasks-note").equals("Task completion observations unavailable.")
 					&& text("qd-task-0").startsWith("1. Have Wizard Cromperty teleport you") && text("qd-task-9").startsWith("10. "));

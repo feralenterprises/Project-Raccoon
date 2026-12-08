@@ -25,6 +25,7 @@ import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
+import com.feralenterprises.raccoon.ui.shell.PageHost;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
@@ -76,6 +77,7 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private final Set<String> wishlist = new LinkedHashSet<>();
 	private final Deque<Location> history = new ArrayDeque<>();
 	private final StackPanel body = new StackPanel(5);
+	private BurrowScene footer;
 	private final Map<TextBlock, Supplier<String>> huntLabels = new LinkedHashMap<>();
 	private final RButton homeTab, huntTab, albumTab;
 	private final Runnable stopActivity;
@@ -129,6 +131,14 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	@Override public void dispose() { stopActivity.run(); }
 
+	@Override public void doLayout() {
+		super.doLayout();
+		if (footer != null) {
+			int bottom = getHeight() - getInsets().bottom;
+			footer.setLocation(footer.getX(), Math.max(footer.getY(), bottom - footer.getHeight()));
+		}
+	}
+
 	private void updateHuntLabels() {
 		huntLabels.forEach((label, value) -> {
 			String updated = value.get();
@@ -164,6 +174,10 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void render() {
 		body.removeAll();
+		if (footer != null) {
+			remove(footer);
+			footer = null;
+		}
 		huntLabels.clear();
 		totals = null;
 		results = null;
@@ -184,6 +198,7 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			case HELP: help(); break;
 			default: throw new AssertionError(view);
 		}
+		putClientProperty(PageHost.FILL_VIEWPORT, footer != null ? Boolean.TRUE : null);
 		revalidate();
 		repaint();
 	}
@@ -213,8 +228,10 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		shortcuts.add(shortcut("friends-arrivals", "New arrivals", "Acquisition history unavailable", "chompy_chick", View.ARRIVALS));
 		shortcuts.add(shortcut("friends-companions", "Cats & dogs", "Companion observations", "cat", View.COMPANIONS));
 		body.add(shortcuts);
-		// The approved burrow clearing closes the sanctuary home: pets idling on the ground, fireflies in the air.
-		if (BurrowScene.available(ui)) body.add(new BurrowScene(ui));
+		if (BurrowScene.available(ui)) {
+			footer = new BurrowScene(ui);
+			add(footer);
+		}
 	}
 
 	private JComponent shortcut(String id, String title, String line, String key, View destination) {

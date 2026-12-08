@@ -167,8 +167,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			if (source != Source.BANK && source != Source.CUSTOM) return;
 			offerBankPreparation(); // publish the current preparation or its status in one update
 			if (refreshed || dropped || showingUpdatingPlan && updatingBankPlan() == null) {
+				// Game-driven updates must leave keyboard focus with the player.
 				refreshBody();
-				restore(this, bodyControl("outfit-source"), null);
 			} else {
 				if (bankTitle != null) bankTitle.setText(bankStatus());
 				requestBankPlan(s);
@@ -491,9 +491,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private void addGearSwaps(CombatAdvisor.Plan plan, long controls) {
 		SwapHighlight.Selection active = swapHighlight == null ? null : swapHighlight.selected();
 		boolean hasSets = swapHighlight != null && plan != null && !plan.swapSets.isEmpty();
-		if (!hasSets && active == null && (plan == null || plan.switches.isEmpty())) return;
+		List<String> instructions = plan == null ? List.of() : plan.switches.stream()
+			.filter(instruction -> !instruction.equals("Armour switch")).collect(Collectors.toList());
+		if (!hasSets && active == null && instructions.isEmpty()) return;
 		StackPanel swaps = new StackPanel(4);
-		if (plan != null) for (String instruction : plan.switches) swaps.add(note(ui, instruction));
+		for (String instruction : instructions) swaps.add(note(ui, instruction));
 		if (hasSets || active != null) {
 			TextBlock status = note(ui, "");
 			RButton clear = new RButton(ui, "Clear highlight");
@@ -801,7 +803,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		FixtureSnapshot s = context.snapshot();
 		if (!s.scope().live()) return;
 		if (advisor.neverRisk(s.scope().account()) == null) {
-			advisor.loadWilderness(s, () -> { if (source == Source.CUSTOM && s.scope().equals(context.snapshot().scope())) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+			advisor.loadWilderness(s, () -> {
+				if (source == Source.CUSTOM && s.scope().equals(context.snapshot().scope())) refreshBody();
+			});
 			TextBlock reading = note(ui, "Reading your Never Risk items…");
 			reading.setName("outfit-wilderness-check");
 			prep.add(reading);
@@ -843,8 +847,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		List<CombatAdvisor.Loadout> mine = mySetups();
 		CombatAdvisor.Loadout chosen = chosenSetup();
 		prep.add(title(ui, chosen == null ? "No saved custom setup" : chosen.name));
+		String setupSources = example == null ? "Best in Bank" : "Best in Bank or the Wiki example";
 		prep.add(note(ui, !saved.readable ? "Saved setups exist but could not be read. Nothing is changed."
-			: chosen == null ? "Save a setup from Best in Bank or the Wiki example. Setups are kept for this account only."
+			: chosen == null ? "Save a setup from " + setupSources + ". Setups are kept for this account only."
 			: bankPermitted() ? "Saved for this account. Ownership and stock are checked in Best in Bank."
 			: "Saved for this account. Check the items and their death outcomes before taking this setup."));
 		if (chosen != null && saved.readable && !bankPermitted()) wildernessNotes(prep, chosen);
@@ -910,10 +915,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private void setupsArrived(CombatAdvisor.Loadouts r) {
 		if (!r.account.equals(context.snapshot().scope().account())) return; // a retired page has no account
 		saved = r;
-		if (source == Source.CUSTOM) {
-			refreshBody();
-			restore(this, bodyControl("outfit-source"), null);
-		}
+		if (source == Source.CUSTOM) refreshBody();
 	}
 
 	private void setupsChanged(CombatAdvisor.Loadouts r, String key, String chosenId) {
@@ -996,7 +998,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (!bankSupportsSelectedStyles()) return;
 		CombatAdvisor.Mode mode = advisor.objective(s.scope().account(), boss);
 		if (mode == null) { // read once, then plan for the saved objective (never a guessed one)
-			advisor.loadObjectives(s, () -> { if (bankPermitted()) { refreshBody(); restore(this, bodyControl("outfit-source"), null); } });
+			advisor.loadObjectives(s, () -> { if (bankPermitted()) refreshBody(); });
 			return;
 		}
 		Object ev = evidence(s);
@@ -1020,7 +1022,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			}
 			if (Boolean.TRUE.equals(changed)) {
 				refreshBody();
-				restore(this, bodyControl("outfit-source"), null);
 			} else if (changed != null) {
 				offerBankPreparation();
 			}
@@ -1239,7 +1240,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 		static PrepSections of(CombatAdvisor.Plan plan) {
 			PrepSections s = new PrepSections();
-			if (plan.headline != null && !plan.headline.isEmpty()) s.folded.add(plan.headline);
+			if (plan.headline != null && !plan.headline.isEmpty()) {
+				String headline = java.util.Arrays.stream(plan.headline.split(" · "))
+					.filter(part -> !part.matches("[0-9]+ checks?")).collect(Collectors.joining(" · "));
+				if (!headline.isEmpty()) s.folded.add(headline);
+			}
 			if (plan.trust != null && !plan.trust.isEmpty()) s.folded.add(plan.trust);
 			if (!plan.blockers.isEmpty()) s.action = "Review equipment blocker";
 			else if (!plan.readiness.isEmpty()) {

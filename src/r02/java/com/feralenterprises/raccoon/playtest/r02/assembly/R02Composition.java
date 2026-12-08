@@ -79,6 +79,7 @@ public final class R02Composition implements Disposable {
 	private final Runnable onClear = this::closePageSubscriptions;
 	private boolean disposed;
 	private StateNotice.Presence unavailable;
+	private String reconnectingAccount;
 
 	public R02Composition(UiContext ui, FixtureDispatcher fixtures, R02Assets assets, Collection<RouteRegistration> lanes) {
 		this(ui, fixtures, assets, lanes, false);
@@ -147,14 +148,22 @@ public final class R02Composition implements Disposable {
 	public void accountUnavailable(StateNotice.Presence notice, int epoch) {
 		requireEdt();
 		if (disposed || notice == unavailable) return;
+		FixtureSnapshot current = fixtures.current();
+		if (notice == StateNotice.Presence.RECONNECTING && current != null && current.scope().live())
+			reconnectingAccount = current.scope().account();
+		else if (notice == StateNotice.Presence.SIGNED_OUT) reconnectingAccount = null;
 		unavailable = Objects.requireNonNull(notice);
 		fixtures.publishUnavailable(epoch);
 	}
 
 	private void scopeChanged(FixtureSnapshot s) {
 		if (disposed || shell.isDisposed()) return;
+		// Keep only the destination through a temporary game transition. Old pages, payloads and back history retire.
+		boolean keepRoute = reconnectingAccount != null && (!s.scope().signedIn()
+			|| reconnectingAccount.equals(s.scope().account()));
+		if (s.scope().signedIn()) reconnectingAccount = null;
 		if (s.scope().live()) unavailable = null;
-		nav.resetHistory(RouteRequest.of(RouteId.HOME.id()));
+		nav.resetHistory(RouteRequest.of(keepRoute ? nav.current() : RouteId.HOME.id()));
 		shell.showAccount(source, s.scope());
 	}
 

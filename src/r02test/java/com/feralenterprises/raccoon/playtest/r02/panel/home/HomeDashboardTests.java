@@ -27,6 +27,8 @@ import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
+import com.feralenterprises.raccoon.ui.component.StateNotice;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import com.feralenterprises.raccoon.ui.theme.TextScale;
@@ -303,6 +305,28 @@ public final class HomeDashboardTests {
 			check(fixtures.publish(com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.build(
 				liveBank, bankScope, generation, 1)), "Open bank interface mounts a live scope");
 			check("Banking".equals(row(comp, "home-activity").subtitle()), "Home shows Banking without an activity feed");
+
+			comp.navigator().navigate(RouteRequest.of(RouteId.FILES.id(), RouteRequest.Param.OBJECTIVE, "previous-goal"));
+			JComponent previousFiles = comp.shell().currentHost().content();
+			comp.accountUnavailable(StateNotice.Presence.RECONNECTING, generation + 1);
+			check(RouteId.FILES.id().equals(comp.navigator().current()) && comp.navigator().currentRequest().paramId() == null
+				&& !comp.navigator().canGoBack() && comp.shell().currentHost().content() instanceof StateNotice,
+				"Loading retains the destination while withdrawing account content and route payloads");
+			comp.accountUnavailable(StateNotice.Presence.WAITING, generation + 2);
+			generation = fixtures.bind();
+			check(fixtures.publish(FixtureSnapshot.builder(AccountScope.of(banker, generation))
+				.generation(generation).revision(1).build())
+				&& RouteId.FILES.id().equals(comp.navigator().current())
+				&& comp.shell().currentHost().content() != previousFiles
+				&& comp.shell().currentHost().content() instanceof JLabel,
+				"The same account resumes the selected page with newly scoped content");
+
+			comp.accountUnavailable(StateNotice.Presence.RECONNECTING, generation + 1);
+			generation = fixtures.bind();
+			check(fixtures.publish(FixtureSnapshot.builder(AccountScope.of(ACCOUNT, generation))
+				.generation(generation).revision(1).build())
+				&& RouteId.HOME.id().equals(comp.navigator().current()) && !comp.navigator().canGoBack(),
+				"A different account still starts at Home with empty history");
 
 			generation = fixtures.bind();
 			check(fixtures.publish(TestFixtures.signedOut(generation, 1)), "Logout publishes a new scope");

@@ -60,8 +60,10 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 	private final UiContext uiContext;
 	private final PathfinderData data;
 	private final QuestsModel.Diaries diaries;
-	private final Runnable textScaleChanged = this::render;
-	private final SearchField search;
+	private final Runnable textScaleChanged = this::revalidate;
+	private final SearchField questSearch, diarySearch;
+	private final StackPanel results = new StackPanel(7);
+	private TextBlock coverage;
 	private final Set<String> closedTiers = new HashSet<>();
 	private QuestsModel model;
 	private boolean diaryTab;
@@ -79,13 +81,8 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		setName("quests");
 		setOpaque(false);
 		setBorder(new EmptyBorder(0, 0, 6, 0));
-		search = new SearchField(uiContext, "Search quests…", q -> {
-			if (q.equals(query)) return;
-			query = q;
-			focusAfter = "qd-search";
-			render();
-		});
-		search.setName("qd-search");
+		questSearch = searchField("Search quests…");
+		diarySearch = searchField("Search diary regions…");
 		model = QuestsModel.of(context.snapshot(), data);
 		render();
 		context.onSnapshot(this::onSnapshot);
@@ -98,8 +95,26 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void onSnapshot(FixtureSnapshot s) {
 		model = QuestsModel.of(s, data);
-		render();
+		if (hasLocalBack()) render();
+		else {
+			coverage.setText(coverageText());
+			renderResults();
+		}
 	}
+
+	private SearchField searchField(String placeholder) {
+		SearchField field = new SearchField(uiContext, placeholder, q -> {
+			if (q.equals(query)) return;
+			query = q;
+			renderResults();
+		});
+		field.setName("qd-search");
+		return field;
+	}
+
+	private SearchField search() { return diaryTab ? diarySearch : questSearch; }
+
+	private String coverageText() { return diaryTab ? model.diaryCoverage() : model.coverage; }
 
 	@Override public boolean hasLocalBack() { return selectedQuest != null || selectedRegion != null; }
 
@@ -121,9 +136,9 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		tabs.setName("qd-tabs");
 		tabs.setSelected(diaryTab ? 1 : 0);
 		tabs.addSelectionListener(i -> {
-			diaryTab = i == 1;
 			query = "";
-			if (!search.getText().isEmpty()) search.setText("");
+			search().setText("");
+			diaryTab = i == 1;
 			selectedQuest = null;
 			selectedRegion = null;
 			render();
@@ -135,14 +150,20 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		else {
 			Card intro = new Card(uiContext, diaryTab ? "Achievement Diaries" : "Quest Journal");
 			intro.setName("qd-intro");
+			coverage = text("qd-coverage", FontRole.SMALL, Tone.ACCENT, coverageText());
 			intro.addAll(text("qd-intro-sub", FontRole.SMALL, Tone.MUTED, diaryTab ? "Regional diaries and tier progress" : "Browse quests and miniquests"),
-				text("qd-coverage", FontRole.SMALL, Tone.ACCENT, model.coverage));
+				coverage);
 			add(intro);
-			add(search);
-			RButton clear = button("qd-clear", "Clear search", () -> { query = ""; search.setText(""); focusAfter = "qd-search"; render(); });
+			add(search());
+			RButton clear = button("qd-clear", "Clear search", () -> { search().setText(""); search().requestFocusInWindow(); });
 			add(clear);
-			if (diaryTab) renderDiaries();
-			else renderQuests();
+			if (diaryTab) diaryFilters();
+			else {
+				add(dropdown("qd-status", "Quest status", STATUSES, status, v -> status = v));
+				add(dropdown("qd-kind", "Quest type", KINDS, kind, v -> kind = v));
+			}
+			add(results);
+			renderResults();
 			add(text("qd-note", FontRole.SMALL, Tone.MUTED, (diaryTab ? "Tier progress and archived task lists · individual task observations unavailable."
 				: "Archived quest-order records, not a certified complete quest list.") + " · Read-only"));
 		}
@@ -158,22 +179,26 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		}
 	}
 
+	private void renderResults() {
+		results.removeAll();
+		if (diaryTab) renderDiaries();
+		else renderQuests();
+		results.revalidate();
+		results.repaint();
+	}
+
 	private void renderQuests() {
-		RDropdown<String[]> st = dropdown("qd-status", "Quest status", STATUSES, status, v -> status = v);
-		RDropdown<String[]> kd = dropdown("qd-kind", "Quest type", KINDS, kind, v -> kind = v);
-		add(st);
-		add(kd);
 		List<PathfinderData.Quest> list = model.quests(query, status, kind);
-		add(text("qd-count", FontRole.SMALL, Tone.MUTED, list.size() + " of " + data.quests.size() + " archived entries · " + model.countText));
+		results.add(text("qd-count", FontRole.SMALL, Tone.MUTED, list.size() + " of " + data.quests.size() + " archived entries · " + model.countText));
 		StackPanel rows = new StackPanel(3);
 		rows.setOpaque(false);
 		rows.setName("qd-list");
 		if (list.isEmpty()) rows.add(text("qd-empty", FontRole.SMALL, Tone.TEXT, "No matching quests."));
 		for (PathfinderData.Quest q : list) rows.add(new Row("qd-quest-" + q.id, q.name, model.quest(q.name).label, () -> open(q.id, null, null)));
-		add(rows);
+		results.add(rows);
 	}
 
-	private void renderDiaries() {
+	private void diaryFilters() {
 		String[][] regions = new String[QuestsModel.REGIONS.length + 1][];
 		regions[0] = new String[] {"all", "All regions"};
 		for (int i = 0; i < QuestsModel.REGIONS.length; i++) regions[i + 1] = new String[] {QuestsModel.REGIONS[i], QuestsModel.REGIONS[i]};
@@ -182,7 +207,10 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		for (int i = 0; i < QuestsModel.TIERS.length; i++) tiers[i + 1] = new String[] {QuestsModel.TIERS[i], QuestsModel.TIERS[i]};
 		add(dropdown("qd-region", "Diary region", regions, region, v -> region = v));
 		add(dropdown("qd-tier", "Diary tier", tiers, tier, v -> tier = v));
-		add(text("qd-count", FontRole.SMALL, Tone.MUTED, "12 regions · 4 tiers"));
+	}
+
+	private void renderDiaries() {
+		results.add(text("qd-count", FontRole.SMALL, Tone.MUTED, "12 regions · 4 tiers"));
 		List<String> list = model.regions(query, region);
 		for (String t : QuestsModel.TIERS) {
 			if (!tier.equals("all") && !tier.equals(t)) continue;
@@ -194,7 +222,7 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 			e.setName("qd-tier-" + t);
 			e.setExpanded(!closedTiers.contains(t));
 			e.addExpansionListener(x -> { if (x) closedTiers.remove(t); else closedTiers.add(t); });
-			add(e);
+			results.add(e);
 		}
 	}
 
@@ -257,7 +285,7 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private RDropdown<String[]> dropdown(String name, String label, String[][] options, String current, java.util.function.Consumer<String> apply) {
 		List<String[]> list = new ArrayList<>(Arrays.asList(options));
-		RDropdown<String[]> d = new RDropdown<>(uiContext, label, list, o -> o[1], o -> { apply.accept(o[0]); focusAfter = name; render(); });
+		RDropdown<String[]> d = new RDropdown<>(uiContext, label, list, o -> o[1], o -> { apply.accept(o[0]); renderResults(); });
 		d.setName(name);
 		list.stream().filter(o -> o[0].equals(current)).findFirst().ifPresent(d::restore);
 		return d;

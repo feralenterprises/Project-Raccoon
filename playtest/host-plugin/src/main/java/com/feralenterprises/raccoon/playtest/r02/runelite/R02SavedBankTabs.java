@@ -78,6 +78,7 @@ final class R02SavedBankTabs {
 	private TabManager tabs;
 	private BankSearch search;
 	private Object opening;
+	private Object loadedRailAttempt;
 	private List<String> bankSnapshot = List.of();
 	private Map<Integer, Long> stock;
 	private BankShelf shelf;
@@ -175,14 +176,7 @@ final class R02SavedBankTabs {
 		if (opening == nextOpening) return;
 		synchronized (config) {
 			if (!current()) return;
-			opening = nextOpening;
-			account = bank.account();
-			login = bank.logouts();
-			stock = null;
-			shelf = null;
-			retirePlan();
-			beforeOpening = capture.get();
-			beginCapture.run();
+			startOpening(nextOpening);
 			List<String> list = readList();
 			headerPlacement = wantsHeader();
 			reconcilePlacement(list);
@@ -222,6 +216,36 @@ final class R02SavedBankTabs {
 			bankSnapshot = List.copyOf(list);
 			approval = null;
 		}
+	}
+
+	private void startOpening(Object nextOpening) {
+		opening = nextOpening;
+		account = bank.account();
+		login = bank.logouts();
+		stock = null;
+		shelf = null;
+		retirePlan();
+		beforeOpening = capture.get();
+		beginCapture.run();
+	}
+
+	/** Reattach persisted ownership if RuneLite hydrated its rail before this writer saw the opening. */
+	private void bindLoadedRail() {
+		Object nextOpening = bank.opening();
+		if (nextOpening == opening || nextOpening == loadedRailAttempt || bank.account() == null || !bank.nativeRailInitialized()) return;
+		loadedRailAttempt = nextOpening;
+		if (wantsHeader() || get(CONSENT) == null) return;
+		List<String> list = readList();
+		for (Button button : ORDER) {
+			String name = get(key(button));
+			if (name != null && !name.isEmpty() && get(hidden(button)) == null
+					&& listed(list, name) && bank.nativeRailContains(name)) bind(button, name);
+			else unbind(button);
+		}
+		if (owned.isEmpty()) return;
+		startOpening(nextOpening);
+		headerPlacement = false;
+		bankSnapshot = List.copyOf(list);
 	}
 
 	private boolean wantsHeader() { return R02BankTabSettings.Placement.HEADER.name().equals(get(PLACEMENT)); }
@@ -333,11 +357,12 @@ final class R02SavedBankTabs {
 
 	void refresh(boolean redraw) {
 		if (refreshing || !connect()) return;
-		if (!bank.bankOpen()) { opening = null; return; }
-		if (!bound()) return;
+		if (!bank.bankOpen()) { opening = null; loadedRailAttempt = null; return; }
 		refreshing = true;
 		try {
 			synchronized (config) {
+				if (!current()) return;
+				bindLoadedRail();
 				if (!bound()) return;
 				for (Tab tab : owned.values()) {
 					tab.nativeTab = tabs.getTabs().stream().filter(t -> Text.standardize(t.getTag()).equals(tab.name)).findFirst().orElse(null);
@@ -524,6 +549,7 @@ final class R02SavedBankTabs {
 		BankPreparation.Offered old = board.current(account);
 		if (old != null) revokedVersion = old.version;
 		opening = null;
+		loadedRailAttempt = null;
 		account = null;
 		stock = null;
 	}
@@ -546,6 +572,7 @@ final class R02SavedBankTabs {
 	private void detach() {
 		for (Button button : ORDER) unbind(button);
 		opening = null;
+		loadedRailAttempt = null;
 		asked = null;
 		approval = null;
 		approvedList = null;
