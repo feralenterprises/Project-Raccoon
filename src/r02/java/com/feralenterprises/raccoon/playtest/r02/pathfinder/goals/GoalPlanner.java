@@ -2131,7 +2131,7 @@ public final class GoalPlanner {
 			}
 		}
 		Integer qpHave = a.questPoints(k);
-		route = stableOrder(b, scheduleQuestPoints(b, route, a), qpHave == null ? 0 : qpHave);
+		route = itemsBeforeUse(b, stableOrder(b, scheduleQuestPoints(b, route, a, journeyOrder), qpHave == null ? 0 : qpHave));
 		// Next steps follow the journey: actionable steps in route order first, then any other actionable step.
 		Map<String, Integer> pos = new HashMap<>();
 		for (int i = 0; i < route.size(); i++) pos.put(route.get(i), i);
@@ -2211,53 +2211,71 @@ public final class GoalPlanner {
 		return out;
 	}
 
+	/**
+	 * Each item to bring goes directly before the first step on the route that uses it, keeping the order among items
+	 * for the same step. Items depend on nothing on the route, so moving them later never breaks an order.
+	 */
+	private static List<String> itemsBeforeUse(Build b, List<String> route) {
+		Map<String, Integer> pos = new HashMap<>();
+		for (int i = 0; i < route.size(); i++) pos.put(route.get(i), i);
+		Map<String, List<String>> before = new HashMap<>();
+		Set<String> moved = new HashSet<>();
+		for (String id : route) {
+			N n = b.nodes.get(id);
+			if (!"ITEM".equals(n.kind)) continue;
+			String first = null;
+			for (String other : route) {
+				N o = b.nodes.get(other);
+				if (o.prepares.contains(id) || o.requires.contains(id)) { first = other; break; }
+			}
+			if (first == null || pos.get(first) < pos.get(id)) continue;
+			before.computeIfAbsent(first, x -> new ArrayList<>()).add(id);
+			moved.add(id);
+		}
+		List<String> out = new ArrayList<>(route.size());
+		for (String id : route) {
+			if (moved.contains(id)) continue;
+			out.addAll(before.getOrDefault(id, Collections.emptyList()));
+			out.add(id);
+		}
+		return out;
+	}
+
 	private static boolean milestone(N n) {
 		return "QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind) || "GOAL".equals(n.kind);
 	}
 
 	/**
-	 * Quest-point gates name no quest, so a dependency walk can reach one before enough points exist. The journey is cut
-	 * into chapters (each ends at a quest, miniquest, diary tier or the destination), and chapters are scheduled so that
-	 * every chapter comes after the chapters it depends on and, whenever possible, after enough quests to meet its
-	 * quest-point gate, counting the account's verified points plus those earned earlier on the route.
+	 * Orders the journey by quest. Quests (and miniquests, diary tiers and the destination) are scheduled first: each
+	 * after every quest it depends on, and among those available the one needing the lowest skill levels, so the path
+	 * rises from early quests to endgame ones across every destination at once; whenever possible a quest also waits
+	 * until enough quests are done for its quest-point gate (the account's verified points plus those earned earlier
+	 * on the route). Then each quest's chapter is built just in time: the training, items and other steps it still
+	 * needs that no earlier chapter already covered, right before it. A skill level shared by many quests therefore
+	 * appears with the first quest that needs it, never with an unrelated later quest.
 	 */
-	private List<String> scheduleQuestPoints(Build b, List<String> route, Account a) {
-		List<List<String>> chapters = new ArrayList<>();
-		List<String> cur = new ArrayList<>();
-		for (String id : route) {
-			cur.add(id);
-			if (milestone(b.nodes.get(id))) { chapters.add(cur); cur = new ArrayList<>(); }
-		}
-		Set<String> inRoute = new HashSet<>(route);
-		int n = chapters.size();
+	private List<String> scheduleQuestPoints(Build b, List<String> route, Account a, java.util.Comparator<N> journeyOrder) {
+		Set<String> eligible = new java.util.LinkedHashSet<>(route);
+		List<String> quests = new ArrayList<>();
+		for (String id : route) if (milestone(b.nodes.get(id))) quests.add(id);
+		int n = quests.size();
+		Map<String, Integer> index = new HashMap<>();
+		for (int i = 0; i < n; i++) index.put(quests.get(i), i);
 		int[] need = new int[n], gain = new int[n], peak = new int[n];
 		List<Set<String>> deps = new ArrayList<>();
-		Map<String, Integer> chapterOf = new HashMap<>();
-		for (int i = 0; i < n; i++) chapterOf.put(chapters.get(i).get(chapters.get(i).size() - 1), i);
 		for (int i = 0; i < n; i++) {
-			N m = b.nodes.get(chapters.get(i).get(chapters.get(i).size() - 1));
+			N m = b.nodes.get(quests.get(i));
 			if (m.detail.get("questPoints") instanceof Integer) gain[i] = (Integer) m.detail.get("questPoints");
-			// The highest skill level this chapter's quest needs (directly or through its own steps).
-			for (String r : m.requires) {
-				N x = b.nodes.get(r);
-				if (x != null && "SKILL".equals(x.kind) && !DONE.equals(x.status) && x.detail.get("level") instanceof Number)
-					peak[i] = Math.max(peak[i], ((Number) x.detail.get("level")).intValue());
-			}
-			for (String sid : chapters.get(i)) {
-				N x = b.nodes.get(sid);
-				if ("SKILL".equals(x.kind) && x.detail.get("level") instanceof Number) peak[i] = Math.max(peak[i], ((Number) x.detail.get("level")).intValue());
-			}
-			Set<String> d = new HashSet<>();
-			Set<String> seen = new HashSet<>();
+			Set<String> d = new HashSet<>(), seen = new HashSet<>();
 			java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
 			q.addAll(m.requires);
 			q.addAll(m.prepares);
-			for (String s : chapters.get(i)) if (!s.equals(m.id)) { q.addAll(b.nodes.get(s).requires); }
 			while (!q.isEmpty()) {
 				N x = b.nodes.get(q.poll());
 				if (x == null || !seen.add(x.id) || DONE.equals(x.status)) continue;
+				if (index.containsKey(x.id)) { d.add(x.id); continue; } // another quest: scheduled before this one
 				if ("QUEST_POINTS".equals(x.kind) && x.detail.get("need") instanceof Integer) need[i] = Math.max(need[i], (Integer) x.detail.get("need"));
-				if (inRoute.contains(x.id) && milestone(x) && chapterOf.containsKey(x.id) && chapterOf.get(x.id) != i) { d.add(x.id); continue; }
+				if ("SKILL".equals(x.kind) && x.detail.get("level") instanceof Number) peak[i] = Math.max(peak[i], ((Number) x.detail.get("level")).intValue());
 				q.addAll(x.requires);
 				q.addAll(x.prepares);
 			}
@@ -2265,28 +2283,64 @@ public final class GoalPlanner {
 		}
 		Integer have = a.questPoints(k);
 		int qp = have == null ? 0 : have;
-		List<String> out = new ArrayList<>();
+		List<String> order = new ArrayList<>();
 		Set<String> done = new HashSet<>();
 		boolean[] used = new boolean[n];
 		for (int placed = 0; placed < n; placed++) {
-			// Among the chapters that can be done now, the one needing the lowest skill levels first (ties: journey order),
-			// so the path rises from early quests to endgame ones across every destination at once.
 			int pick = -1, fallback = -1;
 			for (int i = 0; i < n; i++) {
 				if (used[i] || !done.containsAll(deps.get(i))) continue;
-				if ("GOAL".equals(b.nodes.get(chapters.get(i).get(chapters.get(i).size() - 1)).kind) && placed < n - 1) continue;
+				if ("GOAL".equals(b.nodes.get(quests.get(i)).kind) && placed < n - 1) continue;
 				if (fallback < 0 || peak[i] < peak[fallback]) fallback = i;
 				if (need[i] <= qp && (pick < 0 || peak[i] < peak[pick])) pick = i;
 			}
 			if (pick < 0) pick = fallback;
-			if (pick < 0) for (int i = 0; i < n; i++) if (!used[i]) { pick = i; break; }
+			if (pick < 0) for (int i = 0; i < n; i++) if (!used[i]) { pick = i; break; } // a cycle in the source data
 			used[pick] = true;
-			out.addAll(chapters.get(pick));
-			done.add(chapters.get(pick).get(chapters.get(pick).size() - 1));
+			order.add(quests.get(pick));
+			done.add(quests.get(pick));
 			qp += gain[pick];
 		}
-		out.addAll(cur);
+		// Build each chapter just in time: everything the quest still needs that no earlier chapter emitted.
+		List<String> out = new ArrayList<>();
+		Set<String> emitted = new HashSet<>();
+		for (String quest : order) emitBefore(b, b.nodes.get(quest), eligible, index, emitted, out, journeyOrder);
+		for (String id : route) if (emitted.add(id)) out.add(id); // anything not reached from a quest keeps its place at the end
 		return out;
+	}
+
+	/** Post-order emission of a quest's outstanding needs (never another quest: those are already scheduled). */
+	private static void emitBefore(Build b, N quest, Set<String> eligible, Map<String, Integer> quests, Set<String> emitted,
+			List<String> out, java.util.Comparator<N> journeyOrder) {
+		java.util.ArrayDeque<Object[]> stack = new java.util.ArrayDeque<>();
+		Set<String> visited = new HashSet<>();
+		stack.push(new Object[]{quest, null});
+		visited.add(quest.id);
+		while (!stack.isEmpty()) {
+			Object[] top = stack.peek();
+			N x = (N) top[0];
+			@SuppressWarnings("unchecked") java.util.Iterator<N> it = (java.util.Iterator<N>) top[1];
+			if (it == null) {
+				List<N> kids = new ArrayList<>();
+				if (!DONE.equals(x.status)) {
+					for (String r : x.requires) { N c = b.nodes.get(r); if (c != null && (c == quest || !quests.containsKey(c.id))) kids.add(c); }
+					for (String r : x.prepares) { N c = b.nodes.get(r); if (c != null && !kids.contains(c) && !quests.containsKey(c.id)) kids.add(c); }
+				}
+				kids.sort(journeyOrder);
+				it = kids.iterator();
+				top[1] = it;
+			}
+			N next = null;
+			while (it.hasNext()) {
+				N c = it.next();
+				if (!emitted.contains(c.id) && visited.add(c.id)) { next = c; break; }
+			}
+			if (next != null) stack.push(new Object[]{next, null});
+			else {
+				stack.pop();
+				if (eligible.contains(x.id) && emitted.add(x.id)) out.add(x.id);
+			}
+		}
 	}
 
 	/** The highest outstanding skill level needed at or below a node (0 when none), memoized. */

@@ -102,6 +102,34 @@ public final class GoalPlannerTests {
 			!((Map<String, Object>) ironPlan.get("trainingEstimate")).get("minutesBestCase").equals(est.get("minutesBestCase")));
 		check("TEXT-6 item labels read as the game shows them: grouped numbers, no (UNNOTED) tag",
 			GoalPlanner.grouped(12930).equals("12,930") && GoalPlanner.itemName("Bread (UNNOTED)").equals("Bread (not noted)"));
+		// A mid-progress account: the first 40 quests of the fresh grandmaster journey are finished.
+		Map<String, Object> gmFresh = p.plan("GOAL:GRANDMASTER_QUESTS", new Account(everySkill), false);
+		Map<String, Object> mid = new LinkedHashMap<>(everySkill);
+		Map<String, Object> midQuests = new LinkedHashMap<>((Map<String, Object>) everySkill.get("quests"));
+		int finished = 0;
+		for (String id : (List<String>) gmFresh.get("route")) {
+			Map<String, Object> n = node(gmFresh, id);
+			if (!"QUEST".equals(n.get("kind")) || finished >= 40) continue;
+			midQuests.put(id.substring("quest:".length()), "FINISHED");
+			finished++;
+		}
+		mid.put("quests", midQuests);
+		Map<String, Object> gmMid = p.plan("GOAL:GRANDMASTER_QUESTS", new Account(mid), false);
+		List<String> midRoute = (List<String>) gmMid.get("route");
+		boolean coherent = true;
+		for (int i = 0; i < midRoute.size(); i++) {
+			Map<String, Object> n = node(gmMid, midRoute.get(i));
+			if (!"ITEM".equals(n.get("kind"))) continue;
+			String chapterQuest = null;
+			for (int j = i + 1; j < midRoute.size() && chapterQuest == null; j++) {
+				String kind = (String) node(gmMid, midRoute.get(j)).get("kind");
+				if ("QUEST".equals(kind) || "MINIQUEST".equals(kind) || "DIARY_TIER".equals(kind) || "GOAL".equals(kind)) chapterQuest = midRoute.get(j);
+			}
+			Map<String, Object> q = node(gmMid, chapterQuest);
+			List<?> uses = q.get("prepares") == null ? new ArrayList<>() : (List<?>) q.get("prepares");
+			if (!uses.contains(n.get("id")) && !((List<?>) q.get("requires")).contains(n.get("id"))) { coherent = false; break; }
+		}
+		check("MID-1 on a mid-progress account every item to bring sits in the chapter of a quest that uses it", finished == 40 && coherent);
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))
