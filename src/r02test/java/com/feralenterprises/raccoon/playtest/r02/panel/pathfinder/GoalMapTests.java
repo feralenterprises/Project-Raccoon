@@ -257,6 +257,10 @@ public final class GoalMapTests {
 		check("DIARY-4 a task's items collapse into one node with owned counts",
 			gmMap.model().nodes.values().stream().anyMatch(n -> "ITEMS".equals(n.kind) && n.sub.endsWith(" owned")));
 		if (out != null) save(gmMap.render(1280, 860), out.resolve("04-ardougne-hard-diary.png"));
+		java.util.List<GoalMapModel.Chapter> diaryChapters = gmMap.model().journey();
+		check("JOURNEY-3 a diary journey reads task by task: each diary task closes its own chapter",
+			diaryChapters.stream().filter(c -> c.title.startsWith("Task · ")).count() >= 5
+				&& diaryChapters.get(diaryChapters.size() - 1).milestone.goal);
 		gm.back();
 		check("BACK-1 goal Back returns to the previous goal", gm.goal().equals("GOAL:GRANDMASTER_QUESTS"));
 

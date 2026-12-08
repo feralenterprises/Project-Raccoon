@@ -277,7 +277,7 @@ final class GoalMapModel {
 
 	/**
 	 * The whole remaining path, in the planner's recommended order, from where the player stands to the destination.
-	 * Each chapter ends at a quest, miniquest, diary tier or the destination itself and holds the steps leading to it.
+	 * Each chapter ends at a quest, miniquest, diary task, diary tier or the destination itself and holds the steps leading to it.
 	 * Advice only: the player may take any available step in any order; alternatives stay on the map.
 	 */
 	List<Chapter> journey() {
@@ -287,9 +287,11 @@ final class GoalMapModel {
 			MapNode n = all.get(id);
 			if (n == null) continue;
 			pending.add(n);
-			boolean milestone = "QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind) || "GOAL".equals(n.kind);
+			// Each diary task closes its own chapter too, so a diary reads task by task, not as one long list.
+			boolean milestone = "QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind) || "GOAL".equals(n.kind)
+				|| "DIARY_TASK".equals(n.kind);
 			if (milestone) {
-				Chapter c = new Chapter(n.label, n);
+				Chapter c = new Chapter("DIARY_TASK".equals(n.kind) ? "Task · " + n.label : n.label, n);
 				c.steps.addAll(pending);
 				out.add(c);
 				pending.clear();
