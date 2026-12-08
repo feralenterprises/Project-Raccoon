@@ -1,0 +1,6 @@
+Started recording 1.
+
+Use jcmd 35 JFR.dump name=1 to copy recording data to file.
+case Zulrah/hybrid/1400/BALANCED/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/1400/BALANCED/limit=4/cold n=1 median=9002.701 p95=9002.701 max=9002.701 worker_cpu_ms=8671.914 caller+worker_KiB=2442676.6 computations=1 memoHits=4 verdict=NOT_READY
+Zulrah/hybrid/1400/BALANCED/limit=4/warm-equivalent n=7 median=0.003 p95=0.031 max=0.031 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY

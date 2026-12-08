@@ -1,0 +1,20 @@
+case Zulrah/hybrid/1400/BALANCED/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/1400/BALANCED/limit=4/cold n=1 median=10022.621 p95=10022.621 max=10022.621 worker_cpu_ms=9733.395 caller+worker_KiB=2445752.7 computations=1 memoHits=4 verdict=NOT_READY
+Zulrah/hybrid/1400/BALANCED/limit=4/warm-equivalent n=7 median=0.003 p95=0.069 max=0.069 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/800/DPS/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/800/DPS/limit=4/cold n=1 median=475.650 p95=475.650 max=475.650 worker_cpu_ms=463.402 caller+worker_KiB=231561.8 computations=1 memoHits=1 verdict=NOT_READY
+Zulrah/hybrid/800/DPS/limit=4/warm-equivalent n=7 median=0.004 p95=0.031 max=0.031 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/800/DPS/limit=1 method=Hybrid · magic + ranged
+Zulrah/hybrid/800/DPS/limit=1/cold n=1 median=803.615 p95=803.615 max=803.615 worker_cpu_ms=786.200 caller+worker_KiB=294040.1 computations=1 memoHits=1 verdict=NOT_READY
+Zulrah/hybrid/800/DPS/limit=1/warm-equivalent n=7 median=0.004 p95=0.030 max=0.030 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+combined evidence bank=100 n=400 mean_ms=0.0298 KiB/op=12.0
+pre-pot bank=100 n=50 mean_ms=0.108 KiB/op=12.2
+combined evidence bank=400 n=400 mean_ms=0.0727 KiB/op=46.6
+pre-pot bank=400 n=50 mean_ms=0.092 KiB/op=12.3
+combined evidence bank=800 n=400 mean_ms=0.2166 KiB/op=92.8
+pre-pot bank=800 n=50 mean_ms=0.083 KiB/op=12.3
+combined evidence bank=1400 n=400 mean_ms=0.4054 KiB/op=156.1
+pre-pot bank=1400 n=50 mean_ms=0.052 KiB/op=14.7
+wilderness Callisto n=100 mean_ms=6.954 verdict=NOT_AVAILABLE_WILDERNESS
+wilderness Venenatis n=100 mean_ms=5.717 verdict=NOT_AVAILABLE_WILDERNESS
+wilderness Vet'ion n=100 mean_ms=5.133 verdict=NOT_AVAILABLE_WILDERNESS

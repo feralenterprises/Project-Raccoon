@@ -1,0 +1,45 @@
+case Vorkath/ranged/100/DPS/limit=4 method=Ranged crossbow
+Vorkath/ranged/100/DPS/limit=4/cold n=1 median=552.775 p95=552.775 max=552.775 worker_cpu_ms=453.546 caller+worker_KiB=54232.9 computations=1 memoHits=0 verdict=NOT_READY
+Vorkath/ranged/100/DPS/limit=4/warm-equivalent n=7 median=0.003 p95=0.031 max=0.031 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/100/BALANCED/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/100/BALANCED/limit=4/cold n=1 median=316.588 p95=316.588 max=316.588 worker_cpu_ms=255.156 caller+worker_KiB=52088.2 computations=1 memoHits=0 verdict=NOT_READY
+Zulrah/hybrid/100/BALANCED/limit=4/warm-equivalent n=7 median=0.003 p95=0.022 max=0.022 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Vorkath/ranged/400/DPS/limit=4 method=Ranged crossbow
+Vorkath/ranged/400/DPS/limit=4/cold n=1 median=60.783 p95=60.783 max=60.783 worker_cpu_ms=47.856 caller+worker_KiB=8623.2 computations=1 memoHits=0 verdict=NOT_READY
+Vorkath/ranged/400/DPS/limit=4/warm-equivalent n=7 median=0.003 p95=0.021 max=0.021 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/400/BALANCED/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/400/BALANCED/limit=4/cold n=1 median=1027.452 p95=1027.452 max=1027.452 worker_cpu_ms=1021.522 caller+worker_KiB=227196.3 computations=1 memoHits=0 verdict=NOT_READY
+Zulrah/hybrid/400/BALANCED/limit=4/warm-equivalent n=7 median=0.003 p95=0.059 max=0.059 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Vorkath/ranged/800/DPS/limit=4 method=Ranged crossbow
+Vorkath/ranged/800/DPS/limit=4/cold n=1 median=98.538 p95=98.538 max=98.538 worker_cpu_ms=97.048 caller+worker_KiB=15913.2 computations=1 memoHits=0 verdict=NOT_READY
+Vorkath/ranged/800/DPS/limit=4/warm-equivalent n=7 median=0.002 p95=0.032 max=0.032 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+Vorkath/ranged/800/DPS/limit=4/coin-only n=1 median=133.157 p95=133.157 max=133.157 worker_cpu_ms=132.595 caller+worker_KiB=15836.4 computations=1 memoHits=0 verdict=NOT_READY
+coin-only output same verdict=true gear=true inventory=true
+Vorkath/ranged/800/DPS/limit=4/gear-change n=1 median=82.418 p95=82.418 max=82.418 worker_cpu_ms=82.207 caller+worker_KiB=15821.4 computations=1 memoHits=0 verdict=NOT_READY
+Vorkath/ranged/800/DPS/limit=4/after-scope-clear n=1 median=80.678 p95=80.678 max=80.678 worker_cpu_ms=74.668 caller+worker_KiB=15836.2 computations=1 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/800/BALANCED/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/800/BALANCED/limit=4/cold n=1 median=2005.838 p95=2005.838 max=2005.838 worker_cpu_ms=1986.753 caller+worker_KiB=713987.6 computations=1 memoHits=1 verdict=NOT_READY
+Zulrah/hybrid/800/BALANCED/limit=4/warm-equivalent n=7 median=0.002 p95=0.024 max=0.024 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+Zulrah/hybrid/800/BALANCED/limit=4/coin-only n=1 median=1869.007 p95=1869.007 max=1869.007 worker_cpu_ms=1843.298 caller+worker_KiB=711944.1 computations=1 memoHits=1 verdict=NOT_READY
+coin-only output same verdict=true gear=true inventory=true
+Zulrah/hybrid/800/BALANCED/limit=4/gear-change n=1 median=1268.692 p95=1268.692 max=1268.692 worker_cpu_ms=1241.452 caller+worker_KiB=524331.9 computations=1 memoHits=3 verdict=NOT_READY
+Zulrah/hybrid/800/BALANCED/limit=4/after-scope-clear n=1 median=1762.371 p95=1762.371 max=1762.371 worker_cpu_ms=1743.363 caller+worker_KiB=711794.4 computations=1 memoHits=1 verdict=NOT_READY
+case Vorkath/ranged/1400/DPS/limit=4 method=Ranged crossbow
+Vorkath/ranged/1400/DPS/limit=4/cold n=1 median=284.988 p95=284.988 max=284.988 worker_cpu_ms=278.450 caller+worker_KiB=106533.7 computations=1 memoHits=0 verdict=NOT_READY
+Vorkath/ranged/1400/DPS/limit=4/warm-equivalent n=7 median=0.002 p95=0.021 max=0.021 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/1400/BALANCED/limit=4 method=Hybrid · magic + ranged
+Zulrah/hybrid/1400/BALANCED/limit=4/cold n=1 median=9348.926 p95=9348.926 max=9348.926 worker_cpu_ms=9136.102 caller+worker_KiB=2385332.3 computations=1 memoHits=4 verdict=NOT_READY
+Zulrah/hybrid/1400/BALANCED/limit=4/warm-equivalent n=7 median=0.003 p95=0.026 max=0.026 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Zulrah/hybrid/800/DPS/limit=1 method=Hybrid · magic + ranged
+Zulrah/hybrid/800/DPS/limit=1/cold n=1 median=793.886 p95=793.886 max=793.886 worker_cpu_ms=769.396 caller+worker_KiB=295748.3 computations=1 memoHits=1 verdict=NOT_READY
+Zulrah/hybrid/800/DPS/limit=1/warm-equivalent n=7 median=0.002 p95=0.025 max=0.025 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=NOT_READY
+case Grotesque Guardians/hybrid/800/DPS/limit=2 method=Hybrid · ranged + melee
+Grotesque Guardians/hybrid/800/DPS/limit=2/cold n=1 median=1556.209 p95=1556.209 max=1556.209 worker_cpu_ms=1524.618 caller+worker_KiB=381356.2 computations=1 memoHits=0 verdict=NOT_READY
+Grotesque Guardians/hybrid/800/DPS/limit=2/warm-equivalent n=7 median=0.002 p95=0.022 max=0.022 worker_cpu_ms=0.000 caller+worker_KiB=2.2 computations=0 memoHits=0 verdict=NOT_READY
+case Dagannoth Kings/magic/400/BALANCED/limit=4 method=Rex safespot with Guthan healing switch
+Dagannoth Kings/magic/400/BALANCED/limit=4/cold n=1 median=2037.514 p95=2037.514 max=2037.514 worker_cpu_ms=2017.372 caller+worker_KiB=382322.5 computations=1 memoHits=0 verdict=NOT_READY
+Dagannoth Kings/magic/400/BALANCED/limit=4/warm-equivalent n=7 median=0.003 p95=0.025 max=0.025 worker_cpu_ms=0.000 caller+worker_KiB=2.1 computations=0 memoHits=0 verdict=NOT_READY
+case Scurrius/melee/100/DPS/limit=4 method=Standard melee
+Scurrius/melee/100/DPS/limit=4/cold n=1 median=44.635 p95=44.635 max=44.635 worker_cpu_ms=33.560 caller+worker_KiB=9491.0 computations=1 memoHits=0 verdict=VERIFY
+Scurrius/melee/100/DPS/limit=4/warm-equivalent n=7 median=0.005 p95=0.041 max=0.041 worker_cpu_ms=0.000 caller+worker_KiB=2.0 computations=0 memoHits=0 verdict=VERIFY
+supersession submitted=32 computations=2 earlier_callbacks=0 latest_ms=1028.413 latest=Vorkath

@@ -1,0 +1,8 @@
+xp stash Fletching bank=102 n=80 median=1.039 p95=2.241 max=18.126 cpu_ms=102.55 KiB/op=111.7 total=1500000.0 level=92
+xp stash Fletching bank=402 n=80 median=1.099 p95=1.463 max=1.974 cpu_ms=90.30 KiB/op=144.1 total=1500000.0 level=92
+xp stash Fletching bank=802 n=80 median=1.188 p95=1.894 max=5.874 cpu_ms=92.38 KiB/op=187.4 total=1500000.0 level=92
+xp stash Fletching bank=1402 n=80 median=0.451 p95=0.687 max=1.376 cpu_ms=39.12 KiB/op=234.3 total=1500000.0 level=92
+xp stash Herblore bank=102 n=80 median=0.268 p95=0.689 max=0.905 cpu_ms=26.61 KiB/op=103.2 total=25000.0 level=90
+xp stash Herblore bank=402 n=80 median=0.868 p95=1.179 max=2.121 cpu_ms=73.18 KiB/op=135.7 total=25000.0 level=90
+xp stash Herblore bank=802 n=80 median=1.018 p95=1.533 max=7.539 cpu_ms=70.16 KiB/op=179.0 total=25000.0 level=90
+xp stash Herblore bank=1402 n=80 median=0.320 p95=0.398 max=0.491 cpu_ms=26.40 KiB/op=225.8 total=25000.0 level=90

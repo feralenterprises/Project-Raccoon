@@ -1,0 +1,12 @@
+objectives=1 archive=0 relevant=false n=40 median=0.027 p95=0.051 max=0.078 cpu_ms=1.270 KiB/op=1.4 book_reused=true
+objectives=1 archive=100 relevant=false n=40 median=0.033 p95=0.223 max=0.458 cpu_ms=2.879 KiB/op=1.4 book_reused=true
+objectives=1 archive=1000 relevant=false n=40 median=0.087 p95=0.245 max=1.624 cpu_ms=6.803 KiB/op=1.4 book_reused=true
+objectives=16 archive=0 relevant=false n=40 median=0.101 p95=0.273 max=1.034 cpu_ms=5.749 KiB/op=21.7 book_reused=true
+objectives=16 archive=100 relevant=false n=40 median=0.086 p95=0.200 max=0.278 cpu_ms=4.259 KiB/op=21.7 book_reused=true
+objectives=16 archive=1000 relevant=false n=40 median=0.246 p95=0.355 max=0.400 cpu_ms=10.167 KiB/op=21.7 book_reused=true
+objectives=64 archive=0 relevant=false n=40 median=0.069 p95=0.222 max=0.484 cpu_ms=3.871 KiB/op=86.6 book_reused=true
+objectives=64 archive=100 relevant=false n=40 median=0.168 p95=0.349 max=0.675 cpu_ms=8.147 KiB/op=86.6 book_reused=true
+objectives=64 archive=1000 relevant=false n=40 median=0.531 p95=0.861 max=2.814 cpu_ms=25.620 KiB/op=86.6 book_reused=true
+objectives=1 archive=100 relevant=true n=40 median=0.072 p95=0.178 max=0.249 cpu_ms=3.662 KiB/op=3.0 book_reused=true
+objectives=16 archive=100 relevant=true n=40 median=0.402 p95=0.750 max=0.813 cpu_ms=18.003 KiB/op=46.7 book_reused=true
+objectives=64 archive=100 relevant=true n=40 median=2.399 p95=4.499 max=5.913 cpu_ms=97.262 KiB/op=186.6 book_reused=true

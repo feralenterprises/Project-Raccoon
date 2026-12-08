@@ -1,0 +1,48 @@
+jdk.ExecutionSample: 418 worker records
+  BestBankPlanner: 418
+  HybridBankPlanner: 418
+  FeralGearLabBestBank: 418
+  TptOptimizerBridge: 404
+  GearOptimizer: 0
+  BankEvidence: 3
+  BestBankDiagnosis: 0
+  HybridTransitions: 3
+  First application frames:
+    gg.feral.burrow.gearlab.data.Monster.hasAttribute: 37
+    gg.feral.burrow.gearlab.calc.DpsCalculator.magic: 30
+    gg.feral.burrow.gearlab.calc.CombatRules.equipmentAllowed: 23
+    gg.feral.burrow.gearlab.calc.SpellRules.maxHit: 22
+    gg.feral.burrow.gearlab.data.GearItem.dmmEquipmentUncached: 22
+    gg.feral.burrow.gearlab.calc.DpsCalculator$Bonuses.of: 19
+jdk.ObjectAllocationInNewTLAB: 7208 worker records
+  BestBankPlanner: 7202
+  HybridBankPlanner: 7197
+  FeralGearLabBestBank: 7204
+  TptOptimizerBridge: 6535
+  GearOptimizer: 0
+  BankEvidence: 145
+  BestBankDiagnosis: 0
+  HybridTransitions: 51
+  First application frames:
+    gg.feral.burrow.gearlab.calc.SpellRules.maxHit: 945
+    gg.feral.burrow.gearlab.calc.DpsCalculator.result: 890
+    gg.feral.burrow.gearlab.calc.DpsResult.withDetail: 725
+    gg.feral.burrow.gearlab.calc.StatusEffects.sources: 702
+    gg.feral.burrow.gearlab.calc.DpsCalculator$Bonuses.of: 520
+    gg.feral.burrow.gearlab.calc.DpsCalculator.magic: 440
+jdk.ObjectAllocationOutsideTLAB: 160 worker records
+  BestBankPlanner: 157
+  HybridBankPlanner: 156
+  FeralGearLabBestBank: 159
+  TptOptimizerBridge: 114
+  GearOptimizer: 0
+  BankEvidence: 27
+  BestBankDiagnosis: 0
+  HybridTransitions: 0
+  First application frames:
+    gg.feral.burrow.gearlab.TptOptimizerBridge.expand: 99
+    gg.feral.burrow.core.BankEvidence.combined: 27
+    gg.feral.burrow.core.ItemRequirementRegistry.load: 11
+    gg.feral.burrow.gearlab.calc.Optimizer.isOwned: 7
+    gg.feral.burrow.gearlab.ItemCosts.mappings: 3
+    gg.feral.burrow.gearlab.calc.Optimizer.ownershipVariants: 3

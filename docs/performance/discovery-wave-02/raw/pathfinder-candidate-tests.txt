@@ -1,0 +1,167 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+> Task :compileR02Java
+> Task :processR02Resources
+> Task :r02Classes
+> Task :compileR02testJava
+> Task :processR02testResources NO-SOURCE
+> Task :r02testClasses
+
+> Task :pathfinderGoalPlannerTests
+PASS XP-1 level 2 needs 83 XP and level 99 needs 13,034,431 (RuneLite table)
+PASS XP-2 levelForXp is the inverse at boundaries
+PASS K-1 knowledge has 7 grandmaster quests, 48 diary tiers and 492 diary tasks
+PASS K-2 every quest requirement points at a known quest
+PASS K-3 Herblore training is gated by Druidic Ritual (cited unlock)
+PASS SOTE-1 fresh account: goal is BLOCKED, nothing is DONE
+PASS SOTE-2 the chain includes Mourning's End Part II and Making History as prerequisites
+PASS SOTE-3 every 70-level skill requirement is a milestone node
+PASS SOTE-4 a lower Agility milestone sits beneath the 70 milestone
+PASS SOTE-5 next steps include an actionable quest with no prerequisites
+PASS SOTE-6 route lists every unfinished node of the required journey once, and nothing else
+PASS UNK-1 with no evidence the goal is UNKNOWN, not BLOCKED or DONE
+PASS UNK-2 no node is DONE without evidence
+PASS UNK-3 skills without levels are UNKNOWN
+PASS FIN-1 a finished goal is DONE, its journey stays explorable, and nothing in it is actionable or illuminated
+PASS HERB-1 fresh account: Herblore 70 is BLOCKED behind Druidic Ritual
+PASS HERB-2 with Druidic Ritual finished, Herblore is READY and the gate shows as a completed (green) prerequisite
+PASS HERB-3 bank chain: 40 attack potions limited by 40 eyes of newt, 1,000 XP from them
+PASS HERB-4 banked XP is exact tenths and below the gap, so the gap is not marked covered
+PASS BANK-1 unknown bank is reported as missing evidence, never as no supplies
+PASS BANK-2 XP without exact evidence is an upper bound from the level
+PASS BANK-3 diary items with no bank evidence are UNKNOWN, not missing
+PASS BOOST-1 Farming 68 to 70, boostable in the source, within Quest Helper's +3: boost offered
+PASS BOOST-2 a requirement not marked boostable is never offered a boost
+PASS DIARY-1 a task with two ways keeps both as alternatives
+PASS DIARY-2 meeting task requirements never marks the task done
+PASS DIARY-3 the tier requires every task
+PASS QP-1 fresh account: 200 QP node is BLOCKED and counts required quests first
+PASS QP-2 extra quests are offered as options when required quests fall short
+PASS QP-3 options never repeat a quest already in the plan
+PASS GM-1 composite goal requires the game's six grandmaster quests (Recipe for Disaster is Special)
+PASS DET-1 identical inputs give byte-identical plans
+PASS MAP-1 goal is on the top row of the journey, every requirement sits lower, and rewards sit above what grants them
+PASS FACT-0 fact sheets never change the shared bundled knowledge
+PASS FACT-1 items to bring hang off the quest as 'needed later', separate from its start requirements
+PASS FACT-2 timing: listed skills and the spellbook are 'to start'; quests stay 'not stated'
+PASS FACT-2b the sheet's 'not boostable' replaces the extracted flag, so no boost is offered
+PASS FACT-3 the spellbook is a real requirement whose state is unknown, never assumed
+PASS FACT-4 a proven shortfall (current bank) is relevant and each way to get it is an illuminated alternative
+PASS FACT-5 a route's own requirement joins the network as an alternative, not as a step the goal needs
+PASS REL-1 owned enough now: the item turns complete and its routes fade but stay explorable
+PASS REL-2 used up later: the same routes illuminate again on the next evaluation
+PASS REL-3 a saved (stale) bank never proves ownership or a shortfall: the item and its routes are unknown
+PASS REL-4 no bank at all is unknown, not zero
+PASS REL-5 an either/or met one way fades the other way without removing it
+PASS PREP-1 required fights are mandatory (never optional prep); advice stays optional and never gates the quest
+PASS PREP-2 rewards are benefits above the destination, earned (complete) once the quest is finished
+PASS PREP-3 a finished quest's rewards are complete
+PASS TYPE-1 a route the sheet rules out for the account type is locked for an Ironman, open for a regular account
+PASS ALT-1 shared supplies are reserved only up to the required level, never for a level only an alternative route needs
+PASS ALT-2 a finished quest's own levels reserve nothing
+PASS DEDUP-1 the sheet's and the helper's death runes are one node carrying both sources
+PASS DEDUP-2 a fight both sources list is kept once; their different levels are recorded as a conflict, the primary's used
+PASS DEDUP-3 rewards and unlocks stated by both sources appear once (quest points; the ancient-ring unlock by wording)
+PASS DEDUP-4 the lamps stated as an XP reward and as an item reward (and by both sources) are one reward, provenance kept
+PASS DEDUP-5 a single source's item reward and unlock naming the same thing are one reward (The Final Dawn's Arkan blade)
+PASS DEDUP-6 merging by wording never drops words: different items with a shared note stay apart
+PASS GRAPH-1 a quest with no curated sheet still gets items to bring and rewards from the bundled helper data
+PASS DEMAND-1 death runes used up by two unfinished quests add up: 9 covers 8 alone, not 8 + 2; 10 covers both
+PASS CMP-1 item routes are compared: buying ranks first at 8 × 180 = 1,440 coins; crafting shows Runecraft XP still to train
+PASS CMP-2 time is never invented: no estimate, with the reason given; the order is advice only
+PASS CMP-3 coin parsing: free, flat, per-item and price ranges (low end)
+PASS VIEW-1 the close-goal view is the same plan: actionable equals next steps; benefits are the rewards
+PASS VIEW-2 every close-goal entry is a node of the big tree
+PASS VIEW-3 every node carries a relevance
+PASS ALT-INV over all 269 goals: no alternative-only node is ever a route step, next step or outstanding requirement
+PASS NUM-1 a declared skill's owned-stock projection comes from the authority, in a strict numeric/1 request
+PASS NUM-2 a skill the authority does not declare stays visibly provisional
+PASS NUM-3 completion of a declared skill comes only from the authority's observation; indeterminate is unknown
+PASS STALE-1 a saved level below the target is unknown, not a gap to train; a saved level above it still proves it
+PASS BOOK-1 the spellbook requirement is met only from verified evidence; another book is a step; none is unknown
+PASS NUM-5 a saved bank with a qualified origin goes as a numeric/2 timed capture with its original time, never a revision
+PASS NUM-6 a saved bank without a qualified origin is omitted, never sent (and never as an invented numeric/1 revision)
+PASS NUM-7 a current bank stays on the unchanged numeric/1 path as CURRENT
+PASS NUM-4 without a wired authority the planner's figures are marked provisional, never authoritative
+PASS COMP-1 every unit is in exactly one class: done + unknown + remaining = total
+PASS COMP-2 untracked player choices sit outside the denominator and are reported separately
+PASS COMP-3 the total never shrinks as work is finished; done only grows
+PASS COMP-4 a finished destination is 100%: every unit is covered by finished work
+PASS ITEMS-1 a specific required item without a resolvable id is an item whose ownership is unknown, not a choice
+PASS UNTRACKED-1 a free choice of equipment is untracked, distinct from unknown evidence, and never actionable
+PASS FIGHT-1 every required encounter is mandatory, never optional prep, and counted with its quest
+PASS PRIO-1 Close Goal leads with the mandatory path, never items for quests that can't start yet
+PASS PRIO-2 with complete skill evidence the journey opens with a step the player can take now
+PASS PRIO-3 the journey ends at the destination
+PASS XOBJ-1 several objectives plan as one network; steps advancing more than one objective are reported with what they serve
+PASS XOBJ-2 a destination is never its own shared opportunity
+PASS XOBJ-3 an objective's own completion in a set equals its single-goal completion
+PASS TEXT-1 "Started The Giant Dwarf" is the quest start, so the journey includes The Giant Dwarf
+PASS TEXT-2 "Finished RFD - Pirate Pete" is that quest
+PASS TEXT-3 unparsed source code becomes the skill levels and prerequisites it names, never a raw-code step
+PASS TEXT-4 Ironman-only conditions are met for a regular account
+PASS COMBAT-1 combat level follows the game formula: a new account is 3, maxed combat is 126; missing skills give none
+PASS TRAIN-1 training steps carry a labelled best-case time; skills without a rate are listed, never dropped
+PASS TRAIN-2 ironman accounts use the ironman rate table
+PASS TEXT-6 item labels read as the game shows them: grouped numbers, no (UNNOTED) tag
+PASS LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name
+PASS TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank
+PASS LABEL-1 unclassified requirements read as words, not class names or split literals
+99 goal planner checks passed, 0 failed.
+
+> Task :pathfinderGoalMapTests
+PASS ADAPT-1 fresh snapshot: 24 skills, complete quest list, current empty bank
+PASS ADAPT-2 a stale quest row stays unknown; historical bank is kept but not complete
+PASS ADAPT-3 diary keys map Quest Helper ids to snapshot names
+PASS ADAPT-2b a restored saved bank carries its capture time and origin for the numeric authority
+PASS ADAPT-5 a bank captured this session counts as current (items can't leave a bank without reopening it)
+PASS ADAPT-6 the live spellbook reaches the planner
+PASS ASYNC-1 a live account is planned off the caller's thread and the map arrives on the EDT
+PASS ADAPT-4 signed out: no quests, bank or levels are claimed
+PASS CENTRAL-1 projected quest states become verified states; a finished parent finishes its split entries
+PASS CENTRAL-2 a stale (saved) quest row stays unknown, never finished or not started
+PASS CENTRAL-3 entries the client does not list stay unknown even with complete coverage
+PASS CENTRAL-4 quest points come from the projected client total
+PASS CENTRAL-5 a verified complete tier is complete; a stale or missing tier stays unknown, never 'not done'
+PASS LIVING-1 the client map draws items to bring under the quest, with their acquisition routes
+PASS LIVING-2 the destination's dock lists items to bring and rewards
+PASS LIVING-3 owned now: the item is completed and its routes fade but are still drawn
+PASS LIVING-4 the shared bundled knowledge is untouched by a preview's fact sheets
+PASS SOTE-1 goal is on the top row and is locked on a fresh account
+PASS SOTE-2 the opening selection is the first actionable step
+PASS SOTE-3a the goal's eight 70 requirements collapse into one skills node with Druidic Ritual drawn under it
+PASS SOTE-3 Herblore 70 is locked behind Druidic Ritual and says so
+PASS SOTE-3b the skills dock lists every level with a way to get there
+PASS SOTE-3c expanding the group draws each milestone as its own node
+PASS SOTE-4 the dock lists requirements, account state, ways to train and unlocks
+PASS SOTE-5 a non-boostable requirement offers no boost
+PASS SOTE-6 selected route highlights the chain to the goal
+PASS SIDE-1 sidebar shows the goal, progress and an actionable next step
+PASS SIDE-2 the next step opens the full map focused on that step
+PASS SIDE-3 sidebar fits 225 px without horizontal overflow
+PASS MID-1 finished quests show as completed (green) prerequisites
+PASS MID-2 Herblore dock offers bank supplies with exact XP from the current bank
+PASS HIDE-1 hiding completed steps keeps the goal and drops done nodes
+PASS GM-1 default goal is all grandmaster quests with all six on the map
+PASS JOURNEY-1 a fresh account's journey lists every remaining route step once, in chapters ending at the goal
+PASS JOURNEY-2 the map window switches to the numbered journey and back
+PASS FIT-1 Fit never zooms below a readable size, even for the whole grandmaster map
+PASS DIARY-1 diary task with two ways shows both alternative routes
+PASS DIARY-2 dock lists the alternative routes
+PASS DIARY-3 a task whose requirements are met is available even when tier completion is unknown
+PASS DIARY-4 a task's items collapse into one node with owned counts
+PASS BACK-1 goal Back returns to the previous goal
+PASS UNK-1 with no evidence nothing is completed and the goal is unknown
+42 goal map checks passed, 0 failed.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.10/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 25s
+6 actionable tasks: 6 executed

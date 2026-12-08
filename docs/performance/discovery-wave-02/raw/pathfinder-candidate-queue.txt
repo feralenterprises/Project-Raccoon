@@ -1,0 +1,3 @@
+candidate constructor on EDT 538.481 ms with worker parked, initial_model_present=true
+burst submitted=500 queued=500 completed_before_release=0 EDT_ms=350.901
+after release latest_ms=37.544 callbacks=1 pending=0 goal=[DRAGON_SLAYER_II]
