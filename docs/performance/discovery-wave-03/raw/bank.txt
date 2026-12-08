@@ -1,0 +1,6 @@
+Bank lifecycle fixture assertions=161
+warmup n=500 wall_ms=150.68 bytes_op=39130.2 config_reads=2000 config_mutations=0 widgets=9500 shelves=0 redraws=0
+stable n=1000 wall_ms=137.99 bytes_op=39122.3 config_reads=4000 config_mutations=0 widgets=19000 shelves=0 redraws=0
+equivalent-preparation n=1000 wall_ms=262.92 bytes_op=45336.4 config_reads=4000 config_mutations=0 widgets=19000 shelves=0 redraws=0
+one-quantity-change n=1 wall_ms=0.37 bytes_op=39304.0 config_reads=4 config_mutations=0 widgets=19 shelves=1 redraws=0
+closed n=1000 wall_ms=0.42 bytes_op=64.1 config_reads=0 config_mutations=0 widgets=2000 shelves=0 redraws=0

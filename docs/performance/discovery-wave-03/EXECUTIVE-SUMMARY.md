@@ -1,0 +1,11 @@
+# Operation Lean Raccoon · Discovery Wave 03
+
+This wave completes the available resource investigation for Project Raccoon. It adds two findings and seven evidence supplements, for 32 permanent findings. All prior positive and negative records remain in the [master registry](../consolidation/MASTER-FINDING-REGISTRY.md).
+
+- **Chronicle is the largest demonstrated refresh multiplier.** Authentic equivalent publication cost 155–160 ms median and ~63.7 MiB allocated. Portrait ablation alone reduced the matched median to 10.7 ms and allocation to 2.67 MiB. This diagnostic preserves the need for approved art in production. Changes should bypass equivalent view reconstruction and reuse scaled assets. [Rendering](ASSET-RENDERING-AUDIT.md)
+- **Heavy hybrid planning is the largest compute burst.** The repeated Wave 02 large case took 9.35–10.02 s and allocated 2.27–2.33 GiB during the solve. An unrelated coin change triggered a 1.87 s recompute with equivalent output. [Computation baseline](../discovery-wave-02/MEASURED-BASELINES.md)
+- **Slow storage amplifies refresh and queued writes.** A held writer yielded 60 delayed same-scope restores. Switching accounts fenced all 60. Stable bank ticks spent CPU and memory constructing candidates despite zero writes and redraws in the native API fixture. [Persistence](PERSISTENCE-AUDIT.md) · [Native banking](NATIVE-BANK-AUDIT.md)
+- **Memory growth depends on owner and workload.** Three composition lifetimes had no rising post-disposal heap trend and no remaining listeners. Synthetic account cache growth was ~64 KiB per 1,400-item account key. One old weak page remained after each switch in the short probe. [Retained heap](RETAINED-HEAP-ANALYSIS.md)
+- **Actual Windows RuneLite resource deltas remain an owner validation gate.** The signed-in, disabled/enabled A/B, native paint and frame timing, long-session heap, popup/scroll/focus, initial verified account latency and transport results are open. [System budget](SYSTEM-RESOURCE-BUDGET.md) · [Windows plan](WINDOWS-VALIDATION-PLAN.md)
+
+The research branch inherits the earlier evidence. [Wave 01](../discovery-wave-01/) · [Wave 02](../discovery-wave-02/) · [Reproduction](REPRODUCTION-GUIDE.md) · [Raw evidence](raw/) · [Proposed correction order](../consolidation/PROPOSED-CORRECTION-ROADMAP.md)

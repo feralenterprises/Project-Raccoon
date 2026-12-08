@@ -1,0 +1,15 @@
+# Native bank audit · PERF-D11
+
+| Trigger | Client path and observed boundary |
+|---|---|
+| Open and hydrate | BANKMAIN_INIT prepares saved entries before native hydration. Finished build/search callbacks call refresh without redraw, bind the rail and revisit header/placement. Auto uses native tags when available and header otherwise. Profile and config changes invalidate placement and custody. |
+| Unchanged open GameTick | Saved change detection runs after client-side bank/capture bookkeeping. Scoped stock and two plan/layout candidates are inspected. Persistent mutations and redraw are gated. In 1,000 steady fixture calls, 4,000 config reads, 19,000 widget lookups, 39.1 MB cumulative allocation, zero config mutations, redraws or shelf solves. Mean wall time 0.138 ms per fixture call. |
+| Equivalent plan publication | Still no config mutations or redraws in 1,000 calls. Mean 0.263 ms and 45,336 B/call include publication creation. |
+| Real stock change | One shelf evaluation for one quantity change and no redraw when selected layout did not change. Before acceptance BankCapture can revisit unqualified bank evidence. Preserve opening/closing fences and container readiness. |
+| Search, drag or interaction | Redraw path respects rail initialization and interaction deferral. Preserve script ordering, layout ownership, search text, tab title and scroll. Stub comparisons cannot validate native widget focus or ordering with other plugins. |
+| Close | Clears opening/rail-attempt state. In 1,000 closed fixture calls, two widget lookups per call and no stock/shelf work or mutations. Native bank witness retires on close. |
+| Highlighting | Bank presentation uses active plan, and the inventory swap overlay has a separate account-scoped selection. Overlay state is meant to follow inventory swaps independently of sidebar visibility. Time actual overlay renders, invalidations and cleanup in live bank, inventory and closed-sidebar lanes. |
+
+161 existing lifecycle fixture assertions passed under the probe. Counters measure the saved-tab refresh alone, using repository signature doubles. F009 is now verified for the fixture's compute churn. It did not reproduce a stable rewrite/redraw problem. Candidate scope is to gate layout work upstream by semantic stock/layout identity while retaining cheap lifecycle and interaction checks.
+
+[R02PlaytestPlugin.java](https://github.com/feralenterprises/Project-Raccoon/blob/a58a99607dc925d3355d7cd38f4ba2e09c1fa2cc/playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02PlaytestPlugin.java#L558-L631) · [R02SavedBankTabs.java](https://github.com/feralenterprises/Project-Raccoon/blob/a58a99607dc925d3355d7cd38f4ba2e09c1fa2cc/playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02SavedBankTabs.java#L358-L499) · [R02SwapOverlay.java](https://github.com/feralenterprises/Project-Raccoon/blob/a58a99607dc925d3355d7cd38f4ba2e09c1fa2cc/playtest/host-plugin/src/main/java/com/feralenterprises/raccoon/playtest/r02/runelite/R02SwapOverlay.java#L30-L105) · [Raw bank receipt](raw/bank.txt)

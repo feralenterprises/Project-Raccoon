@@ -1,0 +1,3 @@
+same quantity n=5000 backend_calls=1 entries=1
+one item changing quantity variants=5000 backend_calls=5000 entries=4096
+first quantity revisited backend_calls=5001 entries=4096

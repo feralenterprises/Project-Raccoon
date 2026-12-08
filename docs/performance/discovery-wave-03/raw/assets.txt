@@ -1,0 +1,17 @@
+verified package load ms=3065.94
+Chronicle publish authentic n=12 median_ms=160.148 p95_ms=175.585 max_ms=175.585 EDTcpu_ms=1841.03 KiB/op=65195.0 GC_delta=13
+Chronicle publish portrait-ablated n=12 median_ms=10.664 p95_ms=15.514 max_ms=15.514 EDTcpu_ms=124.22 KiB/op=2737.8 GC_delta=1
+Chronicle publish portrait-and-style-ablated n=12 median_ms=4.603 p95_ms=8.435 max_ms=8.435 EDTcpu_ms=58.85 KiB/op=725.3 GC_delta=0
+Chronicle publish authentic-repeat n=12 median_ms=154.988 p95_ms=193.649 max_ms=193.649 EDTcpu_ms=1819.80 KiB/op=65168.0 GC_delta=13
+Chronicle paint width=225 scale=1.0 n=8 median_ms=4.303 max_ms=6.880
+Chronicle paint width=225 scale=1.5 n=8 median_ms=5.448 max_ms=7.891
+Chronicle paint width=225 scale=2.0 n=8 median_ms=8.589 max_ms=16.142
+Chronicle paint width=263 scale=1.0 n=8 median_ms=2.504 max_ms=8.961
+Chronicle paint width=263 scale=1.5 n=8 median_ms=4.341 max_ms=8.119
+Chronicle paint width=263 scale=2.0 n=8 median_ms=7.270 max_ms=9.312
+Chronicle paint width=280 scale=1.0 n=8 median_ms=2.361 max_ms=6.553
+Chronicle paint width=280 scale=1.5 n=8 median_ms=5.455 max_ms=7.225
+Chronicle paint width=280 scale=2.0 n=8 median_ms=6.784 max_ms=9.478
+Chronicle paint width=350 scale=1.0 n=8 median_ms=2.499 max_ms=7.870
+Chronicle paint width=350 scale=1.5 n=8 median_ms=5.576 max_ms=8.710
+Chronicle paint width=350 scale=2.0 n=8 median_ms=8.736 max_ms=10.044
