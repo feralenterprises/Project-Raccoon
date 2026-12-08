@@ -19,8 +19,10 @@ import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
+import com.feralenterprises.raccoon.ui.shell.RouteAware;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import java.awt.Dimension;
+import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
 import com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityInputs;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText;
@@ -35,22 +37,19 @@ import java.util.Objects;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import javax.swing.border.EmptyBorder;
 
 /** The normal Home route. Only signed-in live snapshots may add personal rows. */
-final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
+final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, RouteAware {
 	private final RouteContext context;
 	private final Art art;
 	private final BufferedImage rogue = ActivityInputs.bundledRogue();
 	private final SectionRows spotlight, dashboard, tips;
 	private final Label signIn;
-	private final Runnable stopActivity, stopObjectives;
 	private final Runnable layoutChanged = this::relayout;
 	private final Runnable itemSpriteLoaded = this::repaint;
-	private final Timer clock = new Timer(60_000, e -> refresh());
 	private AccountScope renderedScope;
-	private boolean refreshQueued, disposed;
+	private boolean showingRefreshQueued, disposed;
 
 	HomeDashboard(RouteContext context, HomeInputs inputs) {
 		super(new StackLayout(7));
@@ -70,38 +69,31 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 		add(dashboard.section);
 		add(tips.section);
 
-		context.onSnapshot(s -> scheduleRefresh());
-		stopActivity = context.activityFeed().onChange(this::scheduleRefresh);
-		stopObjectives = context.objectives().onChange(this::scheduleRefresh);
 		context.ui().addChangeListener(layoutChanged);
-		refresh();
+		addHierarchyListener(event -> {
+			if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing())
+				refreshWhenSidebarOpens();
+		});
 	}
 
-	@Override public void addNotify() {
-		super.addNotify();
-		scheduleRefresh();
-		clock.start();
-	}
-
-	@Override public void removeNotify() {
-		clock.stop();
-		super.removeNotify();
+	@Override public void routeShown(RouteRequest request, boolean returning) {
+		// A route mount can also fire SHOWING_CHANGED. One refresh is enough.
+		showingRefreshQueued = false;
+		if (!disposed && (!isDisplayable() || isShowing())) refresh();
 	}
 
 	@Override public void dispose() {
 		disposed = true;
-		clock.stop();
-		stopActivity.run();
-		stopObjectives.run();
 		context.ui().removeChangeListener(layoutChanged);
 	}
 
-	private void scheduleRefresh() {
-		if (refreshQueued || disposed) return;
-		refreshQueued = true;
+	private void refreshWhenSidebarOpens() {
+		if (showingRefreshQueued || disposed) return;
+		showingRefreshQueued = true;
 		SwingUtilities.invokeLater(() -> {
-			refreshQueued = false;
-			if (!disposed) refresh();
+			if (!showingRefreshQueued) return;
+			showingRefreshQueued = false;
+			if (!disposed && isShowing()) refresh();
 		});
 	}
 
@@ -130,7 +122,8 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 			HomeHighlights.Win win = HomeHighlights.win(goals, history, context.registry(), now);
 			if (win != null)
 				winRows.add(winEntry(win, history, goals));
-			addActivity(rows, snapshot);
+			ActivityFeed.View view = context.activityFeed().view();
+			addActivity(rows, snapshot, view);
 			HomeHighlights.Improvement improvement = HomeHighlights.improvement(history, now);
 			if (improvement != null)
 				rows.add(new Entry("home-improvement", improvement.percent + "% shorter Ræun laps",
@@ -141,7 +134,6 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 				for (HomeReminders.Row reminder : reminders)
 					rows.add(new Entry("home-maintenance", reminder.title, reminder.text, reminder.detail, reminder.itemId, null));
 			}
-			ActivityFeed.View view = context.activityFeed().view();
 			String activity = view != null && view.active && snapshot.scope().account().equals(view.account) ? view.activityId : null;
 			Objectives.GoalSummary personalGoal = snapshot.scope().account().equals(board.account)
 				? board.activeGoal(activity).orElse(null) : null;
@@ -157,13 +149,12 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable {
 		tips.update(List.of(new Entry("home-tip", tip.title, null, tip.answer, tip.itemId, null)));
 	}
 
-	private void addActivity(List<Entry> rows, FixtureSnapshot snapshot) {
+	private void addActivity(List<Entry> rows, FixtureSnapshot snapshot, ActivityFeed.View view) {
 		if (snapshot.activity().mode() == ActivityObservation.Mode.BANKING) {
 			rows.add(new Entry("home-activity", "Current Activity", "Banking", null, 0,
 				RouteRequest.of(RouteId.ACTIVITY.id())));
 			return;
 		}
-		ActivityFeed.View view = context.activityFeed().view();
 		// The feed can still hold the previous login's last publication while the new scope mounts.
 		if (view == null || !snapshot.scope().account().equals(view.account) || view.title.isBlank()) {
 			rows.add(new Entry("home-activity", "Current Activity", "Waiting for activity evidence", null, 0,

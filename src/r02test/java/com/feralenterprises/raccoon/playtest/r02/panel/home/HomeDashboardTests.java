@@ -33,6 +33,7 @@ import com.feralenterprises.raccoon.ui.theme.TextScale;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.SecondaryLoop;
 import java.awt.Toolkit;
 import java.awt.event.MouseEvent;
@@ -45,9 +46,11 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.imageio.ImageIO;
 import javax.swing.JComponent;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 
@@ -176,8 +179,10 @@ public final class HomeDashboardTests {
 		R02Composition comp = new R02Composition(ui, fixtures, assets == null ? R02Assets.none() : assets,
 			List.of(home, new RouteRegistration(RouteId.ACTIVITY, Lane.ADVENTURE.name(), c -> new JLabel("Current Activity test receiver")),
 				new RouteRegistration(RouteId.FILES, Lane.ADVENTURE.name(), c -> new JLabel("Feral Files test receiver"))));
+		AtomicInteger activityReads = new AtomicInteger();
 		comp.setActivityFeed(new ActivityFeed() {
 			@Override public View view() {
+				activityReads.incrementAndGet();
 				return new View(ACCOUNT, "Prison of Ræun", "Active", true, List.of(), List.of(), 11849, RAEUN, null, 3579L, List.of());
 			}
 		});
@@ -189,7 +194,13 @@ public final class HomeDashboardTests {
 		comp.setObjectives(new Objectives() {
 			@Override public Board board() { return new Board(Availability.READY, ACCOUNT, goals.get(), null); }
 		});
+		JFrame window = GraphicsEnvironment.isHeadless() ? null : new JFrame();
 		try {
+			if (window != null) {
+				window.setContentPane(comp.shell());
+				window.setSize(400, 900);
+				window.setVisible(true);
+			}
 			comp.start(TestFixtures.signedOut(generation, 1));
 			check(find(comp.shell(), "home-sign-in") != null && find(comp.shell(), "home-activity") == null
 				&& find(comp.shell(), "home-win-link") == null, "Initial signed-out Home hides foreign evidence");
@@ -199,6 +210,8 @@ public final class HomeDashboardTests {
 
 			generation = fixtures.bind();
 			check(fixtures.publish(advanced(generation, history())), "Signed-in account publishes through the normal dispatcher");
+			flushEdt();
+			check(activityReads.get() == 1, "Initial signed-in Home renders once");
 			if (assets == null) check(requestedItemIcons.contains(1391), "Missing frozen upkeep sprites request the native item cache");
 			for (int width : new int[] {263, 300, 338}) {
 				size(comp, width);
@@ -225,19 +238,36 @@ public final class HomeDashboardTests {
 			var activityBefore = row(comp, "home-activity");
 			var tipBefore = row(comp, "home-tip");
 			tipBefore.setOpen(true);
-			check(fixtures.publish(advanced(generation, history(), 2, 90000)), "Same-account upkeep changes while Home is open");
+			int readsBefore = activityReads.get();
+			boolean published = true;
+			for (int revision = 2; revision <= 25; revision++)
+				published &= fixtures.publish(advanced(generation, history(), revision, 90000));
+			check(published, "All 24 same-account readings publish while Home is open");
 			flushEdt();
-			check(row(comp, "home-maintenance") == kingdom && kingdom.open()
-				&& kingdom.getToolTipText().contains("90,000") && kingdom.getAccessibleContext().getAccessibleDescription().contains("90,000"),
-				"Live upkeep refresh changes an expanded row in place");
-			check(row(comp, "home-activity") == activityBefore && row(comp, "home-tip") == tipBefore && tipBefore.open(),
-				"Unrelated Home controls are not replaced by an upkeep refresh");
+			check(activityReads.get() == readsBefore && kingdom.getToolTipText().contains("120,000"),
+				"Live snapshot bursts do not re-read or rebuild the open dashboard");
 			click(row(comp, "home-goal"));
 			check(RouteId.FILES.id().equals(comp.navigator().current()), "Goal opens Feral Files");
-			check(fixtures.publish(advanced(generation, history(), 3, 95000)), "Same-account reading publishes while Feral Files is open");
+			check(fixtures.publish(advanced(generation, history(), 26, 95000)), "Same-account reading publishes while Feral Files is open");
 			flushEdt();
-			check(RouteId.FILES.id().equals(comp.navigator().current()), "Background data cannot replace the selected route");
+			check(RouteId.FILES.id().equals(comp.navigator().current()) && activityReads.get() == readsBefore,
+				"An inactive dashboard does no refresh work");
 			comp.shell().goBack();
+			check(activityReads.get() == readsBefore + 1 && row(comp, "home-maintenance") == kingdom && kingdom.open()
+				&& kingdom.getToolTipText().contains("95,000") && kingdom.getAccessibleContext().getAccessibleDescription().contains("95,000"),
+				"Returning to Home reads the latest upkeep once and updates the expanded row in place");
+			check(row(comp, "home-activity") == activityBefore && row(comp, "home-tip") == tipBefore && tipBefore.open(),
+				"Reopening Home preserves unchanged controls");
+			if (window != null) {
+				comp.shell().setVisible(false);
+				check(fixtures.publish(advanced(generation, history(), 27, 96000)), "Account data publishes with the sidebar hidden");
+				flushEdt();
+				check(activityReads.get() == readsBefore + 1, "Closing the sidebar leaves the dashboard idle");
+				comp.shell().setVisible(true);
+				flushEdt();
+				check(activityReads.get() == readsBefore + 2 && kingdom.getToolTipText().contains("96,000"),
+					"Reopening the sidebar while Home is selected refreshes it exactly once");
+			}
 			click(row(comp, "home-activity"));
 			check(RouteId.ACTIVITY.id().equals(comp.navigator().current()), "Activity opens its native route");
 			comp.shell().goBack();
@@ -280,6 +310,7 @@ public final class HomeDashboardTests {
 				"Logout restores the reference-only page");
 		} finally {
 			comp.dispose();
+			if (window != null) window.dispose();
 		}
 	}
 
