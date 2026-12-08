@@ -70,6 +70,8 @@ public final class SnapshotAccount {
 		for (Knowledge.Node n : k.nodes.values()) {
 			if (n.isQuest() || n.isMiniquest()) {
 				QuestState q = s.verifiedQuest(n.name);
+				// RuneLite lists every Recipe for Disaster part itself, under its own longer name.
+				if (q == null && clientName(n.name) != null) q = s.verifiedQuest(clientName(n.name));
 				if (q == null) {
 					// Quest Helper splits some quests (Shield of Arrav gangs, Recipe for Disaster parts). The client lists
 					// only the parent: a finished parent finishes every part and an unstarted parent leaves every part
@@ -139,6 +141,18 @@ public final class SnapshotAccount {
 	}
 
 	/** "Recipe for Disaster" for "RFD - Evil Dave", "Shield of Arrav" for "Shield of Arrav - Phoenix Gang". */
+	/**
+	 * RuneLite's name for a quest Quest Helper names differently (pinned RuneLite Quest enum): the Recipe for Disaster
+	 * parts. Null when the names already agree.
+	 */
+	static String clientName(String name) {
+		if (!name.startsWith("RFD - ")) return null;
+		String part = name.substring(6);
+		if (part.equals("Start")) part = "Another Cook's Quest";
+		else if (part.equals("Finale")) part = "Culinaromancer";
+		return "Recipe for Disaster - " + part;
+	}
+
 	static String parentName(String name) {
 		int cut = name.indexOf(" - ");
 		if (cut < 0) return name;

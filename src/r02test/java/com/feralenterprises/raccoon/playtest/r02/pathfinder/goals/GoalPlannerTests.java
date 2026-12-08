@@ -66,6 +66,11 @@ public final class GoalPlannerTests {
 		for (Map<String, Object> n : nodes(isles))
 			if ("CHECK".equals(n.get("kind")) && String.valueOf(n.get("label")).contains("Ironman")) { ironSeen = true; ironDone &= "DONE".equals(n.get("status")); }
 		check("TEXT-4 Ironman-only conditions are met for a regular account", ironSeen && ironDone);
+		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
+			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
+				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))
+				&& "Recipe for Disaster - King Awowogei".equals(SnapshotAccount.clientName("RFD - King Awowogei"))
+				&& SnapshotAccount.clientName("Desert Treasure II - The Fallen Empire") == null);
 		Map<String, Object> pick = null;
 		for (Map<String, Object> n : nodes(lum)) if ("Lockpick".equals(n.get("label"))) pick = n;
 		check("TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank",
