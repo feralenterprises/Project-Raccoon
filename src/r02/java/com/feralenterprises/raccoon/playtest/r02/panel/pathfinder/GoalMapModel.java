@@ -78,6 +78,9 @@ final class GoalMapModel {
 	final List<String> nextSteps, route;
 	/** Best-case training time for the whole journey, labelled as such; null when no skill on it has a rate. */
 	final String trainingText;
+	/** Best-case training minutes left (0 when no skill on the journey has a rate). */
+	final long trainingMinutes;
+
 	final int done, total;
 	/** Completion units without qualified evidence, and untracked player choices (outside the total). */
 	final int unknown, untracked;
@@ -105,6 +108,10 @@ final class GoalMapModel {
 		nextSteps = (List<String>) plan.get("nextSteps");
 		route = (List<String>) plan.get("route");
 		trainingText = trainingText(plan.get("trainingEstimate"));
+		Object est = plan.get("trainingEstimate");
+		trainingMinutes = est instanceof Map && ((Map<?, ?>) est).get("minutesBestCase") instanceof Number
+			? ((Number) ((Map<?, ?>) est).get("minutesBestCase")).longValue() : 0;
+
 		Map<String, Object> progress = (Map<String, Object>) plan.get("progress");
 		done = ((Number) progress.get("done")).intValue();
 		total = ((Number) progress.get("total")).intValue();
@@ -263,6 +270,20 @@ final class GoalMapModel {
 		return "Training, best case: " + time + " across " + rated + (rated == 1 ? " skill" : " skills")
 			+ " at efficient-player rates (Wise Old Man). Quest time not included."
 			+ (without.isEmpty() ? "" : " No rate for " + String.join(", ", without) + ".");
+	}
+
+	/** What can be done right now: {quests to start, items to gather, distinct skills to train}. */
+	int[] readyCounts() {
+		int rq = 0, ri = 0;
+		java.util.Set<Object> rs = new java.util.HashSet<>();
+		for (String id : nextSteps) {
+			MapNode n = all.get(id);
+			if (n == null) continue;
+			if ("QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "QUEST_START".equals(n.kind)) rq++;
+			else if ("ITEM".equals(n.kind)) ri++;
+			else if ("SKILL".equals(n.kind)) rs.add(n.detail.get("skill"));
+		}
+		return new int[]{rq, ri, rs.size()};
 	}
 
 	MapNode goal() { return nodes.get(goalId); }

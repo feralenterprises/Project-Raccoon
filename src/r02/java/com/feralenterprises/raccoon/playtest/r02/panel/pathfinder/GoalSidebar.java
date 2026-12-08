@@ -78,6 +78,25 @@ final class GoalSidebar extends StackPanel {
 		card.addAll(text("pf-pg-title", FontRole.BODY, Tone.ACCENT, gm.goalLabel), bar,
 			text("pf-pg-evidence", FontRole.SMALL, Tone.MUTED, evidence), change);
 		add(card);
+		Card ready = new Card(uiContext, "Readiness");
+		ready.setName("pf-pg-readiness");
+		java.util.List<String> now = new java.util.ArrayList<>();
+		int[] rc = gm.readyCounts();
+		if (rc[0] > 0) now.add(rc[0] + (rc[0] == 1 ? " quest" : " quests") + " to start");
+		if (rc[1] > 0) now.add(rc[1] + (rc[1] == 1 ? " item" : " items") + " to gather");
+		if (rc[2] > 0) now.add(rc[2] + (rc[2] == 1 ? " skill" : " skills") + " to train");
+		ready.addAll(text("pf-pg-ready-now", FontRole.SMALL, Tone.TEXT, now.isEmpty() ? "Nothing can be done right now on this goal."
+			: "Ready now: " + String.join(" · ", now)));
+		if (gm.trainingMinutes > 0) {
+			double h = gm.trainingMinutes / 60.0;
+			ready.addAll(text("pf-pg-ready-training", FontRole.SMALL, Tone.MUTED, "Training left: "
+				+ (h < 1 ? "under 1 hour" : h < 10 ? String.format(java.util.Locale.ROOT, "about %.1f hours", h) : "about " + Math.round(h) + " hours")
+				+ ", best case"));
+		}
+		if (gm.unknown > 0)
+			ready.addAll(text("pf-pg-ready-unknown", FontRole.SMALL, Tone.MUTED, gm.unknown + (gm.unknown == 1 ? " step needs" : " steps need")
+				+ " evidence" + (Boolean.TRUE.equals(gm.evidence.get("bank")) ? "" : " · open your bank once")));
+		add(ready);
 		Card next = new Card(uiContext, "Next Step");
 		next.setName("pf-pg-next-card");
 		GoalMapModel.MapNode cur = gm.current();

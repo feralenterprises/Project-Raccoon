@@ -203,6 +203,13 @@ public final class GoalMapTests {
 		((com.feralenterprises.raccoon.ui.component.RButton) next).doClick();
 		check("SIDE-2 the next step opens the full map focused on that step", opened[0] != null && side.model().nodes.containsKey(opened[0]));
 		check("SIDE-3 sidebar fits 225 px without horizontal overflow", fitsWidth(bar, 225));
+		java.awt.Component readyNow = PathfinderPanel.find(bar, "pf-pg-ready-now");
+		java.awt.Component readyTraining = PathfinderPanel.find(bar, "pf-pg-ready-training");
+		check("SIDE-4 the readiness card says what can be done now and the best-case training left",
+			readyNow instanceof com.feralenterprises.raccoon.ui.component.TextBlock
+				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) readyNow).text().startsWith("Ready now: ")
+				&& readyTraining instanceof com.feralenterprises.raccoon.ui.component.TextBlock
+				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) readyTraining).text().endsWith("best case"));
 		if (out != null) save(sideShot, out.resolve("06-sidebar-song-of-the-elves.png"));
 
 		// 3. Mid account with historical bank: banked XP, alternatives, unknowns.
