@@ -1,0 +1,25 @@
+Bank Memory, 1400 live items, 2x: repaint before the fix [6671, 6009] ms; after: first 197 ms, repaints [64, 53, 57, 54, 49] ms; entries=32 bytes=2891760 hits=223 misses=137 evictions=74
+PASS repaints of a 1400-item bank render no shadow or chrome again (cache misses 0)
+PASS repaints evict nothing from the shadow cache (0)
+PASS the shadow cache stays small with a page-tall card (2891760 bytes < 8 MB)
+PASS the page really painted the tall card (shadow and chrome cached: 32 entries)
+PASS the defect is measurable here: full-height shadows repaint at least 3x slower (6671 vs 64 ms)
+PASS each repaint stays under 750 ms (max 64 ms; before the fix 6671 ms)
+PASS Bank Memory mounted with every exact item and quantity
+PASS five live readings with an unchanged bank rebuild nothing (4 ms total)
+PASS a changed bank rebuilds once, with the new exact quantity
+PASS the initial bank has no All button or selected category and includes every item type
+Category switching, 1400 live items, 2x: cold [67, 58, 68, 63, 66] ms; warm [56, 51, 59, 53, 52, 49, 49, 45, 49, 50, 46, 49, 46, 43, 48, 83, 50, 47, 90, 44, 49, 48, 48, 49, 37] ms; views built 4, reused 25; paint-cache misses while warm 0
+PASS repeated category switching and clearing on an unchanged bank builds each view once (4 builds, 25 reuses)
+PASS each category view really filters (Gear and Materials hold only their catalog items)
+PASS warm category switches render no chrome or shadow again (paint-cache misses 0)
+PASS every category switch stays under 600 ms end to end (cold max 68, warm max 90)
+PASS an active Gear filter excludes an uncategorized item
+PASS Clear removes the category and query and restores the full bank
+PASS full-bank search finds the uncategorized item by name
+PASS full-bank search finds the uncategorized item by exact ID
+PASS a changed bank invalidates the built views and rebuilds only the one shown (1)
+Interactions, 1400 live items, 2x (ms): {search 'catalog'=33, search by id=31, clear search=44, list mode=58, grid mode=50, sort ID=47, sort NAME=54, sort QUANTITY=49, sort VALUE=50, locate item by ID=38, select an item=38, clear item search=48, scroll to 2000=44, scroll to 8000=37, scroll to 16000=39, scroll to 0=50, hover 40 tiles=35, live bank update=53, Settings=112, back to Bank=46, Settings again=29, Bank again=43}
+PASS search, sort, grid/list, selection, scrolling, hovering, a live update and Settings navigation each stay under 600 ms (max 112)
+PASS returning to Settings and Bank renders no chrome again (paint-cache misses 0)
+PASS another account never shows the first account's rows

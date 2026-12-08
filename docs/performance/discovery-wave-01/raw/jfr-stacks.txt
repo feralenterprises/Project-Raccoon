@@ -1,0 +1,32 @@
+jdk.ExecutionSample: 1341 total, 1079 EDT
+  FixtureDispatcher.apply: 1021
+  ChroniclePanel.renderRows: 869
+  CombatUi.icon: 847
+  AreaAveragingScaleFilter: 397
+  PathfinderPanel.onSnapshot: 153
+  GoalSession.rebuild: 161
+  AccountStore.update: 1
+jdk.ObjectAllocationInNewTLAB: 15262 total, 14529 EDT
+  FixtureDispatcher.apply: 13850
+  ChroniclePanel.renderRows: 11677
+  CombatUi.icon: 11547
+  AreaAveragingScaleFilter: 199
+  PathfinderPanel.onSnapshot: 2196
+  GoalSession.rebuild: 2250
+  AccountStore.update: 57
+jdk.ObjectAllocationOutsideTLAB: 497 total, 139 EDT
+  FixtureDispatcher.apply: 66
+  ChroniclePanel.renderRows: 25
+  CombatUi.icon: 25
+  AreaAveragingScaleFilter: 20
+  PathfinderPanel.onSnapshot: 36
+  GoalSession.rebuild: 38
+  AccountStore.update: 9
+jdk.JavaMonitorWait: 38 total, 0 EDT
+  FixtureDispatcher.apply: 0
+  ChroniclePanel.renderRows: 0
+  CombatUi.icon: 0
+  AreaAveragingScaleFilter: 0
+  PathfinderPanel.onSnapshot: 0
+  GoalSession.rebuild: 0
+  AccountStore.update: 0

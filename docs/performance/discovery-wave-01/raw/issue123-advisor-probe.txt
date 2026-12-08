@@ -1,0 +1,4 @@
+cold Zulrah hybrid 2535.2ms (NOT_READY)
+cached Zulrah hybrid 2.4ms (NOT_READY)
+uncached Vorkath ranged 174.2ms (NOT_READY)
+active advisor idle after requests over 12.0s: new plans=0 cpu=0.010s allocated=0.00 MiB

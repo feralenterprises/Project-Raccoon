@@ -1,0 +1,101 @@
+verified package and lane load 4964.37ms routes=14
+mount home 13.32ms
+home-only equivalent n=30 median=0.003ms p95=0.005ms max=0.034ms EDTcpu=0.59ms KiB/op=0.1 dirty=0 invalid=0 failures=0
+mount pathfinder 360.86ms
+mount outfit 136.23ms
+mount activity 44.08ms
+mount files 35.36ms
+mount bank 48.10ms
+mount quests 32.01ms
+mount chronicle 303.93ms
+mount bounties 19.09ms
+mount friends 34.08ms
+mount capture 13.53ms
+mount xpstash 20.35ms
+mount tools 8.33ms
+mount settings 38.64ms
+navigation visits=280 mounts=14->14 snapshot/appearance=13->13 typography=11->11 registered=[home, pathfinder, outfit, activity, files, bank, quests, chronicle, bounties, friends, capture, xpstash, tools, settings]
+all probed; Home selected; same n=30 median=149.074ms p95=173.906ms max=176.320ms EDTcpu=4207.18ms KiB/op=66466.4 dirty=93180 invalid=300 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=30 removes=30
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=60 removes=60
+  files shown=false attached=true adds=90 removes=90
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=60 removes=60
+  chronicle shown=false attached=true adds=1890 removes=1890
+  bounties shown=false attached=true adds=0 removes=0
+  friends shown=false attached=true adds=120 removes=120
+  capture shown=false attached=true adds=180 removes=180
+  xpstash shown=false attached=true adds=120 removes=120
+  tools shown=false attached=true adds=60 removes=60
+  settings shown=false attached=true adds=0 removes=0
+all probed; Home selected; xp n=30 median=313.299ms p95=411.355ms max=415.201ms EDTcpu=7508.63ms KiB/op=89366.7 dirty=95970 invalid=330 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=60 removes=60
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=60 removes=60
+  files shown=false attached=true adds=90 removes=90
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=60 removes=60
+  chronicle shown=false attached=true adds=1890 removes=1890
+  bounties shown=false attached=true adds=0 removes=0
+  friends shown=false attached=true adds=120 removes=120
+  capture shown=false attached=true adds=180 removes=180
+  xpstash shown=false attached=true adds=120 removes=120
+  tools shown=false attached=true adds=60 removes=60
+  settings shown=false attached=true adds=0 removes=0
+all probed; Home selected; equipment n=30 median=170.335ms p95=194.738ms max=224.153ms EDTcpu=4995.23ms KiB/op=88727.0 dirty=107940 invalid=870 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=60 removes=60
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=60 removes=60
+  files shown=false attached=true adds=90 removes=90
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=60 removes=60
+  chronicle shown=false attached=true adds=1890 removes=1890
+  bounties shown=false attached=true adds=120 removes=120
+  friends shown=false attached=true adds=120 removes=120
+  capture shown=false attached=true adds=180 removes=180
+  xpstash shown=false attached=true adds=120 removes=120
+  tools shown=false attached=true adds=60 removes=60
+  settings shown=false attached=true adds=0 removes=0
+all probed; Home selected; inventory n=30 median=172.921ms p95=219.875ms max=251.067ms EDTcpu=5009.33ms KiB/op=87687.2 dirty=107448 invalid=851 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=59 removes=59
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=60 removes=60
+  files shown=false attached=true adds=90 removes=90
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=60 removes=60
+  chronicle shown=false attached=true adds=1890 removes=1890
+  bounties shown=false attached=true adds=116 removes=116
+  friends shown=false attached=true adds=120 removes=120
+  capture shown=false attached=true adds=180 removes=180
+  xpstash shown=false attached=true adds=120 removes=120
+  tools shown=false attached=true adds=60 removes=60
+  settings shown=false attached=true adds=0 removes=0
+all probed; Home selected; bank n=30 median=198.010ms p95=341.198ms max=510.749ms EDTcpu=6181.46ms KiB/op=88432.8 dirty=108317 invalid=1247 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=60 removes=60
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=60 removes=60
+  files shown=false attached=true adds=90 removes=90
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=60 removes=60
+  chronicle shown=false attached=true adds=1890 removes=1890
+  bounties shown=false attached=true adds=120 removes=120
+  friends shown=false attached=true adds=120 removes=120
+  capture shown=false attached=true adds=180 removes=180
+  xpstash shown=false attached=true adds=120 removes=120
+  tools shown=false attached=true adds=60 removes=60
+  settings shown=false attached=true adds=0 removes=0
+reconnect neutral route=bank listeners=1
+mount bank 3.93ms
+same-account reconnect route=bank listeners=2
+mount home 0.38ms
+mount home 0.26ms
+account switch route=home listeners=1
+after disposal fixtureListeners=0 uiListeners=0
+held store worker: 80 changed readings, disk writes before release=0
+after release: disk writes=80

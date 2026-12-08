@@ -1,0 +1,2 @@
+0 bank items n=1000: p50 0.009 ms p95 0.021 ms max 0.16 ms, 8.0 KiB/event, 12 ms aggregate
+1400 bank items n=1000: p50 0.164 ms p95 0.322 ms max 4.51 ms, 519.3 KiB/event, 214 ms aggregate

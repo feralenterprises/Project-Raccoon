@@ -1,0 +1,2 @@
+idle without bank evidence over 3.0s: new plans=0 cpu=0.006s allocated=0.01 MiB
+unchanged bank, Outfitter hidden over 12.0s: new plans=21 cpu=6.443s allocated=1319.04 MiB

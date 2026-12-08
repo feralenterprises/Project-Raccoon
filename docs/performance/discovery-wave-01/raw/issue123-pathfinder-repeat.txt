@@ -1,0 +1,6 @@
+[0.001s][warning][perf,memops] Cannot use file /tmp/hsperfdata_agent/5 because it is locked by another process (errno = 11)
+cold panel construction 520.06ms
+first Song of the Elves selection 13.82ms, 243 goal nodes
+same account evidence n=50 p50=1.54ms p95=2.91ms max=17.42ms allocated=166 KiB/event observed-sidebar-replacements=50
+XP-only changes n=50 p50=12.27ms p95=20.51ms max=36.26ms allocated=2765 KiB/event observed-sidebar-replacements=100
+switch Song of the Elves / Desert Treasure II n=40 p50=12.55ms p95=39.03ms max=41.15ms allocated=4552 KiB/event observed-sidebar-replacements=40

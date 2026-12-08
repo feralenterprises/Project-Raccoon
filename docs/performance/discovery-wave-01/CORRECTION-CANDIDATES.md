@@ -1,0 +1,12 @@
+# Correction candidates and ordering
+
+| Sequence | Narrow correction | Dependency and acceptance risk |
+| --- | --- | --- |
+| 1 | Reduce Chronicle rebuild scope and reuse its scaled icons. Add an equivalent/XP-only publication regression with the real catalog, record bounded KC/access update changes. | PERF-F002 is local and isolated. Preserve search, settlement, portrait identity, keyboard opener and Chronicle-to-Sessions navigation. Run the Wave 01 ablation and a visible Chronicle sample. |
+| 2 | Make hidden presentation defer work until visible and catch up once. Keep background account/activity/objective tracking active. Apply where measured first. | PERF-F001, including Activity, Files, Capture, XP Stash, Friends, Tools and Quests. Preserve hidden page values, edit anchors and state. Sidebar collapse and account epoch require Windows validation. |
+| 3 | Remove Pathfinder duplicate refresh and defer cold/expensive planning with account/goal fencing. | PERF-F003 needs the Pathfinder lane owner and current branch state. Keep visible XP-sensitive progress, map Back and handoff semantics. |
+| 4 | Coalesce replaceable base-account disk writes per account, then share immutable accepted bank quantities and item evidence by source revision. | PERF-F006, F005, F007, F011, F019 cross shared contracts. Preserve historic/capture stamps, per-account initial restore, terminal drain and action ordering. Verify cross-account and archive rollback stress before promotion. |
+| 5 | Add narrower cancellation/checkpointing for on-demand hybrid planning. Reuse safe shared stage results and compare cold/warm results. | PERF-F004. Keep plan ownership, mode/assumptions, switch limits and verification semantics. Hold dormant all-boss preload. |
+| 6 | Gate unchanged native Bank Tags candidate creation, then address remaining source findings as the live profile justifies. | PERF-F009 requires native bank ownership, usable rail, consent and refresh timing checks. PERF-F008/F010/F018 need independent timing attribution. PERF-F021 requires a retained-heap baseline first. |
+
+Use the same signed-off fixture and report exact commit for before/after. Existing cooperative cancellation, scoped publication, leases and session-close receipts protect correctness and must remain covered. Measured acceptance should demonstrate reduced work and no stale evidence. Select Windows latency budgets only after matching baseline runs.

@@ -1,0 +1,28 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.10/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :compileJava
+> Task :processResources NO-SOURCE
+> Task :classes
+> Task :compileTestJava
+> Task :processTestResources NO-SOURCE
+> Task :testClasses
+
+> Task :observationTests
+500-row synthetic Kill Log tick harness p95 1.405 ms, max 1.640 ms. Max quest scripts/tick 12.
+AccountObservationTests: 241 checks passed
+
+> Task :historyReplaceTests
+shutdown: close() 0 ms; 6 permanently refused writes drained in 907 ms
+AccountHistoryReplaceTests: 92 checks passed; 0 of 16 cases failed
+
+> Task :observationStressSelfTest
+AccountPersistenceStress self-test: 6 of 6 cases passed
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.10/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 33s
+5 actionable tasks: 5 executed

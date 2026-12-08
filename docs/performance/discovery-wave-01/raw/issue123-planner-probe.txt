@@ -1,0 +1,5 @@
+preload profiles=314 bank types=800
+cold Zulrah hybrid: 1684.5ms (NOT_READY)
+cached Zulrah hybrid: 0.0ms (NOT_READY)
+uncached Vorkath ranged: 126.9ms (NOT_READY)
+Zulrah during 2s of 25ms churn: total=3262.7ms, after settle=1237.6ms

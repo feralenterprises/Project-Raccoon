@@ -1,0 +1,60 @@
+Started recording 1. No limit specified, using maxsize=250MB as default.
+
+Use jcmd 6 JFR.dump name=1 to copy recording data to file.
+mode=lean
+verified package and lane load 5300.92ms routes=14
+mount home 9.97ms
+home-only equivalent n=30 median=0.003ms p95=0.074ms max=0.076ms EDTcpu=0.61ms KiB/op=0.1 dirty=0 invalid=0 failures=0
+mount pathfinder 369.77ms
+mount outfit 112.72ms
+mount activity 12.95ms
+mount files 18.47ms
+mount bank 30.81ms
+mount quests 17.55ms
+mount chronicle 311.38ms
+mount bounties 10.79ms
+mount friends 39.15ms
+mount capture 15.42ms
+mount xpstash 17.68ms
+mount tools 5.24ms
+mount settings 33.16ms
+navigation rounds=20 mounts=14->14 snapshot/appearance=13->13 typography=11->11 registered=[home, pathfinder, outfit, activity, files, bank, quests, chronicle, bounties, friends, capture, xpstash, tools, settings]
+all probed; Home selected; same n=30 median=169.134ms p95=236.217ms max=259.784ms EDTcpu=5086.86ms KiB/op=66424.4 dirty=93180 invalid=300 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=0 removes=0
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=0 removes=0
+  files shown=false attached=true adds=0 removes=0
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=0 removes=0
+  chronicle shown=false attached=true adds=0 removes=0
+  bounties shown=false attached=true adds=0 removes=0
+  friends shown=false attached=true adds=0 removes=0
+  capture shown=false attached=true adds=0 removes=0
+  xpstash shown=false attached=true adds=0 removes=0
+  tools shown=false attached=true adds=0 removes=0
+  settings shown=false attached=true adds=0 removes=0
+all probed; Home selected; xp n=30 median=345.535ms p95=416.178ms max=432.847ms EDTcpu=9238.52ms KiB/op=91318.7 dirty=95970 invalid=330 failures=0
+  home shown=false attached=true adds=0 removes=0
+  pathfinder shown=false attached=true adds=0 removes=0
+  outfit shown=false attached=true adds=0 removes=0
+  activity shown=false attached=true adds=0 removes=0
+  files shown=false attached=true adds=0 removes=0
+  bank shown=false attached=true adds=0 removes=0
+  quests shown=false attached=true adds=0 removes=0
+  chronicle shown=false attached=true adds=0 removes=0
+  bounties shown=false attached=true adds=0 removes=0
+  friends shown=false attached=true adds=0 removes=0
+  capture shown=false attached=true adds=0 removes=0
+  xpstash shown=false attached=true adds=0 removes=0
+  tools shown=false attached=true adds=0 removes=0
+  settings shown=false attached=true adds=0 removes=0
+reconnect neutral route=bank listeners=1
+mount bank 8.38ms
+same-account reconnect route=bank listeners=2
+mount home 0.14ms
+mount home 0.13ms
+account switch route=home listeners=1
+after disposal fixtureListeners=0 uiListeners=0
+held store worker: 80 changed readings, disk writes before release=0
+after release: disk writes=80
