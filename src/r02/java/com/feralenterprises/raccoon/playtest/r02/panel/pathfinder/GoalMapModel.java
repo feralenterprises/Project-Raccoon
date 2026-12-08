@@ -704,7 +704,17 @@ final class GoalMapModel {
 					case "SKILL": return "Train " + n.label + " — pick a way below.";
 					case "QUEST": case "MINIQUEST": return "Do " + n.label + " now (open it in Quest Helper).";
 					case "QUEST_START": return n.label + " now.";
-					case "ITEM": return "Get " + n.label + ".";
+					case "ITEM": {
+						// Name the quest it is for (the first outstanding quest that needs it), so the step reads on its own.
+						String forQuest = null;
+						java.util.List<MapNode> order = new ArrayList<>();
+						for (String id : route) if (all.get(id) != null) order.add(all.get(id));
+						order.addAll(all.values());
+						for (MapNode q : order)
+							if ((q.prepares.contains(n.id) || q.requires.contains(n.id)) && q.status != Status.DONE
+								&& ("QUEST".equals(q.kind) || "MINIQUEST".equals(q.kind) || "DIARY_TASK".equals(q.kind))) { forQuest = q.label; break; }
+						return "Get " + n.label + (forQuest == null ? "" : " for " + forQuest) + ".";
+					}
 					case "DIARY_TASK": return "Do this task now.";
 					default: return "Available now.";
 				}

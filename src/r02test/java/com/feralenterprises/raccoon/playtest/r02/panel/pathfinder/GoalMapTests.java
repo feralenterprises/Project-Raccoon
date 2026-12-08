@@ -203,6 +203,11 @@ public final class GoalMapTests {
 		((com.feralenterprises.raccoon.ui.component.RButton) next).doClick();
 		check("SIDE-2 the next step opens the full map focused on that step", opened[0] != null && side.model().nodes.containsKey(opened[0]));
 		check("SIDE-3 sidebar fits 225 px without horizontal overflow", fitsWidth(bar, 225));
+		java.awt.Component nextSub = PathfinderPanel.find(bar, "pf-pg-next-sub");
+		GoalMapModel.MapNode curStep = side.model().current();
+		check("SIDE-5 an item next step names the quest it is for",
+			curStep == null || !"ITEM".equals(curStep.kind) || (nextSub instanceof com.feralenterprises.raccoon.ui.component.TextBlock
+				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) nextSub).text().matches("Get .+ for .+\\.")));
 		java.awt.Component readyNow = PathfinderPanel.find(bar, "pf-pg-ready-now");
 		java.awt.Component readyTraining = PathfinderPanel.find(bar, "pf-pg-ready-training");
 		check("SIDE-4 the readiness card says what can be done now and the best-case training left",
