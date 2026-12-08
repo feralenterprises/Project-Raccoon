@@ -304,6 +304,18 @@ public final class Knowledge {
 			for (Object id : (List<Object>) it.get("itemIds"))
 				if (id instanceof Number) m.computeIfAbsent(((String) it.get("name")).trim().toLowerCase(java.util.Locale.ROOT), x -> new java.util.TreeSet<>()).add(((Number) id).intValue());
 		}
+		// Names the source states only without ids, resolved by exact RuneLite display name (research/.../resolve_item_names.py).
+		try (java.io.InputStream in = Knowledge.class.getResourceAsStream("item-names.json")) {
+			if (in != null) {
+				Object items = ((Map<String, Object>) Json.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8))).get("items");
+				if (items instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) items).entrySet())
+					if (!m.containsKey(e.getKey()) && e.getValue() instanceof List)
+						for (Object id : (List<Object>) e.getValue())
+							if (id instanceof Number) m.computeIfAbsent(e.getKey(), x -> new java.util.TreeSet<>()).add(((Number) id).intValue());
+			}
+		} catch (IOException | RuntimeException unreadable) {
+			// Optional: without the table these items stay unresolved (ownership unknown), never zero.
+		}
 		Map<String, List<Integer>> out = new java.util.HashMap<>();
 		m.forEach((k2, v) -> { if (!v.isEmpty()) out.put(k2, new ArrayList<>(v)); });
 		return itemIdsByName = Collections.unmodifiableMap(out);
