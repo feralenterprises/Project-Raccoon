@@ -82,6 +82,8 @@ public final class GoalMapTests {
 		check("ADAPT-5 a bank captured this session counts as current (items can't leave a bank without reopening it)",
 			sessionBank.bank != null && sessionBank.bankComplete && "seen 5 min ago".equals(sessionBank.bankNote)
 				&& "ACCEPTED_HOST_CAPTURE".equals(sessionBank.bankOrigin));
+		sb.spellbook(com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.verified("ANCIENT", T0, "Game spellbook varbit"));
+		check("ADAPT-6 the live spellbook reaches the planner", "ANCIENT".equals(SnapshotAccount.of(sb.build(), k, T0).spellbook));
 		Account signedOut = SnapshotAccount.of(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), k, T0);
 		check("ADAPT-4 signed out: no quests, bank or levels are claimed", signedOut.quests.isEmpty() && signedOut.bank == null && !signedOut.questsComplete);
 

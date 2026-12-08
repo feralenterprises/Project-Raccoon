@@ -285,7 +285,7 @@ public final class GoalPlanner {
 					if (!nodes.containsKey(id)) {
 						N n = add(new N(id, "SPELLBOOK", title(r.spellbook) + " spellbook"));
 						n.detail.put("spellbook", r.spellbook);
-						n.detail.put("note", "The active spellbook is not part of the account evidence yet, so this shows as unknown.");
+						n.detail.put("note", "Read from the game while you are logged in. Switch spellbooks at an altar when the step needs it.");
 					}
 					return id;
 				}

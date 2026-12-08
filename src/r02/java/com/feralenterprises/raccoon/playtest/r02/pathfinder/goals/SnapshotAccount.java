@@ -103,6 +103,8 @@ public final class SnapshotAccount {
 		m.put("diaries", diaries);
 		Evidence<FixtureSnapshot.AccountType> type = s.accountType();
 		if (s.scope().signedIn() && type.status() == EvidenceStatus.VERIFIED) m.put("accountType", type.value().name());
+		Evidence<String> book = s.spellbook();
+		if (s.scope().signedIn() && book.status() == EvidenceStatus.VERIFIED) m.put("spellbook", book.value());
 		m.put("diariesComplete", diaryRows == diaryTiers);
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank != null && bank.state() != ContainerState.UNAVAILABLE && s.scope().signedIn()) {

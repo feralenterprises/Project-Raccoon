@@ -66,6 +66,9 @@ public final class RuneLiteAccountObserver {
 	private int settled;
 	private int lastTick = Integer.MIN_VALUE;
 	private boolean typeDirty = true;
+	private boolean spellbookDirty = true;
+	/** Varbit SPELLBOOK values in order (Quest Helper's Spellbook enum: 0 normal … 3 Arceuus). */
+	private static final String[] SPELLBOOKS = {"NORMAL", "ANCIENT", "LUNAR", "ARCEUUS"};
 	private boolean slayerDirty = true;
 	private boolean published;
 	private long sequence;
@@ -95,6 +98,10 @@ public final class RuneLiteAccountObserver {
 		if (typeDirty) {
 			typeDirty = false;
 			changes.add(readType(now));
+		}
+		if (spellbookDirty) {
+			spellbookDirty = false;
+			changes.add(readSpellbook(now));
 		}
 		if (slayerDirty) {
 			slayerDirty = false;
@@ -151,6 +158,7 @@ public final class RuneLiteAccountObserver {
 		settled = 0;
 		lastTick = Integer.MIN_VALUE;
 		typeDirty = true;
+		spellbookDirty = true;
 		slayerDirty = true;
 		quests.reset();
 		diaries.reset();
@@ -172,6 +180,7 @@ public final class RuneLiteAccountObserver {
 		if ((varp == VarPlayerID.COLLECTION_COUNT || varp == VarPlayerID.COLLECTION_COUNT_MAX) && eligible(active))
 			collectionTotalsDirty = true;
 		boolean accountTypeChanged = varbit == VarbitID.IRONMAN;
+		if (varbit == VarbitID.SPELLBOOK && eligible(active)) spellbookDirty = true;
 		boolean questChanged = varp == VarPlayerID.QP;
 		boolean diaryChanged = DiaryTiers.changed(varbit) || varp == VarPlayerID.DESERT_ACHIEVEMENT_DIARY
 			|| varp == VarPlayerID.DESERT_ACHIEVEMENT_DIARY2;
@@ -224,6 +233,7 @@ public final class RuneLiteAccountObserver {
 		if (!eligible(active)) return;
 		switch (source) {
 			case ACCOUNT_TYPE: typeDirty = true; break;
+			case SPELLBOOK: spellbookDirty = true; break;
 			case QUESTS: quests.reset(); break;
 			case DIARIES: diaries.reset(); break;
 			case SLAYER: slayerDirty = true; break;
@@ -285,6 +295,17 @@ public final class RuneLiteAccountObserver {
 			// Wait for another type change or explicit refresh.
 		}
 		return delta(Source.ACCOUNT_TYPE, State.UNAVAILABLE, now, "Game account-type varbit", Map.of(), Set.of("type"));
+	}
+
+	private AccountObservation readSpellbook(Instant now) {
+		try {
+			int raw = client.getVarbitValue(VarbitID.SPELLBOOK);
+			if (raw >= 0 && raw < SPELLBOOKS.length)
+				return delta(Source.SPELLBOOK, State.VERIFIED, now, "Game spellbook varbit", Map.of("book", SPELLBOOKS[raw]), Set.of());
+		} catch (RuntimeException unreadable) {
+			// Wait for the next spellbook change or an explicit refresh.
+		}
+		return delta(Source.SPELLBOOK, State.UNAVAILABLE, now, "Game spellbook varbit", Map.of(), Set.of("book"));
 	}
 
 	private AccountObservation readQuests(Instant now) {
