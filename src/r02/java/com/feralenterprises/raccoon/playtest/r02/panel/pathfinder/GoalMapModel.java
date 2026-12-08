@@ -446,7 +446,7 @@ final class GoalMapModel {
 			case "QUEST_START": return String.valueOf(d.get("note"));
 			case "SKILL": return "Reach level " + d.get("level") + " " + title(String.valueOf(d.get("skill"))) + "."
 				+ (d.get("unlock") != null ? " " + d.get("unlock") : "");
-			case "QUEST_POINTS": return "Hold " + d.get("need") + " quest points.";
+			case "QUEST_POINTS": return "Hold " + d.get("need") + (Integer.valueOf(1).equals(d.get("need")) ? " quest point." : " quest points.");
 			case "COMBAT": return "Reach combat level " + d.get("need") + ".";
 			case "ITEM": return "Have " + n.label + (Boolean.FALSE.equals(d.get("consumed")) ? " (kept, not used up)" : "") + ".";
 			case "CHECK": return String.valueOf(d.getOrDefault("note", "Check this in game."));
@@ -599,7 +599,7 @@ final class GoalMapModel {
 		}
 		if (!n.rewards.isEmpty()) {
 			Section rw = new Section("Rewards & unlocks");
-			for (String r : n.rewards) { MapNode rn = all.get(r); if (rn != null) rw.lines.add((rn.status == Status.DONE ? "✓ " : "★ ") + rn.label); }
+			for (String r : n.rewards) { MapNode rn = all.get(r); if (rn != null) rw.lines.add((rn.status == Status.DONE ? "✓ " : "· ") + rn.label); }
 			out.add(rw);
 		}
 		List<String> ups = allUnlocks.getOrDefault(n.id, Collections.emptyList());
@@ -609,7 +609,7 @@ final class GoalMapModel {
 			for (String u : ups) {
 				MapNode un = all.get(u);
 				if (un != null && isGroup(un)) un = all.get(String.valueOf(un.detail.get("for")));
-				if (un != null && shown.add(un.id)) rew.lines.add("→ " + un.label);
+				if (un != null && shown.add(un.id)) rew.lines.add("› " + un.label);
 			}
 			out.add(rew);
 		}

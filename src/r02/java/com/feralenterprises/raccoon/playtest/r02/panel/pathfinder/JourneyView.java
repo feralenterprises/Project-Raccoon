@@ -85,7 +85,7 @@ final class JourneyView extends JPanel {
 					text = "Train " + title(String.valueOf(skill)) + " to " + s.detail.get("level") + (runs > 0 ? " (milestones " + levels + ")" : "");
 				}
 				n++;
-				JLabel row = label(n + ".  " + mark(s.status) + "  " + text + (s.sub == null || s.sub.isEmpty() ? "" : "  —  " + s.sub),
+				JLabel row = label(n + ".  " + safe(mark(s.status)) + "  " + text + (s.sub == null || s.sub.isEmpty() ? "" : "  —  " + s.sub),
 					color(s.status), FontRole.SMALL, Font.PLAIN);
 				row.setName("pf-journey-step-" + n);
 				row.setToolTipText(kindText(s.kind) + " · " + s.status.label + " · click to show on the map");
@@ -116,6 +116,13 @@ final class JourneyView extends JPanel {
 
 	private static String title(String skill) {
 		return skill.isEmpty() ? skill : skill.charAt(0) + skill.substring(1).toLowerCase(java.util.Locale.ROOT);
+	}
+
+	/** The mark itself when the panel font can draw it, else a plain character, so no step shows an empty box. */
+	private String safe(String mark) {
+		java.awt.Font f = ui.font(FontRole.SMALL);
+		if (mark.isEmpty() || f.canDisplayUpTo(mark) == -1) return mark;
+		return "✓".equals(mark) ? "+" : "○".equals(mark) ? ">" : "~".equals(mark) ? "~" : "·".equals(mark) ? "-" : "?";
 	}
 
 	static String mark(Status s) {

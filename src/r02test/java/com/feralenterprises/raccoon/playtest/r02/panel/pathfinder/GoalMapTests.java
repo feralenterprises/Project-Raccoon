@@ -70,6 +70,18 @@ public final class GoalMapTests {
 				&& partial.bankNote.equals("saved 3 h ago"));
 		check("ADAPT-3 diary keys map Quest Helper ids to snapshot names", "Kourend & Kebos Elite".equals(SnapshotAccount.diaryKey("KOUREND_ELITE"))
 			&& "Lumbridge & Draynor Easy".equals(SnapshotAccount.diaryKey("LUMBRIDGE_EASY")));
+		check("ADAPT-2b a restored saved bank carries its capture time and origin for the numeric authority",
+			partial.bankCapturedAt != null && "SAME_ACCOUNT_STORE_RESTORE".equals(partial.bankOrigin));
+		// Bug hunt: Bank Memory said "captured this session" while Pathfinder said "bank not current".
+		FixtureSnapshot.Builder sb = FixtureSnapshot.builder(AccountScope.of("live-0123456789ab", 1));
+		Map<Integer, Long> seen = new LinkedHashMap<>();
+		seen.put(1523, 1L);
+		sb.container(new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, T0.minus(Duration.ofMinutes(5)),
+			com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.BANK_SOURCE, seen));
+		Account sessionBank = SnapshotAccount.of(sb.build(), k, T0);
+		check("ADAPT-5 a bank captured this session counts as current (items can't leave a bank without reopening it)",
+			sessionBank.bank != null && sessionBank.bankComplete && "seen 5 min ago".equals(sessionBank.bankNote)
+				&& "ACCEPTED_HOST_CAPTURE".equals(sessionBank.bankOrigin));
 		Account signedOut = SnapshotAccount.of(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), k, T0);
 		check("ADAPT-4 signed out: no quests, bank or levels are claimed", signedOut.quests.isEmpty() && signedOut.bank == null && !signedOut.questsComplete);
 
@@ -217,6 +229,9 @@ public final class GoalMapTests {
 		if (out != null) save(gmMap.render(1400, 900), out.resolve("03b-grandmaster-journey.png"));
 		gmMap.showJourney(false);
 		if (out != null) save(gmMap.render(1400, 900), out.resolve("03-all-grandmaster-quests.png"));
+		gmMap.fitAll();
+		check("FIT-1 Fit never zooms below a readable size, even for the whole grandmaster map",
+			gmMap.zoom() >= PathfinderGoalMap.READABLE);
 		gm.setGoal("ARDOUGNE_HARD");
 		MapNode yan = gmMap.model().nodes.get("task:ARDOUGNE_HARD:Yanille POH");
 		check("DIARY-1 diary task with two ways shows both alternative routes", yan != null && yan.alternatives.size() == 2);

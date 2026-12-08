@@ -85,6 +85,9 @@ public final class GoalPlanner {
 	/** Lines that name a specific item even without an item id. */
 	private static final java.util.regex.Pattern ITEM_TEXT = java.util.regex.Pattern.compile("(?i)\\bkey\\b");
 
+	/** "1 quest point", "16 quest points". */
+	static String questPoints(int n) { return n + (n == 1 ? " quest point" : " quest points"); }
+
 	private static String norm(String s) { return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", ""); }
 
 	private static final Set<String> SKILLS = new HashSet<>(java.util.Arrays.asList("ATTACK", "STRENGTH", "DEFENCE", "RANGED",
@@ -271,7 +274,7 @@ public final class GoalPlanner {
 				case "questPoints": {
 					String id = "qp:" + r.points;
 					if (!nodes.containsKey(id)) {
-						N n = add(new N(id, "QUEST_POINTS", r.points + " quest points"));
+						N n = add(new N(id, "QUEST_POINTS", questPoints(r.points)));
 						n.detail.put("need", r.points);
 					}
 					((List<String>) nodes.get(id).detail.computeIfAbsent("for", x -> new ArrayList<String>())).add(owner.id);
@@ -628,7 +631,7 @@ public final class GoalPlanner {
 			if (rw != null) {
 				int i = 0;
 				Map<String, Object> qp = obj(rw, "questPoints");
-				if (qp != null) reward(q, qid, i++, qp.get("value") + " quest points", qp);
+				if (qp != null) reward(q, qid, i++, qp.get("value") instanceof Number ? questPoints(((Number) qp.get("value")).intValue()) : qp.get("value") + " quest points", qp);
 				for (Object o : arr(rw, "experience")) {
 					Map<String, Object> xp = (Map<String, Object>) o;
 					String label = xp.get("skill") != null ? String.format("%,d %s XP", ((Number) xp.get("xp")).longValue(), title(String.valueOf(xp.get("skill"))))
@@ -779,7 +782,7 @@ public final class GoalPlanner {
 		switch (r.kind) {
 			case "quest": return ("FINISHED".equals(r.state) ? "" : "Start ") + r.quest;
 			case "skill": return r.level + " " + r.skill;
-			case "questPoints": return r.points + " quest points";
+			case "questPoints": return questPoints(r.points);
 			case "item": return r.name;
 			case "spellbook": return title(r.spellbook) + " spellbook";
 			default: return r.text == null ? r.kind : r.text;

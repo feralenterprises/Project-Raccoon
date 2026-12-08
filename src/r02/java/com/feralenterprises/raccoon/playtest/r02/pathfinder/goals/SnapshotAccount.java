@@ -107,13 +107,19 @@ public final class SnapshotAccount {
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank != null && bank.state() != ContainerState.UNAVAILABLE && s.scope().signedIn()) {
 			m.put("bank", items(bank));
-			m.put("bankComplete", bank.state() == ContainerState.CURRENT);
+			// A complete bank the client captured in this session is the account's current bank: items can't leave a
+			// bank without opening it, which captures it again. Only a bank restored from an earlier session is old.
+			boolean session = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.bankCapturedThisSession(bank);
+			boolean restored = bank.state() == ContainerState.HISTORICAL && !session;
+			m.put("bankComplete", bank.state() == ContainerState.CURRENT || session);
 			m.put("bankNote", bank.state() == ContainerState.CURRENT ? "current"
-				: bank.state() == ContainerState.HISTORICAL ? "saved " + age(bank.observedAt(), now) : "partly seen");
-			// The original capture time travels with a saved bank. Its origin is not set: the central snapshot does not yet
-			// qualify a capture's origin (ACCEPTED_HOST_CAPTURE / SAME_ACCOUNT_STORE_RESTORE), so the numeric authority
-			// never receives this bank (see research/pathfinder-goals/COORDINATION.md, request 4).
-			if (bank.state() == ContainerState.HISTORICAL && bank.observedAt() != null) m.put("bankCapturedAt", bank.observedAt().toString());
+				: session ? "seen " + age(bank.observedAt(), now) : restored ? "saved " + age(bank.observedAt(), now) : "partly seen");
+			if (session) m.put("bankOrigin", "ACCEPTED_HOST_CAPTURE");
+			// A bank restored from the account's own saved file keeps its original capture time and origin.
+			if (restored && bank.observedAt() != null) {
+				m.put("bankCapturedAt", bank.observedAt().toString());
+				m.put("bankOrigin", "SAME_ACCOUNT_STORE_RESTORE");
+			}
 		}
 		ContainerObservation inv = s.container(Container.INVENTORY);
 		ContainerObservation eq = s.container(Container.EQUIPMENT);
