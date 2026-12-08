@@ -50,11 +50,52 @@ public final class GoalPlanner {
 		"Finished the 'Freeing King Awowogei' subquest of RFD", "RECIPE_FOR_DISASTER_MONKEY_AMBASSADOR",
 		"Started Recipe for Disaster", "RECIPE_FOR_DISASTER_START");
 	/** Free-text requirements that depend on a quest or miniquest (the check itself still can't be read). */
-	private static final Map<String, String> CHECK_NEEDS_QUEST = Map.of(
-		"after Enter the Abyss", "ENTER_THE_ABYSS",
-		"during Barbarian Training", "BARBARIAN_TRAINING",
-		"Tree Gnome Stronghold balloon route", "ENLIGHTENED_JOURNEY",
-		"Tai Bwo Wannai Cleanup", "JUNGLE_POTION");
+	private static final Map<String, String> CHECK_NEEDS_QUEST = Map.ofEntries(
+		Map.entry("after Enter the Abyss", "ENTER_THE_ABYSS"),
+		Map.entry("during Barbarian Training", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian Firemaking", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian Smithing", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian fishing", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian herblore", "BARBARIAN_TRAINING"),
+		Map.entry("barbariantrainingfinished", "BARBARIAN_TRAINING"),
+		Map.entry("Tree Gnome Stronghold balloon route", "ENLIGHTENED_JOURNEY"),
+		Map.entry("Tai Bwo Wannai Cleanup", "JUNGLE_POTION"),
+		Map.entry("Unlocked Saradomin Strike", "THE_MAGE_ARENA"),
+		Map.entry("Unlocked Claws of Guthix", "THE_MAGE_ARENA"),
+		Map.entry("Unlocked Flames of Zamorak", "THE_MAGE_ARENA"),
+		Map.entry("Lunar spellbook", "LUNAR_DIPLOMACY"),
+		Map.entry("Partial completion of Fairytale II", "start:FAIRYTALE_II__CURE_A_QUEEN"));
+	private static final java.util.regex.Pattern CODE_SKILL = java.util.regex.Pattern.compile("SkillRequirement\\(Skill\\.([A-Z_]+),\\s*(\\d+)");
+	private static final java.util.regex.Pattern CODE_SKILL_FULL = java.util.regex.Pattern.compile("new SkillRequirement\\([^)]*\\)");
+	/** Quest Helper variable names that stand for a quest. */
+	private static final Map<String, String> CODE_QUEST_VARS = Map.of("deathToDorg", "DEATH_TO_THE_DORGESHUUN");
+	/** Momentary states and notes that are not progression requirements (kept as notes on the step). */
+	private static final java.util.regex.Pattern NOT_A_REQUIREMENT = java.util.regex.Pattern.compile(
+		"(?i)^(free inventory slot|prayer point|free port task slots?|conditions|a random item per player|no pet following you"
+			+ "|you can get all the required items during the quest|attack and strength potions for boost)");
+	/** "Started The Giant Dwarf", "Partial completion of Fairytale II…", "Finished RFD - Pirate Pete", "Completed …". */
+	private static final java.util.regex.Pattern QUEST_STATE_TEXT = java.util.regex.Pattern.compile(
+		"(?i)^(started|partial completion of|finished|completed)\\s+(?:the quest\\s+)?(.+)$");
+	/** "60 Strength or Agility". */
+	private static final java.util.regex.Pattern SKILL_EITHER = java.util.regex.Pattern.compile("(\\d{1,2})\\s+([A-Za-z]+)\\s+or\\s+([A-Za-z]+)");
+	/** Free choices of how to fight or what to cast: untracked by design. */
+	private static final java.util.regex.Pattern CHOICE_TEXT = java.util.regex.Pattern.compile(
+		"(?i)(attack method|combat styles?|weapon style|\\bcasts? of\\b|\\brunes for\\b|^runes\\b|staff with runes|slashing weapon"
+			+ "|ranged or magic|range or mage|one click teleport|item that is alch-able|god spell)");
+	/** Lines that name a specific item even without an item id. */
+	private static final java.util.regex.Pattern ITEM_TEXT = java.util.regex.Pattern.compile("(?i)\\bkey\\b");
+
+	private static String norm(String s) { return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", ""); }
+
+	private static final Set<String> SKILLS = new HashSet<>(java.util.Arrays.asList("ATTACK", "STRENGTH", "DEFENCE", "RANGED",
+		"PRAYER", "MAGIC", "RUNECRAFT", "CONSTRUCTION", "HITPOINTS", "AGILITY", "HERBLORE", "THIEVING", "CRAFTING", "FLETCHING",
+		"SLAYER", "HUNTER", "MINING", "SMITHING", "FISHING", "COOKING", "FIREMAKING", "WOODCUTTING", "FARMING", "SAILING"));
+
+	private static String skillName(String s) {
+		String u = s.toUpperCase(java.util.Locale.ROOT);
+		return SKILLS.contains(u) ? u : null;
+	}
+
 	/** Item-list lines that state an unlock or access rather than an item. */
 	private static final java.util.regex.Pattern UNLOCK_LINE = java.util.regex.Pattern.compile("(?i)^(access to|unlocked|completed|finished|talked to)\\b");
 	private static final int T_NEEDED = 4, T_CANDIDATE = 3, T_UNCERTAIN = 2, T_OPTIONAL = 1, T_NONE = 0;
@@ -254,7 +295,9 @@ public final class GoalPlanner {
 					return id;
 				}
 				case "item": {
-					String key = r.itemIds.isEmpty() ? "name:" + r.name : r.itemIds.toString().replace(" ", "");
+					// An item the source names without an id goes through the same reading as any other free text.
+					if (r.itemIds.isEmpty()) return freeText(owner, r.name, null, true);
+					String key = r.itemIds.toString().replace(" ", "");
 					String id = "item:" + key + ":" + r.quantity;
 					if (!nodes.containsKey(id)) {
 						N n = add(new N(id, r.itemIds.isEmpty() ? "CHECK" : "ITEM", (r.quantity > 1 ? r.quantity + " × " : "") + r.name));
@@ -280,17 +323,150 @@ public final class GoalPlanner {
 					} else reqs(n, r.of);
 					return id;
 				}
-				default: {
-					String text = checkLabel(r.text);
-					// A check that is exactly a quest's completion is that quest: the journey then includes its whole chain.
-					String same = CHECK_IS_QUEST.get(text);
-					if (same != null && k.nodes.containsKey(same)) return quest(same);
-					return check(text, r.sourceFile + (r.sourceLine == null ? "" : ":" + r.sourceLine));
-				}
+				default:
+					return freeText(owner, r.text, r.sourceFile + (r.sourceLine == null ? "" : ":" + r.sourceLine), false);
 			}
 		}
 
 		// ---------------------------------------------------------------- fact sheets
+
+		/**
+		 * Reads a requirement the source states only in words (or as unparsed code) and turns it into what it really is:
+		 * a quest, a quest start, skill levels, an either/or between skills, an item whose ownership can't be checked, a
+		 * free player choice (untracked), an Ironman-only condition, a note that is not a requirement at all (returns
+		 * null), or, only when none of these fits, a check the player confirms in game.
+		 */
+		@SuppressWarnings("unchecked")
+		String freeText(N owner, String raw, String source, boolean itemLine) {
+			String text = checkLabel(raw);
+			String code = raw == null ? "" : raw;
+			// Unparsed source code: recover the skill levels and named prerequisites it contains.
+			if (code.contains("SkillRequirement(") || code.startsWith("Arrays.asList(") || code.startsWith("Collections.singletonList(")) {
+				java.util.regex.Matcher m = CODE_SKILL.matcher(code);
+				List<String> ids = new ArrayList<>();
+				while (m.find()) {
+					Map<String, Object> sr = new LinkedHashMap<>();
+					sr.put("kind", "skill");
+					sr.put("skill", m.group(1));
+					sr.put("level", Long.parseLong(m.group(2)));
+					String id = req(owner, new Knowledge.Req(sr));
+					if (id != null) ids.add(id);
+				}
+				String rest = CODE_SKILL_FULL.matcher(code).replaceAll("").replaceAll("Arrays\\.asList|Collections\\.singletonList|new |[(),\\s]+", " ").trim();
+				for (String var : rest.split(" ")) {
+					if (var.isEmpty()) continue;
+					String quest = CODE_QUEST_VARS.get(var);
+					if (quest != null && k.nodes.containsKey(quest)) { ids.add(quest(quest)); continue; }
+					String name = var.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT);
+					ids.add(unresolvedItem(owner, Character.toUpperCase(name.charAt(0)) + name.substring(1)));
+				}
+				for (int i = 1; i < ids.size(); i++) if (!owner.requires.contains(ids.get(i))) owner.requires.add(ids.get(i));
+				return ids.isEmpty() ? null : ids.get(0);
+			}
+			if (NOT_A_REQUIREMENT.matcher(text).find()) {
+				((List<String>) owner.detail.computeIfAbsent("notes", x -> new ArrayList<String>())).add(text);
+				return null;
+			}
+			String same = CHECK_IS_QUEST.get(text);
+			if (same != null && k.nodes.containsKey(same)) return quest(same);
+			java.util.regex.Matcher qm = QUEST_STATE_TEXT.matcher(text);
+			if (qm.find()) {
+				String qid = questByName(qm.group(2));
+				if (qid != null) return qm.group(1).toLowerCase(java.util.Locale.ROOT).matches("finished|completed") ? quest(qid) : questStart(qid);
+			}
+			java.util.regex.Matcher sc = SKILL_EITHER.matcher(text);
+			if (sc.matches() && skillName(sc.group(2)) != null && skillName(sc.group(3)) != null) {
+				List<Object> of = new ArrayList<>();
+				for (String sk : new String[]{sc.group(2), sc.group(3)}) {
+					Map<String, Object> sr = new LinkedHashMap<>();
+					sr.put("kind", "skill");
+					sr.put("skill", skillName(sk));
+					sr.put("level", Long.parseLong(sc.group(1)));
+					of.add(sr);
+				}
+				Map<String, Object> any = new LinkedHashMap<>();
+				any.put("kind", "any");
+				any.put("name", text);
+				any.put("of", of);
+				return req(owner, new Knowledge.Req(any));
+			}
+			if (text.matches("(?i).*\\bironman\\b.*")) {
+				String id = "check:" + text;
+				if (!nodes.containsKey(id)) {
+					N n = add(new N(id, "CHECK", text));
+					n.detail.put("ironmanOnly", true);
+					n.detail.put("note", "Applies only to Ironman accounts.");
+				}
+				return id;
+			}
+			if (PLAYER_CHOICE.matcher(text).find() || CHOICE_TEXT.matcher(text).find()) {
+				String id = "gear:" + owner.id.replaceFirst("^quest:", "") + ":" + text;
+				if (!nodes.containsKey(id)) {
+					N n = add(new N(id, "GEAR", text));
+					n.detail.put("classification", "PLAYER_CHOICE");
+				}
+				if (!owner.prepares.contains(id)) owner.prepares.add(id);
+				return null;
+			}
+			if (text.toLowerCase(java.util.Locale.ROOT).contains("spellbook")) return check(text, source);
+			if (itemLine && !UNLOCK_LINE.matcher(text).find() || ITEM_TEXT.matcher(text).find()) return unresolvedItem(owner, text);
+			return check(text, source);
+		}
+
+		/** A required item named without a resolvable id: mandatory, ownership can't be checked. */
+		String unresolvedItem(N owner, String name) {
+			// The same item named elsewhere in the source with ids (Quest Helper's own data) makes it checkable.
+			List<Integer> known = itemIdsByName(name);
+			if (known != null) {
+				Map<String, Object> ir = new LinkedHashMap<>();
+				ir.put("kind", "item");
+				ir.put("name", name);
+				ir.put("quantity", 1L);
+				List<Object> longs = new ArrayList<>();
+				for (Integer i : known) longs.add(i.longValue());
+				ir.put("itemIds", longs);
+				String id = req(owner, new Knowledge.Req(ir));
+				nodes.get(id).detail.put("idsFrom", "the same item named with ids elsewhere in Quest Helper");
+				return id;
+			}
+			String id = "item:name:" + name + ":1";
+			if (!nodes.containsKey(id)) {
+				N n = add(new N(id, "ITEM", name));
+				n.detail.put("name", name);
+				n.detail.put("quantity", 1L);
+				n.detail.put("itemIds", new ArrayList<Integer>());
+				n.detail.put("consumed", null);
+				n.detail.put("classification", "UNRESOLVED_ITEM");
+			}
+			return id;
+		}
+
+		/** A quest or miniquest id from its in-game name (punctuation and case ignored), or null. */
+		String questByName(String name) {
+			if (questNames == null) {
+				questNames = new HashMap<>();
+				for (Knowledge.Node kn : k.nodes.values()) if (kn.isQuest() && kn.name != null) questNames.put(norm(kn.name), kn.id);
+			}
+			String n = norm(name);
+			String id = questNames.get(n);
+			if (id != null) return id;
+			// "Legends' Quest to access the Kharazi Jungle": the longest quest name the text starts with.
+			String best = null;
+			for (Map.Entry<String, String> e : questNames.entrySet())
+				if (n.startsWith(e.getKey()) && e.getKey().length() >= 6 && (best == null || e.getKey().length() > norm(k.nodes.get(best).name).length())) best = e.getValue();
+			return best;
+		}
+
+		private Map<String, String> questNames;
+
+		/** Ids for an item name stated with ids elsewhere in the source (exact name, or "any …"), else null. */
+		List<Integer> itemIdsByName(String raw) {
+			String name = raw.replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim().toLowerCase(java.util.Locale.ROOT);
+			List<Integer> ids = k.itemIdsByName().get(name);
+			if (ids == null) ids = k.itemIdsByName().get("any " + name);
+			if (ids == null && name.replace(" ", "").equals("lightsource")) ids = k.itemIdsByName().get("light source");
+			return ids;
+		}
 
 		/** A requirement that can't be read from evidence. A known prerequisite quest is linked so the journey includes it. */
 		String check(String text, String source) {
@@ -300,8 +476,8 @@ public final class GoalPlanner {
 				n.detail.put("note", "This requirement cannot be read from account evidence yet. Check it in game.");
 				if (source != null) n.detail.put("source", source);
 				for (Map.Entry<String, String> e : CHECK_NEEDS_QUEST.entrySet())
-					if (text.contains(e.getKey()) && k.nodes.containsKey(e.getValue())) {
-						String qid = quest(e.getValue());
+					if (text.contains(e.getKey()) && k.nodes.containsKey(e.getValue().replaceFirst("^start:", ""))) {
+						String qid = e.getValue().startsWith("start:") ? questStart(e.getValue().substring(6)) : quest(e.getValue());
 						if (!n.requires.contains(qid)) n.requires.add(qid);
 					}
 			}
@@ -369,36 +545,19 @@ public final class GoalPlanner {
 			for (Object o : arr(items, "general")) {
 				Map<String, Object> g = (Map<String, Object>) o;
 				String name = String.valueOf(g.get("name"));
-				N n;
-				if (UNLOCK_LINE.matcher(name).find()) {
-					// An unlock or access condition, not something to carry: a check that may depend on a quest.
-					String cid = check(name, null);
-					if (!q.requires.contains(cid)) q.requires.add(cid);
-					continue;
+				// Same reading as every other free-text requirement: item, choice, quest, check or a plain note.
+				String id = freeText(q, name, null, true);
+				String gid = "gear:" + q.id.replaceFirst("^quest:", "") + ":" + checkLabel(name);
+				N n = id != null ? nodes.get(id) : nodes.get(gid);
+				if (n == null) continue;
+				if (id != null) {
+					if ("ITEM".equals(n.kind)) { if (!q.prepares.contains(id)) q.prepares.add(id); }
+					else if (!q.requires.contains(id)) q.requires.add(id);
 				}
-				if (PLAYER_CHOICE.matcher(name).find()) {
-					// The player's own choice of equipment: kept as preparation, untracked by design.
-					n = add(new N("gear:" + qid + ":" + name, "GEAR", name));
-					n.detail.put("classification", "PLAYER_CHOICE");
-				} else {
-					// A specific required item (or a required either/or) the source names without a resolvable item id:
-					// mandatory, so it is an item whose ownership can't be checked, never a free choice.
-					String iid = "item:name:" + qid + ":" + name + ":1";
-					n = nodes.get(iid);
-					if (n == null) {
-						n = add(new N(iid, "ITEM", name));
-						n.detail.put("name", name);
-						n.detail.put("quantity", 1L);
-						n.detail.put("itemIds", new ArrayList<Integer>());
-						n.detail.put("consumed", null);
-						n.detail.put("timing", "NOT_STATED");
-					}
-					n.detail.put("classification", "UNRESOLVED_ITEM");
-				}
+				if ("ITEM".equals(n.kind)) n.detail.putIfAbsent("timing", "NOT_STATED");
 				n.detail.put("note", g.get("why"));
 				n.detail.put("evidence", g.get("evidence"));
 				n.detail.put("sources", g.get("sources"));
-				if (!q.prepares.contains(n.id)) q.prepares.add(n.id);
 			}
 			List<Object> during = arr(items, "obtainableDuringQuest");
 			if (!during.isEmpty()) q.detail.put("obtainableDuringQuest", during);
@@ -1322,6 +1481,11 @@ public final class GoalPlanner {
 				break;
 			}
 			case "CHECK":
+				if (Boolean.TRUE.equals(n.detail.get("ironmanOnly")) && b.a.accountType != null && !b.a.accountType.contains("IRONMAN")) {
+					s = DONE;
+					n.sub = "Not needed: Ironman accounts only";
+					break;
+				}
 				s = UNKNOWN;
 				n.sub = "Check in game";
 				break;

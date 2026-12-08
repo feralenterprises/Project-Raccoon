@@ -280,6 +280,35 @@ public final class Knowledge {
 	 * The single fact sheet for a quest: every source merged by {@link FactSheets#merge} (equivalent facts deduplicated,
 	 * provenance kept, conflicts recorded). Null when no source has preparation facts for it.
 	 */
+	private Map<String, List<Integer>> itemIdsByName;
+
+	/**
+	 * Item names the source states with ids anywhere in the graph (items to bring and recommended), lower-cased, mapped
+	 * to the union of their ids. Used to make an item named elsewhere without ids checkable against the bank.
+	 */
+	@SuppressWarnings("unchecked")
+	public synchronized Map<String, List<Integer>> itemIdsByName() {
+		if (itemIdsByName != null) return itemIdsByName;
+		Map<String, java.util.TreeSet<Integer>> m = new java.util.HashMap<>();
+		java.util.ArrayDeque<Object> q = new java.util.ArrayDeque<>();
+		for (Node n : nodes.values()) {
+			if (n.extras.get("items") instanceof List) q.addAll((List<Object>) n.extras.get("items"));
+			if (n.extras.get("recommended") instanceof List) q.addAll((List<Object>) n.extras.get("recommended"));
+		}
+		while (!q.isEmpty()) {
+			Object o = q.poll();
+			if (!(o instanceof Map)) continue;
+			Map<String, Object> it = (Map<String, Object>) o;
+			if (it.get("of") instanceof List) q.addAll((List<Object>) it.get("of"));
+			if (!(it.get("itemIds") instanceof List) || !(it.get("name") instanceof String)) continue;
+			for (Object id : (List<Object>) it.get("itemIds"))
+				if (id instanceof Number) m.computeIfAbsent(((String) it.get("name")).trim().toLowerCase(java.util.Locale.ROOT), x -> new java.util.TreeSet<>()).add(((Number) id).intValue());
+		}
+		Map<String, List<Integer>> out = new java.util.HashMap<>();
+		m.forEach((k2, v) -> { if (!v.isEmpty()) out.put(k2, new ArrayList<>(v)); });
+		return itemIdsByName = Collections.unmodifiableMap(out);
+	}
+
 	public Map<String, Object> factSheet(String questId) {
 		Node n = nodes.get(questId);
 		if (n == null) return null;

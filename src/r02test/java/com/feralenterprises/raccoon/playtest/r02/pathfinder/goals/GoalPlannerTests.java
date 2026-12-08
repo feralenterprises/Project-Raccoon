@@ -31,11 +31,45 @@ public final class GoalPlannerTests {
 		alternativesNeverMandatory();
 		numericAuthority();
 		r3Acceptance();
+		freeTextRequirements();
 		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
 			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
 				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
 		System.out.println(pass + " goal planner checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
+	}
+
+	// ---------------------------------------------------------------- requirements the source states only in words
+
+	@SuppressWarnings("unchecked")
+	static void freeTextRequirements() {
+		Map<String, Object> fresh = acct(bank(0), true);
+		fresh.put("accountType", "REGULAR");
+		Account a = new Account(fresh);
+		Map<String, Object> rat = p.plan("RATCATCHERS", a, false);
+		check("TEXT-1 \"Started The Giant Dwarf\" is the quest start, so the journey includes The Giant Dwarf",
+			((List<?>) node(rat, "quest:RATCATCHERS").get("requires")).contains("start:THE_GIANT_DWARF")
+				&& node(rat, "check:Started The Giant Dwarf") == null);
+		Map<String, Object> gbr = p.plan("THE_GREAT_BRAIN_ROBBERY", a, false);
+		check("TEXT-2 \"Finished RFD - Pirate Pete\" is that quest", node(gbr, "quest:RECIPE_FOR_DISASTER_PIRATE_PETE") != null
+			&& node(gbr, "check:Finished RFD - Pirate Pete") == null);
+		Map<String, Object> lum = p.plan("LUMBRIDGE_ELITE", a, false);
+		boolean code = false, thieving = false;
+		for (Map<String, Object> n : nodes(lum)) {
+			if (String.valueOf(n.get("label")).contains("SkillRequirement") || String.valueOf(n.get("label")).startsWith("Arrays.")) code = true;
+			if ("skill:THIEVING:78".equals(n.get("id"))) thieving = true;
+		}
+		check("TEXT-3 unparsed source code becomes the skill levels and prerequisites it names, never a raw-code step",
+			!code && thieving && node(lum, "quest:DEATH_TO_THE_DORGESHUUN") != null);
+		Map<String, Object> isles = p.plan("THE_FREMENNIK_ISLES", a, false);
+		boolean ironDone = true, ironSeen = false;
+		for (Map<String, Object> n : nodes(isles))
+			if ("CHECK".equals(n.get("kind")) && String.valueOf(n.get("label")).contains("Ironman")) { ironSeen = true; ironDone &= "DONE".equals(n.get("status")); }
+		check("TEXT-4 Ironman-only conditions are met for a regular account", ironSeen && ironDone);
+		Map<String, Object> pick = null;
+		for (Map<String, Object> n : nodes(lum)) if ("Lockpick".equals(n.get("label"))) pick = n;
+		check("TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank",
+			pick != null && ((List<?>) ((Map<String, Object>) pick.get("detail")).get("itemIds")).stream().anyMatch(i -> ((Number) i).intValue() == 1523));
 	}
 
 	// ---------------------------------------------------------------- R3 owner decisions: acceptance corrections
