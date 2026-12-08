@@ -87,6 +87,10 @@ final class GoalSidebar extends StackPanel {
 		if (rc[2] > 0) now.add(rc[2] + (rc[2] == 1 ? " skill" : " skills") + " to train");
 		ready.addAll(text("pf-pg-ready-now", FontRole.SMALL, Tone.TEXT, now.isEmpty() ? "Nothing can be done right now on this goal."
 			: "Ready now: " + String.join(" · ", now)));
+		long startable = goals.readiness().values().stream().filter("READY"::equals).count();
+		if (startable > 0)
+			ready.addAll(text("pf-pg-ready-account", FontRole.SMALL, Tone.MUTED, "Account-wide: " + startable
+				+ (startable == 1 ? " quest" : " quests") + " you can start now · see Change goal"));
 		if (gm.trainingMinutes > 0) {
 			double h = gm.trainingMinutes / 60.0;
 			ready.addAll(text("pf-pg-ready-training", FontRole.SMALL, Tone.MUTED, "Training left: "
