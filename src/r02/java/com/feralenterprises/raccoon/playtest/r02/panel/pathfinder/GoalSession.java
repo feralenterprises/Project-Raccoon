@@ -78,10 +78,16 @@ final class GoalSession {
 		return this;
 	}
 
-	/** Start readiness per quest and miniquest from the current evidence (cheap: no plan). Empty without knowledge. */
+	/** Start readiness per quest, miniquest and diary tier from the current evidence (cheap: no plan). Empty without knowledge. */
 	java.util.Map<String, String> readiness() {
 		Account a = snapshot == null || knowledge == null ? null : SnapshotAccount.of(snapshot, knowledge, clock.instant());
 		return a == null || planner == null ? java.util.Collections.emptyMap() : planner.readiness(a);
+	}
+
+	/** Whether a readiness id is an achievement diary tier (rather than a quest or miniquest). */
+	boolean isDiary(String id) {
+		Knowledge.Node n = knowledge == null ? null : knowledge.nodes.get(id);
+		return n != null && n.isDiary();
 	}
 
 	String loadError() { return loadError; }

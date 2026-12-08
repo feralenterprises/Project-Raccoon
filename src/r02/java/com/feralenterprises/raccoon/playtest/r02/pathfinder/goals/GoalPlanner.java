@@ -255,13 +255,36 @@ public final class GoalPlanner {
 	}
 
 	/**
-	 * Start readiness for every quest and miniquest from the account's evidence, cheaply (no plan): DONE (finished),
+	 * Start readiness for every quest, miniquest and diary tier from the account's evidence, cheaply (no plan): DONE (finished),
 	 * STARTED, READY (every start requirement verifiably met), LOCKED (one verifiably not met) or UNKNOWN (no quest
 	 * evidence, or a requirement that can't be read). Items to bring are not start requirements and don't count.
 	 */
 	public Map<String, String> readiness(Account a) {
 		Map<String, String> out = new LinkedHashMap<>();
 		for (Knowledge.Node n : k.nodes.values()) {
+			if (n.isDiary()) {
+				// A diary tier: done from diary evidence; otherwise ready when every task requirement is verifiably met.
+				Boolean c = a.diaryComplete(n.id);
+				if (Boolean.TRUE.equals(c)) { out.put(n.id, "DONE"); continue; }
+				String r = c == null ? "UNKNOWN" : "READY";
+				// The tier's own list, and every task (some tiers state their requirements only per task). A task is met
+				// when any one of its alternative requirement lists is met. Items to bring are not requirements here.
+				List<Boolean> parts = new ArrayList<>();
+				parts.add(allMet(a, n.requires));
+				for (Knowledge.Task t : n.tasks) {
+					Boolean task = t.alternatives.isEmpty() ? Boolean.TRUE : Boolean.FALSE;
+					for (List<Knowledge.Req> alt : t.alternatives) {
+						Boolean m = allMet(a, alt);
+						if (Boolean.TRUE.equals(m)) { task = true; break; }
+						if (m == null) task = null;
+					}
+					parts.add(task);
+				}
+				if (parts.contains(Boolean.FALSE)) r = "LOCKED";
+				else if (parts.contains(null)) r = "UNKNOWN";
+				out.put(n.id, r);
+				continue;
+			}
 			if (!(n.isQuest() || n.isMiniquest())) continue;
 			String st = a.questState(n.id);
 			if ("FINISHED".equals(st)) { out.put(n.id, "DONE"); continue; }
@@ -276,6 +299,18 @@ public final class GoalPlanner {
 			out.put(n.id, r);
 		}
 		return out;
+	}
+
+	/** Every non-item requirement met (true), one not met (false), or unknown (null). */
+	private Boolean allMet(Account a, List<Knowledge.Req> reqs) {
+		Boolean all = true;
+		for (Knowledge.Req q : reqs) {
+			if ("item".equals(q.kind)) continue;
+			Boolean m = metTri(a, q);
+			if (Boolean.FALSE.equals(m)) return false;
+			if (m == null) all = null;
+		}
+		return all;
 	}
 
 	/** Whether a start requirement is met: true, false, or null when the evidence can't tell. */

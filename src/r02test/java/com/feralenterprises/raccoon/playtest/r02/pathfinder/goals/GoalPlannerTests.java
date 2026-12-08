@@ -151,6 +151,16 @@ public final class GoalPlannerTests {
 		check("READY-1 start readiness comes from evidence: ready, locked, or unknown when a requirement can't be read",
 			"READY".equals(rd.get("COOKS_ASSISTANT")) && "LOCKED".equals(rd.get("DESERT_TREASURE_II"))
 				&& "UNKNOWN".equals(rdPartial.get("THE_DIG_SITE")) && "UNKNOWN".equals(rdNone.get("COOKS_ASSISTANT")));
+		Map<String, Object> diaryAcct = new LinkedHashMap<>(everySkill);
+		Map<String, Object> dia = new LinkedHashMap<>();
+		dia.put("FALADOR_EASY", true);
+		dia.put("FALADOR_MEDIUM", false);
+		diaryAcct.put("diaries", dia);
+		diaryAcct.put("diariesComplete", true);
+		Map<String, String> rdDiary = p.readiness(new Account(diaryAcct));
+		check("READY-2 diary tiers: done from diary evidence, locked when a task's every alternative is unmet, unknown without evidence",
+			"DONE".equals(rdDiary.get("FALADOR_EASY")) && "LOCKED".equals(rdDiary.get("FALADOR_MEDIUM"))
+				&& "UNKNOWN".equals(rdNone.get("FALADOR_EASY")) && !"READY".equals(rd.get("FALADOR_MEDIUM")));
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))

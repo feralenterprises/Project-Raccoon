@@ -12,6 +12,9 @@ import com.feralenterprises.raccoon.ui.model.ProgressView;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.GraphicsEnvironment;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -87,10 +90,17 @@ final class GoalSidebar extends StackPanel {
 		if (rc[2] > 0) now.add(rc[2] + (rc[2] == 1 ? " skill" : " skills") + " to train");
 		ready.addAll(text("pf-pg-ready-now", FontRole.SMALL, Tone.TEXT, now.isEmpty() ? "Nothing can be done right now on this goal."
 			: "Ready now: " + String.join(" · ", now)));
-		long startable = goals.readiness().values().stream().filter("READY"::equals).count();
-		if (startable > 0)
-			ready.addAll(text("pf-pg-ready-account", FontRole.SMALL, Tone.MUTED, "Account-wide: " + startable
-				+ (startable == 1 ? " quest" : " quests") + " you can start now · see Change goal"));
+		long startable = 0, tiers = 0;
+		for (Map.Entry<String, String> e : goals.readiness().entrySet()) {
+			if (!"READY".equals(e.getValue())) continue;
+			if (goals.isDiary(e.getKey())) tiers++; else startable++;
+		}
+		List<String> acct = new ArrayList<>();
+		if (startable > 0) acct.add(startable + (startable == 1 ? " quest" : " quests") + " you can start");
+		if (tiers > 0) acct.add(tiers + (tiers == 1 ? " diary tier" : " diary tiers") + " you can finish");
+		if (!acct.isEmpty())
+			ready.addAll(text("pf-pg-ready-account", FontRole.SMALL, Tone.MUTED, "Account-wide: " + String.join(" · ", acct)
+				+ " now · see Change goal"));
 		if (gm.trainingMinutes > 0) {
 			double h = gm.trainingMinutes / 60.0;
 			ready.addAll(text("pf-pg-ready-training", FontRole.SMALL, Tone.MUTED, "Training left: "
