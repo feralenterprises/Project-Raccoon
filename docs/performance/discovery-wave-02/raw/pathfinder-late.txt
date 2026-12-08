@@ -1,0 +1,41 @@
+knowledge first_ms=234.359 KiB=35003.6 nodes=280 same_instance=true
+goal DESERT_TREASURE_II/400-current first_ms=354.650 graph=1038 progress={done=44, total=271, remaining=65, unknown=162, untracked=11, encounters=63, model=pathfinder.completion/1}
+plan/DESERT_TREASURE_II/400-current n=12 median=39.030 p95=88.211 max=88.211 cpu_ms=437.222 KiB/op=8162.4
+model/DESERT_TREASURE_II/400-current n=12 median=7.961 p95=24.905 max=24.905 cpu_ms=109.895 KiB/op=2286.7
+goal DRAGON_SLAYER_II/400-current first_ms=78.498 graph=2117 progress={done=49, total=283, remaining=56, unknown=178, untracked=13, encounters=50, model=pathfinder.completion/1}
+plan/DRAGON_SLAYER_II/400-current n=12 median=54.523 p95=125.579 max=125.579 cpu_ms=728.999 KiB/op=15961.1
+model/DRAGON_SLAYER_II/400-current n=12 median=13.213 p95=69.880 max=69.880 cpu_ms=152.844 KiB/op=4567.4
+goal SONG_OF_THE_ELVES/400-current first_ms=11.303 graph=337 progress={done=6, total=105, remaining=24, unknown=75, untracked=1, encounters=17, model=pathfinder.completion/1}
+plan/SONG_OF_THE_ELVES/400-current n=12 median=5.354 p95=7.180 max=7.180 cpu_ms=65.900 KiB/op=2399.0
+model/SONG_OF_THE_ELVES/400-current n=12 median=0.926 p95=4.146 max=4.146 cpu_ms=14.531 KiB/op=561.9
+goal MONKEY_MADNESS_II/400-current first_ms=4.265 graph=244 progress={done=16, total=94, remaining=20, unknown=58, untracked=1, encounters=16, model=pathfinder.completion/1}
+plan/MONKEY_MADNESS_II/400-current n=12 median=3.771 p95=5.059 max=5.059 cpu_ms=45.914 KiB/op=1514.1
+model/MONKEY_MADNESS_II/400-current n=12 median=0.727 p95=1.251 max=1.251 cpu_ms=9.231 KiB/op=390.3
+goal ARDOUGNE_HARD/400-current first_ms=32.773 graph=931 progress={done=28, total=221, remaining=54, unknown=139, untracked=6, encounters=34, model=pathfinder.completion/1}
+plan/ARDOUGNE_HARD/400-current n=12 median=18.656 p95=37.689 max=37.689 cpu_ms=288.999 KiB/op=7157.1
+model/ARDOUGNE_HARD/400-current n=12 median=3.312 p95=21.697 max=21.697 cpu_ms=39.821 KiB/op=1645.1
+goal skill:FIREMAKING:75/400-current first_ms=2.510 graph=2 progress={done=0, total=2, remaining=2, unknown=0, untracked=0, encounters=0, model=pathfinder.completion/1}
+plan/skill:FIREMAKING:75/400-current n=12 median=0.562 p95=0.880 max=0.880 cpu_ms=6.185 KiB/op=138.8
+model/skill:FIREMAKING:75/400-current n=12 median=0.013 p95=0.085 max=0.085 cpu_ms=0.256 KiB/op=9.5
+goal DESERT_TREASURE_II/100-current first_ms=19.330 graph=1038 progress={done=44, total=271, remaining=65, unknown=162, untracked=11, encounters=63, model=pathfinder.completion/1}
+plan/DESERT_TREASURE_II/100-current n=12 median=17.172 p95=19.871 max=19.871 cpu_ms=210.080 KiB/op=7661.6
+model/DESERT_TREASURE_II/100-current n=12 median=3.715 p95=4.249 max=4.249 cpu_ms=43.474 KiB/op=1794.2
+goal DESERT_TREASURE_II/800-current first_ms=17.738 graph=1038 progress={done=44, total=271, remaining=65, unknown=162, untracked=11, encounters=63, model=pathfinder.completion/1}
+plan/DESERT_TREASURE_II/800-current n=12 median=18.874 p95=34.735 max=34.735 cpu_ms=227.865 KiB/op=7699.9
+model/DESERT_TREASURE_II/800-current n=12 median=3.258 p95=4.110 max=4.110 cpu_ms=40.974 KiB/op=1794.2
+goal DESERT_TREASURE_II/1400-current first_ms=18.795 graph=1038 progress={done=44, total=271, remaining=65, unknown=162, untracked=11, encounters=63, model=pathfinder.completion/1}
+plan/DESERT_TREASURE_II/1400-current n=12 median=18.807 p95=21.896 max=21.896 cpu_ms=224.809 KiB/op=7732.7
+model/DESERT_TREASURE_II/1400-current n=12 median=3.205 p95=4.531 max=4.531 cpu_ms=39.624 KiB/op=1794.2
+goal DESERT_TREASURE_II/800-historical first_ms=17.987 graph=1038 progress={done=42, total=271, remaining=65, unknown=164, untracked=11, encounters=63, model=pathfinder.completion/1}
+plan/DESERT_TREASURE_II/800-historical n=12 median=18.118 p95=61.217 max=61.217 cpu_ms=264.754 KiB/op=7681.9
+model/DESERT_TREASURE_II/800-historical n=12 median=3.592 p95=4.591 max=4.591 cpu_ms=44.007 KiB/op=1756.0
+goal DESERT_TREASURE_II/800-some-completed first_ms=17.260 graph=1047 progress={done=71, total=271, remaining=58, unknown=142, untracked=11, encounters=63, model=pathfinder.completion/1}
+plan/DESERT_TREASURE_II/800-some-completed n=12 median=17.795 p95=31.220 max=31.220 cpu_ms=222.037 KiB/op=7507.8
+model/DESERT_TREASURE_II/800-some-completed n=12 median=5.133 p95=6.558 max=6.558 cpu_ms=58.485 KiB/op=1778.2
+goal skill:FIREMAKING:75/unknown-bank first_ms=0.389 graph=2 progress={done=0, total=2, remaining=2, unknown=0, untracked=0, encounters=0, model=pathfinder.completion/1}
+plan/skill:FIREMAKING:75/unknown-bank n=12 median=0.298 p95=0.516 max=0.516 cpu_ms=3.112 KiB/op=80.1
+model/skill:FIREMAKING:75/unknown-bank n=12 median=0.054 p95=0.063 max=0.063 cpu_ms=0.580 KiB/op=9.5
+plan/DT2/repeated-XP-only n=24 median=16.477 p95=19.523 max=27.857 cpu_ms=396.931 KiB/op=7629.9
+goal GOAL:GRANDMASTER_QUESTS/400-current first_ms=54.470 graph=2238 progress={done=116, total=713, remaining=187, unknown=410, untracked=37, encounters=171, model=pathfinder.completion/1}
+plan/GOAL:GRANDMASTER_QUESTS/400-current n=12 median=51.605 p95=96.704 max=96.704 cpu_ms=616.683 KiB/op=25286.8
+model/GOAL:GRANDMASTER_QUESTS/400-current n=12 median=8.673 p95=12.199 max=12.199 cpu_ms=112.162 KiB/op=4228.9
