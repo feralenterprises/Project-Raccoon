@@ -130,6 +130,20 @@ public final class GoalPlannerTests {
 			if (!uses.contains(n.get("id")) && !((List<?>) q.get("requires")).contains(n.get("id"))) { coherent = false; break; }
 		}
 		check("MID-1 on a mid-progress account every item to bring sits in the chapter of a quest that uses it", finished == 40 && coherent);
+		Map<String, Object> rich = new LinkedHashMap<>(everySkill);
+		Map<String, Object> coins = new LinkedHashMap<>();
+		coins.put("995", 2000L);
+		rich.put("bank", coins);
+		Map<String, Object> poor = new LinkedHashMap<>(everySkill);
+		poor.put("bank", bank(0));
+		Map<String, Object> withCoins = null, without = null;
+		for (Map<String, Object> n : nodes(p.plan("SINS_OF_THE_FATHER", new Account(rich), false)))
+			if ("Vyrewatch outfit or 1950 coins".equals(n.get("label"))) withCoins = n;
+		for (Map<String, Object> n : nodes(p.plan("SINS_OF_THE_FATHER", new Account(poor), false)))
+			if ("Vyrewatch outfit or 1950 coins".equals(n.get("label"))) without = n;
+		check("EITHER-1 an either/or line is met by owning its checkable alternative, else unknown (never \"need N more\")",
+			withCoins != null && "DONE".equals(withCoins.get("status")) && "Have 1,950 coins".equals(withCoins.get("sub"))
+				&& without != null && "UNKNOWN".equals(without.get("status")) && String.valueOf(without.get("sub")).contains("or have 1,950 coins"));
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))

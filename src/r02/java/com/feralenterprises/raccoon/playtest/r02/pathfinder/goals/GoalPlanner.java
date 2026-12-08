@@ -81,7 +81,7 @@ public final class GoalPlanner {
 	/** Free choices of how to fight or what to cast: untracked by design. */
 	private static final java.util.regex.Pattern CHOICE_TEXT = java.util.regex.Pattern.compile(
 		"(?i)(attack method|combat styles?|weapon style|\\bcasts? of\\b|\\brunes for\\b|^runes\\b|staff with runes|slashing weapon"
-			+ "|ranged or magic|range or mage|one click teleport|item that is alch-able|god spell)");
+			+ "|ranged or magic|range or mage|one click teleport|item that is alch-able|god spell|\\bfor fighting\\b)");
 	/** Lines that name a specific item even without an item id. */
 	private static final java.util.regex.Pattern ITEM_TEXT = java.util.regex.Pattern.compile("(?i)\\bkey\\b");
 
@@ -537,8 +537,50 @@ public final class GoalPlanner {
 				n.detail.put("itemIds", new ArrayList<Integer>());
 				n.detail.put("consumed", null);
 				n.detail.put("classification", "UNRESOLVED_ITEM");
+				List<Map<String, Object>> any = checkableAlternatives(name);
+				if (any != null) n.detail.put("eitherOr", any);
 			}
 			return id;
+		}
+
+		/**
+		 * "A or B" item lines ("… or 50 coins", "Dusty key, or another way …", "… (or Costume needle)"): the alternatives
+		 * that are one plainly named item (or coins) with a quantity, or null when there are fewer than two
+		 * alternatives or none is checkable. Owning any checkable one meets the line; the rest can't be read.
+		 */
+		List<Map<String, Object>> checkableAlternatives(String text) {
+			List<String> alts = new ArrayList<>();
+			String rest = text;
+			java.util.regex.Matcher paren = java.util.regex.Pattern.compile("(?i)\\(or ([^)]+)\\)").matcher(rest);
+			while (paren.find()) alts.add(paren.group(1));
+			rest = paren.replaceAll("").trim();
+			for (String part : rest.split("(?i)\\s*,?\\s+or\\s+")) alts.add(part);
+			if (alts.size() < 2) return null;
+			List<Map<String, Object>> out = new ArrayList<>();
+			for (String alt : alts) {
+				String a = alt.trim().replaceAll("(?i)^(either|a|an|some)\\s+", "").replaceAll("[.,;]+$", "").trim();
+				java.util.regex.Matcher coins = java.util.regex.Pattern.compile("(?i)^([\\d,]+)\\s*(k)?\\s*(gp|coins)$").matcher(a);
+				List<Integer> ids;
+				long qty = 1;
+				String label = a;
+				if (coins.matches()) {
+					qty = Long.parseLong(coins.group(1).replace(",", "")) * (coins.group(2) != null ? 1000 : 1);
+					ids = java.util.Arrays.asList(995);
+					label = grouped(qty) + " coins";
+				} else {
+					java.util.regex.Matcher count = java.util.regex.Pattern.compile("^(\\d+)\\s*(?:x\\s+)?(.+)$").matcher(a);
+					String nm = a;
+					if (count.matches()) { qty = Long.parseLong(count.group(1)); nm = count.group(2); }
+					ids = nm.matches(".*[&+/].*|(?i).*\\band\\b.*") ? null : itemIdsByName(nm);
+				}
+				if (ids == null) continue;
+				Map<String, Object> m = new LinkedHashMap<>();
+				m.put("label", label);
+				m.put("itemIds", new ArrayList<>(ids));
+				m.put("quantity", qty);
+				out.add(m);
+			}
+			return out.isEmpty() ? null : out;
 		}
 
 		/** A quest or miniquest id from its in-game name (punctuation and case ignored), or null. */
@@ -1509,6 +1551,20 @@ public final class GoalPlanner {
 			case "RECOMMENDATION": {
 				@SuppressWarnings("unchecked") List<Integer> ids = (List<Integer>) n.detail.get("itemIds");
 				if (ids == null || ids.isEmpty()) {
+					@SuppressWarnings("unchecked") List<Map<String, Object>> any = (List<Map<String, Object>>) n.detail.get("eitherOr");
+					if (any != null && "ITEM".equals(n.kind)) {
+						// Either/or: owning a checkable alternative now meets it; otherwise the other routes can't be read.
+						Map<String, Object> met = null;
+						List<String> labels = new ArrayList<>();
+						for (Map<String, Object> alt : any) {
+							@SuppressWarnings("unchecked") List<Integer> altIds = (List<Integer>) alt.get("itemIds");
+							labels.add((String) alt.get("label"));
+							if (met == null && b.a.ownedNow(altIds) >= ((Number) alt.get("quantity")).longValue()) met = alt;
+						}
+						s = met != null ? DONE : UNKNOWN;
+						n.sub = met != null ? "Have " + met.get("label") : "Check in game · or have " + String.join(" or ", labels);
+						break;
+					}
 					s = "ITEM".equals(n.kind) ? UNKNOWN : INFO;
 					n.sub = "ITEM".equals(n.kind) ? "Item not identified · check in game" : "Optional";
 					break;
