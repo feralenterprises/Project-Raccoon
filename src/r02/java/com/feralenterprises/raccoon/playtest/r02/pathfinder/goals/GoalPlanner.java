@@ -85,6 +85,21 @@ public final class GoalPlanner {
 	/** Lines that name a specific item even without an item id. */
 	private static final java.util.regex.Pattern ITEM_TEXT = java.util.regex.Pattern.compile("(?i)\\bkey\\b");
 
+	/**
+	 * The OSRS combat level from verified levels (all seven combat skills read and current), else null. Base is a quarter
+	 * of Defence + Hitpoints + half Prayer; add the best of 0.325 × (Attack + Strength), 0.325 × 1.5 Ranged and
+	 * 0.325 × 1.5 Magic, rounded down.
+	 */
+	static Integer combatLevel(Account a) {
+		String[] need = {"ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "PRAYER", "RANGED", "MAGIC"};
+		for (String sk : need) if (a.levels.get(sk) == null || a.levelsStale.contains(sk)) return null;
+		int att = a.levels.get("ATTACK"), str = a.levels.get("STRENGTH"), def = a.levels.get("DEFENCE"), hp = a.levels.get("HITPOINTS"),
+			pray = a.levels.get("PRAYER"), rng = a.levels.get("RANGED"), mag = a.levels.get("MAGIC");
+		double base = 0.25 * (def + hp + Math.floor(pray / 2.0));
+		double melee = 0.325 * (att + str), ranged = 0.325 * Math.floor(rng * 1.5), magic = 0.325 * Math.floor(mag * 1.5);
+		return (int) Math.floor(base + Math.max(melee, Math.max(ranged, magic)));
+	}
+
 	/** "1 quest point", "16 quest points". */
 	static String questPoints(int n) { return n + (n == 1 ? " quest point" : " quest points"); }
 
@@ -1442,10 +1457,18 @@ public final class GoalPlanner {
 				s = UNTRACKED;
 				n.sub = "Your choice · not tracked";
 				break;
-			case "FIGHT":
+			case "FIGHT": {
+				// Readiness depends on gear, prayer and supplies, which aren't read: never assumed. The player's combat
+				// level (from verified skills only) is shown beside the enemy's as context.
 				s = UNKNOWN;
-				n.sub = n.detail.get("level") == null ? "Readiness can't be read" : "Level " + n.detail.get("level") + " · readiness can't be read";
+				Integer cb = combatLevel(b.a);
+				Object lvl = n.detail.get("level"), max = n.detail.get("levelMax");
+				String enemy = lvl == null ? null : "Level " + lvl + (max != null ? "–" + max : "");
+				if (cb != null) n.detail.put("playerCombat", cb);
+				n.sub = enemy == null && cb == null ? "Readiness can't be read"
+					: (enemy == null ? "" : enemy + " · ") + (cb == null ? "readiness can't be read" : "your combat " + cb + " · gear not read");
 				break;
+			}
 			case "ADVICE":
 				s = INFO;
 				n.sub = Boolean.TRUE.equals(n.detail.get("singleSource")) ? "Advice · single source" : "Advice · never a gate";

@@ -66,6 +66,20 @@ public final class GoalPlannerTests {
 		for (Map<String, Object> n : nodes(isles))
 			if ("CHECK".equals(n.get("kind")) && String.valueOf(n.get("label")).contains("Ironman")) { ironSeen = true; ironDone &= "DONE".equals(n.get("status")); }
 		check("TEXT-4 Ironman-only conditions are met for a regular account", ironSeen && ironDone);
+		Map<String, Object> lv = new LinkedHashMap<>();
+		Map<String, Object> sk = new LinkedHashMap<>();
+		for (String[] e : new String[][]{{"ATTACK", "1"}, {"STRENGTH", "1"}, {"DEFENCE", "1"}, {"HITPOINTS", "10"}, {"PRAYER", "1"}, {"RANGED", "1"}, {"MAGIC", "1"}}) {
+			Map<String, Object> v = new LinkedHashMap<>(); v.put("level", Long.parseLong(e[1])); sk.put(e[0], v);
+		}
+		lv.put("skills", sk);
+		Map<String, Object> maxed = new LinkedHashMap<>();
+		for (String k2 : new String[]{"ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "PRAYER", "RANGED", "MAGIC"}) {
+			Map<String, Object> v = new LinkedHashMap<>(); v.put("level", 99L); maxed.put(k2, v);
+		}
+		Map<String, Object> mx = new LinkedHashMap<>(); mx.put("skills", maxed);
+		check("COMBAT-1 combat level follows the game formula: a new account is 3, maxed combat is 126; missing skills give none",
+			GoalPlanner.combatLevel(new Account(lv)) == 3 && GoalPlanner.combatLevel(new Account(mx)) == 126
+				&& GoalPlanner.combatLevel(new Account(new LinkedHashMap<>())) == null);
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))
