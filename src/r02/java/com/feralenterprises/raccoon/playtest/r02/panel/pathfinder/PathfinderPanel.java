@@ -82,7 +82,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		setBorder(new EmptyBorder(0, 0, 6, 0));
 		model = PathfinderModel.of(context.snapshot(), data);
 		live = !demo(context.snapshot());
-		goals = new GoalSession(context.snapshot(), java.time.Clock.systemUTC());
+		goals = new GoalSession(context.snapshot(), java.time.Clock.systemUTC()).planInBackground();
 		render();
 		goals.onChange(this::render);
 		context.onSnapshot(this::onSnapshot);

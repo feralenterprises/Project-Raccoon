@@ -84,6 +84,18 @@ public final class GoalMapTests {
 				&& "ACCEPTED_HOST_CAPTURE".equals(sessionBank.bankOrigin));
 		sb.spellbook(com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.verified("ANCIENT", T0, "Game spellbook varbit"));
 		check("ADAPT-6 the live spellbook reaches the planner", "ANCIENT".equals(SnapshotAccount.of(sb.build(), k, T0).spellbook));
+		// Live accounts plan on the background thread: the caller (the EDT in the client) never waits for the planner.
+		GoalSession liveSession = new GoalSession(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), clock).planInBackground();
+		GoalMapModel before = liveSession.model();
+		liveSession.snapshot(sb.build());
+		boolean notOnCaller = liveSession.model() == before;
+		long until = System.nanoTime() + 20_000_000_000L;
+		while (liveSession.model() == before && System.nanoTime() < until) {
+			javax.swing.SwingUtilities.invokeAndWait(() -> { });
+			Thread.sleep(20);
+		}
+		check("ASYNC-1 a live account is planned off the caller's thread and the map arrives on the EDT",
+			notOnCaller && liveSession.model() != null && liveSession.model() != before);
 		Account signedOut = SnapshotAccount.of(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), k, T0);
 		check("ADAPT-4 signed out: no quests, bank or levels are claimed", signedOut.quests.isEmpty() && signedOut.bank == null && !signedOut.questsComplete);
 

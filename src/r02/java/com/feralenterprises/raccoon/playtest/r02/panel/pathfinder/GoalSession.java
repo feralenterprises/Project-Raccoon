@@ -14,8 +14,12 @@ import java.util.Map;
 
 /**
  * The player's chosen Pathfinder goal and its current map, shared by the sidebar card and the full map. Rebuilds the
- * plan from the shared account snapshot whenever the snapshot or goal changes. Planning is a few milliseconds even for
- * every quest, so it runs on the caller's thread (the EDT).
+ * plan from the shared account snapshot whenever the planner's evidence or the goal changes.
+ *
+ * <p>For a live account, planning (tens of milliseconds for the largest goals, and evidence such as carried items can
+ * change every game tick) runs on one shared background thread: only the newest request is planned, and the finished
+ * map replaces the old one on the EDT, so RuneLite's input and painting never wait for Pathfinder. Fixture reviews and
+ * tests plan on the caller's thread.
  */
 final class GoalSession {
 	static final String DEFAULT_GOAL = "GOAL:GRANDMASTER_QUESTS";
@@ -30,7 +34,17 @@ final class GoalSession {
 	private String goal = DEFAULT_GOAL;
 	private boolean hideDone;
 	private final java.util.Set<String> expanded = new java.util.HashSet<>();
-	private GoalMapModel model;
+	private volatile GoalMapModel model;
+	/** Every rebuild request takes a new number; a background result is used only if it is still the newest. */
+	private volatile long generation;
+	/** Set by the plugin panel: live-account rebuilds go to the background planner. Off for previews and tests. */
+	private boolean background;
+	private static final java.util.concurrent.ExecutorService PLANNER = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "pathfinder-planner");
+		t.setDaemon(true);
+		t.setPriority(Thread.MIN_PRIORITY);
+		return t;
+	});
 
 	GoalSession(FixtureSnapshot snapshot, Clock clock) {
 		this(snapshot, clock, null);
@@ -56,6 +70,12 @@ final class GoalSession {
 		this.clock = clock;
 		this.snapshot = snapshot;
 		rebuild();
+	}
+
+	/** Plans live-account rebuilds on the background planner from now on (the plugin panel turns this on). */
+	GoalSession planInBackground() {
+		background = true;
+		return this;
 	}
 
 	String loadError() { return loadError; }
@@ -115,13 +135,39 @@ final class GoalSession {
 	}
 
 	private void rebuild() {
+		long gen = ++generation;
 		if (planner == null) {
 			model = null;
-		} else {
-			Account a = account();
-			if (a == null) a = new Account(new java.util.LinkedHashMap<>());
-			model = new GoalMapModel(planner.plan(goal, a, false), hideDone, new java.util.HashSet<>(expanded));
+			notifyListeners();
+			return;
 		}
+		Account a = account();
+		Account account = a == null ? new Account(new java.util.LinkedHashMap<>()) : a;
+		String g = goal;
+		boolean hd = hideDone;
+		java.util.Set<String> ex = new java.util.HashSet<>(expanded);
+		if (!background || snapshot == null || !snapshot.scope().live()) {
+			model = new GoalMapModel(planner.plan(g, account, false), hd, ex);
+			notifyListeners();
+			return;
+		}
+		PLANNER.execute(() -> {
+			if (gen != generation) return; // a newer request supersedes this one
+			GoalMapModel m;
+			try {
+				m = new GoalMapModel(planner.plan(g, account, false), hd, ex);
+			} catch (RuntimeException failed) {
+				return; // keep the current map; the next evidence change plans again
+			}
+			javax.swing.SwingUtilities.invokeLater(() -> {
+				if (gen != generation) return;
+				model = m;
+				notifyListeners();
+			});
+		});
+	}
+
+	private void notifyListeners() {
 		for (Runnable r : new ArrayList<>(listeners)) r.run();
 	}
 }
