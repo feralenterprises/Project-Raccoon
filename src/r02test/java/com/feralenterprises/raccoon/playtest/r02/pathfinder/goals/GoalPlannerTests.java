@@ -676,7 +676,8 @@ public final class GoalPlannerTests {
 		}
 		// Player choices (untracked by design) and required encounters (parts of their quest) are not separate work.
 		journey.removeIf(id -> "CHOICE".equals(node(plan, id).get("kind")) || "GROUP".equals(node(plan, id).get("kind"))
-			|| "FIGHT".equals(node(plan, id).get("kind")) || "UNTRACKED".equals(node(plan, id).get("status")));
+			|| "FIGHT".equals(node(plan, id).get("kind")) || "UNTRACKED".equals(node(plan, id).get("status"))
+			|| Boolean.TRUE.equals(detail(node(plan, id)).get("duringQuest")));
 		List<?> route = (List<?>) plan.get("route");
 		check("SOTE-6 route lists every unfinished node of the required journey once, and nothing else",
 			route.size() == journey.size() && new java.util.HashSet<>(route).equals(journey));
@@ -760,7 +761,14 @@ public final class GoalPlannerTests {
 		check("BANK-2 XP without exact evidence is an upper bound from the level", Boolean.TRUE.equals(detail(node(plan, "skill:HERBLORE:70")).get("xpNeededIsUpperBound")));
 		Map<String, Object> diary = p.plan("ARDOUGNE_HARD", new Account(m), false);
 		check("BANK-3 diary items with no bank evidence are UNKNOWN, not missing",
-			nodes(diary).stream().filter(n -> "ITEM".equals(n.get("kind"))).allMatch(n -> "UNKNOWN".equals(n.get("status"))));
+			nodes(diary).stream().filter(n -> "ITEM".equals(n.get("kind")) && !Boolean.TRUE.equals(detail(n).get("duringQuest")))
+				.allMatch(n -> "UNKNOWN".equals(n.get("status"))));
+		Map<String, Object> roving = p.plan("ROVING_ELVES", new Account(m), false);
+		Map<String, Object> pebble = null;
+		for (Map<String, Object> n : nodes(roving)) if ("Glarial's pebble".equals(n.get("label"))) pebble = n;
+		check("DURING-1 an item the quest hands out is part of the quest: never fetched beforehand, never a journey step",
+			pebble != null && "INFO".equals(pebble.get("status")) && "You get this during the quest".equals(pebble.get("sub"))
+				&& !((List<?>) roving.get("route")).contains(pebble.get("id")) && !((List<?>) roving.get("nextSteps")).contains(pebble.get("id")));
 	}
 
 	static void boostWithinCeiling() throws Exception {

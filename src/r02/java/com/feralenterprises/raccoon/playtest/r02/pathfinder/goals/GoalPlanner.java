@@ -155,6 +155,27 @@ public final class GoalPlanner {
 		return h < 10 ? String.format(java.util.Locale.ROOT, "~%.1f h", h) : "~" + Math.round(h) + " h";
 	}
 
+	private static final java.util.regex.Pattern DURING_QUEST = java.util.regex.Pattern.compile("(?i)\\s*\\(obtainable (?:in|during) (?:the )?quest\\)");
+
+	/**
+	 * Items the source marks "(obtainable in quest)" are handed out by the quest itself: shown as part of the quest
+	 * ("You get this during the quest"), never something to fetch beforehand, never a next step and never a completion
+	 * unit. Already owned, they show as done.
+	 */
+	private static void duringQuest(Build b) {
+		for (N n : b.nodes.values()) {
+			if (!"ITEM".equals(n.kind)) continue;
+			java.util.regex.Matcher m = DURING_QUEST.matcher(n.label);
+			if (!m.find()) continue;
+			n.label = m.replaceAll("").trim();
+			n.detail.put("duringQuest", true);
+			if (!DONE.equals(n.status)) {
+				n.status = INFO;
+				n.sub = "You get this during the quest";
+			}
+		}
+	}
+
 	/** 12930 → "12,930". */
 	static String grouped(long n) { return String.format(java.util.Locale.ROOT, "%,d", n); }
 
@@ -1013,6 +1034,7 @@ public final class GoalPlanner {
 		}
 		for (N n : new ArrayList<>(b.nodes.values())) if ("SKILL".equals(n.kind)) skillDetail(b, n, banked, spicyStew);
 		evaluate(b);
+		duringQuest(b);
 		for (N n : b.nodes.values()) if ("QUEST_POINTS".equals(n.kind)) questPointOptions(b, n, goal);
 		relevance(b, goal);
 		compareRoutes(b);
@@ -2064,7 +2086,7 @@ public final class GoalPlanner {
 		for (N n : ordered)
 			// Player choices and required encounters are parts of preparation or of their quest, not separate work.
 			if (!DONE.equals(n.status) && n.tag == T_NEEDED && !"CHOICE".equals(n.kind) && !"GROUP".equals(n.kind)
-				&& !UNTRACKED.equals(n.status) && !"FIGHT".equals(n.kind)) eligible.add(n.id);
+				&& !UNTRACKED.equals(n.status) && !"FIGHT".equals(n.kind) && !Boolean.TRUE.equals(n.detail.get("duringQuest"))) eligible.add(n.id);
 		// Sibling order for the journey: prerequisite gates first (the smallest remaining subtree first, so quick quests
 		// come early), then training (lowest level first, so skills rise as quests need them), then items to bring last.
 		Map<String, Integer> size = new HashMap<>(), peak = new HashMap<>();
@@ -2386,6 +2408,7 @@ public final class GoalPlanner {
 			if ("CHOICE".equals(n.kind) || "GROUP".equals(n.kind)) continue;
 			if (UNTRACKED.equals(n.status)) { untracked++; continue; }
 			if ("FIGHT".equals(n.kind)) { encounters++; continue; }
+			if (Boolean.TRUE.equals(n.detail.get("duringQuest"))) continue; // handed out by the quest itself
 			// A skill milestone counts only when a mandatory step needs that level (not only a quest chosen for points).
 			if ("SKILL".equals(n.kind) && n.detail.get("for") instanceof List) {
 				boolean mandatory = false;
