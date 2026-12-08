@@ -76,6 +76,8 @@ final class GoalMapModel {
 	/** Node id to ids of nodes that require it (what it unlocks). */
 	final Map<String, List<String>> unlocks = new LinkedHashMap<>();
 	final List<String> nextSteps, route;
+	/** Best-case training time for the whole journey, labelled as such; null when no skill on it has a rate. */
+	final String trainingText;
 	final int done, total;
 	/** Completion units without qualified evidence, and untracked player choices (outside the total). */
 	final int unknown, untracked;
@@ -102,6 +104,7 @@ final class GoalMapModel {
 		goalLabel = (String) plan.get("goalLabel");
 		nextSteps = (List<String>) plan.get("nextSteps");
 		route = (List<String>) plan.get("route");
+		trainingText = trainingText(plan.get("trainingEstimate"));
 		Map<String, Object> progress = (Map<String, Object>) plan.get("progress");
 		done = ((Number) progress.get("done")).intValue();
 		total = ((Number) progress.get("total")).intValue();
@@ -245,6 +248,21 @@ final class GoalMapModel {
 		for (String r : n.optional) if (!l.contains(r)) l.add(r);
 		for (List<String> alt : n.alternatives) for (String r : alt) if (!l.contains(r)) l.add(r);
 		return l;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static String trainingText(Object est) {
+		if (!(est instanceof Map)) return null;
+		Map<String, Object> e = (Map<String, Object>) est;
+		long minutes = e.get("minutesBestCase") instanceof Number ? ((Number) e.get("minutesBestCase")).longValue() : 0;
+		List<String> without = e.get("withoutRate") instanceof List ? (List<String>) e.get("withoutRate") : new ArrayList<>();
+		int rated = (e.get("skills") instanceof List ? ((List<?>) e.get("skills")).size() : 0) - without.size();
+		if (rated <= 0) return without.isEmpty() ? null : "No training time estimate for " + String.join(", ", without) + ".";
+		double h = minutes / 60.0;
+		String time = h < 1 ? "under 1 hour" : h < 10 ? String.format(java.util.Locale.ROOT, "about %.1f hours", h) : "about " + Math.round(h) + " hours";
+		return "Training, best case: " + time + " across " + rated + (rated == 1 ? " skill" : " skills")
+			+ " at efficient-player rates (Wise Old Man). Quest time not included."
+			+ (without.isEmpty() ? "" : " No rate for " + String.join(", ", without) + ".");
 	}
 
 	MapNode goal() { return nodes.get(goalId); }

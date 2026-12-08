@@ -321,6 +321,38 @@ public final class Knowledge {
 		return itemIdsByName = Collections.unmodifiableMap(out);
 	}
 
+	private Map<String, Map<String, List<long[]>>> trainingRates;
+
+	/**
+	 * Best-case training rates by profile ("main", "ironman") and skill: rows of {start XP, XP per hour}, ascending.
+	 * From Wise Old Man's efficient-player model (training-rates.json). Empty when the table is absent.
+	 */
+	@SuppressWarnings("unchecked")
+	public synchronized Map<String, Map<String, List<long[]>>> trainingRates() {
+		if (trainingRates != null) return trainingRates;
+		Map<String, Map<String, List<long[]>>> out = new java.util.HashMap<>();
+		try (java.io.InputStream in = Knowledge.class.getResourceAsStream("training-rates.json")) {
+			if (in != null) {
+				Map<String, Object> root = (Map<String, Object>) Json.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+				for (Map.Entry<String, Object> prof : ((Map<String, Object>) root.get("profiles")).entrySet()) {
+					Map<String, List<long[]>> skills = new java.util.HashMap<>();
+					for (Map.Entry<String, Object> sk : ((Map<String, Object>) prof.getValue()).entrySet()) {
+						List<long[]> rows = new ArrayList<>();
+						for (Object r : (List<Object>) sk.getValue()) {
+							List<Object> row = (List<Object>) r;
+							rows.add(new long[]{((Number) row.get(0)).longValue(), ((Number) row.get(1)).longValue()});
+						}
+						skills.put(sk.getKey(), Collections.unmodifiableList(rows));
+					}
+					out.put(prof.getKey(), Collections.unmodifiableMap(skills));
+				}
+			}
+		} catch (IOException | RuntimeException unreadable) {
+			out.clear(); // Optional: without the table no time estimates are shown.
+		}
+		return trainingRates = Collections.unmodifiableMap(out);
+	}
+
 	public Map<String, Object> factSheet(String questId) {
 		Node n = nodes.get(questId);
 		if (n == null) return null;

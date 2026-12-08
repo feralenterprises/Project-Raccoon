@@ -1,0 +1,1081 @@
+{
+ "schema": "pathfinder.goals.training-rates/1",
+ "upstream": {
+  "repository": "https://github.com/wise-old-man/wise-old-man",
+  "commit": "176e6fdd8442f8f94ddf5a76ad3b57c17e91624f",
+  "files": [
+   "server/src/api/modules/efficiency/configs/ehp/main.ehp.ts",
+   "server/src/api/modules/efficiency/configs/ehp/ironman.ehp.ts"
+  ],
+  "license": "MIT",
+  "notice": "MIT License\n\nCopyright (c) 2020 Ruben Amendoeira\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+ },
+ "meaning": "Best-case XP per hour from Wise Old Man's efficient-player model (optimal methods and supplies). Estimates only; never a gate or a completion input.",
+ "excluded": [
+  "ATTACK",
+  "DEFENCE",
+  "HITPOINTS",
+  "MAGIC",
+  "RANGED",
+  "SLAYER",
+  "STRENGTH"
+ ],
+ "profiles": {
+  "main": {
+   "PRAYER": [
+    [
+     0,
+     1670000,
+     "Dagannoth bones at the chaos altar"
+    ],
+    [
+     737627,
+     2000000,
+     "Superior dragon bones at the chaos altar"
+    ]
+   ],
+   "COOKING": [
+    [
+     0,
+     172800,
+     "1t poison karambwan"
+    ],
+    [
+     13363,
+     519100,
+     "1t karambwan"
+    ],
+    [
+     37224,
+     591600,
+     "1t karambwan"
+    ],
+    [
+     101333,
+     663600,
+     "1t karambwan"
+    ],
+    [
+     273742,
+     735700,
+     "1t karambwan"
+    ],
+    [
+     737627,
+     808000,
+     "1t karambwan"
+    ],
+    [
+     1986068,
+     880400,
+     "1t karambwan"
+    ],
+    [
+     5346332,
+     948100,
+     "1t karambwan"
+    ],
+    [
+     13034431,
+     980000,
+     "1t karambwan"
+    ]
+   ],
+   "WOODCUTTING": [
+    [
+     0,
+     29000,
+     "Quests and trees"
+    ],
+    [
+     2411,
+     56000,
+     "2t oaks (average rate)"
+    ],
+    [
+     22406,
+     93174,
+     "1.5t teaks"
+    ],
+    [
+     41171,
+     114728,
+     "1.5t teaks"
+    ],
+    [
+     111945,
+     127339,
+     "1.5t teaks"
+    ],
+    [
+     302288,
+     172507,
+     "1.5t teaks"
+    ],
+    [
+     814445,
+     194022,
+     "1.5t teaks"
+    ],
+    [
+     1986068,
+     207636,
+     "1.5t teaks"
+    ],
+    [
+     5346332,
+     221977,
+     "1.5t teaks"
+    ],
+    [
+     13034431,
+     235000,
+     "1.5t teaks"
+    ]
+   ],
+   "FISHING": [
+    [
+     0,
+     29200,
+     "Quests"
+    ],
+    [
+     14612,
+     46592,
+     "3t fly fishing"
+    ],
+    [
+     75127,
+     84686,
+     "Drift net fishing (67.7k hunter & 58k fishing xp/h)"
+    ],
+    [
+     106046,
+     97867,
+     "Drift net fishing (84.7k hunter & 67k fishing xp/h)"
+    ],
+    [
+     229685,
+     112877,
+     "Drift net fishing (98.7k hunter & 74.9k fishing xp/h)"
+    ],
+    [
+     302288,
+     128082,
+     "Drift net fishing (112.8k hunter & 83.3k fishing xp/h)"
+    ],
+    [
+     593234,
+     139313,
+     "Drift net fishing (123k hunter & 90.5k fishing xp/h)"
+    ],
+    [
+     737627,
+     132800,
+     "Drift net fishing (123k hunter & 93.3k fishing xp/h) + 2t swordfish & tuna"
+    ]
+   ],
+   "FIREMAKING": [
+    [
+     0,
+     73700,
+     "Colored logs"
+    ],
+    [
+     22406,
+     138900,
+     "Teak logs"
+    ],
+    [
+     45529,
+     184250,
+     "Arctic pine logs"
+    ],
+    [
+     61512,
+     198990,
+     "Maple logs"
+    ],
+    [
+     101333,
+     403745,
+     "Artefacts with firemaking (160.5k thieving & 135.9k firemaking xp/h)"
+    ],
+    [
+     273742,
+     551169,
+     "Artefacts with firemaking (191k thieving & 174.7k firemaking xp/h)"
+    ],
+    [
+     1210421,
+     775388,
+     "Artefacts with firemaking (220.6k thieving & 262.1k firemaking xp/h)"
+    ],
+    [
+     5346332,
+     872198,
+     "Artefacts with firemaking (242.2k thieving & 302k firemaking xp/h)"
+    ]
+   ],
+   "CRAFTING": [
+    [
+     0,
+     37000,
+     "Leather items"
+    ],
+    [
+     4470,
+     139000,
+     "Sapphires"
+    ],
+    [
+     9730,
+     187650,
+     "Emeralds"
+    ],
+    [
+     20224,
+     236300,
+     "Rubies"
+    ],
+    [
+     50339,
+     298850,
+     "Diamonds"
+    ],
+    [
+     368599,
+     335230,
+     "Green d"
+    ],
+    [
+     814445,
+     378490,
+     "Blue d"
+    ],
+    [
+     1475581,
+     421740,
+     "Red d"
+    ],
+    [
+     2951373,
+     465000,
+     "Black d"
+    ]
+   ],
+   "SMITHING": [
+    [
+     0,
+     46500,
+     "Quests"
+    ],
+    [
+     37224,
+     475000,
+     "Dolo Blast Furnace gold"
+    ],
+    [
+     13034431,
+     505000,
+     "Dolo Blast Furnace gold"
+    ]
+   ],
+   "MINING": [
+    [
+     0,
+     20000,
+     "Quests"
+    ],
+    [
+     35025,
+     50600,
+     "Motherlode Mine for the prospector kit and Shooting Stars for the celestial ring"
+    ],
+    [
+     393485,
+     106540,
+     "3t granite"
+    ],
+    [
+     1210421,
+     112166,
+     "3t granite"
+    ],
+    [
+     3258594,
+     116760,
+     "3t granite"
+    ],
+    [
+     8771558,
+     119438,
+     "3t granite"
+    ],
+    [
+     13034431,
+     126000,
+     "3t granite"
+    ]
+   ],
+   "HERBLORE": [
+    [
+     0,
+     11100,
+     "Quests"
+    ],
+    [
+     8025,
+     218750,
+     "Serum 207"
+    ],
+    [
+     123660,
+     293750,
+     "Super energies"
+    ],
+    [
+     166636,
+     312500,
+     "Super strengths"
+    ],
+    [
+     368599,
+     356250,
+     "Super restores"
+    ],
+    [
+     496254,
+     375000,
+     "Super defences"
+    ],
+    [
+     668051,
+     393750,
+     "Antifire potions"
+    ],
+    [
+     899257,
+     406250,
+     "Ranging potions"
+    ],
+    [
+     1336443,
+     431250,
+     "Magic potions"
+    ],
+    [
+     1475581,
+     535500,
+     "1t stamina potions"
+    ],
+    [
+     2951373,
+     577500,
+     "1t extended antifires"
+    ],
+    [
+     3972294,
+     630000,
+     "1t anti-venoms"
+    ],
+    [
+     11805606,
+     840000,
+     "1t extended super antifires"
+    ]
+   ],
+   "AGILITY": [
+    [
+     0,
+     15100,
+     "Quests"
+    ],
+    [
+     75127,
+     35000,
+     "Wilderness Agility Course"
+    ],
+    [
+     123660,
+     45000,
+     "Hallowed Sepulchre"
+    ],
+    [
+     333804,
+     56300,
+     "Hallowed Sepulchre"
+    ],
+    [
+     899257,
+     68900,
+     "Hallowed Sepulchre"
+    ],
+    [
+     2421087,
+     79700,
+     "Hallowed Sepulchre"
+    ],
+    [
+     6517253,
+     102000,
+     "Hallowed Sepulchre with ancient & forgotten brews"
+    ]
+   ],
+   "THIEVING": [
+    [
+     0,
+     15000,
+     "Quests, fruit stalls"
+    ],
+    [
+     61512,
+     80000,
+     "Blackjacking"
+    ],
+    [
+     91721,
+     241906,
+     "Artefacts with firemaking (160.5k thieving & 135.9k firemaking xp/h)"
+    ],
+    [
+     295315,
+     279597,
+     "Artefacts with firemaking (191k thieving & 174.7k firemaking xp/h)"
+    ],
+    [
+     1319012,
+     333283,
+     "Artefacts with firemaking (220.6k thieving & 262.1k firemaking xp/h)"
+    ],
+    [
+     4799743,
+     370532,
+     "Artefacts with firemaking (242.2k thieving & 302k firemaking xp/h)"
+    ],
+    [
+     10966391,
+     363882,
+     "Artefacts with ancient brews (255.6k thieving & 250k herblore xp/h)"
+    ],
+    [
+     13034431,
+     370169,
+     "Artefacts with ancient brews after 200m firemaking (260k thieving & 250k herblore xp/h)"
+    ]
+   ],
+   "FARMING": [
+    [
+     0,
+     16000,
+     "Quests"
+    ],
+    [
+     32500,
+     304000,
+     "Tree runs"
+    ],
+    [
+     61512,
+     506000,
+     "Tree runs"
+    ],
+    [
+     166636,
+     719000,
+     "Tree runs"
+    ],
+    [
+     273742,
+     1083000,
+     "Tree runs"
+    ],
+    [
+     605032,
+     1362000,
+     "Tree runs"
+    ],
+    [
+     1210421,
+     1896000,
+     "Tree runs"
+    ],
+    [
+     2192818,
+     2314000,
+     "Tree runs"
+    ],
+    [
+     3258594,
+     2475000,
+     "Tree runs"
+    ],
+    [
+     5346332,
+     2500000,
+     "Tree runs"
+    ]
+   ],
+   "RUNECRAFT": [
+    [
+     0,
+     13600,
+     "Quests"
+    ],
+    [
+     33210,
+     45000,
+     "GotR rewards"
+    ],
+    [
+     1210421,
+     75400,
+     "Solo mud runes"
+    ],
+    [
+     3258594,
+     106100,
+     "Solo mud runes"
+    ],
+    [
+     13034431,
+     162000,
+     "Duo lava runes"
+    ]
+   ],
+   "HUNTER": [
+    [
+     0,
+     30000,
+     "Varrock museum and birdhouses"
+    ],
+    [
+     2107,
+     83000,
+     "Oak birdhouses"
+    ],
+    [
+     7028,
+     110000,
+     "Willow birdhouses"
+    ],
+    [
+     20224,
+     138000,
+     "Teak birdhouses"
+    ],
+    [
+     24886,
+     293310,
+     "Drift net fishing (98.7k hunter & 74.9k fishing xp/h)"
+    ],
+    [
+     55649,
+     215112,
+     "Drift net fishing (67.7k hunter & 58.0k fishing xp/h)"
+    ],
+    [
+     91721,
+     268770,
+     "Drift net fishing (84.7k hunter & 67.0k fishing xp/h)"
+    ],
+    [
+     343551,
+     322424,
+     "Drift net fishing (112.8k hunter & 83.3k fishing xp/h)"
+    ],
+    [
+     737627,
+     350697,
+     "Drift net fishing (123.0k hunter & 90.5k fishing xp/h)"
+    ]
+   ],
+   "CONSTRUCTION": [
+    [
+     0,
+     54700,
+     "Low-level furniture"
+    ],
+    [
+     18247,
+     450000,
+     "Oak larders"
+    ],
+    [
+     123660,
+     950000,
+     "Mahogany tables"
+    ],
+    [
+     1475581,
+     1070000,
+     "Mahogany benches"
+    ]
+   ],
+   "SAILING": [
+    [
+     0,
+     10000,
+     "Port tasks, Charting & Quests"
+    ],
+    [
+     13363,
+     25000,
+     "Barracuda trials (The Tempor Tantrum)"
+    ],
+    [
+     101333,
+     35000,
+     "Large shipwrecks with boost"
+    ],
+    [
+     166636,
+     85000,
+     "Barracuda Trials (The Jubbly Jive)"
+    ],
+    [
+     899257,
+     205000,
+     "Barracuda Trials (The Gwenith Glide) - Camphor hull"
+    ],
+    [
+     5346332,
+     240000,
+     "Barracuda Trials (The Gwenith Glide) - Rosewood hull"
+    ]
+   ]
+  },
+  "ironman": {
+   "PRAYER": [
+    [
+     0,
+     175900,
+     "Wildy green dragons (340/hr, melees scaled to 600k true rate)"
+    ]
+   ],
+   "COOKING": [
+    [
+     0,
+     74300,
+     "2t cook fish from wt"
+    ],
+    [
+     13363,
+     232200,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     37224,
+     264800,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     101333,
+     297400,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     273742,
+     330000,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     737627,
+     362600,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     1986068,
+     395200,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     5346332,
+     425600,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ],
+    [
+     13034431,
+     440000,
+     "Multi Client Shop hop 1t karambwans with alt"
+    ]
+   ],
+   "FLETCHING": [
+    [
+     0,
+     1524300,
+     "Broads at sepulchre, hourlies, mahog homes and zmi"
+    ]
+   ],
+   "FISHING": [
+    [
+     0,
+     15000,
+     "Quests + Fly fishing"
+    ],
+    [
+     22406,
+     32000,
+     "Tempoross for barrel"
+    ],
+    [
+     302288,
+     67200,
+     "Aerial for angler"
+    ],
+    [
+     737627,
+     115500,
+     "Decant Barblore (93.0k rate)"
+    ],
+    [
+     2951373,
+     126400,
+     "Decant Barblore (98.6k rate)"
+    ],
+    [
+     5902831,
+     133800,
+     "Decant Barblore (102.2k rate)"
+    ],
+    [
+     10692629,
+     138300,
+     "Decant Barblore (104.3k rate)"
+    ],
+    [
+     13034431,
+     141800,
+     "Decant Barblore (107.0k rate)"
+    ]
+   ],
+   "FIREMAKING": [
+    [
+     0,
+     45000,
+     "Reg, oak, teak logs"
+    ],
+    [
+     101333,
+     233900,
+     "World hop wt (223.1k rate)"
+    ],
+    [
+     273742,
+     274800,
+     "World hop wt (273.9k rate)"
+    ],
+    [
+     737627,
+     317100,
+     "World hop wt (316.0k rate)"
+    ],
+    [
+     1986068,
+     359300,
+     "World hop wt (358.0k rate)"
+    ],
+    [
+     5346332,
+     398800,
+     "World hop wt (397.4k rate)"
+    ],
+    [
+     13034431,
+     462400,
+     "World hop wt (420.0k rate)"
+    ]
+   ],
+   "CRAFTING": [
+    [
+     3539592,
+     260100,
+     "Lantern lens at zmi"
+    ],
+    [
+     3972294,
+     331100,
+     "Light orb at zmi"
+    ],
+    [
+     13034431,
+     207200,
+     "Light orb at zmi"
+    ]
+   ],
+   "SMITHING": [
+    [
+     0,
+     72800,
+     "Quests, wt ore + gold"
+    ],
+    [
+     273742,
+     350000,
+     "2 client gold"
+    ],
+    [
+     13034431,
+     375000,
+     "2 client gold"
+    ]
+   ],
+   "MINING": [
+    [
+     0,
+     25000,
+     "Quests + 1.5t stars for celestial ring + 3t sandstone (drop all)"
+    ],
+    [
+     27473,
+     70600,
+     "3s1g (Keep 1kg)"
+    ],
+    [
+     150872,
+     72600,
+     "3s1g (Drop 1kg)"
+    ],
+    [
+     273742,
+     17000,
+     "1.5t Daeyalt for 99 rc (505k essence)"
+    ],
+    [
+     1283073,
+     99600,
+     "3t gem rocks"
+    ],
+    [
+     3258594,
+     45200,
+     "MLM for outfit, gem bag, coal bag"
+    ],
+    [
+     4385776,
+     108700,
+     "3t gem rocks"
+    ],
+    [
+     11441686,
+     90200,
+     "Sandstone for 99 crafting"
+    ],
+    [
+     13034431,
+     125000,
+     "3t granite"
+    ]
+   ],
+   "HERBLORE": [
+    [
+     0,
+     70000,
+     "Contracts, spirit seeds, kingdom, herbtodt etc"
+    ],
+    [
+     13034431,
+     76000,
+     "Contracts, spirit seeds, kingdom, herbtodt etc"
+    ]
+   ],
+   "AGILITY": [
+    [
+     0,
+     10000,
+     "Quests"
+    ],
+    [
+     61512,
+     45000,
+     "BXP from fishing"
+    ],
+    [
+     123660,
+     45000,
+     "BXP from fishing"
+    ],
+    [
+     333804,
+     56300,
+     "BXP from fishing"
+    ],
+    [
+     899257,
+     66700,
+     "BXP from fishing"
+    ]
+   ],
+   "THIEVING": [
+    [
+     0,
+     26000,
+     "Quests + fruit stall"
+    ],
+    [
+     61512,
+     80000,
+     "Blackjacking"
+    ],
+    [
+     91721,
+     193200,
+     "Artefact + glassblow (152k, 71k rate)"
+    ],
+    [
+     247886,
+     219700,
+     "Artefact + glassblow (172k, 71k rate)"
+    ],
+    [
+     668051,
+     246200,
+     "Artefact + glassblow (193k, 71k rate)"
+    ],
+    [
+     1798808,
+     272700,
+     "Artefact + glassblow (214k, 71k rate)"
+    ],
+    [
+     4842295,
+     299200,
+     "Artefact + glassblow (235k, 71k rate)"
+    ],
+    [
+     13034431,
+     381200,
+     "Artefact + glassblow (245k, 71k rate) & banked redwood logs (250k, 305k rate)"
+    ]
+   ],
+   "FARMING": [
+    [
+     0,
+     500000,
+     "Low level trees + giant seaweed"
+    ],
+    [
+     150872,
+     66000,
+     "Tithe for seed box + autoweed"
+    ],
+    [
+     407015,
+     2000000,
+     "Tree runs"
+    ]
+   ],
+   "RUNECRAFT": [
+    [
+     0,
+     16000,
+     "Quests + Arceuus Favour"
+    ],
+    [
+     33648,
+     84600,
+     "1.5t Daeyalt Lavas"
+    ],
+    [
+     101333,
+     99600,
+     "1.5t Daeyalt Lavas"
+    ],
+    [
+     1210421,
+     70000,
+     "GOTR for outfit"
+    ],
+    [
+     3258594,
+     115000,
+     "1.5t Daeyalt ZMI"
+    ],
+    [
+     5346332,
+     119100,
+     "1.5t Daeyalt ZMI"
+    ],
+    [
+     13034431,
+     80100,
+     "1.5t Daeyalt ZMI (123k rate)"
+    ]
+   ],
+   "HUNTER": [
+    [
+     0,
+     136800,
+     "Low tier bh + History quiz"
+    ],
+    [
+     91721,
+     192000,
+     "Mahogany bh"
+    ],
+    [
+     668051,
+     84400,
+     "Aerial for angler"
+    ],
+    [
+     1210421,
+     192000,
+     "Mahogany+ bh"
+    ],
+    [
+     1986068,
+     156900,
+     "Red chins for ranged"
+    ],
+    [
+     2421087,
+     207900,
+     "Black chins"
+    ],
+    [
+     5346332,
+     241000,
+     "Black chins"
+    ],
+    [
+     13034431,
+     255000,
+     "Average of black chins (260k rate), rumours (240k rate) and birdhouses"
+    ]
+   ],
+   "SAILING": [
+    [
+     0,
+     10000,
+     "Port tasks & Quests"
+    ],
+    [
+     13363,
+     25000,
+     "Barracuda trials (The Tempor Tantrum)"
+    ],
+    [
+     101333,
+     35000,
+     "Large shipwrecks with boost"
+    ],
+    [
+     166636,
+     85000,
+     "Barracuda Trials (The Jubbly Jive)"
+    ],
+    [
+     899257,
+     205000,
+     "Barracuda Trials (The Gwenith Glide) - Camphor hull"
+    ],
+    [
+     5346332,
+     240000,
+     "Barracuda Trials (The Gwenith Glide) - Rosewood hull"
+    ]
+   ]
+  }
+ }
+}

@@ -100,6 +100,67 @@ public final class GoalPlanner {
 		return (int) Math.floor(base + Math.max(melee, Math.max(ranged, magic)));
 	}
 
+	/**
+	 * Best-case hours to train from one XP total to another at Wise Old Man's efficient-player rates (the ironman table
+	 * for ironman accounts), or null when the skill has no rate. An estimate only: never a gate or a completion input.
+	 */
+	Double bestCaseHours(Account a, String skill, long fromXp, long toXp) {
+		String profile = a.accountType != null && a.accountType.contains("IRONMAN") ? "ironman" : "main";
+		Map<String, List<long[]>> rates = k.trainingRates().get(profile);
+		List<long[]> rows = rates == null ? null : rates.get(skill);
+		if (rows == null || rows.isEmpty() || toXp <= fromXp) return null;
+		double hours = 0;
+		for (int i = 0; i < rows.size(); i++) {
+			long start = rows.get(i)[0], end = i + 1 < rows.size() ? rows.get(i + 1)[0] : Long.MAX_VALUE;
+			long lo = Math.max(start, fromXp), hi = Math.min(end, toXp);
+			if (hi > lo) hours += (double) (hi - lo) / rows.get(i)[1];
+		}
+		return hours;
+	}
+
+	/**
+	 * Best-case training time for the whole journey: for each skill, from the player's XP to the highest level the
+	 * journey needs (milestones on the way are part of the same training, never added twice). Skills without a rate
+	 * are listed separately, so the total never silently omits them.
+	 */
+	private Map<String, Object> trainingEstimate(Build b, List<String> route) {
+		Map<String, N> top = new LinkedHashMap<>();
+		for (String id : route) {
+			N n = b.nodes.get(id);
+			if (!"SKILL".equals(n.kind) || !(n.detail.get("level") instanceof Number) || !(n.detail.get("fromXp") instanceof Long)) continue;
+			String sk = String.valueOf(n.detail.get("skill"));
+			N cur = top.get(sk);
+			if (cur == null || ((Number) n.detail.get("level")).intValue() > ((Number) cur.detail.get("level")).intValue()) top.put(sk, n);
+		}
+		double total = 0;
+		List<Map<String, Object>> skills = new ArrayList<>();
+		List<String> without = new ArrayList<>();
+		for (Map.Entry<String, N> e : top.entrySet()) {
+			int lvl = ((Number) e.getValue().detail.get("level")).intValue();
+			Double h = bestCaseHours(b.a, e.getKey(), (Long) e.getValue().detail.get("fromXp"), xpForLevel(lvl));
+			Map<String, Object> m = map("skill", e.getKey(), "toLevel", lvl);
+			m.put("minutes", h == null ? null : Math.round(h * 60));
+			skills.add(m);
+			if (h == null) without.add(title(e.getKey()));
+			else total += h;
+		}
+		Map<String, Object> out = map("minutesBestCase", Math.round(total * 60), "skills", skills);
+		out.put("withoutRate", without);
+		out.put("basis", "Best case at Wise Old Man efficient-player rates (optimal methods and supplies). Quest time is not included.");
+		return out;
+	}
+
+	static String hoursText(double h) {
+		if (h < 1) return "under 1 h";
+		return h < 10 ? String.format(java.util.Locale.ROOT, "~%.1f h", h) : "~" + Math.round(h) + " h";
+	}
+
+	/** 12930 → "12,930". */
+	static String grouped(long n) { return String.format(java.util.Locale.ROOT, "%,d", n); }
+
+	/** Item names as the player reads them: Quest Helper's "(UNNOTED)" tag becomes "(not noted)". */
+	static String itemName(String name) { return name == null ? null : name.replace("(UNNOTED)", "(not noted)").replace("(NOTED)", "(noted)"); }
+
 	/** "1 quest point", "16 quest points". */
 	static String questPoints(int n) { return n + (n == 1 ? " quest point" : " quest points"); }
 
@@ -318,7 +379,7 @@ public final class GoalPlanner {
 					String key = r.itemIds.toString().replace(" ", "");
 					String id = "item:" + key + ":" + r.quantity;
 					if (!nodes.containsKey(id)) {
-						N n = add(new N(id, r.itemIds.isEmpty() ? "CHECK" : "ITEM", (r.quantity > 1 ? r.quantity + " × " : "") + r.name));
+						N n = add(new N(id, r.itemIds.isEmpty() ? "CHECK" : "ITEM", (r.quantity > 1 ? grouped(r.quantity) + " × " : "") + itemName(r.name)));
 						n.detail.put("name", r.name);
 						n.detail.put("quantity", r.quantity);
 						n.detail.put("itemIds", r.itemIds);
@@ -683,7 +744,7 @@ public final class GoalPlanner {
 			String id = "item:" + key + ":" + qty;
 			N n = nodes.get(id);
 			if (n == null) {
-				n = add(new N(id, "ITEM", (qty > 1 ? qty + " × " : "") + it.get("name")));
+				n = add(new N(id, "ITEM", (qty > 1 ? grouped(qty) + " × " : "") + itemName(String.valueOf(it.get("name")))));
 				n.detail.put("name", it.get("name"));
 				n.detail.put("quantity", qty);
 				n.detail.put("itemIds", itemIds);
@@ -1139,7 +1200,13 @@ public final class GoalPlanner {
 		long needXp = xpForLevel(target) - fromXp;
 		n.detail.put("xpNeeded", needXp);
 		n.detail.put("xpNeededIsUpperBound", xp == null);
+		n.detail.put("fromXp", fromXp);
 		n.sub = "Level " + have + " → " + target;
+		Double hours = bestCaseHours(b.a, skill, fromXp, xpForLevel(target));
+		if (hours != null) {
+			n.detail.put("bestCaseMinutes", Math.round(hours * 60));
+			n.sub += " · best case " + hoursText(hours);
+		}
 		List<Map<String, Object>> options = new ArrayList<>();
 		// Option: boost, only where every requirement at this level allows it.
 		Object boostable = n.detail.get("boostable");
@@ -1436,7 +1503,7 @@ public final class GoalPlanner {
 				if (now >= need) { s = DONE; n.sub = "Have " + now; }
 				else if (b.a.ownershipComplete()) {
 					s = READY;
-					n.sub = "Need " + (need - now) + " more" + (n.detail.get("planDemand") != null ? " (" + need + " across " + ((List<?>) n.detail.get("planDemandFrom")).size() + " quests)" : "");
+					n.sub = "Need " + grouped(need - now) + " more" + (n.detail.get("planDemand") != null ? " (" + grouped(need) + " across " + ((List<?>) n.detail.get("planDemandFrom")).size() + " quests)" : "");
 				}
 				else {
 					s = UNKNOWN;
@@ -2066,6 +2133,7 @@ public final class GoalPlanner {
 			"bankComplete", a.bankComplete, "bankNote", a.bankNote, "diariesComplete", a.diariesComplete));
 		out.put("nextSteps", next);
 		out.put("route", route);
+		out.put("trainingEstimate", trainingEstimate(b, route));
 		out.put("nodes", nodes);
 		out.put("views", views(b, goal, ordered, next));
 		out.put("knowledge", map("questHelper", k.questHelperCommit, "factSheets", new ArrayList<>(k.facts.keySet())));

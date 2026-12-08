@@ -80,6 +80,28 @@ public final class GoalPlannerTests {
 		check("COMBAT-1 combat level follows the game formula: a new account is 3, maxed combat is 126; missing skills give none",
 			GoalPlanner.combatLevel(new Account(lv)) == 3 && GoalPlanner.combatLevel(new Account(mx)) == 126
 				&& GoalPlanner.combatLevel(new Account(new LinkedHashMap<>())) == null);
+		Map<String, Object> everySkill = acct(bank(0), true);
+		everySkill.put("accountType", "REGULAR");
+		for (String sk2 : new String[]{"ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "RANGED", "PRAYER", "MAGIC", "COOKING", "WOODCUTTING",
+				"FLETCHING", "FISHING", "FIREMAKING", "CRAFTING", "SMITHING", "MINING", "HERBLORE", "AGILITY", "THIEVING", "SLAYER",
+				"FARMING", "RUNECRAFT", "HUNTER", "CONSTRUCTION", "SAILING"}) {
+			Map<String, Object> v = new LinkedHashMap<>();
+			v.put("level", "HITPOINTS".equals(sk2) ? 10L : 1L);
+			((Map<String, Object>) everySkill.get("skills")).put(sk2, v);
+		}
+		Map<String, Object> train = p.plan("DESERT_TREASURE_II", new Account(everySkill), false);
+		Map<String, Object> est = (Map<String, Object>) train.get("trainingEstimate");
+		Map<String, Object> agi = node(train, "skill:AGILITY:69");
+		check("TRAIN-1 training steps carry a labelled best-case time; skills without a rate are listed, never dropped",
+			agi != null && String.valueOf(agi.get("sub")).contains("best case") && ((Number) est.get("minutesBestCase")).longValue() > 0
+				&& ((List<?>) est.get("withoutRate")).contains("Magic") && String.valueOf(est.get("basis")).contains("Best case"));
+		Map<String, Object> iron = new LinkedHashMap<>(everySkill);
+		iron.put("accountType", "IRONMAN");
+		Map<String, Object> ironPlan = p.plan("DESERT_TREASURE_II", new Account(iron), false);
+		check("TRAIN-2 ironman accounts use the ironman rate table",
+			!((Map<String, Object>) ironPlan.get("trainingEstimate")).get("minutesBestCase").equals(est.get("minutesBestCase")));
+		check("TEXT-6 item labels read as the game shows them: grouped numbers, no (UNNOTED) tag",
+			GoalPlanner.grouped(12930).equals("12,930") && GoalPlanner.itemName("Bread (UNNOTED)").equals("Bread (not noted)"));
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))

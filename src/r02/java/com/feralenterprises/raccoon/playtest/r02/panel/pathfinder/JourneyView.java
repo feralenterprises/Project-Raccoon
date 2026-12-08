@@ -98,12 +98,16 @@ final class JourneyView extends JPanel {
 				list.add(row);
 			}
 		}
-		summary.setText(n == 0 ? "Nothing left on this journey." : n + " steps in " + chapters.size()
-			+ " chapters from where you stand · recommended order; any available step may be taken first");
+		String steps = n == 0 ? "Nothing left on this journey." : n + " steps in " + chapters.size()
+			+ " chapters from where you stand · recommended order; any available step may be taken first";
+		summary.setText(model.trainingText == null || n == 0 ? steps
+			: "<html>" + escape(steps) + "<br>" + escape(model.trainingText) + "</html>");
 		list.add(Box.createVerticalGlue());
 		revalidate();
 		repaint();
 	}
+
+	private static String escape(String t) { return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;"); }
 
 	private JLabel label(String text, Color color, FontRole role, int style) {
 		JLabel l = new JLabel(text);
