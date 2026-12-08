@@ -58,9 +58,17 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	private final PathfinderData data;
 	private final Runnable textScaleChanged = this::refresh;
 	private PathfinderFullMap fullMap;
+	/** The player's chosen goal and its branching map, from shared account evidence (Pathfinder goal planner). */
+	private final GoalSession goals;
+	private PathfinderGoalMap goalMap;
 	private PathfinderModel model;
 	private int tab;
 	private boolean expanded, npc;
+	/**
+	 * Outside a fixture demo account (live account or signed out) only the goal planner is shown, on the player's own
+	 * evidence. The hand-authored Bow of Faerdhinen route is fixture content and appears only for demo accounts.
+	 */
+	private boolean live;
 	private String selected, questContext, focusAfter;
 	private Runnable onBackChanged = () -> { };
 
@@ -73,7 +81,10 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		setOpaque(false);
 		setBorder(new EmptyBorder(0, 0, 6, 0));
 		model = PathfinderModel.of(context.snapshot(), data);
+		live = !demo(context.snapshot());
+		goals = new GoalSession(context.snapshot(), java.time.Clock.systemUTC());
 		render();
+		goals.onChange(this::render);
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
@@ -84,13 +95,33 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 			fullMap.close();
 			fullMap = null;
 		}
+		if (goalMap != null) {
+			goalMap.dispose();
+			goalMap = null;
+		}
 	}
+
+	GoalSession goals() { return goals; }
 
 	PathfinderModel model() { return model; }
 
+	/** A fixture demo account ("Demo A"): the only place the hand-authored featured route is shown. */
+	private static boolean demo(FixtureSnapshot s) { return s.scope().signedIn() && !s.scope().live(); }
+
 	private void onSnapshot(FixtureSnapshot s) {
 		model = PathfinderModel.of(s, data);
+		live = !demo(s);
+		goals.snapshot(s);
 		refresh();
+	}
+
+	/** Opens the full goal map, focused on a step when one is given. */
+	private void openGoalMap(String nodeId) {
+		if (GraphicsEnvironment.isHeadless()) return;
+		if (goalMap == null) goalMap = new PathfinderGoalMap(uiContext, goals);
+		goalMap.showMap(SwingUtilities.getWindowAncestor(this));
+		if (GoalSidebar.JOURNEY.equals(nodeId)) { goalMap.showJourney(true); return; }
+		if (nodeId != null) SwingUtilities.invokeLater(() -> { goalMap.showJourney(false); goalMap.select(nodeId, true); });
 	}
 
 	private void refresh() {
@@ -121,7 +152,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	}
 
 	/** The typed quest context is the sender's access context, not a local level: Back returns to the sender (frozen R02). */
-	@Override public boolean hasLocalBack() { return selected != null || tab != 0; }
+	@Override public boolean hasLocalBack() { return !live && (selected != null || tab != 0); }
 
 	@Override public void localBack() {
 		if (selected != null) { focusAfter = "pf-node-" + selected; selected = null; }
@@ -144,7 +175,11 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	private void render() {
 		removeAll();
 		if (questContext != null) renderQuestContext(data.questBySlug(questContext));
-		else {
+		else if (live && goals.loadError() == null) {
+			renderGoalPlanner();
+		} else {
+			renderGoalPlanner();
+			add(text("pf-featured", FontRole.BODY, Tone.ACCENT, "Featured route · Bow of Faerdhinen"));
 			Card goal = new Card(uiContext, "Current Goal");
 			goal.setName("pf-goal");
 			goal.addAll(text("pf-goal-title", FontRole.BODY, Tone.ACCENT, "Bow of Faerdhinen"), text("pf-goal-sub", FontRole.SMALL, Tone.MUTED, "Unlock and create the Bowfa"),
@@ -187,6 +222,10 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 				if (c != null) c.requestFocusInWindow();
 			});
 		}
+	}
+
+	private void renderGoalPlanner() {
+		add(new GoalSidebar(uiContext, goals, this::openGoalMap));
 	}
 
 	private void renderRoute() {

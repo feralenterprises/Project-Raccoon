@@ -194,7 +194,57 @@ public final class AssembledCrossPanelTests {
 
 		edt(() -> { s.dispose(); if (frame != null) frame.dispose(); return null; });
 		T.that("teardown clean with every lane mounted " + s.teardownReport(), PlaytestSession.clean(s.teardownReport()));
+		playLifecycle(pkg, zip, cl);
 		System.exit(T.finish());
+	}
+
+	private static void playLifecycle(PlaytestSession.Package pkg, Path zip, ClassLoader loader) throws Exception {
+		FixtureDispatcher dispatcher = PlaytestSession.newDispatcher(pkg);
+		List<RouteRegistration> lanes = LaneDiscovery.load(loader, zip, pkg.root, dispatcher);
+		PlaytestSession live = edt(() -> new PlaytestSession(pkg, dispatcher, new DefaultFontSource(), null, lanes, RunRecord.memory()));
+		Set<RouteId> reference = Set.of(RouteId.PATHFINDER, RouteId.OUTFIT, RouteId.CHRONICLE, RouteId.FRIENDS, RouteId.SETTINGS);
+		Set<RouteId> signedOutReference = java.util.EnumSet.copyOf(reference);
+		signedOutReference.add(RouteId.HOME);
+		edt(() -> { live.setMode(PlaytestSession.Mode.PLAY); live.start(ClientPhase.OPEN); return null; });
+		assertNeutralRoutes(live, signedOutReference, "clean signed-out launch");
+		T.that("PLAY signed-out Home retains its tip and sign-in prompt without personal rows", edt(() -> {
+			live.shell().navigator().navigate(RouteId.HOME.id());
+			JComponent home = content(live.shell());
+			return !named(home, "home-sign-in").isEmpty() && !named(home, "home-tip").isEmpty()
+				&& named(home, "home-activity").isEmpty() && named(home, "home-goal").isEmpty() && named(home, "home-win-link").isEmpty();
+		}));
+		var time = java.time.Instant.parse("2026-12-06T12:00:00Z");
+		var reading = com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.builder(
+			com.feralenterprises.raccoon.playtest.r02.host.LiveObservation.accountKey(73L), time)
+			.skill("attack", 80, 1_986_068L).bank(Map.of(995, 123_456L), time).build();
+		edt(() -> { live.clientPhase(ClientPhase.AUTHENTICATED); return null; });
+		assertNeutralRoutes(live, reference, "identity pending");
+		edt(() -> live.live(reading));
+		T.that("PLAY actual lane factories render after login", renderAll(live.shell(), live.shell().navigator(), "live", true));
+		edt(() -> { live.clientPhase(ClientPhase.TRANSITION); return null; });
+		assertNeutralRoutes(live, reference, "live sources interrupted");
+		edt(() -> { live.clientPhase(ClientPhase.AUTHENTICATED); live.live(reading); return null; });
+		T.that("PLAY the same account after reconnect can access its bank capture", edt(() ->
+			dispatcher.current().container(com.feralenterprises.raccoon.playtest.r02.fixture.Container.BANK).items().equals(Map.of(995, 123_456L))));
+		edt(() -> { live.clientPhase(ClientPhase.OPEN); return null; });
+		assertNeutralRoutes(live, signedOutReference, "logout after every actual lane was visited");
+		edt(() -> { live.dispose(); return null; });
+		T.that("PLAY actual lane teardown is clean", PlaytestSession.clean(live.teardownReport()));
+	}
+
+	private static void assertNeutralRoutes(PlaytestSession live, Set<RouteId> reference, String tag) throws Exception {
+		T.that("PLAY " + tag + " does not expose personal pages", edt(() -> {
+			boolean ok = true;
+			for (RouteId route : RouteId.values()) {
+				live.shell().navigator().navigate(route.id());
+				JComponent panel = content(live.shell());
+				boolean expected = reference.contains(route) ? isLanePage(panel)
+					: panel instanceof com.feralenterprises.raccoon.ui.component.StateNotice;
+				if (!expected) System.out.println("  unexpected PLAY page " + route + ": " + panel.getClass().getSimpleName());
+				ok &= expected;
+			}
+			return ok && !live.fixtures().current().scope().signedIn();
+		}));
 	}
 
 	/**

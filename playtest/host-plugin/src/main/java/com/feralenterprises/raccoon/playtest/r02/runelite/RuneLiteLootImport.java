@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.LongSupplier;
+import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
@@ -35,6 +36,12 @@ final class RuneLiteLootImport {
         this.fence = fence;
     }
 
+    private JDialog dialog;
+
+    void invalidate() {
+        SwingUtilities.invokeLater(() -> { if (dialog != null) dialog.dispose(); });
+    }
+
     void request(ActivityFeed feed, String account, Component parent) {
         if (pending) return;
         pending = true;
@@ -45,17 +52,19 @@ final class RuneLiteLootImport {
                 return;
             }
             feed.previewLoot(account, first.rows, preview -> {
-                if (!parent.isShowing()) { pending = false; return; }
+                if (!parent.isShowing() || fence.getAsLong() != first.fence) { pending = false; return; }
                 if (preview == null || preview.rows().isEmpty()) {
                     done(parent, "No supported NPC or event loot sources are available to import.");
                     return;
                 }
-                int answer = JOptionPane.showConfirmDialog(parent,
+                JOptionPane confirm = new JOptionPane(
                     "Import " + preview.rows().size() + " retained Loot Tracker sources?\n"
                         + preview.skipped() + " unsupported or unreadable sources will be skipped.\n"
                         + "This replaces the previous import and keeps RuneLite settings and Raccoon sessions intact.",
-                    "Import RuneLite loot", JOptionPane.OK_CANCEL_OPTION);
-                if (answer != JOptionPane.OK_OPTION) { pending = false; return; }
+                    JOptionPane.QUESTION_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+                showDialog(parent, confirm);
+                if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(confirm.getValue())
+                        || first.fence != fence.getAsLong()) { pending = false; return; }
                 thread.invokeLater(() -> {
                     Capture next = capture(account);
                     if (next == null || first.fence != next.fence || !first.profile.equals(next.profile)
@@ -72,7 +81,14 @@ final class RuneLiteLootImport {
 
     private void done(Component parent, String message) {
         pending = false;
-        if (parent.isShowing()) JOptionPane.showMessageDialog(parent, message, "Import RuneLite loot", JOptionPane.INFORMATION_MESSAGE);
+        if (parent.isShowing()) showDialog(parent, new JOptionPane(message, JOptionPane.INFORMATION_MESSAGE));
+    }
+
+    private void showDialog(Component parent, JOptionPane content) {
+        JDialog shown = content.createDialog(parent, "Import RuneLite loot");
+        dialog = shown;
+        try { shown.setVisible(true); }
+        finally { shown.dispose(); if (dialog == shown) dialog = null; }
     }
 
     static boolean persistentWorld(Client client) {

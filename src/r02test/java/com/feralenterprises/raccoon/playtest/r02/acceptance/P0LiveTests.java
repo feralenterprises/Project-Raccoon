@@ -194,8 +194,8 @@ public final class P0LiveTests {
 			sLow.contains("cooking=true") && sLow.contains("construction=true") && sLow.contains("constructionValue=Level 41 · 9 to go"));
 		String sUnknown = HomeAccess.suggestions(snap(reading(key, 60).skill("COOKING", 0, 0).build()));
 		check("home live: no level, no personalized suggestion: " + sUnknown, sUnknown.contains("cooking=false") && sUnknown.contains("other=Suggestions appear once your levels are observed."));
-		check("home live: no Next Opportunity without a verified kill count (none is observed in this build): " + sOwner,
-			sOwner.contains("next=false") && sOwner.contains("nextNote=No personalized next step yet"));
+		check("home live: no Next Opportunity without a verified kill count: " + sOwner,
+			sOwner.contains("next=false") && sOwner.contains("nextNote=No kill count has been verified for this milestone"));
 		String sDemo = HomeAccess.suggestions(TestFixtures.demoA(1, 1));
 		check("home demo unchanged: the approved fixture suggestions remain: " + sDemo, sDemo.startsWith("next=true cooking=true construction=true other=null"));
 

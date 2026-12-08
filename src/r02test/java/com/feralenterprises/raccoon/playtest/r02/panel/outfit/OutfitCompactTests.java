@@ -23,7 +23,7 @@ public final class OutfitCompactTests {
 		OutfitPanel.PrepSections s = OutfitPanel.PrepSections.of(plan);
 		check("equipment blocker is the primary action", "Review equipment blocker".equals(s.action));
 		check("folded: headline, evidence, blocker and shortage", s.folded.subList(0, 4).equals(List.of(
-			plan.headline, plan.trust, "Blocked: Weapon", "Short: Ranging potion(4): lower dose")));
+			"Recommended · Provisional", plan.trust, "Blocked: Weapon", "Short: Ranging potion(4): lower dose")));
 		check("folded: every distinct check, none dropped (7 of 8; one exact duplicate)", s.checks == 7 && s.folded.size() == 11);
 		check("fold title counts the checks", "Plan details · 7 checks".equals(s.foldTitle()));
 		String venom = "Venom protection: no usable owned Anti-venom or stronger protection observed";

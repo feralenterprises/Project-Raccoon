@@ -63,6 +63,8 @@ public final class ObjectiveBook {
 	public ObjectiveBook setState(String id, State to, Instant now) {
 		Objective o = find(id);
 		if (o == null || o.state == to || to == State.COMPLETED) return this;
+		if (o.goal != null) throw new IllegalArgumentException("use the personal goal lifecycle");
+		if (to == State.ENDED_INCOMPLETE || to == State.ABANDONED) return this;
 		if (o.state == State.ARCHIVED) return this;
 		if (o.state == State.COMPLETED && to != State.ARCHIVED) return this;
 		ObjectiveLedger ledger = ledger(id);
@@ -80,6 +82,10 @@ public final class ObjectiveBook {
 		if (snapshot == null || !account.equals(snapshot.scope().account())) return this;
 		ObjectiveBook book = this;
 		for (Objective o : objectives) {
+			if (o.goal != null) {
+				if (o.state == State.ACTIVE || o.state == State.ENDED_INCOMPLETE) book = book.observeGoal(o, snapshot, now);
+				continue;
+			}
 			if (o.state != State.ACTIVE) continue;
 			ObjectiveLedger ledger = book.ledger(o.id);
 			for (ArchiveRecord r : snapshot.archive()) {
@@ -96,6 +102,59 @@ public final class ObjectiveBook {
 			if (next != o || !ledger.equals(book.ledger(o.id))) book = book.replace(next, ledger);
 		}
 		return book;
+	}
+
+	ObjectiveBook changeGoalState(Objective o, State next, FixtureSnapshot snapshot, Instant now) {
+		if (o.state == next) return this;
+		if (o.state == State.COMPLETED && next == State.ARCHIVED) return replace(o.withState(next, now), ledger(o.id));
+		if (!o.state.open()) return this;
+		if (next == State.ABANDONED) return replace(o.withState(next, now), ledger(o.id));
+		if (o.goal.scope != PersonalGoal.Scope.PERSISTENT) return this;
+		if (next == State.PAUSED) return replace(o.withState(next, now), ledger(o.id));
+		if (o.state == State.PAUSED && next == State.ACTIVE) {
+			PersonalGoal rebased = o.goal.rebase(o.requirements.get(0).key, snapshot);
+			return replace(o.withGoal(rebased).withState(next, now), ledger(o.id)).observe(snapshot, now);
+		}
+		return this;
+	}
+
+	ObjectiveBook endLogin(Instant now) {
+		ObjectiveBook book = this;
+		for (Objective o : objectives) {
+			if (o.state.open() && o.goal != null && o.goal.scope == PersonalGoal.Scope.LOGIN_SESSION)
+				book = book.replace(o.withState(State.ENDED_INCOMPLETE, now), ledger(o.id));
+		}
+		return book;
+	}
+
+	private ObjectiveBook observeGoal(Objective o, FixtureSnapshot snapshot, Instant now) {
+		ObjectiveLedger ledger = ledger(o.id);
+		Objective.Requirement target = o.requirements.get(0);
+		boolean ended = o.state == State.ENDED_INCOMPLETE || o.goal.ended(snapshot);
+		PersonalGoal observed = o.goal.reconcileLogin(target.key, snapshot, ended ? o.createdAt : o.stateAt);
+		Objective next = observed == o.goal ? o : o.withGoal(observed);
+		if (observed.progress >= target.target && observed.verifiedAt != null)
+			return completeGoal(next, ledger, snapshot, observed != o.goal ? observed.verifiedAt : now);
+		if (ended) {
+			if (o.state == State.ACTIVE) next = next.withState(State.ENDED_INCOMPLETE, now);
+			return next == o ? this : replace(next, ledger);
+		}
+		// Let the previous login's ordered archive handoff land before advancing to the next login UUID.
+		ArchiveRecord live = PersonalGoal.login(snapshot);
+		if (observed.metric != PersonalGoal.Metric.SKILL_LEVEL && observed.loginId != null && live != null
+			&& !observed.loginId.equals(live.id()) && snapshot.archiveAvailable().status() != EvidenceStatus.VERIFIED
+			&& now.isBefore(live.started().plusSeconds(10)))
+			return next == o ? this : replace(next, ledger);
+		PersonalGoal updated = observed.observe(target.key, snapshot, o.stateAt);
+		if (updated != observed) next = next.withGoal(updated);
+		if (updated.progress >= target.target && updated.verifiedAt != null) return completeGoal(next, ledger, snapshot, now);
+		return next == o ? this : replace(next, ledger);
+	}
+
+	private ObjectiveBook completeGoal(Objective o, ObjectiveLedger ledger, FixtureSnapshot snapshot, Instant at) {
+		ObjectiveProgress p = ObjectiveEvaluator.evaluate(o, ledger, snapshot, null);
+		String evidence = ObjectiveEvaluator.completionEvidence(o, p.lines);
+		return replace(o.withState(State.COMPLETED, at), ledger.completed(new ObjectiveLedger.Completion(at, evidence)));
 	}
 
 	/** Start plus recorded active time (a lower bound of the end: active time never exceeds wall time). */

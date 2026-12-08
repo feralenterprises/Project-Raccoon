@@ -16,6 +16,10 @@ final class ObjectiveSections {
 
 	static List<ActivityModel.Line> lines(ObjectiveProgress p) {
 		List<ActivityModel.Line> out = new ArrayList<>();
+		if (p.objective.goal != null) {
+			out.add(new ActivityModel.Line("Goal", ObjectiveText.status(p)));
+			return out;
+		}
 		Requirement r = p.objective.requirements.get(0);
 		if (p.complete()) {
 			out.add(new ActivityModel.Line("Verified", ObjectiveText.status(p)));

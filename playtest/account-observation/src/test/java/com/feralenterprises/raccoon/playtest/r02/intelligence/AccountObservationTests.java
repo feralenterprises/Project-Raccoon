@@ -39,6 +39,7 @@ public final class AccountObservationTests {
 	private static int checks;
 
 	public static void main(String[] args) {
+		maintenanceLoginEvidence();
 		loginModesAndIsolation();
 		questAndDiarySurvey();
 		questPoints();
@@ -68,6 +69,42 @@ public final class AccountObservationTests {
 		cacheRoundTrip();
 		boundedTickWork();
 		System.out.println("AccountObservationTests: " + checks + " checks passed");
+	}
+
+	private static void maintenanceLoginEvidence() {
+		Fixture f = new Fixture();
+		f.worlds = EnumSet.of(WorldType.MEMBERS);
+		Instant now = Instant.parse("2026-12-07T00:28:00Z");
+		var observer = new MaintenanceObservations(f.client);
+		var benefit = com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Benefit.TEARS_OF_GUTHIX;
+		var staves = com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Benefit.BATTLESTAVES;
+		String tears = "<col=ff0000>You are eligible to drink from the Tears of Guthix.</col>";
+		check(!observer.chat(ChatMessageType.PUBLICCHAT, "Player", tears, now), "public chat cannot publish maintenance");
+		check(observer.chat(ChatMessageType.GAMEMESSAGE, "", tears, now), "Tears login notice accepted before host attach");
+		check(observer.chat(ChatMessageType.CONSOLE, "", "Your Kingdom of Miscellania approval is 90%, and your coffer has 6.75M coins.", now),
+			"RuneLite Kingdom login estimate is retained");
+		var projected = observer.forAccount(f.hash, now);
+		check(projected.claim(benefit) != null && projected.kingdomEstimated && projected.approval.value() == 90
+			&& projected.coffer.value() == 6750000L && !projected.reducedYield.hasValue(), "screenshot evidence projects with estimate provenance");
+		check(!observer.forAccount(f.hash + 1, now).coffer.hasValue() && observer.forAccount(f.hash + 1, now).claim(benefit) == null,
+			"upkeep observations cannot cross accounts");
+		f.varbits.put(VarbitID.VARROCK_DIARY_EASY_COMPLETE, 1);
+		f.varbits.put(VarbitID.ZAFF_LAST_CLAIMED, 0);
+		observer.tick(now);
+		observer.tick(now);
+		check(observer.forAccount(f.hash, now).claim(staves) == null, "daily flags wait for settled login");
+		observer.tick(now);
+		check(observer.forAccount(f.hash, now).claim(staves) != null && observer.forAccount(f.hash, now).claim(staves).status
+			== com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Status.AVAILABLE, "verified diary and claim flag show Zaff available");
+		f.varbits.put(VarbitID.ZAFF_LAST_CLAIMED, 1);
+		observer.tick(now.plusSeconds(1));
+		check(observer.forAccount(f.hash, now).claim(staves).status
+			== com.feralenterprises.raccoon.playtest.r02.fixture.AccountMaintenance.Status.CLAIMED, "claim flag change updates Zaff");
+		check(observer.varChanged(VarPlayerID.TOG_MINIGAME, -1) && observer.forAccount(f.hash, now).claim(benefit) == null,
+			"minigame change invalidates the login eligibility notice");
+		observer.reset();
+		check(!observer.forAccount(f.hash, now).coffer.hasValue() && observer.forAccount(f.hash, now).claim(staves) == null,
+			"logout discards login observations");
 	}
 
 	private static void loginModesAndIsolation() {

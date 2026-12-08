@@ -12,6 +12,7 @@ final class TypographyPreferences {
 	private static final String SIZE = "fontSize", WEIGHT = "textWeight";
 	private final Function<String, String> read;
 	private final BiConsumer<String, String> write;
+	private boolean restoring;
 
 	TypographyPreferences(Function<String, String> read, BiConsumer<String, String> write) {
 		this.read = Objects.requireNonNull(read);
@@ -20,19 +21,29 @@ final class TypographyPreferences {
 
 	/** EDT, before mounting pages. The dispatcher retires the listener with the session. */
 	void bind(FixtureDispatcher fixtures) {
-		Appearance current = fixtures.appearance();
-		Appearance initial = current.withSize(choice(read.apply(SIZE), current.size()))
-			.withWeight(choice(read.apply(WEIGHT), current.weight()));
-		fixtures.setAppearance(initial);
+		refresh(fixtures);
 		fixtures.onAppearance(new java.util.function.Consumer<Appearance>() {
-			private Appearance previous = initial;
+			private Appearance previous = fixtures.appearance();
 
 			@Override public void accept(Appearance next) {
-				if (next.size() != previous.size()) write.accept(SIZE, next.size().name());
-				if (next.weight() != previous.weight()) write.accept(WEIGHT, next.weight().name());
+				if (!restoring) {
+					if (next.size() != previous.size()) write.accept(SIZE, next.size().name());
+					if (next.weight() != previous.weight()) write.accept(WEIGHT, next.weight().name());
+				}
 				previous = next;
 			}
 		});
+	}
+
+	void refresh(FixtureDispatcher fixtures) {
+		restoring = true;
+		try {
+			fixtures.setAppearance(fixtures.appearance()
+				.withSize(choice(read.apply(SIZE), Appearance.DEFAULTS.size()))
+				.withWeight(choice(read.apply(WEIGHT), Appearance.DEFAULTS.weight())));
+		} finally {
+			restoring = false;
+		}
 	}
 
 	private static <T extends Enum<T>> T choice(String stored, T fallback) {

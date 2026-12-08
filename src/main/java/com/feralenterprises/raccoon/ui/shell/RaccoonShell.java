@@ -8,6 +8,7 @@ import com.feralenterprises.raccoon.ui.lifecycle.ContextAware;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.paint.Paints;
 import com.feralenterprises.raccoon.ui.paint.ThemedToolTip;
+import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.Palette;
 import com.feralenterprises.raccoon.ui.theme.Tokens;
@@ -30,6 +31,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -61,13 +63,22 @@ import javax.swing.SwingUtilities;
  */
 public final class RaccoonShell extends JPanel implements Disposable {
 	public static final String SIDEBAR_ORDER_KEY = "sidebarOrder";
+	public static final String NAVIGATION_MODE_KEY = "sidebarNavigationMode";
+
+	public enum NavigationMode {
+		ICON_RAIL, DROPDOWN_ONLY;
+
+		public String label() { return this == ICON_RAIL ? "Icon rail" : "Dropdown only"; }
+	}
+
+	private static final int MIN_SIDEBAR_WIDTH = Tokens.CONTENT_WIDTH + R02Look.RAIL_WIDTH;
+	private static final int MAX_SIDEBAR_WIDTH = 350;
 
 	private final UiContext ctx;
 	private final Navigator nav;
 	private final NavRail rail;
 	private final JScrollPane railScroll;
 	private final RailContainer railBox;
-	private final SidebarResizeHandle resizeHandle;
 	private final ShellHeader header;
 	private final ContentScrollPane scroll;
 	private final OverlayScrollPaneLayout scrollLayout = new OverlayScrollPaneLayout();
@@ -84,6 +95,9 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	private ShellGeometry.Spec spec = ShellGeometry.Spec.defaults();
 	private ShellGeometry.Layout layout;
 	private int preferredContent = Tokens.CONTENT_WIDTH;
+	private IntPredicate saveSidebarWidth;
+	private Predicate<NavigationMode> saveNavigationMode;
+	private NavigationMode navigationMode = NavigationMode.ICON_RAIL;
 	private String shown;
 	private boolean disposed;
 
@@ -110,7 +124,6 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		railScroll.getVerticalScrollBar().setUI(new ThinScrollBarUI(ctx, Tokens.RAIL_SCROLLBAR));
 		railScroll.getVerticalScrollBar().setUnitIncrement(Tokens.RAIL_BUTTON_HEIGHT);
 		railBox = new RailContainer(ctx, railScroll);
-		resizeHandle = new SidebarResizeHandle(this, ctx);
 		header = new ShellHeader(ctx);
 		scroll = new ContentScrollPane();
 		scroll.setLayout(scrollLayout);
@@ -138,7 +151,6 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		}
 		add(railBox);
 		add(column);
-		add(resizeHandle);
 
 		header.back().addActionListener(e -> goBack());
 		header.settings().addActionListener(e -> {
@@ -220,20 +232,92 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	/** The arrangement used at the current width (null before first layout). */
 	public ShellGeometry.Layout geometry() { return layout; }
 
+	public static int minimumSidebarWidth() { return MIN_SIDEBAR_WIDTH; }
+	public static int maximumSidebarWidth() { return MAX_SIDEBAR_WIDTH; }
+	public boolean canResizeSidebar() { return !disposed && saveSidebarWidth != null; }
+
+	public boolean resizeSidebar(int totalWidth) {
+		if (!canResizeSidebar()) return false;
+		int width = clampSidebarWidth(totalWidth);
+		if (width == shellWidth()) return true;
+		if (!saveSidebarWidth.test(width)) return false;
+		applySidebarWidth(width);
+		return true;
+	}
+
 	/** Bind the native configuration profile's total width. EDT only. */
 	public void bindSidebarWidth(String savedWidth, IntPredicate save) {
 		if (disposed) return;
 		spec = ShellGeometry.Spec.r02();
-		resizeHandle.bind(savedWidth, Objects.requireNonNull(save));
+		saveSidebarWidth = Objects.requireNonNull(save);
+		int width = MIN_SIDEBAR_WIDTH;
+		if (savedWidth != null) {
+			try { width = clampSidebarWidth(Integer.parseInt(savedWidth)); }
+			catch (NumberFormatException ignored) { /* A malformed preference uses the default width. */ }
+		}
+		applySidebarWidth(width);
+		firePropertyChange("sidebarWidthBound", false, true);
 		revalidate();
 	}
 
+	private static int clampSidebarWidth(int width) {
+		return Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, width));
+	}
+
+	private void applySidebarWidth(int width) {
+		int content = width - R02Look.RAIL_WIDTH;
+		if (content != preferredContent) setContentWidth(content);
+	}
+
+	public NavigationMode navigationMode() { return navigationMode; }
+	public boolean canSetNavigationMode() { return !disposed && saveNavigationMode != null; }
+
+	/** Bind the native configuration profile's navigation preference. EDT only. */
+	public void bindNavigationMode(String savedMode, Predicate<NavigationMode> save) {
+		if (disposed) return;
+		saveNavigationMode = Objects.requireNonNull(save);
+		applyNavigationMode(NavigationMode.DROPDOWN_ONLY.name().equals(savedMode)
+			? NavigationMode.DROPDOWN_ONLY : NavigationMode.ICON_RAIL);
+		firePropertyChange("sidebarNavigationBound", false, true);
+	}
+
+	public boolean setNavigationMode(NavigationMode mode) {
+		Objects.requireNonNull(mode);
+		if (!canSetNavigationMode()) return false;
+		if (mode == navigationMode) return true;
+		if (!saveNavigationMode.test(mode)) return false;
+		applyNavigationMode(mode);
+		return true;
+	}
+
+	private void applyNavigationMode(NavigationMode mode) {
+		NavigationMode previous = navigationMode;
+		navigationMode = mode;
+		revalidate();
+		repaint();
+		firePropertyChange("sidebarNavigationMode", previous, mode);
+	}
+
+	public int preferredVisibleContentWidth() {
+		return ShellGeometry.compute(navigationGeometrySpec(), shellWidth()).contentWidth;
+	}
+
+	private ShellGeometry.Spec navigationGeometrySpec() {
+		return navigationMode == NavigationMode.DROPDOWN_ONLY ? spec.withRail(spec.railWidth, ShellGeometry.RailMode.HIDDEN) : spec;
+	}
+
 	/** Preferred content width when the host lets the shell choose (225 / 263 / 280 proposals). */
-	public void setContentWidth(int w) { preferredContent = w; revalidate(); repaint(); }
+	public void setContentWidth(int w) {
+		int previous = shellWidth();
+		preferredContent = w;
+		revalidate();
+		repaint();
+		firePropertyChange("sidebarWidth", previous, shellWidth());
+	}
 	public int contentWidth() { return preferredContent; }
 	public int shellWidth() {
 		// An overlay bar takes no width of its own in the approved shell (263 = 38 + 225).
-		if ((ctx.look() != null || resizeHandle.isBound()) && spec.scrollbarMode == ShellGeometry.ScrollbarMode.OVERLAY) return spec.railWidth + spec.chrome + preferredContent;
+		if ((ctx.look() != null || saveSidebarWidth != null) && spec.scrollbarMode == ShellGeometry.ScrollbarMode.OVERLAY) return spec.railWidth + spec.chrome + preferredContent;
 		return spec.fullWidth(preferredContent);
 	}
 
@@ -435,7 +519,7 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			item.addActionListener(e -> nav.navigate(d.id()));
 			m.add(item);
 		}
-		if (ctx.look() != null) {
+		if (ctx.look() != null && navigationMode != NavigationMode.DROPDOWN_ONLY) {
 			m.addSeparator();
 			m.add(rail.resetOrderItem(header.menu()));
 		}
@@ -452,7 +536,8 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		if (source != null) { source = null; onShellDisposed = null; resetAccount(); }
 		accountGeneration++;
 		disposed = true;
-		resizeHandle.unbind();
+		saveSidebarWidth = null;
+		saveNavigationMode = null;
 		nav.removeListener(onNavigate);
 		ctx.removeChangeListener(onContextChange);
 		rail.dispose();
@@ -498,15 +583,11 @@ public final class RaccoonShell extends JPanel implements Disposable {
 	private final class ShellLayout implements LayoutManager {
 		@Override
 		public void layoutContainer(Container parent) {
-			layout = ShellGeometry.compute(spec, getWidth());
+			layout = ShellGeometry.compute(navigationGeometrySpec(), getWidth());
 			railBox.setVisible(layout.railVisible);
 			header.menu().setVisible(!layout.railVisible);
-			boolean showGrip = layout.railVisible && resizeHandle.isBound();
-			resizeHandle.setVisible(showGrip);
-			int gripHeight = showGrip ? Math.min(SidebarResizeHandle.HEIGHT, getHeight()) : 0;
-			if (showGrip) resizeHandle.setBounds(0, 0, layout.railWidth, gripHeight);
 			if (layout.railVisible) {
-				railBox.setBounds(0, gripHeight, layout.railWidth, getHeight() - gripHeight);
+				railBox.setBounds(0, 0, layout.railWidth, getHeight());
 				railBox.doLayout();
 			}
 			column.setChrome(layout.chromeLeft, layout.chrome);

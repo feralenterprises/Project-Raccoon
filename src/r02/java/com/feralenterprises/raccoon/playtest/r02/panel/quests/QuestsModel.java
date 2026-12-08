@@ -97,6 +97,15 @@ final class QuestsModel {
 
 	State diary(String region, String tier) { return signedIn ? state(snapshot.diary(region + " " + tier)) : State.UNKNOWN; }
 
+	String diaryCoverage() {
+		if (!signedIn) return "Account evidence unavailable";
+		int observed = 0;
+		for (String region : REGIONS) for (String tier : TIERS)
+			if (diary(region, tier) != State.UNKNOWN) observed++;
+		if (observed == 0) return "Diary tier observations unknown";
+		return observed + " of " + REGIONS.length * TIERS.length + " diary tiers observed";
+	}
+
 	/** Diary tier count: "n/m complete" only when every listed region has verified evidence for the tier, else Unknown. */
 	String tierCount(String tier, List<String> regions) {
 		if (!signedIn || regions.stream().anyMatch(r -> diary(r, tier) == State.UNKNOWN)) {

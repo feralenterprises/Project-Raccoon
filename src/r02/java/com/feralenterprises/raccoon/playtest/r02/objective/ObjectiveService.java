@@ -76,6 +76,7 @@ public final class ObjectiveService implements Objectives {
 	}
 
 	private void bind(String next) {
+		endLogin();
 		flushFinal("account change");
 		account = next;
 		book = null;
@@ -149,7 +150,12 @@ public final class ObjectiveService implements Objectives {
 
 	@Override public List<ObjectiveProgress> relevantTo(String activityId) {
 		List<ObjectiveProgress> out = new ArrayList<>();
-		for (ObjectiveProgress p : board().entries) if (p.objective.state.open() && p.objective.relevantTo(activityId)) out.add(p);
+		for (ObjectiveProgress p : board().entries) {
+			Objective o = p.objective;
+			boolean recent = o.goal != null && o.state == Objective.State.COMPLETED && p.completedAt != null
+				&& !p.completedAt.isBefore(now.get().minusSeconds(300));
+			if ((o.state.open() || recent) && o.relevantTo(activityId)) out.add(p);
+		}
 		return out;
 	}
 
@@ -164,6 +170,17 @@ public final class ObjectiveService implements Objectives {
 		sync();
 		FixtureSnapshot s = snapshot.get();
 		if (!changeable(scope, s) || book.full()) return false;
+		if (ObjectiveTemplates.PERSONAL.equals(templateId)) {
+			if (!scope.live()) return false;
+			try {
+				Instant at = now.get();
+				Objective goal = ObjectiveTemplates.personal(newId(), params, at, s);
+				apply(book.add(goal).observe(s, at));
+				return true;
+			} catch (IllegalArgumentException invalid) {
+				return false;
+			}
+		}
 		Map<String, Long> baseline = new LinkedHashMap<>();
 		String skill = params.get("skill");
 		if (skill != null) {
@@ -185,7 +202,9 @@ public final class ObjectiveService implements Objectives {
 		requireEdt();
 		sync();
 		if (!changeable(scope, snapshot.get())) return false;
-		ObjectiveBook next = book.setState(objectiveId, state, now.get());
+		Objective o = book.find(objectiveId);
+		ObjectiveBook next = o != null && o.goal != null ? book.changeGoalState(o, state, snapshot.get(), now.get())
+			: book.setState(objectiveId, state, now.get());
 		if (next == book) return false;
 		apply(next);
 		return true;
@@ -252,12 +271,38 @@ public final class ObjectiveService implements Objectives {
 	public void close() {
 		requireEdt();
 		if (closed) return;
+		endLogin();
 		flushFinal("shutdown");
 		closed = true;
 		availability = Availability.SIGNED_OUT;
 		book = null;
 		account = null;
 		fire();
+	}
+
+	private void endLogin() {
+		if (book == null || availability != Availability.READY) return;
+		ObjectiveBook ended = book.endLogin(now.get());
+		if (ended == book) return;
+		book = ended;
+		dirty = true;
+	}
+
+	@Override public boolean editGoal(AccountScope scope, String id, String title, String target) {
+		requireEdt();
+		sync();
+		FixtureSnapshot s = snapshot.get();
+		if (!changeable(scope, s)) return false;
+		Objective goal = book.find(id);
+		if (goal == null || goal.goal == null || goal.state != Objective.State.ACTIVE) return false;
+		try {
+			long quantity = ObjectiveTemplates.personalTarget(goal.goal.metric, target);
+			Objective revised = goal.withTarget(Objective.text(title.strip(), "title"), goal.requirements.get(0).withTarget(quantity));
+			apply(book.replace(revised, book.ledger(id)).observe(s, now.get()));
+			return true;
+		} catch (IllegalArgumentException invalid) {
+			return false;
+		}
 	}
 
 	/**

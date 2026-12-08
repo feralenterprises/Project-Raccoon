@@ -42,7 +42,7 @@ public final class BountiesData {
 	final List<Entry> entries;
 	private final Map<Integer, String> itemNames;
 
-	private BountiesData(List<Entry> entries, Map<Integer, String> itemNames) {
+	BountiesData(List<Entry> entries, Map<Integer, String> itemNames) {
 		this.entries = entries;
 		this.itemNames = itemNames;
 	}

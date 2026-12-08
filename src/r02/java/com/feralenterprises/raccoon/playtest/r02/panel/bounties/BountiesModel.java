@@ -10,12 +10,12 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.QuestState;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 
 /**
- * Bandit's Bounties readiness for one snapshot (frozen R02 {@code bountyStatus}), conditioned only on shared evidence:
- * a verified incomplete gate quest locks; an unverified gate, a missing current bank or a missing archived loadout is
- * Unverified; a verified-absent example weapon is Within reach. Nothing is ever Ready: equipment, carried items, access
- * and supplies are not observed. "Past this stage" needs progression evidence the shared contract does not carry.
+ * The live board uses the same preparation result as Outfitter, never an archived example weapon. The isolated
+ * review retains its frozen fixture behavior. An incomplete verified access gate always wins over a plan.
  */
 final class BountiesModel {
 	enum Readiness {
@@ -44,14 +44,18 @@ final class BountiesModel {
 	final String accountLine;
 	final List<Result> results = new ArrayList<>();
 
-	private BountiesModel(FixtureSnapshot s, BountiesData data) {
+	private BountiesModel(FixtureSnapshot s, BountiesData data, Map<String, CombatAdvisor.Plan> plans) {
 		accountLine = !s.scope().signedIn() ? "Account unavailable" : s.scope().live() ? "Live account" : "Account " + s.scope().account() + " · Offline";
-		for (BountiesData.Entry e : data.entries) results.add(status(s, data, e));
+		for (BountiesData.Entry e : data.entries) results.add(status(s, data, e, plans.get(e.key)));
 	}
 
-	static BountiesModel of(FixtureSnapshot s, BountiesData data) { return new BountiesModel(s, data); }
+	static BountiesModel of(FixtureSnapshot s, BountiesData data) { return of(s, data, Map.of()); }
 
-	private static Result status(FixtureSnapshot s, BountiesData data, BountiesData.Entry e) {
+	static BountiesModel of(FixtureSnapshot s, BountiesData data, Map<String, CombatAdvisor.Plan> plans) {
+		return new BountiesModel(s, data, plans);
+	}
+
+	private static Result status(FixtureSnapshot s, BountiesData data, BountiesData.Entry e, CombatAdvisor.Plan plan) {
 		if (!s.scope().signedIn()) return new Result(e, Readiness.UNKNOWN, "Account evidence unavailable.");
 		if (e.gate != null) {
 			Evidence<QuestState> q = s.quest(e.gate);
@@ -59,6 +63,7 @@ final class BountiesModel {
 			if (verified && q.value() != QuestState.COMPLETE) return new Result(e, Readiness.LOCKED, e.gate + " is incomplete.");
 			if (!verified) return new Result(e, Readiness.UNKNOWN, e.gate + " completion is unverified.");
 		}
+		if (s.scope().live()) return liveStatus(e, plan);
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank == null || bank.state() != ContainerState.CURRENT)
 			return new Result(e, Readiness.UNKNOWN, "A current bank observation is required to check gear readiness.");
@@ -67,6 +72,27 @@ final class BountiesModel {
 		if (held == EvidenceStatus.VERIFIED_ABSENT || held == EvidenceStatus.VERIFIED_ZERO)
 			return new Result(e, Readiness.REACH, data.itemName(e.exampleWeapon) + " is absent from the observed bank. Equipped and carried items are unknown.");
 		return new Result(e, Readiness.UNKNOWN, "Account equipment, access or supply requirements are incomplete.");
+	}
+
+
+	static Result liveStatus(BountiesData.Entry e, CombatAdvisor.Plan plan) {
+		if (plan == null)
+			return new Result(e, Readiness.UNKNOWN, "No verified Outfitter check for this encounter yet.");
+		if (isReady(plan))
+			return new Result(e, Readiness.READY, "Outfitter verified this setup: " + plan.method + ".");
+		if (plan.status == CombatAdvisor.Plan.Status.NOT_READY || plan.status == CombatAdvisor.Plan.Status.NOT_VIABLE) {
+			String why = java.util.stream.Stream.of(plan.readiness, plan.blockers, plan.shortages)
+				.flatMap(List::stream).filter(line -> !line.isBlank()).findFirst().orElse(plan.headline);
+			return new Result(e, Readiness.NOT_READY, why);
+		}
+		return new Result(e, Readiness.UNKNOWN, plan.headline == null || plan.headline.isBlank()
+			? "Outfitter could not verify this setup." : plan.headline);
+	}
+
+	static boolean isReady(CombatAdvisor.Plan p) {
+		return p.validity == CombatAdvisor.Plan.Validity.VERIFIED
+			&& (p.status == CombatAdvisor.Plan.Status.RECOMMENDED || p.status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE)
+			&& p.blockers.isEmpty() && p.readiness.isEmpty() && p.shortages.isEmpty();
 	}
 
 	Result result(String key) { return results.stream().filter(r -> r.entry.key.equals(key)).findFirst().orElse(null); }

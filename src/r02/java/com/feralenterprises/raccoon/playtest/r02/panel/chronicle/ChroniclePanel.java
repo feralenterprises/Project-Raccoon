@@ -52,7 +52,8 @@ import javax.swing.JOptionPane;
 
 import static com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.*;
 
-final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
+final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, com.feralenterprises.raccoon.ui.lifecycle.Disposable {
+	private javax.swing.JDialog manualEditor;
 	private static final List<String> STYLES = List.of("all", "melee", "ranged", "magic");
 	private static final DateTimeFormatter UTC_DATE = DateTimeFormatter.ofPattern("dd MMM · HH:mm 'UTC'", Locale.ROOT).withZone(ZoneOffset.UTC);
 	private static final String KINGS = "dagannoth-kings";
@@ -238,7 +239,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 			case ZA: return alphabet.reversed();
 			case APPROACHES: return Comparator.<Encounter>comparingInt(e -> -e.approaches.size()).thenComparing(alphabet);
 			default: return Comparator.<Encounter, Boolean>comparing(e -> e.rank == 0)
-				.thenComparingInt(e -> sort == Sort.HARD ? -e.rank : e.rank).thenComparing(alphabet);
+				.thenComparingInt(e -> sort == Sort.HARD ? -e.rank : e.rank)
+				.thenComparingInt(e -> e.ladderSourceOrder).thenComparing(alphabet);
 		}
 	}
 
@@ -419,9 +421,18 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 		AccountScope scope = context.snapshot().scope();
 		if (!context.canEnterManualKc(scope, key)) return;
 		card.add(button(ui, manual.hasValue() ? "Edit manual count" : "Enter manual count", "chronicle-manual-" + key, () -> {
-			String raw = JOptionPane.showInputDialog(this, "Enter " + label + " lifetime count (unverified):",
-				manual.hasValue() ? Integer.toString(manual.value()) : "");
-			if (raw == null) return;
+			if (!context.canEnterManualKc(scope, key)) return;
+			JOptionPane editor = new JOptionPane("Enter " + label + " lifetime count (unverified):",
+				JOptionPane.QUESTION_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
+			editor.setWantsInput(true);
+			editor.setInitialSelectionValue(manual.hasValue() ? Integer.toString(manual.value()) : "");
+			javax.swing.JDialog dialog = editor.createDialog(this, "Manual kill count");
+			manualEditor = dialog;
+			try { dialog.setVisible(true); }
+			finally { dialog.dispose(); manualEditor = null; }
+			if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(editor.getValue())
+					|| !(editor.getInputValue() instanceof String) || !context.canEnterManualKc(scope, key)) return;
+			String raw = (String) editor.getInputValue();
 			try {
 				int value = Integer.parseInt(raw.strip());
 				if (value < 0) throw new NumberFormatException("negative count");
@@ -431,6 +442,10 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware {
 				JOptionPane.showMessageDialog(this, "Enter a whole number from 0 to " + Integer.MAX_VALUE + ".");
 			}
 		}));
+	}
+
+	@Override public void dispose() {
+		if (manualEditor != null) manualEditor.dispose();
 	}
 
 	private static String styles(List<String> styles) {

@@ -20,6 +20,7 @@ public class ItemManager {
 			public String[] getInventoryActions() { return a == null ? new String[5] : a; }
 		};
 	}
+	public java.awt.image.BufferedImage getItemOutline(int itemId, int quantity, java.awt.Color color) { return null; }
 	public net.runelite.client.util.AsyncBufferedImage getImage(int itemId, int quantity, boolean stackable) {
 		imageCalls++;
 		return images.computeIfAbsent(itemId + ":" + quantity + ":" + stackable, k -> new net.runelite.client.util.AsyncBufferedImage(clientThread, 36, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB));

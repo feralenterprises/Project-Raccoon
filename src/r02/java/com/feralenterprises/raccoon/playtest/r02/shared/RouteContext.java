@@ -22,10 +22,17 @@ public interface RouteContext {
 
 	/** The current immutable snapshot; never null while the page exists. */
 	FixtureSnapshot snapshot();
+	/** Whether this page is running with the explicit offline review. */
+	default boolean preview() { return !snapshot().scope().live(); }
 	Registry registry();
 	R02Assets assets();
 	FixtureClock clock();
 	Appearance appearance();
+
+	/** The native configuration surface and its current, account-scoped publication, when mounted in PLAY. */
+	default com.feralenterprises.raccoon.ui.shell.RaccoonShell settingsShell() { return null; }
+	default FixtureSnapshot settingsAccountSnapshot() { return null; }
+	default BankPlacement bankPlacement() { return null; }
 
 	/** Newer revisions of the same scope, on the EDT. Closed automatically with the page. */
 	Subscription onSnapshot(Consumer<FixtureSnapshot> listener);
@@ -57,6 +64,8 @@ public interface RouteContext {
 
 	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
 	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }
+
+	default SwapHighlight swapHighlight() { return null; }
 
 	/** OBJ-001: the account's persistent objectives (Feral Files manages, Current Activity reads); NONE in REVIEW and demo. */
 	default com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() {

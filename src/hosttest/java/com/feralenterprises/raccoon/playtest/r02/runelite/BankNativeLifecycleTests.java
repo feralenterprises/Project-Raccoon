@@ -524,6 +524,33 @@ public final class BankNativeLifecycleTests {
 			!f.contains("best in bank", 4587) && f.bank.bankHeadings().isEmpty() && f.list().contains("best in bank"));
 	}
 
+	private static void savedOutfitAfterNativeInit(BiConsumer<String, Boolean> t) {
+		SavedFixture f = new SavedFixture();
+		f.items(3);
+		f.list("Supplies");
+		f.profiles.setConfiguration("banktags", "layout_supplies", "315,-1,379");
+		f.open();
+		f.answer.accept(R02SavedBankTabs.Choice.KEEP);
+		f.open();
+		f.writer.stop();
+		f.restart();
+		f.plugin.openBankTag("best in bank", 1);
+		String list = f.list();
+		f.writer.refresh(false);
+		f.qualify();
+		AccountScope scope = AccountScope.of(LiveObservation.accountKey(42), 1);
+		BankPreparation.PlanInput fresh = new BankPreparation.PlanInput(scope, 1, 1, "Sarachnis", List.of(),
+			f.capture.accepted().at, false, "Sarachnis");
+		f.board.bestInBank(BankPreparation.State.READY, fresh,
+			f.preparation(42, false, "Sarachnis · Melee · Best in Bank", 4151));
+		f.writer.refresh(true);
+		t.accept("an already loaded Best in Bank tab receives a current plan after the writer attaches",
+			f.contains("best in bank", 4151) && Arrays.stream(f.plugin.layout.getLayout()).anyMatch(id -> id == 4151)
+				&& f.bank.bankHeadings().equals(List.of(new BankShelf.Heading("Sarachnis · Melee", 0))));
+		t.accept("late attachment leaves the native tab order and personal layout intact",
+			f.list().equals(list) && "315,-1,379".equals(f.data("layout_supplies")) && !f.tags.registered.containsKey("supplies"));
+	}
+
 	private static void savedPrePotDividers(BiConsumer<String, Boolean> t) {
 		SavedFixture f = new SavedFixture();
 		f.items(3);
@@ -570,6 +597,7 @@ public final class BankNativeLifecycleTests {
 	public static void run(BiConsumer<String, Boolean> t) {
 		savedBankTabs(t);
 		savedOutfitRetention(t);
+		savedOutfitAfterNativeInit(t);
 		savedPrePotDividers(t);
 		savedHeaderMode(t);
 		Tags tags = new Tags();

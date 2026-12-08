@@ -101,6 +101,58 @@ public final class SessionRecoveryTest {
         }
     }
 
+    @Test public void raeunGoalCheckpointUsesTheCorroboratedLiveAndTerminalTotals() throws Exception {
+        Path dir = Files.createTempDirectory("r02-goals");
+        AccountStore store = new AccountStore(dir, (event, detail) -> { });
+        try {
+            BurrowActivityFeedTest.Glue game = new BurrowActivityFeedTest.Glue();
+            game.feed.attachHistory(store, new Registry(List.of(), List.of()), () -> { });
+            game.login(A);
+            game.to(1);
+            game.feed.raeunInteraction(game.tick, 63570);
+            game.to(2);
+            game.feed.xp(game.tick, "start", "Agility", 175, 100175);
+            game.to(3);
+            game.feed.raeunInteraction(game.tick, 63481);
+            game.to(4);
+            game.feed.xp(game.tick, "chest", "Thieving", 150, 50150);
+            Map<Integer, Integer> carried = Map.of(35033, 2, 995, 1000);
+            game.feed.inventory(game.tick, carried, Map.of());
+            game.feed.inventory(game.tick, carried, Map.of());
+            game.to(5);
+            game.feed.raeunInteraction(game.tick, 63583);
+            game.to(50);
+            game.feed.xp(game.tick, "finish", "Agility", 948, 101123);
+            game.feed.raeunLapReceipt(game.tick, "receipt", "Lap duration: 1:58.20");
+            game.to(51);
+            FixtureSnapshot.Builder builder = FixtureSnapshot.builder(AccountScope.of(A, 1));
+            game.feed.projectHistory(A, builder);
+            ArchiveRecord login = builder.build().currentLogin().orElseThrow();
+            check(login.goalCounters().raeunLaps == 1 && login.goalCounters().sunkenTreasure == 2,
+                "one confirmed lap and two earned treasure units reach the live account checkpoint");
+            game.feed.pause(game.tick);
+            game.feed.resume(game.tick);
+            game.to(54);
+            builder = FixtureSnapshot.builder(AccountScope.of(A, 2));
+            game.feed.projectHistory(A, builder);
+            ArchiveRecord afterHop = builder.build().currentLogin().orElseThrow();
+            check(afterHop.id().equals(login.id()) && afterHop.goalCounters().sunkenTreasure == 2,
+                "hop retains the same login and does not count a repeated or preexisting inventory stack");
+            game.feed.logout();
+            game.login(A);
+            store.flush();
+            builder = FixtureSnapshot.builder(AccountScope.of(A, 3));
+            game.feed.projectHistory(A, builder);
+            ArchiveRecord finished = builder.build().archive().stream().filter(row -> row.id().equals(login.id())).findFirst().orElseThrow();
+            check(finished.goalCounters().raeunLaps == 1 && finished.goalCounters().sunkenTreasure == 2,
+                "terminal checkpoint agrees with the verified course and shares its login's stable identity");
+            game.feed.close();
+        } finally {
+            store.close();
+            deleteTree(dir);
+        }
+    }
+
     @Test public void chronicleCompatibilityRequiresVerifiedCountAndScopedLoot() throws Exception {
         Path dir = Files.createTempDirectory("r02-session-chronicle");
         AccountStore store = new AccountStore(dir, (event, detail) -> { });

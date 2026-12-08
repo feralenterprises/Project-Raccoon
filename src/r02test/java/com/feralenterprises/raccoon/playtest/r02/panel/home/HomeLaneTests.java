@@ -143,7 +143,7 @@ public final class HomeLaneTests {
 	private static void modelRules(HomeInputs in) {
 		com.feralenterprises.raccoon.playtest.r02.fixture.Registry reg = TestFixtures.registry();
 		HomeModel a = HomeModel.of(TestFixtures.demoA(1, 1), reg, in);
-		check("C-04 Home uses official Scurrius KC 12, not an example 8", a.kc == 12 && a.goalValue.equals("12 / 10 kills · demo goal")
+		check("C-04 Home uses official Scurrius KC 12, not an example 8", a.kc == 12 && a.goalValue.equals("12 kills")
 			&& a.goalRemaining.equals("Goal complete"));
 		check("C-04 completed goal opens the boss record", a.primaryRoute == RouteId.CHRONICLE && a.primaryLabel.equals("View boss record ›"));
 		HomeModel b = HomeModel.of(TestFixtures.demoB(1, 1), reg, in);
@@ -227,6 +227,13 @@ public final class HomeLaneTests {
 			Evidence.verified(CaptureState.PENDING, T0, "capture")).build(), reg, in).questProgress.equals("Unknown"));
 		check("C-07 total and combat level stay unavailable without an observation", a.totalLevel.equals("Unavailable") && a.combatLevel.equals("Unavailable"));
 
+		HomeModel malformed = HomeModel.of(account("A").officialKc("scurrius", Evidence.verified(-1, T0, "bad")).build(), reg, in);
+		check("negative count is unavailable and cannot complete a milestone", malformed.kc == null
+			&& malformed.fraction() == 0 && !malformed.goalRemaining.equals("Goal complete"));
+		HomeModel invalidTarget = HomeModel.of(TestFixtures.demoA(1, 1), reg,
+			HomeInputs.synthetic("scurrius", 0, 359, 100, 100));
+		check("nonpositive milestone target cannot produce progress", invalidTarget.kc == null
+			&& invalidTarget.fraction() == 0 && !invalidTarget.showNext);
 		HomeModel out = HomeModel.of(TestFixtures.signedOut(1, 2), reg, in);
 		check("signed out: no KC, bank, activity or quest value", out.kc == null && out.tuna.equals("Raw tuna availability unknown")
 			&& out.recent.isEmpty() && out.questProgress.equals("Unknown"));
@@ -268,7 +275,7 @@ public final class HomeLaneTests {
 		size(225, 900);
 		check("composition mounts Lane A Home with no unregistered Lane A route", comp.navigator().current().equals("home")
 			&& page() != null && !comp.unregisteredRoutes().contains(RouteId.HOME));
-		check("mounted Home shows official KC and the completed goal", text("home-goal-value").equals("12 / 10 kills · demo goal")
+		check("mounted Home shows official KC and the completed goal", text("home-goal-value").equals("12 kills")
 			&& text("home-goal-remaining").equals("Goal complete"));
 		AdventureUi.Meter meter = (AdventureUi.Meter) named("home-goal-meter");
 		check("goal meter is full and accessible", meter.fraction() == 1.0
@@ -340,7 +347,7 @@ public final class HomeLaneTests {
 		size(225, 900);
 		HomePanel after = page();
 		check("a new account scope discards the A page", ok && after != null && after != before);
-		check("Account B shows only B evidence", text("home-goal-value").equals("3 / 10 kills · demo goal")
+		check("Account B shows only B evidence", text("home-goal-value").equals("3 / 10 kills")
 			&& text("home-goal-remaining").equals("7 kills remaining") && texts(comp.shell()).stream().noneMatch(t -> t.contains("Vorkath"))
 			&& ((AdventureUi.Row) named("home-cooking")).subtitle().equals("Verified bank has fewer than 27 raw tuna"));
 		check("Account B has no activity evidence", named("home-recent-unavailable") != null);
@@ -353,7 +360,8 @@ public final class HomeLaneTests {
 		fixtures.publish(TestFixtures.signedOut(generation, 2));
 		size(225, 900);
 		check("sign-out resets to Home with nothing account-specific", comp.navigator().current().equals("home")
-			&& text("home-goal-value").equals("Kill count unavailable") && named("home-recent-unavailable") != null);
+			&& shown("home-sign-in") && shown("home-tip") && named("home-goal-value") == null
+			&& named("home-dashboard") != null && !shown("home-dashboard"));
 		generation = fixtures.bind();
 		fixtures.publish(TestFixtures.demoA(generation, 1));
 		size(225, 900);

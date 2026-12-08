@@ -197,6 +197,22 @@ tasks.register('filesFilterTests', JavaExec) {
 	headless(it)
 }
 tasks.named('check') { dependsOn 'filesFilterTests' }
+tasks.register('pathfinderGoalPlannerTests', JavaExec) {
+	group = 'verification'
+	description = 'Pathfinder goal planner: requirement graph, evidence rules, banked XP, boosts, alternatives, quest points, layout'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.GoalPlannerTests'
+	headless(it)
+}
+tasks.register('pathfinderGoalMapTests', JavaExec) {
+	group = 'verification'
+	description = 'Pathfinder goal map and sidebar on shared-snapshot evidence; pass -PgoalMapShots=<dir> to save review renders'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.GoalMapTests'
+	if (project.hasProperty('goalMapShots')) args project.property('goalMapShots')
+	headless(it)
+}
+tasks.named('check') { dependsOn 'pathfinderGoalPlannerTests', 'pathfinderGoalMapTests' }
 tasks.register('p0LiveTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-01 (#9): live capture coverage, Home total/combat level, live labels, no fixture leakage'
@@ -473,4 +489,19 @@ tasks.register('raeunNativeEvidence', JavaExec) {
 		project.findProperty('raeunEvidence') ?: layout.buildDirectory.dir('raeun-evidence').get().asFile.path]
 	headless(it)
 }
-tasks.named('check') { dependsOn 'activityParityTests', 'activityRaeunTests', 'objectiveTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+tasks.register('homeDashboardTests', JavaExec) {
+	group = 'verification'
+	description = 'HOME-001: account isolation, verified Home evidence and responsive native Swing rendering'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.home.HomeDashboardTests'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'homeDashboardTests', 'activityParityTests', 'activityRaeunTests', 'objectiveTests', 'bankNavigationRegression', 'wildernessParityTests', 'verificationInputs', 'routeTests', 'r02ContractTests', 'r02LookTests', 'p0LiveTests', 'accountCacheTests', 'bankCaptureTests', 'itemIconCacheTests', 'bankPerformanceTests', 'bestInBankSlotsTests', 'outfitNativeSpriteTests', 'outfitCompactTests', 'outfitGlyphTests', 'bankHeaderLayoutTests', 'hostTests', 'liveTests', 'launcherTests', 'hostStubCheck', 'componentTests', 'hardeningTests', 'adaptiveTests', 'exposureTests', 'evidence', 'artifactCheck', 'integrationTests', 'staleSnapshotTests', 'spriteIdCheck' }
+
+tasks.register('bountiesReadinessTests', JavaExec) {
+	dependsOn tasks.named('r02testClasses')
+	classpath = sourceSets.r02test.runtimeClasspath
+	jvmArgs '-Djava.awt.headless=true'
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.bounties.BountiesReadinessTests'
+}
+tasks.named('check') { dependsOn 'bountiesReadinessTests' }

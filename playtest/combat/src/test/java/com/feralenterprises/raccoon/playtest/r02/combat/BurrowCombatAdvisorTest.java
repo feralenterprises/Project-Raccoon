@@ -17,7 +17,10 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Cell;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import gg.feral.burrow.core.AccountModePreference.Mode;
+import gg.feral.burrow.core.BestBankPlanner;
 import gg.feral.burrow.core.BossRegistry;
+import gg.feral.burrow.core.CombatStyle;
+import gg.feral.burrow.core.HybridRosters;
 import gg.feral.burrow.core.TieredOutfitterCatalog;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
@@ -29,9 +32,11 @@ import gg.feral.burrow.deathkeep.DeathKeepCaptureStore;
 import gg.feral.burrow.deathkeep.DeathKeepObservation;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -100,6 +105,37 @@ public class BurrowCombatAdvisorTest {
 		assertEquals("Tribrid · Rex Prime Supreme", BurrowCombatAdvisor.hybridMethod("Dagannoth Kings", List.of("ranged", "melee", "magic")));
 		assertEquals("Ranged + Melee (Scorching bow / Emberlight)",
 			BurrowCombatAdvisor.hybridMethod("Tormented Demons", List.of("ranged", "melee")));
+	}
+
+	@Test
+	public void structuredSwapSetsExposeOnlyBuiltStagesAtNativeSlots() {
+		var stages = new ArrayList<HybridRosters.Stage>();
+		var melee = new ArrayList<Item>(Collections.nCopies(11, null));
+		melee.set(4, new Item(4151, "Whip", 1));
+		melee.set(6, new Item(12954, "Defender", 1));
+		var ranged = new ArrayList<Item>(Collections.nCopies(11, null));
+		ranged.set(4, new Item(9185, "Crossbow", 1));
+		ranged.set(3, new Item(9242, "Bolts", 32));
+		stages.add(new HybridRosters.Stage("Melee", CombatStyle.MELEE, "", melee));
+		stages.add(new HybridRosters.Stage("Ranged", CombatStyle.RANGED, "", ranged));
+		stages.add(new HybridRosters.Stage("Magic", CombatStyle.MAGIC, "",
+			Collections.nCopies(11, null)));
+		var gear = Collections.nCopies(11, new BestBankPlanner.GearCell(null, null, BestBankPlanner.GearStatus.EMPTY, ""));
+		var inventory = Collections.nCopies(28, new BestBankPlanner.SupplyCell(null, null, BestBankPlanner.SupplyStatus.EMPTY, ""));
+		var plan = new BestBankPlanner.Plan("Test", "Hybrid", Tier.RECOMMENDED, Tier.RECOMMENDED,
+			BestBankPlanner.Verdict.READY, gear, inventory, List.of(), List.of(), List.of(),
+			0, 28, List.of(), "", null, List.of(), List.of(), List.of(), stages);
+		var sets = BurrowCombatAdvisor.swapSets(plan);
+		assertEquals(2, sets.size());
+		assertEquals(Map.of(3, 4151, 5, 12954), sets.get(0).equipment);
+		assertEquals(Map.of(3, 9185, 13, 9242), sets.get(1).equipment);
+		CombatAdvisor advisor = new BurrowCombatAdvisor((event, detail) -> { });
+		try {
+			assertEquals(25264, advisor.resolveSwapItem(11773, Set.of(6737, 25264)));
+			assertEquals(-1, advisor.resolveSwapItem(11773, Set.of(6737, 23595)));
+		} finally {
+			advisor.close();
+		}
 	}
 
 	@Test

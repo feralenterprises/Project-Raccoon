@@ -6,7 +6,14 @@ import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Label;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Style;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.TextAction;
+import com.feralenterprises.raccoon.playtest.r02.objective.Objective;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
+import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText;
+import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
+import com.feralenterprises.raccoon.playtest.r02.shared.PersonalGoalDialog;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
+import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
@@ -90,8 +97,8 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.setBorder(new EmptyBorder(7, 7, 10, 7));
 		main.add(new StatusRow());
 		main.add(card());
-		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		objectives(main);
+		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
 		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
 		if (!model.observedLoot.isEmpty()) {
@@ -666,26 +673,51 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 	/** The completed-objective gold (approved design language); also the meter fill once verified. */
 	static final Color OBJECTIVE_GOLD = new Color(0xe8c46a);
 
-	/** One card for every open objective this activity contributes to; nothing when there are none. */
+	/** The active activity's goals and its contextual creation shortcut. */
 	private void objectives(StackPanel main) {
 		if (model.state == ActivityModel.State.UNAVAILABLE || model.activityId == null || model.activityId.isEmpty()) return;
-		List<com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress> entries = context.objectives().relevantTo(model.activityId);
-		if (entries.isEmpty()) return;
+		List<ObjectiveProgress> entries = new java.util.ArrayList<>(context.objectives().relevantTo(model.activityId));
+		entries.sort(java.util.Comparator.comparing(p -> p.objective.goal == null));
+		boolean canCreate = context.snapshot().scope().live() && PersonalGoalDialog.supports(context, model.activityId)
+			&& context.objectives().board().availability == Objectives.Availability.READY;
+		if (entries.isEmpty() && !canCreate) return;
 		ThemedCard card = new ThemedCard("Objectives");
 		card.setName("activity-objectives");
 		StackPanel sub = new StackPanel(0);
 		sub.setOpaque(false);
 		sub.setBorder(new EmptyBorder(2, 8, 7, 8));
-		for (com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress p : entries) {
+		int shown = 0;
+		for (ObjectiveProgress p : entries) {
+			if (shown++ == 3) {
+				goalAction(sub, "More objectives in Feral Files ›", "activity-goals-more",
+					() -> context.navigate(RouteId.FILES, RouteRequest.Param.OBJECTIVE, p.objective.id));
+				break;
+			}
 			sub.add(new ObjectiveHead(p));
-			for (ActivityModel.Line l : ObjectiveSections.lines(p)) sub.add(new LineRow(l));
+			for (ActivityModel.Line line : ObjectiveSections.lines(p)) sub.add(new LineRow(line));
+			goalAction(sub, "View in Feral Files ›", "activity-goal-link-" + p.objective.id,
+				() -> context.navigate(RouteId.FILES, RouteRequest.Param.OBJECTIVE, p.objective.id));
 		}
-		Label n = new Label(ui, ObjectiveSections.note(entries), Style.SMALL, env.text);
-		n.setName("activity-objectives-note");
-		n.setBorder(new EmptyBorder(5, 0, 0, 0));
-		sub.add(n);
+		if (canCreate) {
+			String activity = model.activityId;
+			goalAction(sub, "Create personal goal ›", "activity-goal-new",
+				() -> PersonalGoalDialog.create(this, context, activity));
+		}
+		if (entries.stream().anyMatch(p -> p.objective.goal == null)) {
+			Label note = new Label(ui, ObjectiveSections.note(entries), Style.SMALL, env.text);
+			note.setName("activity-objectives-note");
+			note.setBorder(new EmptyBorder(5, 0, 0, 0));
+			sub.add(note);
+		}
 		card.body.add(sub);
 		main.add(card);
+	}
+
+	private void goalAction(StackPanel panel, String label, String name, Runnable callback) {
+		TextAction action = new TextAction(ui, label, env.light);
+		action.setName(name);
+		action.addActionListener(event -> callback.run());
+		panel.add(action);
 	}
 
 	/** Title and progress on one line, then a thin meter: gold once completion is verified. */
@@ -694,12 +726,12 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		private final double fraction;
 		private final boolean gold, paused;
 
-		ObjectiveHead(com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress p) {
+		ObjectiveHead(ObjectiveProgress p) {
 			title = p.objective.title;
-			value = com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText.summary(p);
-			fraction = com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText.fraction(p);
-			gold = com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText.gold(p);
-			paused = p.objective.state == com.feralenterprises.raccoon.playtest.r02.objective.Objective.State.PAUSED;
+			value = ObjectiveText.summary(p);
+			fraction = ObjectiveText.fraction(p);
+			gold = ObjectiveText.gold(p);
+			paused = p.objective.state == Objective.State.PAUSED;
 			setName("activity-objective-" + p.objective.templateId);
 		}
 

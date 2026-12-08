@@ -217,11 +217,18 @@ public final class CombatLaneTests {
 	private static void focus(CombatCatalog catalog, Registry registry, R02Assets assets) throws Exception {
 		CombatLaneTests[] tests = new CombatLaneTests[1];
 		JFrame[] window = new JFrame[1];
+		JTextField gameInput = new JTextField();
+		FixedAdvisor advisor = new FixedAdvisor();
+		AccountScope account = AccountScope.of("live-aaaaaaaaaaaa", 2);
 		SwingUtilities.invokeAndWait(() -> {
 			tests[0] = new CombatLaneTests(catalog, registry, assets, null);
+			tests[0].comp.setCombatAdvisor(advisor);
+			check("live equipment fixture is published", tests[0].fixtures.publish(
+				tests[0].equipmentRevision(account, 2, Map.of())));
 			tests[0].navigate(RouteId.OUTFIT, "scurrius");
 			window[0] = new JFrame("Lane B focus verification");
-			window[0].setContentPane(tests[0].comp.shell());
+			window[0].add(tests[0].comp.shell(), java.awt.BorderLayout.CENTER);
+			window[0].add(gameInput, java.awt.BorderLayout.SOUTH);
 			window[0].setSize(268, 900);
 			window[0].setVisible(true);
 		});
@@ -242,12 +249,37 @@ public final class CombatLaneTests {
 			robot.waitForIdle();
 			SwingUtilities.invokeAndWait(() -> check("Escape restores focus to the originating slot",
 				!lane.local().hasLocalBack() && lane.get("inventory-14", JComponent.class).isFocusOwner()));
+			SwingUtilities.invokeAndWait(() -> {
+				advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.VERIFIED);
+				lane.get("outfit-source", JComboBox.class).setSelectedIndex(1);
+			});
+			robot.waitForIdle();
+			SwingUtilities.invokeAndWait(gameInput::requestFocusInWindow);
+			robot.waitForIdle();
+			SwingUtilities.invokeAndWait(() -> {
+				check("game input holds focus before equipment changes", gameInput.isFocusOwner());
+				check("the first plan has an owned weapon", !lane.unknown("gear-4"));
+				advisor.plan = plan(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan.Validity.UNKNOWN);
+				check("new equipment evidence is published", lane.fixtures.publish(
+					lane.equipmentRevision(account, 3, Map.of(9185, 1L))));
+			});
+			robot.waitForIdle();
+			SwingUtilities.invokeAndWait(() -> {
+				check("the updated plan reached Outfitter", advisor.requests >= 2 && lane.unknown("gear-4"));
+				check("equipment updates and the completed replan leave focus in the game", gameInput.isFocusOwner());
+			});
 		} finally {
 			SwingUtilities.invokeAndWait(() -> {
 				lane.comp.dispose();
 				window[0].dispose();
 			});
 		}
+	}
+
+	private FixtureSnapshot equipmentRevision(AccountScope account, long revision, Map<Integer, Long> worn) {
+		return FixtureSnapshot.builder(account).generation(generation).revision(revision)
+			.container(new ContainerObservation(com.feralenterprises.raccoon.playtest.r02.fixture.Container.EQUIPMENT,
+				ContainerState.CURRENT, TestFixtures.T0, "Equipment fixture", worn)).build();
 	}
 
 	private static Registry registry(Path input, CombatCatalog catalog) throws IOException {
@@ -333,6 +365,16 @@ public final class CombatLaneTests {
 	private void chronicle() {
 		comp.navigator().navigate("chronicle");
 		check("Chronicle index lists all 60 encounters", count(page(), "chronicle-boss-") == 60);
+		get("chronicle-sort", JComboBox.class).setSelectedIndex(0);
+		List<String> easy = names(page(), "chronicle-boss-");
+		check("Chronicle Easy takes the recovered tier sequence", easy.get(0).equals("chronicle-boss-brutus")
+			&& easy.indexOf("chronicle-boss-scurrius") < easy.indexOf("chronicle-boss-shellbane-gryphon")
+			&& easy.indexOf("chronicle-boss-zulrah") < easy.indexOf("chronicle-boss-vorkath")
+			&& easy.indexOf("chronicle-boss-hespori") >= 58);
+		get("chronicle-sort", JComboBox.class).setSelectedIndex(1);
+		List<String> hard = names(page(), "chronicle-boss-");
+		check("Chronicle Hard reverses tiers and keeps unranked encounters last", hard.get(0).equals("chronicle-boss-the-nightmare")
+			&& hard.indexOf("chronicle-boss-hespori") >= 58);
 		screenshot("02-chronicle-index.png");
 		get("chronicle-sort", JComboBox.class).setSelectedIndex(2);
 		check("Chronicle sorts A–Z", names(page(), "chronicle-boss-").get(0).equals("chronicle-boss-abyssal-sire"));

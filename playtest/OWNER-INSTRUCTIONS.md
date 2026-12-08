@@ -11,9 +11,10 @@
 5. RuneLite opens **in your own RuneLite folder**, exactly like Burrow's developer client: your settings, your Plugin Hub
    plugins and your saved sign-in. Log in as usual, then open the Raccoon tab.
 
-At the login screen Raccoon shows the demo (footnote "Demo A · Offline"). Once you are logged in it shows only what the
-game client reports for your account (levels, experience, worn items, inventory, and your bank as of when you last
-opened it); everything else reads Unknown. The footnote then shows your character and "Live".
+At the login screen, PLAY shows a sign-in prompt on account pages. Settings and supported reference views remain
+available. Once RuneLite identifies your character, each panel shows the evidence it has for that account. Bank Memory
+can show a saved snapshot with its original capture time before you open the in-game bank. Unobserved information is
+reported as pending, unknown, or unavailable. The sidebar shows your character and "Live" after the initial reading.
 
 **What PLAY does with your RuneLite data.** RuneLite reads and writes its own folder as it always does. Raccoon never
 opens, copies or changes a sign-in file (`credentials.properties`, `jagex-accounts.dat`); it only reports which of

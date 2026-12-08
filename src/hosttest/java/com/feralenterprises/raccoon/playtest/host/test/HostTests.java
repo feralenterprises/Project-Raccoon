@@ -66,6 +66,7 @@ public final class HostTests {
 		build = Paths.get(args[0]);
 		pkgDir = args.length > 1 ? Paths.get(args[1]) : null;
 		work = Files.createTempDirectory("r02-hosttests");
+		SettingsConsolidationTests.run(T::that);
 		phaseMapping();
 		profileGuard();
 		laneDiscovery();
@@ -79,6 +80,7 @@ public final class HostTests {
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferencesTests.run(work, T::that);
 		com.feralenterprises.raccoon.playtest.r02.host.TypographyLayoutTests.run(T::that);
 		com.feralenterprises.raccoon.playtest.r02.runelite.SidebarWidthTests.run(work, T::that);
+		com.feralenterprises.raccoon.playtest.r02.runelite.SwapOverlayTests.run(T::that);
 		if (pkgDir != null) {
 			PlaytestSession.Package pkg = PlaytestSession.Package.load(pkgDir);
 			packageLoad(pkg);
@@ -317,7 +319,9 @@ public final class HostTests {
 	private static void phaseMapping() {
 		Set<String> open = new HashSet<>(Arrays.asList("STARTING", "LOGIN_SCREEN", "LOGIN_SCREEN_AUTHENTICATOR"));
 		for (String s : new String[] {"UNKNOWN", "STARTING", "LOGIN_SCREEN", "LOGIN_SCREEN_AUTHENTICATOR", "LOGGING_IN", "LOADING", "LOGGED_IN", "CONNECTION_LOST", "HOPPING"})
-			T.that("phase " + s, ClientPhase.ofGameState(s) == (open.contains(s) ? ClientPhase.OPEN : ClientPhase.SUSPENDED));
+			T.that("phase " + s, ClientPhase.ofGameState(s) == (open.contains(s) ? ClientPhase.OPEN
+				: "LOGGED_IN".equals(s) ? ClientPhase.AUTHENTICATED
+				: Set.of("CONNECTION_LOST", "LOADING", "HOPPING").contains(s) ? ClientPhase.TRANSITION : ClientPhase.SUSPENDED));
 		T.that("phase null fails closed", ClientPhase.ofGameState(null) == ClientPhase.SUSPENDED);
 		T.that("phase from a later client fails closed", ClientPhase.ofGameState("LOGGED_IN_V2") == ClientPhase.SUSPENDED);
 	}
@@ -497,7 +501,7 @@ public final class HostTests {
 			// P0 round 2: the tick re-poll of worn items and inventory (an event only; nothing is written or sent).
 			"net/runelite/api/events/GameTick",
 			// Solis review of #14: the bank capture gate reads bank widget visibility (root, items, PIN); read-only.
-			"net/runelite/api/widgets/Widget",
+			"net/runelite/api/widgets/Widget", "net/runelite/api/widgets/WidgetItem", "net/runelite/client/ui/overlay/WidgetItemOverlay",
 			// Owner native at 06c7155: the appearance confirms nothing is worn when the server sends no worn container.
 			"net/runelite/api/PlayerComposition",
 			// R02 Current Activity (Burrow's engine): game messages and the local player's tile; read-only, nothing sent.
@@ -553,7 +557,9 @@ public final class HostTests {
 			"net/runelite/api/Client.getDraggedWidget")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
-		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice"));
+		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice", "getItemOutline"));
+		T.that("scan: swap overlay only reads current item widget geometry and quantity",
+			subset(glue.methods, "net/runelite/api/widgets/WidgetItem.", "getWidget", "getCanvasBounds", "getQuantity"));
 		T.that("scan: event bus used only to register and unregister host subscribers", subset(glue.methods, "net/runelite/client/eventbus/EventBus.", "register", "unregister"));
 		// Bank controls use two client-only click targets and shorten the title of their own selected view.
 		T.that("scan: widgets only used for bank geometry, click targets, temporary title and reading the native rail", subset(glue.methods, "net/runelite/api/widgets/Widget.",
@@ -562,7 +568,7 @@ public final class HostTests {
 			"isHidden", "getBounds", "getScrollY", "getChildren", "getDynamicChildren", "getItemId", "setChildren", "getIndex", "createChild", "getText", "getFont", "setText", "setTextColor", "setName", "getName",
 			"setHidden", "setPos", "setSize", "setAction", "clearActions", "setOnOpListener", "setHasListener", "setClickMask", "setNoClickThrough",
 			"revalidate"));
-		T.that("scan: the overlay manager only adds and removes the bank icon overlay",
+		T.that("scan: the overlay manager only adds and removes overlays",
 			subset(glue.methods, "net/runelite/client/ui/overlay/OverlayManager.", "add", "remove"));
 		T.that("scan: Bank Tags view access is restricted to selection, layout and release", subset(glue.methods, "net/runelite/client/plugins/banktags/BankTagsPlugin.",
 			"openTag", "closeBankTag", "getActiveTag", "getActiveLayout", "getInjector"));
@@ -584,7 +590,7 @@ public final class HostTests {
 			&& subset(glue.methods, "net/runelite/client/events/ConfigChanged.", "getGroup", "getKey")
 			&& subset(glue.methods, "net/runelite/client/util/Text.", "standardize", "fromCSV", "toCSV", "removeTags"));
 		T.that("scan: configuration profile identity and pre-init script are read-only",
-			subset(glue.methods, "net/runelite/client/config/ConfigProfile.")
+			subset(glue.methods, "net/runelite/client/config/ConfigProfile.", "getId")
 				&& subset(glue.methods, "net/runelite/api/events/ScriptPreFired.", "getScriptId"));
 		T.that("scan: shutdown only registers the session write receipt", subset(glue.methods,
 			"net/runelite/client/events/ClientShutdown.", "waitFor"));
@@ -792,11 +798,36 @@ public final class HostTests {
 	 * indirectly (a page dispatching SWITCH_SCENARIO, RESET_OBSERVATIONS or REFRESH_CAPTURE, or a direct session call).
 	 */
 	private static void playSeparation(PlaytestSession.Package pkg) throws Exception {
-		PlaytestSession s = edt(() -> new PlaytestSession(pkg, new DefaultFontSource(), null, Collections.emptyList(), RunRecord.memory()));
+		Map<RouteId, com.feralenterprises.raccoon.playtest.r02.shared.RouteContext> contexts = new java.util.EnumMap<>(RouteId.class);
+		List<RouteRegistration> routes = new ArrayList<>();
+		for (RouteId route : RouteId.values()) {
+			routes.add(new RouteRegistration(route, com.feralenterprises.raccoon.playtest.r02.shared.Lane.owning(route).name(), context -> {
+				contexts.put(route, context);
+				return new JPanel();
+			}));
+		}
+		PlaytestSession s = edt(() -> new PlaytestSession(pkg, new DefaultFontSource(), null, routes, RunRecord.memory()));
 		edt(() -> { s.setMode(PlaytestSession.Mode.PLAY); s.start(ClientPhase.OPEN); return null; });
+		checkNeutral(s, "Signed out");
+		crawl(s);
+		T.that("PLAY signed out mounts Home, Settings and static reference routes only", contexts.keySet().equals(Set.of(
+			RouteId.HOME, RouteId.SETTINGS, RouteId.OUTFIT, RouteId.PATHFINDER, RouteId.CHRONICLE, RouteId.FRIENDS)));
+		edt(() -> {
+			var settings = contexts.get(RouteId.SETTINGS);
+			T.that("PLAY signed out Settings is outside preview", !settings.preview());
+			settings.setAppearance(settings.appearance().withSize(com.feralenterprises.raccoon.playtest.r02.fixture.Appearance.Size.LARGE));
+			return null;
+		});
+		T.that("PLAY signed out can change typography", s.fixtures().appearance().size().name().equals("LARGE"));
+		T.that("PLAY dispatcher refuses directly offered demo and signed-out fixture snapshots", edt(() -> {
+			int generation = s.fixtures().generation();
+			return !s.fixtures().publish(com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.demoA(generation, 2))
+				&& !s.fixtures().publish(com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures.signedOut(generation, 2));
+		}));
 		T.that("PLAY at the login screen: simulated account selection and variations are refused",
 			!edt(() -> s.selectAccount("B")) && !edt(() -> s.vary("bank", x -> x)));
-		edt(() -> { s.clientPhase(ClientPhase.SUSPENDED); return null; });
+		edt(() -> { s.clientPhase(ClientPhase.AUTHENTICATED); return null; });
+		checkNeutral(s, "Waiting for account data");
 		LiveObservation o = LiveObservation.builder(LiveObservation.accountKey(77L), Instant.parse("2026-11-29T12:00:00Z"))
 			.skill("ATTACK", 70, 737_627L).equipment(Collections.singletonMap(4151, 1L)).inventory(Collections.singletonMap(385, 4L)).build();
 		edt(() -> s.live(o));
@@ -811,7 +842,44 @@ public final class HostTests {
 		FixtureSnapshot after = edt(() -> s.fixtures().current());
 		T.that("PLAY signed in: no fixture action or simulated control changes the live observation (scope "
 			+ after.scope() + ", revision " + after.revision() + ")", after == live && after.scope().live());
+		crawl(s);
+		T.that("PLAY authenticated visits every route", contexts.keySet().size() == RouteId.values().length);
+		var oldBankPage = contexts.get(RouteId.BANK);
+		edt(() -> { s.clientPhase(ClientPhase.TRANSITION); return null; });
+		checkNeutral(s, "Waiting for the game connection");
+		T.that("PLAY transition blocks live readings until the client reconnects", !edt(() -> s.live(o)));
+		edt(() -> { s.clientPhase(ClientPhase.AUTHENTICATED); s.live(o); return null; });
+		T.that("PLAY after the hop shows the same account again", s.fixtures().current().scope().account().equals(o.accountKey()));
+		edt(() -> { s.clientPhase(ClientPhase.OPEN); return null; });
+		checkNeutral(s, "Signed out");
+		contexts.clear();
+		crawl(s);
+		T.that("PLAY after logout does not reconstruct personal pages", !contexts.containsKey(RouteId.BANK) && !contexts.containsKey(RouteId.ACTIVITY));
+		LiveObservation b = LiveObservation.builder(LiveObservation.accountKey(78L), o.observedAt()).build();
+		edt(() -> { s.clientPhase(ClientPhase.AUTHENTICATED); s.live(b); return null; });
+		T.that("PLAY second account has unknown skills and bank rather than the previous account's evidence",
+			s.fixtures().current().scope().account().equals(b.accountKey()) && !s.fixtures().current().skill("attack").level().hasValue()
+			&& s.fixtures().current().container(com.feralenterprises.raccoon.playtest.r02.fixture.Container.BANK).items().isEmpty());
+		T.that("PLAY disposed account A context cannot read account B", edt(() -> !oldBankPage.snapshot().scope().signedIn()));
 		edt(() -> { s.dispose(); return null; });
+	}
+
+	private static void crawl(PlaytestSession s) throws Exception {
+		edt(() -> {
+			for (RouteId route : RouteId.values()) s.composition().navigator().navigate(route.id());
+			return null;
+		});
+	}
+
+	private static void checkNeutral(PlaytestSession s, String footnote) throws Exception {
+		T.that("PLAY " + footnote + " has no account evidence", edt(() -> {
+			FixtureSnapshot snapshot = s.fixtures().current();
+			return s.selection() == null && s.liveScope() == null && footnote.equals(s.footnote())
+				&& !snapshot.scope().signedIn() && !snapshot.officialKc("scurrius").hasValue()
+				&& snapshot.archive().isEmpty() && !snapshot.skill("attack").level().hasValue()
+				&& snapshot.container(com.feralenterprises.raccoon.playtest.r02.fixture.Container.BANK).state()
+					== com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState.UNAVAILABLE;
+		}));
 	}
 
 	private static Path profile(String name) throws IOException {
@@ -827,6 +895,7 @@ public final class HostTests {
 		p.setProperty(ProfileGuard.PROFILE_PROPERTY, profile.toString());
 		if (pkg != null) p.setProperty(HostLifecycle.PACKAGE, pkg);
 		p.setProperty(HostLifecycle.RUN, "run-test");
+		p.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_REVIEW);
 		p.setProperty(HostLifecycle.COMMIT, "0123456789abcdef0123456789abcdef01234567");
 		return p;
 	}
@@ -860,7 +929,7 @@ public final class HostTests {
 		T.that("lifecycle: size listener removed", shell.getComponentListeners().length == 0);
 		Path log = rl.resolve("raccoon-r02-playtest/run-test/events.log");
 		String events = new String(Files.readAllBytes(log), StandardCharsets.UTF_8);
-		T.that("record: run events on disk", events.contains(" start ") && events.contains(" scope ") && events.contains(" phase SUSPENDED") && events.contains("teardown clean"));
+		T.that("record: run events on disk", events.contains(" start ") && events.contains(" scope ") && events.contains(" phase AUTHENTICATED") && events.contains("teardown clean"));
 		T.that("record: no package path or home path written", !events.contains(pkgDir.toString()) && !events.contains(System.getProperty("user.home")) && !events.contains(work.toString()));
 
 		// Stop before the load finishes: the late load is discarded, nothing mounts.
@@ -915,6 +984,7 @@ public final class HostTests {
 		System.setProperty(ProfileGuard.PROFILE_PROPERTY, prof.toString());
 		System.setProperty(HostLifecycle.PACKAGE, pkgDir.toString());
 		System.setProperty(HostLifecycle.RUN, "run-plugin");
+		System.setProperty(HostLifecycle.MODE, HostLifecycle.MODE_REVIEW);
 		Class<?> pc = Class.forName("com.feralenterprises.raccoon.playtest.r02.runelite.R02PlaytestPlugin");
 		Object plugin = pc.getDeclaredConstructor().newInstance();
 		net.runelite.client.ui.ClientToolbar toolbar = new net.runelite.client.ui.ClientToolbar();
