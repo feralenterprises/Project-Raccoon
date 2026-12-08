@@ -1,0 +1,7 @@
+restore switch=false before=60 after=120 extra=60 fenced=0 foreign_after_switch=0
+restore switch=true before=61 after=62 extra=1 fenced=60 foreign_after_switch=0
+account cache n=10 cached=10 postgc_KiB=2627 delta_KiB=648 saved_files=10 saved_bytes=128090 writes=10
+account cache n=40 cached=40 postgc_KiB=4542 delta_KiB=2563 saved_files=40 saved_bytes=512360 writes=40
+account cache n=100 cached=100 postgc_KiB=8361 delta_KiB=6382 saved_files=100 saved_bytes=1280900 writes=100
+diagnostics file=false n=4096 median_us=8.38 p95_us=30.67 max_us=10640.69 heap_delta_KiB=527 retained_lines=4096 disk_bytes=0
+diagnostics file=true n=4096 median_us=22.81 p95_us=275.48 max_us=4022.08 heap_delta_KiB=479 retained_lines=4096 disk_bytes=249856

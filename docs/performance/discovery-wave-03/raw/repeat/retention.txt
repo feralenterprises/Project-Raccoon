@@ -1,0 +1,15 @@
+verified package load ms=3128.43
+lane load background caller ms=1103.84 routes=14
+before composition heap_KiB=63840 active_threads=6
+composition first mounted route_ms=1151.968
+8 xp updates ms=2046.38 EDT_KiB/op=91717.4 listeners=13
+idle_wall_ms=1080.7 EDTcpu_ms=54.591 EDT_KiB=0.2
+cycle=0 all_routes_heap_KiB=85499 after_swap_heap_KiB=77088 after_dispose_heap_KiB=76641 old_pages_alive=1/14 new_pages_after_dispose=0/2 listeners=0
+composition first mounted route_ms=2.676
+8 xp updates ms=1661.07 EDT_KiB/op=89301.2 listeners=13
+idle_wall_ms=1001.6 EDTcpu_ms=0.141 EDT_KiB=0.2
+cycle=1 all_routes_heap_KiB=85524 after_swap_heap_KiB=77093 after_dispose_heap_KiB=76644 old_pages_alive=1/14 new_pages_after_dispose=0/2 listeners=0
+composition first mounted route_ms=2.519
+8 xp updates ms=2055.00 EDT_KiB/op=89183.4 listeners=13
+idle_wall_ms=1002.0 EDTcpu_ms=0.193 EDT_KiB=0.2
+cycle=2 all_routes_heap_KiB=85527 after_swap_heap_KiB=77096 after_dispose_heap_KiB=76647 old_pages_alive=1/14 new_pages_after_dispose=0/2 listeners=0

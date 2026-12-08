@@ -16,3 +16,5 @@ Start, idle and burst measurements are scoped to their fixtures. Blank native co
 | Sustained gameplay | No opportunity to run the required signed-in session. Tested XP bursts and synthetic bank, store and compute workloads. | Multi-hour peak RSS, steady post-GC trend, GC pauses, file I/O, network and frame tail distributions pending. |
 
 Queue budgets distinguish replaceable base writes, reliable append/session receipts, the latest solver request and mandatory liveness. Disk evidence includes 4,096 file receipts at 249,856 bytes and 100 synthetic saved accounts at 1,280,900 bytes. Socket bytes, native client-thread occupancy, actual Windows queue depths and total process delta remain unavailable. [Measured baseline](MEASURED-BASELINES.md) · [Windows procedure](WINDOWS-VALIDATION-PLAN.md) · [Proposed budgets](../consolidation/PERFORMANCE-REGRESSION-CONTRACT.md)
+
+Repeat replay preserved ~0.2 KiB EDT allocation per idle window, but the first idle-window EDT CPU was 54.591 ms (~1.081 s wall) followed by 0.141 and 0.193 ms. Use steady, repeated settling windows before proposing a numerical idle CPU gate. [Repeat receipt](raw/repeat/retention.txt)
