@@ -144,6 +144,13 @@ public final class GoalPlannerTests {
 		check("EITHER-1 an either/or line is met by owning its checkable alternative, else unknown (never \"need N more\")",
 			withCoins != null && "DONE".equals(withCoins.get("status")) && "Have 1,950 coins".equals(withCoins.get("sub"))
 				&& without != null && "UNKNOWN".equals(without.get("status")) && String.valueOf(without.get("sub")).contains("or have 1,950 coins"));
+		Map<String, String> rd = p.readiness(new Account(everySkill));
+		Map<String, Object> partial = acct(bank(0), true); // seven skills read: Agility unknown
+		Map<String, String> rdPartial = p.readiness(new Account(partial));
+		Map<String, String> rdNone = p.readiness(new Account(new LinkedHashMap<>()));
+		check("READY-1 start readiness comes from evidence: ready, locked, or unknown when a requirement can't be read",
+			"READY".equals(rd.get("COOKS_ASSISTANT")) && "LOCKED".equals(rd.get("DESERT_TREASURE_II"))
+				&& "UNKNOWN".equals(rdPartial.get("THE_DIG_SITE")) && "UNKNOWN".equals(rdNone.get("COOKS_ASSISTANT")));
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))

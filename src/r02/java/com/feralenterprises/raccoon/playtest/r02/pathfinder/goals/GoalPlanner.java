@@ -254,6 +254,67 @@ public final class GoalPlanner {
 		return out;
 	}
 
+	/**
+	 * Start readiness for every quest and miniquest from the account's evidence, cheaply (no plan): DONE (finished),
+	 * STARTED, READY (every start requirement verifiably met), LOCKED (one verifiably not met) or UNKNOWN (no quest
+	 * evidence, or a requirement that can't be read). Items to bring are not start requirements and don't count.
+	 */
+	public Map<String, String> readiness(Account a) {
+		Map<String, String> out = new LinkedHashMap<>();
+		for (Knowledge.Node n : k.nodes.values()) {
+			if (!(n.isQuest() || n.isMiniquest())) continue;
+			String st = a.questState(n.id);
+			if ("FINISHED".equals(st)) { out.put(n.id, "DONE"); continue; }
+			if ("IN_PROGRESS".equals(st)) { out.put(n.id, "STARTED"); continue; }
+			if (st == null) { out.put(n.id, "UNKNOWN"); continue; }
+			String r = "READY";
+			for (Knowledge.Req q : n.requires) {
+				Boolean m = metTri(a, q);
+				if (Boolean.FALSE.equals(m)) { r = "LOCKED"; break; }
+				if (m == null) r = "UNKNOWN";
+			}
+			out.put(n.id, r);
+		}
+		return out;
+	}
+
+	/** Whether a start requirement is met: true, false, or null when the evidence can't tell. */
+	private Boolean metTri(Account a, Knowledge.Req r) {
+		switch (r.kind) {
+			case "quest": {
+				String st = a.questState(r.quest);
+				if (st == null) return null;
+				return "FINISHED".equals(st) || (!"FINISHED".equals(r.state) && "IN_PROGRESS".equals(st));
+			}
+			case "skill": {
+				Integer l = a.levels.get(r.skill);
+				if (l == null || r.level == null) return null;
+				if (l >= r.level) return true;
+				return a.levelsStale.contains(r.skill) ? null : false;
+			}
+			case "questPoints": { Integer q = a.questPoints(k); return q == null || r.points == null ? null : q >= r.points; }
+			case "combatLevel": { Integer c = a.combatLevel != null ? a.combatLevel : combatLevel(a); return c == null || r.level == null ? null : c >= r.level; }
+			case "spellbook": return a.spellbook == null || r.spellbook == null ? null : a.spellbook.equals(r.spellbook);
+			case "item": {
+				if (r.itemIds.isEmpty()) return null;
+				if (a.ownedNow(r.itemIds) >= r.quantity) return true;
+				return a.ownershipComplete() ? false : null;
+			}
+			case "any":
+			case "all": {
+				boolean or = "any".equals(r.kind) || "OR".equalsIgnoreCase(r.logic);
+				boolean unknown = false;
+				for (Knowledge.Req sub : r.of) {
+					Boolean m = metTri(a, sub);
+					if (m == null) unknown = true;
+					else if (m == or) return or;
+				}
+				return unknown ? null : !or;
+			}
+			default: return null;
+		}
+	}
+
 	private static Map<String, Object> goalEntry(String id, String name, String type, String difficulty) {
 		Map<String, Object> m = new LinkedHashMap<>();
 		m.put("id", id);
@@ -1541,7 +1602,8 @@ public final class GoalPlanner {
 				break;
 			}
 			case "COMBAT": {
-				Integer have = b.a.combatLevel;
+				// The client's combat level when stated, else the game formula over verified skills.
+				Integer have = b.a.combatLevel != null ? b.a.combatLevel : combatLevel(b.a);
 				int need = (Integer) n.detail.get("need");
 				s = have == null ? UNKNOWN : have >= need ? DONE : READY;
 				n.sub = have == null ? "Combat level unknown" : have + " / " + need;

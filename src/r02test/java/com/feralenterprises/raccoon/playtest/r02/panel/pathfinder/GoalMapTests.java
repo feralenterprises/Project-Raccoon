@@ -208,6 +208,11 @@ public final class GoalMapTests {
 		check("SIDE-5 an item next step names the quest it is for",
 			curStep == null || !"ITEM".equals(curStep.kind) || (nextSub instanceof com.feralenterprises.raccoon.ui.component.TextBlock
 				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) nextSub).text().matches("Get .+ for .+\\.")));
+		java.util.List<GoalPicker.Choice> picks = GoalPicker.choices(side);
+		check("PICK-1 the goal picker lists quests the account can start now first, from verified evidence",
+			!picks.isEmpty() && picks.get(0).text.startsWith("Ready now · ")
+				&& picks.stream().anyMatch(c -> c.text.equals("Ready now · Cook's Assistant"))
+				&& picks.stream().anyMatch(c -> c.text.endsWith("Cook's Assistant — ready")));
 		java.awt.Component readyNow = PathfinderPanel.find(bar, "pf-pg-ready-now");
 		java.awt.Component readyTraining = PathfinderPanel.find(bar, "pf-pg-ready-training");
 		check("SIDE-4 the readiness card says what can be done now and the best-case training left",

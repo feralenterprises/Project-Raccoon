@@ -78,6 +78,12 @@ final class GoalSession {
 		return this;
 	}
 
+	/** Start readiness per quest and miniquest from the current evidence (cheap: no plan). Empty without knowledge. */
+	java.util.Map<String, String> readiness() {
+		Account a = snapshot == null || knowledge == null ? null : SnapshotAccount.of(snapshot, knowledge, clock.instant());
+		return a == null || planner == null ? java.util.Collections.emptyMap() : planner.readiness(a);
+	}
+
 	String loadError() { return loadError; }
 	String goal() { return goal; }
 	boolean hideDone() { return hideDone; }
