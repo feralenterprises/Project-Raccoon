@@ -20,6 +20,7 @@ import com.feralenterprises.raccoon.ui.component.Card;
 import com.feralenterprises.raccoon.ui.component.Expandable;
 import com.feralenterprises.raccoon.ui.component.RDropdown;
 import com.feralenterprises.raccoon.ui.component.SearchField;
+import com.feralenterprises.raccoon.ui.component.TextBlock;
 import com.feralenterprises.raccoon.ui.component.SegmentedSelector;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
@@ -37,7 +38,10 @@ import java.awt.Point;
 import java.awt.image.BufferedImage;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -46,9 +50,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
+import javax.swing.Icon;
 import javax.swing.JComponent;
-import javax.swing.JPanel;
+import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 
 import static com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.*;
 
@@ -83,7 +90,11 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	private final StackPanel rows = new StackPanel(4);
 	private final StackPanel detailBody = new StackPanel(5);
 	private final SearchField search;
-	private final Map<String, JComponent> openers = new LinkedHashMap<>();
+	private final Map<Encounter, IndexRow> indexRows = new LinkedHashMap<>();
+	// Portrait and style derivatives are owned by this scoped page.
+	private final Map<BufferedImage, Map<Dimension, Icon>> scaledArt = new IdentityHashMap<>();
+	private int defeated = -1, atZero = -1;
+	private List<Object> detailEvidence;
 	private Category category = Category.ALL;
 	private Sort sort = Sort.EASY;
 	private String approach = "all", query = "";
@@ -132,10 +143,11 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		add(details);
 		details.setVisible(false);
 		context.onSnapshot(s -> {
-			if (selected == null) renderIndex();
-			else renderDetailBody();
+			if (selected == null) refreshIndex();
+			else refreshDetail();
 		});
-		renderIndex();
+		refreshIndex();
+		renderRows();
 	}
 
 	private Card ledgerHeader() {
@@ -181,14 +193,14 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 			+ (e.status() == EvidenceStatus.STALE ? " · saved observation" : "");
 	}
 
-	private String kcLabel(Encounter encounter) {
-		if (KINGS.equals(encounter.key)) return "Individual KC · Rex, Prime, Supreme";
-		Evidence<Integer> value = kc(encounter);
+	private Evidence<Integer> manualKc(Encounter encounter) {
 		String key = context.registry().encounter(encounter.key).map(EncounterDef::kcKey).orElse(null);
-		if (!value.hasValue() && key != null) {
-			Evidence<Integer> manual = context.snapshot().manualKc(key);
-			if (manual.hasValue()) return quantity(manual.value()) + " · manual";
-		}
+		return key == null ? Evidence.unknown() : context.snapshot().manualKc(key);
+	}
+
+	private String kcLabel(Encounter encounter, Evidence<Integer> value, Evidence<Integer> manual) {
+		if (KINGS.equals(encounter.key)) return "Individual KC · Rex, Prime, Supreme";
+		if (!value.hasValue() && manual.hasValue()) return quantity(manual.value()) + " · manual";
 		return value.hasValue() ? quantity(value.value()) + " KC" + (current(value) ? "" : " · saved")
 			: "KC " + kcValue(value).toLowerCase(Locale.ROOT);
 	}
@@ -213,15 +225,20 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return "Access unverified";
 	}
 
-	private void renderIndex() {
+	private void refreshIndex() {
 		int done = 0, zero = 0;
 		for (Encounter e : catalog.encounters()) {
 			Evidence<Integer> kc = kc(e);
+			IndexRow row = indexRows.get(e);
+			if (row != null) row.refresh(kc);
 			if (current(kc)) {
 				if (kc.value() == 0) zero++;
 				else done++;
 			}
 		}
+		if (done == defeated && zero == atZero) return;
+		defeated = done;
+		atZero = zero;
 		int total = catalog.encounters().size();
 		int unknown = total - done - zero;
 		totals.removeAll();
@@ -229,7 +246,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		totals.add(title(ui, noCounts ? "Boss KC unavailable" : done + " / " + total + " bosses defeated"));
 		totals.add(new LedgerProgress(ui, done, zero, total));
 		totals.add(note(ui, noCounts ? "No kill counts observed" : zero + " bosses at 0 KC · " + unknown + " with unknown KC"));
-		renderRows();
+		totals.revalidate();
+		totals.repaint();
 	}
 
 	private Comparator<Encounter> order() {
@@ -246,37 +264,86 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 
 	private void renderRows() {
 		rows.removeAll();
-		openers.clear();
+		indexRows.clear();
 		List<Encounter> matches = catalog.encounters().stream().filter(e -> category.accepts(group(e)) && e.matches(query)
 			&& (approach.equals("all") || e.approaches.contains(approach))).sorted(order()).collect(Collectors.toList());
 		if (matches.size() < catalog.encounters().size() && !matches.isEmpty())
 			rows.add(note(ui, matches.size() + " of " + catalog.encounters().size() + " bosses"));
 		if (matches.isEmpty()) rows.add(note(ui, "No matching bosses."));
 		for (Encounter e : matches) {
-			StackPanel text = new StackPanel(2);
-			text.add(title(ui, name(e)));
-			text.add(note(ui, kcLabel(e)));
-			text.add(note(ui, e.difficulty + (locked(e) ? " · Locked" : "")));
-			if (!e.approaches.isEmpty()) text.add(icons(e.approaches));
-			FolioButton entry = new FolioButton(ui, "chronicle-boss-" + e.key,
-				name(e) + ", " + kcLabel(e) + ", " + access(e) + ", " + e.difficulty, portraitRow(e, text, 47, 49),
-				() -> open(e, false));
-			rows.add(entry);
-			openers.put(e.key, entry);
+			IndexRow row = new IndexRow(e);
+			indexRows.put(e, row);
+			rows.add(row.button);
 		}
 		revalidate();
 		repaint();
 	}
 
+	private final class IndexRow {
+		final Encounter encounter;
+		final String name;
+		final TextBlock count = note(ui, "");
+		final TextBlock difficulty = note(ui, "");
+		final FolioButton button;
+		Evidence<Integer> official, manual;
+		String accessLabel;
+
+		IndexRow(Encounter encounter) {
+			this.encounter = encounter;
+			name = name(encounter);
+			StackPanel labels = new StackPanel(2);
+			labels.add(title(ui, name));
+			labels.add(count);
+			labels.add(difficulty);
+			if (!encounter.approaches.isEmpty()) labels.add(icons(encounter.approaches));
+			button = new FolioButton(ui, "chronicle-boss-" + encounter.key, name, portraitRow(encounter, labels, 47, 49),
+				() -> open(encounter, false));
+			refresh(kc(encounter));
+		}
+
+		void refresh(Evidence<Integer> next) {
+			Evidence<Integer> nextManual = next.hasValue() ? Evidence.unknown() : manualKc(encounter);
+			String nextAccess = access(encounter);
+			if (sameCount(official, next) && sameCount(manual, nextManual) && nextAccess.equals(accessLabel)) return;
+			String kc = kcLabel(encounter, next, nextManual);
+			String level = encounter.difficulty + (locked(encounter) ? " · Locked" : "");
+			if (!count.text().equals(kc)) count.setText(kc);
+			if (!difficulty.text().equals(level)) difficulty.setText(level);
+			String label = name + ", " + kc + ", " + nextAccess + ", " + encounter.difficulty;
+			button.getAccessibleContext().setAccessibleName(label);
+			button.setToolTipText(label);
+			official = next;
+			manual = nextManual;
+			accessLabel = nextAccess;
+		}
+	}
+
+	private static boolean sameCount(Evidence<Integer> a, Evidence<Integer> b) {
+		return a != null && a.status() == b.status() && (!a.hasValue() || Objects.equals(a.value(), b.value()));
+	}
+
 	private JPanel icons(List<String> styles) {
 		JPanel row = new JPanel(new FlowLayout(FlowLayout.LEADING, 3, 0));
 		row.setOpaque(false);
-		for (String style : styles) row.add(picture(ui, styleIcon(context.assets(), style), CombatCatalog.styleName(style), 13, 13));
+		for (String style : styles) row.add(cachedArt(styleIcon(context.assets(), style), CombatCatalog.styleName(style), 13, 13));
 		return row;
 	}
 
+	private JLabel cachedArt(BufferedImage image, String description, int width, int height) {
+		if (image == null) return picture(ui, null, description, width, height);
+		Dimension size = new Dimension(width, height);
+		Icon scaled = scaledArt.computeIfAbsent(image, ignored -> new LinkedHashMap<>())
+			.computeIfAbsent(size, ignored -> icon(image, width, height));
+		JLabel label = new JLabel(scaled, SwingConstants.CENTER);
+		label.getAccessibleContext().setAccessibleName(description);
+		label.setToolTipText(description);
+		label.setForeground(ui.palette().muted);
+		label.setPreferredSize(size);
+		return label;
+	}
+
 	private PictureRow portraitRow(Encounter e, JComponent body, int width, int height) {
-		return new PictureRow(picture(ui, context.assets().portrait(e.key), name(e), width, height), body, width, height, 6);
+		return new PictureRow(cachedArt(context.assets().portrait(e.key), name(e), width, height), body, width, height, 6);
 	}
 
 	private void open(Encounter e, boolean typed) {
@@ -286,14 +353,15 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		tab = Tab.OVERVIEW;
 		index.setVisible(false);
 		details.removeAll();
+		detailEvidence = null;
 		SegmentedSelector tabs = new SegmentedSelector(ui, "Overview", "Drops", "Trips");
 		tabs.setName("chronicle-tabs");
 		tabs.getAccessibleContext().setAccessibleName("Encounter detail tabs");
-		tabs.addSelectionListener(i -> { tab = Tab.values()[i]; renderDetailBody(); });
+		tabs.addSelectionListener(i -> { tab = Tab.values()[i]; refreshDetail(); });
 		// Keep tab and header controls in place while the observed account values are refreshed.
 		details.add(detailBody);
 		details.setVisible(true);
-		renderDetailBody();
+		refreshDetail();
 		details.add(tabs, 1);
 		onBackChanged.run();
 		restore(this, tabs, new Point());
@@ -315,14 +383,87 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return context.snapshot().archive().isEmpty() ? "No saved sessions" : "Saved observations";
 	}
 
-	private void renderDetailBody() {
+	private void refreshDetail() {
 		Encounter e = selected;
+		List<ArchiveRecord> records = records(e);
+		List<Object> evidence = detailEvidence(e, records);
+		if (evidence.equals(detailEvidence)) return;
+		renderDetailBody(e, records);
+		detailEvidence = evidence;
+	}
+
+	private List<Object> detailEvidence(Encounter e, List<ArchiveRecord> records) {
+		FixtureSnapshot snapshot = context.snapshot();
+		List<Object> evidence = new ArrayList<>(List.of(snapshot.scope(), tab, access(e), archiveStatus(), archiveKnown(),
+			kcLabel(e, kc(e), manualKc(e))));
+		switch (tab) {
+			case OVERVIEW:
+				if (KINGS.equals(e.key)) {
+					for (String king : List.of("rex", "prime", "supreme")) {
+						String exactKey = "dagannoth-" + king;
+						addCountEvidence(evidence, context.registry().encounter(exactKey).map(EncounterDef::kcKey).orElse(exactKey));
+					}
+				} else context.registry().encounter(e.key).map(EncounterDef::kcKey).ifPresent(key -> addCountEvidence(evidence, key));
+				evidence.add(kcValue(kc(e)));
+				evidence.add(displayedValue(personalBest(e)));
+				for (FixtureSnapshot.CombatAchievement task : matchingAchievements(e)) {
+					evidence.add(List.of(task.name(), task.tier(), displayedValue(task.completed())));
+				}
+				String kind = "barrows".equals(e.key) ? "chests" : "kills";
+				evidence.add(records.stream().map(r -> sessionCount(e, r, kind)).filter(Objects::nonNull).collect(Collectors.toList()));
+				break;
+			case DROPS:
+				// Page matching and qualification use the same scoped inputs as the renderer.
+				evidence.add(displayedValue(kc(e)));
+				for (FixtureSnapshot.CollectionPage page : matchingCollectionPages(e)) {
+					evidence.add(List.of(page.title(), page.items()));
+					addCollectionEvidence(snapshot, page.items().keySet(), evidence);
+				}
+				matchingObservedPages(e).forEach(page -> {
+					evidence.add(page);
+					addCollectionEvidence(snapshot, page.getValue().keySet(), evidence);
+				});
+				for (Reward reward : e.rewards) {
+					if (reward.id != null) evidence.add(snapshot.collectionItemStatus(reward.id));
+				}
+				for (ArchiveRecord record : records) evidence.add(List.of(sessionLoot(e, record), record.itemNames()));
+				for (ImportedLoot row : matchingImported(e)) evidence.add(List.of(row.name(), row.encounters(), row.items()));
+				break;
+			case TRIPS:
+				String unit = "barrows".equals(e.key) ? "chests" : "kills";
+				for (ArchiveRecord record : records) {
+					evidence.add(Arrays.asList(record.id(), record.started(), sessionCount(e, record, unit)));
+				}
+				for (ImportedLoot row : matchingImported(e)) evidence.add(List.of(row.name(), row.encounters()));
+				break;
+			default: throw new AssertionError(tab);
+		}
+		return evidence;
+	}
+
+	private void addCountEvidence(List<Object> evidence, String key) {
+		FixtureSnapshot snapshot = context.snapshot();
+		evidence.add(kcValue(snapshot.officialKc(key)));
+		evidence.add(displayedValue(snapshot.manualKc(key)));
+		evidence.add(context.canEnterManualKc(snapshot.scope(), key));
+	}
+
+	// These controls display status and value. Evidence timestamps matter only where they resolve competing observations.
+	private static List<?> displayedValue(Evidence<?> evidence) {
+		return evidence.hasValue() ? List.of(evidence.status(), evidence.value()) : List.of(evidence.status());
+	}
+
+	private static void addCollectionEvidence(FixtureSnapshot snapshot, Set<Integer> items, List<Object> evidence) {
+		for (int id : items) evidence.add(List.of(id, snapshot.collectionItemStatus(id), snapshot.collectionQuantity(id)));
+	}
+
+	private void renderDetailBody(Encounter e, List<ArchiveRecord> records) {
 		detailBody.removeAll();
 		// The hero belongs before the stable tabs; only the body changes on a tab switch.
 		StackPanel names = new StackPanel(2);
 		names.add(title(ui, name(e)));
 		names.add(note(ui, group(e) + " · " + e.difficulty));
-		names.add(text(ui, kcLabel(e)));
+		names.add(text(ui, kcLabel(e, kc(e), manualKc(e))));
 		names.add(note(ui, access(e)));
 		if (!e.approaches.isEmpty()) names.add(icons(e.approaches));
 		Card hero = new Card(ui, null).addAll(portraitRow(e, names, 53, 64), note(ui, archiveStatus()));
@@ -330,7 +471,6 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		details.add(hero, 0);
 		WildernessSafety.Result risk = WildernessSafety.boss(context.snapshot(), e.key, e.category);
 		if (risk.wilderness()) detailBody.add(WildernessWarnings.card(ui, risk));
-		List<ArchiveRecord> records = records(e);
 		switch (tab) {
 			case OVERVIEW: overview(e, records); break;
 			case DROPS: drops(e, records); break;
@@ -390,14 +530,17 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	private static String identity(String s) {
 		return s.strip().toLowerCase(Locale.ROOT).replaceFirst("^the ", "").replaceAll("[^a-z0-9]", "");
 	}
-	private void combatAchievements(Encounter e) {
-		List<FixtureSnapshot.CombatAchievement> tasks =
-			context.snapshot().combatAchievements().values().stream()
+	private List<FixtureSnapshot.CombatAchievement> matchingAchievements(Encounter e) {
+		return context.snapshot().combatAchievements().values().stream()
 			.filter(t -> exactName(e, t.boss()) || (KINGS.equals(e.key)
 				&& context.registry().encounter(e.key).stream().flatMap(d -> d.kcKeys().stream())
 					.anyMatch(k -> identity(k).equals(identity(t.boss())))))
 			.sorted(Comparator.comparingInt(FixtureSnapshot.CombatAchievement::tier)
 				.thenComparing(t -> t.name())).collect(Collectors.toList());
+	}
+
+	private void combatAchievements(Encounter e) {
+		List<FixtureSnapshot.CombatAchievement> tasks = matchingAchievements(e);
 		Card card = new Card(ui, "Combat achievements");
 		if (tasks.isEmpty()) card.add(note(ui, "No matching game task observations yet."));
 		else {
@@ -446,6 +589,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 
 	@Override public void dispose() {
 		if (manualEditor != null) manualEditor.dispose();
+		scaledArt.clear();
 	}
 
 	private static String styles(List<String> styles) {
@@ -537,20 +681,28 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return e.value() ? (e.status() == EvidenceStatus.STALE ? "Obtained · saved" : "Obtained") : "Missing";
 	}
 
+	private List<FixtureSnapshot.CollectionPage> matchingCollectionPages(Encounter e) {
+		return context.snapshot().cataloguedCollectionPages().values().stream()
+			.filter(p -> Set.of("Bosses", "Raids", "Minigames").contains(p.category()) && logPageMatches(e, p.title()))
+			.collect(Collectors.toList());
+	}
+
+	private List<Map.Entry<String, Map<Integer, Evidence<Boolean>>>> matchingObservedPages(Encounter e) {
+		return context.snapshot().collectionPages().entrySet().stream()
+			.filter(p -> logPageMatches(e, p.getKey())).collect(Collectors.toList());
+	}
+
 	private void collectionLog(Encounter e) {
 		Card log = new Card(ui, "Collection Log");
 		FixtureSnapshot snapshot = context.snapshot();
-		List<FixtureSnapshot.CollectionPage> pages = snapshot.cataloguedCollectionPages().values().stream()
-			.filter(p -> Set.of("Bosses", "Raids", "Minigames").contains(p.category()) && logPageMatches(e, p.title()))
-			.collect(Collectors.toList());
+		List<FixtureSnapshot.CollectionPage> pages = matchingCollectionPages(e);
 		Map<Integer, Evidence<Boolean>> items = Map.of();
 		String pageTitle = null;
 		if (pages.size() == 1) {
 			pageTitle = pages.get(0).title();
 			items = pages.get(0).items();
 		} else if (pages.isEmpty()) {
-			List<Map.Entry<String, Map<Integer, Evidence<Boolean>>>> observed = snapshot.collectionPages().entrySet().stream()
-				.filter(p -> logPageMatches(e, p.getKey())).collect(Collectors.toList());
+			List<Map.Entry<String, Map<Integer, Evidence<Boolean>>>> observed = matchingObservedPages(e);
 			if (observed.size() == 1) items = observed.get(0).getValue();
 		}
 		if (items.isEmpty()) {
@@ -607,9 +759,12 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return ("NPC".equals(type) || "EVENT".equals(type)) && exactName(e, label);
 	}
 
+	private List<ImportedLoot> matchingImported(Encounter e) {
+		return context.snapshot().importedLoot().stream().filter(row -> lootSource(e, row.type(), row.name())).collect(Collectors.toList());
+	}
+
 	private void addImported(Encounter e, boolean showItems) {
-		List<ImportedLoot> matches = context.snapshot().importedLoot().stream()
-			.filter(row -> lootSource(e, row.type(), row.name())).collect(Collectors.toList());
+		List<ImportedLoot> matches = matchingImported(e);
 		if (matches.isEmpty()) return;
 		Card tracker = new Card(ui, "Imported RuneLite aggregates");
 		for (ImportedLoot row : matches) {
@@ -642,15 +797,16 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 
 	@Override public void localBack() {
 		if (selected == null) return;
-		String key = selected.key;
+		IndexRow opener = indexRows.get(selected);
 		selected = null;
+		detailEvidence = null;
 		fromRoute = false;
 		details.removeAll();
 		details.setVisible(false);
 		index.setVisible(true);
-		renderIndex();
+		refreshIndex();
 		onBackChanged.run();
-		restore(this, openers.getOrDefault(key, search), indexScroll);
+		restore(this, opener == null ? search : opener.button, indexScroll);
 	}
 
 	@Override public void setLocalBackListener(Runnable listener) { onBackChanged = listener; }
