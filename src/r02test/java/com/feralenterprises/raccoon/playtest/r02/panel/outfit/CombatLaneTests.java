@@ -34,6 +34,7 @@ import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
+import java.awt.Point;
 import java.awt.Robot;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -49,9 +50,11 @@ import java.util.zip.ZipFile;
 import javax.imageio.ImageIO;
 import javax.swing.AbstractButton;
 import javax.swing.JComboBox;
+import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JFrame;
+import javax.swing.JViewport;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
@@ -97,6 +100,11 @@ public final class CombatLaneTests {
 		check("exact Tormented Demon portrait accepted by the shared resolver", realAssets.portrait("tormented-demons") != null
 			&& realAssets.refused().isEmpty());
 		check("supplemental bolts resolve without a shared image", catalog.itemImage(R02Assets.none(), 892) != null);
+		if (args.length == 3 && args[2].equals("--chronicle-refresh")) {
+			SwingUtilities.invokeAndWait(() -> checkChronicleRefresh(catalog, registry, realAssets));
+			System.out.println("Chronicle refresh: " + checks + " checks passed");
+			return;
+		}
 		rejectDifferentArchive(input);
 		Path out = args.length > 2 ? Path.of(args[2]) : null;
 		check("production lane adapter registers both routes", OutfitPanels.registrations(input, frozen).size() == 2);
@@ -110,6 +118,7 @@ public final class CombatLaneTests {
 			} finally {
 				tests.comp.dispose();
 			}
+			checkChronicleRefresh(catalog, registry, realAssets);
 			CombatLaneTests fallback = new CombatLaneTests(catalog, registry, R02Assets.none(), null);
 			try {
 				fallback.navigate(RouteId.CHRONICLE, "vorkath");
@@ -360,6 +369,88 @@ public final class CombatLaneTests {
 		check("archived switch detail is expandable", get("outfit-switch", AbstractButton.class).getText().contains("Hide"));
 		click("outfit-compare-" + switchable.switchTargets.get(0));
 		check("comparison switches to the target archive", hasText(switchable.kits.get(switchable.switchTargets.get(0)).label));
+	}
+
+	private static void checkChronicleRefresh(CombatCatalog catalog, Registry registry, R02Assets assets) {
+		CombatLaneTests refresh = new CombatLaneTests(catalog, registry, assets, null);
+		try {
+			refresh.chronicleRefresh();
+		} finally {
+			refresh.comp.dispose();
+		}
+	}
+
+	private void chronicleRefresh() {
+		comp.navigator().navigate("chronicle");
+		publishChronicle(2, 48, 2);
+		sizeShell();
+		JViewport viewport = CombatUi.viewport(page());
+		viewport.setViewPosition(new Point(0, 350));
+		Point anchor = viewport.getViewPosition();
+		JComponent vorkath = get("chronicle-boss-vorkath", JComponent.class);
+		List<Component> index = visibleTree(page());
+		Icon portrait = firstIcon(vorkath);
+		check("Chronicle fixture has an authentic portrait and a scrolled index", portrait != null && anchor.y > 0);
+		for (int revision = 3; revision <= 32; revision++) publishChronicle(revision, 48, 2);
+		check("30 equivalent updates preserve the complete index component tree and scroll",
+			visibleTree(page()).equals(index) && viewport.getViewPosition().equals(anchor));
+		publishChronicle(33, 49, 2);
+		check("a Kill Count change updates its own row in place and preserves other index components",
+			visibleTree(page()).equals(index) && get("chronicle-boss-vorkath", JComponent.class) == vorkath
+				&& vorkath.getAccessibleContext().getAccessibleName().contains("49 KC") && firstIcon(vorkath) == portrait
+				&& viewport.getViewPosition().equals(anchor));
+		get("chronicle-search", JTextField.class).setText("vorkath");
+		JComponent filtered = get("chronicle-boss-vorkath", JComponent.class);
+		check("search rebuilds the results using the same scaled portrait", firstIcon(filtered) == portrait);
+		click("chronicle-boss-vorkath");
+		JComponent tabs = get("chronicle-tabs", JComponent.class);
+		for (int tab = 0; tab < 3; tab++) {
+			tabs(tab);
+			List<Component> detail = visibleTree(page());
+			for (int i = 1; i <= 30; i++) publishChronicle(34 + 30 * tab + i, 49, 2);
+			check("equivalent observations preserve the Chronicle detail tree, tab " + tab, visibleTree(page()).equals(detail));
+		}
+		tabs(0);
+		publishChronicle(125, 50, 2);
+		check("overview shows changed official KC and keeps the selected encounter and tabs",
+			hasText("Official KC: 50") && get("chronicle-tabs", JComponent.class) == tabs);
+		tabs(1);
+		publishChronicle(126, 50, 3);
+		check("Drops responds to a changed Collection Log quantity",
+			hasText("Obtained × 3") && get("chronicle-tabs", JComponent.class) == tabs);
+		tabs(2);
+		check("Trips still displays the appropriate saved session", find(page(), "chronicle-trip-refresh") != null);
+		local().localBack();
+		check("local Back retains the filter, updated count and cached portrait",
+			count(page(), "chronicle-boss-") == 1 && filtered == get("chronicle-boss-vorkath", JComponent.class)
+				&& filtered.getAccessibleContext().getAccessibleName().contains("50 KC") && firstIcon(filtered) == portrait);
+	}
+
+	private void publishChronicle(long revision, int kills, int collectionQuantity) {
+		ArchiveRecord record = new ArchiveRecord("refresh", "vorkath", "vorkath", TestFixtures.T0,
+			Duration.ofMinutes(5), 2, "kills", Evidence.unavailable(), Map.of(995, 200L));
+		FixtureSnapshot snapshot = FixtureSnapshot.builder(AccountScope.of("A", 1)).generation(generation).revision(revision)
+			.officialKc("vorkath", Evidence.count(kills, TestFixtures.T0.plusSeconds(revision), "Game log"))
+			.cataloguedCollectionPage("boss-vorkath", new FixtureSnapshot.CollectionPage("Bosses", "Vorkath",
+				Map.of(995, Evidence.verified(true, TestFixtures.T0, "Game log"))))
+			.collectionQuantity(995, Evidence.count(collectionQuantity, TestFixtures.T0, "Game log"))
+			.archive(Evidence.verified(true, TestFixtures.T0, "Archive"), List.of(record)).build();
+		check("Chronicle refresh fixture publication " + revision, fixtures.publish(snapshot) && fixtures.listenerFailures() == 0);
+	}
+
+	private static List<Component> visibleTree(Container root) {
+		List<Component> tree = new ArrayList<>();
+		for (Component child : root.getComponents()) {
+			if (!child.isVisible()) continue;
+			tree.add(child);
+			if (child instanceof Container) tree.addAll(visibleTree((Container) child));
+		}
+		return tree;
+	}
+
+	private static Icon firstIcon(Container root) {
+		return visibleTree(root).stream().filter(JLabel.class::isInstance).map(JLabel.class::cast).map(JLabel::getIcon)
+			.filter(java.util.Objects::nonNull).findFirst().orElse(null);
 	}
 
 	private void chronicle() {

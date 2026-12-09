@@ -50,11 +50,152 @@ public final class GoalPlanner {
 		"Finished the 'Freeing King Awowogei' subquest of RFD", "RECIPE_FOR_DISASTER_MONKEY_AMBASSADOR",
 		"Started Recipe for Disaster", "RECIPE_FOR_DISASTER_START");
 	/** Free-text requirements that depend on a quest or miniquest (the check itself still can't be read). */
-	private static final Map<String, String> CHECK_NEEDS_QUEST = Map.of(
-		"after Enter the Abyss", "ENTER_THE_ABYSS",
-		"during Barbarian Training", "BARBARIAN_TRAINING",
-		"Tree Gnome Stronghold balloon route", "ENLIGHTENED_JOURNEY",
-		"Tai Bwo Wannai Cleanup", "JUNGLE_POTION");
+	private static final Map<String, String> CHECK_NEEDS_QUEST = Map.ofEntries(
+		Map.entry("after Enter the Abyss", "ENTER_THE_ABYSS"),
+		Map.entry("during Barbarian Training", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian Firemaking", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian Smithing", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian fishing", "BARBARIAN_TRAINING"),
+		Map.entry("Barbarian herblore", "BARBARIAN_TRAINING"),
+		Map.entry("barbariantrainingfinished", "BARBARIAN_TRAINING"),
+		Map.entry("Tree Gnome Stronghold balloon route", "ENLIGHTENED_JOURNEY"),
+		Map.entry("Tai Bwo Wannai Cleanup", "JUNGLE_POTION"),
+		Map.entry("Unlocked Saradomin Strike", "THE_MAGE_ARENA"),
+		Map.entry("Unlocked Claws of Guthix", "THE_MAGE_ARENA"),
+		Map.entry("Unlocked Flames of Zamorak", "THE_MAGE_ARENA"),
+		Map.entry("Lunar spellbook", "LUNAR_DIPLOMACY"),
+		Map.entry("Partial completion of Fairytale II", "start:FAIRYTALE_II__CURE_A_QUEEN"));
+	private static final java.util.regex.Pattern CODE_SKILL = java.util.regex.Pattern.compile("SkillRequirement\\(Skill\\.([A-Z_]+),\\s*(\\d+)");
+	private static final java.util.regex.Pattern CODE_SKILL_FULL = java.util.regex.Pattern.compile("new SkillRequirement\\([^)]*\\)");
+	/** Quest Helper variable names that stand for a quest. */
+	private static final Map<String, String> CODE_QUEST_VARS = Map.of("deathToDorg", "DEATH_TO_THE_DORGESHUUN");
+	/** Momentary states and notes that are not progression requirements (kept as notes on the step). */
+	private static final java.util.regex.Pattern NOT_A_REQUIREMENT = java.util.regex.Pattern.compile(
+		"(?i)^(free inventory slot|prayer point|free port task slots?|conditions|a random item per player|no pet following you"
+			+ "|you can get all the required items during the quest|attack and strength potions for boost)");
+	/** "Started The Giant Dwarf", "Partial completion of Fairytale II…", "Finished RFD - Pirate Pete", "Completed …". */
+	private static final java.util.regex.Pattern QUEST_STATE_TEXT = java.util.regex.Pattern.compile(
+		"(?i)^(started|partial completion of|finished|completed)\\s+(?:the quest\\s+)?(.+)$");
+	/** "60 Strength or Agility". */
+	private static final java.util.regex.Pattern SKILL_EITHER = java.util.regex.Pattern.compile("(\\d{1,2})\\s+([A-Za-z]+)\\s+or\\s+([A-Za-z]+)");
+	/** Free choices of how to fight or what to cast: untracked by design. */
+	private static final java.util.regex.Pattern CHOICE_TEXT = java.util.regex.Pattern.compile(
+		"(?i)(attack method|combat styles?|weapon style|\\bcasts? of\\b|\\brunes for\\b|^runes\\b|staff with runes|slashing weapon"
+			+ "|ranged or magic|range or mage|one click teleport|item that is alch-able|god spell|\\bfor fighting\\b)");
+	/** Lines that name a specific item even without an item id. */
+	private static final java.util.regex.Pattern ITEM_TEXT = java.util.regex.Pattern.compile("(?i)\\bkey\\b");
+
+	/**
+	 * The OSRS combat level from verified levels (all seven combat skills read and current), else null. Base is a quarter
+	 * of Defence + Hitpoints + half Prayer; add the best of 0.325 × (Attack + Strength), 0.325 × 1.5 Ranged and
+	 * 0.325 × 1.5 Magic, rounded down.
+	 */
+	static Integer combatLevel(Account a) {
+		String[] need = {"ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "PRAYER", "RANGED", "MAGIC"};
+		for (String sk : need) if (a.levels.get(sk) == null || a.levelsStale.contains(sk)) return null;
+		int att = a.levels.get("ATTACK"), str = a.levels.get("STRENGTH"), def = a.levels.get("DEFENCE"), hp = a.levels.get("HITPOINTS"),
+			pray = a.levels.get("PRAYER"), rng = a.levels.get("RANGED"), mag = a.levels.get("MAGIC");
+		double base = 0.25 * (def + hp + Math.floor(pray / 2.0));
+		double melee = 0.325 * (att + str), ranged = 0.325 * Math.floor(rng * 1.5), magic = 0.325 * Math.floor(mag * 1.5);
+		return (int) Math.floor(base + Math.max(melee, Math.max(ranged, magic)));
+	}
+
+	/**
+	 * Best-case hours to train from one XP total to another at Wise Old Man's efficient-player rates (the ironman table
+	 * for ironman accounts), or null when the skill has no rate. An estimate only: never a gate or a completion input.
+	 */
+	Double bestCaseHours(Account a, String skill, long fromXp, long toXp) {
+		String profile = a.accountType != null && a.accountType.contains("IRONMAN") ? "ironman" : "main";
+		Map<String, List<long[]>> rates = k.trainingRates().get(profile);
+		List<long[]> rows = rates == null ? null : rates.get(skill);
+		if (rows == null || rows.isEmpty() || toXp <= fromXp) return null;
+		double hours = 0;
+		for (int i = 0; i < rows.size(); i++) {
+			long start = rows.get(i)[0], end = i + 1 < rows.size() ? rows.get(i + 1)[0] : Long.MAX_VALUE;
+			long lo = Math.max(start, fromXp), hi = Math.min(end, toXp);
+			if (hi > lo) hours += (double) (hi - lo) / rows.get(i)[1];
+		}
+		return hours;
+	}
+
+	/**
+	 * Best-case training time for the whole journey: for each skill, from the player's XP to the highest level the
+	 * journey needs (milestones on the way are part of the same training, never added twice). Skills without a rate
+	 * are listed separately, so the total never silently omits them.
+	 */
+	private Map<String, Object> trainingEstimate(Build b, List<String> route) {
+		Map<String, N> top = new LinkedHashMap<>();
+		for (String id : route) {
+			N n = b.nodes.get(id);
+			if (!"SKILL".equals(n.kind) || !(n.detail.get("level") instanceof Number) || !(n.detail.get("fromXp") instanceof Long)) continue;
+			String sk = String.valueOf(n.detail.get("skill"));
+			N cur = top.get(sk);
+			if (cur == null || ((Number) n.detail.get("level")).intValue() > ((Number) cur.detail.get("level")).intValue()) top.put(sk, n);
+		}
+		double total = 0;
+		List<Map<String, Object>> skills = new ArrayList<>();
+		List<String> without = new ArrayList<>();
+		for (Map.Entry<String, N> e : top.entrySet()) {
+			int lvl = ((Number) e.getValue().detail.get("level")).intValue();
+			Double h = bestCaseHours(b.a, e.getKey(), (Long) e.getValue().detail.get("fromXp"), xpForLevel(lvl));
+			Map<String, Object> m = map("skill", e.getKey(), "toLevel", lvl);
+			m.put("minutes", h == null ? null : Math.round(h * 60));
+			skills.add(m);
+			if (h == null) without.add(title(e.getKey()));
+			else total += h;
+		}
+		Map<String, Object> out = map("minutesBestCase", Math.round(total * 60), "skills", skills);
+		out.put("withoutRate", without);
+		out.put("basis", "Best case at Wise Old Man efficient-player rates (optimal methods and supplies). Quest time is not included.");
+		return out;
+	}
+
+	static String hoursText(double h) {
+		if (h < 1) return "under 1 h";
+		return h < 10 ? String.format(java.util.Locale.ROOT, "~%.1f h", h) : "~" + Math.round(h) + " h";
+	}
+
+	private static final java.util.regex.Pattern DURING_QUEST = java.util.regex.Pattern.compile("(?i)\\s*\\(obtainable (?:in|during) (?:the )?quest\\)");
+
+	/**
+	 * Items the source marks "(obtainable in quest)" are handed out by the quest itself: shown as part of the quest
+	 * ("You get this during the quest"), never something to fetch beforehand, never a next step and never a completion
+	 * unit. Already owned, they show as done.
+	 */
+	private static void duringQuest(Build b) {
+		for (N n : b.nodes.values()) {
+			if (!"ITEM".equals(n.kind)) continue;
+			java.util.regex.Matcher m = DURING_QUEST.matcher(n.label);
+			if (!m.find()) continue;
+			n.label = m.replaceAll("").trim();
+			n.detail.put("duringQuest", true);
+			if (!DONE.equals(n.status)) {
+				n.status = INFO;
+				n.sub = "You get this during the quest";
+			}
+		}
+	}
+
+	/** 12930 → "12,930". */
+	static String grouped(long n) { return String.format(java.util.Locale.ROOT, "%,d", n); }
+
+	/** Item names as the player reads them: Quest Helper's "(UNNOTED)" tag becomes "(not noted)". */
+	static String itemName(String name) { return name == null ? null : name.replace("(UNNOTED)", "(not noted)").replace("(NOTED)", "(noted)"); }
+
+	/** "1 quest point", "16 quest points". */
+	static String questPoints(int n) { return n + (n == 1 ? " quest point" : " quest points"); }
+
+	private static String norm(String s) { return s.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]", ""); }
+
+	private static final Set<String> SKILLS = new HashSet<>(java.util.Arrays.asList("ATTACK", "STRENGTH", "DEFENCE", "RANGED",
+		"PRAYER", "MAGIC", "RUNECRAFT", "CONSTRUCTION", "HITPOINTS", "AGILITY", "HERBLORE", "THIEVING", "CRAFTING", "FLETCHING",
+		"SLAYER", "HUNTER", "MINING", "SMITHING", "FISHING", "COOKING", "FIREMAKING", "WOODCUTTING", "FARMING", "SAILING"));
+
+	private static String skillName(String s) {
+		String u = s.toUpperCase(java.util.Locale.ROOT);
+		return SKILLS.contains(u) ? u : null;
+	}
+
 	/** Item-list lines that state an unlock or access rather than an item. */
 	private static final java.util.regex.Pattern UNLOCK_LINE = java.util.regex.Pattern.compile("(?i)^(access to|unlocked|completed|finished|talked to)\\b");
 	private static final int T_NEEDED = 4, T_CANDIDATE = 3, T_UNCERTAIN = 2, T_OPTIONAL = 1, T_NONE = 0;
@@ -111,6 +252,155 @@ public final class GoalPlanner {
 		for (Knowledge.Node n : k.nodes.values())
 			if (n.isQuest() || n.isMiniquest() || n.isDiary()) out.add(goalEntry(n.id, n.name, n.type, n.difficulty));
 		return out;
+	}
+
+	/**
+	 * Start readiness for every quest, miniquest and diary tier from the account's evidence, cheaply (no plan): DONE (finished),
+	 * STARTED, READY (every start requirement verifiably met), LOCKED (one verifiably not met) or UNKNOWN (no quest
+	 * evidence, or a requirement that can't be read). Items to bring are not start requirements and don't count.
+	 */
+	public Map<String, String> readiness(Account a) {
+		Map<String, String> out = new LinkedHashMap<>();
+		for (Knowledge.Node n : k.nodes.values()) {
+			if (n.isDiary()) {
+				// A diary tier: done from diary evidence; otherwise ready when every task requirement is verifiably met.
+				Boolean c = a.diaryComplete(n.id);
+				if (Boolean.TRUE.equals(c)) { out.put(n.id, "DONE"); continue; }
+				String r = c == null ? "UNKNOWN" : "READY";
+				// The tier's own list, and every task (some tiers state their requirements only per task). A task is met
+				// when any one of its alternative requirement lists is met. Items to bring are not requirements here.
+				List<Boolean> parts = new ArrayList<>();
+				parts.add(allMet(a, n.requires));
+				for (Knowledge.Task t : n.tasks) {
+					Boolean task = t.alternatives.isEmpty() ? Boolean.TRUE : Boolean.FALSE;
+					for (List<Knowledge.Req> alt : t.alternatives) {
+						Boolean m = allMet(a, alt);
+						if (Boolean.TRUE.equals(m)) { task = true; break; }
+						if (m == null) task = null;
+					}
+					parts.add(task);
+				}
+				if (parts.contains(Boolean.FALSE)) r = "LOCKED";
+				else if (parts.contains(null)) r = "UNKNOWN";
+				out.put(n.id, r);
+				continue;
+			}
+			if (!(n.isQuest() || n.isMiniquest())) continue;
+			String st = a.questState(n.id);
+			if ("FINISHED".equals(st)) { out.put(n.id, "DONE"); continue; }
+			if ("IN_PROGRESS".equals(st)) { out.put(n.id, "STARTED"); continue; }
+			if (st == null) { out.put(n.id, "UNKNOWN"); continue; }
+			String r = "READY";
+			for (Knowledge.Req q : n.requires) {
+				Boolean m = metTri(a, q);
+				if (Boolean.FALSE.equals(m)) { r = "LOCKED"; break; }
+				if (m == null) r = "UNKNOWN";
+			}
+			out.put(n.id, r);
+		}
+		return out;
+	}
+
+	/** Every non-item requirement met (true), one not met (false), or unknown (null). */
+	private Boolean allMet(Account a, List<Knowledge.Req> reqs) {
+		Boolean all = true;
+		for (Knowledge.Req q : reqs) {
+			if ("item".equals(q.kind)) continue;
+			Boolean m = metTri(a, q);
+			if (Boolean.FALSE.equals(m)) return false;
+			if (m == null) all = null;
+		}
+		return all;
+	}
+
+	/** Whether a start requirement is met: true, false, or null when the evidence can't tell. */
+	private Boolean metTri(Account a, Knowledge.Req r) {
+		switch (r.kind) {
+			case "quest": {
+				String st = a.questState(r.quest);
+				if (st == null) return null;
+				return "FINISHED".equals(st) || (!"FINISHED".equals(r.state) && "IN_PROGRESS".equals(st));
+			}
+			case "skill": {
+				Integer l = a.levels.get(r.skill);
+				if (l == null || r.level == null) return null;
+				if (l >= r.level) return true;
+				return a.levelsStale.contains(r.skill) ? null : false;
+			}
+			case "questPoints": { Integer q = a.questPoints(k); return q == null || r.points == null ? null : q >= r.points; }
+			case "combatLevel": { Integer c = a.combatLevel != null ? a.combatLevel : combatLevel(a); return c == null || r.level == null ? null : c >= r.level; }
+			case "spellbook": return a.spellbook == null || r.spellbook == null ? null : a.spellbook.equals(r.spellbook);
+			case "item": {
+				if (r.itemIds.isEmpty()) return null;
+				if (a.ownedNow(r.itemIds) >= r.quantity) return true;
+				return a.ownershipComplete() ? false : null;
+			}
+			case "any":
+			case "all": {
+				boolean or = "any".equals(r.kind) || "OR".equalsIgnoreCase(r.logic);
+				boolean unknown = false;
+				for (Knowledge.Req sub : r.of) {
+					Boolean m = metTri(a, sub);
+					if (m == null) unknown = true;
+					else if (m == or) return or;
+				}
+				return unknown ? null : !or;
+			}
+			default: {
+				String[] sub = new String[1];
+				return computedCheck(k, a, r.text == null ? null : checkLabel(r.text), sub);
+			}
+		}
+	}
+
+	/** An item name that opens with its amount: "400+ coins". */
+	private static final java.util.regex.Pattern STATED_AMOUNT = java.util.regex.Pattern.compile("^(\\d[\\d,]*)\\+?\\s+(\\S.*)$");
+
+	/** Shorter wins; at equal length, fewer capitals ("Dusty key" over "Dusty Key"), then alphabetical. */
+	static boolean plainer(String a, String b) {
+		if (a.length() != b.length()) return a.length() < b.length();
+		long ca = a.chars().filter(Character::isUpperCase).count(), cb = b.chars().filter(Character::isUpperCase).count();
+		return ca != cb ? ca < cb : a.compareTo(b) < 0;
+	}
+
+	/** Free-text checks that the account evidence can answer, by their Quest Helper wording. */
+	private static final java.util.regex.Pattern WARRIORS_GUILD = java.util.regex.Pattern.compile("(?i)^warriors'?\\s+guild access$");
+	private static final String ALL_QUESTS = "All quests completed";
+
+	/** Whether a free-text check is computable from evidence at all. */
+	static boolean computable(String text) {
+		return text != null && (WARRIORS_GUILD.matcher(text).matches() || ALL_QUESTS.equalsIgnoreCase(text));
+	}
+
+	/**
+	 * A computable free-text check: true, false, or null when the evidence can't tell (or the text isn't computable).
+	 * {@code sub[0]} receives a short line for the step. Warriors' Guild entry: Attack + Strength at least 130, or 99 in
+	 * either. All quests: every quest finished (miniquests excluded).
+	 */
+	static Boolean computedCheck(Knowledge k, Account a, String text, String[] sub) {
+		if (text == null) return null;
+		if (WARRIORS_GUILD.matcher(text).matches()) {
+			Integer at = a.levels.get("ATTACK"), st = a.levels.get("STRENGTH");
+			if ((at != null && at >= 99) || (st != null && st >= 99)) { sub[0] = "99 reached"; return true; }
+			if (at == null || st == null) { sub[0] = "Attack and Strength not read"; return null; }
+			sub[0] = "Attack + Strength " + (at + st) + "/130";
+			if (at + st >= 130) return true;
+			return a.levelsStale.contains("ATTACK") || a.levelsStale.contains("STRENGTH") ? null : false;
+		}
+		if (ALL_QUESTS.equalsIgnoreCase(text)) {
+			int left = 0;
+			boolean unknown = false;
+			for (Knowledge.Node n : k.nodes.values()) {
+				if (!n.isQuest()) continue;
+				String q = a.questState(n.id);
+				if (q == null) unknown = true;
+				else if (!"FINISHED".equals(q)) left++;
+			}
+			if (left > 0) { sub[0] = left + (left == 1 ? " quest left" : " quests left"); return false; }
+			sub[0] = unknown ? "Quest list not fully read" : "Every quest completed";
+			return unknown ? null : true;
+		}
+		return null;
 	}
 
 	private static Map<String, Object> goalEntry(String id, String name, String type, String difficulty) {
@@ -230,7 +520,7 @@ public final class GoalPlanner {
 				case "questPoints": {
 					String id = "qp:" + r.points;
 					if (!nodes.containsKey(id)) {
-						N n = add(new N(id, "QUEST_POINTS", r.points + " quest points"));
+						N n = add(new N(id, "QUEST_POINTS", questPoints(r.points)));
 						n.detail.put("need", r.points);
 					}
 					((List<String>) nodes.get(id).detail.computeIfAbsent("for", x -> new ArrayList<String>())).add(owner.id);
@@ -241,7 +531,7 @@ public final class GoalPlanner {
 					if (!nodes.containsKey(id)) {
 						N n = add(new N(id, "SPELLBOOK", title(r.spellbook) + " spellbook"));
 						n.detail.put("spellbook", r.spellbook);
-						n.detail.put("note", "The active spellbook is not part of the account evidence yet, so this shows as unknown.");
+						n.detail.put("note", "Read from the game while you are logged in. Switch spellbooks at an altar when the step needs it.");
 					}
 					return id;
 				}
@@ -254,15 +544,42 @@ public final class GoalPlanner {
 					return id;
 				}
 				case "item": {
-					String key = r.itemIds.isEmpty() ? "name:" + r.name : r.itemIds.toString().replace(" ", "");
+					// An item the source names without an id goes through the same reading as any other free text.
+					if (r.itemIds.isEmpty()) return freeText(owner, r.name, null, true);
+					// A stated amount the source left as quantity 1 ("400+ coins"): the amount is the requirement.
+					java.util.regex.Matcher stated = r.quantity == 1 && r.name != null
+						? STATED_AMOUNT.matcher(r.name.trim()) : null;
+					if (stated != null && stated.matches()) {
+						Map<String, Object> fixed = new LinkedHashMap<>();
+						fixed.put("kind", "item");
+						List<Object> ids = new ArrayList<>();
+						for (Integer i : r.itemIds) ids.add(i.longValue());
+						fixed.put("itemIds", ids);
+						if (r.consumed != null) fixed.put("consumed", r.consumed);
+						if (r.collection != null) fixed.put("collection", r.collection);
+						fixed.put("quantity", Long.parseLong(stated.group(1).replace(",", "")));
+						String rest = stated.group(2);
+						fixed.put("name", Character.toUpperCase(rest.charAt(0)) + rest.substring(1));
+						return req(owner, new Knowledge.Req(fixed));
+					}
+					String key = r.itemIds.toString().replace(" ", "");
 					String id = "item:" + key + ":" + r.quantity;
 					if (!nodes.containsKey(id)) {
-						N n = add(new N(id, r.itemIds.isEmpty() ? "CHECK" : "ITEM", (r.quantity > 1 ? r.quantity + " × " : "") + r.name));
+						N n = add(new N(id, r.itemIds.isEmpty() ? "CHECK" : "ITEM", (r.quantity > 1 ? grouped(r.quantity) + " × " : "") + itemName(r.name)));
 						n.detail.put("name", r.name);
 						n.detail.put("quantity", r.quantity);
 						n.detail.put("itemIds", r.itemIds);
 						n.detail.put("consumed", r.consumed);
 						if (r.collection != null) n.detail.put("collection", r.collection);
+					} else {
+						// The same item named differently by several steps ("Lockpick", "Many lockpicks"): keep the plainest
+						// name, so the label doesn't depend on which step happened to be read first.
+						N n = nodes.get(id);
+						String label = (r.quantity > 1 ? grouped(r.quantity) + " × " : "") + itemName(r.name);
+						if (plainer(label, n.label)) {
+							n.label = label;
+							n.detail.put("name", r.name);
+						}
 					}
 					return id;
 				}
@@ -280,28 +597,208 @@ public final class GoalPlanner {
 					} else reqs(n, r.of);
 					return id;
 				}
-				default: {
-					String text = checkLabel(r.text);
-					// A check that is exactly a quest's completion is that quest: the journey then includes its whole chain.
-					String same = CHECK_IS_QUEST.get(text);
-					if (same != null && k.nodes.containsKey(same)) return quest(same);
-					return check(text, r.sourceFile + (r.sourceLine == null ? "" : ":" + r.sourceLine));
-				}
+				default:
+					return freeText(owner, r.text, r.sourceFile + (r.sourceLine == null ? "" : ":" + r.sourceLine), false);
 			}
 		}
 
 		// ---------------------------------------------------------------- fact sheets
+
+		/**
+		 * Reads a requirement the source states only in words (or as unparsed code) and turns it into what it really is:
+		 * a quest, a quest start, skill levels, an either/or between skills, an item whose ownership can't be checked, a
+		 * free player choice (untracked), an Ironman-only condition, a note that is not a requirement at all (returns
+		 * null), or, only when none of these fits, a check the player confirms in game.
+		 */
+		@SuppressWarnings("unchecked")
+		String freeText(N owner, String raw, String source, boolean itemLine) {
+			String text = checkLabel(raw);
+			String code = raw == null ? "" : raw;
+			// Unparsed source code: recover the skill levels and named prerequisites it contains.
+			if (code.contains("SkillRequirement(") || code.startsWith("Arrays.asList(") || code.startsWith("Collections.singletonList(")) {
+				java.util.regex.Matcher m = CODE_SKILL.matcher(code);
+				List<String> ids = new ArrayList<>();
+				while (m.find()) {
+					Map<String, Object> sr = new LinkedHashMap<>();
+					sr.put("kind", "skill");
+					sr.put("skill", m.group(1));
+					sr.put("level", Long.parseLong(m.group(2)));
+					String id = req(owner, new Knowledge.Req(sr));
+					if (id != null) ids.add(id);
+				}
+				String rest = CODE_SKILL_FULL.matcher(code).replaceAll("").replaceAll("Arrays\\.asList|Collections\\.singletonList|new |[(),\\s]+", " ").trim();
+				for (String var : rest.split(" ")) {
+					if (var.isEmpty()) continue;
+					String quest = CODE_QUEST_VARS.get(var);
+					if (quest != null && k.nodes.containsKey(quest)) { ids.add(quest(quest)); continue; }
+					String name = var.replaceAll("([a-z])([A-Z])", "$1 $2").toLowerCase(java.util.Locale.ROOT);
+					ids.add(unresolvedItem(owner, Character.toUpperCase(name.charAt(0)) + name.substring(1)));
+				}
+				for (int i = 1; i < ids.size(); i++) if (!owner.requires.contains(ids.get(i))) owner.requires.add(ids.get(i));
+				return ids.isEmpty() ? null : ids.get(0);
+			}
+			if (NOT_A_REQUIREMENT.matcher(text).find()) {
+				((List<String>) owner.detail.computeIfAbsent("notes", x -> new ArrayList<String>())).add(text);
+				return null;
+			}
+			String same = CHECK_IS_QUEST.get(text);
+			if (same != null && k.nodes.containsKey(same)) return quest(same);
+			java.util.regex.Matcher qm = QUEST_STATE_TEXT.matcher(text);
+			if (qm.find()) {
+				String qid = questByName(qm.group(2));
+				if (qid != null) return qm.group(1).toLowerCase(java.util.Locale.ROOT).matches("finished|completed") ? quest(qid) : questStart(qid);
+			}
+			java.util.regex.Matcher sc = SKILL_EITHER.matcher(text);
+			if (sc.matches() && skillName(sc.group(2)) != null && skillName(sc.group(3)) != null) {
+				List<Object> of = new ArrayList<>();
+				for (String sk : new String[]{sc.group(2), sc.group(3)}) {
+					Map<String, Object> sr = new LinkedHashMap<>();
+					sr.put("kind", "skill");
+					sr.put("skill", skillName(sk));
+					sr.put("level", Long.parseLong(sc.group(1)));
+					of.add(sr);
+				}
+				Map<String, Object> any = new LinkedHashMap<>();
+				any.put("kind", "any");
+				any.put("name", text);
+				any.put("of", of);
+				return req(owner, new Knowledge.Req(any));
+			}
+			if (text.matches("(?i).*\\bironman\\b.*")) {
+				String id = "check:" + text;
+				if (!nodes.containsKey(id)) {
+					N n = add(new N(id, "CHECK", text));
+					n.detail.put("ironmanOnly", true);
+					n.detail.put("note", "Applies only to Ironman accounts.");
+				}
+				return id;
+			}
+			if (PLAYER_CHOICE.matcher(text).find() || CHOICE_TEXT.matcher(text).find()) {
+				String id = "gear:" + owner.id.replaceFirst("^quest:", "") + ":" + text;
+				if (!nodes.containsKey(id)) {
+					N n = add(new N(id, "GEAR", text));
+					n.detail.put("classification", "PLAYER_CHOICE");
+				}
+				if (!owner.prepares.contains(id)) owner.prepares.add(id);
+				return null;
+			}
+			if (text.toLowerCase(java.util.Locale.ROOT).contains("spellbook")) return check(text, source);
+			if (itemLine && !UNLOCK_LINE.matcher(text).find() || ITEM_TEXT.matcher(text).find()) return unresolvedItem(owner, text);
+			return check(text, source);
+		}
+
+		/** A required item named without a resolvable id: mandatory, ownership can't be checked. */
+		String unresolvedItem(N owner, String name) {
+			// The same item named elsewhere in the source with ids (Quest Helper's own data) makes it checkable.
+			List<Integer> known = itemIdsByName(name);
+			if (known != null) {
+				Map<String, Object> ir = new LinkedHashMap<>();
+				ir.put("kind", "item");
+				ir.put("name", name);
+				ir.put("quantity", 1L);
+				List<Object> longs = new ArrayList<>();
+				for (Integer i : known) longs.add(i.longValue());
+				ir.put("itemIds", longs);
+				String id = req(owner, new Knowledge.Req(ir));
+				nodes.get(id).detail.put("idsFrom", "the same item named with ids elsewhere in Quest Helper");
+				return id;
+			}
+			String id = "item:name:" + name + ":1";
+			if (!nodes.containsKey(id)) {
+				N n = add(new N(id, "ITEM", name));
+				n.detail.put("name", name);
+				n.detail.put("quantity", 1L);
+				n.detail.put("itemIds", new ArrayList<Integer>());
+				n.detail.put("consumed", null);
+				n.detail.put("classification", "UNRESOLVED_ITEM");
+				List<Map<String, Object>> any = checkableAlternatives(name);
+				if (any != null) n.detail.put("eitherOr", any);
+			}
+			return id;
+		}
+
+		/**
+		 * "A or B" item lines ("… or 50 coins", "Dusty key, or another way …", "… (or Costume needle)"): the alternatives
+		 * that are one plainly named item (or coins) with a quantity, or null when there are fewer than two
+		 * alternatives or none is checkable. Owning any checkable one meets the line; the rest can't be read.
+		 */
+		List<Map<String, Object>> checkableAlternatives(String text) {
+			List<String> alts = new ArrayList<>();
+			String rest = text;
+			java.util.regex.Matcher paren = java.util.regex.Pattern.compile("(?i)\\(or ([^)]+)\\)").matcher(rest);
+			while (paren.find()) alts.add(paren.group(1));
+			rest = paren.replaceAll("").trim();
+			for (String part : rest.split("(?i)\\s*,?\\s+or\\s+")) alts.add(part);
+			if (alts.size() < 2) return null;
+			List<Map<String, Object>> out = new ArrayList<>();
+			for (String alt : alts) {
+				String a = alt.trim().replaceAll("(?i)^(either|a|an|some)\\s+", "").replaceAll("[.,;]+$", "").trim();
+				java.util.regex.Matcher coins = java.util.regex.Pattern.compile("(?i)^([\\d,]+)\\s*(k)?\\s*(gp|coins)$").matcher(a);
+				List<Integer> ids;
+				long qty = 1;
+				String label = a;
+				if (coins.matches()) {
+					qty = Long.parseLong(coins.group(1).replace(",", "")) * (coins.group(2) != null ? 1000 : 1);
+					ids = java.util.Arrays.asList(995);
+					label = grouped(qty) + " coins";
+				} else {
+					java.util.regex.Matcher count = java.util.regex.Pattern.compile("^(\\d+)\\s*(?:x\\s+)?(.+)$").matcher(a);
+					String nm = a;
+					if (count.matches()) { qty = Long.parseLong(count.group(1)); nm = count.group(2); }
+					ids = nm.matches(".*[&+/].*|(?i).*\\band\\b.*") ? null : itemIdsByName(nm);
+				}
+				if (ids == null) continue;
+				Map<String, Object> m = new LinkedHashMap<>();
+				m.put("label", label);
+				m.put("itemIds", new ArrayList<>(ids));
+				m.put("quantity", qty);
+				out.add(m);
+			}
+			return out.isEmpty() ? null : out;
+		}
+
+		/** A quest or miniquest id from its in-game name (punctuation and case ignored), or null. */
+		String questByName(String name) {
+			if (questNames == null) {
+				questNames = new HashMap<>();
+				for (Knowledge.Node kn : k.nodes.values()) if (kn.isQuest() && kn.name != null) questNames.put(norm(kn.name), kn.id);
+			}
+			String n = norm(name);
+			String id = questNames.get(n);
+			if (id != null) return id;
+			// "Legends' Quest to access the Kharazi Jungle": the longest quest name the text starts with.
+			String best = null;
+			for (Map.Entry<String, String> e : questNames.entrySet())
+				if (n.startsWith(e.getKey()) && e.getKey().length() >= 6 && (best == null || e.getKey().length() > norm(k.nodes.get(best).name).length())) best = e.getValue();
+			return best;
+		}
+
+		private Map<String, String> questNames;
+
+		/** Ids for an item name stated with ids elsewhere in the source (exact name, or "any …"), else null. */
+		List<Integer> itemIdsByName(String raw) {
+			String name = raw.replaceAll("\\s*\\([^)]*\\)\\s*$", "").trim().toLowerCase(java.util.Locale.ROOT);
+			List<Integer> ids = k.itemIdsByName().get(name);
+			if (ids == null) ids = k.itemIdsByName().get("any " + name);
+			if (ids == null && name.replace(" ", "").equals("lightsource")) ids = k.itemIdsByName().get("light source");
+			return ids;
+		}
 
 		/** A requirement that can't be read from evidence. A known prerequisite quest is linked so the journey includes it. */
 		String check(String text, String source) {
 			String id = "check:" + text;
 			if (!nodes.containsKey(id)) {
 				N n = add(new N(id, "CHECK", text));
-				n.detail.put("note", "This requirement cannot be read from account evidence yet. Check it in game.");
+				n.detail.put("note", computable(text) ? "Read from your account's levels and quests."
+					: "This requirement cannot be read from account evidence yet. Check it in game.");
 				if (source != null) n.detail.put("source", source);
+				if (computable(text)) n.detail.put("computed", true);
+				// "All quests completed" stands for every quest: plan them all, as the quest cape destination does.
+				if (ALL_QUESTS.equalsIgnoreCase(text))
+					for (Knowledge.Node kn : k.nodes.values()) if (kn.isQuest()) n.requires.add(quest(kn.id));
 				for (Map.Entry<String, String> e : CHECK_NEEDS_QUEST.entrySet())
-					if (text.contains(e.getKey()) && k.nodes.containsKey(e.getValue())) {
-						String qid = quest(e.getValue());
+					if (text.contains(e.getKey()) && k.nodes.containsKey(e.getValue().replaceFirst("^start:", ""))) {
+						String qid = e.getValue().startsWith("start:") ? questStart(e.getValue().substring(6)) : quest(e.getValue());
 						if (!n.requires.contains(qid)) n.requires.add(qid);
 					}
 			}
@@ -369,36 +866,19 @@ public final class GoalPlanner {
 			for (Object o : arr(items, "general")) {
 				Map<String, Object> g = (Map<String, Object>) o;
 				String name = String.valueOf(g.get("name"));
-				N n;
-				if (UNLOCK_LINE.matcher(name).find()) {
-					// An unlock or access condition, not something to carry: a check that may depend on a quest.
-					String cid = check(name, null);
-					if (!q.requires.contains(cid)) q.requires.add(cid);
-					continue;
+				// Same reading as every other free-text requirement: item, choice, quest, check or a plain note.
+				String id = freeText(q, name, null, true);
+				String gid = "gear:" + q.id.replaceFirst("^quest:", "") + ":" + checkLabel(name);
+				N n = id != null ? nodes.get(id) : nodes.get(gid);
+				if (n == null) continue;
+				if (id != null) {
+					if ("ITEM".equals(n.kind)) { if (!q.prepares.contains(id)) q.prepares.add(id); }
+					else if (!q.requires.contains(id)) q.requires.add(id);
 				}
-				if (PLAYER_CHOICE.matcher(name).find()) {
-					// The player's own choice of equipment: kept as preparation, untracked by design.
-					n = add(new N("gear:" + qid + ":" + name, "GEAR", name));
-					n.detail.put("classification", "PLAYER_CHOICE");
-				} else {
-					// A specific required item (or a required either/or) the source names without a resolvable item id:
-					// mandatory, so it is an item whose ownership can't be checked, never a free choice.
-					String iid = "item:name:" + qid + ":" + name + ":1";
-					n = nodes.get(iid);
-					if (n == null) {
-						n = add(new N(iid, "ITEM", name));
-						n.detail.put("name", name);
-						n.detail.put("quantity", 1L);
-						n.detail.put("itemIds", new ArrayList<Integer>());
-						n.detail.put("consumed", null);
-						n.detail.put("timing", "NOT_STATED");
-					}
-					n.detail.put("classification", "UNRESOLVED_ITEM");
-				}
+				if ("ITEM".equals(n.kind)) n.detail.putIfAbsent("timing", "NOT_STATED");
 				n.detail.put("note", g.get("why"));
 				n.detail.put("evidence", g.get("evidence"));
 				n.detail.put("sources", g.get("sources"));
-				if (!q.prepares.contains(n.id)) q.prepares.add(n.id);
 			}
 			List<Object> during = arr(items, "obtainableDuringQuest");
 			if (!during.isEmpty()) q.detail.put("obtainableDuringQuest", during);
@@ -469,7 +949,7 @@ public final class GoalPlanner {
 			if (rw != null) {
 				int i = 0;
 				Map<String, Object> qp = obj(rw, "questPoints");
-				if (qp != null) reward(q, qid, i++, qp.get("value") + " quest points", qp);
+				if (qp != null) reward(q, qid, i++, qp.get("value") instanceof Number ? questPoints(((Number) qp.get("value")).intValue()) : qp.get("value") + " quest points", qp);
 				for (Object o : arr(rw, "experience")) {
 					Map<String, Object> xp = (Map<String, Object>) o;
 					String label = xp.get("skill") != null ? String.format("%,d %s XP", ((Number) xp.get("xp")).longValue(), title(String.valueOf(xp.get("skill"))))
@@ -502,11 +982,21 @@ public final class GoalPlanner {
 		String factItem(N q, Map<String, Object> it) {
 			List<Integer> itemIds = ids(it.get("itemIds"));
 			long qty = ((Number) it.get("quantity")).longValue();
+			// A stated amount the source left as quantity 1 ("400+ coins"): the amount is the requirement.
+			java.util.regex.Matcher stated = qty == 1 && it.get("name") != null && !itemIds.isEmpty()
+				? STATED_AMOUNT.matcher(String.valueOf(it.get("name")).trim()) : null;
+			if (stated != null && stated.matches()) {
+				it = new LinkedHashMap<>(it);
+				qty = Long.parseLong(stated.group(1).replace(",", ""));
+				it.put("quantity", qty);
+				String rest = stated.group(2);
+				it.put("name", Character.toUpperCase(rest.charAt(0)) + rest.substring(1));
+			}
 			String key = itemIds.isEmpty() ? "name:" + it.get("name") : itemIds.toString().replace(" ", "");
 			String id = "item:" + key + ":" + qty;
 			N n = nodes.get(id);
 			if (n == null) {
-				n = add(new N(id, "ITEM", (qty > 1 ? qty + " × " : "") + it.get("name")));
+				n = add(new N(id, "ITEM", (qty > 1 ? grouped(qty) + " × " : "") + itemName(String.valueOf(it.get("name")))));
 				n.detail.put("name", it.get("name"));
 				n.detail.put("quantity", qty);
 				n.detail.put("itemIds", itemIds);
@@ -620,7 +1110,7 @@ public final class GoalPlanner {
 		switch (r.kind) {
 			case "quest": return ("FINISHED".equals(r.state) ? "" : "Start ") + r.quest;
 			case "skill": return r.level + " " + r.skill;
-			case "questPoints": return r.points + " quest points";
+			case "questPoints": return questPoints(r.points);
 			case "item": return r.name;
 			case "spellbook": return title(r.spellbook) + " spellbook";
 			default: return r.text == null ? r.kind : r.text;
@@ -775,6 +1265,7 @@ public final class GoalPlanner {
 		}
 		for (N n : new ArrayList<>(b.nodes.values())) if ("SKILL".equals(n.kind)) skillDetail(b, n, banked, spicyStew);
 		evaluate(b);
+		duringQuest(b);
 		for (N n : b.nodes.values()) if ("QUEST_POINTS".equals(n.kind)) questPointOptions(b, n, goal);
 		relevance(b, goal);
 		compareRoutes(b);
@@ -962,7 +1453,13 @@ public final class GoalPlanner {
 		long needXp = xpForLevel(target) - fromXp;
 		n.detail.put("xpNeeded", needXp);
 		n.detail.put("xpNeededIsUpperBound", xp == null);
+		n.detail.put("fromXp", fromXp);
 		n.sub = "Level " + have + " → " + target;
+		Double hours = bestCaseHours(b.a, skill, fromXp, xpForLevel(target));
+		if (hours != null) {
+			n.detail.put("bestCaseMinutes", Math.round(hours * 60));
+			n.sub += " · best case " + hoursText(hours);
+		}
 		List<Map<String, Object>> options = new ArrayList<>();
 		// Option: boost, only where every requirement at this level allows it.
 		Object boostable = n.detail.get("boostable");
@@ -1233,7 +1730,8 @@ public final class GoalPlanner {
 				break;
 			}
 			case "COMBAT": {
-				Integer have = b.a.combatLevel;
+				// The client's combat level when stated, else the game formula over verified skills.
+				Integer have = b.a.combatLevel != null ? b.a.combatLevel : combatLevel(b.a);
 				int need = (Integer) n.detail.get("need");
 				s = have == null ? UNKNOWN : have >= need ? DONE : READY;
 				n.sub = have == null ? "Combat level unknown" : have + " / " + need;
@@ -1243,6 +1741,20 @@ public final class GoalPlanner {
 			case "RECOMMENDATION": {
 				@SuppressWarnings("unchecked") List<Integer> ids = (List<Integer>) n.detail.get("itemIds");
 				if (ids == null || ids.isEmpty()) {
+					@SuppressWarnings("unchecked") List<Map<String, Object>> any = (List<Map<String, Object>>) n.detail.get("eitherOr");
+					if (any != null && "ITEM".equals(n.kind)) {
+						// Either/or: owning a checkable alternative now meets it; otherwise the other routes can't be read.
+						Map<String, Object> met = null;
+						List<String> labels = new ArrayList<>();
+						for (Map<String, Object> alt : any) {
+							@SuppressWarnings("unchecked") List<Integer> altIds = (List<Integer>) alt.get("itemIds");
+							labels.add((String) alt.get("label"));
+							if (met == null && b.a.ownedNow(altIds) >= ((Number) alt.get("quantity")).longValue()) met = alt;
+						}
+						s = met != null ? DONE : UNKNOWN;
+						n.sub = met != null ? "Have " + met.get("label") : "Check in game · or have " + String.join(" or ", labels);
+						break;
+					}
 					s = "ITEM".equals(n.kind) ? UNKNOWN : INFO;
 					n.sub = "ITEM".equals(n.kind) ? "Item not identified · check in game" : "Optional";
 					break;
@@ -1259,7 +1771,7 @@ public final class GoalPlanner {
 				if (now >= need) { s = DONE; n.sub = "Have " + now; }
 				else if (b.a.ownershipComplete()) {
 					s = READY;
-					n.sub = "Need " + (need - now) + " more" + (n.detail.get("planDemand") != null ? " (" + need + " across " + ((List<?>) n.detail.get("planDemandFrom")).size() + " quests)" : "");
+					n.sub = "Need " + grouped(need - now) + " more" + (n.detail.get("planDemand") != null ? " (" + grouped(need) + " across " + ((List<?>) n.detail.get("planDemandFrom")).size() + " quests)" : "");
 				}
 				else {
 					s = UNKNOWN;
@@ -1280,10 +1792,18 @@ public final class GoalPlanner {
 				s = UNTRACKED;
 				n.sub = "Your choice · not tracked";
 				break;
-			case "FIGHT":
+			case "FIGHT": {
+				// Readiness depends on gear, prayer and supplies, which aren't read: never assumed. The player's combat
+				// level (from verified skills only) is shown beside the enemy's as context.
 				s = UNKNOWN;
-				n.sub = n.detail.get("level") == null ? "Readiness can't be read" : "Level " + n.detail.get("level") + " · readiness can't be read";
+				Integer cb = combatLevel(b.a);
+				Object lvl = n.detail.get("level"), max = n.detail.get("levelMax");
+				String enemy = lvl == null ? null : "Level " + lvl + (max != null ? "–" + max : "");
+				if (cb != null) n.detail.put("playerCombat", cb);
+				n.sub = enemy == null && cb == null ? "Readiness can't be read"
+					: (enemy == null ? "" : enemy + " · ") + (cb == null ? "readiness can't be read" : "your combat " + cb + " · gear not read");
 				break;
+			}
 			case "ADVICE":
 				s = INFO;
 				n.sub = Boolean.TRUE.equals(n.detail.get("singleSource")) ? "Advice · single source" : "Advice · never a gate";
@@ -1322,6 +1842,18 @@ public final class GoalPlanner {
 				break;
 			}
 			case "CHECK":
+				if (Boolean.TRUE.equals(n.detail.get("ironmanOnly")) && b.a.accountType != null && !b.a.accountType.contains("IRONMAN")) {
+					s = DONE;
+					n.sub = "Not needed: Ironman accounts only";
+					break;
+				}
+				if (computable(n.label)) {
+					String[] sub = new String[1];
+					Boolean m = computedCheck(k, b.a, n.label, sub);
+					s = m == null ? UNKNOWN : m ? DONE : BLOCKED;
+					n.sub = sub[0];
+					break;
+				}
 				s = UNKNOWN;
 				n.sub = "Check in game";
 				break;
@@ -1807,7 +2339,7 @@ public final class GoalPlanner {
 		for (N n : ordered)
 			// Player choices and required encounters are parts of preparation or of their quest, not separate work.
 			if (!DONE.equals(n.status) && n.tag == T_NEEDED && !"CHOICE".equals(n.kind) && !"GROUP".equals(n.kind)
-				&& !UNTRACKED.equals(n.status) && !"FIGHT".equals(n.kind)) eligible.add(n.id);
+				&& !UNTRACKED.equals(n.status) && !"FIGHT".equals(n.kind) && !Boolean.TRUE.equals(n.detail.get("duringQuest"))) eligible.add(n.id);
 		// Sibling order for the journey: prerequisite gates first (the smallest remaining subtree first, so quick quests
 		// come early), then training (lowest level first, so skills rise as quests need them), then items to bring last.
 		Map<String, Integer> size = new HashMap<>(), peak = new HashMap<>();
@@ -1852,7 +2384,7 @@ public final class GoalPlanner {
 			}
 		}
 		Integer qpHave = a.questPoints(k);
-		route = stableOrder(b, scheduleQuestPoints(b, route, a), qpHave == null ? 0 : qpHave);
+		route = itemsBeforeUse(b, stableOrder(b, scheduleQuestPoints(b, route, a, journeyOrder), qpHave == null ? 0 : qpHave));
 		// Next steps follow the journey: actionable steps in route order first, then any other actionable step.
 		Map<String, Integer> pos = new HashMap<>();
 		for (int i = 0; i < route.size(); i++) pos.put(route.get(i), i);
@@ -1876,6 +2408,7 @@ public final class GoalPlanner {
 			"bankComplete", a.bankComplete, "bankNote", a.bankNote, "diariesComplete", a.diariesComplete));
 		out.put("nextSteps", next);
 		out.put("route", route);
+		out.put("trainingEstimate", trainingEstimate(b, route));
 		out.put("nodes", nodes);
 		out.put("views", views(b, goal, ordered, next));
 		out.put("knowledge", map("questHelper", k.questHelperCommit, "factSheets", new ArrayList<>(k.facts.keySet())));
@@ -1931,53 +2464,71 @@ public final class GoalPlanner {
 		return out;
 	}
 
+	/**
+	 * Each item to bring goes directly before the first step on the route that uses it, keeping the order among items
+	 * for the same step. Items depend on nothing on the route, so moving them later never breaks an order.
+	 */
+	private static List<String> itemsBeforeUse(Build b, List<String> route) {
+		Map<String, Integer> pos = new HashMap<>();
+		for (int i = 0; i < route.size(); i++) pos.put(route.get(i), i);
+		Map<String, List<String>> before = new HashMap<>();
+		Set<String> moved = new HashSet<>();
+		for (String id : route) {
+			N n = b.nodes.get(id);
+			if (!"ITEM".equals(n.kind)) continue;
+			String first = null;
+			for (String other : route) {
+				N o = b.nodes.get(other);
+				if (o.prepares.contains(id) || o.requires.contains(id)) { first = other; break; }
+			}
+			if (first == null || pos.get(first) < pos.get(id)) continue;
+			before.computeIfAbsent(first, x -> new ArrayList<>()).add(id);
+			moved.add(id);
+		}
+		List<String> out = new ArrayList<>(route.size());
+		for (String id : route) {
+			if (moved.contains(id)) continue;
+			out.addAll(before.getOrDefault(id, Collections.emptyList()));
+			out.add(id);
+		}
+		return out;
+	}
+
 	private static boolean milestone(N n) {
 		return "QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind) || "GOAL".equals(n.kind);
 	}
 
 	/**
-	 * Quest-point gates name no quest, so a dependency walk can reach one before enough points exist. The journey is cut
-	 * into chapters (each ends at a quest, miniquest, diary tier or the destination), and chapters are scheduled so that
-	 * every chapter comes after the chapters it depends on and, whenever possible, after enough quests to meet its
-	 * quest-point gate, counting the account's verified points plus those earned earlier on the route.
+	 * Orders the journey by quest. Quests (and miniquests, diary tiers and the destination) are scheduled first: each
+	 * after every quest it depends on, and among those available the one needing the lowest skill levels, so the path
+	 * rises from early quests to endgame ones across every destination at once; whenever possible a quest also waits
+	 * until enough quests are done for its quest-point gate (the account's verified points plus those earned earlier
+	 * on the route). Then each quest's chapter is built just in time: the training, items and other steps it still
+	 * needs that no earlier chapter already covered, right before it. A skill level shared by many quests therefore
+	 * appears with the first quest that needs it, never with an unrelated later quest.
 	 */
-	private List<String> scheduleQuestPoints(Build b, List<String> route, Account a) {
-		List<List<String>> chapters = new ArrayList<>();
-		List<String> cur = new ArrayList<>();
-		for (String id : route) {
-			cur.add(id);
-			if (milestone(b.nodes.get(id))) { chapters.add(cur); cur = new ArrayList<>(); }
-		}
-		Set<String> inRoute = new HashSet<>(route);
-		int n = chapters.size();
+	private List<String> scheduleQuestPoints(Build b, List<String> route, Account a, java.util.Comparator<N> journeyOrder) {
+		Set<String> eligible = new java.util.LinkedHashSet<>(route);
+		List<String> quests = new ArrayList<>();
+		for (String id : route) if (milestone(b.nodes.get(id))) quests.add(id);
+		int n = quests.size();
+		Map<String, Integer> index = new HashMap<>();
+		for (int i = 0; i < n; i++) index.put(quests.get(i), i);
 		int[] need = new int[n], gain = new int[n], peak = new int[n];
 		List<Set<String>> deps = new ArrayList<>();
-		Map<String, Integer> chapterOf = new HashMap<>();
-		for (int i = 0; i < n; i++) chapterOf.put(chapters.get(i).get(chapters.get(i).size() - 1), i);
 		for (int i = 0; i < n; i++) {
-			N m = b.nodes.get(chapters.get(i).get(chapters.get(i).size() - 1));
+			N m = b.nodes.get(quests.get(i));
 			if (m.detail.get("questPoints") instanceof Integer) gain[i] = (Integer) m.detail.get("questPoints");
-			// The highest skill level this chapter's quest needs (directly or through its own steps).
-			for (String r : m.requires) {
-				N x = b.nodes.get(r);
-				if (x != null && "SKILL".equals(x.kind) && !DONE.equals(x.status) && x.detail.get("level") instanceof Number)
-					peak[i] = Math.max(peak[i], ((Number) x.detail.get("level")).intValue());
-			}
-			for (String sid : chapters.get(i)) {
-				N x = b.nodes.get(sid);
-				if ("SKILL".equals(x.kind) && x.detail.get("level") instanceof Number) peak[i] = Math.max(peak[i], ((Number) x.detail.get("level")).intValue());
-			}
-			Set<String> d = new HashSet<>();
-			Set<String> seen = new HashSet<>();
+			Set<String> d = new HashSet<>(), seen = new HashSet<>();
 			java.util.ArrayDeque<String> q = new java.util.ArrayDeque<>();
 			q.addAll(m.requires);
 			q.addAll(m.prepares);
-			for (String s : chapters.get(i)) if (!s.equals(m.id)) { q.addAll(b.nodes.get(s).requires); }
 			while (!q.isEmpty()) {
 				N x = b.nodes.get(q.poll());
 				if (x == null || !seen.add(x.id) || DONE.equals(x.status)) continue;
+				if (index.containsKey(x.id)) { d.add(x.id); continue; } // another quest: scheduled before this one
 				if ("QUEST_POINTS".equals(x.kind) && x.detail.get("need") instanceof Integer) need[i] = Math.max(need[i], (Integer) x.detail.get("need"));
-				if (inRoute.contains(x.id) && milestone(x) && chapterOf.containsKey(x.id) && chapterOf.get(x.id) != i) { d.add(x.id); continue; }
+				if ("SKILL".equals(x.kind) && x.detail.get("level") instanceof Number) peak[i] = Math.max(peak[i], ((Number) x.detail.get("level")).intValue());
 				q.addAll(x.requires);
 				q.addAll(x.prepares);
 			}
@@ -1985,28 +2536,64 @@ public final class GoalPlanner {
 		}
 		Integer have = a.questPoints(k);
 		int qp = have == null ? 0 : have;
-		List<String> out = new ArrayList<>();
+		List<String> order = new ArrayList<>();
 		Set<String> done = new HashSet<>();
 		boolean[] used = new boolean[n];
 		for (int placed = 0; placed < n; placed++) {
-			// Among the chapters that can be done now, the one needing the lowest skill levels first (ties: journey order),
-			// so the path rises from early quests to endgame ones across every destination at once.
 			int pick = -1, fallback = -1;
 			for (int i = 0; i < n; i++) {
 				if (used[i] || !done.containsAll(deps.get(i))) continue;
-				if ("GOAL".equals(b.nodes.get(chapters.get(i).get(chapters.get(i).size() - 1)).kind) && placed < n - 1) continue;
+				if ("GOAL".equals(b.nodes.get(quests.get(i)).kind) && placed < n - 1) continue;
 				if (fallback < 0 || peak[i] < peak[fallback]) fallback = i;
 				if (need[i] <= qp && (pick < 0 || peak[i] < peak[pick])) pick = i;
 			}
 			if (pick < 0) pick = fallback;
-			if (pick < 0) for (int i = 0; i < n; i++) if (!used[i]) { pick = i; break; }
+			if (pick < 0) for (int i = 0; i < n; i++) if (!used[i]) { pick = i; break; } // a cycle in the source data
 			used[pick] = true;
-			out.addAll(chapters.get(pick));
-			done.add(chapters.get(pick).get(chapters.get(pick).size() - 1));
+			order.add(quests.get(pick));
+			done.add(quests.get(pick));
 			qp += gain[pick];
 		}
-		out.addAll(cur);
+		// Build each chapter just in time: everything the quest still needs that no earlier chapter emitted.
+		List<String> out = new ArrayList<>();
+		Set<String> emitted = new HashSet<>();
+		for (String quest : order) emitBefore(b, b.nodes.get(quest), eligible, index, emitted, out, journeyOrder);
+		for (String id : route) if (emitted.add(id)) out.add(id); // anything not reached from a quest keeps its place at the end
 		return out;
+	}
+
+	/** Post-order emission of a quest's outstanding needs (never another quest: those are already scheduled). */
+	private static void emitBefore(Build b, N quest, Set<String> eligible, Map<String, Integer> quests, Set<String> emitted,
+			List<String> out, java.util.Comparator<N> journeyOrder) {
+		java.util.ArrayDeque<Object[]> stack = new java.util.ArrayDeque<>();
+		Set<String> visited = new HashSet<>();
+		stack.push(new Object[]{quest, null});
+		visited.add(quest.id);
+		while (!stack.isEmpty()) {
+			Object[] top = stack.peek();
+			N x = (N) top[0];
+			@SuppressWarnings("unchecked") java.util.Iterator<N> it = (java.util.Iterator<N>) top[1];
+			if (it == null) {
+				List<N> kids = new ArrayList<>();
+				if (!DONE.equals(x.status)) {
+					for (String r : x.requires) { N c = b.nodes.get(r); if (c != null && (c == quest || !quests.containsKey(c.id))) kids.add(c); }
+					for (String r : x.prepares) { N c = b.nodes.get(r); if (c != null && !kids.contains(c) && !quests.containsKey(c.id)) kids.add(c); }
+				}
+				kids.sort(journeyOrder);
+				it = kids.iterator();
+				top[1] = it;
+			}
+			N next = null;
+			while (it.hasNext()) {
+				N c = it.next();
+				if (!emitted.contains(c.id) && visited.add(c.id)) { next = c; break; }
+			}
+			if (next != null) stack.push(new Object[]{next, null});
+			else {
+				stack.pop();
+				if (eligible.contains(x.id) && emitted.add(x.id)) out.add(x.id);
+			}
+		}
 	}
 
 	/** The highest outstanding skill level needed at or below a node (0 when none), memoized. */
@@ -2128,6 +2715,7 @@ public final class GoalPlanner {
 			if ("CHOICE".equals(n.kind) || "GROUP".equals(n.kind)) continue;
 			if (UNTRACKED.equals(n.status)) { untracked++; continue; }
 			if ("FIGHT".equals(n.kind)) { encounters++; continue; }
+			if (Boolean.TRUE.equals(n.detail.get("duringQuest"))) continue; // handed out by the quest itself
 			// A skill milestone counts only when a mandatory step needs that level (not only a quest chosen for points).
 			if ("SKILL".equals(n.kind) && n.detail.get("for") instanceof List) {
 				boolean mandatory = false;

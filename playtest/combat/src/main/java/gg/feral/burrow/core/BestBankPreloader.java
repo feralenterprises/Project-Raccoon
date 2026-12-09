@@ -169,11 +169,15 @@ public final class BestBankPreloader implements AutoCloseable {
     private volatile boolean closed;
     private int cursor;
     public BestBankPreloader(List<Key> profileKeys) {
-        all=List.copyOf(profileKeys);
-        worker=Executors.newSingleThreadScheduledExecutor(r -> {
+        this(profileKeys, Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t=new Thread(r,"TrashPanda-Bank-Preload");
             t.setDaemon(true);t.setPriority(Thread.MIN_PRIORITY);return t;
-        });
+        }));
+    }
+
+    BestBankPreloader(List<Key> profileKeys, ScheduledExecutorService worker) {
+        all = List.copyOf(profileKeys);
+        this.worker = worker;
         worker.scheduleWithFixedDelay(this::prepareOne,250,250,TimeUnit.MILLISECONDS);
     }
     public static List<Key> knownProfiles() {
@@ -261,6 +265,8 @@ public final class BestBankPreloader implements AutoCloseable {
         return next;
     }
     public synchronized void clear() {
+        requests.incrementAndGet();
+        pendingRequest = null;
         gearMemo.clear();
         assumptions=assumptions.withGearSwapPreferences(Map.of()); // retire the previous account's ranking choices
         context=new AccountContext(context.realLevels(),context.questStates(),RunePouchEvidence.UNKNOWN,context.spellbook(),context.worldAccess()); // pouch observations never survive account/login retirement
@@ -306,34 +312,66 @@ public final class BestBankPreloader implements AutoCloseable {
             done.accept(text);
         });
     }
-    /** On-demand priority task, without blocking the Swing EDT. */
+    /** On-demand priority task, without blocking the Swing EDT. Only the newest pending request is retained. */
     public void request(Key key, Consumer<Prepared> ready) {
-        if(closed || !active || key==null || !BossRegistry.bestBankAllowed(key.boss()))return;
-        // Solis review of #32: only the newest on-demand request is ever answered. A newer request (another boss,
-        // style, mode or account) supersedes this one before, between and after its attempts.
-        long mine=requests.incrementAndGet();
-        var cached=cached(key);
-        if(cached.isPresent()){ready.accept(cached.get());return;}
-        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(REQUEST_BUDGET_MS);
-        worker.execute(()-> {
-            // BIB-001.2 (native "prolonged Preparing"): each bank or inventory change during planning supersedes the
-            // result, so redo the work against the latest evidence, within a wall-clock budget; closed or cleared
-            // (logout) still answers nothing.
-            for(int attempt=0;!closed && active && mine==requests.get();attempt++) {
-                Prepared result=computeSafely(key);
-                if(result!=null && !closed && mine==requests.get() && result.generation()==generation.get()) { ready.accept(result); return; }
-                // Superseded evidence: let it settle briefly, in short slices that notice a newer request at once.
-                long pause=Math.min(500L, 50L << Math.min(attempt, 4));
-                for(long slept=0;slept<pause;slept+=25) {
-                    if(closed || mine!=requests.get() || System.nanoTime()>deadline) return;
-                    try { Thread.sleep(25); } catch(InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+        long mine;
+        Prepared hit;
+        synchronized (this) {
+            if (closed || !active || key == null || !BossRegistry.bestBankAllowed(key.boss())) return;
+            mine = requests.incrementAndGet();
+            hit = cached(key).orElse(null);
+            pendingRequest = null;
+            if (hit == null) {
+                long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REQUEST_BUDGET_MS);
+                pendingRequest = () -> prepareRequested(key, ready, mine, deadline);
+                if (!requestWorkerScheduled) {
+                    requestWorkerScheduled = true;
+                    worker.execute(this::runPendingRequest);
                 }
-                if(System.nanoTime()>deadline) return; // the next selection or refresh asks again
             }
-        });
+        }
+        if (hit != null && !closed && mine == requests.get() && hit.generation() == generation.get()) ready.accept(hit);
     }
-    /** Newest on-demand request (Solis review of #32). */
-    private final java.util.concurrent.atomic.AtomicLong requests=new java.util.concurrent.atomic.AtomicLong();
+
+    private void runPendingRequest() {
+        Runnable next;
+        synchronized (this) {
+            next = pendingRequest;
+            pendingRequest = null;
+        }
+        try {
+            if (next != null) next.run();
+        } finally {
+            synchronized (this) {
+                if (pendingRequest == null) requestWorkerScheduled = false;
+                else worker.execute(this::runPendingRequest);
+            }
+        }
+    }
+
+    private void prepareRequested(Key key, Consumer<Prepared> ready, long mine, long deadline) {
+        // Retry a moving bank within the original request budget. A newer selection or scope retirement stops retries.
+        for (int attempt = 0; !closed && active && mine == requests.get(); attempt++) {
+            Prepared result = computeSafely(key, mine);
+            if (result != null && !closed && mine == requests.get() && result.generation() == generation.get()) {
+                ready.accept(result);
+                return;
+            }
+            long pause = Math.min(500L, 50L << Math.min(attempt, 4));
+            for (long slept = 0; slept < pause; slept += 25) {
+                if (closed || mine != requests.get() || System.nanoTime() > deadline) return;
+                try { Thread.sleep(25); }
+                catch (InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+            }
+            if (System.nanoTime() > deadline) return;
+        }
+    }
+
+    private final AtomicLong requests = new AtomicLong();
+    // Guarded by this. One drain task is queued or running and one selection can wait behind it.
+    private Runnable pendingRequest;
+    private boolean requestWorkerScheduled;
+
     /** Wall-clock budget for one on-demand request under changing evidence. */
     static final long REQUEST_BUDGET_MS=20_000;
     private void prepareOne() {
@@ -345,13 +383,18 @@ public final class BestBankPreloader implements AutoCloseable {
         computeSafely(key);
     }
     private Prepared computeSafely(Key key) {
+        return computeSafely(key, requests.get());
+    }
+
+    private Prepared computeSafely(Key key, long request) {
         long started=generation.get();
-        try { return compute(key); }
+        try { return compute(key, request); }
+        catch (CancellationException obsolete) { return null; }
         catch(RuntimeException failed) {
             // ScheduledExecutor cancels all future ticks if a scheduled task escapes with an exception.
             // Retract only this profile; never turn a solver error into owned gear or readiness.
             synchronized(this) {
-                if(closed || !active || started!=generation.get() || evidence==null)return null;
+                if(!currentPlan(started, request) || evidence==null)return null;
                 try {
                     var unknown=BestBankPlanner.unknown(key.boss(),key.method(),key.tier());
                     var plan=new BestBankPlanner.Plan(unknown.boss(),unknown.method(),unknown.selectedTier(),unknown.shownTier(),
@@ -365,7 +408,11 @@ public final class BestBankPreloader implements AutoCloseable {
             }
         }
     }
-    private Prepared compute(Key key) {
+    private boolean currentPlan(long stamp, long request) {
+        return !closed && active && stamp == generation.get() && request == requests.get();
+    }
+
+    private Prepared compute(Key key, long request) {
         long stamp;
         BankEvidence observed;
         AccountContext ctx;
@@ -377,7 +424,7 @@ public final class BestBankPreloader implements AutoCloseable {
         AttackType type;
         CombatAssumptions combat;
         synchronized (this) {
-            if(closed || !active || !BossRegistry.bestBankAllowed(key.boss()))return null;
+            if(closed || !active || request != requests.get() || !BossRegistry.bestBankAllowed(key.boss()))return null;
             Prepared existing=cache.get(key);
             if(existing!=null && existing.generation()==generation.get())return existing;
             stamp=generation.get(); observed=evidence; ctx=context; itemFacts=facts; names=observedNames;
@@ -389,19 +436,19 @@ public final class BestBankPreloader implements AutoCloseable {
         Map<Integer,Integer> combined=observed.combined();
         computations.incrementAndGet();
         List<BestBankMatches.Match> matches=BestBankMatches.gear(selected.profile(),combined,names);
-        if(closed || stamp!=generation.get())return null;
+        if(!currentPlan(stamp, request))return null;
         // TPT-C05: the C04 tier-aware slot resolver is no longer consulted. The plan's equipment comes from
         // Feral Gear Lab; the UI's fallback outline (used only when no plan exists) reads exact Wiki matches.
         TierAwareBankResolver.Result tierResult=null;
-        BestBankPlanner.Plan plan=gearMemo.use(() -> !closed && stamp==generation.get() && evidence==observed,
+        BestBankPlanner.Plan plan=gearMemo.use(() -> currentPlan(stamp, request) && evidence==observed,
             () -> BestBankPlanner.plan(key.boss(),key.method(),key.tier(),observed,ctx,itemFacts,names,stats,selectedFocus,task,type,combat));
-        if(closed || stamp!=generation.get())return null;
+        if(!currentPlan(stamp, request))return null;
         var diagnosis=BestBankDiagnosis.diagnose(plan,combined,names);
         Prepared ready=new Prepared(key,stamp,matches,combined,tierResult,plan,diagnosis);
         synchronized (this) {
             // The old check-then-putIfAbsent raced clear(): a retired result could occupy the key
             // permanently and keep a later generation's valid result out of the live cache.
-            if(closed || stamp!=generation.get() || evidence!=observed)return null;
+            if(!currentPlan(stamp, request) || evidence!=observed)return null;
             cache.put(key,ready);
             return ready;
         }

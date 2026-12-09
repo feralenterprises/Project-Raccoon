@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.combat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
@@ -13,18 +14,24 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
 import gg.feral.burrow.core.BestBankPreloader;
+import gg.feral.burrow.core.FeralGearLabBestBank;
+import gg.feral.burrow.core.TieredOutfitterCatalog;
 import gg.feral.burrow.core.ItemFacts;
 import gg.feral.burrow.core.RunePouchEvidence;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
+import gg.feral.burrow.gearlab.TptOptimizerBridge;
+import gg.feral.burrow.gearlab.data.CombatClass;
 import gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
@@ -137,6 +144,56 @@ public class BestInBankSchedulingTest {
 			assertTrue(olderAnsweredAt.get() == 0 || olderAnsweredAt.get() < asked + TOLERANCE, "the older request is never answered once superseded");
 			assertTrue(ms < 20_000, "newest answered in " + ms + " ms");
 		}
+	}
+
+	@Test
+	public void activeHybridStopsBeforeAnotherSelectionAfterSupersession() throws Exception {
+		var bank = bigBank(800);
+		String method = TieredOutfitterCatalog.methods("Zulrah").stream().filter(m -> m.startsWith("Hybrid")).findFirst().orElseThrow();
+		var hybrid = new BestBankPreloader.Key("Zulrah", method, Tier.RECOMMENDED);
+		var newer = key("Vorkath", "ranged");
+		var reachedPhase = new CountDownLatch(1);
+		var release = new CountDownLatch(1);
+		var latest = new CountDownLatch(1);
+		var phases = new AtomicInteger();
+		var retiredCallbacks = new AtomicInteger();
+		var previousSink = FeralGearLabBestBank.auditSink;
+		FeralGearLabBestBank.auditSink = trace -> {
+			if (trace == null || !"Zulrah".equals(trace.boss()) || phases.incrementAndGet() != 1) return;
+			reachedPhase.countDown();
+			try { release.await(15, TimeUnit.SECONDS); }
+			catch (InterruptedException stopped) { Thread.currentThread().interrupt(); }
+		};
+		try (var pre = new BestBankPreloader(List.of(hybrid, newer))) {
+			pre.pauseForOutfitter(true);
+			pre.observe(evidence(bank, 0), members(), ItemFacts.catalogDerived(), Map.of());
+			pre.request(hybrid, ignored -> retiredCallbacks.incrementAndGet());
+			assertTrue(reachedPhase.await(15, TimeUnit.SECONDS), "the first hybrid phase finished and parked");
+			pre.request(newer, ignored -> latest.countDown());
+			release.countDown();
+			assertTrue(latest.await(20, TimeUnit.SECONDS), "the new request finished");
+			assertEquals(1, phases.get(), "the retired hybrid did not start another phase");
+			assertEquals(0, retiredCallbacks.get());
+			assertTrue(pre.cached(hybrid).isEmpty(), "no partial plan was cached");
+			assertEquals(0, pre.failedProfileCount(), "cancellation is not a planner failure");
+		} finally {
+			release.countDown();
+			FeralGearLabBestBank.auditSink = previousSink;
+		}
+	}
+
+	@Test
+	public void optimizerBridgeRejectsPartialResultsWhenSearchIsCancelled() {
+		var request = new TptOptimizerBridge.Request();
+		request.monster = FeralGearLabBestBank.target("Vorkath", CombatClass.RANGED);
+		request.combatClass = CombatClass.RANGED;
+		request.holdings = Map.of(9185, 1L, 9244, 1000L);
+		var complete = TptOptimizerBridge.optimize(request);
+		assertTrue(complete.result != null, complete.failure);
+
+		var polls = new AtomicInteger();
+		assertThrows(CancellationException.class, () -> TptOptimizerBridge.optimize(request, () -> polls.incrementAndGet() >= 3));
+		assertTrue(polls.get() >= 4, "the bridge passes cancellation to the optimizer and checks it again before returning");
 	}
 
 	/** End to end: rapid boss, style, mode and account changes with a real-size bank; only the newest selection arrives. */

@@ -39,6 +39,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.CancellationException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import net.runelite.client.game.ItemVariationMapping;
 
@@ -405,6 +407,13 @@ public final class TptOptimizerBridge
 	/** Run the Feral Gear Lab optimizer. Deterministic for identical inputs. */
 	public static Outcome optimize(Request r)
 	{
+		return optimize(r, () -> false);
+	}
+
+	/** An aborted search has no usable outcome, even if the optimizer has scored some candidates. */
+	public static Outcome optimize(Request r, BooleanSupplier cancelled)
+	{
+		checkCancelled(cancelled);
 		Objects.requireNonNull(r.combatClass);
 		GameData d = gameData();
 		if (d == null)
@@ -547,9 +556,11 @@ public final class TptOptimizerBridge
 			{
 				continue;
 			}
+			checkCancelled(cancelled);
 			Optimizer optimizer = new Optimizer(d, ctx, settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains,
 				id -> holdings.getOrDefault(id, 0L), priceFn).balancedProtection(r.balancedProtection);
-			List<SetupResult> results = optimizer.optimize(r.combatClass, () -> false);
+			List<SetupResult> results = optimizer.optimize(r.combatClass, cancelled);
+			checkCancelled(cancelled);
 			SetupResult tab = results.isEmpty() ? null : results.get(0);
 			if (tab != null && (best == null || tab.getDps().getDps() > best.getDps().getDps() + 1e-9))
 			{
@@ -563,7 +574,8 @@ public final class TptOptimizerBridge
 			styles = EnumSet.of(AttackStyle.Type.ATLATL);
 			Optimizer atlatl = new Optimizer(d, ctx, settings.toBuilder().styles(styles).build(), owned::contains,
 				id -> holdings.getOrDefault(id, 0L), priceFn).balancedProtection(r.balancedProtection);
-			List<SetupResult> alt = atlatl.optimize(r.combatClass, () -> false);
+			List<SetupResult> alt = atlatl.optimize(r.combatClass, cancelled);
+			checkCancelled(cancelled);
 			best = alt.isEmpty() ? null : alt.get(0);
 		}
 		Outcome outcome = new Outcome(best, best == null ? "Feral Gear Lab found no usable " + searched(r.combatClass, styles)
@@ -573,6 +585,11 @@ public final class TptOptimizerBridge
 		outcome.assumptions = assumptions(r);
 		outcome.replay = replayJson(r, owned);
 		return outcome;
+	}
+
+	private static void checkCancelled(BooleanSupplier cancelled)
+	{
+		if (cancelled.getAsBoolean()) throw new CancellationException();
 	}
 
 	/** Best Gear Setup's own Gear-panel locks, with Outfitter's mandatory encounter locks taking their slots. */

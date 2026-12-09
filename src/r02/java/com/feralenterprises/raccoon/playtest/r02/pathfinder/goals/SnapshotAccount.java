@@ -70,6 +70,8 @@ public final class SnapshotAccount {
 		for (Knowledge.Node n : k.nodes.values()) {
 			if (n.isQuest() || n.isMiniquest()) {
 				QuestState q = s.verifiedQuest(n.name);
+				// RuneLite lists every Recipe for Disaster part itself, under its own longer name.
+				if (q == null && clientName(n.name) != null) q = s.verifiedQuest(clientName(n.name));
 				if (q == null) {
 					// Quest Helper splits some quests (Shield of Arrav gangs, Recipe for Disaster parts). The client lists
 					// only the parent: a finished parent finishes every part and an unstarted parent leaves every part
@@ -101,17 +103,25 @@ public final class SnapshotAccount {
 		m.put("diaries", diaries);
 		Evidence<FixtureSnapshot.AccountType> type = s.accountType();
 		if (s.scope().signedIn() && type.status() == EvidenceStatus.VERIFIED) m.put("accountType", type.value().name());
+		Evidence<String> book = s.spellbook();
+		if (s.scope().signedIn() && book.status() == EvidenceStatus.VERIFIED) m.put("spellbook", book.value());
 		m.put("diariesComplete", diaryRows == diaryTiers);
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank != null && bank.state() != ContainerState.UNAVAILABLE && s.scope().signedIn()) {
 			m.put("bank", items(bank));
-			m.put("bankComplete", bank.state() == ContainerState.CURRENT);
+			// A complete bank the client captured in this session is the account's current bank: items can't leave a
+			// bank without opening it, which captures it again. Only a bank restored from an earlier session is old.
+			boolean session = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.bankCapturedThisSession(bank);
+			boolean restored = bank.state() == ContainerState.HISTORICAL && !session;
+			m.put("bankComplete", bank.state() == ContainerState.CURRENT || session);
 			m.put("bankNote", bank.state() == ContainerState.CURRENT ? "current"
-				: bank.state() == ContainerState.HISTORICAL ? "saved " + age(bank.observedAt(), now) : "partly seen");
-			// The original capture time travels with a saved bank. Its origin is not set: the central snapshot does not yet
-			// qualify a capture's origin (ACCEPTED_HOST_CAPTURE / SAME_ACCOUNT_STORE_RESTORE), so the numeric authority
-			// never receives this bank (see research/pathfinder-goals/COORDINATION.md, request 4).
-			if (bank.state() == ContainerState.HISTORICAL && bank.observedAt() != null) m.put("bankCapturedAt", bank.observedAt().toString());
+				: session ? "seen " + age(bank.observedAt(), now) : restored ? "saved " + age(bank.observedAt(), now) : "partly seen");
+			if (session) m.put("bankOrigin", "ACCEPTED_HOST_CAPTURE");
+			// A bank restored from the account's own saved file keeps its original capture time and origin.
+			if (restored && bank.observedAt() != null) {
+				m.put("bankCapturedAt", bank.observedAt().toString());
+				m.put("bankOrigin", "SAME_ACCOUNT_STORE_RESTORE");
+			}
 		}
 		ContainerObservation inv = s.container(Container.INVENTORY);
 		ContainerObservation eq = s.container(Container.EQUIPMENT);
@@ -139,6 +149,18 @@ public final class SnapshotAccount {
 	}
 
 	/** "Recipe for Disaster" for "RFD - Evil Dave", "Shield of Arrav" for "Shield of Arrav - Phoenix Gang". */
+	/**
+	 * RuneLite's name for a quest Quest Helper names differently (pinned RuneLite Quest enum): the Recipe for Disaster
+	 * parts. Null when the names already agree.
+	 */
+	static String clientName(String name) {
+		if (!name.startsWith("RFD - ")) return null;
+		String part = name.substring(6);
+		if (part.equals("Start")) part = "Another Cook's Quest";
+		else if (part.equals("Finale")) part = "Culinaromancer";
+		return "Recipe for Disaster - " + part;
+	}
+
 	static String parentName(String name) {
 		int cut = name.indexOf(" - ");
 		if (cut < 0) return name;

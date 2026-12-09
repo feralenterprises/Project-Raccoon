@@ -76,6 +76,11 @@ final class GoalMapModel {
 	/** Node id to ids of nodes that require it (what it unlocks). */
 	final Map<String, List<String>> unlocks = new LinkedHashMap<>();
 	final List<String> nextSteps, route;
+	/** Best-case training time for the whole journey, labelled as such; null when no skill on it has a rate. */
+	final String trainingText;
+	/** Best-case training minutes left (0 when no skill on the journey has a rate). */
+	final long trainingMinutes;
+
 	final int done, total;
 	/** Completion units without qualified evidence, and untracked player choices (outside the total). */
 	final int unknown, untracked;
@@ -102,6 +107,11 @@ final class GoalMapModel {
 		goalLabel = (String) plan.get("goalLabel");
 		nextSteps = (List<String>) plan.get("nextSteps");
 		route = (List<String>) plan.get("route");
+		trainingText = trainingText(plan.get("trainingEstimate"));
+		Object est = plan.get("trainingEstimate");
+		trainingMinutes = est instanceof Map && ((Map<?, ?>) est).get("minutesBestCase") instanceof Number
+			? ((Number) ((Map<?, ?>) est).get("minutesBestCase")).longValue() : 0;
+
 		Map<String, Object> progress = (Map<String, Object>) plan.get("progress");
 		done = ((Number) progress.get("done")).intValue();
 		total = ((Number) progress.get("total")).intValue();
@@ -247,6 +257,35 @@ final class GoalMapModel {
 		return l;
 	}
 
+	@SuppressWarnings("unchecked")
+	private static String trainingText(Object est) {
+		if (!(est instanceof Map)) return null;
+		Map<String, Object> e = (Map<String, Object>) est;
+		long minutes = e.get("minutesBestCase") instanceof Number ? ((Number) e.get("minutesBestCase")).longValue() : 0;
+		List<String> without = e.get("withoutRate") instanceof List ? (List<String>) e.get("withoutRate") : new ArrayList<>();
+		int rated = (e.get("skills") instanceof List ? ((List<?>) e.get("skills")).size() : 0) - without.size();
+		if (rated <= 0) return without.isEmpty() ? null : "No training time estimate for " + String.join(", ", without) + ".";
+		double h = minutes / 60.0;
+		String time = h < 1 ? "under 1 hour" : h < 10 ? String.format(java.util.Locale.ROOT, "about %.1f hours", h) : "about " + Math.round(h) + " hours";
+		return "Training, best case: " + time + " across " + rated + (rated == 1 ? " skill" : " skills")
+			+ " at efficient-player rates (Wise Old Man). Quest time not included."
+			+ (without.isEmpty() ? "" : " No rate for " + String.join(", ", without) + ".");
+	}
+
+	/** What can be done right now: {quests to start, items to gather, distinct skills to train}. */
+	int[] readyCounts() {
+		int rq = 0, ri = 0;
+		java.util.Set<Object> rs = new java.util.HashSet<>();
+		for (String id : nextSteps) {
+			MapNode n = all.get(id);
+			if (n == null) continue;
+			if ("QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "QUEST_START".equals(n.kind)) rq++;
+			else if ("ITEM".equals(n.kind)) ri++;
+			else if ("SKILL".equals(n.kind)) rs.add(n.detail.get("skill"));
+		}
+		return new int[]{rq, ri, rs.size()};
+	}
+
 	MapNode goal() { return nodes.get(goalId); }
 
 	/** One chapter of the journey: the preparation, training and gates that lead to one quest (or the destination). */
@@ -259,7 +298,7 @@ final class GoalMapModel {
 
 	/**
 	 * The whole remaining path, in the planner's recommended order, from where the player stands to the destination.
-	 * Each chapter ends at a quest, miniquest, diary tier or the destination itself and holds the steps leading to it.
+	 * Each chapter ends at a quest, miniquest, diary task, diary tier or the destination itself and holds the steps leading to it.
 	 * Advice only: the player may take any available step in any order; alternatives stay on the map.
 	 */
 	List<Chapter> journey() {
@@ -269,9 +308,11 @@ final class GoalMapModel {
 			MapNode n = all.get(id);
 			if (n == null) continue;
 			pending.add(n);
-			boolean milestone = "QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind) || "GOAL".equals(n.kind);
+			// Each diary task closes its own chapter too, so a diary reads task by task, not as one long list.
+			boolean milestone = "QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind) || "GOAL".equals(n.kind)
+				|| "DIARY_TASK".equals(n.kind);
 			if (milestone) {
-				Chapter c = new Chapter(n.label, n);
+				Chapter c = new Chapter("DIARY_TASK".equals(n.kind) ? "Task · " + n.label : n.label, n);
 				c.steps.addAll(pending);
 				out.add(c);
 				pending.clear();
@@ -423,7 +464,7 @@ final class GoalMapModel {
 			case "QUEST_POINTS": return "Quest points";
 			case "COMBAT": return "Combat level";
 			case "ITEM": return "Item";
-			case "CHECK": return "Check in game";
+			case "CHECK": return Boolean.TRUE.equals(n.detail.get("computed")) ? "Account check" : "Check in game";
 			case "CHOICE": return "Alternative routes";
 			case "SKILLS": return "Skill requirements";
 			case "ITEMS": return "Item requirements";
@@ -446,7 +487,7 @@ final class GoalMapModel {
 			case "QUEST_START": return String.valueOf(d.get("note"));
 			case "SKILL": return "Reach level " + d.get("level") + " " + title(String.valueOf(d.get("skill"))) + "."
 				+ (d.get("unlock") != null ? " " + d.get("unlock") : "");
-			case "QUEST_POINTS": return "Hold " + d.get("need") + " quest points.";
+			case "QUEST_POINTS": return "Hold " + d.get("need") + (Integer.valueOf(1).equals(d.get("need")) ? " quest point." : " quest points.");
 			case "COMBAT": return "Reach combat level " + d.get("need") + ".";
 			case "ITEM": return "Have " + n.label + (Boolean.FALSE.equals(d.get("consumed")) ? " (kept, not used up)" : "") + ".";
 			case "CHECK": return String.valueOf(d.getOrDefault("note", "Check this in game."));
@@ -599,7 +640,7 @@ final class GoalMapModel {
 		}
 		if (!n.rewards.isEmpty()) {
 			Section rw = new Section("Rewards & unlocks");
-			for (String r : n.rewards) { MapNode rn = all.get(r); if (rn != null) rw.lines.add((rn.status == Status.DONE ? "✓ " : "★ ") + rn.label); }
+			for (String r : n.rewards) { MapNode rn = all.get(r); if (rn != null) rw.lines.add((rn.status == Status.DONE ? "✓ " : "· ") + rn.label); }
 			out.add(rw);
 		}
 		List<String> ups = allUnlocks.getOrDefault(n.id, Collections.emptyList());
@@ -609,7 +650,7 @@ final class GoalMapModel {
 			for (String u : ups) {
 				MapNode un = all.get(u);
 				if (un != null && isGroup(un)) un = all.get(String.valueOf(un.detail.get("for")));
-				if (un != null && shown.add(un.id)) rew.lines.add("→ " + un.label);
+				if (un != null && shown.add(un.id)) rew.lines.add("› " + un.label);
 			}
 			out.add(rew);
 		}
@@ -663,12 +704,23 @@ final class GoalMapModel {
 					case "SKILL": return "Train " + n.label + " — pick a way below.";
 					case "QUEST": case "MINIQUEST": return "Do " + n.label + " now (open it in Quest Helper).";
 					case "QUEST_START": return n.label + " now.";
-					case "ITEM": return "Get " + n.label + ".";
+					case "ITEM": {
+						// Name the quest it is for (the first outstanding quest that needs it), so the step reads on its own.
+						String forQuest = null;
+						java.util.List<MapNode> order = new ArrayList<>();
+						for (String id : route) if (all.get(id) != null) order.add(all.get(id));
+						order.addAll(all.values());
+						for (MapNode q : order)
+							if ((q.prepares.contains(n.id) || q.requires.contains(n.id)) && q.status != Status.DONE
+								&& ("QUEST".equals(q.kind) || "MINIQUEST".equals(q.kind) || "DIARY_TASK".equals(q.kind))) { forQuest = q.label; break; }
+						return "Get " + n.label + (forQuest == null ? "" : " for " + forQuest) + ".";
+					}
 					case "DIARY_TASK": return "Do this task now.";
 					default: return "Available now.";
 				}
 			default: {
 				MapNode first = firstActionable(n, new HashSet<>());
+				if (first == null && "CHECK".equals(n.kind) && n.sub != null && !n.sub.isEmpty()) return "Not met yet: " + n.sub + ".";
 				return first == null ? "Locked: requirements below are missing." : "Locked. First do: " + first.label + ".";
 			}
 		}

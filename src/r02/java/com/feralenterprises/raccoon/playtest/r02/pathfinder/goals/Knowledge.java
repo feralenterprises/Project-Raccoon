@@ -280,6 +280,79 @@ public final class Knowledge {
 	 * The single fact sheet for a quest: every source merged by {@link FactSheets#merge} (equivalent facts deduplicated,
 	 * provenance kept, conflicts recorded). Null when no source has preparation facts for it.
 	 */
+	private Map<String, List<Integer>> itemIdsByName;
+
+	/**
+	 * Item names the source states with ids anywhere in the graph (items to bring and recommended), lower-cased, mapped
+	 * to the union of their ids. Used to make an item named elsewhere without ids checkable against the bank.
+	 */
+	@SuppressWarnings("unchecked")
+	public synchronized Map<String, List<Integer>> itemIdsByName() {
+		if (itemIdsByName != null) return itemIdsByName;
+		Map<String, java.util.TreeSet<Integer>> m = new java.util.HashMap<>();
+		java.util.ArrayDeque<Object> q = new java.util.ArrayDeque<>();
+		for (Node n : nodes.values()) {
+			if (n.extras.get("items") instanceof List) q.addAll((List<Object>) n.extras.get("items"));
+			if (n.extras.get("recommended") instanceof List) q.addAll((List<Object>) n.extras.get("recommended"));
+		}
+		while (!q.isEmpty()) {
+			Object o = q.poll();
+			if (!(o instanceof Map)) continue;
+			Map<String, Object> it = (Map<String, Object>) o;
+			if (it.get("of") instanceof List) q.addAll((List<Object>) it.get("of"));
+			if (!(it.get("itemIds") instanceof List) || !(it.get("name") instanceof String)) continue;
+			for (Object id : (List<Object>) it.get("itemIds"))
+				if (id instanceof Number) m.computeIfAbsent(((String) it.get("name")).trim().toLowerCase(java.util.Locale.ROOT), x -> new java.util.TreeSet<>()).add(((Number) id).intValue());
+		}
+		// Names the source states only without ids, resolved by exact RuneLite display name (research/.../resolve_item_names.py).
+		try (java.io.InputStream in = Knowledge.class.getResourceAsStream("item-names.json")) {
+			if (in != null) {
+				Object items = ((Map<String, Object>) Json.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8))).get("items");
+				if (items instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) items).entrySet())
+					if (!m.containsKey(e.getKey()) && e.getValue() instanceof List)
+						for (Object id : (List<Object>) e.getValue())
+							if (id instanceof Number) m.computeIfAbsent(e.getKey(), x -> new java.util.TreeSet<>()).add(((Number) id).intValue());
+			}
+		} catch (IOException | RuntimeException unreadable) {
+			// Optional: without the table these items stay unresolved (ownership unknown), never zero.
+		}
+		Map<String, List<Integer>> out = new java.util.HashMap<>();
+		m.forEach((k2, v) -> { if (!v.isEmpty()) out.put(k2, new ArrayList<>(v)); });
+		return itemIdsByName = Collections.unmodifiableMap(out);
+	}
+
+	private Map<String, Map<String, List<long[]>>> trainingRates;
+
+	/**
+	 * Best-case training rates by profile ("main", "ironman") and skill: rows of {start XP, XP per hour}, ascending.
+	 * From Wise Old Man's efficient-player model (training-rates.json). Empty when the table is absent.
+	 */
+	@SuppressWarnings("unchecked")
+	public synchronized Map<String, Map<String, List<long[]>>> trainingRates() {
+		if (trainingRates != null) return trainingRates;
+		Map<String, Map<String, List<long[]>>> out = new java.util.HashMap<>();
+		try (java.io.InputStream in = Knowledge.class.getResourceAsStream("training-rates.json")) {
+			if (in != null) {
+				Map<String, Object> root = (Map<String, Object>) Json.parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+				for (Map.Entry<String, Object> prof : ((Map<String, Object>) root.get("profiles")).entrySet()) {
+					Map<String, List<long[]>> skills = new java.util.HashMap<>();
+					for (Map.Entry<String, Object> sk : ((Map<String, Object>) prof.getValue()).entrySet()) {
+						List<long[]> rows = new ArrayList<>();
+						for (Object r : (List<Object>) sk.getValue()) {
+							List<Object> row = (List<Object>) r;
+							rows.add(new long[]{((Number) row.get(0)).longValue(), ((Number) row.get(1)).longValue()});
+						}
+						skills.put(sk.getKey(), Collections.unmodifiableList(rows));
+					}
+					out.put(prof.getKey(), Collections.unmodifiableMap(skills));
+				}
+			}
+		} catch (IOException | RuntimeException unreadable) {
+			out.clear(); // Optional: without the table no time estimates are shown.
+		}
+		return trainingRates = Collections.unmodifiableMap(out);
+	}
+
 	public Map<String, Object> factSheet(String questId) {
 		Node n = nodes.get(questId);
 		if (n == null) return null;

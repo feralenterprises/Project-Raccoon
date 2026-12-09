@@ -112,15 +112,15 @@ final class PathfinderGoalMap extends JPanel {
 
 		JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
 		tools.setOpaque(false);
-		JButton change = control("Change goal ▾", "Change goal", null);
+		JButton change = control("Change goal ›", "Change goal", null);
 		change.setName("pf-change-goal");
 		change.addActionListener(e -> showGoalPicker(change));
 		tools.add(change);
 		backButton = control("Back", "Back", this::back);
 		backButton.setName("pf-map-back");
 		tools.add(backButton);
-		tools.add(control("Fit", "Fit the whole map to the window", this::fitAll));
-		tools.add(control("−", "Zoom out", () -> zoomAt(1 / 1.2, null)));
+		tools.add(control("Fit", "Fit the map to the window (centres on your next step when the map is too large to read whole)", this::fitAll));
+		tools.add(control(ui.font(FontRole.BODY).canDisplay('\u2212') ? "−" : "-", "Zoom out", () -> zoomAt(1 / 1.2, null)));
 		zoomLabel.setForeground(INK);
 		zoomLabel.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 12f));
 		zoomLabel.setName("pf-zoom");
@@ -264,12 +264,26 @@ final class PathfinderGoalMap extends JPanel {
 	}
 
 	/** Fit button: always shows the whole map, however small. */
+	/** The smallest zoom Fit uses: below it node labels are unreadable. */
+	static final double READABLE = 0.4;
+
+	double zoom() { return scale; }
+
 	void fitAll() {
 		if (model == null || canvas.getWidth() <= 0) return;
 		fitPending = false;
-		scale = Math.max(0.1, Math.min(1.25, Math.min(canvas.getWidth() / model.width, canvas.getHeight() / model.height)));
-		tx = (canvas.getWidth() - model.width * scale) / 2;
-		ty = Math.max(0, (canvas.getHeight() - model.height * scale) / 2);
+		double whole = Math.min(1.25, Math.min(canvas.getWidth() / model.width, canvas.getHeight() / model.height));
+		if (whole >= READABLE) {
+			scale = whole;
+			tx = (canvas.getWidth() - model.width * scale) / 2;
+			ty = Math.max(0, (canvas.getHeight() - model.height * scale) / 2);
+		} else {
+			// The whole map would be too small to read: stay readable and show the player's next step (else the goal).
+			scale = READABLE;
+			MapNode at = model.current() != null ? model.current() : model.goal();
+			tx = at == null ? (canvas.getWidth() - model.width * scale) / 2 : canvas.getWidth() / 2.0 - at.cx() * scale;
+			ty = at == null ? 0 : canvas.getHeight() / 2.0 - at.cy() * scale;
+		}
 		zoomLabel.setText(Math.round(scale * 100) + "%");
 		canvas.repaint();
 	}

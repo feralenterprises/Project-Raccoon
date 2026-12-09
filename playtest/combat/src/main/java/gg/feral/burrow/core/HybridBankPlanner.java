@@ -416,6 +416,7 @@ final class HybridBankPlanner {
         // A candidate consists of a shared base and real phase searches around it. Cache within this one bank plan.
         Map<List<Integer>,Candidate> trials=new LinkedHashMap<>();
         java.util.function.BiFunction<List<Item>,Integer,Candidate> evaluateMode=(base,mode)->{
+            FeralGearLabBestBank.checkCurrent();
             List<Integer> key=new ArrayList<>(base.stream().map(i->i==null?0:i.id()).collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(), java.util.Collections::unmodifiableList)));key.add(-mode-1);
             var known=trials.get(key);if(known!=null)return known;
             List<FeralGearLabBestBank.Selection> chosen=new ArrayList<>();

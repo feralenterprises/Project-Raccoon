@@ -70,6 +70,32 @@ public final class GoalMapTests {
 				&& partial.bankNote.equals("saved 3 h ago"));
 		check("ADAPT-3 diary keys map Quest Helper ids to snapshot names", "Kourend & Kebos Elite".equals(SnapshotAccount.diaryKey("KOUREND_ELITE"))
 			&& "Lumbridge & Draynor Easy".equals(SnapshotAccount.diaryKey("LUMBRIDGE_EASY")));
+		check("ADAPT-2b a restored saved bank carries its capture time and origin for the numeric authority",
+			partial.bankCapturedAt != null && "SAME_ACCOUNT_STORE_RESTORE".equals(partial.bankOrigin));
+		// Bug hunt: Bank Memory said "captured this session" while Pathfinder said "bank not current".
+		FixtureSnapshot.Builder sb = FixtureSnapshot.builder(AccountScope.of("live-0123456789ab", 1));
+		Map<Integer, Long> seen = new LinkedHashMap<>();
+		seen.put(1523, 1L);
+		sb.container(new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, T0.minus(Duration.ofMinutes(5)),
+			com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.BANK_SOURCE, seen));
+		Account sessionBank = SnapshotAccount.of(sb.build(), k, T0);
+		check("ADAPT-5 a bank captured this session counts as current (items can't leave a bank without reopening it)",
+			sessionBank.bank != null && sessionBank.bankComplete && "seen 5 min ago".equals(sessionBank.bankNote)
+				&& "ACCEPTED_HOST_CAPTURE".equals(sessionBank.bankOrigin));
+		sb.spellbook(com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.verified("ANCIENT", T0, "Game spellbook varbit"));
+		check("ADAPT-6 the live spellbook reaches the planner", "ANCIENT".equals(SnapshotAccount.of(sb.build(), k, T0).spellbook));
+		// Live accounts plan on the background thread: the caller (the EDT in the client) never waits for the planner.
+		GoalSession liveSession = new GoalSession(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), clock).planInBackground();
+		GoalMapModel before = liveSession.model();
+		liveSession.snapshot(sb.build());
+		boolean notOnCaller = liveSession.model() == before;
+		long until = System.nanoTime() + 20_000_000_000L;
+		while (liveSession.model() == before && System.nanoTime() < until) {
+			javax.swing.SwingUtilities.invokeAndWait(() -> { });
+			Thread.sleep(20);
+		}
+		check("ASYNC-1 a live account is planned off the caller's thread and the map arrives on the EDT",
+			notOnCaller && liveSession.model() != null && liveSession.model() != before);
 		Account signedOut = SnapshotAccount.of(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), k, T0);
 		check("ADAPT-4 signed out: no quests, bank or levels are claimed", signedOut.quests.isEmpty() && signedOut.bank == null && !signedOut.questsComplete);
 
@@ -177,6 +203,23 @@ public final class GoalMapTests {
 		((com.feralenterprises.raccoon.ui.component.RButton) next).doClick();
 		check("SIDE-2 the next step opens the full map focused on that step", opened[0] != null && side.model().nodes.containsKey(opened[0]));
 		check("SIDE-3 sidebar fits 225 px without horizontal overflow", fitsWidth(bar, 225));
+		java.awt.Component nextSub = PathfinderPanel.find(bar, "pf-pg-next-sub");
+		GoalMapModel.MapNode curStep = side.model().current();
+		check("SIDE-5 an item next step names the quest it is for",
+			curStep == null || !"ITEM".equals(curStep.kind) || (nextSub instanceof com.feralenterprises.raccoon.ui.component.TextBlock
+				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) nextSub).text().matches("Get .+ for .+\\.")));
+		java.util.List<GoalPicker.Choice> picks = GoalPicker.choices(side);
+		check("PICK-1 the goal picker lists quests the account can start now first, from verified evidence",
+			!picks.isEmpty() && picks.get(0).text.startsWith("Ready now · ")
+				&& picks.stream().anyMatch(c -> c.text.equals("Ready now · Cook's Assistant"))
+				&& picks.stream().anyMatch(c -> c.text.endsWith("Cook's Assistant — ready")));
+		java.awt.Component readyNow = PathfinderPanel.find(bar, "pf-pg-ready-now");
+		java.awt.Component readyTraining = PathfinderPanel.find(bar, "pf-pg-ready-training");
+		check("SIDE-4 the readiness card says what can be done now and the best-case training left",
+			readyNow instanceof com.feralenterprises.raccoon.ui.component.TextBlock
+				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) readyNow).text().startsWith("Ready now: ")
+				&& readyTraining instanceof com.feralenterprises.raccoon.ui.component.TextBlock
+				&& ((com.feralenterprises.raccoon.ui.component.TextBlock) readyTraining).text().endsWith("best case"));
 		if (out != null) save(sideShot, out.resolve("06-sidebar-song-of-the-elves.png"));
 
 		// 3. Mid account with historical bank: banked XP, alternatives, unknowns.
@@ -217,6 +260,9 @@ public final class GoalMapTests {
 		if (out != null) save(gmMap.render(1400, 900), out.resolve("03b-grandmaster-journey.png"));
 		gmMap.showJourney(false);
 		if (out != null) save(gmMap.render(1400, 900), out.resolve("03-all-grandmaster-quests.png"));
+		gmMap.fitAll();
+		check("FIT-1 Fit never zooms below a readable size, even for the whole grandmaster map",
+			gmMap.zoom() >= PathfinderGoalMap.READABLE);
 		gm.setGoal("ARDOUGNE_HARD");
 		MapNode yan = gmMap.model().nodes.get("task:ARDOUGNE_HARD:Yanille POH");
 		check("DIARY-1 diary task with two ways shows both alternative routes", yan != null && yan.alternatives.size() == 2);
@@ -228,6 +274,10 @@ public final class GoalMapTests {
 		check("DIARY-4 a task's items collapse into one node with owned counts",
 			gmMap.model().nodes.values().stream().anyMatch(n -> "ITEMS".equals(n.kind) && n.sub.endsWith(" owned")));
 		if (out != null) save(gmMap.render(1280, 860), out.resolve("04-ardougne-hard-diary.png"));
+		java.util.List<GoalMapModel.Chapter> diaryChapters = gmMap.model().journey();
+		check("JOURNEY-3 a diary journey reads task by task: each diary task closes its own chapter",
+			diaryChapters.stream().filter(c -> c.title.startsWith("Task · ")).count() >= 5
+				&& diaryChapters.get(diaryChapters.size() - 1).milestone.goal);
 		gm.back();
 		check("BACK-1 goal Back returns to the previous goal", gm.goal().equals("GOAL:GRANDMASTER_QUESTS"));
 

@@ -40,6 +40,9 @@ public final class AccountHistory {
 	static AccountHistory capture(AccountObservationLedger ledger) {
 		Map<Source, Map<String, Evidence<?>>> rows = new EnumMap<>(Source.class);
 		for (Source source : Source.values()) {
+			// The active spellbook changes freely and only its current value means anything: never persisted, so the
+			// history file format is unchanged and stays readable by builds that predate it.
+			if (source == Source.SPELLBOOK) continue;
 			Map<String, Evidence<?>> values = new TreeMap<>();
 			ledger.rows(source).forEach((key, row) -> {
 				if (row.hasValue() && row.observedAt() != null && row.source() != null)

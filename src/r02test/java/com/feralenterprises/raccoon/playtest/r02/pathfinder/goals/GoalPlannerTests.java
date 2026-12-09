@@ -31,11 +31,173 @@ public final class GoalPlannerTests {
 		alternativesNeverMandatory();
 		numericAuthority();
 		r3Acceptance();
+		freeTextRequirements();
 		check("LABEL-1 unclassified requirements read as words, not class names or split literals",
 			GoalPlanner.checkLabel("WarriorsGuildAccessRequirement").equals("Warriors guild access")
 				&& GoalPlanner.checkLabel("Talked to the \" + \"Zamorak Mage").equals("Talked to the Zamorak Mage"));
 		System.out.println(pass + " goal planner checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
+	}
+
+	// ---------------------------------------------------------------- requirements the source states only in words
+
+	@SuppressWarnings("unchecked")
+	static void freeTextRequirements() {
+		Map<String, Object> fresh = acct(bank(0), true);
+		fresh.put("accountType", "REGULAR");
+		Account a = new Account(fresh);
+		Map<String, Object> rat = p.plan("RATCATCHERS", a, false);
+		check("TEXT-1 \"Started The Giant Dwarf\" is the quest start, so the journey includes The Giant Dwarf",
+			((List<?>) node(rat, "quest:RATCATCHERS").get("requires")).contains("start:THE_GIANT_DWARF")
+				&& node(rat, "check:Started The Giant Dwarf") == null);
+		Map<String, Object> gbr = p.plan("THE_GREAT_BRAIN_ROBBERY", a, false);
+		check("TEXT-2 \"Finished RFD - Pirate Pete\" is that quest", node(gbr, "quest:RECIPE_FOR_DISASTER_PIRATE_PETE") != null
+			&& node(gbr, "check:Finished RFD - Pirate Pete") == null);
+		Map<String, Object> lum = p.plan("LUMBRIDGE_ELITE", a, false);
+		boolean code = false, thieving = false;
+		for (Map<String, Object> n : nodes(lum)) {
+			if (String.valueOf(n.get("label")).contains("SkillRequirement") || String.valueOf(n.get("label")).startsWith("Arrays.")) code = true;
+			if ("skill:THIEVING:78".equals(n.get("id"))) thieving = true;
+		}
+		check("TEXT-3 unparsed source code becomes the skill levels and prerequisites it names, never a raw-code step",
+			!code && thieving && node(lum, "quest:DEATH_TO_THE_DORGESHUUN") != null);
+		Map<String, Object> isles = p.plan("THE_FREMENNIK_ISLES", a, false);
+		boolean ironDone = true, ironSeen = false;
+		for (Map<String, Object> n : nodes(isles))
+			if ("CHECK".equals(n.get("kind")) && String.valueOf(n.get("label")).contains("Ironman")) { ironSeen = true; ironDone &= "DONE".equals(n.get("status")); }
+		check("TEXT-4 Ironman-only conditions are met for a regular account", ironSeen && ironDone);
+		Map<String, Object> lv = new LinkedHashMap<>();
+		Map<String, Object> sk = new LinkedHashMap<>();
+		for (String[] e : new String[][]{{"ATTACK", "1"}, {"STRENGTH", "1"}, {"DEFENCE", "1"}, {"HITPOINTS", "10"}, {"PRAYER", "1"}, {"RANGED", "1"}, {"MAGIC", "1"}}) {
+			Map<String, Object> v = new LinkedHashMap<>(); v.put("level", Long.parseLong(e[1])); sk.put(e[0], v);
+		}
+		lv.put("skills", sk);
+		Map<String, Object> maxed = new LinkedHashMap<>();
+		for (String k2 : new String[]{"ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "PRAYER", "RANGED", "MAGIC"}) {
+			Map<String, Object> v = new LinkedHashMap<>(); v.put("level", 99L); maxed.put(k2, v);
+		}
+		Map<String, Object> mx = new LinkedHashMap<>(); mx.put("skills", maxed);
+		check("COMBAT-1 combat level follows the game formula: a new account is 3, maxed combat is 126; missing skills give none",
+			GoalPlanner.combatLevel(new Account(lv)) == 3 && GoalPlanner.combatLevel(new Account(mx)) == 126
+				&& GoalPlanner.combatLevel(new Account(new LinkedHashMap<>())) == null);
+		Map<String, Object> everySkill = acct(bank(0), true);
+		everySkill.put("accountType", "REGULAR");
+		for (String sk2 : new String[]{"ATTACK", "STRENGTH", "DEFENCE", "HITPOINTS", "RANGED", "PRAYER", "MAGIC", "COOKING", "WOODCUTTING",
+				"FLETCHING", "FISHING", "FIREMAKING", "CRAFTING", "SMITHING", "MINING", "HERBLORE", "AGILITY", "THIEVING", "SLAYER",
+				"FARMING", "RUNECRAFT", "HUNTER", "CONSTRUCTION", "SAILING"}) {
+			Map<String, Object> v = new LinkedHashMap<>();
+			v.put("level", "HITPOINTS".equals(sk2) ? 10L : 1L);
+			((Map<String, Object>) everySkill.get("skills")).put(sk2, v);
+		}
+		Map<String, Object> train = p.plan("DESERT_TREASURE_II", new Account(everySkill), false);
+		Map<String, Object> est = (Map<String, Object>) train.get("trainingEstimate");
+		Map<String, Object> agi = node(train, "skill:AGILITY:69");
+		check("TRAIN-1 training steps carry a labelled best-case time; skills without a rate are listed, never dropped",
+			agi != null && String.valueOf(agi.get("sub")).contains("best case") && ((Number) est.get("minutesBestCase")).longValue() > 0
+				&& ((List<?>) est.get("withoutRate")).contains("Magic") && String.valueOf(est.get("basis")).contains("Best case"));
+		Map<String, Object> iron = new LinkedHashMap<>(everySkill);
+		iron.put("accountType", "IRONMAN");
+		Map<String, Object> ironPlan = p.plan("DESERT_TREASURE_II", new Account(iron), false);
+		check("TRAIN-2 ironman accounts use the ironman rate table",
+			!((Map<String, Object>) ironPlan.get("trainingEstimate")).get("minutesBestCase").equals(est.get("minutesBestCase")));
+		check("TEXT-6 item labels read as the game shows them: grouped numbers, no (UNNOTED) tag",
+			GoalPlanner.grouped(12930).equals("12,930") && GoalPlanner.itemName("Bread (UNNOTED)").equals("Bread (not noted)"));
+		// A mid-progress account: the first 40 quests of the fresh grandmaster journey are finished.
+		Map<String, Object> gmFresh = p.plan("GOAL:GRANDMASTER_QUESTS", new Account(everySkill), false);
+		Map<String, Object> mid = new LinkedHashMap<>(everySkill);
+		Map<String, Object> midQuests = new LinkedHashMap<>((Map<String, Object>) everySkill.get("quests"));
+		int finished = 0;
+		for (String id : (List<String>) gmFresh.get("route")) {
+			Map<String, Object> n = node(gmFresh, id);
+			if (!"QUEST".equals(n.get("kind")) || finished >= 40) continue;
+			midQuests.put(id.substring("quest:".length()), "FINISHED");
+			finished++;
+		}
+		mid.put("quests", midQuests);
+		Map<String, Object> gmMid = p.plan("GOAL:GRANDMASTER_QUESTS", new Account(mid), false);
+		List<String> midRoute = (List<String>) gmMid.get("route");
+		boolean coherent = true;
+		for (int i = 0; i < midRoute.size(); i++) {
+			Map<String, Object> n = node(gmMid, midRoute.get(i));
+			if (!"ITEM".equals(n.get("kind"))) continue;
+			String chapterQuest = null;
+			for (int j = i + 1; j < midRoute.size() && chapterQuest == null; j++) {
+				String kind = (String) node(gmMid, midRoute.get(j)).get("kind");
+				if ("QUEST".equals(kind) || "MINIQUEST".equals(kind) || "DIARY_TIER".equals(kind) || "GOAL".equals(kind)) chapterQuest = midRoute.get(j);
+			}
+			Map<String, Object> q = node(gmMid, chapterQuest);
+			List<?> uses = q.get("prepares") == null ? new ArrayList<>() : (List<?>) q.get("prepares");
+			if (!uses.contains(n.get("id")) && !((List<?>) q.get("requires")).contains(n.get("id"))) { coherent = false; break; }
+		}
+		check("MID-1 on a mid-progress account every item to bring sits in the chapter of a quest that uses it", finished == 40 && coherent);
+		Map<String, Object> rich = new LinkedHashMap<>(everySkill);
+		Map<String, Object> coins = new LinkedHashMap<>();
+		coins.put("995", 2000L);
+		rich.put("bank", coins);
+		Map<String, Object> poor = new LinkedHashMap<>(everySkill);
+		poor.put("bank", bank(0));
+		Map<String, Object> withCoins = null, without = null;
+		for (Map<String, Object> n : nodes(p.plan("SINS_OF_THE_FATHER", new Account(rich), false)))
+			if ("Vyrewatch outfit or 1950 coins".equals(n.get("label"))) withCoins = n;
+		for (Map<String, Object> n : nodes(p.plan("SINS_OF_THE_FATHER", new Account(poor), false)))
+			if ("Vyrewatch outfit or 1950 coins".equals(n.get("label"))) without = n;
+		check("EITHER-1 an either/or line is met by owning its checkable alternative, else unknown (never \"need N more\")",
+			withCoins != null && "DONE".equals(withCoins.get("status")) && "Have 1,950 coins".equals(withCoins.get("sub"))
+				&& without != null && "UNKNOWN".equals(without.get("status")) && String.valueOf(without.get("sub")).contains("or have 1,950 coins"));
+		Map<String, String> rd = p.readiness(new Account(everySkill));
+		Map<String, Object> partial = acct(bank(0), true); // seven skills read: Agility unknown
+		Map<String, String> rdPartial = p.readiness(new Account(partial));
+		Map<String, String> rdNone = p.readiness(new Account(new LinkedHashMap<>()));
+		check("READY-1 start readiness comes from evidence: ready, locked, or unknown when a requirement can't be read",
+			"READY".equals(rd.get("COOKS_ASSISTANT")) && "LOCKED".equals(rd.get("DESERT_TREASURE_II"))
+				&& "UNKNOWN".equals(rdPartial.get("THE_DIG_SITE")) && "UNKNOWN".equals(rdNone.get("COOKS_ASSISTANT")));
+		Map<String, Object> diaryAcct = new LinkedHashMap<>(everySkill);
+		Map<String, Object> dia = new LinkedHashMap<>();
+		dia.put("FALADOR_EASY", true);
+		dia.put("FALADOR_MEDIUM", false);
+		diaryAcct.put("diaries", dia);
+		diaryAcct.put("diariesComplete", true);
+		Map<String, String> rdDiary = p.readiness(new Account(diaryAcct));
+		check("READY-2 diary tiers: done from diary evidence, locked when a task's every alternative is unmet, unknown without evidence",
+			"DONE".equals(rdDiary.get("FALADOR_EASY")) && "LOCKED".equals(rdDiary.get("FALADOR_MEDIUM"))
+				&& "UNKNOWN".equals(rdNone.get("FALADOR_EASY")) && !"READY".equals(rd.get("FALADOR_MEDIUM")));
+		String[] wgSub = new String[3];
+		String[] wgStatus = new String[3];
+		long[][] wgLevels = {{65, 65}, {50, 60}, {-1, 60}};
+		for (int i = 0; i < 3; i++) {
+			Map<String, Object> wa = acct(bank(0), true);
+			Map<String, Object> wsk = (Map<String, Object>) wa.get("skills");
+			for (int j = 0; j < 2; j++) {
+				if (wgLevels[i][j] < 0) continue;
+				Map<String, Object> v = new LinkedHashMap<>();
+				v.put("level", wgLevels[i][j]);
+				wsk.put(j == 0 ? "ATTACK" : "STRENGTH", v);
+			}
+			for (Map<String, Object> n : nodes(p.plan("WHILE_GUTHIX_SLEEPS", new Account(wa), false)))
+				if ("Warriors guild access".equals(n.get("label"))) { wgStatus[i] = (String) n.get("status"); wgSub[i] = (String) n.get("sub"); }
+		}
+		check("CHECK-1 Warriors' Guild access is read from Attack + Strength (130 combined), unknown when either is unread",
+			"DONE".equals(wgStatus[0]) && "BLOCKED".equals(wgStatus[1]) && "Attack + Strength 110/130".equals(wgSub[1])
+				&& "UNKNOWN".equals(wgStatus[2]));
+		Map<String, Object> lumElite = p.plan("LUMBRIDGE_ELITE", new Account(everySkill), false);
+		Map<String, Object> allQ = null;
+		for (Map<String, Object> n : nodes(lumElite)) if ("All quests completed".equals(n.get("label"))) allQ = n;
+		check("CHECK-2 \"All quests completed\" is read from quest states and plans every quest on the route",
+			allQ != null && "BLOCKED".equals(allQ.get("status")) && String.valueOf(allQ.get("sub")).endsWith("quests left")
+				&& ((List<?>) lumElite.get("route")).contains("quest:DESERT_TREASURE_II"));
+		boolean coins400 = false;
+		for (Map<String, Object> n : nodes(p.plan("GHOSTS_AHOY", new Account(everySkill), false)))
+			if ("item:[995,6964,8890]:400".equals(n.get("id")) && "400 × Coins".equals(n.get("label"))) coins400 = true;
+		check("QTY-1 an amount stated in the item's name (400+ coins) is the quantity, not 1", coins400);
+		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
+			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
+				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))
+				&& "Recipe for Disaster - King Awowogei".equals(SnapshotAccount.clientName("RFD - King Awowogei"))
+				&& SnapshotAccount.clientName("Desert Treasure II - The Fallen Empire") == null);
+		Map<String, Object> pick = null;
+		for (Map<String, Object> n : nodes(lum)) if ("item:[1523]:1".equals(n.get("id"))) pick = n;
+		check("TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank, under its plainest name",
+			pick != null && "Lockpick".equals(pick.get("label")) && ((List<?>) ((Map<String, Object>) pick.get("detail")).get("itemIds")).stream().anyMatch(i -> ((Number) i).intValue() == 1523));
 	}
 
 	// ---------------------------------------------------------------- R3 owner decisions: acceptance corrections
@@ -601,7 +763,8 @@ public final class GoalPlannerTests {
 		}
 		// Player choices (untracked by design) and required encounters (parts of their quest) are not separate work.
 		journey.removeIf(id -> "CHOICE".equals(node(plan, id).get("kind")) || "GROUP".equals(node(plan, id).get("kind"))
-			|| "FIGHT".equals(node(plan, id).get("kind")) || "UNTRACKED".equals(node(plan, id).get("status")));
+			|| "FIGHT".equals(node(plan, id).get("kind")) || "UNTRACKED".equals(node(plan, id).get("status"))
+			|| Boolean.TRUE.equals(detail(node(plan, id)).get("duringQuest")));
 		List<?> route = (List<?>) plan.get("route");
 		check("SOTE-6 route lists every unfinished node of the required journey once, and nothing else",
 			route.size() == journey.size() && new java.util.HashSet<>(route).equals(journey));
@@ -685,7 +848,14 @@ public final class GoalPlannerTests {
 		check("BANK-2 XP without exact evidence is an upper bound from the level", Boolean.TRUE.equals(detail(node(plan, "skill:HERBLORE:70")).get("xpNeededIsUpperBound")));
 		Map<String, Object> diary = p.plan("ARDOUGNE_HARD", new Account(m), false);
 		check("BANK-3 diary items with no bank evidence are UNKNOWN, not missing",
-			nodes(diary).stream().filter(n -> "ITEM".equals(n.get("kind"))).allMatch(n -> "UNKNOWN".equals(n.get("status"))));
+			nodes(diary).stream().filter(n -> "ITEM".equals(n.get("kind")) && !Boolean.TRUE.equals(detail(n).get("duringQuest")))
+				.allMatch(n -> "UNKNOWN".equals(n.get("status"))));
+		Map<String, Object> roving = p.plan("ROVING_ELVES", new Account(m), false);
+		Map<String, Object> pebble = null;
+		for (Map<String, Object> n : nodes(roving)) if ("Glarial's pebble".equals(n.get("label"))) pebble = n;
+		check("DURING-1 an item the quest hands out is part of the quest: never fetched beforehand, never a journey step",
+			pebble != null && "INFO".equals(pebble.get("status")) && "You get this during the quest".equals(pebble.get("sub"))
+				&& !((List<?>) roving.get("route")).contains(pebble.get("id")) && !((List<?>) roving.get("nextSteps")).contains(pebble.get("id")));
 	}
 
 	static void boostWithinCeiling() throws Exception {

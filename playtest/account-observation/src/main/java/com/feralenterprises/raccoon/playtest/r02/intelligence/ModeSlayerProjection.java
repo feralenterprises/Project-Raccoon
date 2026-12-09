@@ -24,6 +24,9 @@ public final class ModeSlayerProjection {
 				: Evidence.verified(value, mode.observedAt(), mode.source()));
 			builder.capture("mode", capture(mode, true));
 		} else builder.capture("mode", Evidence.unavailable());
+		// The active spellbook: only a current reading is published (it is never restored from history).
+		Evidence<String> book = QuestDiaryProjection.typed(ledger.rows(Source.SPELLBOOK).get("book"), String.class);
+		if (book.hasValue() && book.status() == EvidenceStatus.VERIFIED) builder.spellbook(book);
 
 		Map<String, Evidence<?>> rows = ledger.rows(Source.SLAYER);
 		Evidence<Boolean> active = QuestDiaryProjection.typed(rows.get("active"), Boolean.class);

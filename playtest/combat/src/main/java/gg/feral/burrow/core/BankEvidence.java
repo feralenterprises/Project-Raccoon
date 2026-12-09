@@ -112,14 +112,24 @@ public final class BankEvidence {
         return OwnershipState.VERIFIED;
     }
     public boolean historicalArchive() { return population == Population.HISTORICAL_ARCHIVE; }
+    // The scopes that materialize holdings share this immutable result. A new observation has a new cache.
+    private volatile Map<Integer,Integer> combined;
+
     public Map<Integer,Integer> combined() {
+        Map<Integer,Integer> holdings = combined;
+        return holdings != null ? holdings : combineOnce();
+    }
+
+    private synchronized Map<Integer,Integer> combineOnce() {
+        if (combined != null) return combined;
         Map<Integer,Integer> r=new HashMap<>(bank);
         Map<Integer,Integer> carried=new HashMap<>(inventory);
         equipment.forEach((k,v)->carried.merge(k,v,Math::addExact));
         if(!bankStillOpen && (historicalArchive() || carriedLive()))
             carried.forEach((k,v)->r.merge(k,v,Math::max)); // epochs may overlap: never prove two copies by summing
         else carried.forEach((k,v)->r.merge(k,v,Math::addExact));
-        return Map.copyOf(r);
+        combined = Map.copyOf(r);
+        return combined;
     }
     /** BQA-901 BF-04: usable as planning input. A stable live read (even of an empty bank) is; an
      *  unattested single-read fixture with no bank entries is not. Historical archive bank maps plan. */

@@ -138,6 +138,14 @@ public final class AccountObservationTests {
 		f.tick(1);
 		check(f.ledger.state(Source.ACCOUNT_TYPE) == State.STALE, "unrecognized mode retains the former value as stale");
 		check(f.row(Source.ACCOUNT_TYPE, "type").status() == EvidenceStatus.STALE, "unrecognized mode never defaults to regular");
+		f.varbits.put(VarbitID.SPELLBOOK, 1);
+		f.observer.varChanged(f.scope, -1, VarbitID.SPELLBOOK);
+		f.tick(1);
+		check("ANCIENT".equals(f.value(Source.SPELLBOOK, "book")), "active spellbook from the pinned spellbook varbit");
+		try {
+			check(!new String(AccountHistory.capture(f.ledger).encode(), java.nio.charset.StandardCharsets.ISO_8859_1).contains("SPELLBOOK"),
+				"the active spellbook is never written to the account history");
+		} catch (java.io.IOException e) { check(false, "history encodes: " + e); }
 		f.phase = GameState.HOPPING;
 		f.tick(1);
 		check(f.ledger.state(Source.QUESTS) == State.STALE, "hop marks existing quest rows stale");

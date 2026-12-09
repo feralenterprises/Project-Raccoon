@@ -54,6 +54,8 @@ public final class FixtureSnapshot {
 	}
 	private final Map<Integer,CombatAchievement> combatAchievements;
 	private final Evidence<AccountType> accountType;
+	/** The active spellbook (NORMAL, ANCIENT, LUNAR, ARCEUUS) when currently read; unknown otherwise. */
+	private final Evidence<String> spellbook;
 	private final SlayerAssignment slayer;
 	private final AccountScope scope;
 	private final int generation;
@@ -124,6 +126,7 @@ public final class FixtureSnapshot {
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
 		accountType = b.accountType;
+		spellbook = b.spellbook;
 		slayer = b.slayer;
 		questPoints = b.questPoints;
 		questCoverage = b.questCoverage;
@@ -217,6 +220,7 @@ public final class FixtureSnapshot {
 
 	/** Whether the quest observations cover the whole quest list (Lane D, C-06); UNKNOWN when not observed. */
 	public Evidence<AccountType> accountType() { return accountType; }
+	public Evidence<String> spellbook() { return spellbook; }
 	public SlayerAssignment slayer() { return slayer; }
 	public Evidence<Integer> questPoints() { return questPoints; }
 	public Evidence<Coverage> questCoverage() { return questCoverage; }
@@ -271,6 +275,7 @@ public final class FixtureSnapshot {
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
 		private Evidence<AccountType> accountType = Evidence.unknown();
+		private Evidence<String> spellbook = Evidence.unknown();
 		private SlayerAssignment slayer = SlayerAssignment.unknown();
 		private Evidence<Integer> questPoints = Evidence.unknown();
 		private Evidence<Coverage> questCoverage = Evidence.unknown();
@@ -280,6 +285,7 @@ public final class FixtureSnapshot {
 
 		public AccountScope scope() { return scope; }
 		public Builder accountType(Evidence<AccountType> e) { accountType = Objects.requireNonNull(e); return this; }
+		public Builder spellbook(Evidence<String> e) { spellbook = Objects.requireNonNull(e); return this; }
 		public Builder slayer(SlayerAssignment e) { slayer = Objects.requireNonNull(e); return this; }
 		public Builder questPoints(Evidence<Integer> e) { questPoints = Objects.requireNonNull(e); return this; }
 		public Builder generation(int g) { generation = g; return this; }

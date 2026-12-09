@@ -33,9 +33,16 @@ final class GoalPicker {
 		@Override public String toString() { return text; }
 	}
 
-	/** Collection goals first, then grandmaster quests, other quests by difficulty, miniquests and diaries. */
+	/**
+	 * Quests the account can start right now first ("Ready now", from verified evidence), then collection goals,
+	 * grandmaster quests, other quests by difficulty, miniquests and diaries. Each quest shows its state from evidence
+	 * (done, started, ready); unknown and locked quests carry no tag.
+	 */
 	static List<Choice> choices(GoalSession session) {
 		List<Choice> out = new ArrayList<>();
+		Map<String, String> ready = session.readiness();
+		for (Map<String, Object> g : session.goals())
+			if ("READY".equals(ready.get(String.valueOf(g.get("id"))))) out.add(new Choice((String) g.get("id"), "Ready now · " + g.get("name")));
 		String[] order = {"COMPOSITE", "GRANDMASTER", "MASTER", "EXPERIENCED", "INTERMEDIATE", "NOVICE", "MINIQUEST", "ACHIEVEMENT_DIARY"};
 		List<Map<String, Object>> goals = session.goals();
 		for (String key : order) for (Map<String, Object> g : goals) {
@@ -45,7 +52,9 @@ final class GoalPicker {
 			if (!match) continue;
 			String group = "COMPOSITE".equals(key) ? "Collection" : "ACHIEVEMENT_DIARY".equals(key) ? "Diary" : "MINIQUEST".equals(key) ? "Miniquest"
 				: GoalMapModel.title(key) + " quest";
-			out.add(new Choice((String) g.get("id"), group + " · " + g.get("name")));
+			String state = ready.get(String.valueOf(g.get("id")));
+			String tag = "DONE".equals(state) ? " — done" : "STARTED".equals(state) ? " — started" : "READY".equals(state) ? " — ready" : "";
+			out.add(new Choice((String) g.get("id"), group + " · " + g.get("name") + tag));
 		}
 		return out;
 	}
