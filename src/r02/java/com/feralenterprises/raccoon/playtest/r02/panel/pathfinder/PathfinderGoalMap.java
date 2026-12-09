@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.pathfinder;
 
+import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.AtlasLayout.Stop;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.GoalMapModel.MapNode;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.GoalMapModel.Section;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.GoalMapModel.Status;
@@ -27,34 +28,48 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Arc2D;
 import java.awt.geom.CubicCurve2D;
+import java.awt.geom.Ellipse2D;
 import java.awt.geom.GeneralPath;
+import java.awt.geom.Line2D;
 import java.awt.geom.Point2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.geom.RoundRectangle2D;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingUtilities;
 
 /**
- * Pathfinder full map: a Slay-the-Spire-style branching progression tree for the chosen goal. The goal sits on top,
- * every prerequisite branches below it, paths split and converge, and every node is clickable. The dock under the map
- * explains the selected node: what it accomplishes, requirements, what the account has, what is missing, alternative
- * ways, what it unlocks and the next action. Wheel zooms around the cursor, drag pans, Fit/Goal/Next jump, Back undoes.
+ * Pathfinder Atlas: the full map in its own window, drawn from the same plan as the sidebar.
+ *
+ * <p>The map shows the journey's stops (quests, quest starts, quest point gates, diary tasks and tiers, the destination)
+ * joined by the planner's own requirements ({@link AtlasLayout}); skills, items and checks fold into the stop that needs
+ * them and are listed when it is selected. Requirements that must all be met gather at a knot before the stop they
+ * unlock, with how many are met. Fog lights the road ahead on the planner's route and lets the rest recede; it changes
+ * presentation only. The window is independent (movable, resizable, maximisable, on any monitor), keeps the last map
+ * planned for a signed-in account while signed out, never mixes accounts, and never takes focus on updates.
  */
 final class PathfinderGoalMap extends JPanel {
+	// Shared palette used by the sidebar's journey list and older views.
 	static final Color TERRAIN_TOP = new Color(0x2c2d22), TERRAIN_BOTTOM = new Color(0x15160f);
 	static final Color STONE_TOP = new Color(0x3d3528), STONE_BOTTOM = new Color(0x221e17);
 	static final Color EDGE = new Color(0x716044), GOLD = new Color(0xe8bb65), BRONZE = new Color(0xb98a45);
@@ -62,27 +77,56 @@ final class PathfinderGoalMap extends JPanel {
 	static final Color GREEN = new Color(0x58a548), GREEN_EDGE = new Color(0x7a9a52), BLUE = new Color(0x6f9fe0);
 	static final Color LOCK = new Color(0x77705f), UNKNOWN = new Color(0x8f97a6), HEADER = new Color(0x32291d);
 
+	// Atlas palette: the strongest contrast belongs to what can be done; finished work is quiet; red means evidence.
+	static final Color NIGHT_TOP = new Color(0x18201c), NIGHT_BOTTOM = new Color(0x0b0f0d);
+	static final Color PANEL = new Color(0x131a17), PANEL_EDGE = new Color(0x2b3731), CONTROL = new Color(0x1d2622);
+	static final Color EMERALD = new Color(0x93d6a2), EMERALD_DEEP = new Color(0x2d6b46);
+	static final Color TEAL = new Color(0x5ba7a2), TEAL_DEEP = new Color(0x1a3836);
+	static final Color SLATE = new Color(0x5a646d), SLATE_DEEP = new Color(0x1c2125);
+	static final Color ARCHIVE = new Color(0x9b7f58), ARCHIVE_DEEP = new Color(0x29241d);
+	static final Color EVIDENCE = new Color(0xb4625b), EVIDENCE_DEEP = new Color(0x2c1f1e);
+	static final Color LANTERN = new Color(0xe8d9aa);
+	static final Color TEXT = new Color(0xe3ebe5), TEXT_MUTED = new Color(0x9aa69f), TEXT_DIM = new Color(0x6d7872);
+
+	/**
+	 * The smallest zoom "Whole map" uses: below it the map stops reading as a shape (owner bug hunt: Fit at 10%). A
+	 * larger map is shown at this zoom around your position; the player can still zoom further out by hand.
+	 */
+	static final double READABLE = 0.3;
+
 	private final UiContext uiContext;
 	private final GoalSession session;
 	private final Runnable onSessionChange = this::sessionChanged;
 	private final Canvas canvas;
 	private final Dock dock;
-	/** The map canvas and the numbered journey list share the window; the Journey button switches between them. */
+	/** The Atlas and the numbered journey list share the window; the Journey button switches between them. */
 	private final JPanel centerCards = new JPanel(new java.awt.CardLayout());
 	private final JourneyView journey;
 	private JButton journeyButton;
 	private boolean showingJourney;
 	private final JLabel goalTitle = new JLabel();
 	private final JLabel goalProgress = new JLabel();
+	private final JLabel syncLabel = new JLabel();
 	private final JLabel zoomLabel = new JLabel("100%");
-	private final JButton hideDoneButton;
-	private final JButton backButton;
+	private final JButton backButton, fogButton, changeButton, resyncButton;
 	private final Deque<String> selectionHistory = new ArrayDeque<>();
 	private GoalMapModel model;
+	private AtlasLayout atlas;
+	/** The selected plan step (a stop or one of its requirements); the map highlights the stop it belongs to. */
 	private String selected;
-	private JDialog dialog;
+	private JFrame frame;
+	private Window owner;
+	private final WindowAdapter ownerClosed = new WindowAdapter() {
+		@Override public void windowClosed(WindowEvent e) { dispose(); }
+	};
 	private double scale = 1, tx, ty;
-	private boolean fitPending = true;
+	/** Frame "my position" at the next paint: first open, a new goal or a new account. Never on evidence updates. */
+	private boolean positionPending = true;
+	private boolean fog = true;
+	/** Signed out with a map kept from the last signed-in account. */
+	private boolean offline;
+	private String shownAccount;
+	private Instant syncedAt;
 
 	PathfinderGoalMap(UiContext ui, GoalSession session) {
 		super(new BorderLayout());
@@ -92,36 +136,46 @@ final class PathfinderGoalMap extends JPanel {
 		this.dock = new Dock();
 		this.journey = new JourneyView(ui, id -> { showJourney(false); select(id, true); });
 		setName("pf-goal-map");
-		setBackground(TERRAIN_BOTTOM);
+		setBackground(NIGHT_BOTTOM);
 
 		JPanel header = new JPanel(new BorderLayout(12, 0));
-		header.setBackground(HEADER);
-		header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, EDGE),
-			BorderFactory.createEmptyBorder(8, 14, 8, 14)));
-		JPanel titles = new JPanel(new BorderLayout(0, 2));
+		header.setBackground(PANEL);
+		header.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, PANEL_EDGE),
+			BorderFactory.createEmptyBorder(9, 16, 9, 12)));
+		JPanel titles = new JPanel(new BorderLayout(0, 3));
 		titles.setOpaque(false);
 		goalTitle.setName("pf-goal-title");
-		goalTitle.setFont(uiContext.font(FontRole.TITLE).deriveFont(Font.BOLD, 17f));
-		goalTitle.setForeground(INK);
+		goalTitle.setFont(uiContext.font(FontRole.TITLE).deriveFont(Font.BOLD, 18f));
+		goalTitle.setForeground(TEXT);
 		goalProgress.setName("pf-goal-progress-text");
-		goalProgress.setFont(uiContext.font(FontRole.SMALL).deriveFont(12f));
-		goalProgress.setForeground(MUTED);
+		goalProgress.setFont(uiContext.font(FontRole.SMALL).deriveFont(12.5f));
+		goalProgress.setForeground(TEXT_MUTED);
 		titles.add(goalTitle, BorderLayout.NORTH);
 		titles.add(goalProgress, BorderLayout.SOUTH);
 		header.add(titles, BorderLayout.CENTER);
 
+		JPanel right = new JPanel(new BorderLayout(0, 4));
+		right.setOpaque(false);
 		JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
 		tools.setOpaque(false);
-		JButton change = control("Change goal ›", "Change goal", null);
-		change.setName("pf-change-goal");
-		change.addActionListener(e -> showGoalPicker(change));
-		tools.add(change);
+		changeButton = control("Change goal ›", "Change goal", null);
+		changeButton.setName("pf-change-goal");
+		changeButton.addActionListener(e -> showGoalPicker(changeButton));
+		tools.add(changeButton);
 		backButton = control("Back", "Back", this::back);
 		backButton.setName("pf-map-back");
 		tools.add(backButton);
-		tools.add(control("Fit", "Fit the map to the window (centres on your next step when the map is too large to read whole)", this::fitAll));
-		tools.add(control(ui.font(FontRole.BODY).canDisplay('\u2212') ? "−" : "-", "Zoom out", () -> zoomAt(1 / 1.2, null)));
-		zoomLabel.setForeground(INK);
+		JButton position = control("My position", "Return to your next step", this::toPosition);
+		position.setName("pf-atlas-position");
+		tools.add(position);
+		fogButton = control("Fog: on", "Fog of war: dim steps further along the road (presentation only)", this::toggleFog);
+		fogButton.setName("pf-atlas-fog");
+		tools.add(fogButton);
+		JButton whole = control("Whole map", "Show the whole map", this::fitAll);
+		whole.setName("pf-atlas-whole");
+		tools.add(whole);
+		tools.add(control(ui.font(FontRole.BODY).canDisplay('−') ? "−" : "-", "Zoom out", () -> zoomAt(1 / 1.2, null)));
+		zoomLabel.setForeground(TEXT);
 		zoomLabel.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 12f));
 		zoomLabel.setName("pf-zoom");
 		tools.add(zoomLabel);
@@ -129,167 +183,252 @@ final class PathfinderGoalMap extends JPanel {
 		journeyButton = control("Journey", "Show the whole path as a numbered list", () -> showJourney(!showingJourney));
 		journeyButton.setName("pf-journey-toggle");
 		tools.add(journeyButton);
-		tools.add(control("Goal", "Jump to goal", () -> select(model == null || model.goal() == null ? null : model.goal().id, true)));
-		tools.add(control("Next", "Jump to next step", () -> select(model == null || model.current() == null ? null : model.current().id, true)));
-		hideDoneButton = control("Hide done", "Hide completed steps", () -> session.setHideDone(!session.hideDone()));
-		hideDoneButton.setName("pf-hide-done");
-		tools.add(hideDoneButton);
-		header.add(tools, BorderLayout.EAST);
+		right.add(tools, BorderLayout.NORTH);
+		JPanel sync = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+		sync.setOpaque(false);
+		syncLabel.setName("pf-atlas-sync");
+		syncLabel.setFont(uiContext.font(FontRole.SMALL).deriveFont(11.5f));
+		syncLabel.setForeground(TEXT_DIM);
+		sync.add(syncLabel);
+		resyncButton = control("Resync", "Read your account again and re-plan", () -> session.resync());
+		resyncButton.setName("pf-atlas-resync");
+		resyncButton.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 11f));
+		resyncButton.setPreferredSize(new Dimension(resyncButton.getFontMetrics(resyncButton.getFont()).stringWidth("Resync") + 18, 22));
+		sync.add(resyncButton);
+		right.add(sync, BorderLayout.SOUTH);
+		header.add(right, BorderLayout.EAST);
 
 		JScrollPane dockScroll = new JScrollPane(dock, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-		dockScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, EDGE));
-		dockScroll.getViewport().setBackground(HEADER);
+		dockScroll.setBorder(BorderFactory.createMatteBorder(0, 1, 0, 0, PANEL_EDGE));
+		dockScroll.getViewport().setBackground(PANEL);
 		dockScroll.getVerticalScrollBar().setUnitIncrement(18);
-		dockScroll.setPreferredSize(new Dimension(800, 250));
+		dockScroll.setPreferredSize(new Dimension(380, 400));
 		add(header, BorderLayout.NORTH);
 		centerCards.add(canvas, "map");
 		centerCards.add(journey, "journey");
 		add(centerCards, BorderLayout.CENTER);
-		add(dockScroll, BorderLayout.SOUTH);
+		add(dockScroll, BorderLayout.EAST);
 		session.onChange(onSessionChange);
 		sessionChanged();
 	}
 
 	void dispose() {
 		session.removeListener(onSessionChange);
-		if (dialog != null) dialog.dispose();
+		if (owner != null) owner.removeWindowListener(ownerClosed);
+		owner = null;
+		if (frame != null) frame.dispose();
+		frame = null;
 	}
 
+	/**
+	 * Opens (or raises) the Atlas window: an independent frame that can be moved to another monitor, resized and
+	 * maximised, and that closes when the RuneLite window does. Only this explicit open raises it; updates never do.
+	 */
 	void showMap(Window owner) {
-		if (dialog == null) {
-			dialog = new JDialog(owner, "Pathfinder · Full Map", JDialog.ModalityType.MODELESS);
-			dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
-			dialog.setContentPane(this);
-			dialog.setMinimumSize(new Dimension(620, 420));
-			dialog.setSize(1180, 820);
-			dialog.setLocationRelativeTo(owner);
+		if (frame == null) {
+			frame = new JFrame("Pathfinder Atlas");
+			frame.setName("pf-atlas-window");
+			frame.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
+			frame.setContentPane(this);
+			frame.setMinimumSize(new Dimension(760, 480));
+			frame.setSize(1320, 840);
+			if (owner != null) {
+				frame.setIconImages(owner.getIconImages());
+				this.owner = owner;
+				owner.addWindowListener(ownerClosed);
+			}
+			frame.setLocationRelativeTo(owner);
+			positionPending = true;
 		}
-		dialog.setVisible(true);
-		dialog.toFront();
-		fitPending = true;
-		SwingUtilities.invokeLater(() -> { if (model != null && model.current() != null && selected == null) select(model.current().id, false); fit(); });
+		if ((frame.getExtendedState() & JFrame.ICONIFIED) != 0) frame.setExtendedState(frame.getExtendedState() & ~JFrame.ICONIFIED);
+		frame.setVisible(true);
+		frame.toFront();
 	}
+
+	JFrame window() { return frame; }
 
 	// ------------------------------------------------------------------ state
 
 	GoalMapModel model() { return model; }
+	AtlasLayout atlas() { return atlas; }
 	String selected() { return selected; }
 	double scale() { return scale; }
+	double zoom() { return scale; }
+	boolean fogOn() { return fog; }
+	boolean offline() { return offline; }
+	double[] view() { return new double[]{scale, tx, ty}; }
 
 	private void sessionChanged() {
-		String keep = selected;
-		model = session.model();
-		selected = model != null && keep != null && model.nodes.containsKey(keep) ? keep : null;
-		if (selected == null && model != null && model.current() != null) selected = model.current().id;
-		if (selected == null && model != null && model.goal() != null) selected = model.goal().id;
-		if (model == null) {
-			goalTitle.setText("Pathfinder");
-			goalProgress.setText(session.loadError() == null ? "" : session.loadError());
-		} else {
-			goalTitle.setText(model.goalLabel);
-			int pct = model.total == 0 ? 0 : (int) Math.round(100.0 * model.done / model.total);
-			Object bankNote = model.evidence.get("bankNote");
-			goalProgress.setText(model.done + " / " + model.total + " steps complete (" + pct + "%)"
-				+ (model.unknown > 0 ? " · " + model.unknown + " need evidence" : "")
-				+ " · quests " + (Boolean.TRUE.equals(model.evidence.get("questsComplete")) ? "read" : "not fully read")
-				+ " · bank " + (Boolean.TRUE.equals(model.evidence.get("bank")) ? (bankNote == null ? "read" : bankNote) : "not seen"));
+		GoalMapModel m = session.model();
+		String acct = session.modelAccount();
+		if (m != null && acct == null && shownAccount != null && model != null) {
+			// Signed out: keep the last map planned for the signed-in account; explore it offline until sign-in.
+			offline = true;
+			updateHeader();
+			return;
 		}
-		hideDoneButton.setText(session.hideDone() ? "Show done" : "Hide done");
+		boolean accountChanged = acct != null && shownAccount != null && !acct.equals(shownAccount);
+		boolean goalChanged = m != null && (model == null || !m.goalId.equals(model.goalId));
+		if (acct != null) syncedAt = session.modelAt();
+		shownAccount = acct;
+		offline = false;
+		String keep = accountChanged || goalChanged ? null : selected;
+		model = m;
+		atlas = m == null ? null : new AtlasLayout(m);
+		selected = model != null && keep != null && model.all.containsKey(keep) ? keep : null;
+		if (accountChanged || goalChanged) {
+			selectionHistory.clear();
+			positionPending = true;
+		}
+		if (selected == null && atlas != null && atlas.primary != null) selected = atlas.primary.id();
+		if (selected == null && model != null) selected = model.goalId;
+		refog();
+		updateHeader();
 		if (showingJourney) journey.show(model);
-		backButton.setEnabled(session.canGoBack() || !selectionHistory.isEmpty());
-		fitPending = true;
 		dock.refresh();
-		canvas.revalidate();
 		canvas.repaint();
 	}
 
-	/** Shows the numbered journey list (true) or the branching map (false). */
+	private void updateHeader() {
+		if (model == null || atlas == null) {
+			goalTitle.setText("Pathfinder Atlas");
+			goalProgress.setText(session.loadError() == null ? "" : session.loadError());
+		} else {
+			goalTitle.setText(model.goalLabel);
+			int stops = atlas.stops.size(), done = atlas.doneCount(), now = atlas.availableNow().size();
+			MapNode cur = model.current();
+			String next = atlas.primary == null ? null : cur == null || cur.id.equals(atlas.primary.id()) ? atlas.primary.node.label
+				: cur.label + " (for " + atlas.primary.node.label + ")";
+			goalProgress.setText((next == null ? (done == stops ? "Complete" : "Nothing can be started yet") : "Next: " + next)
+				+ "  ·  " + now + " available now  ·  " + done + " of " + stops + " stops complete"
+				+ (model.unknown > 0 ? "  ·  " + model.unknown + " need evidence" : ""));
+		}
+		String time = syncedAt == null ? null : DateTimeFormatter.ofPattern("h:mm a", Locale.ROOT).withZone(ZoneId.systemDefault()).format(syncedAt);
+		if (offline) syncLabel.setText("Signed out · showing your last synced map" + (time == null ? "" : " (" + time + ")"));
+		else if (shownAccount == null) syncLabel.setText("Not signed in · no account progress shown");
+		else syncLabel.setText(time == null ? "" : "Synced " + time);
+		syncLabel.setForeground(offline ? ARCHIVE : TEXT_DIM);
+		resyncButton.setEnabled(!offline && shownAccount != null);
+		changeButton.setEnabled(!offline);
+		changeButton.setToolTipText(offline ? "Sign in to change goal: a new goal needs your account's progress" : null);
+		backButton.setEnabled(!offline && (session.canGoBack() || !selectionHistory.isEmpty()));
+	}
+
+	/** Shows the numbered journey list (true) or the Atlas (false). */
 	void showJourney(boolean on) {
 		showingJourney = on;
 		if (on) journey.show(model);
 		((java.awt.CardLayout) centerCards.getLayout()).show(centerCards, on ? "journey" : "map");
-		if (journeyButton != null) journeyButton.setText(on ? "Map" : "Journey");
+		if (journeyButton != null) journeyButton.setText(on ? "Atlas" : "Journey");
 		centerCards.revalidate();
 		centerCards.repaint();
 	}
 
 	boolean showingJourney() { return showingJourney; }
 
+	/** Selects any plan step; the map highlights and (optionally) centres the stop it belongs to. Never changes the goal. */
 	void select(String id, boolean center) {
-		if (model == null || id == null || !model.nodes.containsKey(id)) return;
+		if (model == null || id == null || !model.all.containsKey(id)) return;
 		if (selected != null && !selected.equals(id)) selectionHistory.push(selected);
 		selected = id;
-		backButton.setEnabled(true);
-		if (center) centerOn(model.nodes.get(id));
+		backButton.setEnabled(!offline);
+		refog();
+		if (center) centerOn(selectedStop());
 		dock.refresh();
 		canvas.repaint();
+	}
+
+	Stop selectedStop() {
+		if (atlas == null || selected == null) return null;
+		String s = atlas.owner.get(selected);
+		return s == null ? null : atlas.stops.get(s);
 	}
 
 	private void back() {
 		if (!selectionHistory.isEmpty()) {
 			String prev = selectionHistory.pop();
-			if (model != null && model.nodes.containsKey(prev)) {
+			if (model != null && model.all.containsKey(prev)) {
 				selected = prev;
-				centerOn(model.nodes.get(prev));
+				refog();
+				centerOn(selectedStop());
 				dock.refresh();
 				canvas.repaint();
-				backButton.setEnabled(session.canGoBack() || !selectionHistory.isEmpty());
+				updateHeader();
 				return;
 			}
 		}
 		if (session.canGoBack()) session.back();
 	}
 
+	private void toggleFog() {
+		fog = !fog;
+		fogButton.setText(fog ? "Fog: on" : "Fog: off");
+		refog();
+		canvas.repaint();
+	}
+
+	/** Fog off or on (presentation only). */
+	void setFog(boolean on) {
+		if (on != fog) toggleFog();
+	}
+
+	private void refog() {
+		if (atlas == null) return;
+		Stop s = selectedStop();
+		atlas.fog(fog, s == null || s.primary ? null : s.id());
+	}
+
 	// ------------------------------------------------------------------ view transform
 
-	void fit() {
-		if (model == null || canvas.getWidth() <= 0) return;
-		fitPending = false;
-		double s = Math.min(canvas.getWidth() / model.width, canvas.getHeight() / model.height);
-		if (s < 0.45 && selected != null && model.nodes.containsKey(selected)) {
-			// Too big to read when fitted: open on the selected step at a readable zoom; Fit again shows everything.
-			scale = 0.85;
-			MapNode n = model.nodes.get(selected);
-			tx = canvas.getWidth() / 2.0 - n.cx() * scale;
-			ty = canvas.getHeight() / 2.0 - n.cy() * scale;
-			zoomLabel.setText(Math.round(scale * 100) + "%");
-			canvas.repaint();
-			return;
-		}
-		scale = Math.max(0.15, Math.min(1.25, s));
-		tx = (canvas.getWidth() - model.width * scale) / 2;
-		ty = Math.max(0, (canvas.getHeight() - model.height * scale) / 2);
+	/**
+	 * Your position: the next step a third of the way in from the left at a readable zoom, so the road ahead (what it
+	 * unlocks, towards the destination) fills the view. Small maps that fit whole are shown whole.
+	 */
+	void toPosition() {
+		positionPending = false;
+		if (atlas == null || canvas.getWidth() <= 0) return;
+		double[] all = {atlas.minX, atlas.minY, atlas.maxX, atlas.maxY};
+		double whole = Math.min((canvas.getWidth() - 60) / (all[2] - all[0]), (canvas.getHeight() - 60) / (all[3] - all[1]));
+		Stop at = atlas.primary != null ? atlas.primary : atlas.stops.get(atlas.goalId);
+		if (whole >= 0.8 || at == null) { frameBounds(all, 0.55, 1.1); return; }
+		scale = 0.92;
+		// The road ahead goes right: leave room for it, unless this is the end of the road.
+		tx = canvas.getWidth() * (at.unlocks.isEmpty() ? 0.62 : 0.32) - at.x * scale;
+		ty = canvas.getHeight() * 0.46 - at.y * scale;
 		zoomLabel.setText(Math.round(scale * 100) + "%");
 		canvas.repaint();
 	}
 
-	/** Fit button: always shows the whole map, however small. */
-	/** The smallest zoom Fit uses: below it node labels are unreadable. */
-	static final double READABLE = 0.4;
+	/** Legacy name: frames your position. */
+	void fit() { toPosition(); }
 
-	double zoom() { return scale; }
-
+	/** Whole map: everything, or your position when the whole map would be too small to read. */
 	void fitAll() {
-		if (model == null || canvas.getWidth() <= 0) return;
-		fitPending = false;
-		double whole = Math.min(1.25, Math.min(canvas.getWidth() / model.width, canvas.getHeight() / model.height));
-		if (whole >= READABLE) {
-			scale = whole;
-			tx = (canvas.getWidth() - model.width * scale) / 2;
-			ty = Math.max(0, (canvas.getHeight() - model.height * scale) / 2);
-		} else {
-			// The whole map would be too small to read: stay readable and show the player's next step (else the goal).
-			scale = READABLE;
-			MapNode at = model.current() != null ? model.current() : model.goal();
-			tx = at == null ? (canvas.getWidth() - model.width * scale) / 2 : canvas.getWidth() / 2.0 - at.cx() * scale;
-			ty = at == null ? 0 : canvas.getHeight() / 2.0 - at.cy() * scale;
-		}
+		positionPending = false;
+		if (atlas == null || canvas.getWidth() <= 0) return;
+		double whole = Math.min((canvas.getWidth() - 60) / (atlas.maxX - atlas.minX), (canvas.getHeight() - 60) / (atlas.maxY - atlas.minY));
+		if (whole >= READABLE) { frameBounds(new double[]{atlas.minX, atlas.minY, atlas.maxX, atlas.maxY}, READABLE, 1.1); return; }
+		Stop at = atlas.primary != null ? atlas.primary : atlas.stops.get(atlas.goalId);
+		scale = READABLE;
+		double cx = at == null ? (atlas.minX + atlas.maxX) / 2 : Math.max(atlas.minX + canvas.getWidth() / 2.0 / scale - 30,
+			Math.min(atlas.maxX - canvas.getWidth() / 2.0 / scale + 30, at.x));
+		tx = canvas.getWidth() / 2.0 - cx * scale;
+		ty = canvas.getHeight() / 2.0 - (at == null ? (atlas.minY + atlas.maxY) / 2 : at.y) * scale;
+		zoomLabel.setText(Math.round(scale * 100) + "%");
+		canvas.repaint();
+	}
+
+	private void frameBounds(double[] b, double min, double max) {
+		double w = Math.max(1, b[2] - b[0]), h = Math.max(1, b[3] - b[1]);
+		scale = Math.max(min, Math.min(max, Math.min((canvas.getWidth() - 60) / w, (canvas.getHeight() - 60) / h)));
+		tx = canvas.getWidth() / 2.0 - (b[0] + w / 2) * scale;
+		ty = canvas.getHeight() / 2.0 - (b[1] + h / 2) * scale;
 		zoomLabel.setText(Math.round(scale * 100) + "%");
 		canvas.repaint();
 	}
 
 	private void zoomAt(double factor, Point at) {
-		double next = Math.max(0.2, Math.min(2.5, scale * factor));
+		double next = Math.max(0.12, Math.min(2.5, scale * factor));
 		if (next == scale) return;
 		Point p = at != null ? at : new Point(canvas.getWidth() / 2, canvas.getHeight() / 2);
 		double mx = (p.x - tx) / scale, my = (p.y - ty) / scale;
@@ -300,28 +439,34 @@ final class PathfinderGoalMap extends JPanel {
 		canvas.repaint();
 	}
 
-	private void centerOn(MapNode n) {
-		if (n == null || canvas.getWidth() <= 0) return;
-		if (scale < 0.7) scale = 0.9;
-		tx = canvas.getWidth() / 2.0 - n.cx() * scale;
-		ty = canvas.getHeight() / 2.0 - n.cy() * scale;
+	private void centerOn(Stop s) {
+		if (s == null || canvas.getWidth() <= 0) return;
+		if (scale < 0.6) scale = 0.85;
+		tx = canvas.getWidth() / 2.0 - s.x * scale;
+		ty = canvas.getHeight() / 2.0 - (s.y + 30) * scale;
 		zoomLabel.setText(Math.round(scale * 100) + "%");
-	}
-
-	private MapNode hit(Point p) {
-		if (model == null) return null;
-		double x = (p.x - tx) / scale, y = (p.y - ty) / scale;
-		for (MapNode n : model.nodes.values()) if (x >= n.x && x <= n.x + n.w && y >= n.y && y <= n.y + n.h) return n;
-		return null;
 	}
 
 	// ------------------------------------------------------------------ goal picker
 
 	private void showGoalPicker(JComponent anchor) {
-		GoalPicker.show(anchor, session, () -> { selectionHistory.clear(); fitPending = true; SwingUtilities.invokeLater(this::fit); });
+		if (offline) return;
+		GoalPicker.show(anchor, session, () -> selectionHistory.clear());
 	}
 
 	List<GoalPicker.Choice> goalChoices() { return GoalPicker.choices(session); }
+
+	private boolean settable(MapNode n) {
+		return ("QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind)) && !n.id.equals(model.goalId);
+	}
+
+	private void setGoalFrom(MapNode n) {
+		if (offline) return;
+		String id = n.detail.get("questId") != null ? (String) n.detail.get("questId") : (String) n.detail.get("diaryId");
+		if (id == null) return;
+		selectionHistory.clear();
+		session.setGoal(id);
+	}
 
 	// ------------------------------------------------------------------ painting helpers
 
@@ -329,14 +474,13 @@ final class PathfinderGoalMap extends JPanel {
 		JButton b = new JButton(label) {
 			@Override protected void paintComponent(Graphics g) {
 				Graphics2D g2 = Paints.prepare(g);
-				Color edge = hasFocus() ? GOLD : EDGE;
-				Color fill = !isEnabled() ? new Color(0x2f2920) : getModel().isRollover() ? new Color(0x5b462b) : new Color(0x443625);
-				g2.setPaint(new GradientPaint(0, 0, fill, 0, getHeight(), new Color(0x2c261d)));
-				g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 9, 9);
-				g2.setColor(edge);
-				g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 9, 9);
+				Color fill = !isEnabled() ? new Color(0x161c19) : getModel().isRollover() ? new Color(0x27332d) : CONTROL;
+				g2.setColor(fill);
+				g2.fillRoundRect(1, 1, getWidth() - 2, getHeight() - 2, 8, 8);
+				g2.setColor(hasFocus() ? EMERALD : PANEL_EDGE);
+				g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
 				g2.setFont(getFont());
-				g2.setColor(isEnabled() ? INK : DIM);
+				g2.setColor(isEnabled() ? TEXT : TEXT_DIM);
 				FontMetrics fm = g2.getFontMetrics();
 				g2.drawString(getText(), (getWidth() - fm.stringWidth(getText())) / 2, (getHeight() - fm.getHeight()) / 2 + fm.getAscent());
 				g2.dispose();
@@ -346,82 +490,77 @@ final class PathfinderGoalMap extends JPanel {
 		b.setContentAreaFilled(false);
 		b.setBorderPainted(false);
 		b.setFocusPainted(false);
+		b.setFocusable(false);
 		b.setRolloverEnabled(true);
 		b.setFont(uiContext.font(FontRole.BODY).deriveFont(Font.BOLD, 12f));
 		int w = b.getFontMetrics(b.getFont()).stringWidth(label);
-		b.setPreferredSize(new Dimension(Math.max(32, w + 20), 28));
+		b.setPreferredSize(new Dimension(Math.max(30, w + 22), 28));
+		b.setToolTipText(accessible);
 		b.getAccessibleContext().setAccessibleName(accessible);
 		if (action != null) b.addActionListener(e -> action.run());
 		return b;
 	}
 
-	/** Owner directive palette: gold = completed, illuminated cream = relevant now, gray = locked, blue-gray = unknown. */
-	static final Color LIT = new Color(0xfff1cf);
-
 	static Color statusColor(Status s) {
 		switch (s) {
-			case DONE: return GOLD;
-			case READY: return LIT;
-			case INFO: return BLUE;
-			case BLOCKED: return LOCK;
-			default: return UNKNOWN;
+			case DONE: return ARCHIVE;
+			case READY: return TEAL;
+			case INFO: return TEXT_MUTED;
+			case BLOCKED: return SLATE;
+			case UNTRACKED: return TEXT_DIM;
+			default: return EVIDENCE;
 		}
 	}
 
-	/** Status medallion: green check, gold ring, gray lock or a question mark. Shape differs per state, not just hue. */
+	/** Small status mark for lists: check (done), ring (available), lock (locked) or question mark (needs evidence). */
 	static void medallion(Graphics2D g, Status s, double cx, double cy, double r) {
 		Stroke old = g.getStroke();
-		g.setColor(new Color(0x1b1812));
-		g.fill(new java.awt.geom.Ellipse2D.Double(cx - r - 2, cy - r - 2, 2 * r + 4, 2 * r + 4));
-		switch (s) {
-			case DONE: {
-				g.setPaint(new RadialGradientPaint(new Point2D.Double(cx - r / 3, cy - r / 3), (float) (r * 1.6),
-					new float[]{0f, 1f}, new Color[]{new Color(0xffe3a1), new Color(0x8a6428)}));
-				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(new Color(0x3a2a10));
-				g.setStroke(new BasicStroke((float) (r / 3.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				GeneralPath p = new GeneralPath();
-				p.moveTo(cx - r * 0.45, cy + r * 0.02);
-				p.lineTo(cx - r * 0.1, cy + r * 0.38);
-				p.lineTo(cx + r * 0.5, cy - r * 0.35);
-				g.draw(p);
-				break;
-			}
-			case READY: {
-				g.setColor(new Color(0x3a2d18));
-				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(LIT);
-				g.setStroke(new BasicStroke((float) (r / 3.5)));
-				g.draw(new java.awt.geom.Ellipse2D.Double(cx - r * 0.78, cy - r * 0.78, r * 1.56, r * 1.56));
-				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r * 0.28, cy - r * 0.28, r * 0.56, r * 0.56));
-				break;
-			}
-			case BLOCKED: {
-				g.setColor(new Color(0x3a372f));
-				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(new Color(0xa49d8a));
-				g.setStroke(new BasicStroke((float) (r / 5)));
-				g.draw(new java.awt.geom.Arc2D.Double(cx - r * 0.32, cy - r * 0.62, r * 0.64, r * 0.7, 0, 180, java.awt.geom.Arc2D.OPEN));
-				g.fill(new RoundRectangle2D.Double(cx - r * 0.45, cy - r * 0.22, r * 0.9, r * 0.75, r * 0.2, r * 0.2));
-				break;
-			}
-			default: {
-				g.setColor(new Color(0x2e3340));
-				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(new Color(0xd6dbe6));
-				Font f = new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.max(8, r * 1.3));
-				g.setFont(f);
-				FontMetrics fm = g.getFontMetrics();
-				g.drawString("?", (float) (cx - fm.stringWidth("?") / 2.0), (float) (cy + fm.getAscent() / 2.0 - 1));
-			}
-		}
-		g.setColor(BRONZE);
-		g.setStroke(new BasicStroke(1.2f));
-		g.draw(new java.awt.geom.Ellipse2D.Double(cx - r - 1, cy - r - 1, 2 * r + 2, 2 * r + 2));
+		Color ring = statusColor(s);
+		g.setColor(s == Status.DONE ? ARCHIVE_DEEP : s == Status.READY ? TEAL_DEEP : s == Status.BLOCKED ? SLATE_DEEP
+			: s == Status.UNKNOWN ? EVIDENCE_DEEP : new Color(0x1a201d));
+		g.fill(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+		g.setColor(ring);
+		g.setStroke(new BasicStroke((float) Math.max(1.2, r / 5)));
+		g.draw(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+		glyph(g, s, cx, cy, r * 0.62, ring.brighter());
 		g.setStroke(old);
 	}
 
-	/** Small glyph for the node kind, drawn in the plaque's corner. */
+	/** The state glyph: check, filled dot, padlock or question mark. Shape carries the state as well as colour. */
+	static void glyph(Graphics2D g, Status s, double cx, double cy, double r, Color c) {
+		g.setColor(c);
+		switch (s) {
+			case DONE: {
+				g.setStroke(new BasicStroke((float) Math.max(1.4, r / 3.2), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				GeneralPath p = new GeneralPath();
+				p.moveTo(cx - r * 0.62, cy + r * 0.02);
+				p.lineTo(cx - r * 0.15, cy + r * 0.5);
+				p.lineTo(cx + r * 0.66, cy - r * 0.48);
+				g.draw(p);
+				break;
+			}
+			case READY:
+				g.fill(new Ellipse2D.Double(cx - r * 0.45, cy - r * 0.45, r * 0.9, r * 0.9));
+				break;
+			case BLOCKED: {
+				g.setStroke(new BasicStroke((float) Math.max(1.2, r / 4.2)));
+				g.draw(new Arc2D.Double(cx - r * 0.42, cy - r * 0.86, r * 0.84, r * 0.9, 0, 180, Arc2D.OPEN));
+				g.fill(new RoundRectangle2D.Double(cx - r * 0.62, cy - r * 0.32, r * 1.24, r * 1.0, r * 0.25, r * 0.25));
+				break;
+			}
+			case UNKNOWN: {
+				Font f = new Font(Font.SANS_SERIF, Font.BOLD, (int) Math.max(8, r * 1.9));
+				g.setFont(f);
+				FontMetrics fm = g.getFontMetrics();
+				g.drawString("?", (float) (cx - fm.stringWidth("?") / 2.0), (float) (cy + fm.getAscent() / 2.0 - fm.getDescent() / 2.0));
+				break;
+			}
+			default:
+				g.fill(new Ellipse2D.Double(cx - r * 0.25, cy - r * 0.25, r * 0.5, r * 0.5));
+		}
+	}
+
+	/** Label for a node kind (dock and accessibility). */
 	static String kindGlyph(String kind) {
 		switch (kind) {
 			case "QUEST": return "Quest";
@@ -441,10 +580,31 @@ final class PathfinderGoalMap extends JPanel {
 		}
 	}
 
-	// ------------------------------------------------------------------ the map
+	/** One line for a stop under its name: what is still missing, or that it can be started. */
+	static String stopSummary(Stop s, AtlasLayout a) {
+		if (s.done()) return "Completed";
+		if (s.node.status == Status.UNKNOWN) return "Needs evidence";
+		List<String> parts = new ArrayList<>();
+		int quests = s.needs.size() - s.needsDone(a.stops);
+		if (quests > 0) parts.add(quests + (quests == 1 ? " step" : " steps") + " first");
+		int sk = s.left("SKILL"), it = s.left("ITEM"), ot = s.otherLeft();
+		if (sk > 0) parts.add(sk + (sk == 1 ? " skill" : " skills"));
+		if (it > 0) parts.add(it + (it == 1 ? " item" : " items"));
+		if (ot > 0) parts.add(ot + (ot == 1 ? " check" : " checks"));
+		if (s.node.status == Status.READY) {
+			String start = "QUEST_POINTS".equals(s.node.kind) ? "Met" : "DIARY_TASK".equals(s.node.kind) || "DIARY_TIER".equals(s.node.kind)
+				? "Ready" : "Ready to start";
+			return parts.isEmpty() ? start : start + " · bring " + String.join(", ", parts);
+		}
+		return parts.isEmpty() ? "Locked" : "Needs " + String.join(" · ", parts);
+	}
+
+	// ------------------------------------------------------------------ the Atlas
 
 	final class Canvas extends JPanel {
 		private Point drag, pressAt;
+		/** Requirement rows of the selected stop's card, in world space, for clicks. */
+		private final Map<Rectangle2D, String> rows = new LinkedHashMap<>();
 
 		Canvas() {
 			super(null);
@@ -452,7 +612,7 @@ final class PathfinderGoalMap extends JPanel {
 			setFocusable(true);
 			setOpaque(true);
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			getAccessibleContext().setAccessibleName("Pathfinder progression map");
+			getAccessibleContext().setAccessibleName("Pathfinder Atlas");
 			MouseAdapter m = new MouseAdapter() {
 				@Override public void mousePressed(MouseEvent e) { requestFocusInWindow(); drag = e.getPoint(); pressAt = e.getPoint(); }
 				@Override public void mouseDragged(MouseEvent e) {
@@ -464,11 +624,12 @@ final class PathfinderGoalMap extends JPanel {
 				}
 				@Override public void mouseReleased(MouseEvent e) {
 					if (pressAt != null && pressAt.distance(e.getPoint()) < 4) {
-						MapNode n = hit(e.getPoint());
-						if (n != null) {
-							if (e.getClickCount() >= 2 && GoalMapModel.isGroup(n)) session.toggleGroup(n.id);
-							else if (e.getClickCount() >= 2 && settable(n)) setGoalFrom(n);
-							else select(n.id, false);
+						String row = hitRow(e.getPoint());
+						Stop s = row == null ? hit(e.getPoint()) : null;
+						if (row != null) select(row, false);
+						else if (s != null) {
+							if (e.getClickCount() >= 2 && settable(s.node)) setGoalFrom(s.node);
+							else select(s.id(), false);
 						}
 					}
 					drag = null;
@@ -485,13 +646,14 @@ final class PathfinderGoalMap extends JPanel {
 			addKeyListener(new KeyAdapter() {
 				@Override public void keyPressed(KeyEvent e) {
 					switch (e.getKeyCode()) {
-						case KeyEvent.VK_LEFT: step(-1, 0); break;
-						case KeyEvent.VK_RIGHT: step(1, 0); break;
-						case KeyEvent.VK_UP: step(0, -1); break;
-						case KeyEvent.VK_DOWN: step(0, 1); break;
+						case KeyEvent.VK_LEFT: step(-1); break;
+						case KeyEvent.VK_RIGHT: step(1); break;
+						case KeyEvent.VK_UP: vertical(-1); break;
+						case KeyEvent.VK_DOWN: vertical(1); break;
 						case KeyEvent.VK_PLUS: case KeyEvent.VK_EQUALS: case KeyEvent.VK_ADD: zoomAt(1.2, null); break;
 						case KeyEvent.VK_MINUS: case KeyEvent.VK_SUBTRACT: zoomAt(1 / 1.2, null); break;
-						case KeyEvent.VK_0: case KeyEvent.VK_F: fit(); break;
+						case KeyEvent.VK_HOME: case KeyEvent.VK_0: toPosition(); break;
+						case KeyEvent.VK_F: toggleFog(); break;
 						case KeyEvent.VK_BACK_SPACE: back(); break;
 						default: return;
 					}
@@ -500,280 +662,419 @@ final class PathfinderGoalMap extends JPanel {
 			});
 		}
 
-		/** Arrow keys step to the nearest node in that direction. */
-		private void step(int dx, int dy) {
-			if (model == null) return;
-			MapNode from = selected == null ? model.goal() : model.nodes.get(selected);
-			if (from == null) return;
-			MapNode best = null;
-			double bestScore = Double.MAX_VALUE;
-			for (MapNode n : model.nodes.values()) {
-				double ddx = n.cx() - from.cx(), ddy = n.cy() - from.cy();
-				if (n == from || (dx != 0 && Math.signum(ddx) != dx) || (dy != 0 && Math.signum(ddy) != dy)) continue;
-				if (dx != 0 && Math.abs(ddy) > 10) continue;
-				double score = dx != 0 ? Math.abs(ddx) : Math.abs(ddy) * 4 + Math.abs(ddx);
-				if (score < bestScore) { bestScore = score; best = n; }
+		/** Left: to a stop this one needs; right: to a stop it unlocks (the nearest in height). */
+		private void step(int dir) {
+			Stop from = selectedStop();
+			if (from == null || atlas == null) return;
+			Stop best = null;
+			for (String id : dir < 0 ? from.needs : from.unlocks) {
+				Stop s = atlas.stops.get(id);
+				if (s != null && (best == null || Math.abs(s.y - from.y) < Math.abs(best.y - from.y))) best = s;
 			}
-			if (best != null) select(best.id, true);
+			if (best != null) select(best.id(), true);
 		}
 
-		@Override public Dimension getPreferredSize() { return new Dimension(900, 520); }
+		/** Up and down: the neighbouring stop in the same column. */
+		private void vertical(int dir) {
+			Stop from = selectedStop();
+			if (from == null || atlas == null) return;
+			List<Stop> col = new ArrayList<>(atlas.column(from.column));
+			col.sort((a, b) -> Double.compare(a.y, b.y));
+			int i = col.indexOf(from) + dir;
+			if (i >= 0 && i < col.size()) select(col.get(i).id(), true);
+		}
+
+		private Stop hit(Point p) {
+			if (atlas == null) return null;
+			double x = (p.x - tx) / scale, y = (p.y - ty) / scale;
+			Stop best = null;
+			for (Stop s : atlas.stops.values()) {
+				boolean in = Point2D.distance(x, y, s.x, s.y) <= s.r + 4 || (Math.abs(x - s.x) <= 92 && y >= s.y + s.r && y <= s.y + s.r + 46);
+				if (in && (best == null || s.prominence > best.prominence)) best = s;
+			}
+			return best;
+		}
+
+		private String hitRow(Point p) {
+			double x = (p.x - tx) / scale, y = (p.y - ty) / scale;
+			for (Map.Entry<Rectangle2D, String> e : rows.entrySet()) if (e.getKey().contains(x, y)) return e.getValue();
+			return null;
+		}
+
+		@Override public Dimension getPreferredSize() { return new Dimension(900, 560); }
 
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = Paints.prepare(g);
-			g2.setPaint(new GradientPaint(0, 0, TERRAIN_TOP, 0, getHeight(), TERRAIN_BOTTOM));
+			g2.setPaint(new GradientPaint(0, 0, NIGHT_TOP, 0, getHeight(), NIGHT_BOTTOM));
 			g2.fillRect(0, 0, getWidth(), getHeight());
-			if (model == null) { g2.dispose(); return; }
-			if (fitPending) fit();
+			if (atlas == null || atlas.stops.isEmpty()) {
+				g2.setColor(TEXT_MUTED);
+				g2.setFont(uiContext.font(FontRole.BODY));
+				g2.drawString(model == null ? "Pathfinder knowledge is not available." : "Nothing to show for this goal.", 24, 40);
+				g2.dispose();
+				return;
+			}
+			if (positionPending) toPosition();
 			AffineTransform saved = g2.getTransform();
 			g2.translate(tx, ty);
 			g2.scale(scale, scale);
-			paintEdges(g2);
-			for (MapNode n : model.nodes.values()) paintNode(g2, n);
+			Stop sel = selectedStop();
+			paintEdges(g2, sel != null ? sel : atlas.primary);
+			for (Stop s : atlas.stops.values()) if (s != sel) paintStop(g2, s);
+			if (sel != null) paintStop(g2, sel);
+			rows.clear();
+			if (sel != null) paintCard(g2, sel);
 			g2.setTransform(saved);
+			if (fog) paintFog(g2, sel != null ? sel : atlas.primary);
 			paintLegend(g2);
 			g2.dispose();
 		}
 
-		private void paintEdges(Graphics2D g2) {
-			Set<String> route = model.selectedRoute(selected);
-			List<Object[]> gold = new ArrayList<>();
-			for (MapNode to : model.nodes.values()) {
-				List<String> alt = new ArrayList<>();
-				for (List<String> a : to.alternatives) alt.addAll(a);
-				for (String r : model.visibleRequires(to)) {
-					MapNode from = model.nodes.get(r);
-					if (from == null) continue;
-					boolean isAlt = alt.contains(r) && !to.requires.contains(r);
-					if (route.contains(r + ">" + to.id)) { gold.add(new Object[]{from, to, isAlt}); continue; }
-					Stroke st = isAlt ? new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{6f, 5f}, 0f)
-						: new BasicStroke(1.8f);
-					g2.setStroke(st);
-					boolean optionalEdge = to.optional.contains(r);
-					if (optionalEdge) g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{3f, 5f}, 0f));
-					Color c = isAlt || optionalEdge ? BLUE : from.status == Status.DONE ? Paints.alpha(GOLD, 190) : Paints.alpha(EDGE, 200);
-					g2.setColor("UNNECESSARY".equals(from.relevance) ? Paints.alpha(c, 60) : c);
-					g2.draw(curve(from, to));
+		// -------------------------------------------------------------- connections
+
+		/** Connections; the focused stop's own (what it needs and what it unlocks) are traced in the strongest colour. */
+		private void paintEdges(Graphics2D g2, Stop focus) {
+			String f = focus == null ? null : focus.id();
+			for (Stop t : atlas.stops.values()) {
+				int k = t.needs.size();
+				if (k == 0) continue;
+				Point2D in = new Point2D.Double(t.x - t.r - 4, t.y);
+				Point2D knot = k >= 2 ? new Point2D.Double(t.x - t.r - 34, t.y) : null;
+				for (String id : t.needs) {
+					Stop s = atlas.stops.get(id);
+					if (s == null) continue;
+					Point2D out = s.unlocks.size() >= 2 ? fan(s) : new Point2D.Double(s.x + s.r + 4, s.y);
+					boolean lit = s.id().equals(f) || t.id().equals(f);
+					float a = Math.min(s.prominence, t.prominence);
+					Color c = lit ? EMERALD : s.done() ? ARCHIVE : s.node.status == Status.READY ? TEAL : SLATE;
+					g2.setColor(Paints.alpha(c, (int) (255 * Math.min(1f, a * (lit ? 1f : 0.55f)))));
+					g2.setStroke(new BasicStroke(lit ? 2.6f : 1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+					g2.draw(curve(out, knot != null ? knot : in));
+				}
+				if (knot != null) {
+					boolean lit = t.id().equals(f);
+					float a = t.prominence;
+					Color c = lit ? EMERALD : t.node.status == Status.READY ? TEAL : t.done() ? ARCHIVE : SLATE;
+					g2.setColor(Paints.alpha(c, (int) (255 * a)));
+					g2.setStroke(new BasicStroke((float) (2 + 0.45 * Math.min(k, 6)), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+					g2.draw(new Line2D.Double(knot.getX() + 8, knot.getY(), in.getX(), in.getY()));
+					paintKnot(g2, knot, t.needsDone(atlas.stops), k, a, lit);
 				}
 			}
-			for (Object[] e : gold) {
-				g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g2.setColor(Paints.alpha(GOLD, 70));
-				g2.draw(curve((MapNode) e[0], (MapNode) e[1]));
-				g2.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g2.setColor((Boolean) e[2] ? new Color(0x9cc2f5) : GOLD);
-				g2.draw(curve((MapNode) e[0], (MapNode) e[1]));
+			for (Stop s : atlas.stops.values()) {
+				if (s.unlocks.size() < 2) continue;
+				Point2D fp = fan(s);
+				boolean lit = s.id().equals(f);
+				Color c = lit ? EMERALD : s.done() ? ARCHIVE : s.node.status == Status.READY ? TEAL : SLATE;
+				g2.setColor(Paints.alpha(c, (int) (255 * s.prominence)));
+				g2.setStroke(new BasicStroke(lit ? 2.8f : 2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g2.draw(new Line2D.Double(s.x + s.r + 3, s.y, fp.getX(), fp.getY()));
+				g2.fill(new Ellipse2D.Double(fp.getX() - 3.2, fp.getY() - 3.2, 6.4, 6.4));
 			}
 		}
 
-		/** Item art for item and recommendation nodes, skill icons for skill nodes; null when unavailable. */
-		private java.awt.image.BufferedImage itemIcon(MapNode n) {
-			if ("SKILL".equals(n.kind)) return skillIcon(String.valueOf(n.detail.get("skill")));
-			if (!"ITEM".equals(n.kind) && !"RECOMMENDATION".equals(n.kind)) return null;
-			Object ids = n.detail.get("itemIds");
-			if (!(ids instanceof List) || ((List<?>) ids).isEmpty()) return null;
-			int id = ((Number) ((List<?>) ids).get(0)).intValue();
-			Object q = n.detail.get("quantity");
-			int qty = q instanceof Number ? (int) Math.max(1, Math.min(Integer.MAX_VALUE, ((Number) q).longValue())) : 1;
-			try {
-				return uiContext.assets().itemIcon(id, qty, this::repaint);
-			} catch (RuntimeException e) {
-				return null;
+		private Point2D fan(Stop s) { return new Point2D.Double(s.x + s.r + 24, s.y); }
+
+		private CubicCurve2D curve(Point2D a, Point2D b) {
+			double dx = Math.max(40, (b.getX() - a.getX()) * 0.5);
+			return new CubicCurve2D.Double(a.getX(), a.getY(), a.getX() + dx, a.getY(), b.getX() - dx, b.getY(), b.getX(), b.getY());
+		}
+
+		/** Where requirements gather: a ring showing how many of them are met, with the count inside. */
+		private void paintKnot(Graphics2D g2, Point2D p, int met, int of, float a, boolean lit) {
+			double r = 9;
+			int al = (int) (255 * Math.max(0.25f, a));
+			g2.setColor(Paints.alpha(NIGHT_BOTTOM, al));
+			g2.fill(new Ellipse2D.Double(p.getX() - r, p.getY() - r, 2 * r, 2 * r));
+			g2.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
+			g2.setColor(Paints.alpha(SLATE, al));
+			g2.draw(new Ellipse2D.Double(p.getX() - r, p.getY() - r, 2 * r, 2 * r));
+			if (met > 0) {
+				g2.setColor(Paints.alpha(met == of ? (lit ? EMERALD : TEAL) : ARCHIVE, al));
+				g2.draw(new Arc2D.Double(p.getX() - r, p.getY() - r, 2 * r, 2 * r, 90, -360.0 * met / of, Arc2D.OPEN));
 			}
+			g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 9.5f));
+			FontMetrics fm = g2.getFontMetrics();
+			String t = String.valueOf(of);
+			g2.setColor(Paints.alpha(TEXT, al));
+			g2.drawString(t, (float) (p.getX() - fm.stringWidth(t) / 2.0), (float) (p.getY() + fm.getAscent() / 2.0 - 1));
 		}
 
-		/**
-		 * Authentic skill icon from the shared sprite catalogue, looked up by name ({@code SKILL_<SKILL>}) so the map draws
-		 * it as soon as the catalogue owner adds the entry, and draws the plain medallion until then. Nothing is bundled.
-		 */
-		private java.awt.image.BufferedImage skillIcon(String skill) {
+		// -------------------------------------------------------------- stops
+
+		private void paintStop(Graphics2D g2, Stop s) {
+			java.awt.Composite old = g2.getComposite();
+			if (s.prominence < 0.999f) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, s.prominence));
 			try {
-				com.feralenterprises.raccoon.ui.asset.NativeSprite s = com.feralenterprises.raccoon.ui.asset.NativeSprite.valueOf("SKILL_" + skill);
-				return uiContext.assets().nativeSprite(s, this::repaint);
-			} catch (RuntimeException e) {
-				return null;
-			}
-		}
-
-		private CubicCurve2D curve(MapNode from, MapNode to) {
-			double sx = from.cx(), sy = from.y, ex = to.cx(), ey = to.y + to.h, mid = (sy + ey) / 2;
-			return new CubicCurve2D.Double(sx, sy, sx, mid, ex, mid, ex, ey);
-		}
-
-		private void paintNode(Graphics2D g2, MapNode n) {
-			// No longer needed: faded into the background but kept and explorable (owner directive, the living map).
-			java.awt.Composite oldComposite = g2.getComposite();
-			if ("UNNECESSARY".equals(n.relevance) && !n.id.equals(selected))
-				g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.38f));
-			try {
-				paintNodeBody(g2, n);
+				paintToken(g2, s);
+				paintLabel(g2, s);
 			} finally {
-				g2.setComposite(oldComposite);
+				g2.setComposite(old);
 			}
 		}
 
-		private void paintNodeBody(Graphics2D g2, MapNode n) {
-			boolean sel = n.id.equals(selected);
-			boolean current = model.current() != null && model.current().id.equals(n.id);
-			Color border = sel ? GOLD : n.status == Status.DONE ? GOLD : "OPTIONAL".equals(n.relevance) ? BLUE
-				: n.status == Status.READY ? LIT : n.status == Status.UNKNOWN ? new Color(0x6d7280) : new Color(0x5a5244);
-			if (n.actionable && !sel) {
-				g2.setColor(Paints.alpha(LIT, 45));
-				g2.fill(new RoundRectangle2D.Double(n.x - 5, n.y - 5, n.w + 10, n.h + 10, 16, 16));
+		private void paintToken(Graphics2D g2, Stop s) {
+			double x = s.x, y = s.y, r = s.r;
+			boolean sel = s == selectedStop();
+			Status st = s.node.status;
+			Color ring, deep;
+			if (s.node.goal) { ring = LANTERN; deep = new Color(0x1f2621); }
+			else if (s.primary) { ring = EMERALD; deep = EMERALD_DEEP; }
+			else if (st == Status.DONE) { ring = ARCHIVE; deep = ARCHIVE_DEEP; }
+			else if (st == Status.READY) { ring = TEAL; deep = TEAL_DEEP; }
+			else if (st == Status.UNKNOWN) { ring = EVIDENCE; deep = EVIDENCE_DEEP; }
+			else { ring = SLATE; deep = SLATE_DEEP; }
+			// Light: the next step glows; the destination is a lantern you can see from anywhere.
+			if (s.primary || s.node.goal || (st == Status.READY && s.prominence >= 0.85f)) {
+				Color glow = s.node.goal ? LANTERN : s.primary ? EMERALD : TEAL;
+				double gr = r * (s.primary ? 2.9 : s.node.goal ? 2.4 : 1.9);
+				g2.setPaint(new RadialGradientPaint(new Point2D.Double(x, y), (float) gr, new float[]{0f, 1f},
+					new Color[]{Paints.alpha(glow, s.primary ? 120 : s.node.goal ? 70 : 45), Paints.alpha(glow, 0)}));
+				g2.fill(new Ellipse2D.Double(x - gr, y - gr, 2 * gr, 2 * gr));
 			}
-			if (sel || current) {
-				g2.setColor(Paints.alpha(GOLD, sel ? 90 : 55));
-				g2.fill(new RoundRectangle2D.Double(n.x - 6, n.y - 6, n.w + 12, n.h + 12, 18, 18));
+			if (sel) {
+				g2.setColor(Paints.alpha(TEXT, 200));
+				g2.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{4f, 4f}, 0f));
+				g2.draw(new Ellipse2D.Double(x - r - 7, y - r - 7, 2 * r + 14, 2 * r + 14));
 			}
-			if ("CHOICE".equals(n.kind)) {
+			if ("QUEST_POINTS".equals(s.node.kind)) {
 				GeneralPath d = new GeneralPath();
-				d.moveTo(n.cx(), n.y);
-				d.lineTo(n.x + n.w, n.cy());
-				d.lineTo(n.cx(), n.y + n.h);
-				d.lineTo(n.x, n.cy());
+				d.moveTo(x, y - r - 3);
+				d.lineTo(x + r + 3, y);
+				d.lineTo(x, y + r + 3);
+				d.lineTo(x - r - 3, y);
 				d.closePath();
-				g2.setPaint(new GradientPaint(0, (float) n.y, new Color(0x2b3550), 0, (float) (n.y + n.h), new Color(0x171c2a)));
+				g2.setPaint(new GradientPaint(0, (float) (y - r), deep.brighter(), 0, (float) (y + r), deep));
 				g2.fill(d);
-				g2.setColor(sel ? GOLD : BLUE);
-				g2.setStroke(new BasicStroke(1.6f));
+				g2.setColor(ring);
+				g2.setStroke(new BasicStroke(s.primary ? 3f : 1.8f));
 				g2.draw(d);
-				g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 10.5f));
-				g2.setColor(new Color(0xd5e3fb));
-				FontMetrics fm = g2.getFontMetrics();
-				String t = n.label.length() > 16 ? n.label.substring(0, 15) + "…" : n.label;
-				g2.drawString(t, (float) (n.cx() - fm.stringWidth(t) / 2.0), (float) (n.cy() + fm.getAscent() / 2.0 - 2));
-				return;
+			} else {
+				g2.setPaint(new GradientPaint(0, (float) (y - r), deep.brighter(), 0, (float) (y + r), deep));
+				g2.fill(new Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r));
+				g2.setColor(ring);
+				g2.setStroke(new BasicStroke(s.node.goal ? 2.6f : s.primary ? 3f : st == Status.READY ? 2.1f : 1.6f));
+				g2.draw(new Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r));
+				if (s.node.goal) {
+					g2.setStroke(new BasicStroke(1f));
+					g2.setColor(Paints.alpha(LANTERN, 140));
+					g2.draw(new Ellipse2D.Double(x - r - 5, y - r - 5, 2 * r + 10, 2 * r + 10));
+				}
 			}
-			RoundRectangle2D plaque = new RoundRectangle2D.Double(n.x, n.y, n.w, n.h, 12, 12);
-			Color top = n.status == Status.DONE ? new Color(0x5a4520) : n.status == Status.READY ? new Color(0x4a3f2c) : STONE_TOP;
-			if (n.status == Status.BLOCKED) top = new Color(0x34312b);
-			g2.setPaint(new GradientPaint(0, (float) n.y, top, 0, (float) (n.y + n.h), STONE_BOTTOM));
-			g2.fill(plaque);
-			g2.setStroke(new BasicStroke(n.big() ? 2.6f : sel ? 2.2f : 1.5f));
-			g2.setColor(border);
-			g2.draw(plaque);
-			if (n.big()) {
-				g2.setColor(Paints.alpha(GOLD, 160));
-				g2.setStroke(new BasicStroke(1f));
-				g2.draw(new RoundRectangle2D.Double(n.x + 4, n.y + 4, n.w - 8, n.h - 8, 9, 9));
-				// crest above the goal
+			if ("IN_PROGRESS".equals(String.valueOf(s.node.detail.get("questState")))) {
+				g2.setColor(EMERALD);
+				g2.setStroke(new BasicStroke(3f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+				g2.draw(new Arc2D.Double(x - r - 4, y - r - 4, 2 * r + 8, 2 * r + 8, 90, -180, Arc2D.OPEN));
+			}
+			emblem(g2, s, ring);
+		}
+
+		/** Inside the token: the state glyph for done, locked and unknown; the kind's emblem for what can be done. */
+		private void emblem(Graphics2D g2, Stop s, Color ring) {
+			double x = s.x, y = s.y, r = s.r;
+			Status st = s.node.status;
+			if (s.node.goal) {
 				GeneralPath star = new GeneralPath();
-				double cx = n.cx(), cy = n.y - 12, r1 = 13, r2 = 5.5;
+				double r1 = r * 0.55, r2 = r * 0.22;
 				for (int i = 0; i < 8; i++) {
 					double a = Math.PI / 2 + i * Math.PI / 4;
-					double r = i % 2 == 0 ? r1 : r2;
-					if (i == 0) star.moveTo(cx + r * Math.cos(a), cy - r * Math.sin(a));
-					else star.lineTo(cx + r * Math.cos(a), cy - r * Math.sin(a));
+					double rr = i % 2 == 0 ? r1 : r2;
+					if (i == 0) star.moveTo(x + rr * Math.cos(a), y - rr * Math.sin(a));
+					else star.lineTo(x + rr * Math.cos(a), y - rr * Math.sin(a));
 				}
 				star.closePath();
-				g2.setPaint(new GradientPaint(0, (float) (cy - r1), new Color(0xffe39a), 0, (float) (cy + r1), new Color(0xb07a2e)));
+				g2.setPaint(new GradientPaint(0, (float) (y - r1), new Color(0xfff3cf), 0, (float) (y + r1), new Color(0xb79b5c)));
 				g2.fill(star);
+				return;
 			}
-			double r = n.big() ? 15 : 12;
-			medallion(g2, n.status, n.x + 8 + r, n.cy(), r);
-			java.awt.image.BufferedImage icon = itemIcon(n);
-			if (icon != null) {
-				// Authentic item art from the client (RuneLite's item manager via the asset provider); nothing is bundled.
-				double cx = n.x + 8 + r, cy = n.cy(), s = 2 * r + 4;
-				g2.setColor(new Color(0x1b1812));
-				g2.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				double k = Math.min(s / icon.getWidth(), s / icon.getHeight());
-				g2.drawImage(icon, (int) Math.round(cx - icon.getWidth() * k / 2), (int) Math.round(cy - icon.getHeight() * k / 2),
-					(int) Math.round(icon.getWidth() * k), (int) Math.round(icon.getHeight() * k), null);
-				double pr = Math.max(4, r * 0.38);
-				g2.setColor(statusColor(n.status));
-				g2.fill(new java.awt.geom.Ellipse2D.Double(cx + r - pr * 1.4, cy + r - pr * 1.4, pr * 2, pr * 2));
+			// The next step's stop shows what it is; its state is written under it.
+			if (st != Status.READY && !s.primary) { glyph(g2, st, x, y, r * 0.55, ring.brighter()); return; }
+			Color c = s.primary ? new Color(0xe9f8ec) : ring.brighter();
+			g2.setColor(c);
+			switch (s.node.kind) {
+				case "QUEST_START": {
+					GeneralPath t = new GeneralPath();
+					t.moveTo(x - r * 0.25, y - r * 0.4);
+					t.lineTo(x + r * 0.42, y);
+					t.lineTo(x - r * 0.25, y + r * 0.4);
+					t.closePath();
+					g2.fill(t);
+					break;
+				}
+				case "QUEST_POINTS": {
+					g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, (float) (r * 0.62)));
+					FontMetrics fm = g2.getFontMetrics();
+					g2.drawString("QP", (float) (x - fm.stringWidth("QP") / 2.0), (float) (y + fm.getAscent() / 2.0 - 1));
+					break;
+				}
+				case "DIARY_TIER": case "DIARY_TASK": {
+					g2.setStroke(new BasicStroke((float) (r / 9)));
+					g2.draw(new RoundRectangle2D.Double(x - r * 0.42, y - r * 0.5, r * 0.84, r, r * 0.12, r * 0.12));
+					g2.draw(new Line2D.Double(x - r * 0.2, y - r * 0.5, x - r * 0.2, y + r * 0.5));
+					break;
+				}
+				default: {
+					// A quest: a pennant on a staff, the adventure's marker.
+					g2.setStroke(new BasicStroke((float) (r / 9), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+					g2.draw(new Line2D.Double(x - r * 0.3, y - r * 0.5, x - r * 0.3, y + r * 0.5));
+					GeneralPath f = new GeneralPath();
+					f.moveTo(x - r * 0.3, y - r * 0.5);
+					f.lineTo(x + r * 0.45, y - r * 0.28);
+					f.lineTo(x - r * 0.3, y - r * 0.04);
+					f.closePath();
+					g2.fill(f);
+				}
 			}
-			double left = n.x + 16 + 2 * r;
-			double textW = n.x + n.w - 8 - left;
-			Font titleFont = uiContext.font(FontRole.BODY).deriveFont(Font.BOLD, n.big() ? 15f : 12.5f);
-			Font subFont = uiContext.font(FontRole.SMALL).deriveFont(10.5f);
-			g2.setFont(titleFont);
+		}
+
+		private void paintLabel(Graphics2D g2, Stop s) {
+			boolean big = s.node.goal;
+			Font title = uiContext.font(FontRole.BODY).deriveFont(Font.BOLD, big ? 16f : s.primary ? 14f : 12.5f);
+			Font sub = uiContext.font(FontRole.SMALL).deriveFont(11f);
+			g2.setFont(title);
 			FontMetrics fm = g2.getFontMetrics();
-			List<String> lines = TextWrap.wrap(n.label, fm, (int) textW);
+			List<String> lines = TextWrap.wrap(s.node.label, fm, big ? 230 : 180);
 			if (lines.size() > 2) {
 				String second = lines.get(1);
-				while (second.length() > 1 && fm.stringWidth(second + "…") > textW) second = second.substring(0, second.length() - 1);
+				while (second.length() > 1 && fm.stringWidth(second + "…") > (big ? 230 : 180)) second = second.substring(0, second.length() - 1);
 				lines = new ArrayList<>(lines.subList(0, 1));
 				lines.add(second + "…");
 			}
-			g2.setFont(subFont);
+			Status st = s.node.status;
+			Color tc = s.node.goal ? LANTERN : s.primary ? new Color(0xeef8f0) : st == Status.DONE ? new Color(0xa8977d)
+				: st == Status.READY ? new Color(0xc6e0dd) : st == Status.UNKNOWN ? new Color(0xd3aaa5) : new Color(0xa3acb3);
+			double y = s.y + s.r + (s.node.goal ? 12 : 8);
+			for (String l : lines) {
+				// A dark halo keeps text legible over lines.
+				float lx = (float) (s.x - fm.stringWidth(l) / 2.0), ly = (float) (y + fm.getAscent());
+				g2.setColor(Paints.alpha(NIGHT_BOTTOM, 200));
+				for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) if (dx != 0 || dy != 0) g2.drawString(l, lx + dx, ly + dy);
+				g2.setColor(tc);
+				g2.drawString(l, lx, ly);
+				y += fm.getHeight() - 1;
+			}
+			if (s.prominence < 0.45f && !s.primary) return;
+			g2.setFont(sub);
 			FontMetrics sm = g2.getFontMetrics();
-			String sub = n.sub == null ? n.status.label : n.sub;
-			while (sub.length() > 1 && sm.stringWidth(sub) > textW) sub = sub.substring(0, sub.length() - 2) + "…";
-			double blockH = lines.size() * fm.getHeight() + sm.getHeight();
-			double y = n.cy() - blockH / 2;
-			g2.setFont(titleFont);
-			g2.setColor(n.status == Status.BLOCKED ? new Color(0xcfc4ad) : INK);
-			for (String line : lines) {
-				g2.drawString(line, (float) left, (float) (y + fm.getAscent()));
-				y += fm.getHeight();
+			String text = s.node.goal && !s.done() ? "Destination · " + stopSummary(s, atlas) : stopSummary(s, atlas);
+			while (text.length() > 2 && sm.stringWidth(text) > 210) text = text.substring(0, text.length() - 2) + "…";
+			float lx = (float) (s.x - sm.stringWidth(text) / 2.0), ly = (float) (y + sm.getAscent() + 1);
+			g2.setColor(Paints.alpha(NIGHT_BOTTOM, 200));
+			for (int dx = -1; dx <= 1; dx++) for (int dy = -1; dy <= 1; dy++) if (dx != 0 || dy != 0) g2.drawString(text, lx + dx, ly + dy);
+			g2.setColor(s.primary ? EMERALD : st == Status.READY ? TEAL : TEXT_DIM);
+			g2.drawString(text, lx, ly);
+		}
+
+		/**
+		 * The selected stop's own requirements (skills, items, checks) as a small card under it (or above it, where that
+		 * covers no other stop), each with its state. Shown only while some are unmet; never drawn over another stop.
+		 * Rows can be clicked for detail; the full list is always in the panel on the right.
+		 */
+		private void paintCard(Graphics2D g2, Stop s) {
+			if (s.reqs.isEmpty() || s.reqsDone() == s.reqs.size()) return;
+			Font head = uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 11f), body = uiContext.font(FontRole.SMALL).deriveFont(11f);
+			FontMetrics hm = g2.getFontMetrics(head), bm = g2.getFontMetrics(body);
+			int shown = Math.min(6, s.reqs.size());
+			double w = 236, rowH = 19, h = 30 + shown * rowH + (s.reqs.size() > shown ? rowH : 0) + 6;
+			double x = s.x - w / 2, y = s.y + s.r + 58;
+			if (covers(s, x, y, w, h)) {
+				y = s.y - s.r - 14 - h;
+				if (covers(s, x, y, w, h)) return;
 			}
-			g2.setFont(subFont);
-			g2.setColor(n.status == Status.BLOCKED ? DIM : statusColor(n.status).brighter());
-			g2.drawString(sub, (float) left, (float) (y + sm.getAscent()));
-			String glyph = kindGlyph(n.kind);
-			if (!glyph.isEmpty() && !n.big()) {
-				g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 8.5f));
-				FontMetrics gm = g2.getFontMetrics();
-				g2.setColor(Paints.alpha(MUTED, 170));
-				g2.drawString(glyph.toUpperCase(Locale.ROOT), (float) (n.x + n.w - 6 - gm.stringWidth(glyph.toUpperCase(Locale.ROOT))), (float) (n.y + 3 + gm.getAscent()));
+			g2.setColor(new Color(0, 0, 0, 90));
+			g2.fill(new RoundRectangle2D.Double(x + 3, y + 4, w, h, 12, 12));
+			g2.setColor(new Color(0x18211d));
+			g2.fill(new RoundRectangle2D.Double(x, y, w, h, 12, 12));
+			g2.setColor(s.primary ? Paints.alpha(EMERALD, 150) : PANEL_EDGE);
+			g2.setStroke(new BasicStroke(1.2f));
+			g2.draw(new RoundRectangle2D.Double(x, y, w, h, 12, 12));
+			g2.setFont(head);
+			g2.setColor(TEXT);
+			String title = "Requirements · " + s.reqsDone() + " of " + s.reqs.size() + " met";
+			g2.drawString(title, (float) (x + 12), (float) (y + 8 + hm.getAscent()));
+			double ry = y + 28;
+			g2.setFont(body);
+			for (int i = 0; i < shown; i++) {
+				MapNode n = s.reqs.get(i);
+				medallion(g2, n.status, x + 19, ry + rowH / 2, 6);
+				String t = n.label + (n.sub == null || n.status == Status.DONE ? "" : " · " + n.sub);
+				while (t.length() > 2 && bm.stringWidth(t) > w - 44) t = t.substring(0, t.length() - 2) + "…";
+				g2.setColor(n.status == Status.DONE ? new Color(0xa8977d) : TEXT);
+				g2.drawString(t, (float) (x + 32), (float) (ry + (rowH - bm.getHeight()) / 2 + bm.getAscent()));
+				rows.put(new Rectangle2D.Double(x, ry, w, rowH), n.id);
+				ry += rowH;
 			}
+			if (s.reqs.size() > shown) {
+				g2.setColor(TEXT_MUTED);
+				g2.drawString("+" + (s.reqs.size() - shown) + " more in the panel", (float) (x + 32), (float) (ry + (rowH - bm.getHeight()) / 2 + bm.getAscent()));
+			}
+		}
+
+		/** Whether a card at this place would cover another stop's token or name. */
+		private boolean covers(Stop self, double x, double y, double w, double h) {
+			Rectangle2D card = new Rectangle2D.Double(x - 4, y - 4, w + 8, h + 8);
+			for (Stop o : atlas.stops.values()) {
+				if (o == self) continue;
+				if (card.intersects(o.x - 90, o.y - o.r - 4, 180, 2 * o.r + 44)) return true;
+			}
+			return false;
+		}
+
+		// -------------------------------------------------------------- atmosphere
+
+		/** The road in fog: clear around where you are (or what you are looking at), darker towards the edges. */
+		private void paintFog(Graphics2D g2, Stop focus) {
+			double cx = getWidth() / 2.0, cy = getHeight() / 2.0;
+			if (focus != null) { cx = tx + focus.x * scale; cy = ty + focus.y * scale; }
+			float radius = (float) (Math.max(getWidth(), getHeight()) * 0.85);
+			g2.setPaint(new RadialGradientPaint(new Point2D.Double(cx, cy), radius, new float[]{0f, 0.38f, 1f},
+				new Color[]{Paints.alpha(NIGHT_BOTTOM, 0), Paints.alpha(NIGHT_BOTTOM, 35), Paints.alpha(NIGHT_BOTTOM, 165)}));
+			g2.fillRect(0, 0, getWidth(), getHeight());
 		}
 
 		private void paintLegend(Graphics2D g2) {
-			int x = 12, y = 12, w = 170, h = 164;
-			g2.setColor(Paints.alpha(new Color(0x1d1a14), 225));
-			g2.fillRoundRect(x, y, w, h, 10, 10);
-			g2.setColor(EDGE);
-			g2.drawRoundRect(x, y, w, h, 10, 10);
-			g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(11f));
+			Font f = uiContext.font(FontRole.SMALL).deriveFont(11f);
+			g2.setFont(f);
 			FontMetrics fm = g2.getFontMetrics();
-			String[] labels = {"Completed", "Relevant · can act now", "Locked (prereq)", "Unknown evidence"};
-			Status[] states = {Status.DONE, Status.READY, Status.BLOCKED, Status.UNKNOWN};
-			for (int i = 0; i < 4; i++) {
-				medallion(g2, states[i], x + 18, y + 18 + i * 22, 7.5);
-				g2.setColor(INK);
-				g2.drawString(labels[i], x + 34, y + 18 + i * 22 + fm.getAscent() / 2 - 1);
+			String[] labels = {"Do this next", "Available now", "Locked", "Completed", "Needs evidence"};
+			Color[] rings = {EMERALD, TEAL, SLATE, ARCHIVE, EVIDENCE};
+			Color[] deeps = {EMERALD_DEEP, TEAL_DEEP, SLATE_DEEP, ARCHIVE_DEEP, EVIDENCE_DEEP};
+			Status[] states = {Status.READY, Status.READY, Status.BLOCKED, Status.DONE, Status.UNKNOWN};
+			int w = 196, rowH = 20, h = 16 + labels.length * rowH + 2 * rowH + 6;
+			int x = 14, y = getHeight() - h - 14;
+			g2.setColor(Paints.alpha(PANEL, 225));
+			g2.fillRoundRect(x, y, w, h, 12, 12);
+			g2.setColor(PANEL_EDGE);
+			g2.drawRoundRect(x, y, w, h, 12, 12);
+			int ry = y + 10;
+			for (int i = 0; i < labels.length; i++) {
+				double cx = x + 18, cy = ry + rowH / 2.0, r = 7;
+				g2.setColor(deeps[i]);
+				g2.fill(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+				g2.setColor(rings[i]);
+				g2.setStroke(new BasicStroke(i == 0 ? 2.2f : 1.5f));
+				g2.draw(new Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
+				glyph(g2, states[i], cx, cy, r * 0.6, rings[i].brighter());
+				g2.setFont(f);
+				g2.setColor(TEXT);
+				g2.drawString(labels[i], x + 34, (int) (cy + fm.getAscent() / 2.0 - 1));
+				ry += rowH;
 			}
-			int ly = y + 18 + 4 * 22;
-			g2.setStroke(new BasicStroke(2.6f));
-			g2.setColor(GOLD);
-			g2.drawLine(x + 10, ly - 4, x + 26, ly - 4);
-			g2.setColor(INK);
-			g2.drawString("Selected route", x + 34, ly - 4 + fm.getAscent() / 2 - 1);
-			g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{5f, 4f}, 0f));
-			g2.setColor(BLUE);
-			g2.drawLine(x + 10, ly + 14, x + 26, ly + 14);
-			g2.setColor(INK);
-			g2.drawString("Alternative / optional", x + 34, ly + 14 + fm.getAscent() / 2 - 1);
-			// Faded: no longer needed (satisfied another way), kept and explorable.
-			java.awt.Composite oc = g2.getComposite();
-			g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.38f));
-			medallion(g2, Status.READY, x + 18, ly + 34, 7.5);
-			g2.setComposite(oc);
-			g2.setColor(INK);
-			g2.drawString("Faded: no longer needed", x + 34, ly + 34 + fm.getAscent() / 2 - 1);
+			paintKnot(g2, new Point2D.Double(x + 18, ry + rowH / 2.0), 2, 3, 1f, false);
+			g2.setColor(TEXT);
+			g2.setFont(f);
+			g2.drawString("All needed: 2 of 3 met", x + 34, (int) (ry + rowH / 2.0 + fm.getAscent() / 2.0 - 1));
+			ry += rowH;
+			g2.setColor(TEXT_MUTED);
+			g2.drawString(fog ? "Fog on · far steps fade (F)" : "Fog off · everything shown (F)", x + 12, (int) (ry + rowH / 2.0 + fm.getAscent() / 2.0 - 1));
 		}
 	}
 
-	private boolean settable(MapNode n) {
-		return ("QUEST".equals(n.kind) || "MINIQUEST".equals(n.kind) || "DIARY_TIER".equals(n.kind)) && !n.id.equals(model.goalId);
-	}
-
-	private void setGoalFrom(MapNode n) {
-		String id = n.detail.get("questId") != null ? (String) n.detail.get("questId") : (String) n.detail.get("diaryId");
-		if (id == null) return;
-		selectionHistory.clear();
-		session.setGoal(id);
-	}
-
-	// ------------------------------------------------------------------ the dock
+	// ------------------------------------------------------------------ the detail panel
 
 	final class Dock extends JPanel {
 		private final JButton setGoal;
 		private final JButton focus;
-		private final JButton expand;
 		private List<Section> sections = new ArrayList<>();
 		private MapNode node;
 		private String action = "";
@@ -781,29 +1082,20 @@ final class PathfinderGoalMap extends JPanel {
 		Dock() {
 			super(null);
 			setName("pf-goal-dock");
-			setBackground(HEADER);
+			setBackground(PANEL);
 			setOpaque(true);
 			setGoal = control("Set as goal", "Set this step as the goal", () -> { if (node != null && settable(node)) setGoalFrom(node); });
 			setGoal.setName("pf-dock-set-goal");
-			focus = control("Center", "Center this step on the map", () -> { if (node != null) { centerOn(node); canvas.repaint(); } });
-			expand = control("Show skills on map", "Show or hide these requirements on the map", () -> { if (node != null && GoalMapModel.isGroup(node)) session.toggleGroup(node.id); });
-			expand.setName("pf-dock-expand");
-			add(expand);
+			focus = control("Show on map", "Centre this step on the map", () -> { centerOn(selectedStop()); canvas.repaint(); });
 			add(setGoal);
 			add(focus);
 		}
 
 		void refresh() {
-			node = model == null || selected == null ? null : model.nodes.get(selected);
+			node = model == null || selected == null ? null : model.all.get(selected);
 			sections = node == null ? new ArrayList<>() : model.sections(node);
 			action = node == null ? "" : model.nextAction(node);
-			setGoal.setVisible(node != null && settable(node));
-			expand.setVisible(node != null && GoalMapModel.isGroup(node));
-			if (node != null && GoalMapModel.isGroup(node)) {
-				String what = "ITEMS".equals(node.kind) ? "items" : "skills";
-				expand.setText(session.isExpanded(node.id) ? "Hide " + what + " on map" : "Show " + what + " on map");
-				expand.setPreferredSize(new Dimension(expand.getFontMetrics(expand.getFont()).stringWidth(expand.getText()) + 22, 28));
-			}
+			setGoal.setVisible(node != null && settable(node) && !offline);
 			focus.setVisible(node != null);
 			getAccessibleContext().setAccessibleName(node == null ? "No step selected" : node.label + ", " + node.status.label + ". " + action);
 			revalidate();
@@ -821,21 +1113,23 @@ final class PathfinderGoalMap extends JPanel {
 			return b.toString();
 		}
 
-		private int columns() { return getWidth() >= 900 ? 3 : getWidth() >= 560 ? 2 : 1; }
-
 		@Override public Dimension getPreferredSize() {
-			int w = getParent() == null ? 800 : Math.max(300, getParent().getWidth());
+			int w = getParent() == null ? 380 : Math.max(300, getParent().getWidth());
 			return new Dimension(w, Math.max(200, layoutHeight(w, null)));
 		}
 
 		@Override public void doLayout() {
-			Dimension a = setGoal.getPreferredSize(), b = focus.getPreferredSize(), c = expand.getPreferredSize();
-			int x = getWidth() - 14 - b.width;
-			focus.setBounds(x, 12, b.width, b.height);
-			x -= 6;
-			if (setGoal.isVisible()) { x -= a.width; setGoal.setBounds(x, 12, a.width, a.height); x -= 6; }
-			if (expand.isVisible()) { x -= c.width; expand.setBounds(x, 12, c.width, c.height); }
+			Dimension a = setGoal.getPreferredSize(), b = focus.getPreferredSize();
+			int x = 16;
+			int y = buttonsY();
+			focus.setBounds(x, y, b.width, b.height);
+			x += b.width + 6;
+			if (setGoal.isVisible()) setGoal.setBounds(x, y, a.width, a.height);
 		}
+
+		private int buttonsY = 120;
+
+		private int buttonsY() { return buttonsY; }
 
 		@Override protected void paintComponent(Graphics g) {
 			super.paintComponent(g);
@@ -844,89 +1138,88 @@ final class PathfinderGoalMap extends JPanel {
 			g2.dispose();
 		}
 
-		/** Lays out (and when {@code g} is given, paints) the dock; returns the height used. */
+		/** Lays out (and when {@code g} is given, paints) the panel; returns the height used. */
 		private int layoutHeight(int width, Graphics2D g) {
 			if (node == null || model == null) {
 				if (g != null) {
-					g.setColor(MUTED);
+					g.setColor(TEXT_MUTED);
 					g.setFont(uiContext.font(FontRole.BODY));
-					g.drawString(model == null ? "Pathfinder knowledge is not available." : "Select a step on the map to see what it needs.", 16, 30);
+					g.drawString(model == null ? "Pathfinder knowledge is not available." : "Select a stop to see what it needs.", 16, 30);
 				}
 				return 60;
 			}
-			Font h1 = uiContext.font(FontRole.TITLE).deriveFont(Font.BOLD, 17f), meta = uiContext.font(FontRole.SMALL).deriveFont(12f),
-				body = uiContext.font(FontRole.BODY).deriveFont(12.5f), head = uiContext.font(FontRole.BODY).deriveFont(Font.BOLD, 13f);
-			int x = 16, y = 14;
-			if (g != null) {
-				medallion(g, node.status, x + 14, y + 16, 13);
-				g.setFont(h1);
-				g.setColor(GOLD);
-				g.drawString(node.label, x + 36, y + g.getFontMetrics().getAscent());
-				g.setFont(meta);
-				g.setColor(MUTED);
-				g.drawString(model.kindLabel(node) + "  ·  " + node.status.label + (node.sub == null ? "" : "  ·  " + node.sub), x + 36, y + 22 + g.getFontMetrics().getAscent());
+			Font h1 = uiContext.font(FontRole.TITLE).deriveFont(Font.BOLD, 16.5f), meta = uiContext.font(FontRole.SMALL).deriveFont(12f),
+				body = uiContext.font(FontRole.BODY).deriveFont(12.5f), head = uiContext.font(FontRole.BODY).deriveFont(Font.BOLD, 12.5f);
+			int x = 16, y = 16, inner = width - 2 * x;
+			FontMetrics h1m = getFontMetrics(h1), mm = getFontMetrics(meta), bm = getFontMetrics(body), hm = getFontMetrics(head);
+			if (g != null) medallion(g, node.status, x + 11, y + 11, 11);
+			for (String l : TextWrap.wrap(node.label, h1m, inner - 32)) {
+				if (g != null) { g.setFont(h1); g.setColor(TEXT); g.drawString(l, x + 30, y + h1m.getAscent()); }
+				y += h1m.getHeight();
 			}
-			y += 46;
-			FontMetrics bm = getFontMetrics(body);
-			for (String line : TextWrap.wrap(model.accomplishes(node), bm, width - 2 * x)) {
-				if (g != null) { g.setFont(body); g.setColor(INK); g.drawString(line, x, y + bm.getAscent()); }
-				y += bm.getHeight();
+			String metaText = model.kindLabel(node) + "  ·  " + node.status.label + (node.sub == null ? "" : "  ·  " + node.sub);
+			for (String l : TextWrap.wrap(metaText, mm, inner - 30)) {
+				if (g != null) { g.setFont(meta); g.setColor(TEXT_MUTED); g.drawString(l, x + 30, y + mm.getAscent()); }
+				y += mm.getHeight();
 			}
-			y += 6;
-			// next action banner
-			List<String> act = TextWrap.wrap("Next: " + action, getFontMetrics(head), width - 2 * x - 20);
-			int bannerH = act.size() * getFontMetrics(head).getHeight() + 12;
+			y += 10;
+			// The next action, in the strongest colour when it can be done now.
+			List<String> act = TextWrap.wrap("Next: " + action, hm, inner - 20);
+			int bannerH = act.size() * hm.getHeight() + 14;
 			if (g != null) {
-				Color c = node.status == Status.READY ? new Color(0x4b6b2b) : node.status == Status.DONE ? new Color(0x2f4a26) : new Color(0x3b352b);
-				g.setPaint(new GradientPaint(0, y, c, 0, y + bannerH, c.darker()));
-				g.fillRoundRect(x, y, width - 2 * x, bannerH, 9, 9);
-				g.setColor(node.status == Status.READY ? GOLD : EDGE);
-				g.drawRoundRect(x, y, width - 2 * x, bannerH, 9, 9);
+				boolean ready = node.status == Status.READY;
+				g.setColor(ready ? new Color(0x1f3d2b) : new Color(0x1b2320));
+				g.fillRoundRect(x, y, inner, bannerH, 10, 10);
+				g.setColor(ready ? Paints.alpha(EMERALD, 170) : PANEL_EDGE);
+				g.drawRoundRect(x, y, inner, bannerH, 10, 10);
 				g.setFont(head);
-				g.setColor(INK);
-				int ty2 = y + 6;
-				for (String l : act) { g.drawString(l, x + 10, ty2 + getFontMetrics(head).getAscent()); ty2 += getFontMetrics(head).getHeight(); }
+				g.setColor(ready ? new Color(0xe6f5e9) : TEXT);
+				int ty2 = y + 7;
+				for (String l : act) { g.drawString(l, x + 10, ty2 + hm.getAscent()); ty2 += hm.getHeight(); }
 			}
 			y += bannerH + 10;
-			int cols = columns();
-			int colW = (width - 2 * x - (cols - 1) * 18) / cols;
-			int[] colY = new int[cols];
-			for (int i = 0; i < cols; i++) colY[i] = y;
-			FontMetrics hm = getFontMetrics(head);
+			buttonsY = y;
+			y += 28 + 12;
+			for (String l : TextWrap.wrap(model.accomplishes(node), bm, inner)) {
+				if (g != null) { g.setFont(body); g.setColor(TEXT_MUTED); g.drawString(l, x, y + bm.getAscent()); }
+				y += bm.getHeight();
+			}
+			y += 10;
 			for (Section s : sections) {
-				int c = 0;
-				for (int i = 1; i < cols; i++) if (colY[i] < colY[c]) c = i;
-				int cx = x + c * (colW + 18), cy = colY[c];
-				if (g != null) { g.setFont(head); g.setColor(GOLD); g.drawString(s.title, cx, cy + hm.getAscent()); }
-				cy += hm.getHeight() + 2;
+				if (g != null) {
+					g.setColor(PANEL_EDGE);
+					g.drawLine(x, y, x + inner, y);
+					g.setFont(head);
+					g.setColor(TEAL);
+					g.drawString(s.title, x, y + 8 + hm.getAscent());
+				}
+				y += hm.getHeight() + 12;
 				for (String raw : s.lines) {
 					Status mark = raw.startsWith("✓ ") ? Status.DONE : raw.startsWith("○ ") ? Status.READY : raw.startsWith("🔒 ") ? Status.BLOCKED
 						: raw.startsWith("? ") ? Status.UNKNOWN : null;
 					String text = mark == null ? raw : raw.substring(raw.indexOf(' ') + 1);
 					int indent = text.startsWith("    ") ? 18 : 0;
 					text = text.trim();
-					int tx2 = cx + indent + (mark == null ? 0 : 18);
-					List<String> wrapped = TextWrap.wrap(text, bm, colW - (tx2 - cx));
-					if (g != null && mark != null) medallion(g, mark, cx + indent + 7, cy + bm.getHeight() / 2.0, 6);
+					int tx2 = x + indent + (mark == null ? 0 : 18);
+					List<String> wrapped = TextWrap.wrap(text, bm, inner - (tx2 - x));
+					if (g != null && mark != null) medallion(g, mark, x + indent + 7, y + bm.getHeight() / 2.0, 6);
 					for (String l : wrapped) {
-						if (g != null) { g.setFont(body); g.setColor(indent > 0 ? MUTED : INK); g.drawString(l, tx2, cy + bm.getAscent()); }
-						cy += bm.getHeight();
+						if (g != null) { g.setFont(body); g.setColor(indent > 0 ? TEXT_MUTED : TEXT); g.drawString(l, tx2, y + bm.getAscent()); }
+						y += bm.getHeight();
 					}
-					cy += 2;
+					y += 3;
 				}
-				colY[c] = cy + 10;
+				y += 10;
 			}
-			int max = 0;
-			for (int v : colY) max = Math.max(max, v);
-			return max + 6;
+			return y + 6;
 		}
 	}
 
-	/** Paints the whole map window into an image (headless review and tests). */
+	/** Paints the whole Atlas window into an image (headless review and tests). */
 	java.awt.image.BufferedImage render(int w, int h) {
 		setSize(w, h);
 		doLayoutDeep(this);
-		fit();
+		if (positionPending) toPosition();
 		java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = img.createGraphics();
 		printAll(g);

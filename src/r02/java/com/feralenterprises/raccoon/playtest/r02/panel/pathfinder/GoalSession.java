@@ -35,6 +35,9 @@ final class GoalSession {
 	private boolean hideDone;
 	private final java.util.Set<String> expanded = new java.util.HashSet<>();
 	private volatile GoalMapModel model;
+	/** The signed-in account the current model was planned for (null when signed out), and when it was planned. */
+	private volatile String modelAccount;
+	private volatile java.time.Instant modelAt;
 	/** Every rebuild request takes a new number; a background result is used only if it is still the newest. */
 	private volatile long generation;
 	/** Set by the plugin panel: live-account rebuilds go to the background planner. Off for previews and tests. */
@@ -94,6 +97,13 @@ final class GoalSession {
 	String goal() { return goal; }
 	boolean hideDone() { return hideDone; }
 	GoalMapModel model() { return model; }
+	/** The signed-in account behind {@link #model()}; null when it was planned without one (signed out). */
+	String modelAccount() { return modelAccount; }
+	/** When {@link #model()} was planned (the Atlas's "last synced"). */
+	java.time.Instant modelAt() { return modelAt; }
+
+	/** Plans again from the current snapshot now (the Atlas's Resync). */
+	void resync() { rebuild(); }
 	boolean canGoBack() { return !goalHistory.isEmpty(); }
 
 	List<Map<String, Object>> goals() {
@@ -158,8 +168,12 @@ final class GoalSession {
 		String g = goal;
 		boolean hd = hideDone;
 		java.util.Set<String> ex = new java.util.HashSet<>(expanded);
+		String acct = snapshot != null && snapshot.scope().signedIn() ? snapshot.scope().account() : null;
+		java.time.Instant at = clock.instant();
 		if (!background || snapshot == null || !snapshot.scope().live()) {
 			model = new GoalMapModel(planner.plan(g, account, false), hd, ex);
+			modelAccount = acct;
+			modelAt = at;
 			notifyListeners();
 			return;
 		}
@@ -174,6 +188,8 @@ final class GoalSession {
 			javax.swing.SwingUtilities.invokeLater(() -> {
 				if (gen != generation) return;
 				model = m;
+				modelAccount = acct;
+				modelAt = at;
 				notifyListeners();
 			});
 		});

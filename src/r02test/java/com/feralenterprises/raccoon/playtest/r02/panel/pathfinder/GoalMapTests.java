@@ -291,6 +291,7 @@ public final class GoalMapTests {
 			PathfinderGoalMap um2 = new PathfinderGoalMap(ui, unknown);
 			save(um2.render(1280, 860), out.resolve("05-desert-treasure-ii-no-evidence.png"));
 		}
+		atlas(ui, clock, out);
 		System.out.println(pass + " goal map checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
 	}
@@ -348,8 +349,128 @@ public final class GoalMapTests {
 	}
 
 	/** A brand-new members account as the client would report it: every skill read, full quest list, empty bank. */
+	// ------------------------------------------------------------------ Pathfinder Atlas
+
+	private static void atlas(UiContext ui, Clock clock, Path out) throws Exception {
+		// One Small Favour from a fresh account: the readability reference, reduced to its real quest structure.
+		GoalSession osf = new GoalSession(freshSnapshot(), clock);
+		osf.setGoal("ONE_SMALL_FAVOUR");
+		AtlasLayout lo = new AtlasLayout(osf.model());
+		AtlasLayout.Stop goal = lo.stops.get(lo.goalId);
+		AtlasLayout.Stop shilo = lo.stops.get("quest:SHILO_VILLAGE"), jungle = lo.stops.get("quest:JUNGLE_POTION");
+		check("ATLAS-1 One Small Favour: five stops; Rune Mysteries, Shilo Village and Druidic Ritual converge on the goal; "
+				+ "Druidic Ritual leads to Jungle Potion, then Shilo Village; the planner's next step is lit",
+			lo.stops.size() == 5 && goal.needs.containsAll(java.util.Arrays.asList("quest:RUNE_MYSTERIES", "quest:SHILO_VILLAGE", "quest:DRUIDIC_RITUAL"))
+				&& shilo != null && shilo.needs.contains("quest:JUNGLE_POTION") && jungle != null && jungle.needs.contains("quest:DRUIDIC_RITUAL")
+				&& lo.primary != null && lo.primary.id().equals("quest:RUNE_MYSTERIES"));
+
+		// Desert Treasure II: the complex demonstration.
+		GoalSession dt2 = new GoalSession(freshSnapshot(), clock);
+		dt2.setGoal("DESERT_TREASURE_II");
+		AtlasLayout ld = new AtlasLayout(dt2.model());
+		boolean fromPlan = true, ordered = true, apart = true;
+		for (AtlasLayout.Stop s : ld.stops.values()) {
+			for (String n : s.needs) {
+				if (!reachesByRequires(dt2.model(), s.id(), n)) fromPlan = false;
+				if (ld.stops.get(n).column >= s.column) ordered = false;
+			}
+			for (AtlasLayout.Stop o : ld.stops.values())
+				if (o != s && Math.abs(o.x - s.x) < 180 && Math.abs(o.y - s.y) < AtlasLayout.ROW * 0.45) apart = false;
+		}
+		check("ATLAS-2 every connection is one of the planner's own requirements (nothing invented)", fromPlan);
+		check("ATLAS-3 prerequisites sit left of what they unlock and no two stops overlap", ordered && apart);
+		java.util.Map<String, Status> before = new java.util.HashMap<>();
+		for (AtlasLayout.Stop s : ld.stops.values()) before.put(s.id(), s.node.status);
+		ld.fog(true, null);
+		int bright = 0;
+		for (AtlasLayout.Stop s : ld.stops.values()) if (s.prominence >= 0.85f) bright++;
+		float goalLight = ld.stops.get(ld.goalId).prominence, primaryLight = ld.primary.prominence;
+		ld.fog(false, null);
+		boolean allLit = true, same = true;
+		for (AtlasLayout.Stop s : ld.stops.values()) {
+			if (!s.done() && s.prominence < 1f) allLit = false;
+			if (before.get(s.id()) != s.node.status) same = false;
+		}
+		check("ATLAS-4 fog lights the next step and a handful around it (not dozens), keeps the destination visible, "
+				+ "and changes no status; fog off lights everything",
+			primaryLight == 1f && goalLight >= 0.72f && bright > 1 && bright <= 16 && allLit && same);
+		GoalSession midDt2 = new GoalSession(midSnapshot(ContainerState.CURRENT), clock);
+		midDt2.setGoal("DESERT_TREASURE_II");
+		check("ATLAS-5 a stop with only some prerequisites complete is never shown as unlocked", partialNeverReady(new AtlasLayout(midDt2.model())));
+
+		// The window: selection never changes the goal; signed out keeps the last map; another account replaces it.
+		GoalSession live = new GoalSession(freshSnapshot(), clock);
+		live.setGoal("DESERT_TREASURE_II");
+		PathfinderGoalMap atlasMap = new PathfinderGoalMap(ui, live);
+		atlasMap.render(1320, 840);
+		atlasMap.select("quest:CREATURE_OF_FENKENSTRAIN", true);
+		check("ATLAS-6 exploring (selecting another stop) never changes the selected goal",
+			"DESERT_TREASURE_II".equals(live.goal()) && "quest:CREATURE_OF_FENKENSTRAIN".equals(atlasMap.selected()));
+		double[] view = atlasMap.view();
+		GoalMapModel shown = atlasMap.model();
+		live.snapshot(freshBuilder("live-fresh").container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, SRC,
+			java.util.Collections.singletonMap(2347, 1L))).build());
+		check("ATLAS-7 an evidence update for the same account re-plans without moving the view or losing the selection",
+			atlasMap.model() != shown && java.util.Arrays.equals(view, atlasMap.view())
+				&& "quest:CREATURE_OF_FENKENSTRAIN".equals(atlasMap.selected()));
+		GoalMapModel synced = atlasMap.model();
+		live.snapshot(FixtureSnapshot.builder(AccountScope.signedOut(2)).build());
+		check("ATLAS-8 signed out: the Atlas keeps the last synced map to explore, says so, and the goal can't change offline",
+			atlasMap.offline() && atlasMap.model() == synced && live.modelAccount() == null);
+		live.snapshot(freshBuilder("live-someone-else").build());
+		check("ATLAS-9 another account signs in: its own map replaces the kept one at once (accounts never mix)",
+			!atlasMap.offline() && atlasMap.model() != synced && "live-someone-else".equals(live.modelAccount()));
+		atlasMap.fitAll();
+		check("ATLAS-10 Whole map never goes below the readable zoom", atlasMap.zoom() >= PathfinderGoalMap.READABLE);
+		if (out != null) {
+			GoalSession o = new GoalSession(freshSnapshot(), clock);
+			o.setGoal("ONE_SMALL_FAVOUR");
+			save(new PathfinderGoalMap(ui, o).render(1320, 840), out.resolve("10-atlas-one-small-favour.png"));
+			PathfinderGoalMap d = new PathfinderGoalMap(ui, dt2);
+			save(d.render(1320, 840), out.resolve("11-atlas-desert-treasure-ii.png"));
+		}
+		check("ATLAS-11 layout of the largest reference journey takes well under the frame budget", timeLayout(dt2.model()) < 50);
+	}
+
+	private static long timeLayout(GoalMapModel m) {
+		new AtlasLayout(m);
+		long t = System.nanoTime();
+		for (int i = 0; i < 10; i++) new AtlasLayout(m);
+		return (System.nanoTime() - t) / 10_000_000;
+	}
+
+	/** Whether {@code need} is reached from {@code stop} through the plan's hard requirements. */
+	private static boolean reachesByRequires(GoalMapModel m, String stop, String need) {
+		java.util.Deque<String> todo = new java.util.ArrayDeque<>(m.all.get(stop).requires);
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		while (!todo.isEmpty()) {
+			String id = todo.pop();
+			if (id.equals(need)) return true;
+			MapNode n = m.all.get(id);
+			if (n == null || !seen.add(id) || AtlasLayout.isStop(n)) continue;
+			todo.addAll(n.requires);
+		}
+		return false;
+	}
+
+	private static boolean partialNeverReady(AtlasLayout l) {
+		boolean seen = false;
+		for (AtlasLayout.Stop s : l.stops.values()) {
+			int done = s.needsDone(l.stops);
+			if (done > 0 && done < s.needs.size()) {
+				seen = true;
+				if (s.node.status == Status.READY || s.node.status == Status.DONE) return false;
+			}
+		}
+		return seen;
+	}
+
 	static FixtureSnapshot freshSnapshot() {
-		FixtureSnapshot.Builder b = FixtureSnapshot.builder(AccountScope.of("live-fresh", 1));
+		return freshBuilder("live-fresh").build();
+	}
+
+	static FixtureSnapshot.Builder freshBuilder(String account) {
+		FixtureSnapshot.Builder b = FixtureSnapshot.builder(AccountScope.of(account, 1));
 		for (String s : SKILLS) b.skill(s, new SkillObservation(Evidence.verified(s.equals("hitpoints") ? 10 : 1, T0, SRC),
 			Evidence.verified(s.equals("hitpoints") ? 1154L : 0L, T0, SRC)));
 		// The client lists every quest it knows, all unstarted on a new account (sub-entries are not client quests).
@@ -360,7 +481,7 @@ public final class GoalMapTests {
 		b.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
 		b.container(new ContainerObservation(Container.INVENTORY, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
 		b.container(new ContainerObservation(Container.EQUIPMENT, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
-		return b.build();
+		return b;
 	}
 
 	/** A mid-game account: some quests finished, mixed levels, herblore supplies in the bank, one stale quest row. */
