@@ -169,11 +169,15 @@ public final class BestBankPreloader implements AutoCloseable {
     private volatile boolean closed;
     private int cursor;
     public BestBankPreloader(List<Key> profileKeys) {
-        all=List.copyOf(profileKeys);
-        worker=Executors.newSingleThreadScheduledExecutor(r -> {
+        this(profileKeys, Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t=new Thread(r,"TrashPanda-Bank-Preload");
             t.setDaemon(true);t.setPriority(Thread.MIN_PRIORITY);return t;
-        });
+        }));
+    }
+
+    BestBankPreloader(List<Key> profileKeys, ScheduledExecutorService worker) {
+        all = List.copyOf(profileKeys);
+        this.worker = worker;
         worker.scheduleWithFixedDelay(this::prepareOne,250,250,TimeUnit.MILLISECONDS);
     }
     public static List<Key> knownProfiles() {
@@ -261,6 +265,8 @@ public final class BestBankPreloader implements AutoCloseable {
         return next;
     }
     public synchronized void clear() {
+        requests.incrementAndGet();
+        pendingRequest = null;
         gearMemo.clear();
         assumptions=assumptions.withGearSwapPreferences(Map.of()); // retire the previous account's ranking choices
         context=new AccountContext(context.realLevels(),context.questStates(),RunePouchEvidence.UNKNOWN,context.spellbook(),context.worldAccess()); // pouch observations never survive account/login retirement
@@ -306,34 +312,66 @@ public final class BestBankPreloader implements AutoCloseable {
             done.accept(text);
         });
     }
-    /** On-demand priority task, without blocking the Swing EDT. */
+    /** On-demand priority task, without blocking the Swing EDT. Only the newest pending request is retained. */
     public void request(Key key, Consumer<Prepared> ready) {
-        if(closed || !active || key==null || !BossRegistry.bestBankAllowed(key.boss()))return;
-        // Solis review of #32: only the newest on-demand request is ever answered. A newer request (another boss,
-        // style, mode or account) supersedes this one before, between and after its attempts.
-        long mine=requests.incrementAndGet();
-        var cached=cached(key);
-        if(cached.isPresent()){ready.accept(cached.get());return;}
-        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(REQUEST_BUDGET_MS);
-        worker.execute(()-> {
-            // BIB-001.2 (native "prolonged Preparing"): each bank or inventory change during planning supersedes the
-            // result, so redo the work against the latest evidence, within a wall-clock budget; closed or cleared
-            // (logout) still answers nothing.
-            for(int attempt=0;!closed && active && mine==requests.get();attempt++) {
-                Prepared result=computeSafely(key);
-                if(result!=null && !closed && mine==requests.get() && result.generation()==generation.get()) { ready.accept(result); return; }
-                // Superseded evidence: let it settle briefly, in short slices that notice a newer request at once.
-                long pause=Math.min(500L, 50L << Math.min(attempt, 4));
-                for(long slept=0;slept<pause;slept+=25) {
-                    if(closed || mine!=requests.get() || System.nanoTime()>deadline) return;
-                    try { Thread.sleep(25); } catch(InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+        long mine;
+        Prepared hit;
+        synchronized (this) {
+            if (closed || !active || key == null || !BossRegistry.bestBankAllowed(key.boss())) return;
+            mine = requests.incrementAndGet();
+            hit = cached(key).orElse(null);
+            pendingRequest = null;
+            if (hit == null) {
+                long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REQUEST_BUDGET_MS);
+                pendingRequest = () -> prepareRequested(key, ready, mine, deadline);
+                if (!requestWorkerScheduled) {
+                    requestWorkerScheduled = true;
+                    worker.execute(this::runPendingRequest);
                 }
-                if(System.nanoTime()>deadline) return; // the next selection or refresh asks again
             }
-        });
+        }
+        if (hit != null && !closed && mine == requests.get() && hit.generation() == generation.get()) ready.accept(hit);
     }
-    /** Newest on-demand request (Solis review of #32). */
-    private final java.util.concurrent.atomic.AtomicLong requests=new java.util.concurrent.atomic.AtomicLong();
+
+    private void runPendingRequest() {
+        Runnable next;
+        synchronized (this) {
+            next = pendingRequest;
+            pendingRequest = null;
+        }
+        try {
+            if (next != null) next.run();
+        } finally {
+            synchronized (this) {
+                if (pendingRequest == null) requestWorkerScheduled = false;
+                else worker.execute(this::runPendingRequest);
+            }
+        }
+    }
+
+    private void prepareRequested(Key key, Consumer<Prepared> ready, long mine, long deadline) {
+        // Retry a moving bank within the original request budget. A newer selection or scope retirement stops retries.
+        for (int attempt = 0; !closed && active && mine == requests.get(); attempt++) {
+            Prepared result = computeSafely(key);
+            if (result != null && !closed && mine == requests.get() && result.generation() == generation.get()) {
+                ready.accept(result);
+                return;
+            }
+            long pause = Math.min(500L, 50L << Math.min(attempt, 4));
+            for (long slept = 0; slept < pause; slept += 25) {
+                if (closed || mine != requests.get() || System.nanoTime() > deadline) return;
+                try { Thread.sleep(25); }
+                catch (InterruptedException stopped) { Thread.currentThread().interrupt(); return; }
+            }
+            if (System.nanoTime() > deadline) return;
+        }
+    }
+
+    private final AtomicLong requests = new AtomicLong();
+    // Guarded by this. One drain task is queued or running and one selection can wait behind it.
+    private Runnable pendingRequest;
+    private boolean requestWorkerScheduled;
+
     /** Wall-clock budget for one on-demand request under changing evidence. */
     static final long REQUEST_BUDGET_MS=20_000;
     private void prepareOne() {
