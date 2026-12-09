@@ -291,6 +291,52 @@ public final class GoalMapTests {
 			PathfinderGoalMap um2 = new PathfinderGoalMap(ui, unknown);
 			save(um2.render(1280, 860), out.resolve("05-desert-treasure-ii-no-evidence.png"));
 		}
+		GoalSession atlasSession = new GoalSession(midSnapshot(ContainerState.CURRENT, true), clock);
+		atlasSession.setGoal("DESERT_TREASURE_II");
+		PathfinderGoalMap atlas = new PathfinderGoalMap(ui, atlasSession);
+		BufferedImage initialAtlas = atlas.renderAtlas(1180, 820);
+		GoalMapModel atlasModel = atlas.model();
+		check("ATLAS-1 opens at the planner's current step", atlasModel.current() != null
+			&& atlasModel.current().id.equals(atlas.selected()) && atlas.zoom() == 1);
+		javax.swing.JButton fog = (javax.swing.JButton) PathfinderPanel.find(atlas, "pf-atlas-fog");
+		double zoom = atlas.zoom();
+		fog.doClick(0);
+		check("ATLAS-2 fog changes presentation only", atlas.model() == atlasModel && atlas.zoom() == zoom
+			&& "Fog off".equals(fog.getText()) && "DESERT_TREASURE_II".equals(atlasSession.goal()));
+		if (out != null) {
+			save(initialAtlas, out.resolve("atlas-dt2-focused-1180x820.png"));
+			save(atlas.renderAtlas(1180, 820), out.resolve("atlas-dt2-fog-off-1180x820.png"));
+		}
+		fog.doClick(0);
+		GoalMapModel.MapNode convergence = atlasModel.nodes.values().stream()
+			.filter(n -> n.status == Status.BLOCKED && n.requires.stream().filter(atlasModel.nodes::containsKey).count() >= 2)
+			.filter(n -> atlasModel.visibleRequires(n).stream().map(atlasModel.nodes::get)
+				.anyMatch(r -> r != null && r.status == Status.DONE))
+			.findFirst().orElse(atlasModel.goal());
+		atlas.renderAtlas(1920, 1080);
+		atlas.select(convergence.id, true);
+		check("ATLAS-3 exploration preserves the objective and shows actual incoming edges",
+			"DESERT_TREASURE_II".equals(atlasSession.goal())
+				&& atlasModel.selectedRoute(convergence.id).stream().filter(e -> e.endsWith(">" + convergence.id)).count() >= 2);
+		atlasSession.snapshot(midSnapshot(ContainerState.HISTORICAL, true));
+		check("ATLAS-4 same-objective evidence refresh preserves zoom and selected waypoint",
+			atlas.model() != atlasModel && atlas.zoom() == zoom && convergence.id.equals(atlas.selected()));
+		atlas.select(convergence.id, true);
+		if (out != null) {
+			save(atlas.renderAtlas(1920, 1080), out.resolve("atlas-dt2-convergence-1920x1080.png"));
+			GoalMapModel.MapNode priorStep = atlas.model().nodes.values().stream()
+				.filter(n -> n.status == Status.DONE && "QUEST".equals(n.kind))
+				.findFirst().orElseThrow();
+			atlas.select(priorStep.id, true);
+			save(atlas.renderAtlas(1180, 820), out.resolve("atlas-dt2-completed-1180x820.png"));
+		}
+		GoalSession favour = new GoalSession(freshSnapshot(), clock);
+		favour.setGoal("ONE_SMALL_FAVOUR");
+		PathfinderGoalMap favourAtlas = new PathfinderGoalMap(ui, favour);
+		check("ATLAS-5 fresh One Small Favour is supported by bundled planner",
+			favour.model().goal() != null && "One Small Favour".equals(favour.model().goal().label)
+				&& favour.model().current() != null);
+		if (out != null) save(favourAtlas.renderAtlas(1180, 820), out.resolve("atlas-one-small-favour-fresh.png"));
 		System.out.println(pass + " goal map checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
 	}
@@ -365,6 +411,10 @@ public final class GoalMapTests {
 
 	/** A mid-game account: some quests finished, mixed levels, herblore supplies in the bank, one stale quest row. */
 	static FixtureSnapshot midSnapshot(ContainerState bankState) {
+		return midSnapshot(bankState, false);
+	}
+
+	private static FixtureSnapshot midSnapshot(ContainerState bankState, boolean fullQuestObservation) {
 		FixtureSnapshot.Builder b = FixtureSnapshot.builder(AccountScope.of("live-mid", 1));
 		Map<String, Integer> lv = new LinkedHashMap<>();
 		for (String s : SKILLS) lv.put(s, 45);
@@ -374,6 +424,13 @@ public final class GoalMapTests {
 		lv.put("construction", 50);
 		lv.put("sailing", 1);
 		lv.forEach((s, l) -> b.skill(s, new SkillObservation(Evidence.verified(l, T0, SRC), Evidence.unavailable())));
+		if (fullQuestObservation) {
+			for (Knowledge.Node node : KNOWLEDGE.nodes.values()) {
+				if ((node.isQuest() || node.isMiniquest()) && !node.name.contains(" - "))
+					b.quest(node.name, Evidence.verified(QuestState.NOT_STARTED, T0, SRC));
+			}
+			b.questCoverage(Evidence.verified(Coverage.COMPLETE, T0, SRC));
+		}
 		for (String q : new String[]{"Druidic Ritual", "Plague City", "Biohazard", "Underground Pass", "Big Chompy Bird Hunting",
 			"Sheep Herder", "Roving Elves", "The Restless Ghost", "Priest in Peril", "Nature Spirit", "Rune Mysteries"})
 			b.quest(q, Evidence.verified(QuestState.COMPLETE, T0, SRC));

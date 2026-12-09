@@ -42,7 +42,7 @@ import java.util.Set;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -55,7 +55,7 @@ import javax.swing.SwingUtilities;
  * ways, what it unlocks and the next action. Wheel zooms around the cursor, drag pans, Fit/Goal/Next jump, Back undoes.
  */
 final class PathfinderGoalMap extends JPanel {
-	static final Color TERRAIN_TOP = new Color(0x2c2d22), TERRAIN_BOTTOM = new Color(0x15160f);
+	static final Color TERRAIN_TOP = new Color(0x26352e), TERRAIN_BOTTOM = new Color(0x141c18);
 	static final Color STONE_TOP = new Color(0x3d3528), STONE_BOTTOM = new Color(0x221e17);
 	static final Color EDGE = new Color(0x716044), GOLD = new Color(0xe8bb65), BRONZE = new Color(0xb98a45);
 	static final Color INK = new Color(0xf1e0bd), MUTED = new Color(0xb0a48b), DIM = new Color(0x8c836f);
@@ -77,10 +77,32 @@ final class PathfinderGoalMap extends JPanel {
 	private final JLabel zoomLabel = new JLabel("100%");
 	private final JButton hideDoneButton;
 	private final JButton backButton;
+	private final JLabel location = new JLabel();
+	private final JLabel updated = new JLabel();
+	private final JPanel nextActions = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
 	private final Deque<String> selectionHistory = new ArrayDeque<>();
 	private GoalMapModel model;
 	private String selected;
-	private JDialog dialog;
+	private JFrame dialog;
+	private boolean fog = true;
+	private boolean exploring;
+	private final List<AtlasEdge> atlasEdges = new ArrayList<>();
+	private final java.util.Map<String, Integer> proximity = new java.util.HashMap<>();
+	private Set<String> activeRoute = java.util.Collections.emptySet();
+
+	private static final Color SAGE = new Color(0xb6e4ae);
+	private static final Color TEAL = new Color(0x78ada2);
+	private static final Color ARCHIVE = new Color(0xa48e69);
+	private static final Color EVIDENCE = new Color(0xd19689);
+
+	private static final class AtlasEdge {
+		final MapNode from, to;
+		final boolean alternate;
+		final CubicCurve2D path;
+		AtlasEdge(MapNode from, MapNode to, boolean alternate, CubicCurve2D path) {
+			this.from = from; this.to = to; this.alternate = alternate; this.path = path;
+		}
+	}
 	private double scale = 1, tx, ty;
 	private boolean fitPending = true;
 
@@ -130,17 +152,37 @@ final class PathfinderGoalMap extends JPanel {
 		journeyButton.setName("pf-journey-toggle");
 		tools.add(journeyButton);
 		tools.add(control("Goal", "Jump to goal", () -> select(model == null || model.goal() == null ? null : model.goal().id, true)));
-		tools.add(control("Next", "Jump to next step", () -> select(model == null || model.current() == null ? null : model.current().id, true)));
+		tools.add(control("Back to now", "Return to active progression", this::focusNow));
+		JButton fogToggle = control("Fog on", "Toggle atlas fog", null);
+		fogToggle.setName("pf-atlas-fog");
+		fogToggle.addActionListener(e -> {
+			fog = !fog;
+			fogToggle.setText(fog ? "Fog on" : "Fog off");
+			canvas.repaint();
+		});
+		tools.add(fogToggle);
 		hideDoneButton = control("Hide done", "Hide completed steps", () -> session.setHideDone(!session.hideDone()));
 		hideDoneButton.setName("pf-hide-done");
 		tools.add(hideDoneButton);
-		header.add(tools, BorderLayout.EAST);
+		JPanel commandBar = new JPanel(new BorderLayout());
+		commandBar.setOpaque(false);
+		nextActions.setOpaque(false);
+		commandBar.add(nextActions, BorderLayout.NORTH);
+		commandBar.add(tools, BorderLayout.SOUTH);
+		header.add(commandBar, BorderLayout.SOUTH);
+		location.setForeground(SAGE);
+		location.setFont(uiContext.font(FontRole.SMALL).deriveFont(Font.BOLD, 12f));
+		titles.add(location, BorderLayout.CENTER);
+		updated.setForeground(MUTED);
+		updated.setFont(uiContext.font(FontRole.SMALL).deriveFont(11f));
+		titles.add(updated, BorderLayout.EAST);
+		titles.setBorder(BorderFactory.createEmptyBorder(0, 0, 5, 0));
 
 		JScrollPane dockScroll = new JScrollPane(dock, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		dockScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, EDGE));
 		dockScroll.getViewport().setBackground(HEADER);
 		dockScroll.getVerticalScrollBar().setUnitIncrement(18);
-		dockScroll.setPreferredSize(new Dimension(800, 250));
+		dockScroll.setPreferredSize(new Dimension(800, 148));
 		add(header, BorderLayout.NORTH);
 		centerCards.add(canvas, "map");
 		centerCards.add(journey, "journey");
@@ -157,17 +199,16 @@ final class PathfinderGoalMap extends JPanel {
 
 	void showMap(Window owner) {
 		if (dialog == null) {
-			dialog = new JDialog(owner, "Pathfinder · Full Map", JDialog.ModalityType.MODELESS);
-			dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
+			dialog = new JFrame("Pathfinder Atlas");
+			dialog.setAutoRequestFocus(false);
+			dialog.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
 			dialog.setContentPane(this);
-			dialog.setMinimumSize(new Dimension(620, 420));
+			dialog.setMinimumSize(new Dimension(790, 470));
 			dialog.setSize(1180, 820);
 			dialog.setLocationRelativeTo(owner);
 		}
 		dialog.setVisible(true);
-		dialog.toFront();
-		fitPending = true;
-		SwingUtilities.invokeLater(() -> { if (model != null && model.current() != null && selected == null) select(model.current().id, false); fit(); });
+		if (fitPending) SwingUtilities.invokeLater(() -> { if (fitPending) focusNow(); });
 	}
 
 	// ------------------------------------------------------------------ state
@@ -178,7 +219,13 @@ final class PathfinderGoalMap extends JPanel {
 
 	private void sessionChanged() {
 		String keep = selected;
+		GoalMapModel prior = model;
 		model = session.model();
+		if (prior == model && prior != null) return;
+		boolean newGoal = prior == null || model == null || !prior.goalId.equals(model.goalId);
+		if (newGoal) { fitPending = true; selectionHistory.clear(); keep = null; }
+		rebuildEdges();
+		updated.setText(model == null ? "" : "Plan updated " + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
 		selected = model != null && keep != null && model.nodes.containsKey(keep) ? keep : null;
 		if (selected == null && model != null && model.current() != null) selected = model.current().id;
 		if (selected == null && model != null && model.goal() != null) selected = model.goal().id;
@@ -197,7 +244,8 @@ final class PathfinderGoalMap extends JPanel {
 		hideDoneButton.setText(session.hideDone() ? "Show done" : "Hide done");
 		if (showingJourney) journey.show(model);
 		backButton.setEnabled(session.canGoBack() || !selectionHistory.isEmpty());
-		fitPending = true;
+		refreshFocus();
+		refreshActions();
 		dock.refresh();
 		canvas.revalidate();
 		canvas.repaint();
@@ -219,6 +267,8 @@ final class PathfinderGoalMap extends JPanel {
 		if (model == null || id == null || !model.nodes.containsKey(id)) return;
 		if (selected != null && !selected.equals(id)) selectionHistory.push(selected);
 		selected = id;
+		exploring = false;
+		refreshFocus();
 		backButton.setEnabled(true);
 		if (center) centerOn(model.nodes.get(id));
 		dock.refresh();
@@ -230,6 +280,7 @@ final class PathfinderGoalMap extends JPanel {
 			String prev = selectionHistory.pop();
 			if (model != null && model.nodes.containsKey(prev)) {
 				selected = prev;
+				refreshFocus();
 				centerOn(model.nodes.get(prev));
 				dock.refresh();
 				canvas.repaint();
@@ -241,6 +292,85 @@ final class PathfinderGoalMap extends JPanel {
 	}
 
 	// ------------------------------------------------------------------ view transform
+
+	void focusNow() {
+		if (model == null || canvas.getWidth() <= 0) return;
+		showJourney(false);
+		fitPending = false;
+		exploring = false;
+		scale = 1;
+		MapNode now = model.current() == null ? model.goal() : model.current();
+		if (now != null) select(now.id, true);
+	}
+
+	private void rebuildEdges() {
+		atlasEdges.clear();
+		if (model == null) return;
+		for (MapNode to : model.nodes.values()) {
+			for (String id : model.visibleRequires(to)) {
+				MapNode from = model.nodes.get(id);
+				if (from == null) continue;
+				boolean alternate = to.optional.contains(id)
+					|| (!to.requires.contains(id) && to.alternatives.stream().anyMatch(group -> group.contains(id)));
+				atlasEdges.add(new AtlasEdge(from, to, alternate, canvas.curve(from, to)));
+			}
+		}
+	}
+
+	private void refreshActions() {
+		nextActions.removeAll();
+		if (model == null || model.current() == null) return;
+		JLabel label = new JLabel("Ready now");
+		label.setForeground(SAGE);
+		nextActions.add(label);
+		Set<String> ids = new java.util.LinkedHashSet<>();
+		ids.add(model.current().id);
+		ids.addAll(model.nextSteps);
+		int shown = 0;
+		for (String id : ids) {
+			MapNode node = model.nodes.get(id);
+			if (node == null || node.status != Status.READY) continue;
+			String caption = node.label.length() > 26 ? node.label.substring(0, 25) + "…" : node.label;
+			JButton action = control(caption, "Show " + node.label, () -> {
+				showJourney(false);
+				select(id, true);
+			});
+			if (shown == 0) action.setForeground(SAGE);
+			nextActions.add(action);
+			if (++shown == 3) break;
+		}
+	}
+
+	private void refreshFocus() {
+		proximity.clear();
+		activeRoute = model == null ? java.util.Collections.emptySet() : model.selectedRoute(selected);
+		if (model == null) { location.setText(""); return; }
+		MapNode current = model.current();
+		MapNode focus = selected == null ? null : model.nodes.get(selected);
+		boolean atCurrent = current != null && current == focus;
+		location.setText(focus == null ? "Explore requirements" : (atCurrent ? "YOU ARE HERE  ·  " : "EXPLORING  ·  ") + focus.label);
+		if (focus == null) return;
+		List<String> parents = model.unlocks.getOrDefault(focus.id, java.util.Collections.emptyList());
+		if (!parents.isEmpty() && model.nodes.containsKey(parents.get(0))) {
+			String leadsTo = "Leads to " + model.nodes.get(parents.get(0)).label;
+			location.setToolTipText(leadsTo);
+			if (atCurrent) location.setText(location.getText() + "  →  " + model.nodes.get(parents.get(0)).label);
+		} else location.setToolTipText(null);
+		Deque<String> pending = new ArrayDeque<>();
+		proximity.put(focus.id, 0);
+		pending.add(focus.id);
+		while (!pending.isEmpty()) {
+			String id = pending.remove();
+			int distance = proximity.get(id);
+			if (distance == 3) continue;
+			List<String> next = new ArrayList<>(model.visibleRequires(model.nodes.get(id)));
+			next.addAll(model.unlocks.getOrDefault(id, java.util.Collections.emptyList()));
+			for (String neighbor : next) if (model.nodes.containsKey(neighbor) && !proximity.containsKey(neighbor)) {
+				proximity.put(neighbor, distance + 1);
+				pending.add(neighbor);
+			}
+		}
+	}
 
 	void fit() {
 		if (model == null || canvas.getWidth() <= 0) return;
@@ -318,7 +448,7 @@ final class PathfinderGoalMap extends JPanel {
 	// ------------------------------------------------------------------ goal picker
 
 	private void showGoalPicker(JComponent anchor) {
-		GoalPicker.show(anchor, session, () -> { selectionHistory.clear(); fitPending = true; SwingUtilities.invokeLater(this::fit); });
+		GoalPicker.show(anchor, session, () -> { selectionHistory.clear(); fitPending = true; SwingUtilities.invokeLater(this::focusNow); });
 	}
 
 	List<GoalPicker.Choice> goalChoices() { return GoalPicker.choices(session); }
@@ -360,8 +490,8 @@ final class PathfinderGoalMap extends JPanel {
 
 	static Color statusColor(Status s) {
 		switch (s) {
-			case DONE: return GOLD;
-			case READY: return LIT;
+			case DONE: return ARCHIVE;
+			case READY: return TEAL;
 			case INFO: return BLUE;
 			case BLOCKED: return LOCK;
 			default: return UNKNOWN;
@@ -388,9 +518,9 @@ final class PathfinderGoalMap extends JPanel {
 				break;
 			}
 			case READY: {
-				g.setColor(new Color(0x3a2d18));
+				g.setColor(new Color(0x263d34));
 				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r, cy - r, 2 * r, 2 * r));
-				g.setColor(LIT);
+				g.setColor(TEAL);
 				g.setStroke(new BasicStroke((float) (r / 3.5)));
 				g.draw(new java.awt.geom.Ellipse2D.Double(cx - r * 0.78, cy - r * 0.78, r * 1.56, r * 1.56));
 				g.fill(new java.awt.geom.Ellipse2D.Double(cx - r * 0.28, cy - r * 0.28, r * 0.56, r * 0.56));
@@ -415,7 +545,7 @@ final class PathfinderGoalMap extends JPanel {
 				g.drawString("?", (float) (cx - fm.stringWidth("?") / 2.0), (float) (cy + fm.getAscent() / 2.0 - 1));
 			}
 		}
-		g.setColor(BRONZE);
+		g.setColor(s == Status.READY ? TEAL : s == Status.DONE ? ARCHIVE : EDGE);
 		g.setStroke(new BasicStroke(1.2f));
 		g.draw(new java.awt.geom.Ellipse2D.Double(cx - r - 1, cy - r - 1, 2 * r + 2, 2 * r + 2));
 		g.setStroke(old);
@@ -457,6 +587,7 @@ final class PathfinderGoalMap extends JPanel {
 				@Override public void mousePressed(MouseEvent e) { requestFocusInWindow(); drag = e.getPoint(); pressAt = e.getPoint(); }
 				@Override public void mouseDragged(MouseEvent e) {
 					if (drag == null) return;
+					exploring = true;
 					tx += e.getX() - drag.x;
 					ty += e.getY() - drag.y;
 					drag = e.getPoint();
@@ -467,7 +598,6 @@ final class PathfinderGoalMap extends JPanel {
 						MapNode n = hit(e.getPoint());
 						if (n != null) {
 							if (e.getClickCount() >= 2 && GoalMapModel.isGroup(n)) session.toggleGroup(n.id);
-							else if (e.getClickCount() >= 2 && settable(n)) setGoalFrom(n);
 							else select(n.id, false);
 						}
 					}
@@ -475,7 +605,14 @@ final class PathfinderGoalMap extends JPanel {
 					pressAt = null;
 				}
 				@Override public void mouseWheelMoved(MouseWheelEvent e) {
-					zoomAt(Math.pow(1.12, -e.getPreciseWheelRotation()), e.getPoint());
+					double amount = e.getPreciseWheelRotation();
+					if (e.isControlDown()) zoomAt(Math.pow(1.12, -amount), e.getPoint());
+					else {
+						exploring = true;
+						if (e.isShiftDown()) tx -= amount * 52;
+						else ty -= amount * 52;
+						repaint();
+					}
 					e.consume();
 				}
 			};
@@ -492,6 +629,7 @@ final class PathfinderGoalMap extends JPanel {
 						case KeyEvent.VK_PLUS: case KeyEvent.VK_EQUALS: case KeyEvent.VK_ADD: zoomAt(1.2, null); break;
 						case KeyEvent.VK_MINUS: case KeyEvent.VK_SUBTRACT: zoomAt(1 / 1.2, null); break;
 						case KeyEvent.VK_0: case KeyEvent.VK_F: fit(); break;
+						case KeyEvent.VK_HOME: focusNow(); break;
 						case KeyEvent.VK_BACK_SPACE: back(); break;
 						default: return;
 					}
@@ -524,45 +662,63 @@ final class PathfinderGoalMap extends JPanel {
 			g2.setPaint(new GradientPaint(0, 0, TERRAIN_TOP, 0, getHeight(), TERRAIN_BOTTOM));
 			g2.fillRect(0, 0, getWidth(), getHeight());
 			if (model == null) { g2.dispose(); return; }
-			if (fitPending) fit();
+			if (fitPending) {
+				// Apply the initial camera without invalidating Swing from inside this paint.
+				fitPending = false;
+				MapNode now = model.current() == null ? model.goal() : model.current();
+				scale = 1;
+				if (now != null) centerOn(now);
+			}
 			AffineTransform saved = g2.getTransform();
 			g2.translate(tx, ty);
 			g2.scale(scale, scale);
-			paintEdges(g2);
-			for (MapNode n : model.nodes.values()) paintNode(g2, n);
+			java.awt.geom.Rectangle2D viewport = new java.awt.geom.Rectangle2D.Double(
+				-tx / scale, -ty / scale, getWidth() / scale, getHeight() / scale);
+			List<MapNode> inView = new ArrayList<>();
+			java.awt.geom.Path2D edgeMask = new java.awt.geom.Path2D.Double(java.awt.geom.Path2D.WIND_EVEN_ODD);
+			edgeMask.append(viewport, false);
+			for (MapNode node : model.nodes.values()) {
+				if (!viewport.intersects(node.x - 16, node.y - 31, node.w + 32, node.h + 47)) continue;
+				inView.add(node);
+				if (fog && visibility(node) < .27f) continue;
+				java.awt.geom.Rectangle2D plaque = viewport.createIntersection(
+					new java.awt.geom.Rectangle2D.Double(node.x, node.y, node.w, node.h));
+				if (!plaque.isEmpty()) edgeMask.append(plaque, false);
+			}
+			java.awt.Shape priorClip = g2.getClip();
+			g2.clip(edgeMask);
+			paintEdges(g2, viewport);
+			g2.setClip(priorClip);
+			for (MapNode node : inView) paintNode(g2, node);
 			g2.setTransform(saved);
 			paintLegend(g2);
 			g2.dispose();
 		}
 
-		private void paintEdges(Graphics2D g2) {
-			Set<String> route = model.selectedRoute(selected);
-			List<Object[]> gold = new ArrayList<>();
-			for (MapNode to : model.nodes.values()) {
-				List<String> alt = new ArrayList<>();
-				for (List<String> a : to.alternatives) alt.addAll(a);
-				for (String r : model.visibleRequires(to)) {
-					MapNode from = model.nodes.get(r);
-					if (from == null) continue;
-					boolean isAlt = alt.contains(r) && !to.requires.contains(r);
-					if (route.contains(r + ">" + to.id)) { gold.add(new Object[]{from, to, isAlt}); continue; }
-					Stroke st = isAlt ? new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{6f, 5f}, 0f)
-						: new BasicStroke(1.8f);
-					g2.setStroke(st);
-					boolean optionalEdge = to.optional.contains(r);
-					if (optionalEdge) g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{3f, 5f}, 0f));
-					Color c = isAlt || optionalEdge ? BLUE : from.status == Status.DONE ? Paints.alpha(GOLD, 190) : Paints.alpha(EDGE, 200);
-					g2.setColor("UNNECESSARY".equals(from.relevance) ? Paints.alpha(c, 60) : c);
-					g2.draw(curve(from, to));
-				}
-			}
-			for (Object[] e : gold) {
-				g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g2.setColor(Paints.alpha(GOLD, 70));
-				g2.draw(curve((MapNode) e[0], (MapNode) e[1]));
-				g2.setStroke(new BasicStroke(2.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g2.setColor((Boolean) e[2] ? new Color(0x9cc2f5) : GOLD);
-				g2.draw(curve((MapNode) e[0], (MapNode) e[1]));
+		private float visibility(MapNode node) {
+			if (!fog) return 1;
+			int distance = proximity.getOrDefault(node.id, 4);
+			if (distance == 0) return 1;
+			double x = (node.cx() * scale + tx - getWidth() / 2.0) / Math.max(1, getWidth() / 2.0);
+			double y = (node.cy() * scale + ty - getHeight() / 2.0) / Math.max(1, getHeight() / 2.0);
+			float lamp = (float) Math.max(0, 1 - Math.hypot(x, y));
+			float nearby = distance == 1 ? .90f : distance == 2 ? .49f : distance == 3 ? .25f : .07f;
+			return exploring ? Math.max(nearby, lamp * (node.actionable ? .92f : .70f)) : nearby;
+		}
+
+		private void paintEdges(Graphics2D g2, java.awt.geom.Rectangle2D viewport) {
+			for (boolean trace : new boolean[]{false, true}) for (AtlasEdge edge : atlasEdges) {
+				boolean selectedEdge = activeRoute.contains(edge.from.id + ">" + edge.to.id);
+				if (selectedEdge != trace || !viewport.intersects(edge.path.getBounds2D().getX() - 3,
+						edge.path.getBounds2D().getY() - 3, edge.path.getBounds2D().getWidth() + 6,
+						edge.path.getBounds2D().getHeight() + 6)) continue;
+				float light = Math.min(visibility(edge.from), visibility(edge.to));
+				if (fog && light < (trace ? .21f : .42f)) continue;
+				g2.setStroke(edge.alternate ? new BasicStroke(trace ? 2.2f : 1.3f, BasicStroke.CAP_ROUND,
+					BasicStroke.JOIN_ROUND, 1f, new float[]{5f, 5f}, 0f) : new BasicStroke(trace ? 2.6f : 1.25f));
+				Color color = trace ? SAGE : edge.alternate ? TEAL : edge.from.status == Status.DONE ? ARCHIVE : LOCK;
+				g2.setColor(Paints.alpha(color, Math.round(light * (trace ? 247 : 180))));
+				g2.draw(edge.path);
 			}
 		}
 
@@ -603,8 +759,14 @@ final class PathfinderGoalMap extends JPanel {
 		private void paintNode(Graphics2D g2, MapNode n) {
 			// No longer needed: faded into the background but kept and explorable (owner directive, the living map).
 			java.awt.Composite oldComposite = g2.getComposite();
-			if ("UNNECESSARY".equals(n.relevance) && !n.id.equals(selected))
-				g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.38f));
+			float light = visibility(n);
+			if (fog && light < .27f) {
+				g2.setColor(Paints.alpha(LOCK, 105));
+				g2.fill(new java.awt.geom.Ellipse2D.Double(n.cx() - 3, n.cy() - 3, 6, 6));
+				return;
+			}
+			if ("UNNECESSARY".equals(n.relevance) && !n.id.equals(selected)) light *= .55f;
+			if (light < 1) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, light));
 			try {
 				paintNodeBody(g2, n);
 			} finally {
@@ -615,14 +777,14 @@ final class PathfinderGoalMap extends JPanel {
 		private void paintNodeBody(Graphics2D g2, MapNode n) {
 			boolean sel = n.id.equals(selected);
 			boolean current = model.current() != null && model.current().id.equals(n.id);
-			Color border = sel ? GOLD : n.status == Status.DONE ? GOLD : "OPTIONAL".equals(n.relevance) ? BLUE
-				: n.status == Status.READY ? LIT : n.status == Status.UNKNOWN ? new Color(0x6d7280) : new Color(0x5a5244);
+			Color border = current ? SAGE : sel ? INK : n.status == Status.DONE ? ARCHIVE
+				: n.status == Status.READY ? TEAL : n.status == Status.UNKNOWN ? EVIDENCE : new Color(0x77817f);
 			if (n.actionable && !sel) {
-				g2.setColor(Paints.alpha(LIT, 45));
+				g2.setColor(Paints.alpha(TEAL, 28));
 				g2.fill(new RoundRectangle2D.Double(n.x - 5, n.y - 5, n.w + 10, n.h + 10, 16, 16));
 			}
 			if (sel || current) {
-				g2.setColor(Paints.alpha(GOLD, sel ? 90 : 55));
+				g2.setColor(Paints.alpha(current ? SAGE : INK, current ? 60 : 36));
 				g2.fill(new RoundRectangle2D.Double(n.x - 6, n.y - 6, n.w + 12, n.h + 12, 18, 18));
 			}
 			if ("CHOICE".equals(n.kind)) {
@@ -645,8 +807,8 @@ final class PathfinderGoalMap extends JPanel {
 				return;
 			}
 			RoundRectangle2D plaque = new RoundRectangle2D.Double(n.x, n.y, n.w, n.h, 12, 12);
-			Color top = n.status == Status.DONE ? new Color(0x5a4520) : n.status == Status.READY ? new Color(0x4a3f2c) : STONE_TOP;
-			if (n.status == Status.BLOCKED) top = new Color(0x34312b);
+			Color top = n.status == Status.DONE ? new Color(0x403829) : n.status == Status.READY ? new Color(0x28443a) : STONE_TOP;
+			if (n.status == Status.BLOCKED) top = new Color(0x303936);
 			g2.setPaint(new GradientPaint(0, (float) n.y, top, 0, (float) (n.y + n.h), STONE_BOTTOM));
 			g2.fill(plaque);
 			g2.setStroke(new BasicStroke(n.big() ? 2.6f : sel ? 2.2f : 1.5f));
@@ -722,39 +884,15 @@ final class PathfinderGoalMap extends JPanel {
 		}
 
 		private void paintLegend(Graphics2D g2) {
-			int x = 12, y = 12, w = 170, h = 164;
-			g2.setColor(Paints.alpha(new Color(0x1d1a14), 225));
-			g2.fillRoundRect(x, y, w, h, 10, 10);
-			g2.setColor(EDGE);
-			g2.drawRoundRect(x, y, w, h, 10, 10);
+			String text = "Drag to pan   ·   Scroll to explore   ·   Ctrl + scroll to zoom";
 			g2.setFont(uiContext.font(FontRole.SMALL).deriveFont(11f));
-			FontMetrics fm = g2.getFontMetrics();
-			String[] labels = {"Completed", "Relevant · can act now", "Locked (prereq)", "Unknown evidence"};
-			Status[] states = {Status.DONE, Status.READY, Status.BLOCKED, Status.UNKNOWN};
-			for (int i = 0; i < 4; i++) {
-				medallion(g2, states[i], x + 18, y + 18 + i * 22, 7.5);
-				g2.setColor(INK);
-				g2.drawString(labels[i], x + 34, y + 18 + i * 22 + fm.getAscent() / 2 - 1);
-			}
-			int ly = y + 18 + 4 * 22;
-			g2.setStroke(new BasicStroke(2.6f));
-			g2.setColor(GOLD);
-			g2.drawLine(x + 10, ly - 4, x + 26, ly - 4);
-			g2.setColor(INK);
-			g2.drawString("Selected route", x + 34, ly - 4 + fm.getAscent() / 2 - 1);
-			g2.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 1f, new float[]{5f, 4f}, 0f));
-			g2.setColor(BLUE);
-			g2.drawLine(x + 10, ly + 14, x + 26, ly + 14);
-			g2.setColor(INK);
-			g2.drawString("Alternative / optional", x + 34, ly + 14 + fm.getAscent() / 2 - 1);
-			// Faded: no longer needed (satisfied another way), kept and explorable.
-			java.awt.Composite oc = g2.getComposite();
-			g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.38f));
-			medallion(g2, Status.READY, x + 18, ly + 34, 7.5);
-			g2.setComposite(oc);
-			g2.setColor(INK);
-			g2.drawString("Faded: no longer needed", x + 34, ly + 34 + fm.getAscent() / 2 - 1);
+			int w = g2.getFontMetrics().stringWidth(text) + 20, y = getHeight() - 32;
+			g2.setColor(Paints.alpha(TERRAIN_BOTTOM, 222));
+			g2.fillRoundRect(12, y, w, 22, 6, 6);
+			g2.setColor(MUTED);
+			g2.drawString(text, 22, y + 15);
 		}
+
 	}
 
 	private boolean settable(MapNode n) {
@@ -923,10 +1061,15 @@ final class PathfinderGoalMap extends JPanel {
 	}
 
 	/** Paints the whole map window into an image (headless review and tests). */
-	java.awt.image.BufferedImage render(int w, int h) {
+	java.awt.image.BufferedImage render(int w, int h) { return render(w, h, false); }
+
+	java.awt.image.BufferedImage renderAtlas(int w, int h) { return render(w, h, true); }
+
+	private java.awt.image.BufferedImage render(int w, int h, boolean preserve) {
 		setSize(w, h);
 		doLayoutDeep(this);
-		fit();
+		if (!preserve) fit();
+		else if (fitPending) focusNow();
 		java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = img.createGraphics();
 		printAll(g);
