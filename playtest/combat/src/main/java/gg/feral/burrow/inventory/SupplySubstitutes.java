@@ -18,7 +18,8 @@ import java.util.*;
  * <li>Boosts: a potion that raises every offensive skill the planned one does (a super combat covers a super attack;
  * a ranging potion covers a bastion, marked weaker for its missing Defence).</li>
  * </ul>
- * Anything else (teleports, keys, route items, switches) is never substituted.
+ * Movement consumables use restoration and depletion reduction. The final inventory pass budgets the encounter.
+ * Teleports, keys, route items and switches are allocated by their existing equipment and access rules.
  */
 public final class SupplySubstitutes {
     private SupplySubstitutes() {}
@@ -173,7 +174,9 @@ default: return null;
             for(Item it:f.items()) {
                 if(freeToPlayOnly && !SupplyCatalog.freeToPlay(it.id())) continue;
                 if(available.getOrDefault(it.id(),0)<Math.max(1,need)) continue;
-                double score=(equivalent?1000:0)+rank(f,it);
+                int restoration = SupplyCatalog.energyPerDose(f);
+                double score = (equivalent ? 1000 : 0) + (restoration == 0 ? rank(f,it)
+                    : it.doses() * (restoration + 10 * SupplyCatalog.drainReductionMinutesPerDose(f)));
                 if(score>bestScore) { bestScore=score; best=new Choice(it,f,equivalent,note(pf,planned,f,it,equivalent)); }
             }
         }
@@ -272,6 +275,13 @@ case BOOST: {
                 return have.containsAll(want);
             }
 case UTILITY: {
+                int needEnergy = SupplyCatalog.energyPerDose(pf);
+                if (needEnergy > 0 && pf != SupplyCatalog.GUTHIX_REST && f != SupplyCatalog.GUTHIX_REST) {
+                    int suppliedEnergy = SupplyCatalog.energyPerDose(f);
+                    if (suppliedEnergy == 0) return null;
+                    return suppliedEnergy >= needEnergy && SupplyCatalog.drainReductionMinutesPerDose(f)
+                        >= SupplyCatalog.drainReductionMinutesPerDose(pf);
+                }
                 // Rune pouches: a divine pouch does everything a regular one does; the reverse holds one rune type fewer.
                 if("runepouch".equals(pf.key()) && "divinerunepouch".equals(f.key())) return Boolean.TRUE;
                 if("divinerunepouch".equals(pf.key()) && "runepouch".equals(f.key())) return Boolean.FALSE;
@@ -294,6 +304,9 @@ default: { return null; }
         if(pf.role()==Role.PRAYER && !equivalent) return base+" (does not restore other stats)";
         if(pf.role()==Role.FOOD && pf.potion()) return base+" (weaker: a brew heals over 4 doses"+(it.heal()>0?"; this heals "+it.heal():"")+")";
         if(pf.role()==Role.BOOST && !equivalent) return base+" (weaker: no Defence boost)";
+        if (SupplyCatalog.energyPerDose(pf) > 0 && SupplyCatalog.drainReductionMinutesPerDose(pf) > 0
+            && SupplyCatalog.drainReductionMinutesPerDose(f) == 0)
+            return base + ". " + f.effect() + ". Running still drains energy at the usual rate.";
         if("divinerunepouch".equals(pf.key()) && !equivalent) return base+" (holds three rune types, not four)";
         return base+(equivalent?"":" (weaker)")+": "+f.effect();
     }

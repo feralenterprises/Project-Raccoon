@@ -217,6 +217,7 @@ public final class WildernessParityTests {
 					check("KBD disclosure distinguishes lair and approach", contains(page, "lair is outside the Wilderness"));
 					detail.setExpanded(false);
 				}
+				chooseSource(page, 0);
 				JComboBox<?> source = (JComboBox<?>) find(page, "outfit-source");
 				int before = requests[0];
 				source.setSelectedIndex(1);
@@ -384,6 +385,7 @@ public final class WildernessParityTests {
 			c.start(BestInBankSlotsTests.live(account, Map.of(11907, 1L, 4151, 1L), Map.of(), 70, 1000));
 			c.navigator().navigate(RouteRequest.of("outfit", RouteRequest.Param.ENCOUNTER, "vorkath"));
 			Component page = c.shell();
+			chooseSource(page, 0);
 			check("Wiki source: a style without an archived kit stays disabled", find(page, "outfit-style-magic") instanceof AbstractButton
 				&& !((AbstractButton) find(page, "outfit-style-magic")).isEnabled());
 			chooseSource(page, 1);

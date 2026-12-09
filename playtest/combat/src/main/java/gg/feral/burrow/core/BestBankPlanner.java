@@ -75,13 +75,20 @@ public final class BestBankPlanner {
 	@Override public int hashCode() { return java.util.Objects.hash(planned, shown, status, note); }
 	@Override public String toString() { return "GearCell[" + "planned=" + planned + ", " + "shown=" + shown + ", " + "status=" + status + ", " + "note=" + note + "]"; }
 }
+    public enum SupplyWarning { NONE, CAUTION, SIGNIFICANT }
+
     public static final class SupplyCell {
 	private final Item planned;
 	private final Item shown;
 	private final SupplyStatus status;
 	private final String note;
+	private final SupplyWarning warning;
 	public SupplyCell(Item planned, Item shown, SupplyStatus status, String note) {
-		this.planned = planned;
+        this(planned, shown, status, note, SupplyWarning.NONE);
+    }
+    public SupplyCell(Item planned, Item shown, SupplyStatus status, String note, SupplyWarning warning) {
+        this.warning = Objects.requireNonNull(warning);
+        this.planned = planned;
 		this.shown = shown;
 		this.status = status;
 		this.note = note;
@@ -89,14 +96,15 @@ public final class BestBankPlanner {
 	public Item planned() { return planned; }
 	public Item shown() { return shown; }
 	public SupplyStatus status() { return status; }
+    public SupplyWarning warning() { return warning; }
 	public String note() { return note; }
 	@Override public boolean equals(Object other) {
 		if (this == other) return true;
 		if (!(other instanceof SupplyCell)) return false;
 		SupplyCell o = (SupplyCell) other;
-		return java.util.Objects.equals(planned, o.planned) && java.util.Objects.equals(shown, o.shown) && java.util.Objects.equals(status, o.status) && java.util.Objects.equals(note, o.note);
+		return java.util.Objects.equals(planned, o.planned) && java.util.Objects.equals(shown, o.shown) && java.util.Objects.equals(status, o.status) && java.util.Objects.equals(note, o.note) && warning == o.warning;
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(planned, shown, status, note); }
+	@Override public int hashCode() { return java.util.Objects.hash(planned, shown, status, note, warning); }
 	@Override public String toString() { return "SupplyCell[" + "planned=" + planned + ", " + "shown=" + shown + ", " + "status=" + status + ", " + "note=" + note + "]"; }
 }
     public static final class SwitchCheck {
@@ -991,6 +999,12 @@ default: throw new IncompatibleClassChangeError();
             Item reference=plannedInv.get(i);
             Item planned=knownSupply(reference);
             if(planned==null){inv.add(new SupplyCell(null,null,SupplyStatus.EMPTY,""));continue;}
+            if (gg.feral.burrow.inventory.SupplyCatalog.family(planned.id()).orElse(null)
+                    == gg.feral.burrow.inventory.SupplyCatalog.GUTHIX_REST
+                    && ctx.quest("One Small Favour") != AccountContext.Check.MET) {
+                inv.add(new SupplyCell(planned, null, SupplyStatus.EMPTY, "Guthix rest use unlock is unverified."));
+                continue;
+            }
             // A single pouch can contain multiple rune types. Do not pack redundant
             // Wiki placeholders or claim several physical pouches belong to this account.
             if(runePouchPacked && runePouchReference(planned)) {

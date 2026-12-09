@@ -874,7 +874,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	private static final String[] READINESS_PREFIXES = {
 		"Switch ", "Essential supply:", "Dusk finisher:", "Encounter access:", "Access:", "Mole entry:",
-		"Venom management:", "Inventory capacity:", "Selected spell:"};
+		"Venom management:", "Run energy:", "Inventory capacity:", "Selected spell:"};
 
 	static boolean dragonfireWitness(String check) { return check != null && check.contains("dragonfire protection is not verified"); }
 
@@ -968,11 +968,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		int plannedId = planned == null ? 0 : planned.id();
 		switch (c.status()) {
 			case EMPTY: return new Cell(Cell.Kind.EMPTY, 0, 0, plannedId, "", c.note());
-			case STOCKED: case LOWER_DOSE: case SWITCH_OWNED:
-				if (show && shown != null && shown.id() > 0) return new Cell(Cell.Kind.OWNED, shown.id(), Math.max(1, shown.amount()), plannedId, name(shown, names), c.note());
+			case STOCKED: case LOWER_DOSE: case SWITCH_OWNED: case SHORT:
+				if (show && shown != null && shown.id() > 0) return new Cell(Cell.Kind.OWNED, shown.id(), Math.max(1, shown.amount()), plannedId, name(shown, names), c.note(),
+					Cell.Warning.valueOf(c.warning().name()));
 				return new Cell(Cell.Kind.UNKNOWN, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
-			case SHORT: case SWITCH_REQUIREMENT_UNMET:
-				return new Cell(Cell.Kind.NOT_OWNED, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
+			case NOT_OBSERVED: case SWITCH_NOT_OBSERVED: case SWITCH_REQUIREMENT_UNMET:
+				return new Cell(show ? Cell.Kind.NOT_OWNED : Cell.Kind.UNKNOWN, 0, 0, plannedId,
+					planned == null ? "" : name(planned, names), c.note());
 			default:
 				return new Cell(Cell.Kind.UNKNOWN, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
 		}

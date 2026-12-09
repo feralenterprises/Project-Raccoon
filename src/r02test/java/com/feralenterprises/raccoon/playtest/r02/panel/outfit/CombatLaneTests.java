@@ -100,6 +100,11 @@ public final class CombatLaneTests {
 		check("exact Tormented Demon portrait accepted by the shared resolver", realAssets.portrait("tormented-demons") != null
 			&& realAssets.refused().isEmpty());
 		check("supplemental bolts resolve without a shared image", catalog.itemImage(R02Assets.none(), 892) != null);
+		if (args.length == 3 && args[2].equals("--outfit-focus")) {
+			focus(catalog, registry, realAssets);
+			System.out.println("CombatLaneFocusTests: " + checks + " checks passed");
+			return;
+		}
 		if (args.length == 3 && args[2].equals("--chronicle-refresh")) {
 			SwingUtilities.invokeAndWait(() -> checkChronicleRefresh(catalog, registry, realAssets));
 			System.out.println("Chronicle refresh: " + checks + " checks passed");
@@ -235,6 +240,7 @@ public final class CombatLaneTests {
 			check("live equipment fixture is published", tests[0].fixtures.publish(
 				tests[0].equipmentRevision(account, 2, Map.of())));
 			tests[0].navigate(RouteId.OUTFIT, "scurrius");
+			tests[0].get("outfit-source", JComboBox.class).setSelectedIndex(0);
 			window[0] = new JFrame("Lane B focus verification");
 			window[0].add(tests[0].comp.shell(), java.awt.BorderLayout.CENTER);
 			window[0].add(gameInput, java.awt.BorderLayout.SOUTH);
@@ -322,12 +328,14 @@ public final class CombatLaneTests {
 
 	private void outfit() {
 		navigate(RouteId.OUTFIT, "vorkath");
+		check("first Outfitter entry selects Best in Bank", get("outfit-source", JComboBox.class).getSelectedIndex() == 1);
+		get("outfit-source", JComboBox.class).setSelectedIndex(0);
 		check("D-15 shared exact item names", fixtures.registry().itemName(1409).equals("Iban's staff")
 			&& fixtures.registry().itemName(12494).equals("Ancient chaps")
 			&& fixtures.registry().itemName(8013).equals("Teleport to house")
 			&& fixtures.registry().itemName(153).equals("Fishing potion(2)"));
 		check("11 gear positions and 28 inventory positions", count(page(), "gear-") == 11 && count(page(), "inventory-") == 28);
-		check("Vorkath defaults to its archived Ranged kit", hasText("Ranged crossbow") && hasText("23 / 28"));
+		check("Wiki reference opens the archived Vorkath Ranged kit", hasText("Ranged crossbow") && hasText("23 / 28"));
 		screenshot("01-outfitter-vorkath.png");
 		get("outfit-search", JTextField.class).setText("brother not present");
 		check("Outfitter search empty state", hasText("No matching bosses or activities."));
@@ -360,6 +368,7 @@ public final class CombatLaneTests {
 		check("clearing Custom does not infer Wiki gear", unknown("gear-4"));
 		click("outfit-custom");
 		navigate(RouteId.OUTFIT, "tormented-demons");
+		get("outfit-source", JComboBox.class).setSelectedIndex(0);
 		check("no-kit encounter still opens with 39 unknown slots", hasText("No verified loadout fixture")
 			&& count(page(), "inventory-") == 28 && unknown("inventory-0"));
 		Encounter switchable = catalog.encounters().stream().filter(e -> !e.switchMode.isEmpty()).findFirst().orElseThrow();
@@ -578,6 +587,7 @@ public final class CombatLaneTests {
 		ui.setTextScale(TextScale.DEFAULT);
 		for (Encounter e : catalog.encounters()) {
 			navigate(RouteId.OUTFIT, e.key);
+			get("outfit-source", JComboBox.class).setSelectedIndex(0);
 			for (String style : e.kits.keySet()) {
 				click("outfit-style-" + style);
 				check("frozen " + e.key + " " + style + " available", hasText(e.kits.get(style).label));

@@ -31,13 +31,41 @@ final class ZulrahVenomManagement {
             if(pick.isEmpty())break;
             var it=pick.get().item();
             if(!pack(cells,remaining,new Item(it.id(),it.name(),1),
-                "Venom management: 2 doses per full cure; ordinary cures give no venom immunity; antidote++ gives brief protection; reapply when re-venomed",blockers))return;
+                "Preferred: anti-venom protection. Selected: " + it.name()
+                + ". Two ordinary antipoison doses per full cure. Reapply if re-venomed. Antidote++ has only brief venom protection.",
+                blockers, doses == 0 ? SupplyWarning.CAUTION : SupplyWarning.NONE))return;
             doses+=it.doses();
         }
         if(doses>=2) {
             checks.add("Venom management: "+doses+" antipoison doses packed ("+(doses/2)+" paired cures). Two doses fully cure venom; ordinary antipoison/superantipoison give no venom immunity (antidote++ has only brief protection). Reapply after re-venoming, monitor damage and leave if supplies run low. Suggested budget: "+CURE_BUDGET+" paired cures, not a kill guarantee.");
             if(doses<CURE_BUDGET*2)shortages.add("Venom management: below suggested "+(CURE_BUDGET*2)+"-dose budget");
             return;
+        }
+        // A tea dose reduces venom to poison. A separate ordinary antipoison dose completes the cure.
+        // Consider this only after the existing self-contained treatments, and reserve both cells together.
+        if (availableDoses == 1 && ctx.quest("One Small Favour") == AccountContext.Check.MET) {
+            var antipoison = SupplySubstitutes.bestOwned(SupplyCatalog.ANTIPOISON.primary().id(), remaining);
+            var tea = SupplyCatalog.GUTHIX_REST.items().stream()
+                .filter(item -> remaining.getOrDefault(item.id(), 0) > 0).findFirst();
+            if (antipoison.isPresent() && tea.isPresent()) {
+                var trialCells = new ArrayList<>(cells);
+                var trialStock = new HashMap<>(remaining);
+                var trialBlockers = new ArrayList<String>();
+                var cup = tea.get();
+                var cure = antipoison.get().item();
+                if (pack(trialCells, trialStock, new Item(cup.id(), cup.name(), 1),
+                        "Preferred: anti-venom protection. Selected: Guthix rest plus one antipoison dose. Tea downgrades venom to poison, heals 5 HP, and restores 5 run energy. Antipoison completes the cure. Re-venoming is still possible.",
+                        trialBlockers, SupplyWarning.CAUTION)
+                    && pack(trialCells, trialStock, new Item(cure.id(), cure.name(), 1),
+                        "Venom management: use after Guthix rest to cure the remaining poison.", trialBlockers)) {
+                    Collections.copy(cells, trialCells);
+                    remaining.clear();
+                    remaining.putAll(trialStock);
+                    checks.add("Venom management: one full cure. Use Guthix rest to downgrade venom, then antipoison to cure the remaining poison. Re-venoming is still possible.");
+                    shortages.add("Venom management: only one full cure packed. Below the suggested budget of " + CURE_BUDGET + ".");
+                    return;
+                }
+            }
         }
         boolean powered=plan.hybridStages().isEmpty()
             ? plan.gear().get(4).shown()!=null && WeaponRules.isPoweredStaff(TptOptimizerBridge.catalogItem(plan.gear().get(4).shown().id()))
@@ -82,6 +110,11 @@ final class ZulrahVenomManagement {
     }
 
     private static boolean pack(List<SupplyCell> cells,Map<Integer,Integer> remaining,Item it,String note,List<String> blockers) {
+        return pack(cells, remaining, it, note, blockers, SupplyWarning.NONE);
+    }
+
+    private static boolean pack(List<SupplyCell> cells,Map<Integer,Integer> remaining,Item it,String note,List<String> blockers,
+                                SupplyWarning warning) {
         int at=-1;
         for(int i=0;i<cells.size();i++)if(cells.get(i).status()==SupplyStatus.EMPTY){at=i;break;}
         if(at<0)for(int i=cells.size()-1;i>=0;i--) {
@@ -91,7 +124,7 @@ final class ZulrahVenomManagement {
             }
         }
         if(at<0){blockers.add("Venom management: no room for "+it.name()+"; reduce optional supplies or switches");return false;}
-        cells.set(at,new SupplyCell(it,it,SupplyStatus.STOCKED,note));
+        cells.set(at,new SupplyCell(it,it,SupplyStatus.STOCKED,note,warning));
         remaining.computeIfPresent(it.id(),(id,n)->n>it.amount()?n-it.amount():null);
         return true;
     }

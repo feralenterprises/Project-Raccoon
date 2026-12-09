@@ -155,6 +155,7 @@ default: return false;
             var food=cells.get(at).shown();remaining.merge(food.id(),Math.max(1,food.amount()),Integer::sum);
             cells.set(at,new SupplyCell(null,null,SupplyStatus.EMPTY,"Reserved for the equipment switch"));
         }
+        MovementSupplies.reserve(plan, evidence, observedContext, cells, remaining, blockers, checks, shortages, reserve);
         int filled=0;
         while(true) {
             int at=empties(cells)>reserve?empty(cells):unfilledOptional(cells);
@@ -169,7 +170,7 @@ default: return false;
         blockers.removeIf(s->s.contains("free inventory slot"));
         if(switchRoom<reserve)blockers.add("Switch space: leave "+reserve+" free inventory slot(s); plan leaves "+switchRoom);
         if(evidence.historicalArchive())for(int i=0;i<cells.size();i++) {
-            var c=cells.get(i);if(packed(c) && !c.note().contains("historical"))cells.set(i,new SupplyCell(c.planned(),c.shown(),c.status(),c.note()+" · historical bank memory, not currently withdrawable"));
+            var c=cells.get(i);if(packed(c) && !c.note().contains("historical"))cells.set(i,new SupplyCell(c.planned(),c.shown(),c.status(),c.note()+" · historical bank memory, not currently withdrawable",c.warning()));
         }
         Map<Integer,Integer> allocated=new HashMap<>();
         for(var g:plan.gear())if(g.shown()!=null && g.status().physicallyOwned())allocated.merge(g.shown().id(),Math.max(1,g.shown().amount()),Math::addExact);
@@ -296,7 +297,7 @@ default: return 500;
     }
     private static int physical(List<SupplyCell> cells){return (int)cells.stream().filter(LoadoutInventory::packed).count();}
     private static List<String> dedupe(List<String> in){return new ArrayList<>(new LinkedHashSet<>(in));}
-    private static void retireShortage(String name,List<String> shortages,List<String> blockers) {
+    static void retireShortage(String name,List<String> shortages,List<String> blockers) {
         shortages.removeIf(s->s.startsWith(name+" not observed")||s.startsWith(name+":"));
         blockers.removeIf(s->s.equals("Essential supply: "+name+" not observed"));
     }
