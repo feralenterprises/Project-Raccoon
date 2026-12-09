@@ -161,13 +161,37 @@ public final class GoalPlannerTests {
 		check("READY-2 diary tiers: done from diary evidence, locked when a task's every alternative is unmet, unknown without evidence",
 			"DONE".equals(rdDiary.get("FALADOR_EASY")) && "LOCKED".equals(rdDiary.get("FALADOR_MEDIUM"))
 				&& "UNKNOWN".equals(rdNone.get("FALADOR_EASY")) && !"READY".equals(rd.get("FALADOR_MEDIUM")));
+		String[] wgSub = new String[3];
+		String[] wgStatus = new String[3];
+		long[][] wgLevels = {{65, 65}, {50, 60}, {-1, 60}};
+		for (int i = 0; i < 3; i++) {
+			Map<String, Object> wa = acct(bank(0), true);
+			Map<String, Object> wsk = (Map<String, Object>) wa.get("skills");
+			for (int j = 0; j < 2; j++) {
+				if (wgLevels[i][j] < 0) continue;
+				Map<String, Object> v = new LinkedHashMap<>();
+				v.put("level", wgLevels[i][j]);
+				wsk.put(j == 0 ? "ATTACK" : "STRENGTH", v);
+			}
+			for (Map<String, Object> n : nodes(p.plan("WHILE_GUTHIX_SLEEPS", new Account(wa), false)))
+				if ("Warriors guild access".equals(n.get("label"))) { wgStatus[i] = (String) n.get("status"); wgSub[i] = (String) n.get("sub"); }
+		}
+		check("CHECK-1 Warriors' Guild access is read from Attack + Strength (130 combined), unknown when either is unread",
+			"DONE".equals(wgStatus[0]) && "BLOCKED".equals(wgStatus[1]) && "Attack + Strength 110/130".equals(wgSub[1])
+				&& "UNKNOWN".equals(wgStatus[2]));
+		Map<String, Object> lumElite = p.plan("LUMBRIDGE_ELITE", new Account(everySkill), false);
+		Map<String, Object> allQ = null;
+		for (Map<String, Object> n : nodes(lumElite)) if ("All quests completed".equals(n.get("label"))) allQ = n;
+		check("CHECK-2 \"All quests completed\" is read from quest states and plans every quest on the route",
+			allQ != null && "BLOCKED".equals(allQ.get("status")) && String.valueOf(allQ.get("sub")).endsWith("quests left")
+				&& ((List<?>) lumElite.get("route")).contains("quest:DESERT_TREASURE_II"));
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))
 				&& "Recipe for Disaster - King Awowogei".equals(SnapshotAccount.clientName("RFD - King Awowogei"))
 				&& SnapshotAccount.clientName("Desert Treasure II - The Fallen Empire") == null);
 		Map<String, Object> pick = null;
-		for (Map<String, Object> n : nodes(lum)) if ("Lockpick".equals(n.get("label"))) pick = n;
+		for (Map<String, Object> n : nodes(lum)) if ("item:[1523]:1".equals(n.get("id"))) pick = n;
 		check("TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank",
 			pick != null && ((List<?>) ((Map<String, Object>) pick.get("detail")).get("itemIds")).stream().anyMatch(i -> ((Number) i).intValue() == 1523));
 	}

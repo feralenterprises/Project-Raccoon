@@ -464,7 +464,7 @@ final class GoalMapModel {
 			case "QUEST_POINTS": return "Quest points";
 			case "COMBAT": return "Combat level";
 			case "ITEM": return "Item";
-			case "CHECK": return "Check in game";
+			case "CHECK": return Boolean.TRUE.equals(n.detail.get("computed")) ? "Account check" : "Check in game";
 			case "CHOICE": return "Alternative routes";
 			case "SKILLS": return "Skill requirements";
 			case "ITEMS": return "Item requirements";
@@ -720,6 +720,7 @@ final class GoalMapModel {
 				}
 			default: {
 				MapNode first = firstActionable(n, new HashSet<>());
+				if (first == null && "CHECK".equals(n.kind) && n.sub != null && !n.sub.isEmpty()) return "Not met yet: " + n.sub + ".";
 				return first == null ? "Locked: requirements below are missing." : "Locked. First do: " + first.label + ".";
 			}
 		}

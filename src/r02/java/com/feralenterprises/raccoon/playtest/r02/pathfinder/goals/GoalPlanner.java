@@ -346,8 +346,51 @@ public final class GoalPlanner {
 				}
 				return unknown ? null : !or;
 			}
-			default: return null;
+			default: {
+				String[] sub = new String[1];
+				return computedCheck(k, a, r.text == null ? null : checkLabel(r.text), sub);
+			}
 		}
+	}
+
+	/** Free-text checks that the account evidence can answer, by their Quest Helper wording. */
+	private static final java.util.regex.Pattern WARRIORS_GUILD = java.util.regex.Pattern.compile("(?i)^warriors'?\\s+guild access$");
+	private static final String ALL_QUESTS = "All quests completed";
+
+	/** Whether a free-text check is computable from evidence at all. */
+	static boolean computable(String text) {
+		return text != null && (WARRIORS_GUILD.matcher(text).matches() || ALL_QUESTS.equalsIgnoreCase(text));
+	}
+
+	/**
+	 * A computable free-text check: true, false, or null when the evidence can't tell (or the text isn't computable).
+	 * {@code sub[0]} receives a short line for the step. Warriors' Guild entry: Attack + Strength at least 130, or 99 in
+	 * either. All quests: every quest finished (miniquests excluded).
+	 */
+	static Boolean computedCheck(Knowledge k, Account a, String text, String[] sub) {
+		if (text == null) return null;
+		if (WARRIORS_GUILD.matcher(text).matches()) {
+			Integer at = a.levels.get("ATTACK"), st = a.levels.get("STRENGTH");
+			if ((at != null && at >= 99) || (st != null && st >= 99)) { sub[0] = "99 reached"; return true; }
+			if (at == null || st == null) { sub[0] = "Attack and Strength not read"; return null; }
+			sub[0] = "Attack + Strength " + (at + st) + "/130";
+			if (at + st >= 130) return true;
+			return a.levelsStale.contains("ATTACK") || a.levelsStale.contains("STRENGTH") ? null : false;
+		}
+		if (ALL_QUESTS.equalsIgnoreCase(text)) {
+			int left = 0;
+			boolean unknown = false;
+			for (Knowledge.Node n : k.nodes.values()) {
+				if (!n.isQuest()) continue;
+				String q = a.questState(n.id);
+				if (q == null) unknown = true;
+				else if (!"FINISHED".equals(q)) left++;
+			}
+			if (left > 0) { sub[0] = left + (left == 1 ? " quest left" : " quests left"); return false; }
+			sub[0] = unknown ? "Quest list not fully read" : "Every quest completed";
+			return unknown ? null : true;
+		}
+		return null;
 	}
 
 	private static Map<String, Object> goalEntry(String id, String name, String type, String difficulty) {
@@ -711,8 +754,13 @@ public final class GoalPlanner {
 			String id = "check:" + text;
 			if (!nodes.containsKey(id)) {
 				N n = add(new N(id, "CHECK", text));
-				n.detail.put("note", "This requirement cannot be read from account evidence yet. Check it in game.");
+				n.detail.put("note", computable(text) ? "Read from your account's levels and quests."
+					: "This requirement cannot be read from account evidence yet. Check it in game.");
 				if (source != null) n.detail.put("source", source);
+				if (computable(text)) n.detail.put("computed", true);
+				// "All quests completed" stands for every quest: plan them all, as the quest cape destination does.
+				if (ALL_QUESTS.equalsIgnoreCase(text))
+					for (Knowledge.Node kn : k.nodes.values()) if (kn.isQuest()) n.requires.add(quest(kn.id));
 				for (Map.Entry<String, String> e : CHECK_NEEDS_QUEST.entrySet())
 					if (text.contains(e.getKey()) && k.nodes.containsKey(e.getValue().replaceFirst("^start:", ""))) {
 						String qid = e.getValue().startsWith("start:") ? questStart(e.getValue().substring(6)) : quest(e.getValue());
@@ -1752,6 +1800,13 @@ public final class GoalPlanner {
 				if (Boolean.TRUE.equals(n.detail.get("ironmanOnly")) && b.a.accountType != null && !b.a.accountType.contains("IRONMAN")) {
 					s = DONE;
 					n.sub = "Not needed: Ironman accounts only";
+					break;
+				}
+				if (computable(n.label)) {
+					String[] sub = new String[1];
+					Boolean m = computedCheck(k, b.a, n.label, sub);
+					s = m == null ? UNKNOWN : m ? DONE : BLOCKED;
+					n.sub = sub[0];
 					break;
 				}
 				s = UNKNOWN;
