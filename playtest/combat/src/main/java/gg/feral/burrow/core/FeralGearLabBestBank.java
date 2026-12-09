@@ -17,6 +17,8 @@ import gg.feral.burrow.gearlab.data.CombatClass;
 import gg.feral.burrow.gearlab.data.GearItem;
 import gg.feral.burrow.gearlab.data.Slot;
 import java.util.*;
+import java.util.concurrent.CancellationException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -63,7 +65,7 @@ public final class FeralGearLabBestBank {
         }
         private Selection select(MemoKey key, String evidence, java.util.function.Supplier<Selection> work) {
             java.util.function.BooleanSupplier guard=MEMO_VALID.get();
-            if(guard!=null && !guard.getAsBoolean())return work.get();
+            if(guard!=null && !guard.getAsBoolean())throw new CancellationException();
             long started;
             synchronized (this) {
                 Selection found = selections.get(key);
@@ -82,6 +84,17 @@ public final class FeralGearLabBestBank {
     }
     private static final ThreadLocal<Memo> ACTIVE_MEMO = new ThreadLocal<>();
     private static final ThreadLocal<java.util.function.BooleanSupplier> MEMO_VALID = new ThreadLocal<>();
+    /** Check the current worker scope before starting another phase or hybrid candidate. */
+    static void checkCurrent() {
+        BooleanSupplier valid = MEMO_VALID.get();
+        if (valid != null && !valid.getAsBoolean()) throw new CancellationException();
+    }
+
+    private static TptOptimizerBridge.Outcome optimizeCurrent(TptOptimizerBridge.Request request) {
+        BooleanSupplier valid = MEMO_VALID.get();
+        return valid == null ? TptOptimizerBridge.optimize(request) : TptOptimizerBridge.optimize(request, () -> !valid.getAsBoolean());
+    }
+
     private static final class MemoKey {
 	private final String boss;
 	private final String method;
@@ -435,6 +448,7 @@ public final class FeralGearLabBestBank {
                                  AccountContext ctx,Map<Integer,String> names,OwnedGearStats.Focus focus,SlayerTask task,
                                  AttackType attackType,CombatAssumptions assumptions,String phaseTarget,
                                  Map<Slot,SlotLock> phaseLocks,Set<String> phaseSpells) {
+        checkCurrent();
         Memo memo = ACTIVE_MEMO.get();
         if (memo == null || evidence == null || !evidence.planningInput())
             return selectUncached(boss,method,tier,profile,evidence,ctx,names,focus,task,attackType,assumptions,phaseTarget,phaseLocks,phaseSpells);
@@ -650,18 +664,18 @@ public final class FeralGearLabBestBank {
         if (task.state == SlayerTask.State.ACTIVE && BossTaskMatrix.coverage(boss, task) == BossTaskMatrix.Coverage.UNCONFIRMED)
             checks.add("Slayer: task coverage for " + boss + " is unconfirmed; planned as off task");
 
-        TptOptimizerBridge.Outcome out = TptOptimizerBridge.optimize(request);
+        TptOptimizerBridge.Outcome out = optimizeCurrent(request);
         if (out.result == null && request.ammoCount > 0) {
             // Keep a short kit visible for diagnosis. The planner blocks it as a recommendation.
             request.ammoCount = 0;
             request.holdings = holdings;
-            out = TptOptimizerBridge.optimize(request);
+            out = optimizeCurrent(request);
         }
         if (out.result == null && request.karuulmDungeon && assumptions.kourendEliteDiary() == null) {
             // The optimizer requires Karuulm boots unless the elite Kourend & Kebos diary is done. Only when the diary
             // was NOT observed: same optimizer, diary assumed; the planner keeps C04's Karuulm heat check, so never READY.
             request.kourendEliteDiary = true;
-            out = TptOptimizerBridge.optimize(request);
+            out = optimizeCurrent(request);
             if (out.result != null)
                 checks.add("Boots: no Karuulm-safe boots held; Feral Gear Lab planned as if the elite Kourend & Kebos diary is done (not observed)");
         }
@@ -683,7 +697,7 @@ public final class FeralGearLabBestBank {
                 }
                 if (!affordable.isEmpty()) {
                     request.phaseSpells = affordable;
-                    var stocked = TptOptimizerBridge.optimize(request);
+                    var stocked = optimizeCurrent(request);
                     if (stocked.result != null && spellBudgetMet(stocked.result.getLoadout(), trusted)) {
                         out = stocked;
                         notes.add("Spell fallback: a lower-cost setup meets the " + BossSupplyBudget.MIN_ATTACKS + "-cast stock floor.");
@@ -715,7 +729,7 @@ public final class FeralGearLabBestBank {
                         Map<Integer,Long> savedHoldings = request.holdings;
                         request.phaseSpells = Set.of();
                         request.holdings = poweredHoldings;
-                        var powered = TptOptimizerBridge.optimize(request);
+                        var powered = optimizeCurrent(request);
                         if (powered.result != null && spellBudgetMet(powered.result.getLoadout(), trusted)) {
                             out = powered;
                             notes.add("Powered-staff fallback: owned runes cannot cover the autocast setup; using a powered staff instead");
@@ -821,7 +835,8 @@ public final class FeralGearLabBestBank {
         Memo memo = ACTIVE_MEMO.get();
         java.util.function.BooleanSupplier guard=MEMO_VALID.get();
         TptOptimizerBridge.Request source = sel == null ? null : REQUESTS.get(sel);
-        if (memo == null || source == null || guard!=null && !guard.getAsBoolean()) return weaponChoiceLineUncached(sel);
+        checkCurrent();
+        if (memo == null || source == null) return weaponChoiceLineUncached(sel);
         long started;
         synchronized (memo) {
             if (memo.alternatives.containsKey(source)) return memo.alternatives.get(source);
@@ -852,7 +867,8 @@ public final class FeralGearLabBestBank {
                 if (g == null || g.getId() != chosen) without.put(e.getKey(), e.getValue());
             }
             request.holdings = without;
-            try { next = TptOptimizerBridge.optimize(request); }
+            try { next = optimizeCurrent(request); }
+            catch (CancellationException obsolete) { throw obsolete; }
             catch (RuntimeException e) { return null; }
             finally { request.holdings = original; }
         }
@@ -908,7 +924,7 @@ public final class FeralGearLabBestBank {
                 locks.put(Slot.WEAPON, SlotLock.item(weapon.getId()));
                 request.locks = locks;
                 request.phaseSpells = affordable;
-                var candidate = TptOptimizerBridge.optimize(request);
+                var candidate = optimizeCurrent(request);
                 // Recheck the actual optimized offhand; never infer its rune savings from the old set.
                 if (candidate.result != null && spellBudgetMet(candidate.result.getLoadout(), stock)
                     && (best == null || candidate.result.getDps().getDps() > best.result.getDps().getDps() + 1e-9)) best = candidate;

@@ -352,7 +352,7 @@ public final class BestBankPreloader implements AutoCloseable {
     private void prepareRequested(Key key, Consumer<Prepared> ready, long mine, long deadline) {
         // Retry a moving bank within the original request budget. A newer selection or scope retirement stops retries.
         for (int attempt = 0; !closed && active && mine == requests.get(); attempt++) {
-            Prepared result = computeSafely(key);
+            Prepared result = computeSafely(key, mine);
             if (result != null && !closed && mine == requests.get() && result.generation() == generation.get()) {
                 ready.accept(result);
                 return;
@@ -383,13 +383,18 @@ public final class BestBankPreloader implements AutoCloseable {
         computeSafely(key);
     }
     private Prepared computeSafely(Key key) {
+        return computeSafely(key, requests.get());
+    }
+
+    private Prepared computeSafely(Key key, long request) {
         long started=generation.get();
-        try { return compute(key); }
+        try { return compute(key, request); }
+        catch (CancellationException obsolete) { return null; }
         catch(RuntimeException failed) {
             // ScheduledExecutor cancels all future ticks if a scheduled task escapes with an exception.
             // Retract only this profile; never turn a solver error into owned gear or readiness.
             synchronized(this) {
-                if(closed || !active || started!=generation.get() || evidence==null)return null;
+                if(!currentPlan(started, request) || evidence==null)return null;
                 try {
                     var unknown=BestBankPlanner.unknown(key.boss(),key.method(),key.tier());
                     var plan=new BestBankPlanner.Plan(unknown.boss(),unknown.method(),unknown.selectedTier(),unknown.shownTier(),
@@ -403,7 +408,11 @@ public final class BestBankPreloader implements AutoCloseable {
             }
         }
     }
-    private Prepared compute(Key key) {
+    private boolean currentPlan(long stamp, long request) {
+        return !closed && active && stamp == generation.get() && request == requests.get();
+    }
+
+    private Prepared compute(Key key, long request) {
         long stamp;
         BankEvidence observed;
         AccountContext ctx;
@@ -415,7 +424,7 @@ public final class BestBankPreloader implements AutoCloseable {
         AttackType type;
         CombatAssumptions combat;
         synchronized (this) {
-            if(closed || !active || !BossRegistry.bestBankAllowed(key.boss()))return null;
+            if(closed || !active || request != requests.get() || !BossRegistry.bestBankAllowed(key.boss()))return null;
             Prepared existing=cache.get(key);
             if(existing!=null && existing.generation()==generation.get())return existing;
             stamp=generation.get(); observed=evidence; ctx=context; itemFacts=facts; names=observedNames;
@@ -427,19 +436,19 @@ public final class BestBankPreloader implements AutoCloseable {
         Map<Integer,Integer> combined=observed.combined();
         computations.incrementAndGet();
         List<BestBankMatches.Match> matches=BestBankMatches.gear(selected.profile(),combined,names);
-        if(closed || stamp!=generation.get())return null;
+        if(!currentPlan(stamp, request))return null;
         // TPT-C05: the C04 tier-aware slot resolver is no longer consulted. The plan's equipment comes from
         // Feral Gear Lab; the UI's fallback outline (used only when no plan exists) reads exact Wiki matches.
         TierAwareBankResolver.Result tierResult=null;
-        BestBankPlanner.Plan plan=gearMemo.use(() -> !closed && stamp==generation.get() && evidence==observed,
+        BestBankPlanner.Plan plan=gearMemo.use(() -> currentPlan(stamp, request) && evidence==observed,
             () -> BestBankPlanner.plan(key.boss(),key.method(),key.tier(),observed,ctx,itemFacts,names,stats,selectedFocus,task,type,combat));
-        if(closed || stamp!=generation.get())return null;
+        if(!currentPlan(stamp, request))return null;
         var diagnosis=BestBankDiagnosis.diagnose(plan,combined,names);
         Prepared ready=new Prepared(key,stamp,matches,combined,tierResult,plan,diagnosis);
         synchronized (this) {
             // The old check-then-putIfAbsent raced clear(): a retired result could occupy the key
             // permanently and keep a later generation's valid result out of the live cache.
-            if(closed || stamp!=generation.get() || evidence!=observed)return null;
+            if(!currentPlan(stamp, request) || evidence!=observed)return null;
             cache.put(key,ready);
             return ready;
         }
