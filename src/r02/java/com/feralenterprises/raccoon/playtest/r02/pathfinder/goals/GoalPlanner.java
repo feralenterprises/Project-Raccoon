@@ -353,6 +353,16 @@ public final class GoalPlanner {
 		}
 	}
 
+	/** An item name that opens with its amount: "400+ coins". */
+	private static final java.util.regex.Pattern STATED_AMOUNT = java.util.regex.Pattern.compile("^(\\d[\\d,]*)\\+?\\s+(\\S.*)$");
+
+	/** Shorter wins; at equal length, fewer capitals ("Dusty key" over "Dusty Key"), then alphabetical. */
+	static boolean plainer(String a, String b) {
+		if (a.length() != b.length()) return a.length() < b.length();
+		long ca = a.chars().filter(Character::isUpperCase).count(), cb = b.chars().filter(Character::isUpperCase).count();
+		return ca != cb ? ca < cb : a.compareTo(b) < 0;
+	}
+
 	/** Free-text checks that the account evidence can answer, by their Quest Helper wording. */
 	private static final java.util.regex.Pattern WARRIORS_GUILD = java.util.regex.Pattern.compile("(?i)^warriors'?\\s+guild access$");
 	private static final String ALL_QUESTS = "All quests completed";
@@ -536,6 +546,22 @@ public final class GoalPlanner {
 				case "item": {
 					// An item the source names without an id goes through the same reading as any other free text.
 					if (r.itemIds.isEmpty()) return freeText(owner, r.name, null, true);
+					// A stated amount the source left as quantity 1 ("400+ coins"): the amount is the requirement.
+					java.util.regex.Matcher stated = r.quantity == 1 && r.name != null
+						? STATED_AMOUNT.matcher(r.name.trim()) : null;
+					if (stated != null && stated.matches()) {
+						Map<String, Object> fixed = new LinkedHashMap<>();
+						fixed.put("kind", "item");
+						List<Object> ids = new ArrayList<>();
+						for (Integer i : r.itemIds) ids.add(i.longValue());
+						fixed.put("itemIds", ids);
+						if (r.consumed != null) fixed.put("consumed", r.consumed);
+						if (r.collection != null) fixed.put("collection", r.collection);
+						fixed.put("quantity", Long.parseLong(stated.group(1).replace(",", "")));
+						String rest = stated.group(2);
+						fixed.put("name", Character.toUpperCase(rest.charAt(0)) + rest.substring(1));
+						return req(owner, new Knowledge.Req(fixed));
+					}
 					String key = r.itemIds.toString().replace(" ", "");
 					String id = "item:" + key + ":" + r.quantity;
 					if (!nodes.containsKey(id)) {
@@ -545,6 +571,15 @@ public final class GoalPlanner {
 						n.detail.put("itemIds", r.itemIds);
 						n.detail.put("consumed", r.consumed);
 						if (r.collection != null) n.detail.put("collection", r.collection);
+					} else {
+						// The same item named differently by several steps ("Lockpick", "Many lockpicks"): keep the plainest
+						// name, so the label doesn't depend on which step happened to be read first.
+						N n = nodes.get(id);
+						String label = (r.quantity > 1 ? grouped(r.quantity) + " × " : "") + itemName(r.name);
+						if (plainer(label, n.label)) {
+							n.label = label;
+							n.detail.put("name", r.name);
+						}
 					}
 					return id;
 				}
@@ -947,6 +982,16 @@ public final class GoalPlanner {
 		String factItem(N q, Map<String, Object> it) {
 			List<Integer> itemIds = ids(it.get("itemIds"));
 			long qty = ((Number) it.get("quantity")).longValue();
+			// A stated amount the source left as quantity 1 ("400+ coins"): the amount is the requirement.
+			java.util.regex.Matcher stated = qty == 1 && it.get("name") != null && !itemIds.isEmpty()
+				? STATED_AMOUNT.matcher(String.valueOf(it.get("name")).trim()) : null;
+			if (stated != null && stated.matches()) {
+				it = new LinkedHashMap<>(it);
+				qty = Long.parseLong(stated.group(1).replace(",", ""));
+				it.put("quantity", qty);
+				String rest = stated.group(2);
+				it.put("name", Character.toUpperCase(rest.charAt(0)) + rest.substring(1));
+			}
 			String key = itemIds.isEmpty() ? "name:" + it.get("name") : itemIds.toString().replace(" ", "");
 			String id = "item:" + key + ":" + qty;
 			N n = nodes.get(id);

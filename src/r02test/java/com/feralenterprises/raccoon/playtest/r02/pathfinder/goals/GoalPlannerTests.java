@@ -185,6 +185,10 @@ public final class GoalPlannerTests {
 		check("CHECK-2 \"All quests completed\" is read from quest states and plans every quest on the route",
 			allQ != null && "BLOCKED".equals(allQ.get("status")) && String.valueOf(allQ.get("sub")).endsWith("quests left")
 				&& ((List<?>) lumElite.get("route")).contains("quest:DESERT_TREASURE_II"));
+		boolean coins400 = false;
+		for (Map<String, Object> n : nodes(p.plan("GHOSTS_AHOY", new Account(everySkill), false)))
+			if ("item:[995,6964,8890]:400".equals(n.get("id")) && "400 × Coins".equals(n.get("label"))) coins400 = true;
+		check("QTY-1 an amount stated in the item's name (400+ coins) is the quantity, not 1", coins400);
 		check("LIVE-RFD every Recipe for Disaster part maps to RuneLite's own quest name",
 			"Recipe for Disaster - Another Cook's Quest".equals(SnapshotAccount.clientName("RFD - Start"))
 				&& "Recipe for Disaster - Culinaromancer".equals(SnapshotAccount.clientName("RFD - Finale"))
@@ -192,8 +196,8 @@ public final class GoalPlannerTests {
 				&& SnapshotAccount.clientName("Desert Treasure II - The Fallen Empire") == null);
 		Map<String, Object> pick = null;
 		for (Map<String, Object> n : nodes(lum)) if ("item:[1523]:1".equals(n.get("id"))) pick = n;
-		check("TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank",
-			pick != null && ((List<?>) ((Map<String, Object>) pick.get("detail")).get("itemIds")).stream().anyMatch(i -> ((Number) i).intValue() == 1523));
+		check("TEXT-5 an item named without ids elsewhere stated with ids is checkable against the bank, under its plainest name",
+			pick != null && "Lockpick".equals(pick.get("label")) && ((List<?>) ((Map<String, Object>) pick.get("detail")).get("itemIds")).stream().anyMatch(i -> ((Number) i).intValue() == 1523));
 	}
 
 	// ---------------------------------------------------------------- R3 owner decisions: acceptance corrections
