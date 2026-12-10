@@ -354,7 +354,8 @@ public final class HardeningTests {
 		Set<Integer> ids = new HashSet<>();
 		boolean ok = true;
 		for (NativeSprite n : NativeSprite.values()) if (n.resolved()) ok &= ids.add(n.spriteId()) && n.gamevalConstant() != null && n.legacyConstant() != null;
-		check("sprites: resolved ids unique and fully named", ok && ids.size() == 13);
+		// 13 equipment/interface sprites + 23 skill icons and the quest tab icon for the Pathfinder Ascent (all SOURCE_VERIFIED by SpriteIdCheck)
+		check("sprites: resolved ids unique and fully named", ok && ids.size() == 37);
 		boolean empties = true;
 		for (EquipmentSlot s : EquipmentSlot.values()) empties &= s.emptySprite().resolved();
 		check("sprites: every equipment slot has a resolved empty-slot icon", empties);

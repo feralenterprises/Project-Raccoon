@@ -61,6 +61,10 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	/** The player's chosen goal and its branching map, from shared account evidence (Pathfinder goal planner). */
 	private final GoalSession goals;
 	private PathfinderGoalMap goalMap;
+	/** The approved Ascent: compact sidebar here, full atlas in its own window (live accounts). */
+	private AscentSidebar ascentSidebar;
+	private AscentAtlas atlas;
+	private final java.awt.LayoutManager stackLayout;
 	private PathfinderModel model;
 	private int tab;
 	private boolean expanded, npc;
@@ -80,6 +84,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		setName("pathfinder");
 		setOpaque(false);
 		setBorder(new EmptyBorder(0, 0, 6, 0));
+		stackLayout = getLayout();
 		model = PathfinderModel.of(context.snapshot(), data);
 		live = !demo(context.snapshot());
 		goals = new GoalSession(context.snapshot(), java.time.Clock.systemUTC()).planInBackground();
@@ -99,6 +104,33 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 			goalMap.dispose();
 			goalMap = null;
 		}
+		if (atlas != null) {
+			atlas.dispose();
+			atlas = null;
+		}
+	}
+
+	/** Live accounts and sign-out get the Ascent; fixture demo accounts keep the R02 featured route review. */
+	boolean ascentMode() { return live && goals.loadError() == null && questContext == null; }
+
+	/** In Ascent mode the page fills the visible height: the sidebar scrolls inside it above a reserved footer. */
+	@Override public int heightForWidth(int width) { return ascentMode() ? 280 : super.heightForWidth(width); }
+
+	AscentSidebar ascentSidebar() { return ascentSidebar; }
+	AscentAtlas atlas() { return atlas; }
+
+	/** Opens the Ascent atlas on a waypoint, or on the ledger with a filter. */
+	void openAtlas(String id, AscentModel.Filter filter) {
+		if (filter != null) {
+			AscentState s = goals.ascentState();
+			s.query = "";
+			s.filter = filter;
+			s.tab = AscentState.Tab.LEDGER;
+		}
+		if (atlas == null) atlas = new AscentAtlas(uiContext, goals);
+		if (GraphicsEnvironment.isHeadless()) { if (filter != null) goals.ascentChanged(); return; }
+		atlas.showAtlas(SwingUtilities.getWindowAncestor(this), filter == null ? id : null);
+		if (filter != null) goals.ascentChanged();
 	}
 
 	GoalSession goals() { return goals; }
@@ -173,6 +205,20 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 	// ------------------------------------------------------------------ rendering
 
 	private void render() {
+		if (ascentMode()) {
+			putClientProperty(com.feralenterprises.raccoon.ui.shell.PageHost.FILL_VIEWPORT, Boolean.TRUE);
+			if (ascentSidebar == null || ascentSidebar.getParent() != this) {
+				removeAll();
+				setLayout(new java.awt.BorderLayout());
+				if (ascentSidebar == null) ascentSidebar = new AscentSidebar(uiContext, goals, this::openAtlas);
+				add(ascentSidebar, java.awt.BorderLayout.CENTER);
+			} else ascentSidebar.rebuild();
+			revalidate();
+			repaint();
+			return;
+		}
+		putClientProperty(com.feralenterprises.raccoon.ui.shell.PageHost.FILL_VIEWPORT, null);
+		if (getLayout() != stackLayout) setLayout(stackLayout);
 		removeAll();
 		if (questContext != null) renderQuestContext(data.questBySlug(questContext));
 		else if (live && goals.loadError() == null) {

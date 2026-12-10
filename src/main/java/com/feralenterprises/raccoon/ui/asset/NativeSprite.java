@@ -24,6 +24,32 @@ public enum NativeSprite {
 	EQUIP_SLOT_TILE(170, "Miscgraphics.EQUIPMENT_SLOT_TILE", "EQUIPMENT_SLOT_TILE"),
 	/** A bright red tile in the OSRS cache (rev243): a selection marker, not a hover highlight. */
 	EQUIP_SLOT_SELECTED(179, "Miscgraphics.EQUIPMENT_SLOT_SELECTED", "EQUIPMENT_SLOT_SELECTED"),
+	/** Skill icons (Pathfinder Ascent training tracks and level gates); looked up by name as SKILL_<SKILL>. */
+	SKILL_ATTACK(197, "Staticons.ATTACK", "SKILL_ATTACK"),
+	SKILL_STRENGTH(198, "Staticons.STRENGTH", "SKILL_STRENGTH"),
+	SKILL_DEFENCE(199, "Staticons.DEFENCE", "SKILL_DEFENCE"),
+	SKILL_RANGED(200, "Staticons.RANGED", "SKILL_RANGED"),
+	SKILL_PRAYER(201, "Staticons.PRAYER", "SKILL_PRAYER"),
+	SKILL_MAGIC(202, "Staticons.MAGIC", "SKILL_MAGIC"),
+	SKILL_HITPOINTS(203, "Staticons.HITPOINTS", "SKILL_HITPOINTS"),
+	SKILL_AGILITY(204, "Staticons.AGILITY", "SKILL_AGILITY"),
+	SKILL_HERBLORE(205, "Staticons.HERBLORE", "SKILL_HERBLORE"),
+	SKILL_THIEVING(206, "Staticons.THIEVING", "SKILL_THIEVING"),
+	SKILL_CRAFTING(207, "Staticons.CRAFTING", "SKILL_CRAFTING"),
+	SKILL_FLETCHING(208, "Staticons.FLETCHING", "SKILL_FLETCHING"),
+	SKILL_MINING(209, "Staticons.MINING", "SKILL_MINING"),
+	SKILL_SMITHING(210, "Staticons.SMITHING", "SKILL_SMITHING"),
+	SKILL_FISHING(211, "Staticons.FISHING", "SKILL_FISHING"),
+	SKILL_COOKING(212, "Staticons.COOKING", "SKILL_COOKING"),
+	SKILL_FIREMAKING(213, "Staticons.FIREMAKING", "SKILL_FIREMAKING"),
+	SKILL_WOODCUTTING(214, "Staticons.WOODCUTTING", "SKILL_WOODCUTTING"),
+	SKILL_RUNECRAFT(215, "Staticons2.RUNECRAFT", "SKILL_RUNECRAFT"),
+	SKILL_SLAYER(216, "Staticons2.SLAYER", "SKILL_SLAYER"),
+	SKILL_FARMING(217, "Staticons2.FARMING", "SKILL_FARMING"),
+	SKILL_HUNTER(220, "Staticons2.HUNTER", "SKILL_HUNTER"),
+	SKILL_CONSTRUCTION(221, "Staticons2.CONSTRUCTION", "SKILL_CONSTRUCTION"),
+	/** Quest list side-tab icon, the Ascent quest waypoint medallion. */
+	QUEST_TAB(776, "SideiconsInterface._2", "TAB_QUESTS"),
 	/**
 	 * UNRESOLVED. UI-004 cache candidate: 173 (36x6, legacy IRON_RIVETS_HORIZONTAL) renders like the native connector,
 	 * but which sprite the equipment interface uses needs the RuneLite widget inspector, so it is not adopted here.
