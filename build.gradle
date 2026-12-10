@@ -212,7 +212,17 @@ tasks.register('pathfinderGoalMapTests', JavaExec) {
 	if (project.hasProperty('goalMapShots')) args project.property('goalMapShots')
 	headless(it)
 }
-tasks.named('check') { dependsOn 'pathfinderGoalPlannerTests', 'pathfinderGoalMapTests' }
+tasks.register('pathfinderAscentTests', JavaExec) {
+	group = 'verification'
+	description = 'Pathfinder Ascent atlas on real planner output: elevation, tracks, previews, isolation, focus, leads, ledger, sidebar footer, overlaps; -PascentShots=<dir> saves renders'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.AscentTests'
+	if (project.hasProperty('ascentShots')) args project.property('ascentShots')
+	if (project.hasProperty('ascentSprites')) systemProperty 'ascent.sprites', project.property('ascentSprites')
+	jvmArgs '-Xmx1g'
+	headless(it)
+}
+tasks.named('check') { dependsOn 'pathfinderGoalPlannerTests', 'pathfinderGoalMapTests', 'pathfinderAscentTests' }
 tasks.register('p0LiveTests', JavaExec) {
 	group = 'verification'
 	description = 'Owner P0-01 (#9): live capture coverage, Home total/combat level, live labels, no fixture leakage'

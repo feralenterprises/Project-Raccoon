@@ -35,6 +35,10 @@ final class GoalSession {
 	private boolean hideDone;
 	private final java.util.Set<String> expanded = new java.util.HashSet<>();
 	private volatile GoalMapModel model;
+	/** The Ascent atlas view of the same plan (with previews applied when any are set). */
+	private volatile AscentModel ascent;
+	/** Sidebar and atlas share one selection, focus, lead and preview state for this page's account. */
+	private AscentState ascentState;
 	/** Every rebuild request takes a new number; a background result is used only if it is still the newest. */
 	private volatile long generation;
 	/** Set by the plugin panel: live-account rebuilds go to the background planner. Off for previews and tests. */
@@ -69,6 +73,7 @@ final class GoalSession {
 		this.loadError = err;
 		this.clock = clock;
 		this.snapshot = snapshot;
+		this.ascentState = new AscentState(snapshot == null || !snapshot.scope().signedIn() ? null : snapshot.scope().account());
 		rebuild();
 	}
 
@@ -94,6 +99,28 @@ final class GoalSession {
 	String goal() { return goal; }
 	boolean hideDone() { return hideDone; }
 	GoalMapModel model() { return model; }
+	AscentModel ascent() { return ascent; }
+	AscentState ascentState() { return ascentState; }
+	/** Signed in (live or a playtest fixture). Signed out shows no plan: no previous or sample account is ever shown. */
+	boolean signedIn() { return snapshot != null && snapshot.scope().signedIn(); }
+	/** A playtest fixture account rather than the player's live account. */
+	boolean demo() { return snapshot != null && snapshot.scope().signedIn() && !snapshot.scope().live(); }
+
+	/** Sets or clears ({@code level <= 0}) a hypothetical skill level and re-plans through the planner. */
+	void preview(String skill, int level) {
+		if (level <= 0) { if (ascentState.previews.remove(skill) == null) return; }
+		else ascentState.previews.put(skill, level);
+		rebuild();
+	}
+
+	void clearPreviews() {
+		if (ascentState.previews.isEmpty()) return;
+		ascentState.previews.clear();
+		rebuild();
+	}
+
+	/** Tells sidebar and atlas that shared Ascent state (selection, focus, lead) changed without a re-plan. */
+	void ascentChanged() { notifyListeners(); }
 	boolean canGoBack() { return !goalHistory.isEmpty(); }
 
 	List<Map<String, Object>> goals() {
@@ -107,6 +134,10 @@ final class GoalSession {
 	private java.util.Map<String, Object> planned;
 
 	void snapshot(FixtureSnapshot s) {
+		String before = snapshot == null || !snapshot.scope().signedIn() ? null : snapshot.scope().account();
+		String now = s == null || !s.scope().signedIn() ? null : s.scope().account();
+		// A different account (or signing out) never inherits selection, focus or previews.
+		if (!java.util.Objects.equals(before, now)) { ascentState = new AscentState(now); planned = null; }
 		snapshot = s;
 		java.util.Map<String, Object> e = s == null || knowledge == null ? null : SnapshotAccount.evidence(s, knowledge, clock.instant());
 		if (e != null && e.equals(planned) && model != null) return;
@@ -118,12 +149,14 @@ final class GoalSession {
 		goalHistory.push(goal);
 		goal = id;
 		expanded.clear();
+		ascentState.goalChanged();
 		rebuild();
 	}
 
 	void back() {
 		if (goalHistory.isEmpty()) return;
 		goal = goalHistory.pop();
+		ascentState.goalChanged();
 		rebuild();
 	}
 
@@ -158,25 +191,54 @@ final class GoalSession {
 		String g = goal;
 		boolean hd = hideDone;
 		java.util.Set<String> ex = new java.util.HashSet<>(expanded);
+		Map<String, Integer> pv = new java.util.TreeMap<>(ascentState.previews);
+		Account hypothetical = pv.isEmpty() || planned == null ? null : new Account(withLevels(planned, pv));
+		boolean signedIn = signedIn();
 		if (!background || snapshot == null || !snapshot.scope().live()) {
-			model = new GoalMapModel(planner.plan(g, account, false), hd, ex);
+			Map<String, Object> real = planner.plan(g, account, false);
+			model = new GoalMapModel(real, hd, ex);
+			ascent = !signedIn ? null : hypothetical == null ? new AscentModel(real, null, pv) : new AscentModel(planner.plan(g, hypothetical, false), real, pv);
 			notifyListeners();
 			return;
 		}
 		PLANNER.execute(() -> {
 			if (gen != generation) return; // a newer request supersedes this one
 			GoalMapModel m;
+			AscentModel am;
 			try {
-				m = new GoalMapModel(planner.plan(g, account, false), hd, ex);
+				Map<String, Object> real = planner.plan(g, account, false);
+				m = new GoalMapModel(real, hd, ex);
+				am = hypothetical == null ? new AscentModel(real, null, pv) : new AscentModel(planner.plan(g, hypothetical, false), real, pv);
 			} catch (RuntimeException failed) {
 				return; // keep the current map; the next evidence change plans again
 			}
 			javax.swing.SwingUtilities.invokeLater(() -> {
 				if (gen != generation) return;
 				model = m;
+				ascent = am;
 				notifyListeners();
 			});
 		});
+	}
+
+	/**
+	 * The same evidence with some skills at hypothetical levels, for a preview plan through the real planner. Only the
+	 * named skills change; everything else, including unknowns, stays exactly as observed.
+	 */
+	@SuppressWarnings("unchecked")
+	static Map<String, Object> withLevels(Map<String, Object> evidence, Map<String, Integer> levels) {
+		Map<String, Object> copy = new java.util.LinkedHashMap<>(evidence);
+		Map<String, Object> skills = new java.util.LinkedHashMap<>();
+		if (evidence.get("skills") instanceof Map) for (Map.Entry<String, Object> e : ((Map<String, Object>) evidence.get("skills")).entrySet())
+			skills.put(e.getKey(), new java.util.LinkedHashMap<>((Map<String, Object>) e.getValue()));
+		for (Map.Entry<String, Integer> e : levels.entrySet()) {
+			Map<String, Object> s = new java.util.LinkedHashMap<>();
+			s.put("level", (long) e.getValue());
+			s.put("xp", GoalPlanner.xpForLevel(e.getValue()));
+			skills.put(e.getKey(), s);
+		}
+		copy.put("skills", skills);
+		return copy;
 	}
 
 	private void notifyListeners() {
