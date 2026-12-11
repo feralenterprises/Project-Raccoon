@@ -6,14 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.asset.AssetProvider;
 import com.feralenterprises.raccoon.ui.asset.NativeSprite;
-import com.feralenterprises.raccoon.ui.r02.R02Look;
-import com.feralenterprises.raccoon.ui.r02.R02Skin;
-import com.feralenterprises.raccoon.ui.r02.art.ArtCache;
-import com.feralenterprises.raccoon.ui.r02.art.ArtIndex;
 import com.feralenterprises.raccoon.ui.r02.env.AmbientClock;
-import com.feralenterprises.raccoon.ui.r02.env.EnvironmentCatalog;
-import com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops;
-import com.feralenterprises.raccoon.ui.r02.type.R02Type;
 import com.feralenterprises.raccoon.ui.shell.Navigator;
 import com.feralenterprises.raccoon.ui.shell.RaccoonShell;
 import com.feralenterprises.raccoon.ui.theme.DefaultFontSource;
@@ -21,7 +14,6 @@ import com.feralenterprises.raccoon.ui.theme.UiContext;
 import com.sun.management.OperatingSystemMXBean;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.KeyboardFocusManager;
@@ -47,7 +39,6 @@ import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -79,7 +70,6 @@ public final class StudyEvidence {
 	private static final AtomicLong BUILD_TIME = new AtomicLong();
 	private static final AmbientClock CLOCK = new AmbientClock();
 	private static final ThreadMXBean THREADS = ManagementFactory.getThreadMXBean();
-	private static boolean studyStill;
 	private static long edtId;
 	private static JFrame frame;
 	private static JPanel root;
@@ -116,25 +106,43 @@ public final class StudyEvidence {
 			ms(modelRead), ms(System.nanoTime() - start), model.vertexCount, model.faceCount, sprite.getWidth(), sprite.getHeight(),
 			water.getWidth(), water.getHeight());
 		System.out.println("device_scale_label=" + scale);
-		ZulrahStudy.Assets assets = (alive, actor, icons) -> {
-			actor.accept(() -> {
-				long began = System.nanoTime();
-				BufferedImage result = raster(model);
-				BUILD_TIME.set(System.nanoTime() - began);
-				return result;
-			});
-			icons.accept(CachePortrait.HITPOINTS, sprite);
-			icons.accept(CachePortrait.WATER, water);
+		Map<Integer, BufferedImage> navArt = new java.util.HashMap<>();
+		for (int id : StudyRail.SPRITES.values()) navArt.put(id, sprite(id, inputs.resolve("phase2-sprites").resolve(id + ".dat")));
+		ModelDefinition ruin = new ModelLoader().load(CachePortrait.PILLAR, group(inputs.resolve("pillar.dat")));
+		ZulrahStudy.Assets assets = new ZulrahStudy.Assets() {
+			@Override public void request(java.util.function.BooleanSupplier alive,
+					java.util.function.Consumer<java.util.function.Supplier<BufferedImage>> actor,
+					java.util.function.BiConsumer<Integer, BufferedImage> icons) {
+				actor.accept(() -> {
+					long began = System.nanoTime();
+					BufferedImage result = raster(model);
+					BUILD_TIME.set(System.nanoTime() - began);
+					return result;
+				});
+				icons.accept(CachePortrait.HITPOINTS, sprite);
+				icons.accept(CachePortrait.WATER, water);
+			}
+			@Override public void requestScenery(java.util.function.BooleanSupplier alive,
+					java.util.function.Consumer<java.util.function.Supplier<BufferedImage>> scenery) {
+				scenery.accept(() -> CachePortrait.scenery(floats(ruin.vertexX), floats(ruin.vertexY), floats(ruin.vertexZ),
+					ruin.faceIndices1, ruin.faceIndices2, ruin.faceIndices3, ruin.faceColors, ruin.faceTransparencies, ruin.faceTextures));
+			}
 		};
+		System.out.printf("rail_sprites=%d ruin_vertices=%d ruin_faces=%d%n", navArt.size(), ruin.vertexCount, ruin.faceCount);
 		try {
-			edt(() -> open(assets));
+			edt(() -> open(assets, navArt));
 			long wait = System.nanoTime();
 			waitForAssets();
+			edt(() -> require(shell.geometry().railWidth == 38 && shell.getWidth() == 265, "unexpected sidebar geometry"));
 			System.out.printf("actor_raster_ms=%.3f initial_ready_ms=%.3f shell_width=%d rail_width=%d actual_scale=%.2f%n",
 				ms(BUILD_TIME.get()), ms(System.nanoTime() - wait), shell.getWidth(), shell.geometry().railWidth,
 				frame.getGraphicsConfiguration().getDefaultTransform().getScaleX());
 			if (export && args[3].equals("preview")) {
-				ImageIO.write(shot(1), "png", output.resolve("preview.png").toFile());
+				for (StudyTreatment style : StudyTreatment.values()) {
+					edt(() -> study.choose(style));
+					Thread.sleep(160);
+					ImageIO.write(shot(1), "png", output.resolve(style.name() + ".png").toFile());
+				}
 				return;
 			}
 			Thread.sleep(2200);
@@ -155,25 +163,22 @@ public final class StudyEvidence {
 			probe("reopened", true);
 			edt(() -> shell.setVisible(false));
 			probe("sidebar_hidden", false);
-			edt(() -> shell.setVisible(true));
-			if (export) {
-				for (int width : new int[] {225, 300, 350}) {
-					edt(() -> resize(width));
-					probe("width_" + width, true, 2100);
-				}
-				edt(() -> resize(265));
-				export(output, model, water);
-			}
-			edt(() -> studyStill = true);
+			edt(() -> { shell.setVisible(true); study.setMotion(false); });
 			probe("study_still", false);
 			edt(() -> CLOCK.setReducedMotion(true));
 			probe("whole_shell_still", false);
+			edt(() -> { CLOCK.setReducedMotion(false); study.setMotion(true); });
+			for (StudyTreatment style : StudyTreatment.values()) {
+				edt(() -> study.choose(style));
+				if (style != StudyTreatment.LIVING) probe(style.name().toLowerCase(Locale.ROOT), true);
+				if (export) export(output, style);
+			}
 		} finally {
 			if (frame != null) edt(() -> { shell.dispose(); CLOCK.dispose(); frame.dispose(); });
 		}
 	}
 
-	private static void open(ZulrahStudy.Assets assets) {
+	private static void open(ZulrahStudy.Assets assets, Map<Integer, BufferedImage> navArt) {
 		edtId = Thread.currentThread().getId();
 		AssetProvider empty = new AssetProvider() {
 			@Override public BufferedImage art(ArtKey key) { return null; }
@@ -181,18 +186,17 @@ public final class StudyEvidence {
 			@Override public BufferedImage item(int id, int quantity, Runnable onLoaded) { return null; }
 			@Override public String provenance() { return "lab shell"; }
 		};
-		ArtIndex art = ArtIndex.parse("{\"schema\":\"raccoon-art-index/1\",\"entries\":[]}");
-		R02Skin skin = new R02Skin(new ArtCache(art, name -> { throw new IOException(name); }, Runnable::run, 1, true),
-			new R02Type(), EnvironmentCatalog.parse("{\"outfitter_by_boss\":{},\"activity_by_state\":{}}"),
-			RouteBackdrops.parse("{\"$schema\":\"raccoon-route-backgrounds/1\",\"routes\":{}}"), CLOCK);
 		UiContext ui = new UiContext(new DefaultFontSource(), empty);
-		ui.setLook(new R02Look(skin, R02RailIcons.byDestination()));
+		ui.setLook(StudyRail.look(null, CLOCK, key -> {
+			int[] sprite = R02RailIcons.sprite(key);
+			return sprite == null ? null : navArt.get(sprite[0]);
+		}));
 		Navigator nav = new Navigator(Arrays.stream(RouteId.values()).map(RouteId::destination).collect(Collectors.toList()));
 		shell = new RaccoonShell(ui, nav);
 		shell.register(RouteId.HOME.id(), R02Environment.of(RouteId.HOME).frameworkEnvironment(), JPanel::new);
 		shell.register(RouteId.ACTIVITY.id(), R02Environment.of(RouteId.ACTIVITY).frameworkEnvironment(), () -> {
 			created++;
-			study = new ZulrahStudy(assets, () -> studyStill || CLOCK.reducedMotion(), PAINTS::add, TICKS::add);
+			study = new ZulrahStudy(assets, CLOCK, PAINTS::add, TICKS::add);
 			return study;
 		});
 		Object owner = new Object();
@@ -222,19 +226,11 @@ public final class StudyEvidence {
 	private static void waitForAssets() throws Exception {
 		for (int i = 0; i < 240; i++) {
 			boolean[] ready = {false};
-			edt(() -> ready[0] = hasText(study, "OSRS cache model"));
+			edt(() -> ready[0] = study.ready());
 			if (ready[0]) return;
 			Thread.sleep(25);
 		}
 		throw new AssertionError("asset delivery timed out");
-	}
-
-	private static boolean hasText(Component c, String expected) {
-		if (c instanceof JLabel && ((JLabel) c).getText().startsWith(expected)) return true;
-		if (c instanceof Container) for (Component child : ((Container) c).getComponents()) {
-			if (hasText(child, expected)) return true;
-		}
-		return false;
 	}
 
 	private static Component focus() { return KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner(); }
@@ -268,39 +264,22 @@ public final class StudyEvidence {
 		});
 	}
 
-	private static void export(Path out, ModelDefinition model, BufferedImage water) throws Exception {
-		for (int width : new int[] {225, 265, 300, 350}) {
-			edt(() -> resize(width));
-			BufferedImage capture = shot(1);
-			ImageIO.write(capture, "png", out.resolve("Living-Gielinor-" + width + "px.png").toFile());
-			System.out.printf("geometry width=%d rail=%d content=%d%n", width, shell.geometry().railWidth, shell.geometry().contentWidth);
-		}
-		edt(() -> resize(265));
-		for (double scale : new double[] {1.25, 1.5, 2}) {
-			ImageIO.write(shot(scale), "png", out.resolve("Living-Gielinor-" + (int) (scale * 100) + "pct.png").toFile());
-		}
-		Path frames = Files.createDirectories(out.resolve("frames"));
+	private static void export(Path out, StudyTreatment style) throws Exception {
+		String key = style.name().toLowerCase(Locale.ROOT);
+		ImageIO.write(shot(1), "png", out.resolve(key + "-265px.png").toFile());
+		Path frames = Files.createDirectories(out.resolve(key + "-frames"));
 		BufferedImage first = shot(1);
 		ImageIO.write(first, "png", frames.resolve("frame-000.png").toFile());
 		int changed = 0;
 		long began = System.nanoTime();
-		for (int i = 1; i < 100; i++) {
+		for (int i = 1; i < 78; i++) {
 			long remaining = i * 67 - (long) ms(System.nanoTime() - began);
 			if (remaining > 0) Thread.sleep(remaining);
 			BufferedImage image = shot(1);
-			if (!Arrays.equals(image.getRGB(60, 170, 160, 80, null, 0, 160), first.getRGB(60, 170, 160, 80, null, 0, 160))) changed++;
+			if (!Arrays.equals(image.getRGB(60, 128, 160, 50, null, 0, 160), first.getRGB(60, 128, 160, 50, null, 0, 160))) changed++;
 			ImageIO.write(image, "png", frames.resolve(String.format("frame-%03d.png", i)).toFile());
 		}
 		require(changed > 0, "animated stage did not change");
-		for (Map.Entry<String, BufferedImage> layer : Map.of("model", raster(model), "background", SwampScene.background(),
-			"foreground", SwampScene.foreground(), "cache-water", water).entrySet()) {
-			Path png = out.resolve("scratch-" + layer.getKey() + ".png");
-			ImageIO.write(layer.getValue(), "png", png.toFile());
-			long start = System.nanoTime();
-			for (int i = 0; i < 10; i++) ImageIO.read(png.toFile());
-			System.out.printf("compression %s png_bytes=%d read_avg_ms=%.3f%n",
-				layer.getKey(), Files.size(png), ms(System.nanoTime() - start) / 10);
-		}
 	}
 
 	private static BufferedImage shot(double scale) throws Exception {

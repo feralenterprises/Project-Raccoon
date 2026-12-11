@@ -409,6 +409,9 @@ public final class HostLifecycle {
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
 		if (typographyPreferences != null) typographyPreferences.bind(fixtures);
+		if (zulrahStudy != null) look = com.feralenterprises.raccoon.playtest.r02.panel.activity.living.StudyRail.look(look,
+			new com.feralenterprises.raccoon.ui.r02.env.AmbientClock(), name -> nativeByName.apply(name, () ->
+				SwingUtilities.invokeLater(() -> { if (session != null && running) session.shell().repaint(); })));
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look, play());
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
@@ -460,6 +463,7 @@ public final class HostLifecycle {
 		}
 		s.composition().setZulrahStudy(zulrahStudy);
 		sidebarWidthMount.accept(s.shell());
+		if (zulrahStudy != null) s.shell().setContentWidth(227);
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);
 		session = s;

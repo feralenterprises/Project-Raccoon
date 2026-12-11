@@ -39,7 +39,7 @@ final class ZulrahCacheAssets implements ZulrahStudy.Assets {
 					Animation idle = client.loadAnimation(CachePortrait.IDLE);
 					if (idle == null && System.nanoTime() < deadline) return false;
 					Model posed = idle == null ? null : client.applyTransformations(mesh.light(), idle, 0, null, -1);
-					actor.accept(snapshot(mesh, posed));
+					actor.accept(snapshot(mesh, posed, true));
 					return true;
 				}
 			} catch (RuntimeException malformedModel) {
@@ -62,7 +62,22 @@ final class ZulrahCacheAssets implements ZulrahStudy.Assets {
 		});
 	}
 
-	private static Supplier<BufferedImage> snapshot(ModelData model, Model posed) {
+	@Override public void requestScenery(BooleanSupplier alive, Consumer<Supplier<BufferedImage>> scenery) {
+		long deadline = System.nanoTime() + 8_000_000_000L;
+		clientThread.invokeLater(() -> {
+			if (!alive.getAsBoolean() || System.nanoTime() >= deadline) return true;
+			try {
+				ModelData mesh = client.loadModelData(CachePortrait.PILLAR);
+				if (mesh == null) return false;
+				scenery.accept(snapshot(mesh, null, false));
+			} catch (RuntimeException unavailable) {
+				scenery.accept(null);
+			}
+			return true;
+		});
+	}
+
+	private static Supplier<BufferedImage> snapshot(ModelData model, Model posed, boolean actor) {
 		int vertices = model.getVerticesCount(), faces = model.getFaceCount();
 		if (vertices <= 0 || vertices > 8000 || faces <= 0 || faces > 8000) return null;
 		float[] x = Arrays.copyOf(posed == null ? model.getVerticesX() : posed.getVerticesX(), vertices);
@@ -76,6 +91,8 @@ final class ZulrahCacheAssets implements ZulrahStudy.Assets {
 		short[] textures = model.getFaceTextures();
 		byte[] detachedAlpha = alpha == null ? null : Arrays.copyOf(alpha, faces);
 		short[] detachedTextures = textures == null ? null : Arrays.copyOf(textures, faces);
-		return () -> CachePortrait.render(x, y, z, a, b, c, colors, detachedAlpha, detachedTextures);
+		return () -> actor
+			? CachePortrait.render(x, y, z, a, b, c, colors, detachedAlpha, detachedTextures)
+			: CachePortrait.scenery(x, y, z, a, b, c, colors, detachedAlpha, detachedTextures);
 	}
 }

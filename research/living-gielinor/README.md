@@ -1,8 +1,8 @@
 # Operation Living Gielinor
 
-The research branch adds an opt-in Zulrah study to Current Activity in the native R02 playtest host. Start from the branch and follow the ordinary [playtest instructions](../../playtest/OWNER-INSTRUCTIONS.md). Use REVIEW and keep the account signed out. Set `JAVA_TOOL_OPTIONS=-Draccoon.livingGielinor=true` for the launch process. Open **Raccoon R02 playtest → Current Activity**. In a profile with sidebar width controls, use 265 px total and icon-rail navigation to match the target geometry. The switch is for this experiment. Normal hosts select the ordinary account-backed panel when the property is absent.
+The Phase II research host replaces Current Activity with an opt-in Zulrah study. Start from the research branch and follow the [playtest instructions](../../playtest/OWNER-INSTRUCTIONS.md). Set `JAVA_TOOL_OPTIONS=-Draccoon.livingGielinor=true` before launching. Use REVIEW for inspection on the login screen. In **Current Activity**, choose one of the three treatments and toggle scenery motion independently of the shell. The launch opens at 265 logical pixels with an icon rail. This route always shows demo data. The switch is off for ordinary launches.
 
-The renderer reads a small, fixed set of assets through RuneLite 1.13.8, snapshots the mesh on the client thread, and rasterizes on a worker. It composes an original scene in a 224 × 247 logical buffer and repaints the stage at about 15 Hz while showing. The demonstration values are fixtures. The model may fall back to its bind pose when its idle sequence is unavailable, and the text shows when the mesh is unavailable.
+The renderer takes detached model data on the client thread and rasterizes in a worker. The serpentine portrait frames the dominant connected body and head so the disconnected rear tail does not appear to float. The scenery uses original Java2D depth layers, the actual cache water sprite and an untextured projection of the Zulrah-area pillar. R02 rail destinations use native sprite groups and retain their original accessible names. The stage uses a visible-only, throttled subscription to the existing `AmbientClock`, with a separate static toggle and support for the shell's reduced-motion state.
 
 ## Reproducing the lab evidence
 
@@ -10,10 +10,12 @@ The renderer reads a small, fixed set of assets through RuneLite 1.13.8, snapsho
 
 Build the host with Temurin 11.0.33 and Gradle 8.10. Compile the harness with the host JAR, RuneLite `cache` classes at `8397ec7131ec029bef30ab8ae835b3eb3ebffd9a`, Guava, SLF4J, and Apache Commons Compress with Commons IO. The host JAR and cache tooling are separate classpath entries. The cache dependency is used by the harness only.
 
-Fetch the following cache groups from the [OpenRS2 archive](https://archive.openrs2.org/api), scope `runescape`, cache ID `2796`. The group paths are relative to `https://archive.openrs2.org/caches/runescape/2796/archives/`. Store the inputs outside Git.
+Fetch the following cache groups from the [OpenRS2 archive](https://archive.openrs2.org/api), scope `runescape`, cache ID `2796`. The group paths are relative to `https://archive.openrs2.org/caches/runescape/2796/archives/`. Store the inputs outside Git. Add the `pillar.dat` group and put these sprite groups under `phase2-sprites/<id>.dat` from archive 8:
+`355, 3039, 778, 774, 776, 900, 835, 216, 1096, 782, 1196`.
 
 | Local input | Group path | SHA-256 |
 | --- | --- | --- |
+| pillar.dat | 7/groups/5013.dat | 88ae17c8ff027aa640dbabd7fe701ec123a54ccec9d950c70e029a63deba98de |
 | zulrah.dat | 7/groups/14408.dat | 3b4598db2481a37d7a0479835d81ececc94a88082bd0e7046a4b0342f51e6b31 |
 | hitpoints.dat | 8/groups/203.dat | e48984492fc738431f0be5fdba6d4d639430d77bdb17b883c463363225f21011 |
 | water.dat | 8/groups/470.dat | f33cc2888d770e26015f8d37837f2d61d3e64588222a43ac0c8a0a7a241f4448 |
@@ -33,8 +35,10 @@ java -Xmx256m -Dsun.java2d.xrender=false -Dsun.java2d.uiScale=1 -cp "$LAB_CP" \
 java -Xmx256m -Dsun.java2d.xrender=false -Dsun.java2d.uiScale=2 -cp "$LAB_CP" \
   com.feralenterprises.raccoon.playtest.r02.panel.activity.living.StudyEvidence \
   "$CACHE_GROUPS" "$OUTPUT" 2
-ffmpeg -framerate 15 -i "$OUTPUT/frames/frame-%03d.png" \
-  -vf 'scale=530:1080:flags=neighbor' -c:v libx264 -pix_fmt yuv420p "$OUTPUT/Living-Gielinor-Zulrah.mp4"
+for treatment in living chronicle authentic; do
+  ffmpeg -framerate 15 -i "$OUTPUT/$treatment-frames/frame-%03d.png" \
+    -vf 'scale=530:1080:flags=neighbor' -c:v libx264 -pix_fmt yuv420p "$OUTPUT/$treatment.mp4"
+done
 ```
 
-The PNG export includes actual logical sidebar widths and fractional paint-transform samples. The two processes exercise actual device transforms of 1× and 2× on X11. The animation clip is assembled from successive live Swing renders. The software compositor, instrumentation and rendering remain entirely local. Jagex owns the game-derived assets. Keep the raw inputs and experimental layer exports out of shipped packages.
+Each PNG is 265 logical pixels wide, including the 38 px rail. The X11 harness also exercises a true 2× device scale with the second command. The recordings come from successive Swing renders. For a matched Phase I lab comparison, use the harness and host JAR from the original Phase I tree and the same Java and display parameters. Jagex owns the game-derived assets. Keep raw groups and trial exports out of shipped packages.

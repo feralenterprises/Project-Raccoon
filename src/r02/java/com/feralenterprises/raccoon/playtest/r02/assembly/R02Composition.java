@@ -178,7 +178,7 @@ public final class R02Composition implements Disposable {
 	public void setZulrahStudy(ZulrahStudy.Assets assets) { requireEdt(); zulrahStudy = assets; }
 
 	private JComponent page(RouteId r) {
-		if (r == RouteId.ACTIVITY && zulrahStudy != null) return new ZulrahStudy(zulrahStudy, () -> ui.look() != null && ui.look().skin.clock.reducedMotion());
+		if (r == RouteId.ACTIVITY && zulrahStudy != null) return new ZulrahStudy(zulrahStudy, ui.look().skin.clock);
 		if (unavailable != null && !referenceRoute(r)) return new StateNotice(ui, unavailable);
 		RouteRegistration reg = registrations.get(r);
 		if (reg == null) return Placeholder.forDestination(ui, nav.destination(r.id()));
