@@ -5,12 +5,14 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 /**
  * Drives the real Ascent atlas window with java.awt.Robot on a real (or Xvfb) display: mouse drag, wheel,
- * ctrl+wheel zoom, nav buttons, waypoint and journal clicks, typed ledger search and window resizing, while
- * the animation timer runs. Not part of {@code check} because it needs a display; run it with
- * {@code xvfb-run -a gradle pathfinderAscentLive} or on a desktop. Screens go to -Dascent.liveShots=DIR.
+ * ctrl+wheel zoom, nav buttons, waypoint and journal clicks, typed ledger search, window resizing, native
+ * maximize (also driven by the window manager, as Snap does), minimize, staying behind RuneLite when RuneLite is
+ * clicked, and log-out/log-in with the window open, while the animation timer runs. Not part of {@code check}: it
+ * needs a display with a window manager, e.g. {@code xvfb-run -a sh -c "openbox & gradle pathfinderAscentLive"},
+ * or a desktop. Screens go to -Dascent.liveShots=DIR.
  */
 public class AscentLiveProbe {
-  static Robot r; static AscentAtlas atlas; static GoalSession s; static int pass, fail; static final java.util.List<String> errors = Collections.synchronizedList(new ArrayList<>());
+  static JFrame owner; static Robot r; static AscentAtlas atlas; static GoalSession s; static int pass, fail; static final java.util.List<String> errors = Collections.synchronizedList(new ArrayList<>());
   static void ui(Runnable x) throws Exception { SwingUtilities.invokeAndWait(x); }
   static double[] cam() throws Exception { double[][] o = new double[1][]; ui(() -> { AscentCanvas c = atlas.canvas(); o[0] = new double[]{c.tx, c.ty, c.k}; }); return o[0]; }
   static void check(String n, boolean ok) { if (ok) pass++; else fail++; System.out.println((ok ? "PASS " : "FAIL ") + n); }
@@ -29,7 +31,7 @@ public class AscentLiveProbe {
     UiContext ctx = new UiContext(new DefaultFontSource(), AscentTests.assets(System.getProperty("ascent.sprites")));
     s = AscentTests.session("mid", java.time.Clock.fixed(java.time.Instant.parse("2026-12-06T18:00:00Z"), java.time.ZoneOffset.UTC));
     s.setGoal("DESERT_TREASURE_II");
-    ui(() -> { JFrame owner = new JFrame("RuneLite (stand-in)"); owner.setBounds(0, 0, 300, 100); owner.setVisible(true); atlas = new AscentAtlas(ctx, s); atlas.showAtlas(owner, null); SwingUtilities.getWindowAncestor(atlas).setBounds(20, 20, 1400, 860); });
+    ui(() -> { owner = new JFrame("RuneLite (stand-in)"); owner.getContentPane().setBackground(Color.MAGENTA); owner.setBounds(0, 0, 300, 100); owner.setVisible(true); atlas = new AscentAtlas(ctx, s); atlas.showAtlas(owner, null); SwingUtilities.getWindowAncestor(atlas).setBounds(20, 20, 1400, 860); });
     r.delay(4000); r.waitForIdle();   // let the ember/fire animation run ~50 frames
     check("animation runs for 4 s with no paint exceptions", errors.isEmpty());
     shot("01-open");
@@ -78,6 +80,7 @@ public class AscentLiveProbe {
     Component fo0 = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
     for (int w = 0; w < 40; w++) { boolean[] ready = {false}; ui(() -> ready[0] = atlas.search().isShowing() && atlas.search().getWidth() > 40); if (ready[0]) break; r.delay(50); }
     r.delay(200);
+    r.delay(400);   // let a window manager finish placing the window before aiming at a small field
     click(center(atlas.search()));
     for (int w = 0; w < 40 && !atlas.search().isFocusOwner(); w++) r.delay(50);   // a bare X server can hand over window focus late
     Component fo1 = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
@@ -99,24 +102,39 @@ public class AscentLiveProbe {
       shot("07-size-" + sz[0]);
     }
     // ---- window sizing that does not depend on the client's window chrome
-    JDialog win = AscentWindow.dialog();
-    ui(() -> win.setBounds(60, 60, 1000, 700)); r.delay(500);
-    Rectangle[] wb = new Rectangle[1];
-    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(500); ui(() -> wb[0] = win.getBounds());
+    JFrame win = AscentWindow.dialog();
+    check("the atlas is a real top-level window the system can maximize and snap (" + win.getClass().getSimpleName() + ")",
+      win instanceof Frame && Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.MAXIMIZED_BOTH));
+    ui(() -> win.setBounds(60, 60, 1000, 700)); r.delay(700);
+    Rectangle[] wb = new Rectangle[1]; Rectangle[] start = new Rectangle[1]; ui(() -> start[0] = win.getBounds());
     Rectangle[] work = new Rectangle[1]; ui(() -> work[0] = AscentWindow.workArea());
-    check("Maximize fills the screen work area (" + wb[0].width + "x" + wb[0].height + ")", wb[0].equals(work[0]));
-    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(500); ui(() -> wb[0] = win.getBounds());
-    check("Restore returns to the previous size", wb[0].equals(new Rectangle(60, 60, 1000, 700)));
+    java.util.function.Supplier<Boolean> fills = () -> { Rectangle b = win.getBounds(); return b.width >= work[0].width - 20 && b.height >= work[0].height - 40; };
+    java.util.function.Supplier<String> label = () -> ((AbstractButton) named(atlas, "pf-ascent-maximize")).getText();
+    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(900);
+    check("Maximize uses the native maximize and fills the screen (state " + win.getExtendedState() + ", " + win.getWidth() + "x" + win.getHeight() + ")",
+      (win.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH && fills.get() && label.get().contains("Restore"));
+    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(900); ui(() -> wb[0] = win.getBounds());
+    check("Restore returns to the previous size", (win.getExtendedState() & Frame.MAXIMIZED_BOTH) == 0 && Math.abs(wb[0].width - start[0].width) <= 4 && Math.abs(wb[0].height - start[0].height) <= 4 && label.get().contains("Maximize"));
     Point dc = center(atlas.getComponent(0)); dc = new Point(dc.x + 80, dc.y);
-    r.mouseMove(dc.x, dc.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(500);
-    ui(() -> wb[0] = win.getBounds());
-    check("double-clicking the header maximizes", wb[0].equals(work[0]));
-    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(500);
+    r.mouseMove(dc.x, dc.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(900);
+    check("double-clicking the header maximizes natively", (win.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH && fills.get());
+    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(900);
+    // maximize from outside the app, as the title-bar button, Snap or Win+Up do on Windows
+    if (new java.io.File("/usr/bin/wmctrl").exists()) {
+      new ProcessBuilder("wmctrl", "-r", "Pathfinder", "-b", "add,maximized_vert,maximized_horz").inheritIO().start().waitFor(); r.delay(1200);
+      check("maximized by the window manager (like Snap / title bar): the atlas fills the screen and its button offers Restore",
+        (win.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH && fills.get() && label.get().contains("Restore") && atlas.canvas().getWidth() > work[0].width - 500);
+      shot("08a-native-maximized");
+      new ProcessBuilder("wmctrl", "-r", "Pathfinder", "-b", "remove,maximized_vert,maximized_horz").inheritIO().start().waitFor(); r.delay(1200);
+      check("restored by the window manager: the button offers Maximize again", (win.getExtendedState() & Frame.MAXIMIZED_BOTH) == 0 && label.get().contains("Maximize"));
+    }
+    ui(() -> win.setBounds(60, 60, 1000, 700)); r.delay(700);
     Component grip = named(win.getLayeredPane(), "pf-ascent-resize-grip");
     Point g0 = center(grip);
-    r.mouseMove(g0.x, g0.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 12; i++) r.mouseMove(g0.x + i * 15, g0.y + i * 10); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(500);
+    ui(() -> start[0] = win.getBounds());
+    r.mouseMove(g0.x, g0.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 12; i++) r.mouseMove(g0.x + i * 15, g0.y + i * 10); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(700);
     ui(() -> wb[0] = win.getBounds());
-    check("dragging the corner grip resizes the window (" + wb[0].width + "x" + wb[0].height + ")", Math.abs(wb[0].width - 1180) <= 2 && Math.abs(wb[0].height - 820) <= 2);
+    check("dragging the corner grip resizes the window (" + start[0].width + "x" + start[0].height + " -> " + wb[0].width + "x" + wb[0].height + ")", Math.abs(wb[0].width - start[0].width - 180) <= 4 && Math.abs(wb[0].height - start[0].height - 120) <= 4);
     r.mouseMove(g0.x + 180, g0.y + 120); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 30; i++) r.mouseMove(g0.x + 180 - i * 40, g0.y + 120 - i * 40); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(500);
     ui(() -> wb[0] = win.getBounds());
     check("the grip never shrinks the window below 720x480", wb[0].width == 720 && wb[0].height == 480);
@@ -150,6 +168,24 @@ public class AscentLiveProbe {
     r.mouseMove(m4.x, m4.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 10; i++) r.mouseMove(m4.x, m4.y - i * 10); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(300);
     check("after logging back in the map still pans", Math.abs(cam()[1] - e4[1]) > 50);
     shot("11-logged-back-in");
+    // ---- watching something else: clicking back into RuneLite must not drag the atlas along, and it can minimize
+    JFrame atlasWin = AscentWindow.dialog();
+    ui(() -> { owner.setBounds(0, 0, 640, 480); atlasWin.setBounds(320, 240, 1000, 700); }); r.delay(900);
+    click(center(atlas.getComponent(0))); r.delay(600);           // the player works in the atlas
+    Point ownerOnly = new Point(0, 0); ui(() -> { Point p = owner.getContentPane().getLocationOnScreen(); ownerOnly.setLocation(p.x + 60, p.y + 60); });
+    click(ownerOnly); r.delay(900);                               // ...then clicks back into RuneLite
+    Point overlap = new Point(0, 0); ui(() -> { Point p = owner.getContentPane().getLocationOnScreen(); overlap.setLocation(p.x + owner.getContentPane().getWidth() - 40, p.y + owner.getContentPane().getHeight() - 40); });
+    Color seen = r.getPixelColor(overlap.x, overlap.y);
+    check("clicking RuneLite brings RuneLite in front; the atlas stays behind it (pixel " + seen + ")", seen.equals(Color.MAGENTA) && !atlasWin.isFocused());
+    shot("12-runelite-in-front");
+    check("the atlas can be minimized (the system supports it for this window)", Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.ICONIFIED));
+    ui(() -> atlasWin.setExtendedState(atlasWin.getExtendedState() | Frame.ICONIFIED)); r.delay(1000);
+    click(ownerOnly); r.delay(900);
+    check("minimized, it stays minimized when you click back into RuneLite", (atlasWin.getExtendedState() & Frame.ICONIFIED) != 0);
+    s.setGoal(s.goal()); r.delay(600);                           // a live update while minimized
+    check("live updates never un-minimize or raise it", (atlasWin.getExtendedState() & Frame.ICONIFIED) != 0);
+    ui(() -> atlas.showAtlas(owner, null)); r.delay(1000);         // "Open full map" in the sidebar
+    check("Open full map brings a minimized atlas back", (atlasWin.getExtendedState() & Frame.ICONIFIED) == 0 && atlasWin.isShowing());
     check("no exceptions on the UI thread during the whole session" + (errors.isEmpty() ? "" : " " + errors.subList(0, Math.min(3, errors.size()))), errors.isEmpty());
     System.out.println(pass + " live interaction checks passed, " + fail + " failed.");
     System.exit(fail > 0 ? 1 : 0);
