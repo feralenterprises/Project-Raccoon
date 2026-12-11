@@ -135,6 +135,30 @@ public final class AscentTests {
 		AscentSidebar out0 = new AscentSidebar(ui, iso, (a, b) -> { });
 		check("ISO-5 the signed-out sidebar asks to sign in", textOf(out0).contains("Sign in"));
 
+		// ---------- destination picker: a tree, completed goals hidden, search still finds them
+		GoalSession pk = session("late", clock);
+		Map<String, String> rd = pk.readiness();
+		String doneId = null, doneName = null;
+		for (Map<String, Object> g : pk.goals()) if ("DONE".equals(rd.get(String.valueOf(g.get("id"))))) { doneId = String.valueOf(g.get("id")); doneName = String.valueOf(g.get("name")); break; }
+		javax.swing.tree.DefaultMutableTreeNode tree = GoalPicker.tree(pk, "");
+		Set<String> inTree = new HashSet<>();
+		Set<String> groups = new HashSet<>();
+		java.util.Enumeration<?> en = tree.preorderEnumeration();
+		while (en.hasMoreElements()) { GoalPicker.Entry e = (GoalPicker.Entry) ((javax.swing.tree.DefaultMutableTreeNode) en.nextElement()).getUserObject(); if (e.group()) groups.add(e.label); else inTree.add(e.id); }
+		boolean anyDone = false;
+		for (String id : inTree) anyDone |= "DONE".equals(rd.get(id));
+		check("PICK-1 completed goals are not in the destination tree", doneId != null && !anyDone && !inTree.contains(doneId));
+		check("PICK-2 the tree is grouped: collections, quests by difficulty, diaries by region", groups.contains("Collections") && groups.contains("Grandmaster quests")
+			&& groups.contains("Achievement diaries") && groups.contains("Ardougne"));
+		javax.swing.tree.DefaultMutableTreeNode found = GoalPicker.tree(pk, doneName);
+		boolean foundDone = false;
+		en = found.preorderEnumeration();
+		while (en.hasMoreElements()) { GoalPicker.Entry e = (GoalPicker.Entry) ((javax.swing.tree.DefaultMutableTreeNode) en.nextElement()).getUserObject(); foundDone |= doneId.equals(e.id) && "done".equals(e.tag); }
+		check("PICK-3 searching still finds a completed goal, marked done", foundDone);
+		boolean flatClean = true;
+		for (GoalPicker.Choice c : GoalPicker.choices(pk)) flatClean &= !c.text.endsWith("— done");
+		check("PICK-4 the flat choice list carries no completed goals either", flatClean);
+
 		// ---------- sidebar: reserved footer at TPT widths
 		for (int w : new int[]{225, 242}) {
 			GoalSession sb = session("mid", clock);
