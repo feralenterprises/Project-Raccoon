@@ -190,6 +190,20 @@ public final class AscentTests {
 		String ready = am.legs.get(0).get(0);
 		atlas.go(ready, null);
 		check("ATLAS-1 choosing a waypoint opens its journal and selects it everywhere", ready.equals(as.ascentState().selected) && as.ascentState().tab == AscentState.Tab.WAYPOINT);
+		{
+			// The live window animates the ember route and campfire every 80 ms. Paint the canvas at many
+			// animation phases (and with the route highlighted) so a drawing error that only appears once the
+			// timer has ticked - such as a negative dash phase - can never again freeze the atlas.
+			AscentCanvas cv = atlas.canvas();
+			BufferedImage frame = new BufferedImage(cv.getWidth(), cv.getHeight(), BufferedImage.TYPE_INT_RGB);
+			for (int tick = 0; tick < 240; tick++) {
+				cv.phase = tick * 1.4;
+				java.awt.Graphics2D g = frame.createGraphics();
+				cv.paint(g);
+				g.dispose();
+			}
+			check("ATLAS-2 the animated atlas paints cleanly for 240 timer ticks (" + cv.firstPaintFailure + ")", cv.firstPaintFailure == null);
+		}
 		if (out != null) save(render(atlas), out.resolve("02-mid-ready-journal.png"));
 		String blocked = null;
 		for (int i = 1; i < am.legs.size() && blocked == null; i++) for (String x : am.legs.get(i)) if (am.node(x).st() == St.BLOCKED) { blocked = x; break; }
@@ -287,6 +301,28 @@ public final class AscentTests {
 			save(render(ga), out.resolve("12-grandmasters-mid.png"));
 			atlas.layoutAt(960, 760);
 			save(render(atlas), out.resolve("13-mid-960.png"));
+		}
+		{
+			// TAB-1: whatever the window width and however long the selected waypoint's name, all three journal
+			// tabs stay on one visible row inside the journal (the Ledger tab used to wrap out of sight).
+			GoalSession ts = session("mid", clock);
+			ts.setGoal(DT2);
+			AscentAtlas ta = new AscentAtlas(ui, ts);
+			String longest = null;
+			for (java.util.List<String> leg : ts.ascent().legs) for (String x : leg) if (longest == null || ts.ascent().name(x).length() > ts.ascent().name(longest).length()) longest = x;
+			ta.layoutAt(1440, 900);
+			ta.go(longest, null);
+			for (int[] sz : new int[][]{{1920, 1000}, {1440, 900}, {1100, 760}, {900, 640}, {760, 560}}) {
+				ta.layoutAt(sz[0], sz[1]);
+				boolean ok = true;
+				for (String t : new String[]{"expedition", "waypoint", "ledger"}) {
+					javax.swing.JComponent tab = PathfinderPanel.find(ta, "pf-ascent-tab-" + t);
+					java.awt.Container row = tab.getParent();
+					java.awt.Rectangle r = tab.getBounds();
+					if (!tab.isShowing() && !tab.isVisible() || r.width < 24 || r.height < 18 || r.x < 0 || r.x + r.width > row.getWidth() || r.y < 0 || r.y + r.height > row.getHeight()) ok = false;
+				}
+				check("TAB-1 " + sz[0] + "x" + sz[1] + ": Expedition, waypoint and Ledger tabs all visible on one row (" + ts.ascent().name(longest) + ")", ok);
+			}
 		}
 		System.out.println(pass + " Ascent checks passed, " + fail + " failed.");
 		if (fail > 0) System.exit(1);
