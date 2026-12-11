@@ -152,6 +152,12 @@ public final class ActivityInputs {
 			if (img != null) activityArt.put(a.getKey(), img);
 		}
 		parseLabels(html);
+		// Parsed on the input worker so a newly witnessed activity never decodes frozen textures on the EDT.
+		for (Entry entry : catalog.values()) {
+			if (entry.adapter != null) environment(entry.environment);
+		}
+		environment("tidal-cave");
+		environment("neutral-activity");
 	}
 
 	/** Loads off the EDT: the accepted Lane Inputs ZIP and the extracted frozen review ({@code Project-Raccoon-R02/}). */
@@ -228,6 +234,12 @@ public final class ActivityInputs {
 	}
 
 	Entry entry(String id) { return id == null ? null : catalog.get(id); }
+
+	Entry adapterEntry(String adapter) {
+		if (adapter == null || adapter.isEmpty()) return null;
+		for (Entry entry : catalog.values()) if (adapter.equals(entry.adapter)) return entry;
+		return null;
+	}
 
 	/** The preset for an environment name (unknown names fall back to {@code neutral-activity}). */
 	public Environment environment(String name) {

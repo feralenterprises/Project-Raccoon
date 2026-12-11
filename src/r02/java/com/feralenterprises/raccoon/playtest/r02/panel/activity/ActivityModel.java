@@ -147,7 +147,11 @@ final class ActivityModel {
 		Builder b = new Builder();
 		b.live = s.scope().live();
 		if (!s.scope().signedIn() || a.mode() == Mode.SIGNED_OUT) return b.unavailable(false).build();
-		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked, in).build() : b.unavailable(true).build();
+		if (b.live) {
+			if (tracked != null && tracked.account.equals(s.scope().account())) return b.tracked(tracked, in).build();
+			if (a.mode() == Mode.BANKING && in != null) return b.paused(in, a, now).build();
+			return b.unavailable(true).build();
+		}
 		if (a.mode() == Mode.REPLAY) {
 			Entry e = in.entry(a.activityKey());
 			if (e == null || e.group.equals("Session")) return b.unavailable(true).build();

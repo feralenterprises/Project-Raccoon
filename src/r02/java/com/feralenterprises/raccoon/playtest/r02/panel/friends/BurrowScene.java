@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.friends;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.r02.R02Skin;
@@ -87,6 +88,10 @@ final class BurrowScene extends JComponent implements HeightForWidth {
 			MultipleGradientPaint.ColorSpaceType.SRGB, at));
 		g.fillRect(0, 0, w, h);
 
+		// The soil and trees meet the page's ink at the top, under the anchored entrance and pets.
+		Color edge = ui.palette().panel;
+		g.setPaint(new java.awt.GradientPaint(0, 0, edge, 0, h * .42f, SceneArt.alpha(edge, 0)));
+		g.fillRect(0, 0, w, h);
 		// ::before: the burrow (m-entrance, 77% wide, bottom 18 px up, centred) with a green drop shadow
 		int iw = w - 2, ih = h - 2;
 		BufferedImage burrow = skin.image("m-entrance");
@@ -109,9 +114,6 @@ final class BurrowScene extends JComponent implements HeightForWidth {
 		corner(g, skin.image("PR-045_mushroom_cluster"), 36, iw, ih, false, -4, true, 4);
 		corner(g, skin.image("PR-046_grass_and_weeds"), 42, iw, ih, true, 3, true, 4);
 		if (!still) Motion.fireflies(g, new Rectangle2D.Double(0, 0, w, h), t, 6);
-		// border: 1px solid rgb(189,173,115)
-		g.setColor(new Color(189, 173, 115));
-		g.drawRect(0, 0, w - 1, h - 1);
 		g.dispose();
 	}
 

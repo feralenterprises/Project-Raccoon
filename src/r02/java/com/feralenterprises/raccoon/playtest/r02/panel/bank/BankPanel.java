@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.bank;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.ui.component.Card;
@@ -108,7 +110,7 @@ final class BankPanel extends StackPanel implements Disposable {
 		qtyLabel = text("bank-qty-label", FontRole.SMALL, Tone.MUTED);
 		accountNote = text("bank-account-note", FontRole.SMALL, Tone.MUTED);
 
-		Card head = new Card(uiContext, "Bank observation");
+		Card head = new ScenicCard(uiContext, "Bank observation", SceneArt.BANK, .44f, 0);
 		head.setName("bank-head");
 		head.addAll(status, observed, note, new Pair(stack(count, countLabel), stack(value, valueLabel)), valueNote);
 		add(head);

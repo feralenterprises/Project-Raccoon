@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.xpstash;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpData.Recipe;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
@@ -123,7 +125,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		removeAll();
 		FixtureSnapshot s = context.snapshot();
 		XpEngine.Result r = engine.calculate(s, o);
-		Card head = new Card(uiContext, "Training skill");
+		Card head = new ScenicCard(uiContext, "Training skill", SceneArt.WORKSHOP, .44f, 0);
 		head.setName("xp-heading");
 		head.addAll(skill, tabs);
 		add(head);

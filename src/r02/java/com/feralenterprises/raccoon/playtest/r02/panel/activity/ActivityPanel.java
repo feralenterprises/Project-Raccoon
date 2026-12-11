@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.activity;
 
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityInputs.Environment;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi;
@@ -13,6 +15,9 @@ import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
 import com.feralenterprises.raccoon.playtest.r02.shared.PersonalGoalDialog;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
+import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.ui.shell.PageHost;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
@@ -28,11 +33,10 @@ import java.awt.FontMetrics;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.RadialGradientPaint;
-import java.awt.geom.Point2D;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
 import javax.swing.JComponent;
@@ -46,11 +50,20 @@ import javax.swing.border.EmptyBorder;
  * environment because it changes with the observed activity. The Data details disclosure survives same-scope revisions.
  */
 final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
+	private static final java.util.regex.Pattern LEVEL = java.util.regex.Pattern.compile("([1-9][0-9]?)(?: [(].*[)])?");
 	private final RouteContext context;
 	private final UiContext ui;
 	private final ActivityInputs in;
 	private final Runnable textScaleChanged = this::rebuild;
 	private ActivityModel model;
+	private final Hero hero = new Hero();
+	private final StackPanel main = new StackPanel(7);
+	private final SceneArt.Layer scenery;
+	private SceneArt scene;
+	private String observedEncounter;
+	private ActivityFeed.View shownFeed;
+	private AccountScope shownScope;
+	private Mode shownMode;
 	private Environment env;
 	private boolean detailsOpen;
 
@@ -61,8 +74,13 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		this.in = inputs;
 		setName("activity");
 		setOpaque(true);
-		model = ActivityModel.of(context.snapshot(), context.registry(), in, context.clock().now(), context.activityFeed().view());
-		rebuild();
+		putClientProperty(PageHost.FILL_VIEWPORT, Boolean.TRUE);
+		scenery = new SceneArt.Layer(this, ui, true);
+		main.setOpaque(false);
+		main.setBorder(new EmptyBorder(7, 7, 10, 7));
+		add(hero);
+		add(main);
+		onSnapshot(context.snapshot());
 		context.onSnapshot(this::onSnapshot);
 		ui.addChangeListener(textScaleChanged);
 		// PLAY: Burrow's engine publishes a new view only when its words change (EDT).
@@ -81,20 +99,65 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 	@Override public void dispose() { disposed = true; ui.removeChangeListener(textScaleChanged); stopFeed.run(); stopObjectives.run(); }
 
-	private void onSnapshot(FixtureSnapshot s) {
-		model = ActivityModel.of(s, context.registry(), in, context.clock().now(), context.activityFeed().view());
+	private void onSnapshot(FixtureSnapshot snapshot) {
+		ActivityFeed.View feed = context.activityFeed().view();
+		if (feed != null && !feed.account.equals(snapshot.scope().account())) feed = null;
+		boolean sameScope = snapshot.scope().equals(shownScope);
+		Mode mode = snapshot.activity().mode();
+		if (snapshot.scope().live() && sameScope && mode == shownMode && Objects.equals(feed, shownFeed)) return;
+		ActivityFeed.View previous = shownFeed;
+		shownScope = snapshot.scope();
+		shownFeed = feed;
+		shownMode = mode;
+		model = ActivityModel.of(snapshot, context.registry(), in, context.clock().now(), feed);
+		String key = snapshot.scope().live() ? model.activityId
+			: mode == Mode.REPLAY ? snapshot.activity().activityKey() : mode.name().toLowerCase(Locale.ROOT);
+		observedEncounter = key != null && context.registry().encounter(key).isPresent() ? key : null;
+		// Verified per-adapter overrides retain their approved scene and portrait.
+		scene = mode == Mode.BANKING && snapshot.scope().signedIn() ? SceneArt.BANK
+			: feed != null && in.override(feed.activityId) != null ? null
+			: SceneArt.activity(key, model.status, observedEncounter != null ? SceneArt.encounter(observedEncounter, model.environment) : SceneArt.HEARTH);
+		String palette = model.environment;
+		ActivityInputs.Entry entry = in.entry(key);
+		if (scene == SceneArt.BANK) palette = "neutral-activity";
+		else if (feed != null && scene != null && "neutral-activity".equals(palette)) {
+			if (entry == null) entry = in.adapterEntry(key);
+			if (entry != null && entry.environment != null) palette = entry.environment;
+		}
+		env = in.environment(palette);
+		hero.updatePortrait();
 		rebuild();
+		if (sameScope && observedProgress(previous, feed)) scenery.highlight();
+	}
+
+	static boolean observedProgress(ActivityFeed.View previous, ActivityFeed.View next) {
+		if (previous == null || next == null || !next.active || !previous.account.equals(next.account)
+			|| !previous.activityId.equals(next.activityId)) return false;
+		int previousLevel = observedLevel(previous), nextLevel = observedLevel(next);
+		if (previousLevel > 0 && nextLevel > previousLevel) return true;
+		if (next.course != null && previous.course != null) {
+			if (next.course.laps > previous.course.laps || next.course.sunkenTreasure > previous.course.sunkenTreasure) return true;
+		}
+		return next.observedLoot.stream().anyMatch(row -> previous.observedLoot.stream().noneMatch(old -> old.itemId == row.itemId));
+	}
+
+	private static int observedLevel(ActivityFeed.View view) {
+		for (ActivityFeed.Row row : view.rows) {
+			if (!"Level".equals(row.label) || !row.tag.isEmpty()) continue;
+			var match = LEVEL.matcher(row.value);
+			if (match.matches()) return Integer.parseInt(match.group(1));
+		}
+		return 0;
 	}
 
 	ActivityModel model() { return model; }
 
 	private void rebuild() {
-		env = in.environment(model.environment);
-		removeAll();
-		add(new Hero());
-		StackPanel main = new StackPanel(7);
-		main.setOpaque(false);
-		main.setBorder(new EmptyBorder(7, 7, 10, 7));
+		java.awt.Point position = com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.position(this);
+		java.awt.Component focused = java.awt.KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+		String focusedName = focused != null && javax.swing.SwingUtilities.isDescendingFrom(focused, main) ? focused.getName() : null;
+		main.removeAll();
+		if (getComponentCount() > 2) remove(2);
 		main.add(new StatusRow());
 		main.add(card());
 		objectives(main);
@@ -112,10 +175,22 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			main.add(loot);
 		}
 		main.add(details());
-		add(main);
 		if (model.footer != null) add(new Footer());
 		revalidate();
 		repaint();
+		if (position != null || focusedName != null)
+			com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.restore(this, findNamed(main, focusedName), position);
+	}
+
+	private static JComponent findNamed(java.awt.Container parent, String name) {
+		if (name == null) return null;
+		for (java.awt.Component child : parent.getComponents()) {
+			if (!(child instanceof JComponent)) continue;
+			if (name.equals(child.getName())) return (JComponent) child;
+			JComponent result = findNamed((JComponent) child, name);
+			if (result != null) return result;
+		}
+		return null;
 	}
 
 	// ------------------------------------------------------------------ content
@@ -199,15 +274,30 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		return new Dimension(w, heightForWidth(w));
 	}
 
-	/** Frozen {@code #activity} background: ink (88% to 70%) over the surface texture at 180px. */
+	/** A single scene extends past the hero and recedes behind session information. */
 	@Override protected void paintComponent(Graphics g) {
 		Graphics2D g2 = AdventureUi.prepare(g);
 		int w = getWidth(), h = getHeight();
-		g2.setColor(env.ink);
-		g2.fillRect(0, 0, w, h);
-		AdventureUi.tile(g2, env.surface, w, h, 180);
-		g2.setPaint(new GradientPaint(0, h, alpha(env.ink, 0.88f), 0, 0, alpha(env.ink, 0.70f)));
-		g2.fillRect(0, 0, w, h);
+		if (w > 0 && h > 0) {
+			g2.setColor(env.ink);
+			g2.fillRect(0, 0, w, h);
+			AdventureUi.tile(g2, env.surface, w, h, 180);
+			g2.setPaint(new GradientPaint(0, h, alpha(env.ink, 0.88f), 0, 0, alpha(env.ink, 0.76f)));
+			g2.fillRect(0, 0, w, h);
+			int reach = Math.min(h, hero.getHeight() + 58);
+			if (scene != null) {
+				if (g2.hitClip(0, 0, w, reach))
+					scenery.paint(g2, scene, w, reach, env.ink, model.state == ActivityModel.State.ACTIVE && shownMode != Mode.BANKING ? .96f : .72f);
+			}
+			else if (env.scene != null && reach > 1) {
+				Graphics2D layer = (Graphics2D) g2.create();
+				layer.clipRect(0, 0, w, reach);
+				cover(layer, env.scene, w, reach);
+				layer.setPaint(new GradientPaint(0, reach * .28f, alpha(env.ink, 0), 0, reach, env.ink));
+				layer.fillRect(0, 0, w, reach);
+				layer.dispose();
+			}
+		}
 		g2.dispose();
 	}
 
@@ -224,16 +314,18 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 	/** Frozen {@code .of-hero}: 100px scene, portrait at the left, kind/title/area copy. */
 	private final class Hero extends JComponent implements HeightForWidth {
-		private final BufferedImage portrait;
+		private BufferedImage portrait;
 
-		Hero() {
-			setName("activity-hero");
-			// Polish layer: the glow breathes, the portrait idles and the environment's weather drifts (rp-breathe,
-			// rp-idle, .rp-fx). Registered on the shared clock only while this hero is displayed.
-			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ActivityPanel.this.ui, null);
+		Hero() { setName("activity-hero"); }
+
+		void updatePortrait() {
 			R02Assets a = context.assets();
-			portrait = model.heroImage != null ? model.heroImage : model.portraitBoss != null ? a.portrait(model.portraitBoss) : model.portraitArt != null ? in.activityArt.get(model.portraitArt)
-				: model.portraitItem != null ? a.item(model.portraitItem) : model.portraitSkill != null ? a.skillIcon(model.portraitSkill) : null;
+			String boss = model.portraitBoss != null ? model.portraitBoss : observedEncounter;
+			if (model.heroImage != null) portrait = model.heroImage;
+			else if (boss != null) portrait = a.portrait(boss);
+			else if (model.portraitArt != null) portrait = in.activityArt.get(model.portraitArt);
+			else if (model.portraitItem != null) portrait = a.item(model.portraitItem);
+			else portrait = model.portraitSkill == null ? null : a.skillIcon(model.portraitSkill);
 		}
 
 		private boolean hasPortrait() { return model.state == ActivityModel.State.ACTIVE && portrait != null; }
@@ -249,58 +341,26 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 				+ (model.subtitle == null ? 0 : TextWrap.wrap(model.subtitle, s, cw).size() * s.getHeight());
 		}
 
-		@Override public int heightForWidth(int width) { return Math.max(100, copyHeight(width) + 11 + 8); }
+		@Override public int heightForWidth(int width) { return Math.max(126, copyHeight(width) + 24); }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(225, heightForWidth(225)); }
 
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
-			g2.setColor(env.ink);
+			if (w < 1 || h < 1) { g2.dispose(); return; }
+			g2.setPaint(new GradientPaint(0, h * .12f, alpha(env.ink, 0), 0, h * .80f, alpha(env.ink, .42f)));
 			g2.fillRect(0, 0, w, h);
-			if (env.scene != null) cover(g2, env.scene, w, h);
-			g2.setPaint(new GradientPaint(0, h, env.ink, 0, h * 0.62f, alpha(env.ink, 0)));
-			g2.fillRect(0, 0, w, h);
-			g2.setPaint(new GradientPaint(w * 0.24f, 0, alpha(env.ink, 0), w * 0.85f, 0, alpha(env.ink, 0.8f)));
-			g2.fillRect(0, 0, w, h);
-			g2.setColor(env.edge);
-			g2.fillRect(0, h - 1, w, 1);
-			double t = com.feralenterprises.raccoon.ui.r02.env.Motion.seconds(ActivityPanel.this.ui);
-			boolean still = com.feralenterprises.raccoon.ui.r02.env.Motion.still(ActivityPanel.this.ui);
-			// .of-hero::after glow (radial glint at 26% 55%), breathing .75 -> 1 over 5 s (rp-breathe)
-			double breathe = still ? 1 : 0.75 + 0.25 * com.feralenterprises.raccoon.ui.r02.env.Motion.wave(t, 5, 0);
-			paintGlow(g2, w, h, breathe);
 			if (hasPortrait()) {
-				// rp-idle: up 2 px and scale 1.015 about the portrait box, 4.6 s
-				double k = still ? 0 : com.feralenterprises.raccoon.ui.r02.env.Motion.wave(t, 4.6, 0), sc = 1 + 0.015 * k;
-				int[] box = model.heroImage == null && model.itemPortrait() ? new int[] {20, h - 24 - 48, 48, 48} : new int[] {6, h - 5 - 88, 78, 88};
-				Graphics2D pg = (Graphics2D) g2.create();
-				pg.translate(box[0] + box[2] / 2.0, box[1] + box[3] / 2.0 - 2 * k);
-				pg.scale(sc, sc);
-				pg.translate(-(box[0] + box[2] / 2.0), -(box[1] + box[3] / 2.0));
-				AdventureUi.contain(pg, portrait, box[0], box[1], box[2], box[3]);
-				pg.dispose();
+				boolean item = model.itemPortrait();
+				if (item) g2.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+				AdventureUi.contain(g2, portrait, item ? 21 : 6, item ? h - 67 : h - 101, item ? 48 : 81, item ? 48 : 94);
 			}
-			if (!still) com.feralenterprises.raccoon.ui.r02.env.Ambient.paint(g2, ambient(),
-				new java.awt.geom.Rectangle2D.Double(0, 0, w, h - 1), t, env.glint);
 			int x = copyX(), cw = Math.max(1, w - x - 6), y = h - 11 - copyHeight(w);
-			y = text(g2, model.kind.toUpperCase(Locale.ROOT), font(Style.TINY), env.light, x, y, cw) + 5;
+			y = text(g2, model.kind.toUpperCase(Locale.ROOT), font(Style.TINY), scene == null ? env.light : scene.accent, x, y, cw) + 5;
 			y = text(g2, model.title, font(titleStyle()), env.light, x, y, cw) + 4;
 			if (model.subtitle != null) text(g2, model.subtitle, font(Style.SMALL), env.text, x, y, cw);
 			g2.dispose();
-		}
-
-		private void paintGlow(Graphics2D g2, int w, int h, double opacity) {
-			double cx = w * 0.26, cy = h * 0.55, rx = w * 0.62, ry = h * 0.80;
-			if (rx <= 0 || ry <= 0) return;
-			java.awt.geom.AffineTransform at = new java.awt.geom.AffineTransform();
-			at.translate(cx, cy);
-			at.scale(rx, ry);
-			Color inner = alpha(env.glint, (float) (0.48 * opacity));
-			g2.setPaint(new java.awt.RadialGradientPaint(new java.awt.geom.Point2D.Double(0, 0), 1f, new java.awt.geom.Point2D.Double(0, 0),
-				new float[] {0f, 0.72f}, new Color[] {inner, alpha(env.glint, 0f)}, java.awt.MultipleGradientPaint.CycleMethod.NO_CYCLE,
-				java.awt.MultipleGradientPaint.ColorSpaceType.SRGB, at));
-			g2.fillRect(0, 0, w, h);
 		}
 
 		private int text(Graphics2D g2, String s, Font f, Color c, int x, int y, int width) {
@@ -645,14 +705,6 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		}
 	}
 
-	/** The hero's ambient: the overrides pack's named effect, else the environment's own (Motion.fxFor). */
-	private com.feralenterprises.raccoon.ui.r02.env.Environment.Ambient ambient() {
-		if (model.ambient != null)
-			try { return com.feralenterprises.raccoon.ui.r02.env.Environment.Ambient.valueOf(model.ambient.toUpperCase(Locale.ROOT)); }
-			catch (IllegalArgumentException ignored) { }
-		return com.feralenterprises.raccoon.ui.r02.env.Motion.fxFor(env.name);
-	}
-
 	// ------------------------------------------------------------------ ACT-02 Prison of Ræun
 
 	/** Right now, Laps, Hands-on vs AFK, Reward chest and Lap history: the engine's typed course evidence only. */
@@ -847,7 +899,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 	// ------------------------------------------------------------------ footer
 
-	/** Frozen {@code .of-footer} for Activity: 65px, prop-a left, prop-b right, tinted glow, "Session simulator" tag. */
+	/** Site or simulator attribution, integrated into the page's lower edge. */
 	private final class Footer extends JComponent implements HeightForWidth {
 		Footer() { setName("activity-footer"); }
 
@@ -859,32 +911,30 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			return accessibleContext;
 		}
 
-		@Override public int heightForWidth(int width) { return 65; }
+		@Override public int heightForWidth(int width) {
+			FontMetrics fm = getFontMetrics(font(Style.TINY));
+			return 19 + TextWrap.wrap(model.footer, fm, Math.max(1, width - 20)).size() * fm.getHeight();
+		}
 
-		@Override public Dimension getPreferredSize() { return new Dimension(225, 65); }
+		@Override public Dimension getPreferredSize() { return new Dimension(225, heightForWidth(225)); }
 
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
-			g2.setPaint(new RadialGradientPaint(new Point2D.Float(w / 2f, h / 2f), Math.max(1, w * 0.6f), new float[] {0f, 1f},
-				new Color[] {alpha(env.tint, 0.45f), alpha(env.tint, 0f)}));
-			g2.fillRect(0, 0, w, h);
-			bottom(g2, env.propA, 0, 60, h, false);
-			bottom(g2, env.propB, w - 70, 70, h, true);
-			g2.setFont(font(Style.TINY));
-			FontMetrics fm = g2.getFontMetrics();
-			int tw = fm.stringWidth(model.footer), x = (w - tw) / 2, y = h - 7 - fm.getHeight();
-			g2.setColor(alpha(env.ink, 0.8f));
-			g2.fillRoundRect(x - 6, y - 3, tw + 12, fm.getHeight() + 6, 6, 6);
-			g2.setColor(env.text);
-			g2.drawString(model.footer, x, y + fm.getAscent());
+			if (w > 0 && h > 0) {
+				Color accent = scene == null ? env.edge : scene.accent;
+				g2.setPaint(new GradientPaint(0, 0, alpha(accent, 0), 0, h, alpha(accent, .16f)));
+				g2.fillRect(0, 0, w, h);
+				g2.setFont(font(Style.TINY));
+				g2.setColor(env.text);
+				FontMetrics fm = g2.getFontMetrics();
+				int y = 8 + fm.getAscent();
+				for (String line : TextWrap.wrap(model.footer, fm, Math.max(1, w - 20))) {
+					g2.drawString(line, (w - fm.stringWidth(line)) / 2, y);
+					y += fm.getHeight();
+				}
+			}
 			g2.dispose();
-		}
-
-		private void bottom(Graphics2D g2, BufferedImage img, int x, int width, int h, boolean right) {
-			if (img == null || img.getWidth() <= 1) return;
-			int ih = Math.round(width * img.getHeight() / (float) img.getWidth());
-			g2.drawImage(img, x, h - ih, width, ih, null);
 		}
 	}
 }

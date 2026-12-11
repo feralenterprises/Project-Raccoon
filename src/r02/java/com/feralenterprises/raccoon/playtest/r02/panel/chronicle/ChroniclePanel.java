@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.chronicle;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
@@ -466,7 +468,9 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		names.add(text(ui, kcLabel(e, kc(e), manualKc(e))));
 		names.add(note(ui, access(e)));
 		if (!e.approaches.isEmpty()) names.add(icons(e.approaches));
-		Card hero = new Card(ui, null).addAll(portraitRow(e, names, 53, 64), note(ui, archiveStatus()));
+		Card hero = new ScenicCard(ui, null, SceneArt.encounter(e.key, e.environment), .92f, 19, catalog.encounterScene(e))
+			.addAll(portraitRow(e, names, 70, 76), note(ui, archiveStatus()));
+		hero.setName("chronicle-encounter-hero");
 		if (details.getComponentCount() > 0 && details.getComponent(0) != detailBody) details.remove(0);
 		details.add(hero, 0);
 		WildernessSafety.Result risk = WildernessSafety.boss(context.snapshot(), e.key, e.category);
@@ -506,6 +510,16 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		String kind = "barrows".equals(e.key) ? "chests" : "kills";
 		List<Long> counts = records.stream().map(r -> sessionCount(e, r, kind)).filter(Objects::nonNull)
 			.collect(Collectors.toList());
+		Evidence<Integer> official = kc(e);
+		if (current(official) && official.hasValue()) {
+			int count = official.value();
+			for (int mark : new int[] {10, 25, 50, 100, 250, 500, 1000}) {
+				if (count >= mark) continue;
+				own.add(note(ui, quantity(count) + " / " + quantity(mark) + " · Next " + ("chests".equals(kind) ? "chest" : "KC") + " milestone"));
+				own.add(new LedgerProgress(ui, count, 0, mark));
+				break;
+			}
+		}
 		own.add(text(ui, "Recorded trip " + kind + ": " + (counts.isEmpty() ? "Unknown" : quantity(counts.stream().mapToLong(Long::longValue).sum()))));
 		Evidence<Long> best = personalBest(e);
 		own.add(note(ui, "Personal best: " + (best.hasValue()
@@ -551,7 +565,9 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 				String label=!state.hasValue()?"Unknown":Boolean.TRUE.equals(state.value())?"Completed":"Incomplete";
 				if(state.status()==EvidenceStatus.STALE)label+=" · saved";
 				card.add(text(ui, t.name()));
-				card.add(note(ui, List.of("Easy","Medium","Hard","Elite","Master","Grandmaster").get(t.tier()-1)+" · "+label));
+				String tier = List.of("Easy","Medium","Hard","Elite","Master","Grandmaster").get(t.tier()-1);
+				card.add(current(state) && Boolean.TRUE.equals(state.value())
+					? title(ui, tier + " · " + label) : note(ui, tier + " · " + label));
 			}
 		}
 		detailBody.add(card);
@@ -615,7 +631,10 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 				DropOdds.forAccount(context, e.key, reward.id)
 					.ifPresent(result -> label.add(text(ui, result.byKc)));
 				Evidence<Boolean> status = context.snapshot().collectionItemStatus(reward.id);
-				if (status.hasValue()) label.add(note(ui, "Account collection: " + collectionLabel(status)));
+				if (status.hasValue()) {
+					String collection = "Account collection: " + collectionLabel(status);
+					label.add(current(status) && Boolean.TRUE.equals(status.value()) ? title(ui, collection) : note(ui, collection));
+				}
 			}
 			BufferedImage sprite = reward.id == null ? null : catalog.itemImage(context.assets(), reward.id);
 			PictureRow row = new PictureRow(picture(ui, sprite, reward.name, 25, 27), label, 25, 27, 5);

@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.bounties;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderData;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
@@ -175,7 +177,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void renderBoard() {
-		Card head = new Card(uiContext, "Encounter bounties");
+		Card head = new ScenicCard(uiContext, "Encounter bounties", SceneArt.SLAYER, .44f, 0);
 		head.setName("bb-heading");
 		head.addAll(text("bb-account", FontRole.SMALL, Tone.MUTED, model.accountLine));
 		add(head);

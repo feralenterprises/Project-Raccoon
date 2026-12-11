@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.files;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
@@ -405,7 +406,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	private void renderDetail(Rec r) {
 		add(status());
-		add(hero(recordIcon(r), r.title, r.date + " · Completed record", "files-detail-hero"));
+		SceneArt scene = r.encounterKey == null ? SceneArt.activity(r.activityKey, "", SceneArt.LEDGER)
+			: SceneArt.encounter(r.encounterKey, null);
+		add(hero(recordIcon(r), r.title, r.date + " · Completed record", "files-detail-hero", scene));
 		String[] ids = {"loot", "supplies", "details"};
 		add(tabs(new String[] {"Loot", "Supplies", "Details"}, Arrays.asList(ids).indexOf(detailTab), i -> { detailTab = ids[i]; render(); }, "files-detail-tab"));
 		Section summary = card(r.combat() ? "Login summary" : "Activity summary");
@@ -576,7 +579,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private void renderObjective(ObjectiveProgress p) {
 		add(status());
 		String subtitle = p.objective.goal == null ? ObjectiveText.status(p) : durationLabel(p.objective.goal);
-		add(hero(objectiveIcon(p), p.objective.title, subtitle, "files-objective-hero"));
+		add(hero(objectiveIcon(p), p.objective.title, subtitle, "files-objective-hero", SceneArt.LEDGER));
 		Section progress = card("Progress");
 		progress.setName("files-objective-progress");
 		progress.body.add(new ObjectiveRow(p, false));
@@ -1032,8 +1035,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	}
 
 	/** Frozen {@code .ff-hero}: image 48x53, title and subtitle, bronze-edged gradient box. */
-	private JComponent hero(BufferedImage img, String title, String subtitle, String name) {
-		Hero h = new Hero(img, title, subtitle);
+	private JComponent hero(BufferedImage img, String title, String subtitle, String name, SceneArt scene) {
+		Hero h = new Hero(img, title, subtitle, scene);
 		h.setName(name);
 		return h;
 	}
@@ -1042,7 +1045,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		private final BufferedImage img;
 		private final String title, subtitle;
 
-		Hero(BufferedImage img, String title, String subtitle) {
+		private final SceneArt scene;
+		private final SceneArt.Layer illustration = new SceneArt.Layer(this, uiContext, false, true);
+
+		Hero(BufferedImage img, String title, String subtitle, SceneArt scene) {
+			this.scene = scene;
 			this.img = img;
 			this.title = title;
 			this.subtitle = subtitle;
@@ -1061,12 +1068,10 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
-			g2.setPaint(new GradientPaint(0, 0, new Color(0x41, 0x36, 0x26, 0xe8), w, h / 3f, new Color(0x21, 0x1d, 0x17, 0xdd)));
-			g2.fillRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			g2.setColor(new Color(0x9b7c4c));
-			g2.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
-			g2.setColor(new Color(0xd2, 0xb6, 0x81, 0x38));
-			g2.drawLine(3, 1, w - 4, 1);
+			Color leather = new Color(0x272016);
+			g2.setPaint(new GradientPaint(0, 0, new Color(0x493625), 0, h, leather));
+			g2.fillRect(0, 0, w, h);
+			illustration.paint(g2, scene, w, h, leather, .81f);
 			if (img != null) AdventureUi.contain(g2, img, 7, (h - 53) / 2, 48, 53);
 			int x = 7 + 48 + 8, tw = textWidth(w);
 			FontMetrics t = g2.getFontMetrics(Style.HEAD.font(uiContext)), s = g2.getFontMetrics(Style.TINY.font(uiContext));

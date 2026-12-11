@@ -3,6 +3,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.activity;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
 import java.time.Instant;
 import java.util.List;
 
@@ -19,6 +20,11 @@ public final class ActivityParityTests {
 
     private static void check(boolean condition, String name) {
         if (!condition) throw new AssertionError(name);
+    }
+
+    private static ActivityFeed.View level(String account, String activity, boolean active, String value, String tag) {
+        return new ActivityFeed.View(account, activity, active ? "Active" : "Paused", active,
+            List.of(new ActivityFeed.Row("Level", value, tag, 0, false)), List.of(), 0, activity, null);
     }
 
     public static void main(String[] args) {
@@ -40,6 +46,18 @@ public final class ActivityParityTests {
         ActivityModel foreign = model(AccountScope.of("live-other", 2), view);
         check("Waiting for activity".equals(foreign.heading) && foreign.lines.stream().allMatch(l -> l.value == null), "foreign feed rejected");
         check("Account unavailable".equals(model(AccountScope.signedOut(3), view).heading), "signed out remains unavailable");
-        System.out.println("PAR-09.01: 8/8 checks passed");
+        check(SceneArt.activity("prison_of_raeun", "Active", SceneArt.HEARTH) == SceneArt.RAEUN, "exact Ræun scene");
+        check(SceneArt.activity("agility", "Active", SceneArt.HEARTH) == SceneArt.ROOF, "distinct Agility scene");
+        check(SceneArt.activity("mystery-agility", "Active", SceneArt.HEARTH) == SceneArt.HEARTH, "unknown ID has no themed inference");
+        check(SceneArt.activity("fishing", "Banking · clock paused", SceneArt.HEARTH) == SceneArt.BANK, "observed Banking takes precedence");
+        ActivityFeed.View before = level(live.account(), "fishing", true, "78 (90%)", "");
+        ActivityFeed.View after = level(live.account(), "fishing", true, "79 (0%)", "");
+        check(ActivityPanel.observedProgress(before, after), "same-activity confirmed level change");
+        check(!ActivityPanel.observedProgress(before, before), "stable publication does not celebrate");
+        check(!ActivityPanel.observedProgress(before, level("other", "fishing", true, "79", "")), "foreign progress rejected");
+        check(!ActivityPanel.observedProgress(before, level(live.account(), "woodcutting", true, "79", "")), "other activity level rejected");
+        check(!ActivityPanel.observedProgress(before, level(live.account(), "fishing", false, "79", "")), "paused view does not celebrate");
+        check(!ActivityPanel.observedProgress(before, level(live.account(), "fishing", true, "79", "estimated")), "estimated level rejected");
+        System.out.println("PAR-09.01 and activity scenery: 18/18 checks passed");
     }
 }

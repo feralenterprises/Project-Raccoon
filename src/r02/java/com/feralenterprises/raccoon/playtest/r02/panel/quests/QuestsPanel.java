@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.quests;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderData;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
@@ -148,7 +150,7 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		if (selectedQuest != null) renderQuest(data.quests.stream().filter(q -> q.id == selectedQuest).findFirst().get());
 		else if (selectedRegion != null) renderDiary(selectedRegion, selectedTier);
 		else {
-			Card intro = new Card(uiContext, diaryTab ? "Achievement Diaries" : "Quest Journal");
+			Card intro = new ScenicCard(uiContext, diaryTab ? "Achievement Diaries" : "Quest Journal", SceneArt.LEDGER, .44f, 0);
 			intro.setName("qd-intro");
 			coverage = text("qd-coverage", FontRole.SMALL, Tone.ACCENT, coverageText());
 			intro.addAll(text("qd-intro-sub", FontRole.SMALL, Tone.MUTED, diaryTab ? "Regional diaries and tier progress" : "Browse quests and miniquests"),

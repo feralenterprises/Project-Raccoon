@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
 import com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
@@ -21,13 +23,13 @@ import com.feralenterprises.raccoon.ui.component.RButton;
 import com.feralenterprises.raccoon.ui.component.RDropdown;
 import com.feralenterprises.raccoon.ui.component.SearchField;
 import com.feralenterprises.raccoon.ui.component.TextBlock;
+import com.feralenterprises.raccoon.ui.component.Tone;
 import com.feralenterprises.raccoon.ui.layout.ColumnsPanel;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.paint.Paints;
 import com.feralenterprises.raccoon.ui.r02.R02Look;
 import com.feralenterprises.raccoon.ui.r02.env.Environment;
-import com.feralenterprises.raccoon.ui.r02.env.HeaderHero;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
 import com.feralenterprises.raccoon.ui.shell.RouteAware;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
@@ -81,7 +83,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private final UiContext ui;
 	private final StackPanel hero = new StackPanel(0);
 	/** The approved animated header, created once while the R02 look is attached (see {@link #renderHero}). */
-	private HeaderHero heroView;
 	private final StackPanel body = new StackPanel(5);
 	private final StackPanel detail = new StackPanel(0);
 	private final List<Encounter> options;
@@ -256,7 +257,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		disposed = true;
 		clearSwap();
 		retirePlanRequest();
-		if (heroView != null) { heroView.dispose(); heroView = null; }
 	}
 
 	private void filter(String query) {
@@ -321,22 +321,23 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		hero.removeAll();
 		publishEnvironment();
 		Environment env = ui.themed() ? environment() : null;
-		if (env != null) {
-			// The approved boss header: environment scenery, breathing glow, idle portrait and ambient particles.
-			if (heroView == null) heroView = new HeaderHero(look().skin);
-			heroView.setName("outfit-hero");
-			heroView.showEncounter(env, name(selected), selected.area);
-			heroView.setPortraitPlaceholder("vet-ion".equals(selected.key) ? "Portrait pending" : null);
-			hero.add(heroView);
-			hero.revalidate();
-			hero.repaint();
-			return;
-		}
 		StackPanel heading = new StackPanel(2);
 		heading.add(title(ui, name(selected)));
 		if (!selected.area.isEmpty()) heading.add(note(ui, selected.area));
 		BufferedImage image = activity() ? context.assets().skillIcon("ranged") : context.assets().portrait(selected.key);
-		hero.add(card(null, true).addAll(new PictureRow(picture(ui, image, name(selected), 74, 66), heading, 74, 66, 7)));
+		if (!activity() && env != null) {
+			if (env.portraitHidden()) image = null;
+			else if (env.displayedHeroImage() != null) {
+				BufferedImage approved = look().skin.image(env.displayedHeroImage());
+				if (approved != null) image = approved;
+			}
+		}
+		if ("vet-ion".equals(selected.key) && image == null) heading.add(note(ui, "Portrait pending"));
+		SceneArt scene = activity() ? SceneArt.WORKSHOP : SceneArt.encounter(selected.key, selected.environment);
+		Card composition = new ScenicCard(ui, null, scene, .94f, 18, catalog.encounterScene(selected));
+		composition.setName("outfit-hero");
+		composition.add(new PictureRow(picture(ui, image, name(selected), 77, 76), heading, 77, 76, 7));
+		hero.add(composition);
 		hero.revalidate();
 		hero.repaint();
 	}
@@ -497,7 +498,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		StackPanel swaps = new StackPanel(4);
 		for (String instruction : instructions) swaps.add(note(ui, instruction));
 		if (hasSets || active != null) {
-			TextBlock status = note(ui, "");
+			TextBlock status = new TextBlock(ui, "", FontRole.SMALL, Tone.ACCENT);
 			RButton clear = new RButton(ui, "Clear highlight");
 			clear.setName("outfit-clear-swap");
 			Runnable update = () -> {

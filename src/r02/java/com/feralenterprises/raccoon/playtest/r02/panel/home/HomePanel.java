@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.home;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi.Art;
@@ -51,6 +53,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 	private final Art art;
 	private final StackPanel home = new StackPanel(6), profile = new StackPanel(6);
 	private final JComponent footer;
+	private final ScenicCard headquarters;
 	private final ProfileAction profileAction;
 	private HomeModel model;
 	private Runnable onBackChanged = () -> { };
@@ -179,6 +182,10 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		snapshot.setName("home-snapshot");
 		snapshot.body.add(snapshotGrid(snapshotValues));
 
+		headquarters = new ScenicCard(ui, null, SceneArt.HEARTH, .93f, 33, true);
+		headquarters.setName("home-headquarters");
+		headquarters.add(new Label(ui, "Burrow headquarters", Style.HEAD, AdventureUi.HEAD));
+		home.add(headquarters);
 		home.setOpaque(false);
 		home.setBorder(new EmptyBorder(0, 0, 2, 0)); // the host insets page content; frozen .content padding is its INSET
 		for (JComponent c : new JComponent[] {next, other, recurring, recentSection, snapshot}) home.add(c);
@@ -252,6 +259,14 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 
 	/** Re-renders every evidence-conditioned value from {@link #model}; local selections (dismissal, open rows) stay. */
 	private void refresh() {
+		var sceneSnapshot = context.snapshot();
+		var activity = context.activityFeed().view();
+		SceneArt scene = SceneArt.HEARTH;
+		if (sceneSnapshot.scope().live() && sceneSnapshot.scope().signedIn() && activity != null && activity.account.equals(sceneSnapshot.scope().account()))
+			scene = SceneArt.activity(activity.activityId, activity.state, scene);
+		if (sceneSnapshot.scope().signedIn() && sceneSnapshot.activity().mode()
+			== com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode.BANKING) scene = SceneArt.BANK;
+		headquarters.setScene(scene);
 		goalTitle.setText(model.goalTitle);
 		goalValue.setText(model.goalValue);
 		goalRemaining.setText(model.goalRemaining);

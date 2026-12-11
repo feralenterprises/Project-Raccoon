@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.settings;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
 import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
@@ -76,7 +78,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		shell = context.settingsShell();
 		setName("r02-settings");
 
-		Card appearance = new Card(ui, "Appearance");
+		Card appearance = new ScenicCard(ui, "Appearance", SceneArt.WORKSHOP, .44f, 0);
 		size = new RDropdown<>(ui, "Text size", List.of(Appearance.Size.values()), Appearance.Size::label,
 			value -> context.setAppearance(context.appearance().withSize(value)));
 		weight = new RDropdown<>(ui, "Text weight", List.of(Appearance.Weight.values()),
@@ -84,6 +86,16 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 			value -> context.setAppearance(context.appearance().withWeight(value)));
 		field(appearance, "size", "Text size", size);
 		field(appearance, "weight", "Text weight", weight);
+		var clock = com.feralenterprises.raccoon.ui.r02.env.Motion.clock(ui);
+		if (clock != null) {
+			RDropdown<Boolean> motion = new RDropdown<>(ui, "Scenery motion", List.of(false, true),
+				reduced -> reduced ? "Static" : "Subtle", reduced -> {
+					clock.setReducedMotion(reduced);
+					shell.repaint();
+				});
+			motion.restore(clock.reducedMotion());
+			field(appearance, "scenery-motion", "Scenery motion", motion);
+		}
 		appearance.add(button("reset-appearance", "Restore appearance defaults", () -> {
 			context.setAppearance(Appearance.DEFAULTS);
 			refreshAppearance();

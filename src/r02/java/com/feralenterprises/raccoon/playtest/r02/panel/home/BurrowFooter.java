@@ -11,7 +11,6 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.LinearGradientPaint;
 import java.awt.MultipleGradientPaint;
 import java.awt.RadialGradientPaint;
 import java.awt.RenderingHints;
@@ -78,21 +77,15 @@ final class BurrowFooter extends JPanel implements HeightForWidth {
 		// .footer background: radial-gradient(at 50% 48%, rgba(143,119,79,.15), transparent 70%)
 		radial(g, w, h, 0.5, 0.48, new Color(143, 119, 79, 38), 0.70);
 
-		// z1 .earth: bottom 84 px of packed earth (110 px tiles) under a soft wash, faded in from the top (mask 0 -> 30%)
+		// The action shares the packed-earth foreground. Shadow at the upper edge joins the page behind it.
 		BufferedImage earth = art(skin, "PR-035_packed_earth");
 		if (earth != null) {
-			int eh = 84, ey = h - eh;
-			BufferedImage layer = new BufferedImage(Math.max(1, w), eh, BufferedImage.TYPE_INT_ARGB);
-			Graphics2D lg = layer.createGraphics();
-			lg.setPaint(new TexturePaint(earth, new Rectangle2D.Double(w / 2.0 - 55, eh / 2.0 - 55, 110, 110)));
-			lg.fillRect(0, 0, w, eh);
-			lg.setPaint(new LinearGradientPaint(0, eh, 0, 0, new float[] {0f, 1f}, new Color[] {new Color(39, 37, 27, 80), new Color(39, 37, 27, 16)}));
-			lg.fillRect(0, 0, w, eh);
-			lg.setComposite(java.awt.AlphaComposite.DstIn);
-			lg.setPaint(new LinearGradientPaint(0, 0, 0, eh, new float[] {0f, 0.3f, 1f}, new Color[] {new Color(0, 0, 0, 0), Color.BLACK, Color.BLACK}));
-			lg.fillRect(0, 0, w, eh);
-			lg.dispose();
-			Place.at(0, ey, w, eh).fill().opacity(0.95).paint(g, layer);
+			int y = h - 89;
+			g.setPaint(new TexturePaint(earth, new Rectangle2D.Double(w / 2.0 - 55, y, 110, 110)));
+			g.fillRect(0, y, w, 89);
+			Color ink = ui.palette().panel;
+			g.setPaint(new java.awt.GradientPaint(0, y, ink, 0, h, new Color(19, 19, 13, 64)));
+			g.fillRect(0, y, w, 89);
 		}
 
 		// z1 ivy: left (hanging vines) and right (creeping ivy, mirrored), swaying about their tops
@@ -105,7 +98,7 @@ final class BurrowFooter extends JPanel implements HeightForWidth {
 		BufferedImage entrance = art(skin, "SIG-03_burrow_entrance");
 		if (entrance != null) {
 			BufferedImage e = SceneArt.masked(entrance, art(skin, "m-entrance"));
-			if (!still) e = SceneArt.brightness(e, Motion.flicker(t, 5, 0));
+
 			int ew = Math.min(225, w);
 			Place.at((w - ew) / 2.0, 4, ew, 127).paint(g, e);
 		}
@@ -115,7 +108,7 @@ final class BurrowFooter extends JPanel implements HeightForWidth {
 		Place.at(w - 43, 105, 44, 35).shadow(0, 2, 2, shade).paint(g, art(skin, "PR-045_mushroom_cluster"));
 		Place.at(-3, 99, 36, 38).origin(0.5, 1).skewX(still ? 0 : Motion.grass(t, 5, 0)).shadow(0, 2, 2, shade).paint(g, grass);
 		BufferedImage tripod = art(skin, "PR-068_cooking_tripod");
-		if (tripod != null && !still) tripod = SceneArt.brightness(tripod, Motion.flicker(t, 1.4, 6));
+
 		Place.at(26, 102, 22, 28).shadow(0, 2, 2, shade).paint(g, tripod);
 		Place.at(-4, h - 39, 47, 42).opacity(0.90).origin(0.5, 1).skewX(still ? 0 : Motion.grass(t, 5, -1.7)).shadow(0, 2, 2, shade).paint(g, grass);
 		Place.at(w - 43, h - 39, 47, 42).opacity(0.90).flip().origin(0.5, 1).skewX(still ? 0 : -Motion.grass(t, 5, 0)).shadow(0, 2, 2, shade).paint(g, grass);
@@ -127,7 +120,7 @@ final class BurrowFooter extends JPanel implements HeightForWidth {
 	protected void paintChildren(Graphics g) {
 		super.paintChildren(g);
 		if (R02Look.of(ui) == null || Motion.still(ui)) return;
-		Motion.fireflies((Graphics2D) g, new Rectangle2D.Double(0, 0, getWidth(), getHeight()), Motion.seconds(ui), 8);
+		Motion.fireflies((Graphics2D) g, new Rectangle2D.Double(0, 8, getWidth(), 105), Motion.seconds(ui), 4);
 	}
 
 	static void radial(Graphics2D g, int w, int h, double fx, double fy, Color inner, double stop) {

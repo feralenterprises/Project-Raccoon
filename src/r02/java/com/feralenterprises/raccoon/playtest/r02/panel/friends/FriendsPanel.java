@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.friends;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
@@ -76,6 +78,10 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private final AccountScope scope;
 	private final Set<String> wishlist = new LinkedHashSet<>();
 	private final Deque<Location> history = new ArrayDeque<>();
+	private ScenicCard petScenery;
+	private String shownPet;
+	private Status shownOwnership;
+
 	private final StackPanel body = new StackPanel(5);
 	private BurrowScene footer;
 	private final Map<TextBlock, Supplier<String>> huntLabels = new LinkedHashMap<>();
@@ -120,12 +126,16 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void observationsChanged(FixtureSnapshot snapshot) {
 		if (!scope.equals(snapshot.scope())) return;
+		String previousPet = shownPet;
+		Status previousOwnership = shownOwnership;
 		if (view == View.ALBUM) {
 			updateTotals(totals);
 			updateResults();
 		} else if (view == View.HOME || view == View.PET || view == View.HUNT || view == View.WISHLIST) {
 			refresh();
 		}
+		if (petScenery != null && previousPet != null && previousPet.equals(shownPet)
+			&& previousOwnership == Status.ABSENT && shownOwnership == Status.OBTAINED) petScenery.highlight();
 		updateHuntLabels();
 	}
 
@@ -174,6 +184,9 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void render() {
 		body.removeAll();
+		petScenery = null;
+		shownPet = null;
+		shownOwnership = null;
 		if (footer != null) {
 			remove(footer);
 			footer = null;
@@ -208,7 +221,7 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private void home() {
 		StackPanel counts = new StackPanel(2);
 		int seen = updateTotals(counts);
-		body.add(new Card(ui, null).addAll(portrait(picture("The sanctuary", context.assets().art("SIG-02"), 62, 58),
+		body.add(new ScenicCard(ui, null, SceneArt.MEADOW, .84f, 19).addAll(portrait(picture("The sanctuary", context.assets().art("SIG-02"), 62, 58),
 			"The sanctuary", seen == 0 ? "Collection observation pending" : "Partial collection observed", 62, 58)));
 
 		Card album = new Card(ui, null);
@@ -415,8 +428,23 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private JComponent profile(Pet pet) {
-		return new Card(ui, null).addAll(portrait(sprite(pet.key, 54), pet.name,
-			pet.type + " pet" + (pet.key.equals(hunt) ? " · Active hunt" : ""), 54, 54));
+		SceneArt scene = pet.links.isEmpty() ? SceneArt.MEADOW : SceneArt.encounter(pet.links.get(0).key, null);
+		switch (pet.key) {
+			case "beaver": scene = SceneArt.WOODS; break;
+			case "heron": scene = SceneArt.COAST; break;
+			case "rock_golem": scene = SceneArt.MINE; break;
+			case "giant_squirrel": scene = SceneArt.ROOF; break;
+			case "tangleroot": scene = SceneArt.FARM; break;
+			case "rocky": scene = SceneArt.MARKET; break;
+			default: break;
+		}
+		Evidence<Ownership> result = evidence(pet.key);
+		String context = status(result) == Status.OBTAINED ? " · Obtained" : pet.key.equals(hunt) ? " · Active hunt"
+			: wishlist.contains(pet.key) ? " · Wishlisted" : "";
+		shownPet = pet.key;
+		shownOwnership = status(result);
+		petScenery = new ScenicCard(ui, null, scene, shownOwnership == Status.OBTAINED ? .94f : .73f, 12, true);
+		return petScenery.addAll(portrait(sprite(pet.key, 54), pet.name, pet.type + " pet" + context, 54, 54));
 	}
 
 	private Card huntEvidence(Pet pet) {

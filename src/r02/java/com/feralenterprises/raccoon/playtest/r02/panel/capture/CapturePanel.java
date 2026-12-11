@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.capture;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.SceneArt;
+import com.feralenterprises.raccoon.playtest.r02.shared.ScenicCard;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.CaptureState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
@@ -88,7 +90,7 @@ final class CapturePanel extends StackPanel implements Disposable {
 
 	private void render() {
 		removeAll();
-		Card intro = new Card(uiContext, model.title);
+		Card intro = new ScenicCard(uiContext, model.title, SceneArt.BANK, .44f, 0);
 		intro.setName("capture-intro");
 		String meterLabel = model.live ? "Complete this login" : "Capture coverage";
 		ProgressBar meter = new ProgressBar(uiContext, new ProgressView(meterLabel, model.account == null ? 0 : model.meterValue,

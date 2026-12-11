@@ -91,6 +91,9 @@ public final class CombatCatalog {
 		}
 	}
 
+	/** Approved location layer for the shared encounter backdrop. */
+	public BufferedImage encounterScene(Encounter encounter) { return art.image(encounter.environment, true); }
+
 	BufferedImage art(String environment, boolean scene) { return art.image(environment, scene); }
 
 	public List<Encounter> encounters() { return List.copyOf(encounters.values()); }
