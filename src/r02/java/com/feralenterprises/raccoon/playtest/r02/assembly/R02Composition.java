@@ -1,5 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.assembly;
 
+import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderPanels;
+
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
 import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
@@ -163,7 +165,10 @@ public final class R02Composition implements Disposable {
 			|| reconnectingAccount.equals(s.scope().account()));
 		if (s.scope().signedIn()) reconnectingAccount = null;
 		if (s.scope().live()) unavailable = null;
-		nav.resetHistory(RouteRequest.of(keepRoute ? nav.current() : RouteId.HOME.id()));
+		// With the Pathfinder atlas window open, the sidebar stays on (or returns to) Pathfinder so the window is picked
+		// straight back up by the new page: signed out it shows nothing, signed in it shows that account's own climb.
+		String next = keepRoute ? nav.current() : PathfinderPanels.atlasOpen() ? RouteId.PATHFINDER.id() : RouteId.HOME.id();
+		nav.resetHistory(RouteRequest.of(next));
 		shell.showAccount(source, s.scope());
 	}
 
@@ -200,6 +205,7 @@ public final class R02Composition implements Disposable {
 	@Override
 	public void dispose() {
 		requireEdt();
+		PathfinderPanels.shutdown();
 		if (!shell.isDisposed()) shell.dispose();
 		shellDisposed();
 	}

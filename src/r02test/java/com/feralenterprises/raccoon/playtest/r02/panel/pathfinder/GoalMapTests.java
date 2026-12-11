@@ -85,6 +85,7 @@ public final class GoalMapTests {
 		sb.spellbook(com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.verified("ANCIENT", T0, "Game spellbook varbit"));
 		check("ADAPT-6 the live spellbook reaches the planner", "ANCIENT".equals(SnapshotAccount.of(sb.build(), k, T0).spellbook));
 		// Live accounts plan on the background thread: the caller (the EDT in the client) never waits for the planner.
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession liveSession = new GoalSession(FixtureSnapshot.builder(AccountScope.signedOut(1)).build(), clock).planInBackground();
 		GoalMapModel before = liveSession.model();
 		liveSession.snapshot(sb.build());
@@ -131,6 +132,7 @@ public final class GoalMapTests {
 		// 1c. Living map in the client view: fact sheet items, faded routes kept, rewards in the dock.
 		Knowledge withSheet = KNOWLEDGE.withFacts(java.util.Collections.singletonList(
 			com.feralenterprises.raccoon.playtest.r02.pathfinder.goals.GoalPlannerTests.sheet()));
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession shortRunes = new GoalSession(freshSnapshot(), clock, withSheet);
 		shortRunes.setGoal("DESERT_TREASURE_II");
 		GoalMapModel sm = shortRunes.model();
@@ -146,6 +148,7 @@ public final class GoalMapTests {
 		rb.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, SRC, runeBank));
 		rb.container(new ContainerObservation(Container.INVENTORY, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
 		rb.container(new ContainerObservation(Container.EQUIPMENT, ContainerState.CURRENT, T0, SRC, new LinkedHashMap<>()));
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession owned = new GoalSession(rb.build(), clock, withSheet);
 		owned.setGoal("DESERT_TREASURE_II");
 		GoalMapModel om = owned.model();
@@ -159,6 +162,7 @@ public final class GoalMapTests {
 		}
 
 		// 2. Fresh account, Song of the Elves.
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession session = new GoalSession(freshSnapshot(), clock);
 		session.setGoal("SONG_OF_THE_ELVES");
 		PathfinderGoalMap map = new PathfinderGoalMap(ui, session);
@@ -191,6 +195,7 @@ public final class GoalMapTests {
 		if (out != null) save(map.render(1280, 860), out.resolve("01-song-of-the-elves-fresh.png"));
 
 		// 2b. Sidebar at the real ~225 px width.
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession side = new GoalSession(freshSnapshot(), clock);
 		side.setGoal("SONG_OF_THE_ELVES");
 		String[] opened = {null};
@@ -223,6 +228,7 @@ public final class GoalMapTests {
 		if (out != null) save(sideShot, out.resolve("06-sidebar-song-of-the-elves.png"));
 
 		// 3. Mid account with historical bank: banked XP, alternatives, unknowns.
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession mid = new GoalSession(midSnapshot(ContainerState.CURRENT), clock);
 		mid.setGoal("SONG_OF_THE_ELVES");
 		PathfinderGoalMap midMap = new PathfinderGoalMap(ui, mid);
@@ -243,6 +249,7 @@ public final class GoalMapTests {
 		mid.setHideDone(false);
 
 		// 5. Grandmaster quests and a diary tier.
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession gm = new GoalSession(freshSnapshot(), clock);
 		PathfinderGoalMap gmMap = new PathfinderGoalMap(ui, gm);
 		// The game lists six grandmaster quests (27 quest points); Recipe for Disaster is a Special quest.
@@ -282,6 +289,7 @@ public final class GoalMapTests {
 		check("BACK-1 goal Back returns to the previous goal", gm.goal().equals("GOAL:GRANDMASTER_QUESTS"));
 
 		// 6. Unknown evidence never becomes zero or complete.
+		GoalSession.forgetForTests();   // a new client run: no climb kept from an earlier check
 		GoalSession unknown = new GoalSession(FixtureSnapshot.builder(AccountScope.of("live-x", 1)).build(), clock);
 		unknown.setGoal("DESERT_TREASURE_II");
 		GoalMapModel um = unknown.model();

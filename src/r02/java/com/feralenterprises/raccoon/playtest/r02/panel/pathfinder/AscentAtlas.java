@@ -77,6 +77,7 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	private final JTextField search = new JTextField();
 	private final JLabel goalLabel = new JLabel(), accountLabel = new JLabel(), evidenceLabel = new JLabel();
 	private final HeaderButton previewChip;
+	private HeaderButton maximize;
 	private final Timer anim, toastTimer;
 	private final Map<String, BufferedImage> sprites = new HashMap<>();
 	private AscentModel model;
@@ -128,7 +129,15 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		evidenceLabel.setFont(sans(Font.PLAIN, 12f));
 		evidenceLabel.setForeground(MAPINK2);
 		right.add(evidenceLabel);
+		maximize = new HeaderButton("⛶ Maximize", "Fill the screen (or double-click the header)");
+		maximize.setName("pf-ascent-maximize");
+		maximize.addActionListener(e -> toggleMaximized());
+		right.add(maximize);
 		header.add(right, BorderLayout.EAST);
+		MouseAdapter headerClicks = new MouseAdapter() {
+			@Override public void mouseClicked(MouseEvent e) { if (e.getClickCount() == 2 && e.getButton() == MouseEvent.BUTTON1) toggleMaximized(); }
+		};
+		for (JComponent c : new JComponent[]{header, left, right, brand, goalLabel, evidenceLabel}) c.addMouseListener(headerClicks);
 		add(header, BorderLayout.NORTH);
 		// ---- stage
 		stage.add(canvas, JLayeredPane.DEFAULT_LAYER);
@@ -233,21 +242,18 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		session.removeListener(onSession);
 		anim.stop();
 		toastTimer.stop();
-		if (dialog != null) { dialog.dispose(); dialog = null; }
+		// The page is going (log-out, world hop, another account): the window stays, showing nothing from any account.
+		AscentWindow.park(this);
+		dialog = null;
 	}
 
 	/** Opens (or brings back) the atlas window, optionally on one waypoint. Explicit player action only. */
 	void showAtlas(Window owner, String select) {
-		if (dialog == null) {
-			dialog = new JDialog(owner, "Pathfinder · The Ascent", JDialog.ModalityType.MODELESS);
-			dialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
-			dialog.setContentPane(this);
-			dialog.setMinimumSize(new Dimension(720, 480));
-			Rectangle screen = owner == null ? new Rectangle(0, 0, 1600, 1000) : owner.getGraphicsConfiguration().getBounds();
-			dialog.setSize(Math.min(1400, screen.width - 80), Math.min(900, screen.height - 80));
-			dialog.setLocationRelativeTo(owner);
-		}
-		boolean wasVisible = dialog.isVisible();
+		JDialog d = AscentWindow.get(owner);
+		if (d == null) return;
+		boolean wasVisible = d.isVisible() && d.getContentPane() == this;
+		dialog = AscentWindow.attach(this);
+		updateMaximize();
 		dialog.setVisible(true);
 		dialog.toFront();
 		anim.start();
@@ -255,7 +261,28 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		else if (!wasVisible && session.ascentState().selected != null) SwingUtilities.invokeLater(() -> showOnMap(session.ascentState().selected));
 	}
 
-	boolean isOpen() { return dialog != null && dialog.isVisible(); }
+	boolean isOpen() { return dialog != null && dialog.isVisible() && dialog.getContentPane() == this; }
+
+	/**
+	 * Takes over the atlas window left open across a log-out or world hop. It is already on screen, so it is not
+	 * raised or focused; the account's saved view comes back with its state. False when there is nothing to take.
+	 */
+	boolean resumeOpenWindow() {
+		if (!AscentWindow.waiting()) return false;
+		dialog = AscentWindow.attach(this);
+		cameraGoal = null;
+		updateMaximize();
+		anim.start();
+		return true;
+	}
+
+	private void updateMaximize() {
+		boolean max = AscentWindow.maximized();
+		maximize.setText(safe(sans(Font.PLAIN, 13f), max ? "❐ Restore" : "⛶ Maximize"));
+		maximize.setToolTipText(max ? "Back to the previous window size" : "Fill the screen (or double-click the header)");
+	}
+
+	private void toggleMaximized() { AscentWindow.toggleMaximized(); updateMaximize(); }
 
 	// ------------------------------------------------------------------ host
 
@@ -338,7 +365,20 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 
 	// ------------------------------------------------------------------ camera
 
-	private void cameraMoved() { canvas.clamp(); updateRail(); canvas.repaint(); }
+	private void cameraMoved() {
+		canvas.clamp();
+		rememberView();
+		updateRail();
+		canvas.repaint();
+	}
+
+	/** Keeps where the player is looking (world centre and zoom), so a log-out and back returns to the same view. */
+	private void rememberView() {
+		if (model == null || canvas.getWidth() <= 0 || canvas.getHeight() <= 0) return;
+		AscentState s = state();
+		s.view = new double[]{canvas.k, (canvas.getWidth() / 2.0 - canvas.tx) / canvas.k, (canvas.getHeight() / 2.0 - canvas.ty) / canvas.k};
+		s.viewGoal = model.goalId;
+	}
 
 	private void setCam(double k, double wx, double wy, double fy) {
 		canvas.k = k;
@@ -349,6 +389,14 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 
 	private void fitStart() {
 		if (layout == null || canvas.getHeight() <= 0) return;
+		AscentState st = state();
+		if (st.view != null && model.goalId.equals(st.viewGoal)) {   // this account was here before: same view again
+			canvas.k = st.view[0];
+			canvas.tx = canvas.getWidth() / 2.0 - canvas.k * st.view[1];
+			canvas.ty = canvas.getHeight() / 2.0 - canvas.k * st.view[2];
+			cameraMoved();
+			return;
+		}
 		double vh = canvas.getHeight();
 		double top = layout.summitY - 140, bot = model.summitReached() ? layout.maxY - 20 : layout.campY + 70;
 		double k = Math.min(1, (vh - 70) / (bot - top));

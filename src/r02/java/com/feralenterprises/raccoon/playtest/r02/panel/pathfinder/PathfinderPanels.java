@@ -11,4 +11,10 @@ public final class PathfinderPanels {
 	public static RouteRegistration registration(PathfinderData data) {
 		return new RouteRegistration(RouteId.PATHFINDER, Lane.PROGRESSION.name(), context -> new PathfinderPanel(context, data));
 	}
+
+	/** Whether the Ascent atlas window is open (it outlives the page across log-outs and world hops). EDT only. */
+	public static boolean atlasOpen() { return AscentWindow.open(); }
+
+	/** Closes the Ascent atlas window: plugin shutdown only, never on a log-out. EDT only. */
+	public static void shutdown() { AscentWindow.close(); }
 }

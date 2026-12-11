@@ -90,6 +90,11 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		goals = new GoalSession(context.snapshot(), java.time.Clock.systemUTC()).planInBackground();
 		render();
 		goals.onChange(this::render);
+		// An atlas window left open across a log-out or world hop comes back to this page (and this account's climb).
+		if (ascentMode() && AscentWindow.waiting()) {
+			atlas = new AscentAtlas(uiContext, goals);
+			if (!atlas.resumeOpenWindow()) { atlas.dispose(); atlas = null; }
+		}
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}

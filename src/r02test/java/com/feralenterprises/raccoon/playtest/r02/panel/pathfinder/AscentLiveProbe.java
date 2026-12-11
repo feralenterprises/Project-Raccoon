@@ -1,6 +1,8 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.pathfinder;
 import java.awt.*; import java.awt.event.*; import javax.swing.*; import java.util.*;
 import com.feralenterprises.raccoon.ui.theme.*;
+import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 /**
  * Drives the real Ascent atlas window with java.awt.Robot on a real (or Xvfb) display: mouse drag, wheel,
  * ctrl+wheel zoom, nav buttons, waypoint and journal clicks, typed ledger search and window resizing, while
@@ -12,13 +14,17 @@ public class AscentLiveProbe {
   static void ui(Runnable x) throws Exception { SwingUtilities.invokeAndWait(x); }
   static double[] cam() throws Exception { double[][] o = new double[1][]; ui(() -> { AscentCanvas c = atlas.canvas(); o[0] = new double[]{c.tx, c.ty, c.k}; }); return o[0]; }
   static void check(String n, boolean ok) { if (ok) pass++; else fail++; System.out.println((ok ? "PASS " : "FAIL ") + n); }
-  static void shot(String n) throws Exception { new java.io.File(System.getProperty("ascent.liveShots", "build/ascent-live")).mkdirs(); r.delay(450); Window w = SwingUtilities.getWindowAncestor(atlas); javax.imageio.ImageIO.write(r.createScreenCapture(w.getBounds()), "png", new java.io.File(System.getProperty("ascent.liveShots", "build/ascent-live") + "/" + n + ".png")); }
+  static void shot(String n) throws Exception { new java.io.File(System.getProperty("ascent.liveShots", "build/ascent-live")).mkdirs(); r.delay(450); Window w = AscentWindow.dialog() != null ? AscentWindow.dialog() : SwingUtilities.getWindowAncestor(atlas); javax.imageio.ImageIO.write(r.createScreenCapture(w.getBounds()), "png", new java.io.File(System.getProperty("ascent.liveShots", "build/ascent-live") + "/" + n + ".png")); }
   static Point screenOf(String id) throws Exception { Point[] p = new Point[1]; ui(() -> { double[] pos = atlas.atlasLayout().at(id); AscentCanvas c = atlas.canvas(); Point q = c.getLocationOnScreen(); p[0] = pos == null ? null : new Point((int) (q.x + c.tx + pos[0] * c.k), (int) (q.y + c.ty + pos[1] * c.k)); }); return p[0]; }
   static void click(Point p) { r.mouseMove(p.x, p.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(350); }
   static Point center(Component c) throws Exception { Point[] p = new Point[1]; ui(() -> { Point q = c.getLocationOnScreen(); p[0] = new Point(q.x + c.getWidth() / 2, q.y + c.getHeight() / 2); }); return p[0]; }
   static Component named(Container root, String name) { for (Component c : root.getComponents()) { if (name.equals(c.getName())) return c; if (c instanceof Container) { Component k = named((Container) c, name); if (k != null) return k; } } return null; }
   public static void main(String[] a) throws Exception {
-    Thread.setDefaultUncaughtExceptionHandler((t, e) -> errors.add(e.toString()));
+    Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+      errors.add(e.toString());
+      e.printStackTrace();
+      if (t.getName().equals("main")) System.exit(2);   // a broken probe must fail, never hang with the window open
+    });
     r = new Robot(); r.setAutoDelay(12);
     UiContext ctx = new UiContext(new DefaultFontSource(), AscentTests.assets(System.getProperty("ascent.sprites")));
     s = AscentTests.session("mid", java.time.Clock.fixed(java.time.Instant.parse("2026-12-06T18:00:00Z"), java.time.ZoneOffset.UTC));
@@ -70,6 +76,8 @@ public class AscentLiveProbe {
     // ledger search typed with the keyboard
     ui(() -> atlas.tab(AscentState.Tab.LEDGER)); r.delay(300);
     Component fo0 = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+    for (int w = 0; w < 40; w++) { boolean[] ready = {false}; ui(() -> ready[0] = atlas.search().isShowing() && atlas.search().getWidth() > 40); if (ready[0]) break; r.delay(50); }
+    r.delay(200);
     click(center(atlas.search()));
     for (int w = 0; w < 40 && !atlas.search().isFocusOwner(); w++) r.delay(50);   // a bare X server can hand over window focus late
     Component fo1 = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
@@ -90,6 +98,58 @@ public class AscentLiveProbe {
       click(center(named(atlas, "pf-ascent-tab-expedition")));
       shot("07-size-" + sz[0]);
     }
+    // ---- window sizing that does not depend on the client's window chrome
+    JDialog win = AscentWindow.dialog();
+    ui(() -> win.setBounds(60, 60, 1000, 700)); r.delay(500);
+    Rectangle[] wb = new Rectangle[1];
+    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(500); ui(() -> wb[0] = win.getBounds());
+    Rectangle[] work = new Rectangle[1]; ui(() -> work[0] = AscentWindow.workArea());
+    check("Maximize fills the screen work area (" + wb[0].width + "x" + wb[0].height + ")", wb[0].equals(work[0]));
+    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(500); ui(() -> wb[0] = win.getBounds());
+    check("Restore returns to the previous size", wb[0].equals(new Rectangle(60, 60, 1000, 700)));
+    Point dc = center(atlas.getComponent(0)); dc = new Point(dc.x + 80, dc.y);
+    r.mouseMove(dc.x, dc.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(500);
+    ui(() -> wb[0] = win.getBounds());
+    check("double-clicking the header maximizes", wb[0].equals(work[0]));
+    click(center(named(atlas, "pf-ascent-maximize"))); r.delay(500);
+    Component grip = named(win.getLayeredPane(), "pf-ascent-resize-grip");
+    Point g0 = center(grip);
+    r.mouseMove(g0.x, g0.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 12; i++) r.mouseMove(g0.x + i * 15, g0.y + i * 10); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(500);
+    ui(() -> wb[0] = win.getBounds());
+    check("dragging the corner grip resizes the window (" + wb[0].width + "x" + wb[0].height + ")", Math.abs(wb[0].width - 1180) <= 2 && Math.abs(wb[0].height - 820) <= 2);
+    r.mouseMove(g0.x + 180, g0.y + 120); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 30; i++) r.mouseMove(g0.x + 180 - i * 40, g0.y + 120 - i * 40); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(500);
+    ui(() -> wb[0] = win.getBounds());
+    check("the grip never shrinks the window below 720x480", wb[0].width == 720 && wb[0].height == 480);
+    ui(() -> win.setBounds(40, 40, 1300, 820)); r.delay(700);
+    shot("08-window-controls");
+
+    // ---- log out and back in with the window open (each scope change disposes the page and builds a new one)
+    ui(() -> { atlas.go(s.ascent().legs.get(0).get(1), null); }); r.delay(400);
+    Point m3 = center(atlas.canvas()); r.mouseMove(m3.x, m3.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 8; i++) r.mouseMove(m3.x, m3.y + i * 15); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(300);
+    double[] camBefore = cam(); String[] selBefore = new String[1]; String goalBefore = s.goal(); ui(() -> selBefore[0] = s.ascentState().selected);
+    Rectangle bBefore = win.getBounds();
+    ui(() -> atlas.dispose());   // page discarded: log-out
+    r.delay(400);
+    boolean[] parked = new boolean[1]; ui(() -> parked[0] = win.isVisible() && win.getContentPane() instanceof AscentWindow.Parked);
+    check("log-out: the atlas window stays open (same size and place), showing the neutral signed-out view", parked[0] && win.getBounds().equals(bBefore));
+    shot("09-logged-out");
+    GoalSession outS = new GoalSession(FixtureSnapshot.builder(AccountScope.signedOut(9)).build(), java.time.Clock.systemUTC());
+    AscentAtlas[] outA = new AscentAtlas[1]; boolean[] took = new boolean[1];
+    ui(() -> { outA[0] = new AscentAtlas(ctx, outS); took[0] = outA[0].resumeOpenWindow(); }); r.delay(700);
+    check("the signed-out Pathfinder page takes the window and shows no account data", took[0] && outS.ascent() == null && win.getContentPane() == outA[0]);
+    shot("10-signed-out-page");
+    ui(() -> outA[0].dispose()); r.delay(300);
+    GoalSession again = new GoalSession(AscentTests.midSnapshot(), java.time.Clock.fixed(java.time.Instant.parse("2026-12-06T18:00:00Z"), java.time.ZoneOffset.UTC));
+    AscentAtlas[] backA = new AscentAtlas[1];
+    ui(() -> { backA[0] = new AscentAtlas(ctx, again); took[0] = backA[0].resumeOpenWindow(); }); r.delay(1200);
+    atlas = backA[0];
+    double[] camAfter = cam(); String[] selAfter = new String[1]; ui(() -> selAfter[0] = again.ascentState().selected);
+    check("log back in: same window, same destination and selected waypoint (" + selAfter[0] + ")", took[0] && goalBefore.equals(again.goal()) && selBefore[0].equals(selAfter[0]) && win.getBounds().equals(bBefore));
+    check("log back in: the map opens on the same view (k " + camBefore[2] + " -> " + camAfter[2] + ", ty " + (int) camBefore[1] + " -> " + (int) camAfter[1] + ")", Math.abs(camAfter[2] - camBefore[2]) < 0.01 && Math.abs(camAfter[1] - camBefore[1]) < 2 && Math.abs(camAfter[0] - camBefore[0]) < 2);
+    Point m4 = center(atlas.canvas()); double[] e4 = cam();
+    r.mouseMove(m4.x, m4.y); r.mousePress(InputEvent.BUTTON1_DOWN_MASK); for (int i = 1; i <= 10; i++) r.mouseMove(m4.x, m4.y - i * 10); r.mouseRelease(InputEvent.BUTTON1_DOWN_MASK); r.delay(300);
+    check("after logging back in the map still pans", Math.abs(cam()[1] - e4[1]) > 50);
+    shot("11-logged-back-in");
     check("no exceptions on the UI thread during the whole session" + (errors.isEmpty() ? "" : " " + errors.subList(0, Math.min(3, errors.size()))), errors.isEmpty());
     System.out.println(pass + " live interaction checks passed, " + fail + " failed.");
     System.exit(fail > 0 ? 1 : 0);

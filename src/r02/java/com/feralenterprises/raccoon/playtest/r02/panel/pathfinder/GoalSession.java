@@ -73,9 +73,53 @@ final class GoalSession {
 		this.loadError = err;
 		this.clock = clock;
 		this.snapshot = snapshot;
-		this.ascentState = new AscentState(snapshot == null || !snapshot.scope().signedIn() ? null : snapshot.scope().account());
+		adopt(snapshot);
 		rebuild();
 	}
+
+	// ------------------------------------------------------------------ the climb kept across log-outs
+
+	/** A live account's destination, destination history and Ascent state. */
+	private static final class Saved {
+		final String goal;
+		final java.util.List<String> history;
+		final AscentState state;
+		Saved(String goal, java.util.List<String> history, AscentState state) { this.goal = goal; this.history = history; this.state = state; }
+	}
+
+	/**
+	 * Per live account, for this client run only (never written): every account scope change discards the
+	 * Pathfinder page, so without this a log-out, world hop or relog would forget the destination and the climb.
+	 * Keyed by account, so nothing ever crosses accounts; signed out and fixture accounts keep nothing.
+	 */
+	private static final Map<String, Saved> MEMORY = new java.util.concurrent.ConcurrentHashMap<>();
+
+	private static String liveAccount(FixtureSnapshot s) {
+		return s != null && s.scope().signedIn() && s.scope().live() ? s.scope().account() : null;
+	}
+
+	/** Takes up the account's saved climb, or a fresh state for an account seen for the first time. */
+	private void adopt(FixtureSnapshot s) {
+		String live = liveAccount(s);
+		Saved m = live == null ? null : MEMORY.get(live);
+		if (m != null) {
+			goal = m.goal;
+			goalHistory.clear();
+			for (int i = m.history.size() - 1; i >= 0; i--) goalHistory.push(m.history.get(i));
+			ascentState = m.state;
+			return;
+		}
+		ascentState = new AscentState(s == null || !s.scope().signedIn() ? null : s.scope().account());
+		if (live != null) MEMORY.put(live, new Saved(goal, new ArrayList<>(goalHistory), ascentState));
+	}
+
+	private void remember() {
+		String live = liveAccount(snapshot);
+		if (live != null) MEMORY.put(live, new Saved(goal, new ArrayList<>(goalHistory), ascentState));
+	}
+
+	/** Test hook: forget every saved climb (the memory is process-wide by design). */
+	static void forgetForTests() { MEMORY.clear(); }
 
 	/** Plans live-account rebuilds on the background planner from now on (the plugin panel turns this on). */
 	GoalSession planInBackground() {
@@ -137,7 +181,7 @@ final class GoalSession {
 		String before = snapshot == null || !snapshot.scope().signedIn() ? null : snapshot.scope().account();
 		String now = s == null || !s.scope().signedIn() ? null : s.scope().account();
 		// A different account (or signing out) never inherits selection, focus or previews.
-		if (!java.util.Objects.equals(before, now)) { ascentState = new AscentState(now); planned = null; }
+		if (!java.util.Objects.equals(before, now)) { adopt(s); planned = null; }
 		snapshot = s;
 		java.util.Map<String, Object> e = s == null || knowledge == null ? null : SnapshotAccount.evidence(s, knowledge, clock.instant());
 		if (e != null && e.equals(planned) && model != null) return;
@@ -150,6 +194,7 @@ final class GoalSession {
 		goal = id;
 		expanded.clear();
 		ascentState.goalChanged();
+		remember();
 		rebuild();
 	}
 
@@ -157,6 +202,7 @@ final class GoalSession {
 		if (goalHistory.isEmpty()) return;
 		goal = goalHistory.pop();
 		ascentState.goalChanged();
+		remember();
 		rebuild();
 	}
 
