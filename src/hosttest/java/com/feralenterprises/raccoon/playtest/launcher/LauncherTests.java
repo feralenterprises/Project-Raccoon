@@ -370,10 +370,13 @@ public final class LauncherTests {
 		PlaytestLauncher.Settings s2 = settings();
 		s2.environment.put("RACCOON_FAKE_MODE", "exit7");
 		T.that("launch: child exit code returned", new PlaytestLauncher(s2).launch() == 7);
+		T.that("study: ordinary launch has no study property", !r.get("jvm").contains("-Draccoon.livingGielinor"));
 		PlaytestLauncher.Settings s3 = settings();
 		s3.scale = "1.5";
+		s3.livingGielinor = true;
 		new PlaytestLauncher(s3).launch();
 		Map<String, String> r3 = report(profile);
+		T.that("study: explicit launch enables the native study", r3.get("jvm").contains("-Draccoon.livingGielinor=true"));
 		T.that("scale: L-scale properties passed", r3.get("jvm").contains("-Dsun.java2d.dpiaware=true") && r3.get("jvm").contains("-Dsun.java2d.uiScale=1.5"));
 	}
 

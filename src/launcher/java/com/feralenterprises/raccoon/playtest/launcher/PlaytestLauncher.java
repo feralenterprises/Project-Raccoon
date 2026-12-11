@@ -145,6 +145,7 @@ public final class PlaytestLauncher {
 		String scale = "java";
 		/** PLAY launch in the owner's own RuneLite folder; false is the isolated no-login review. */
 		boolean play;
+		boolean livingGielinor;
 		/**
 		 * The official RuneLite client version, or null when unknown. The launcher reaches no network: the owner wrapper
 		 * reads RuneLite's bootstrap and passes it as --official-client. Tests replace it.
@@ -228,6 +229,7 @@ public final class PlaytestLauncher {
 		if (st.play) st.profile = playProfile(st.realHome);
 		if (prof != null) st.profile = Paths.get(prof).toAbsolutePath().normalize();
 		st.scale = take(args, "--scale", "java");
+		st.livingGielinor = args.remove("--living-gielinor");
 		// The package folder may also be given on its own (what the wrapper scripts pass through).
 		if (st.packageDir == null && args.size() == 1 && !args.get(0).startsWith("--")) st.packageDir = Paths.get(args.remove(0)).toAbsolutePath().normalize();
 		if (!args.isEmpty()) { System.err.println("Unknown arguments: " + args); usage(); System.exit(2); }
@@ -254,7 +256,7 @@ public final class PlaytestLauncher {
 
 	private static void usage() {
 		System.err.println("usage: PlaytestLauncher check|launch|record-lock|wipe|play-check|play|play-wipe [--repo DIR] [--package DIR] [--lane-inputs ZIP] [--art ZIP] [--profile DIR]"
-			+ " [--scale java|launcher-default|<factor>]");
+			+ " [--scale java|launcher-default|<factor>] [--living-gielinor]");
 	}
 
 	private static String take(List<String> args, String name, String def) {
@@ -1274,6 +1276,7 @@ public final class PlaytestLauncher {
 		if (s.art != null) c.add("-Draccoon.r02.art=" + s.art);
 		c.add("-Draccoon.r02.run=" + runId);
 		c.add("-Draccoon.r02.mode=" + (s.play ? "play" : "review"));
+		if (s.livingGielinor) c.add("-Draccoon.livingGielinor=true");
 		c.add("-Draccoon.r02.commit=" + commit);
 		c.add("-Draccoon.r02.host.sha256=" + hostSha);
 		c.add("-Draccoon.r02.lock.sha256=" + lockDigest);
