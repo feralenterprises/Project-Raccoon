@@ -12,6 +12,7 @@ import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -21,6 +22,7 @@ import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Insets;
+import java.awt.LayoutManager;
 import java.awt.Rectangle;
 import java.awt.Window;
 import java.awt.event.ComponentAdapter;
@@ -150,7 +152,7 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		legendPanel.setName("pf-ascent-legend");
 		add(stage, BorderLayout.CENTER);
 		// ---- journal
-		JPanel tabRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 2, 0)) {
+		JPanel tabRow = new JPanel(new TabRowLayout()) {
 			@Override protected void paintComponent(Graphics g) { super.paintComponent(g); g.setColor(RULE); g.fillRect(0, getHeight() - 1, getWidth(), 1); }
 		};
 		tabRow.setOpaque(false);
@@ -606,8 +608,9 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		if (same) SwingUtilities.invokeLater(() -> journalScroll.getVerticalScrollBar().setValue(keep));
 		Tab wp = tabs.get(AscentState.Tab.WAYPOINT);
 		String name = s.selected == null ? "Waypoint" : model.name(s.selected);
-		int max = journal.getWidth() > 0 && journal.getWidth() < 360 ? 13 : 22; // all three tabs always fit on one row
-		wp.setText(name.length() > max ? name.substring(0, max - 1).trim() + "…" : name);
+		wp.setText(name);                 // TabRowLayout shrinks this tab and the button ellipsizes it, at any width
+		wp.setToolTipText(s.selected == null ? null : name);
+		wp.getParent().revalidate();
 		wp.setEnabled(s.selected != null);
 		for (Map.Entry<AscentState.Tab, Tab> e : tabs.entrySet()) e.getValue().selected = e.getKey() == s.tab;
 		repaint();
@@ -949,6 +952,43 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	}
 
 	/** Journal tab. */
+	/**
+	 * One row of journal tabs that never wraps: Expedition and Ledger keep their natural width and the
+	 * waypoint tab takes what is left (its label ellipsizes), so all three stay visible and clickable at any
+	 * journal width. FlowLayout wrapped the Ledger tab onto a second row that BorderLayout.NORTH never showed.
+	 */
+	static final class TabRowLayout implements LayoutManager {
+		private static final int GAP = 2;
+		@Override public void addLayoutComponent(String name, Component comp) { }
+		@Override public void removeLayoutComponent(Component comp) { }
+		@Override public Dimension preferredLayoutSize(Container parent) {
+			Insets in = parent.getInsets();
+			int w = 0, h = 0;
+			for (Component c : parent.getComponents()) { Dimension d = c.getPreferredSize(); w += d.width + GAP; h = Math.max(h, d.height); }
+			return new Dimension(in.left + in.right + w, in.top + in.bottom + h);
+		}
+		@Override public Dimension minimumLayoutSize(Container parent) {
+			Insets in = parent.getInsets();
+			return new Dimension(in.left + in.right, preferredLayoutSize(parent).height);
+		}
+		@Override public void layoutContainer(Container parent) {
+			Insets in = parent.getInsets();
+			Component[] cs = parent.getComponents();
+			int avail = parent.getWidth() - in.left - in.right - GAP * Math.max(0, cs.length - 1);
+			int fixed = 0, flex = -1;
+			for (int i = 0; i < cs.length; i++) {
+				if ("pf-ascent-tab-waypoint".equals(cs[i].getName())) flex = i; else fixed += cs[i].getPreferredSize().width;
+			}
+			int x = in.left, h = parent.getHeight() - in.top - in.bottom;
+			for (int i = 0; i < cs.length; i++) {
+				int pref = cs[i].getPreferredSize().width;
+				int w = i == flex ? Math.max(28, Math.min(pref, avail - fixed)) : pref;
+				cs[i].setBounds(x, in.top, w, h);
+				x += w + GAP;
+			}
+		}
+	}
+
 	static final class Tab extends JButton {
 		private static final long serialVersionUID = 1L;
 		boolean selected;

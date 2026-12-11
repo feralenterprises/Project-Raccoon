@@ -140,13 +140,17 @@ final class AscentCanvas extends JComponent {
 		g.drawImage(terrain, 0, (int) L.minY, (int) L.width, (int) Math.round(terrain.getHeight() * ts), null);
 		Rectangle2D view = new Rectangle2D.Double(-tx / k - 200, -ty / k - 200, vw / k + 400, vh / k + 400);
 		hits.clear();
-		paintBandText(g, m, L);
-		paintTrails(g, m, L);
+		try { paintBandText(g, m, L); } catch (RuntimeException failed) { reportPaintFailure(failed); }
+		try { paintTrails(g, m, L); } catch (RuntimeException failed) { reportPaintFailure(failed); }
 		Dim dim = dimming(m, L);
-		paintThreads(g, m, L, dim);
+		try { paintThreads(g, m, L, dim); } catch (RuntimeException failed) { reportPaintFailure(failed); }
 		for (Item it : L.items) {
 			if (!view.contains(it.x, it.y)) continue;
-			paintItem(g, m, L, it, dim);
+			try {
+				paintItem(g, m, L, it, dim);
+			} catch (RuntimeException failed) {
+				reportPaintFailure(failed); // one bad waypoint must never stop the rest of the atlas from drawing
+			}
 		}
 		if (L.fog != null) paintFogLabel(g, m, L);
 		g.setTransform(base);
@@ -157,6 +161,17 @@ final class AscentCanvas extends JComponent {
 		g.setPaint(new GradientPaint(0, 0, new Color(5, 3, 1, 90), 0, vh * 0.22f, new Color(5, 3, 1, 0)));
 		g.fillRect(0, 0, vw, (int) (vh * 0.22));
 		g.dispose();
+	}
+
+	private boolean paintFailureReported;
+	/** The first drawing failure, kept so tests can prove a full animated paint is clean. */
+	RuntimeException firstPaintFailure;
+
+	private void reportPaintFailure(RuntimeException e) {
+		if (paintFailureReported) return;
+		paintFailureReported = true;
+		firstPaintFailure = e;
+		System.err.println("Pathfinder Ascent: a map element failed to draw and was skipped: " + e);
 	}
 
 	// ------------------------------------------------------------------ terrain (cached)
@@ -584,7 +599,7 @@ final class AscentCanvas extends JComponent {
 		g.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.setColor(alpha(new Color(0x2a0d04), 0.5 * strength));
 		g.draw(path);
-		g.setStroke(new BasicStroke((float) (1.6 + 1.6 * strength), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 4, new float[]{8, 6}, (float) -phase));
+		g.setStroke(new BasicStroke((float) (1.6 + 1.6 * strength), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 4, new float[]{8, 6}, (float) (14 - phase % 14)));  // dash phase must be >= 0: flows toward the step
 		g.setColor(alpha(new Color(0xffb066), 0.45 + 0.5 * strength));
 		g.draw(path);
 	}
