@@ -10,9 +10,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * What the player is doing in the Ascent, shared by the sidebar and the atlas window so both always show the same
- * selection. One instance per Pathfinder page; the page is rebuilt for every account scope, so nothing here crosses
- * accounts. Personal leads outlive a page but are keyed by account and goal, held in memory only and never written.
- * Previews are hypothetical planner inputs: never persisted, never shared, cleared with the page.
+ * selection. One instance per account, kept by {@link GoalSession} in memory for this client run so a log-out, world
+ * hop or page rebuild returns the player to the same climb; never written to disk and never shown to another account
+ * or while signed out. Personal leads are keyed by account and goal the same way. Previews are hypothetical planner
+ * inputs: never persisted, never shared.
  */
 final class AscentState implements AscentLayout.Disclosure {
 	enum Tab { EXPEDITION, WAYPOINT, LEDGER }
@@ -49,13 +50,16 @@ final class AscentState implements AscentLayout.Disclosure {
 	boolean spoilers;
 	/** Skill to previewed level (hypothetical; the account is never changed). */
 	final Map<String, Integer> previews = new TreeMap<>();
+	/** Last atlas view for {@link #viewGoal}: zoom, world centre x, world centre y. */
+	double[] view;
+	String viewGoal;
 
 	AscentState(String account) { this.account = account; }
 
 	/** A new destination starts its own climb: disclosure, selection and focus reset; leads and previews stay. */
 	void goalChanged() {
 		selected = null; from = null; tab = Tab.EXPEDITION; charted = null; expanded.clear(); road = false; focus = null;
-		query = ""; filter = AscentModel.Filter.ALL; ledgerScroll = 0;
+		query = ""; filter = AscentModel.Filter.ALL; ledgerScroll = 0; view = null; viewGoal = null;
 	}
 
 	String lead(String goal) { return account == null || goal == null ? null : LEADS.get(account + "|" + goal); }

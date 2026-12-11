@@ -49,7 +49,22 @@ public final class AscentTests {
 	private static final String DT2 = "DESERT_TREASURE_II", OSF = "ONE_SMALL_FAVOUR";
 	private static int pass, fail;
 
+	/**
+	 * Every check drives Swing components, so the whole run happens on the event thread, as Swing requires. Run from
+	 * the main thread, the atlas's own deferred work (scroll restores, sprite repaints) could lay out the same
+	 * components at the same moment and fail at random.
+	 */
 	public static void main(String[] args) throws Exception {
+		Exception[] failed = new Exception[1];
+		javax.swing.SwingUtilities.invokeAndWait(() -> {
+			try { run(args); } catch (Exception e) { failed[0] = e; }
+		});
+		if (failed[0] != null) throw failed[0];
+		System.out.println(pass + " Ascent checks passed, " + fail + " failed.");
+		System.exit(fail > 0 ? 1 : 0);
+	}
+
+	static void run(String[] args) throws Exception {
 		Path out = args.length > 0 ? Paths.get(args[0]) : null;
 		if (out != null) Files.createDirectories(out);
 		UiContext ui = new UiContext(new DefaultFontSource(), assets(System.getProperty("ascent.sprites")));
@@ -134,6 +149,36 @@ public final class AscentTests {
 		check("ISO-4 signed out shows no plan: no previous or sample account data", iso.ascent() == null && !iso.signedIn());
 		AscentSidebar out0 = new AscentSidebar(ui, iso, (a, b) -> { });
 		check("ISO-5 the signed-out sidebar asks to sign in", textOf(out0).contains("Sign in"));
+
+		// ---------- the climb survives a log-out (every scope change rebuilds the Pathfinder page and its session)
+		{
+			GoalSession.forgetForTests();
+			GoalSession kept = new GoalSession(midSnapshot(), clock);
+			kept.setGoal(DT2);
+			String pick = kept.ascent().legs.get(0).get(0);
+			kept.ascentState().selected = pick;
+			kept.ascentState().tab = AscentState.Tab.LEDGER;
+			kept.ascentState().filter = AscentModel.Filter.SUPPLIES;
+			kept.ascentState().view = new double[]{1.3, 500, 800};
+			kept.ascentState().viewGoal = kept.ascent().goalId;
+			kept.preview("HERBLORE", 70);
+			GoalSession loggedOut = new GoalSession(FixtureSnapshot.builder(AccountScope.signedOut(3)).build(), clock);
+			check("KEEP-1 signed out after a log-out: a fresh page shows nothing, not the saved climb", loggedOut.ascent() == null && loggedOut.ascentState().selected == null && loggedOut.ascentState().previews.isEmpty());
+			GoalSession other = new GoalSession(GoalMapTests.freshSnapshot(), clock);
+			check("KEEP-2 another account logging in gets its own clean climb (default destination, nothing selected)",
+				GoalSession.DEFAULT_GOAL.equals(other.goal()) && other.ascentState().selected == null && other.ascentState().previews.isEmpty() && other.ascentState().view == null);
+			GoalSession back = new GoalSession(midSnapshot(), clock);
+			AscentState bs = back.ascentState();
+			check("KEEP-3 logging back in restores the destination, selection, journal tab, ledger filter, previews and map view",
+				DT2.equals(back.goal()) && pick.equals(bs.selected) && bs.tab == AscentState.Tab.LEDGER && bs.filter == AscentModel.Filter.SUPPLIES
+				&& Integer.valueOf(70).equals(bs.previews.get("HERBLORE")) && bs.view != null && bs.view[0] == 1.3 && back.ascent().anyPreview);
+			back.back();
+			check("KEEP-4 destination history survives too (Back returns to the earlier destination)", GoalSession.DEFAULT_GOAL.equals(back.goal()));
+			GoalSession.forgetForTests();
+			GoalSession restarted = new GoalSession(midSnapshot(), clock);
+			check("KEEP-5 the saved climb lives in this client run's memory only (a restart starts clean)", GoalSession.DEFAULT_GOAL.equals(restarted.goal()) && restarted.ascentState().selected == null);
+GoalSession.forgetForTests();
+		}
 
 		// ---------- destination picker: a tree, completed goals hidden, search still finds them
 		GoalSession pk = session("late", clock);
@@ -324,14 +369,13 @@ public final class AscentTests {
 				check("TAB-1 " + sz[0] + "x" + sz[1] + ": Expedition, waypoint and Ledger tabs all visible on one row (" + ts.ascent().name(longest) + ")", ok);
 			}
 		}
-		System.out.println(pass + " Ascent checks passed, " + fail + " failed.");
-		if (fail > 0) System.exit(1);
 	}
 
 	// ---------------------------------------------------------------- helpers
 
 	static GoalSession session(String acct, Clock clock) {
 		FixtureSnapshot s = "fresh".equals(acct) ? GoalMapTests.freshSnapshot() : "mid".equals(acct) ? midSnapshot() : lateSnapshot();
+		GoalSession.forgetForTests();   // each check starts from a new client run; KEEP-* covers the memory itself
 		return new GoalSession(s, clock);
 	}
 
