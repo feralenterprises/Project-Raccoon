@@ -87,6 +87,19 @@ public final class ZulrahStudy extends JPanel implements HeightForWidth, Disposa
 		choices.setForeground(CREAM);
 		choices.setBorder(BorderFactory.createLineBorder(new Color(0x8f744f)));
 		choices.setUI(new BasicComboBoxUI() {
+			@Override public void paintCurrentValueBackground(Graphics g, Rectangle bounds, boolean focused) {
+				g.setColor(new Color(focused ? 0x51432e : 0x302b21));
+				g.fillRect(bounds.x, bounds.y, bounds.width, bounds.height);
+			}
+			@Override public void paintCurrentValue(Graphics source, Rectangle bounds, boolean focused) {
+				Graphics g = source.create();
+				g.clipRect(bounds.x, bounds.y, bounds.width, bounds.height);
+				g.setFont(choices.getFont());
+				g.setColor(CREAM);
+				int baseline = bounds.y + (bounds.height - g.getFontMetrics().getHeight()) / 2 + g.getFontMetrics().getAscent();
+				g.drawString(shortName((StudyTreatment) choices.getSelectedItem()), bounds.x + 4, baseline);
+				g.dispose();
+			}
 			@Override protected JButton createArrowButton() {
 				JButton arrow = new JButton("▾");
 				arrow.setBackground(new Color(0x4d402d));
@@ -102,8 +115,6 @@ public final class ZulrahStudy extends JPanel implements HeightForWidth, Disposa
 				setBackground(new Color(selected ? 0x51432e : 0x302b21));
 				setForeground(CREAM);
 				setBorder(BorderFactory.createEmptyBorder(2, 5, 2, 3));
-				if (index == -1 && value == StudyTreatment.CHRONICLE) setText("Field Chronicle");
-				if (index == -1 && value == StudyTreatment.AUTHENTIC) setText("Old School");
 				return this;
 			}
 		});
@@ -113,6 +124,8 @@ public final class ZulrahStudy extends JPanel implements HeightForWidth, Disposa
 		motion.setBackground(new Color(0x382e21));
 		motion.setForeground(CREAM);
 		motion.setRolloverEnabled(false);
+		motion.setContentAreaFilled(false);
+		motion.setOpaque(true);
 		motion.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(new Color(0x927650)),
 			BorderFactory.createEmptyBorder(3, 7, 3, 7)));
 		motion.setToolTipText("Toggle scenery motion");
@@ -141,6 +154,12 @@ public final class ZulrahStudy extends JPanel implements HeightForWidth, Disposa
 
 	void setMotion(boolean enabled) { motion.setSelected(enabled); applyMotion(); }
 	boolean ready() { return actor != null && layers.size() == StudyTreatment.values().length; }
+
+	private static String shortName(StudyTreatment treatment) {
+		if (treatment == StudyTreatment.CHRONICLE) return "Field Chronicle";
+		if (treatment == StudyTreatment.AUTHENTIC) return "Old School";
+		return treatment.toString();
+	}
 
 	private void applyMotion() {
 		motion.setText(motion.isSelected() ? "Motion on" : "Motion off");
