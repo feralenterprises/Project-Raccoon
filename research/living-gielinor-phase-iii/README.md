@@ -71,6 +71,10 @@ and DropOdds.
   `jagexcache/oldschool/LIVE`). Exports (`lab-assets/`) and lab screenshots contain Jagex imagery and must not be
   committed or packaged.
 
+## Package size
+
+CI classpath-lock (ubuntu, Temurin 11.0.33, real RuneLite 1.13.8): the `raccoon-r02-playtest-host.jar` is 5,144,688 bytes for this branch and 4,979,612 bytes for the baseline `test/r02-windows-playtest` (ada9b70). The delta is **+165,076 bytes (+161.2 KiB)**, and the total is 4.91 MiB, under the 10 MiB limit.
+
 ## Performance
 
 These are lab measurements, not client measurements: Xvfb, software Java2D, 2 vCPU. Zulrah is on screen at 265 px, with a
