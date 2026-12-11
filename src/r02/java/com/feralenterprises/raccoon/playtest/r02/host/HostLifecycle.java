@@ -175,6 +175,11 @@ public final class HostLifecycle {
 	/** The normal account experience is the default. */
 	public boolean play() { return !MODE_REVIEW.equals(props.getProperty(MODE)); }
 
+	private com.feralenterprises.raccoon.playtest.r02.panel.activity.living.ZulrahStudy.Assets zulrahStudy;
+
+	/** Opt-in research fixture, installed before mount. EDT. */
+	public void setZulrahStudy(com.feralenterprises.raccoon.playtest.r02.panel.activity.living.ZulrahStudy.Assets assets) { zulrahStudy = assets; }
+
 	/** Any thread: a live reading from the game client (PLAY mode only; ignored before mount and after stop). */
 	public void live(LiveObservation o) {
 		// Coalesced: readings arrive on every XP drop and container change; only the newest pending one is published.
@@ -453,6 +458,7 @@ public final class HostLifecycle {
 				}
 			}
 		}
+		s.composition().setZulrahStudy(zulrahStudy);
 		sidebarWidthMount.accept(s.shell());
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);

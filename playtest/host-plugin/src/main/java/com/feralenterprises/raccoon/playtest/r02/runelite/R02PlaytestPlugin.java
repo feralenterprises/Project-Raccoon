@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.host.HostLifecycle;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.NameAudit;
 import com.feralenterprises.raccoon.playtest.r02.host.PlaytestSession;
+import com.feralenterprises.raccoon.playtest.r02.panel.activity.living.ZulrahStudy;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -157,6 +158,8 @@ public class R02PlaytestPlugin extends Plugin {
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
+		if (Boolean.getBoolean(ZulrahStudy.ENABLE))
+			host.setZulrahStudy(new ZulrahCacheAssets(client, clientThread, spriteManager));
 		boolean inheritBurrow = host.play();
 		if (configManager != null) host.setTypographyPreferences(key -> {
 			String saved = configManager.getConfiguration(TYPOGRAPHY_GROUP, key);

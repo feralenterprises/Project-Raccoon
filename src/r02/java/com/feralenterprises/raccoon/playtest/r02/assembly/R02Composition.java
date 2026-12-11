@@ -16,6 +16,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.Lane;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Environment;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteContext;
+import com.feralenterprises.raccoon.playtest.r02.panel.activity.living.ZulrahStudy;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
 import com.feralenterprises.raccoon.ui.component.StateNotice;
@@ -172,7 +173,12 @@ public final class R02Composition implements Disposable {
 		shell.showAccount(source, s.scope());
 	}
 
+	private ZulrahStudy.Assets zulrahStudy;
+
+	public void setZulrahStudy(ZulrahStudy.Assets assets) { requireEdt(); zulrahStudy = assets; }
+
 	private JComponent page(RouteId r) {
+		if (r == RouteId.ACTIVITY && zulrahStudy != null) return new ZulrahStudy(zulrahStudy, () -> ui.look() != null && ui.look().skin.clock.reducedMotion());
 		if (unavailable != null && !referenceRoute(r)) return new StateNotice(ui, unavailable);
 		RouteRegistration reg = registrations.get(r);
 		if (reg == null) return Placeholder.forDestination(ui, nav.destination(r.id()));

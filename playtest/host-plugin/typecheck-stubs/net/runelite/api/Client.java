@@ -3,6 +3,9 @@ public interface Client {
 	default boolean isMenuOpen() { return false; }
 	default net.runelite.api.widgets.Widget getDraggedWidget() { return null; }
 	GameState getGameState();
+	default ModelData loadModelData(int id) { return null; }
+	default Animation loadAnimation(int id) { return null; }
+	default Model applyTransformations(Model model, Animation a, int frameA, Animation b, int frameB) { return null; }
 	default Point getMouseCanvasPosition() { return null; }
 	default int getMouseCurrentButton() { return 0; }
 	default SpritePixels createItemSprite(int id, int quantity, int border, int shadowColor, int stackable, boolean noted, int scale) { return null; }
