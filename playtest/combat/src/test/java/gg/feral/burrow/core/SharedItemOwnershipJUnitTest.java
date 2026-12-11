@@ -91,7 +91,7 @@ class SharedItemOwnershipJUnitTest {
             energy.idsHighestDoseFirst());
         assertEquals(Set.of(ItemID.STAMINA_POTION4, ItemID.STAMINA_POTION3, ItemID.STAMINA_POTION2, ItemID.STAMINA_POTION1),
             new HashSet<>(SharedItemOwnership.doseIds("stamina")));
-        assertEquals(catalogPotions + 1, SharedItemOwnership.potionFamilies().size());
+        assertEquals(catalogPotions, SharedItemOwnership.potionFamilies().size());
         assertTrue(SharedItemOwnership.doseIds("not-a-potion").isEmpty());
         assertTrue(SharedItemOwnership.potionDose(SHARK).isEmpty());
     }

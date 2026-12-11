@@ -10,14 +10,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
-import net.runelite.api.ItemID;
 
 /**
  * Shared potion-dose and ownership lookup for later Best in Bank, activity, preset, pre-pot, and
  * supply-substitution work.
  *
  * <p>Potion item IDs come from {@link SupplyCatalog} (one family per potion, doses 4 then 3 then 2 then 1).
- * The clue energy potion uses the same RuneLite {@link ItemID} constants as {@code CluePreparation}.
  * This class does not keep a second copy of the catalog IDs. {@link DoseFamilies} is the legacy
  * Best in Bank facade over twelve of those families; it is not a competing registry.
  *
@@ -214,9 +212,6 @@ public final class SharedItemOwnership {
             }
             register(byKey, byId, new DoseFamily(family.key(), family.name(), ids, "SupplyCatalog"));
         }
-        register(byKey, byId, new DoseFamily("energy", "Energy potion", List.of(
-            ItemID.ENERGY_POTION4, ItemID.ENERGY_POTION3, ItemID.ENERGY_POTION2, ItemID.ENERGY_POTION1),
-            "RuneLite ItemID.ENERGY_POTION4/3/2/1 used by CluePreparation"));
         BY_KEY = Collections.unmodifiableMap(byKey);
         BY_ID = Collections.unmodifiableMap(byId);
     }

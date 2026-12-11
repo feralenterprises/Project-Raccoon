@@ -200,11 +200,18 @@ public interface CombatAdvisor {
 	/** One planned slot. {@code owned}: the shown item is in the player's verified stock (never true for a guess). */
 	final class Cell {
 		public enum Kind { OWNED, EMPTY, NOT_OWNED, UNKNOWN }
+		public enum Warning { NONE, CAUTION, SIGNIFICANT }
 		public final Kind kind;
 		public final int itemId, quantity, plannedId;
 		public final String name, note;
+		public final Warning warning;
 
 		public Cell(Kind kind, int itemId, int quantity, int plannedId, String name, String note) {
+			this(kind, itemId, quantity, plannedId, name, note, Warning.NONE);
+		}
+
+		public Cell(Kind kind, int itemId, int quantity, int plannedId, String name, String note, Warning warning) {
+			this.warning = Objects.requireNonNull(warning);
 			this.kind = Objects.requireNonNull(kind);
 			if (kind == Kind.OWNED && (itemId <= 0 || quantity <= 0)) throw new IllegalArgumentException("an owned cell has an item");
 			this.itemId = itemId; this.quantity = quantity; this.plannedId = plannedId;

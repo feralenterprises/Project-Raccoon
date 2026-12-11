@@ -94,7 +94,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private boolean riskOpen, planDetailsOpen;
 	private TextBlock bankTitle;
 	private boolean showingUpdatingPlan;
-	private Source source = Source.WIKI;
+	private Source gearSource = Source.BANK;
+
+	private Source source() {
+		if (activity()) return Source.WIKI;
+		return gearSource == Source.CUSTOM && !context.snapshot().scope().signedIn() && !context.preview()
+			? Source.BANK : gearSource;
+	}
 	private boolean showDifferences, notesOpen = true, dropsOpen;
 	private JComponent slotOpener;
 	private Point slotScroll;
@@ -158,13 +164,13 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			if (swapHighlight != null) swapHighlight.validate(this, CombatEvidence.swapAuthority(evidence(s)));
 			if (saved != null && !saved.account.equals(s.scope().account()) || savedRequested && !s.scope().live()) {
 				saved = null; savedRequested = false; setupMessage = ""; chosenSetup.clear();
-				if (source == Source.CUSTOM) refreshBody();
+				if (source() == Source.CUSTOM) refreshBody();
 			}
 			// A relevant change (another account, a bank, carried-item or level change; not an XP drop) retires the plan
 			// and any outstanding request; Best in Bank and Custom (which saves from it) replan from the new evidence.
 			boolean dropped = bankPlan.invalidate(evidence(s));
 			if (dropped || pendingPlan != null && !pendingPlan.matches(bankKey(), evidence(s))) retirePlanRequest();
-			if (source != Source.BANK && source != Source.CUSTOM) return;
+			if (source() != Source.BANK && source() != Source.CUSTOM) return;
 			offerBankPreparation(); // publish the current preparation or its status in one update
 			if (refreshed || dropped || showingUpdatingPlan && updatingBankPlan() == null) {
 				// Game-driven updates must leave keyboard focus with the player.
@@ -175,7 +181,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			}
 		});
 		renderHero();
-		refreshBody();
+		refreshBody(false);
+		SwingUtilities.invokeLater(() -> {
+			if (!disposed && source() == Source.BANK) requestBankPlan(context.snapshot());
+		});
 	}
 
 	private String name(Encounter e) {
@@ -275,7 +284,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			retirePlanRequest();
 		}
 		selected = encounter;
-		if (activity()) source = Source.WIKI;
 		search.setText("");
 		filter("");
 		showDifferences = false;
@@ -350,12 +358,12 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private String style() {
 		List<String> chosen = selectedStyles();
-		return source == Source.WIKI && chosen.size() > 1 ? selected.switchPrimary : chosen.get(0);
+		return source() == Source.WIKI && chosen.size() > 1 ? selected.switchPrimary : chosen.get(0);
 	}
 
 	private List<List<String>> switchStyleCombinations() {
-		if (source == Source.BANK) return bankPermitted() ? context.combatAdvisor().switchStyleCombinations(name(selected)) : List.of();
-		if (source != Source.WIKI || "compare-only".equals(selected.switchMode)
+		if (source() == Source.BANK) return bankPermitted() ? context.combatAdvisor().switchStyleCombinations(name(selected)) : List.of();
+		if (source() != Source.WIKI || "compare-only".equals(selected.switchMode)
 				|| !selected.kits.containsKey(selected.switchPrimary)) return List.of();
 		List<String> combined = new ArrayList<>();
 		combined.add(selected.switchPrimary);
@@ -377,16 +385,20 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private String kitKey() { return selected.key + "|" + style(); }
 
 	private Kit shownKit() {
-		if (source == Source.BANK) return bankKit();
-		if (source == Source.CUSTOM && storesSetups()) {
+		if (source() == Source.BANK) return bankKit();
+		if (source() == Source.CUSTOM && storesSetups()) {
 			CombatAdvisor.Loadout l = chosenSetup();
 			return l == null ? null : Kit.ofSlots(slots(l.gear, 11), slots(l.inventory, 28));
 		}
-		if (source == Source.WIKI || source == Source.CUSTOM && copiedKits.contains(kitKey())) return selected.kits.get(style());
+		if (source() == Source.WIKI || source() == Source.CUSTOM && copiedKits.contains(kitKey())) return selected.kits.get(style());
 		return null;
 	}
 
 	private void refreshBody() {
+		refreshBody(true);
+	}
+
+	private void refreshBody(boolean requestPlan) {
 		long controls = ++swapControls;
 		if (highlightPlanKey != null && !highlightPlanKey.equals(bankKey())) clearSwap();
 		if (slotOpener != null) closeSlot(false);
@@ -397,15 +409,16 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Kit example = selected.kits.get(style());
 		Kit kit = shownKit();
 		Card prep = card("Prepare your kit");
-		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() || !context.snapshot().scope().signedIn() && !context.preview() ? List.of(Source.WIKI) : List.of(Source.values()),
+		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() ? List.of(Source.WIKI) : !context.snapshot().scope().signedIn() && !context.preview()
+			? List.of(Source.WIKI, Source.BANK) : List.of(Source.values()),
 			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
-			if (source != s) {
+			if (source() != s) {
 				clearSwap();
 				retirePlanRequest();
 				bankPlan.forgetPrevious(); // another gear source retires any Updating display
 				planDetailsOpen = false;
 			}
-			source = s;
+			if (!activity()) gearSource = s;
 			showDifferences = false;
 			refreshBody();
 			restore(this, bodyControl("outfit-source"), null);
@@ -432,9 +445,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			}
 		};
 		sources.setName("outfit-source");
-		sources.restore(source);
+		sources.restore(source());
 		prep.addAll(note(ui, "Gear source"), sources, styleButtons());
-		switch (source) {
+		switch (source()) {
 			case WIKI:
 				prep.add(title(ui, example == null ? "No verified loadout fixture" : example.label));
 				prep.add(example == null ? note(ui, "No equipment or supply plan recovered.") : preparationCheck(example));
@@ -444,7 +457,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 				if (objective != null) prep.add(objective);
 				JComponent switchLimit = switchLimitControl();
 				if (switchLimit != null) prep.add(switchLimit);
-				requestBankPlan(context.snapshot());
+				if (requestPlan) requestBankPlan(context.snapshot());
 				break;
 			case CUSTOM:
 				if (storesSetups()) { customSetups(prep, example); break; }
@@ -457,28 +470,33 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 					restore(this, bodyControl("outfit-custom"), null);
 				}));
 				break;
-			default: throw new AssertionError(source);
+			default: throw new AssertionError(source());
 		}
-		if (source == Source.WIKI && kit != null) addSwitches(prep, kit);
+		if (source() == Source.WIKI && kit != null) addSwitches(prep, kit);
 		body.add(prep);
 		offerBankPreparation();
 
-		CombatAdvisor.Plan plan = source == Source.BANK ? currentBankPlan() : null;
-		CombatAdvisor.Plan updating = source == Source.BANK && plan == null ? updatingBankPlan() : null;
+		CombatAdvisor.Plan plan = source() == Source.BANK ? currentBankPlan() : null;
+		CombatAdvisor.Plan updating = source() == Source.BANK && plan == null ? updatingBankPlan() : null;
 		showingUpdatingPlan = updating != null;
 		JLabel badge = plan != null || showingUpdatingPlan ? readinessBadge(plan == null ? null : plan.status) : null;
 		Card equipment = card("Equipment", true, badge);
-		Expandable details = source == Source.BANK ? bankEquipmentDetails(equipment, plan, updating, risk) : null;
+		Expandable details = source() == Source.BANK ? bankEquipmentDetails(equipment, plan, updating, risk) : null;
 		equipment.add(note(ui, kit == null ? "Unknown" : styleLabel()));
 		equipment.add(grid(kit == null ? Collections.nCopies(11, Slot.UNKNOWN) : kit.gear, true));
 		if (details != null) equipment.add(details);
-		equipment.add(note(ui, "? Unknown · blank = known empty · sprite = supplied"));
+		if (source() != Source.BANK) equipment.add(note(ui, "? Unknown · blank = known empty · sprite = supplied"));
 		body.add(equipment);
 
 		Card inventory = card("Inventory");
 		long supplied = kit == null ? 0 : kit.inventory.stream().filter(s -> s.state == Slot.State.SUPPLIED).count();
-		inventory.add(note(ui, kit == null ? "Unknown" : supplied + " / 28"));
-		inventory.add(grid(kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory, false));
+		CombatAdvisor.Plan displayed = plan == null ? updating : plan;
+		boolean bank = source() == Source.BANK;
+		List<CombatAdvisor.Cell> recommendations = displayed == null ? List.of() : displayed.inventory;
+		if (kit != null) inventory.add(note(ui, supplied + " / 28"));
+		if (bank && plan != null && !plan.readiness.isEmpty()) inventory.add(note(ui, plan.readiness.get(0)));
+		List<Slot> inventorySlots = kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory;
+		inventory.add(grid(inventorySlots, false, bank && kit != null ? recommendations : List.of(), bank));
 		body.add(inventory);
 		addGearSwaps(kit == null ? null : plan, controls);
 
@@ -512,7 +530,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 				for (CombatAdvisor.SwapSet set : plan.swapSets) {
 					RButton button = new RButton(ui, "Highlight swap · " + swapName(set));
 					button.addActionListener(event -> {
-						if (disposed || controls != swapControls || source != Source.BANK || !key.equals(bankKey())) return;
+						if (disposed || controls != swapControls || source() != Source.BANK || !key.equals(bankKey())) return;
 						if (trackPlanningScope(context.snapshot())) { refreshBody(); return; }
 						CombatAdvisor.Plan current = currentBankPlan();
 						if (current != null && current.swapSets.contains(set)
@@ -561,6 +579,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}
 		if (updating != null) {
 			equipment.add(note(ui, "Showing the previous bank or inventory result while Best in Bank updates. Saving waits for the new plan."));
+		} else if (plan.showsEquipment() && plan.trust != null) {
+			String trust = plan.trust;
+			if (trust.startsWith("HISTORICAL BANK MEMORY") || trust.startsWith("STALE ·"))
+				equipment.add(note(ui, "Previously observed stock · recheck your bank"));
+			else if (trust.startsWith("BANK AS OF CLOSE") || trust.startsWith("AS OF BANK CLOSE"))
+				equipment.add(note(ui, "Stock observed at bank close"));
+			else if (trust.startsWith("LIVE ·"))
+				equipment.add(note(ui, "Bank stock observed live"));
 		}
 		PrepSections sections = PrepSections.of(plan == null ? updating : plan);
 		StackPanel details = new StackPanel(4);
@@ -633,7 +659,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}
 
 		String account = s.scope().account();
-		if (source == Source.CUSTOM && storesSetups()) {
+		if (source() == Source.CUSTOM && storesSetups()) {
 			CombatAdvisor.Loadout loadout = chosenSetup();
 			BankPreparation savedPreparation = loadout == null ? null : BankPreparation.of(account, s.scope().epoch(),
 				null, loadout.name, loadout.gear, loadout.inventory, null);
@@ -642,7 +668,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 				return;
 			}
 		}
-		if (source != Source.BANK || !bankSupportsSelectedStyles()) {
+		if (source() != Source.BANK || !bankSupportsSelectedStyles()) {
 			board.retract();
 			return;
 		}
@@ -804,7 +830,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (!s.scope().live()) return;
 		if (advisor.neverRisk(s.scope().account()) == null) {
 			advisor.loadWilderness(s, () -> {
-				if (source == Source.CUSTOM && s.scope().equals(context.snapshot().scope())) refreshBody();
+				if (source() == Source.CUSTOM && s.scope().equals(context.snapshot().scope())) refreshBody();
 			});
 			TextBlock reading = note(ui, "Reading your Never Risk items…");
 			reading.setName("outfit-wilderness-check");
@@ -915,7 +941,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private void setupsArrived(CombatAdvisor.Loadouts r) {
 		if (!r.account.equals(context.snapshot().scope().account())) return; // a retired page has no account
 		saved = r;
-		if (source == Source.CUSTOM) refreshBody();
+		if (source() == Source.CUSTOM) refreshBody();
 	}
 
 	private void setupsChanged(CombatAdvisor.Loadouts r, String key, String chosenId) {
@@ -923,7 +949,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		saved = r; // the store's own view after the change (an unreadable store says so and refuses writes)
 		if (chosenId != null) chosenSetup.put(key, chosenId);
 		setupMessage = r.message;
-		if (source == Source.CUSTOM) {
+		if (source() == Source.CUSTOM) {
 			refreshBody();
 			restore(this, bodyControl("outfit-source"), null);
 		}
@@ -1013,7 +1039,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			if (pendingPlan != r || (swapHighlight != null && swapHighlight.epoch() != requestedSwapEpoch)) return;
 			pendingPlan = null;
 			if (!s.scope().equals(context.snapshot().scope()) || s.generation() != context.snapshot().generation()
-					|| !bankPermitted() || source != Source.BANK && source != Source.CUSTOM) return;
+					|| !bankPermitted() || source() != Source.BANK && source() != Source.CUSTOM) return;
 			Boolean changed = bankPlan.deliver(r, plan, bankKey(), evidence(context.snapshot()));
 			if (changed != null && swapHighlight != null) {
 				SwapHighlight.Selection active = swapHighlight.selected();
@@ -1028,7 +1054,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}));
 	}
 
-	/** A recommendable plan as slots: owned items are sprites; empty stays blank; anything else (not owned, unknown) is "?". */
+	/** Only allocated items receive sprites. Inventory explanations use the matching plan cells. */
 	private Kit bankKit() {
 		CombatAdvisor.Plan plan = currentBankPlan();
 		if (plan == null) plan = updatingBankPlan(); // display only while the new plan is prepared
@@ -1106,7 +1132,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			};
 			button.setName("outfit-style-" + style);
 			button.setSelected(chosen.contains(style));
-			boolean bank = source == Source.BANK && bankPermitted();
+			boolean bank = source() == Source.BANK && bankPermitted();
 			boolean supported = bank && context.combatAdvisor().supports(name(selected), style);
 			boolean swapStyle = combinations.stream().anyMatch(combo -> combo.contains(style));
 			button.setEnabled(styleEnabled(selected.kits.containsKey(style), supported || swapStyle));
@@ -1267,15 +1293,15 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private JComponent prepNotes(Kit example, Kit kit) {
 		StackPanel details = new StackPanel(4);
-		if (source == Source.WIKI && example != null) {
+		if (source() == Source.WIKI && example != null) {
 			details.add(text(ui, example.note));
 			details.add(note(ui, example.evidence));
 			if (!example.issues.isEmpty()) details.add(note(ui, "Evidence conflicts: " + String.join("; ", example.issues)));
-		} else if (source == Source.WIKI) {
+		} else if (source() == Source.WIKI) {
 			details.add(note(ui, "No encounter-specific loadout was recovered. Gear and supplies remain unknown."));
-		} else if (source == Source.BANK) {
+		} else if (source() == Source.BANK) {
 			details.add(note(ui, kit == null ? "Preparation requires a selected Best in Bank plan and verified account state."
-				: "Sprites are items observed in your bank, worn or carried. ? is planned but not owned or not verified."));
+				: "Sprites show allocated items. Hover a supply slot for its preparation details."));
 			CombatAdvisor.Plan plan = currentBankPlan();
 			if (kit != null && plan != null && plan.prePot != null) prePot(details, plan.prePot);
 		} else if (storesSetups()) {
@@ -1285,7 +1311,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			details.add(note(ui, kit == null ? "Preparation is unknown without a custom loadout."
 				: "This demo setup is session-only. Check requirements, supplies and route manually."));
 		}
-		addSource(details, ui, "Wiki strategy", source == Source.WIKI && example != null ? example.source : selected.strategySource);
+		addSource(details, ui, "Wiki strategy", source() == Source.WIKI && example != null ? example.source : selected.strategySource);
 		Expandable section = new Expandable(ui, "Preparation notes", details);
 		section.setExpanded(notesOpen);
 		section.addExpansionListener(open -> notesOpen = open);
@@ -1323,6 +1349,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private JPanel grid(List<Slot> slots, boolean equipment) {
+		return grid(slots, equipment, List.of(), false);
+	}
+
+	private JPanel grid(List<Slot> slots, boolean equipment, List<CombatAdvisor.Cell> recommendations, boolean accountInventory) {
 		JPanel grid = new JPanel(new GridBagLayout());
 		grid.setOpaque(false);
 		grid.setName(equipment ? "outfit-paperdoll" : "outfit-inventory");
@@ -1330,7 +1360,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		for (int index = 0; index < slots.size(); index++) {
 			String label = equipment ? SLOTS[index] : "Inventory " + (index + 1);
 			Slot slot = slots.get(index);
-			RButton control = slotButton(label, slot);
+			CombatAdvisor.Cell recommendation = index < recommendations.size() ? recommendations.get(index) : null;
+			RButton control = slotButton(label, slot, recommendation, accountInventory);
 			control.setName((equipment ? "gear-" : "inventory-") + index);
 			GridBagConstraints c = new GridBagConstraints();
 			c.gridx = equipment ? DOLL[index][0] : index % 4;
@@ -1349,7 +1380,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}
 	}
 
-	private RButton slotButton(String label, Slot slot) {
+	private RButton slotButton(String label, Slot slot, CombatAdvisor.Cell recommendation, boolean accountInventory) {
+		CombatAdvisor.Cell.Warning warning = recommendation == null ? CombatAdvisor.Cell.Warning.NONE : recommendation.warning;
+		String status = inventorySlotStatus(slot, recommendation);
 		RButton control = new RButton(ui, "") {
 			@Override public int heightForWidth(int width) { return 32; }
 			@Override protected void paintComponent(Graphics g) {
@@ -1357,7 +1390,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 				Graphics2D copy = Paints.prepare(g);
 				BufferedImage image = slot.state == Slot.State.SUPPLIED ? itemSprite(slot.id) : null;
 				if (image != null) drawFitted(copy, image, (getWidth() - 34) / 2, (getHeight() - 30) / 2, 34, 30);
-				else if (slot.state != Slot.State.EMPTY) {
+				else if (slot.state != Slot.State.EMPTY && (!accountInventory || slot.state == Slot.State.SUPPLIED)) {
 					String label = slot.state == Slot.State.UNKNOWN ? "?" : Integer.toString(slot.id);
 					copy.setFont(OutfitPanel.this.ui.font(FontRole.QUANTITY));
 					copy.setColor(OutfitPanel.this.ui.palette().muted);
@@ -1368,13 +1401,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 					copy.setColor(ItemSlots.quantityColor(slot.quantity));
 					copy.drawString(ItemSlots.quantityText(slot.quantity), 3, copy.getFontMetrics().getAscent() + 1);
 				}
+				if (warning != CombatAdvisor.Cell.Warning.NONE) {
+					int x = getWidth() - 12;
+					copy.setColor(warning == CombatAdvisor.Cell.Warning.SIGNIFICANT ? new Color(0xff655f) : new Color(0xffcf57));
+					copy.fillPolygon(new int[]{x, x + 10, x + 5}, new int[]{11, 11, 2}, 3);
+					copy.setColor(Color.BLACK);
+					copy.drawLine(x + 5, 5, x + 5, 7);
+					copy.fillRect(x + 5, 9, 1, 1);
+				}
 				copy.dispose();
 			}
 		};
 		control.setPreferredSize(new Dimension(36, 32));
-		control.setToolTipText(label + ": " + slotStatus(slot));
-		control.getAccessibleContext().setAccessibleName(control.getToolTipText());
-		control.addActionListener(event -> showSlot(control, label, slot));
+		control.setToolTipText(status.length() > 70 ? wrappedTooltip(label, status) : label + ": " + status);
+		control.getAccessibleContext().setAccessibleName(label + ": " + status);
+		control.addActionListener(event -> showSlot(control, label, slot, status));
 		control.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "slot");
 		control.getActionMap().put("slot", new AbstractAction() {
 			@Override public void actionPerformed(java.awt.event.ActionEvent e) { control.doClick(); }
@@ -1382,17 +1423,46 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return control;
 	}
 
-	private void showSlot(JComponent opener, String label, Slot slot) {
+	private static String wrappedTooltip(String label, String status) {
+		return "<html><div width='235'>" + html(label) + ": " + html(status) + "</div></html>";
+	}
+
+	private static String html(String text) {
+		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
+	private String inventorySlotStatus(Slot slot, CombatAdvisor.Cell cell) {
+		if (cell == null) return slotStatus(slot);
+		switch (cell.kind) {
+			case OWNED:
+				if (cell.note.isBlank()) return slotStatus(slot);
+				if (cell.warning == CombatAdvisor.Cell.Warning.NONE) return cell.name + ". " + cell.note;
+				String severity = cell.warning == CombatAdvisor.Cell.Warning.SIGNIFICANT ? "Significant compromise. "
+					: "Caution. ";
+				return severity + cell.note;
+			case NOT_OWNED:
+				return (cell.name.isBlank() ? "Supply or switch not packed" : cell.name + " not packed") + descriptionSuffix(cell.note);
+			case UNKNOWN:
+				return (cell.name.isBlank() ? "Supply unverified" : cell.name + " unverified") + descriptionSuffix(cell.note);
+			default: return slotStatus(slot);
+		}
+	}
+
+	private static String descriptionSuffix(String detail) {
+		return detail.isBlank() ? "" : ". " + detail;
+	}
+
+	private void showSlot(JComponent opener, String label, Slot slot, String status) {
 		slotScroll = position(this);
 		slotOpener = opener;
 		detail.removeAll();
 		Card card = card("Slot details");
 		card.add(title(ui, label));
-		card.add(note(ui, slotStatus(slot)));
+		card.add(note(ui, status));
 		if (slot.state == Slot.State.SUPPLIED) {
 			card.add(itemLine(slot.id, "Item ID " + slot.id + " · Quantity " + quantity(slot.quantity)));
-			card.add(note(ui, source == Source.BANK ? "Owned: observed in your bank, worn or carried."
-				: source == Source.CUSTOM && storesSetups() ? "Saved in your custom setup. Ownership is checked in Best in Bank."
+			card.add(note(ui, source() == Source.BANK ? "Owned: observed in your bank, worn or carried."
+				: source() == Source.CUSTOM && storesSetups() ? "Saved in your custom setup. Ownership is checked in Best in Bank."
 				: "Supplied by the selected setup. Account ownership is a separate observation."));
 		}
 		RButton close = button(ui, "Close", "outfit-slot-close", this::localBack);
@@ -1445,8 +1515,6 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
 			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(request.paramId());
 		if (target == null) return;
-		if (source != Source.WIKI) { clearSwap(); retirePlanRequest(); }
-		source = Source.WIKI;
 		select(target);
 	}
 }
