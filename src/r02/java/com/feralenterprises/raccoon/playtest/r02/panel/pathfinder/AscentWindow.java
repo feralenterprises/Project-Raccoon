@@ -5,9 +5,11 @@ import static com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.AscentK
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.Frame;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -23,7 +25,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import javax.swing.BorderFactory;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
@@ -33,23 +35,27 @@ import javax.swing.SwingConstants;
  * The one atlas window for this client run. It outlives the Pathfinder page: a log-out, log-in or world hop discards
  * every account page (shell scope rule), but the window stays open with its size and place. While no page owns it,
  * it shows a neutral signed-out view (never the previous account's data); the next Pathfinder page takes it back.
- * Resizing never depends on the client's window chrome: besides the native edges there is a maximize toggle (header
- * button or double-click on the header) and a drag grip in the bottom-right corner. EDT only.
+ * It is a real top-level window (not a dialog), so Windows gives it everything a normal app window has: the title-bar
+ * maximize button, Snap (drag to an edge, Win+arrows, the snap layouts) and a taskbar entry. The header's Maximize
+ * button and a double-click on the header use that same native maximize; a corner grip resizes it too. EDT only.
  */
 final class AscentWindow {
 	static final Dimension MIN = new Dimension(720, 480);
-	private static JDialog dialog;
+	private static JFrame dialog;
+	private static Runnable onState = () -> { };
 	private static Rectangle restore;
 
 	private AscentWindow() { }
 
 	/** The window, created on first use beside {@code owner}. Null when there is no screen. */
-	static JDialog get(Window owner) {
+	static JFrame get(Window owner) {
 		if (dialog != null) return dialog;
 		if (java.awt.GraphicsEnvironment.isHeadless()) return null;
-		JDialog d = new JDialog(owner, "Pathfinder · The Ascent", JDialog.ModalityType.MODELESS);
+		JFrame d = new JFrame("Pathfinder · The Ascent");
 		d.setName("pf-ascent-window");
-		d.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
+		d.setDefaultCloseOperation(JFrame.HIDE_ON_CLOSE);
+		if (owner != null && !owner.getIconImages().isEmpty()) d.setIconImages(owner.getIconImages());
+		d.addWindowStateListener(e -> { grip(d).setVisible(!maximized()); onState.run(); });
 		d.setResizable(true);
 		d.setMinimumSize(MIN);
 		Rectangle screen = owner == null ? new Rectangle(0, 0, 1600, 1000) : owner.getGraphicsConfiguration().getBounds();
@@ -60,10 +66,18 @@ final class AscentWindow {
 		return d;
 	}
 
-	static JDialog dialog() { return dialog; }
+	static JFrame dialog() { return dialog; }
+
+	/** Told whenever the window is maximized or restored (by the header button, the title bar, Snap or Win+arrows). */
+	static void onStateChange(Runnable r) { onState = r == null ? () -> { } : r; }
+
+	private static Component grip(JFrame d) {
+		for (Component c : d.getLayeredPane().getComponents()) if (c instanceof Grip) return c;
+		return new Grip(d);
+	}
 
 	/** Shows {@code atlas} in the window (replacing the signed-out view or an older page's atlas). */
-	static JDialog attach(AscentAtlas atlas) {
+	static JFrame attach(AscentAtlas atlas) {
 		if (dialog == null) return null;
 		if (dialog.getContentPane() != atlas) {
 			dialog.setContentPane(atlas);
@@ -92,6 +106,7 @@ final class AscentWindow {
 		dialog.dispose();
 		dialog = null;
 		restore = null;
+		onState = () -> { };
 	}
 
 	// ------------------------------------------------------------------ sizing
@@ -103,17 +118,32 @@ final class AscentWindow {
 		return new Rectangle(b.x + in.left, b.y + in.top, b.width - in.left - in.right, b.height - in.top - in.bottom);
 	}
 
-	static boolean maximized() { return dialog != null && restore != null && dialog.getBounds().equals(workArea()); }
+	private static boolean nativeMaximize() { return Toolkit.getDefaultToolkit().isFrameStateSupported(Frame.MAXIMIZED_BOTH); }
 
-	/** Fills the screen's work area, or goes back to the size it had before. */
+	static boolean maximized() {
+		if (dialog == null) return false;
+		if ((dialog.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH) return true;
+		return restore != null && dialog.getBounds().equals(workArea());
+	}
+
+	/**
+	 * Maximizes the way the title bar's own button does (so Windows treats it as maximized: Snap, Win+Down, the
+	 * restore button), or restores. Only where the system cannot maximize does it fill the work area by hand.
+	 */
 	static void toggleMaximized() {
 		if (dialog == null) return;
+		if (nativeMaximize()) {
+			dialog.setExtendedState(maximized() ? dialog.getExtendedState() & ~Frame.MAXIMIZED_BOTH : dialog.getExtendedState() | Frame.MAXIMIZED_BOTH);
+			return;
+		}
 		if (maximized()) { dialog.setBounds(restore); restore = null; }
 		else { restore = dialog.getBounds(); dialog.setBounds(workArea()); }
 		dialog.validate();
+		grip(dialog).setVisible(!maximized());
+		onState.run();
 	}
 
-	private static void installGrip(JDialog d) {
+	private static void installGrip(JFrame d) {
 		Grip grip = new Grip(d);
 		JLayeredPane lp = d.getLayeredPane();
 		lp.add(grip, JLayeredPane.DRAG_LAYER);
@@ -130,12 +160,12 @@ final class AscentWindow {
 		static final int SIZE = 18;
 		private Point start;
 		private Dimension startSize;
-		Grip(JDialog d) {
+		Grip(JFrame d) {
 			setName("pf-ascent-resize-grip");
 			setToolTipText("Drag to resize");
 			setCursor(Cursor.getPredefinedCursor(Cursor.SE_RESIZE_CURSOR));
 			MouseAdapter m = new MouseAdapter() {
-				@Override public void mousePressed(MouseEvent e) { start = e.getLocationOnScreen(); startSize = d.getSize(); restore = null; }
+				@Override public void mousePressed(MouseEvent e) { if (maximized()) return; start = e.getLocationOnScreen(); startSize = d.getSize(); restore = null; }
 				@Override public void mouseDragged(MouseEvent e) {
 					if (start == null) return;
 					Point p = e.getLocationOnScreen();

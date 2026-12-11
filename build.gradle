@@ -224,7 +224,7 @@ tasks.register('pathfinderAscentTests', JavaExec) {
 }
 tasks.register('pathfinderAscentLive', JavaExec) {
 	group = 'verification'
-	description = 'Opens the real Ascent atlas window and drives it with the mouse and keyboard (drag, wheel, zoom, clicks, search, resize). Needs a display: xvfb-run -a gradle pathfinderAscentLive. Not part of check.'
+	description = 'Opens the real Ascent atlas window and drives it with the mouse and keyboard (drag, wheel, zoom, clicks, search, resize, maximize, minimize, stacking, log-out). Needs a display with a window manager, e.g. xvfb-run -a sh -c "openbox & gradle pathfinderAscentLive". Not part of check.'
 	classpath = sourceSets.r02test.runtimeClasspath
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.AscentLiveProbe'
 	if (project.hasProperty('ascentSprites')) systemProperty 'ascent.sprites', project.property('ascentSprites')

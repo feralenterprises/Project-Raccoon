@@ -46,7 +46,7 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
+import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
@@ -86,7 +86,7 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	private AscentJournal.Actions self = this;
 	private AscentKit.Page ledgerPage;
 	private int ledgerHeadCount;
-	private JDialog dialog;
+	private JFrame dialog;
 	private boolean legendMin;
 	private int dragX, dragY;
 	private double dragTx, dragTy;
@@ -249,11 +249,13 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 
 	/** Opens (or brings back) the atlas window, optionally on one waypoint. Explicit player action only. */
 	void showAtlas(Window owner, String select) {
-		JDialog d = AscentWindow.get(owner);
+		JFrame d = AscentWindow.get(owner);
 		if (d == null) return;
 		boolean wasVisible = d.isVisible() && d.getContentPane() == this;
 		dialog = AscentWindow.attach(this);
+		AscentWindow.onStateChange(this::updateMaximize);
 		updateMaximize();
+		if ((dialog.getExtendedState() & java.awt.Frame.ICONIFIED) != 0) dialog.setExtendedState(dialog.getExtendedState() & ~java.awt.Frame.ICONIFIED);
 		dialog.setVisible(true);
 		dialog.toFront();
 		anim.start();
@@ -270,6 +272,7 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	boolean resumeOpenWindow() {
 		if (!AscentWindow.waiting()) return false;
 		dialog = AscentWindow.attach(this);
+		AscentWindow.onStateChange(this::updateMaximize);
 		cameraGoal = null;
 		updateMaximize();
 		anim.start();
