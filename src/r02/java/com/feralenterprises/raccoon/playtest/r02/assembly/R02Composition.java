@@ -66,6 +66,9 @@ public final class R02Composition implements Disposable {
 	private com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation = com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE;
 	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { bankPreparation = java.util.Objects.requireNonNull(b); }
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
+	private com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt encounterArt = com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt.NONE;
+	/** Living Gielinor (opt-in): the host's game-cache mesh reader. Account-independent. EDT, before pages read it. */
+	public void setEncounterArt(com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt art) { requireEdt(); encounterArt = Objects.requireNonNull(art); }
 	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
 	private final boolean nativeSettings;
 	private com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight;
@@ -264,6 +267,7 @@ public final class R02Composition implements Disposable {
 		}
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public FriendsPreferences friendsPreferences() { return owner.live() && current() ? friendsPreferences : FriendsPreferences.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt encounterArt() { return disposed ? com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt.NONE : encounterArt; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 		@Override public RaccoonShell settingsShell() { return nativeSettings && route == RouteId.SETTINGS && !disposed ? shell : null; }
 		@Override public FixtureSnapshot settingsAccountSnapshot() {

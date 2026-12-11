@@ -1,0 +1,64 @@
+diff -ruN a/src/cacheReader/CacheDefinitionLoader.js b/src/cacheReader/CacheDefinitionLoader.js
+--- a/src/cacheReader/CacheDefinitionLoader.js	1985-10-26 01:15:00.000000000 -0700
++++ b/src/cacheReader/CacheDefinitionLoader.js	2026-12-11 03:31:06.658352812 -0800
+@@ -70,8 +70,10 @@
+             file.def = loadedDef;
+             return file;
+         } catch (error) {
+-            console.log(file.id, this.archive.files.length, defId, this.options);
+-            throw error;
++            (globalThis.__brokenDefs ||= []).push(defId);
++            let fileCopy = Object.assign({}, file);
++            fileCopy.def = { id: defId, broken: true, error: String(error && error.message) };
++            return fileCopy;
+         }
+     }
+ }
+diff -ruN a/src/cacheReader/loaders/ItemLoader.js b/src/cacheReader/loaders/ItemLoader.js
+--- a/src/cacheReader/loaders/ItemLoader.js	1985-10-26 01:15:00.000000000 -0700
++++ b/src/cacheReader/loaders/ItemLoader.js	2026-12-11 03:47:05.630553743 -0800
+@@ -199,6 +199,8 @@
+             return;
+         } else if (opcode == 1) {
+             def.inventoryModel = dataview.readUint16();
++        } else if (opcode == 44) { // current revisions: int32 inventory model
++            def.inventoryModel = dataview.readInt32();
+         } else if (opcode == 2) {
+             def.name = dataview.readString();
+         } else if (opcode == 3) {
+diff -ruN a/src/cacheReader/loaders/NpcLoader.js b/src/cacheReader/loaders/NpcLoader.js
+--- a/src/cacheReader/loaders/NpcLoader.js	1985-10-26 01:15:00.000000000 -0700
++++ b/src/cacheReader/loaders/NpcLoader.js	2026-12-11 03:31:42.217172373 -0800
+@@ -216,6 +216,14 @@
+             for (index = 0; index < length; ++index) {
+                 def.models.push(dataview.readUint16());
+             }
++        } else if (opcode == 61) { // current revisions: model ids as int32
++            length = dataview.readUint8();
++            def.models = [];
++            for (index = 0; index < length; ++index) def.models.push(dataview.readInt32());
++        } else if (opcode == 62) {
++            length = dataview.readUint8();
++            def.chatheadModels = [];
++            for (index = 0; index < length; ++index) def.chatheadModels.push(dataview.readInt32());
+         } else if (opcode == 2) {
+             var name = dataview.readString();
+             def.name = name;
+diff -ruN a/src/cacheReader/loaders/ObjectLoader.js b/src/cacheReader/loaders/ObjectLoader.js
+--- a/src/cacheReader/loaders/ObjectLoader.js	1985-10-26 01:15:00.000000000 -0700
++++ b/src/cacheReader/loaders/ObjectLoader.js	2026-12-11 03:31:42.217399936 -0800
+@@ -347,6 +347,14 @@
+                     def.objectTypes.push(dataview.readUint8());
+                 }
+             }
++        } else if (opcode == 6) { // current revisions: int32 model ids with types
++            var length = dataview.readUint8();
++            def.objectTypes = []; def.objectModels = [];
++            for (var index = 0; index < length; ++index) { def.objectModels.push(dataview.readInt32()); def.objectTypes.push(dataview.readUint8()); }
++        } else if (opcode == 7) { // current revisions: int32 model ids
++            var length = dataview.readUint8();
++            def.objectTypes = null; def.objectModels = [];
++            for (var index = 0; index < length; ++index) def.objectModels.push(dataview.readInt32());
+         } else if (opcode == 2) {
+             def.name = dataview.readString();
+         } else if (opcode == 5) {

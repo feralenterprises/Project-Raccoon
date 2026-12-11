@@ -32,6 +32,13 @@ public final class PageHost extends JPanel implements Scrollable {
 	 * shorter, so its own background reaches the footer reserve instead of showing the host surface below it.
 	 */
 	public static final String FILL_VIEWPORT = "raccoon.page.fillViewport";
+	/**
+	 * Client property a page sets to {@code Boolean.TRUE} to own the whole page surface edge to edge (no R02 content
+	 * padding), because it paints its own environment and insets its own information (Living Gielinor pages).
+	 */
+	public static final String FULL_BLEED = "raccoon.page.fullBleed";
+
+	private boolean fullBleed() { return Boolean.TRUE.equals(content.getClientProperty(FULL_BLEED)); }
 
 	private final UiContext ctx;
 	private final JComponent content;
@@ -52,13 +59,14 @@ public final class PageHost extends JPanel implements Scrollable {
 	private boolean r02() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null; }
 
 	/** R02: pages sit directly on the route backdrop with the approved .content padding (6px 7px 0). */
-	public int topReserve() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
+	public int topReserve() { if (fullBleed()) return 0; return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
 
-	private int side() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_SIDE : Tokens.INSET; }
+	private int side() { if (fullBleed()) return 0; return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_SIDE : Tokens.INSET; }
 
 	@Override public boolean isOpaque() { return !r02(); }
 
 	public int footerReserve() {
+		if (fullBleed()) return 0;
 		if (r02()) return com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_GAP;
 		if (environment != Environment.FULL) return Tokens.INSET;
 		BufferedImage f = ctx.assets().art(ArtKey.SCENE_FOOTER);

@@ -186,6 +186,9 @@ public final class ArchiveRecord {
 		}
 
 		public Instant metricTime(String key) { return metricTimes.getOrDefault(key, observedAt); }
+
+		/** The exact time {@code key} last advanced, or null when this record never saw it advance (no fallback). */
+		public Instant exactMetricTime(String key) { return metricTimes.get(key); }
 	}
 
 	public ArchiveRecord withGoalCounters(GoalCounters counters) {

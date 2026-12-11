@@ -40,15 +40,22 @@ public interface DropOdds {
 		public final String byKc;
 		public final List<String> includedDrops;
 		public final String eligibleRollRate;
+		/** The game item id of each included drop, index-aligned with {@link #includedDrops} (empty when not supplied). */
+		public final List<Integer> includedItemIds;
 
 		public Result(String byKc, List<String> includedDrops) {
 			this(byKc, includedDrops, "");
 		}
 
 		public Result(String byKc, List<String> includedDrops, String eligibleRollRate) {
+			this(byKc, includedDrops, eligibleRollRate, List.of());
+		}
+
+		public Result(String byKc, List<String> includedDrops, String eligibleRollRate, List<Integer> includedItemIds) {
 			this.byKc = byKc;
 			this.eligibleRollRate = eligibleRollRate;
 			this.includedDrops = List.copyOf(includedDrops);
+			this.includedItemIds = includedItemIds.size() == includedDrops.size() ? List.copyOf(includedItemIds) : List.of();
 		}
 	}
 }

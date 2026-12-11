@@ -62,6 +62,9 @@ public interface RouteContext {
 
 	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
 
+	/** Living Gielinor: allowlisted meshes from the installed game cache; {@link EncounterArt#NONE} without a client. */
+	default EncounterArt encounterArt() { return EncounterArt.NONE; }
+
 	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
 	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }
 

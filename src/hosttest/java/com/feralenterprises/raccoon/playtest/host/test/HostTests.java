@@ -489,6 +489,7 @@ public final class HostTests {
 				"java/net/DatagramSocket", "java/net/InetAddress", "javax/net/", "okhttp3/", "java/rmi/"));
 		}
 		Set<String> allowed = new HashSet<>(Arrays.asList("net/runelite/api/Client", "net/runelite/api/GameState", "net/runelite/api/ItemComposition",
+			"net/runelite/api/ModelData", "net/runelite/api/Animation", "net/runelite/api/Model",
 			"net/runelite/api/Constants", "net/runelite/api/SpritePixels", "net/runelite/api/widgets/ItemQuantityMode",
 			"net/runelite/api/events/GameStateChanged", "net/runelite/client/RuneLite", "net/runelite/client/callback/ClientThread",
 			"net/runelite/client/eventbus/Subscribe", "net/runelite/client/game/ItemManager", "net/runelite/client/game/SpriteManager",
@@ -554,7 +555,8 @@ public final class HostTests {
 			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite",
 			"net/runelite/api/Client.getWorldType", "net/runelite/api/Client.getMouseCanvasPosition",
 			"net/runelite/api/Client.getMouseCurrentButton", "net/runelite/api/Client.isMenuOpen",
-			"net/runelite/api/Client.getDraggedWidget")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getDraggedWidget", "net/runelite/api/Client.loadModelData",
+			"net/runelite/api/Client.loadAnimation", "net/runelite/api/Client.applyTransformations")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice", "getItemOutline"));

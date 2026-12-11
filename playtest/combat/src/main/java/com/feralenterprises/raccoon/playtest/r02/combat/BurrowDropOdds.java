@@ -45,6 +45,7 @@ final class BurrowDropOdds {
 		double chance = RareDropMath.any(selected, kills);
 		String byKc = String.format(Locale.ROOT, "%s by %,d eligible KC", RareDropMath.percent(chance), kills);
 		String rate = selected.size() == 1 ? selected.get(0).rateText() : "";
-		return Optional.of(new DropOdds.Result(byKc, selected.stream().map(Drop::name).collect(Collectors.toList()), rate));
+		return Optional.of(new DropOdds.Result(byKc, selected.stream().map(Drop::name).collect(Collectors.toList()), rate,
+			selected.stream().map(Drop::itemId).collect(Collectors.toList())));
 	}
 }

@@ -175,6 +175,13 @@ public final class HostLifecycle {
 	/** The normal account experience is the default. */
 	public boolean play() { return !MODE_REVIEW.equals(props.getProperty(MODE)); }
 
+	private com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt encounterArt = com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt.NONE;
+
+	/** Living Gielinor (opt-in): the installed-cache mesh reader for scene actors. Set before mount; NONE otherwise. */
+	public void setEncounterArt(com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt art) {
+		encounterArt = art == null ? com.feralenterprises.raccoon.playtest.r02.shared.EncounterArt.NONE : art;
+	}
+
 	/** Any thread: a live reading from the game client (PLAY mode only; ignored before mount and after stop). */
 	public void live(LiveObservation o) {
 		// Coalesced: readings arrive on every XP drop and container change; only the newest pending one is published.
@@ -404,6 +411,14 @@ public final class HostLifecycle {
 		Supplier<ClientPhase> initialPhase, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (mine != token || !running) { if (record != null) record.event("discarded", "late package load after stop"); return; }
 		if (typographyPreferences != null) typographyPreferences.bind(fixtures);
+		// Operation Living Gielinor (opt-in): native game sprites on every rail destination, same skin and clock.
+		if (Boolean.getBoolean(com.feralenterprises.raccoon.playtest.r02.panel.activity.living.LivingActivityPanel.ENABLE)) {
+			look = com.feralenterprises.raccoon.playtest.r02.panel.activity.living.LivingRail.look(look);
+			// Static mode (-Draccoon.livingGielinor.motion=still): the shell's own ambient motion stops too, not just the
+			// scenery, which is what takes idle CPU to near zero (Phase III performance runs).
+			if (com.feralenterprises.raccoon.playtest.r02.panel.activity.living.LivingActivityPanel.staticMode() && look.skin != null)
+				look.skin.clock.setReducedMotion(true);
+		}
 		PlaytestSession s = new PlaytestSession(loaded, fixtures, fonts, nativeAssets, lanes, record, look, play());
 		if (play()) {
 			s.setMode(PlaytestSession.Mode.PLAY);
@@ -453,6 +468,7 @@ public final class HostLifecycle {
 				}
 			}
 		}
+		s.composition().setEncounterArt(encounterArt);
 		sidebarWidthMount.accept(s.shell());
 		// PLAY: the simulated-data controls are never mounted (the plugin adds no toolbar button for them either).
 		PlaytestControls c = play() ? null : new PlaytestControls(s);

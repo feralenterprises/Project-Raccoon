@@ -12,7 +12,17 @@ public final class ActivityPanels {
 	private ActivityPanels() { }
 
 	public static RouteRegistration registration(ActivityInputs inputs) {
-		return new RouteRegistration(RouteId.ACTIVITY, Lane.ADVENTURE.name(), context -> new ActivityPanel(context, inputs));
+		return registration(inputs, Boolean.getBoolean(com.feralenterprises.raccoon.playtest.r02.panel.activity.living.LivingActivityPanel.ENABLE));
+	}
+
+	/**
+	 * {@code living}: Operation Living Gielinor Phase III candidate (opt-in, {@code -Draccoon.livingGielinor=true} from the
+	 * launcher's {@code --living-gielinor}); otherwise the standard page. Both read the same Current Activity models.
+	 */
+	public static RouteRegistration registration(ActivityInputs inputs, boolean living) {
+		return new RouteRegistration(RouteId.ACTIVITY, Lane.ADVENTURE.name(), living
+			? context -> new com.feralenterprises.raccoon.playtest.r02.panel.activity.living.LivingActivityPanel(context, inputs)
+			: context -> new ActivityPanel(context, inputs));
 	}
 
 	/** {@code laneInputs}: the accepted Lane Inputs ZIP; {@code frozenReview}: extracted {@code Project-Raccoon-R02/}. */

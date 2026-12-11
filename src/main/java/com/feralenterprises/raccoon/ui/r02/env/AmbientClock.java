@@ -16,6 +16,7 @@ public final class AmbientClock {
 	public interface Animated {
 		JComponent component();
 		Rectangle animatedBounds();
+		default boolean repaintOnTick(long nowNanos) { return true; }
 	}
 
 	private final Timer timer;
@@ -51,10 +52,12 @@ public final class AmbientClock {
 
 	private void tick() {
 		boolean any = false;
+		long now = System.nanoTime();
 		for (Animated a : targets) {
 			JComponent c = a.component();
 			if (!c.isShowing()) continue;
 			any = true;
+			if (!a.repaintOnTick(now)) continue;
 			Rectangle r = a.animatedBounds();
 			c.repaint(r.x, r.y, r.width, r.height);
 		}

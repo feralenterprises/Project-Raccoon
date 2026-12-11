@@ -157,6 +157,10 @@ public class R02PlaytestPlugin extends Plugin {
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
+		// Operation Living Gielinor Phase III (opt-in, -Draccoon.livingGielinor=true from the launcher's --living-gielinor):
+		// Current Activity reads allowlisted scene meshes from the installed game cache. Ordinary launches never read them.
+		if (Boolean.getBoolean(com.feralenterprises.raccoon.playtest.r02.panel.activity.living.LivingActivityPanel.ENABLE))
+			host.setEncounterArt(new RuneLiteEncounterArt(client, clientThread, spriteManager));
 		boolean inheritBurrow = host.play();
 		if (configManager != null) host.setTypographyPreferences(key -> {
 			String saved = configManager.getConfiguration(TYPOGRAPHY_GROUP, key);

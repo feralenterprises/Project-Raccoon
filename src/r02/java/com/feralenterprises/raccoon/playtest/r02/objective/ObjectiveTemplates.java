@@ -109,7 +109,7 @@ public final class ObjectiveTemplates {
 	public static final String PERSONAL = "personal-goal";
 
 	/** Bosses with ordinary kill-count chat evidence and straightforward kill units in the encounter registry. */
-	public static final List<String> PERSONAL_BOSSES = List.of("Sarachnis", "Scurrius", "Vorkath");
+	public static final List<String> PERSONAL_BOSSES = List.of("Sarachnis", "Scurrius", "Vorkath", "Zulrah");
 
 	static Objective personal(String id, Map<String, String> params, Instant now, FixtureSnapshot snapshot) {
 		PersonalGoal.Metric metric = PersonalGoal.Metric.valueOf(params.getOrDefault("metric", ""));
