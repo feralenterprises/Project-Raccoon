@@ -1,0 +1,108 @@
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+plugins { id 'java' }
+
+def pins = new Properties()
+file('../ui-pins.properties').withInputStream { pins.load(it) }
+def clientVersion = pins['runelite.client.version']
+
+repositories {
+	maven {
+		url = 'https://repo.runelite.net'
+		content { includeGroupByRegex('net\\.runelite.*') }
+	}
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "net.runelite:client:${clientVersion}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release.set(11)
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+	preserveFileTimestamps = false
+	reproducibleFileOrder = true
+}
+
+tasks.named('jar') {
+	from('../LICENSE') { into 'META-INF' }
+}
+
+def maxDistributionBytes = 10_000_000L
+def productionNamespace = 'com/feralenterprises/raccoon/production/'
+def entryPoint = productionNamespace + 'RaccoonPlugin.class'
+
+def verifyJar = { File artifact ->
+	if (!artifact.isFile()) throw new GradleException("Production JAR is missing: ${artifact}")
+	if (artifact.length() > maxDistributionBytes) {
+		throw new GradleException("Production JAR is ${artifact.length()} bytes; the limit is ${maxDistributionBytes}")
+	}
+
+	new ZipFile(artifact).withCloseable { zip ->
+		def files = new HashSet<String>()
+		zip.entries().each { entry ->
+			if (entry.directory) return
+			String name = entry.name
+			String lower = name.toLowerCase(Locale.ROOT)
+			boolean metadata = name in ['META-INF/MANIFEST.MF', 'META-INF/LICENSE', 'META-INF/NOTICE'] ||
+				name.startsWith('META-INF/licenses/')
+			boolean excluded = lower ==~ /.*\/(bandit|bandit-ai|gim|gimhub|gim-hub|studio|playtest|launcher|isolation|fixtures?|demo|simulator|diagnostics|workbench|test|tests)\/.*?/ ||
+				lower ==~ /.*\/(bandit(?:ai)?|gimhub|studio)(?:\$[^\/]*)?\.class/
+			boolean nestedExecutable = ['.jar', '.zip', '.exe', '.dll', '.so', '.dylib', '.cmd', '.bat', '.ps1', '.sh'].any { lower.endsWith(it) }
+			if (!files.add(name) || name.contains('\\') || name.split('/').any { it in ['.', '..', ''] } ||
+				excluded || nestedExecutable || (!metadata && !name.startsWith(productionNamespace))) {
+				throw new GradleException("Unexpected production JAR entry: ${name}")
+			}
+			if (name.endsWith('.class')) {
+				if (metadata) throw new GradleException("Unexpected class outside the production namespace: ${name}")
+				new DataInputStream(zip.getInputStream(entry)).withCloseable { input ->
+					if (input.readInt() != (int) 0xcafebabeL) throw new GradleException("Invalid class file: ${name}")
+					int minor = input.readUnsignedShort()
+					int major = input.readUnsignedShort()
+					if (major > 55 || minor == 65535) throw new GradleException("Class requires newer Java or uses preview bytecode: ${name}")
+				}
+			}
+		}
+		if (!files.containsAll([entryPoint, 'META-INF/LICENSE'])) {
+			throw new GradleException('Production JAR must contain the plugin entry point and license')
+		}
+	}
+	String sha256 = MessageDigest.getInstance('SHA-256').digest(artifact.bytes).encodeHex().toString()
+	logger.lifecycle("Verified ${artifact.name}: ${artifact.length()} / ${maxDistributionBytes} bytes, SHA-256 ${sha256}")
+}
+
+def productionJar = tasks.named('jar', Jar)
+tasks.register('verifyProductionJar') {
+	group = 'verification'
+	dependsOn productionJar
+	doLast { verifyJar(productionJar.get().archiveFile.get().asFile) }
+}
+productionJar.configure { finalizedBy 'verifyProductionJar' }
+tasks.named('check') { dependsOn 'verifyProductionJar' }
+
+tasks.register('verifyHubJar') {
+	group = 'verification'
+	description = 'Apply the production gate to the actual Hub-shaped artifact supplied with -PhubJar.'
+	doLast {
+		def path = providers.gradleProperty('hubJar').orNull
+		if (path == null) throw new GradleException('Supply -PhubJar=/path/to/output.jar')
+		verifyJar(file(path))
+	}
+}
+
+tasks.register('stageHubSource', Sync) {
+	group = 'distribution'
+	description = 'Stage a clean source root for a later standard-build Hub submission.'
+	dependsOn 'verifyProductionJar'
+	into layout.buildDirectory.dir('hub-source')
+	from('src/main/java') { into 'src/main/java' }
+	from('src/main/resources') { into 'src/main/resources' }
+	from('runelite-plugin.properties')
+	from('../LICENSE')
+	from('../LICENSE') { into 'src/main/resources/META-INF' }
+}
