@@ -78,6 +78,8 @@ public final class ShellHeader extends JPanel {
 			Graphics2D g2 = Paints.prepare(g);
 			// Shadow below (0 3px 8px) is painted by the column over the page; here the timber band and its rule.
 			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEADER.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), look.skin.images(), false);
+			if (!sparkling) { sparkling = true; com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ctx, null); }
+			paintSparkles(g2, getWidth(), getHeight(), com.feralenterprises.raccoon.ui.r02.env.Motion.seconds(ctx));
 			g2.dispose();
 			return;
 		}
@@ -91,6 +93,36 @@ public final class ShellHeader extends JPanel {
 		} else g2.setColor(p.border);
 		g2.drawLine(0, getHeight() - 1, getWidth(), getHeight() - 1);
 		g2.dispose();
+	}
+
+	private boolean sparkling;
+
+	/**
+	 * Burrow of Legends: a few gold four-point sparkles that twinkle in and out across the title band (fixed places,
+	 * staggered phases, never over the buttons). Reduced motion freezes them at their first frame (all faint).
+	 */
+	private void paintSparkles(Graphics2D g, int w, int h, double t) {
+		double[][] at = {{0.18, 0.30, 3.1, 0.0}, {0.36, 0.72, 4.3, 1.2}, {0.52, 0.22, 3.7, 2.1}, {0.64, 0.66, 5.2, 0.6}, {0.27, 0.80, 4.8, 3.0}, {0.46, 0.50, 6.1, 4.4}};
+		int right = w - rightControls();
+		java.awt.Composite oc = g.getComposite();
+		for (double[] s : at) {
+			double x = leftControls() + s[0] * (right - leftControls()) * 1.3, y = s[1] * h;
+			if (x > right - 6) continue;
+			double k = Math.pow(Math.max(0, Math.sin(2 * Math.PI * (t / s[2]) + s[3])), 4);
+			float a = (float) (0.12 + 0.88 * k);
+			double r = 1.5 + 2.5 * k;
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, a * 0.45f));
+			g.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.GOLD_GLOW);
+			g.fill(new java.awt.geom.Ellipse2D.Double(x - r, y - r, 2 * r, 2 * r));
+			g.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, a));
+			g.setColor(new java.awt.Color(255, 246, 214));
+			java.awt.geom.Path2D.Double star = new java.awt.geom.Path2D.Double();
+			double l = r * 1.6, q = r * 0.28;
+			star.moveTo(x, y - l); star.lineTo(x + q, y - q); star.lineTo(x + l, y); star.lineTo(x + q, y + q);
+			star.lineTo(x, y + l); star.lineTo(x - q, y + q); star.lineTo(x - l, y); star.lineTo(x - q, y - q); star.closePath();
+			g.fill(star);
+		}
+		g.setComposite(oc);
 	}
 
 	private final class Layout implements LayoutManager {

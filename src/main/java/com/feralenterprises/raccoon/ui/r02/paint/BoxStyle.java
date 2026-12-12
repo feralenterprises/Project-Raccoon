@@ -69,8 +69,11 @@ public final class BoxStyle {
 	public final TextFx textFx;
 	final List<Pseudo> before, after;
 	private final String id;
+	/** In-game sprite frame drawn instead of the box chrome once its sprites have loaded; null for none. */
+	public final SpriteKit.Frame frame;
 
-	private BoxStyle(String id, LayerStack background, Border border, BoxShadow shadow, double radius, Color text, TextFx textFx, List<Pseudo> before, List<Pseudo> after) {
+	private BoxStyle(String id, LayerStack background, Border border, BoxShadow shadow, double radius, Color text, TextFx textFx, List<Pseudo> before, List<Pseudo> after, SpriteKit.Frame frame) {
+		this.frame = frame;
 		this.id = id; this.background = background; this.border = border; this.shadow = shadow; this.radius = radius; this.text = text; this.textFx = textFx;
 		this.before = Collections.unmodifiableList(before); this.after = Collections.unmodifiableList(after);
 	}
@@ -87,8 +90,12 @@ public final class BoxStyle {
 		private Color text;
 		private TextFx textFx = TextFx.NONE;
 		private final List<Pseudo> before = new ArrayList<>(), after = new ArrayList<>();
+		private SpriteKit.Frame frame;
 
 		Builder(String id) { this.id = id; }
+
+		/** Draw this in-game sprite frame (when loaded) instead of the box chrome. */
+		public Builder sprites(SpriteKit.Frame f) { frame = f; return this; }
 
 		public Builder background(String bgImage, String bgSize, String bgPos, String bgRepeat, String bgColor) { bg = LayerStack.parse(bgImage, bgSize, bgPos, bgRepeat, bgColor); return this; }
 		public Builder background(String bgImage) { bg = LayerStack.parse(bgImage); return this; }
@@ -99,7 +106,7 @@ public final class BoxStyle {
 		public Builder text(String color, String textShadow) { text = Css.color(color); textFx = TextFx.parse(textShadow); return this; }
 		public Builder before(Pseudo p) { before.add(p); return this; }
 		public Builder after(Pseudo p) { after.add(p); return this; }
-		public BoxStyle build() { return new BoxStyle(id, bg, border, shadow, radius, text, textFx, before, after); }
+		public BoxStyle build() { return new BoxStyle(id, bg, border, shadow, radius, text, textFx, before, after, frame); }
 	}
 
 	public String id() { return id; }
@@ -123,6 +130,14 @@ public final class BoxStyle {
 
 	/** {@code decorations=false} leaves the pseudo-element boxes to {@link #paintDecorations} (drawn above children). */
 	public void paint(Graphics2D g, Rectangle2D r, Function<String, BufferedImage> images, boolean outer, boolean decorations) {
+		if (frame != null && frame.ready(images)) {
+			java.awt.geom.AffineTransform t = g.getTransform();
+			g.translate(r.getX(), r.getY());
+			// With decorations deferred (cards), only the face goes under the content; the frame comes in paintDecorations.
+			frame.paint(g, (int) Math.round(r.getWidth()), (int) Math.round(r.getHeight()), images, true, decorations);
+			g.setTransform(t);
+			return;
+		}
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		double rad = radius(r);
 		if (outer) shadow.paintOuter(g, r, rad);
@@ -136,6 +151,13 @@ public final class BoxStyle {
 
 	/** Only the ::before / ::after boxes (the card's brackets and rule sit above its content in the master). */
 	public void paintDecorations(Graphics2D g, Rectangle2D r, Function<String, BufferedImage> images) {
+		if (frame != null && frame.ready(images)) { // the game frame, drawn over the card's content like a window frame
+			java.awt.geom.AffineTransform t = g.getTransform();
+			g.translate(r.getX(), r.getY());
+			frame.paint(g, (int) Math.round(r.getWidth()), (int) Math.round(r.getHeight()), images, false, true);
+			g.setTransform(t);
+			return;
+		}
 		Shape s = shape(r);
 		for (Pseudo p : before) p.paint(g, r, s, images);
 		for (Pseudo p : after) p.paint(g, r, s, images);
@@ -153,7 +175,8 @@ public final class BoxStyle {
 	 */
 	public void paintCached(Graphics2D g, int w, int h, boolean ready, Function<String, BufferedImage> images, boolean outer) {
 		int s = BoxShadow.deviceScale(g), o = outer ? outset() : 0;
-		BufferedImage img = PaintCache.SHARED.get(Arrays.<Object>asList("box", id, w, h, s, ready, outer), () -> {
+		boolean framed = frame != null && frame.ready(images);
+		BufferedImage img = PaintCache.SHARED.get(Arrays.<Object>asList("box", id, w, h, s, ready, outer, framed), () -> {
 			BufferedImage b = new BufferedImage((w + 2 * o) * s, (h + 2 * o) * s, BufferedImage.TYPE_INT_ARGB_PRE);
 			Graphics2D bg = b.createGraphics();
 			bg.scale(s, s);
@@ -176,6 +199,7 @@ public final class BoxStyle {
 	/** Every texture asset this style (and its pseudo-elements) draws. */
 	public List<String> assets() {
 		List<String> a = new ArrayList<>(background.assets());
+		if (frame != null) a.addAll(frame.sprites());
 		for (Pseudo p : before) a.addAll(p.style.assets());
 		for (Pseudo p : after) a.addAll(p.style.assets());
 		return a;

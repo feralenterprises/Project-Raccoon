@@ -47,12 +47,25 @@ public final class PageHost extends JPanel implements Scrollable {
 	}
 
 	public JComponent content() { return content; }
+
+	private JComponent banner;
+
+	/** Burrow of Legends: a location banner above the page content (R02 only); null removes it. */
+	public void setBanner(JComponent b) {
+		if (banner != null) remove(banner);
+		banner = b;
+		if (b != null) add(b);
+		revalidate();
+		repaint();
+	}
+
+	private int bannerBand() { return banner != null && r02() ? com.feralenterprises.raccoon.ui.r02.env.SceneBanner.HEIGHT + com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_GAP : 0; }
 	public Environment environment() { return environment; }
 
 	private boolean r02() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null; }
 
 	/** R02: pages sit directly on the route backdrop with the approved .content padding (6px 7px 0). */
-	public int topReserve() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
+	public int topReserve() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP + bannerBand() : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
 
 	private int side() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_SIDE : Tokens.INSET; }
 
@@ -88,6 +101,8 @@ public final class PageHost extends JPanel implements Scrollable {
 		int h = contentHeight(w);
 		if (Boolean.TRUE.equals(content.getClientProperty(FILL_VIEWPORT))) h = Math.max(h, getHeight() - topReserve() - footerReserve());
 		content.setBounds(side(), topReserve(), w - 2 * side(), h);
+		if (banner != null) banner.setBounds(side(), com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP, w - 2 * side(),
+			r02() ? com.feralenterprises.raccoon.ui.r02.env.SceneBanner.HEIGHT : 0);
 	}
 
 	@Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }

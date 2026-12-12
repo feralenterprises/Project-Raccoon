@@ -242,6 +242,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		if (image == null && entry.itemId > 0) image = context.ui().assets().itemIcon(entry.itemId, 1, itemSpriteLoaded);
 		if (image == null && entry.portrait != null) image = assets.portrait(entry.portrait);
 		if (image == null && entry.skill != null) image = assets.skillIcon(entry.skill);
+		// No letter tiles: record keys like slayer-task use the skill's icon, Banking the coins, progress the overall icon.
+		if (image == null && entry.skill != null && entry.skill.startsWith("slayer")) image = assets.skillIcon("slayer");
+		if (image == null && "home-activity".equals(entry.id))
+			image = "Banking".equals(entry.subtitle) ? context.ui().assets().itemIcon(995, 10000, itemSpriteLoaded) : assets.skillIcon("overall");
+		if (image == null && entry.id.contains("progress")) image = assets.skillIcon("overall");
 		return image;
 	}
 

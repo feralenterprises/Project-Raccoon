@@ -470,6 +470,9 @@ public final class RaccoonShell extends JPanel implements Disposable {
 				JComponent body = f != null ? f.get() : Placeholder.forDestination(ctx, nav.destination(id));
 				host = new PageHost(ctx, body, environments.getOrDefault(id, Environment.PLAIN));
 				host.setName("page:" + id);
+				com.feralenterprises.raccoon.ui.r02.env.SceneBanner.Location loc = com.feralenterprises.raccoon.ui.r02.env.SceneBanner.BY_ROUTE.get(id);
+				if (loc != null && com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null)
+					host.setBanner(new com.feralenterprises.raccoon.ui.r02.env.SceneBanner(ctx, loc));
 				hosts.put(id, host);
 				if (body instanceof LocalBack) ((LocalBack) body).setLocalBackListener(this::refreshBack);
 			}

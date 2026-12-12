@@ -29,7 +29,7 @@ final class Text {
 
 	/** True once every texture of a style has decoded (cache key component: placeholder renders are replaced). */
 	static boolean ready(R02Skin skin, List<String> assets) {
-		for (String a : assets) if (skin.art.get(a) == null) return false;
+		for (String a : assets) if (skin.image(a) == null) return false; // bundled art, or native game sprites once loaded
 		return true;
 	}
 }

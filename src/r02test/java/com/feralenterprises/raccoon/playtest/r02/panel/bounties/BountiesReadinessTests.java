@@ -137,6 +137,7 @@ public final class BountiesReadinessTests {
 					case "snapshot": return state;
 					case "ui": return ui;
 					case "combatAdvisor": return this;
+					case "assets": return com.feralenterprises.raccoon.playtest.r02.shared.R02Assets.none(); // row portraits: none in tests
 					case "onSnapshot":
 						@SuppressWarnings("unchecked") Consumer<FixtureSnapshot> l = (Consumer<FixtureSnapshot>) a[0];
 						listener = l;

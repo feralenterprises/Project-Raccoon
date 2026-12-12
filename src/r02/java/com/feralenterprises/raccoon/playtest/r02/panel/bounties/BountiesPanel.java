@@ -204,6 +204,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 				if (r.readiness != section) continue;
 				n++;
 				RButton b = button("bb-row-" + r.entry.key, r.entry.name + "  ›", () -> openDetail(r.entry.key));
+				b.withPortrait(context.assets().portrait(r.entry.outfitKey != null ? r.entry.outfitKey : r.entry.key));
 				b.getAccessibleContext().setAccessibleName(r.entry.name + ", " + section.label);
 				body.add(b);
 			}

@@ -31,7 +31,7 @@ public final class R02Look {
 	public static final BoxStyle RAIL_ACTIVE = BoxStyle.of("rail-active")
 		.background("radial-gradient(circle at 50% 40%, rgba(242, 213, 142, 0.3), rgba(122, 92, 46, 0.35) 60%, rgba(40, 28, 16, 0.6))")
 		.border("1px 1px 1px 1px solid rgb(197, 169, 110)").radius(8)
-		.shadow("rgb(202, 163, 91) 0px 0px 0px 1px inset, rgba(255, 240, 200, 0.35) 0px 1px 0px 0px inset, rgba(242, 213, 142, 0.255) 0px 0px 6.08163px 0px").build();
+		.shadow("rgb(202, 163, 91) 0px 0px 0px 1px inset, rgba(255, 240, 200, 0.35) 0px 1px 0px 0px inset, rgba(255, 214, 130, 0.55) 0px 0px 10px 0px").build();
 	/** Hover: the active frame at reduced strength (the master's :hover rule, no capture state: owner-visible, flagged). */
 	public static final BoxStyle RAIL_HOVER = BoxStyle.of("rail-hover")
 		.background("radial-gradient(circle at 50% 40%, rgba(242, 213, 142, 0.14), rgba(122, 92, 46, 0.16) 60%, rgba(40, 28, 16, 0.3))")

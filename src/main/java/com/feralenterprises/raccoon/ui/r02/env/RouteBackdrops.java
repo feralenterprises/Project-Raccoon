@@ -100,8 +100,28 @@ public final class RouteBackdrops {
 				// In-game look: warm the stone to the brown of the game's own interfaces (bank, equipment, quest list).
 				// Template routes (Outfitter, Current Activity) keep their per-encounter environment.
 				java.awt.Color old = g.getColor();
-				g.setColor(new java.awt.Color(70, 56, 38, 140));
+				BufferedImage stone = images.apply(com.feralenterprises.raccoon.ui.r02.paint.SpriteKit.SIDE_PANEL_RESIZABLE);
+				if (stone != null) {
+					// The game's own side-panel stone, as behind the inventory.
+					java.awt.Shape oc = g.getClip();
+					g.clip(vp);
+					for (int y = (int) vp.getY(); y < vp.getMaxY(); y += stone.getHeight())
+						for (int x = 0; x < vp.getMaxX(); x += stone.getWidth()) g.drawImage(stone, x, y, null);
+					g.setClip(oc);
+				} else {
+					g.setColor(new java.awt.Color(70, 56, 38, 140));
+					g.fill(vp);
+				}
+				// Burrow of Legends: warm candlelight from above and a storybook vignette at the edges.
+				java.awt.Paint op = g.getPaint();
+				float cx = (float) vp.getCenterX(), r = (float) Math.max(vp.getWidth(), vp.getHeight()) * 0.75f;
+				g.setPaint(new java.awt.RadialGradientPaint(cx, (float) vp.getY(), (float) vp.getWidth(), new float[] {0f, 1f},
+					new java.awt.Color[] {new java.awt.Color(255, 190, 110, 46), new java.awt.Color(255, 190, 110, 0)}));
 				g.fill(vp);
+				g.setPaint(new java.awt.RadialGradientPaint(cx, (float) vp.getCenterY(), r, new float[] {0.45f, 1f},
+					new java.awt.Color[] {new java.awt.Color(0, 0, 0, 0), new java.awt.Color(0, 0, 0, 120)}));
+				g.fill(vp);
+				g.setPaint(op);
 				g.setColor(old);
 			}
 		}
@@ -114,7 +134,8 @@ public final class RouteBackdrops {
 		public void paintCached(Graphics2D g, int width, int height, int viewportTop, int viewportHeight, Function<String, BufferedImage> images, Environment env) {
 			int s = (int) Math.max(1, Math.ceil(g.getTransform().getScaleX() - 1e-6));
 			String ek = template == Template.NONE || env == null ? "" : env.key;
-			BufferedImage img = PaintCache.BACKDROPS.get(Arrays.<Object>asList("backdrop", route, ek, width, height, viewportTop, viewportHeight, s), () -> {
+			boolean stone = template == Template.NONE && images.apply(com.feralenterprises.raccoon.ui.r02.paint.SpriteKit.SIDE_PANEL_RESIZABLE) != null;
+			BufferedImage img = PaintCache.BACKDROPS.get(Arrays.<Object>asList("backdrop", route, ek, width, height, viewportTop, viewportHeight, s, stone), () -> {
 				BufferedImage b = new BufferedImage(width * s, height * s, BufferedImage.TYPE_INT_ARGB_PRE);
 				Graphics2D bg = b.createGraphics();
 				bg.scale(s, s);

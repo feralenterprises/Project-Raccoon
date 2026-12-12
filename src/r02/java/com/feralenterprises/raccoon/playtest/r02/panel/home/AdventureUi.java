@@ -808,8 +808,8 @@ public final class AdventureUi {
 	}
 
 	/** Approved Feral Files card (.ff-card): timber head over a dark gradient, with the shared brass frame. */
-	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle FF_CARD = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("ff-card")
-		.background("linear-gradient(rgba(40, 36, 28, 0.91), rgba(32, 29, 24, 0.93))").border(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.INGAME_BORDER).radius(3)
+	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle FF_CARD = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("ff-card").sprites(com.feralenterprises.raccoon.ui.r02.paint.SpriteKit.IRON)
+		.background("radial-gradient(circle at 50% 0%, rgba(255, 196, 110, 0.11), rgba(255, 196, 110, 0) 65%), linear-gradient(rgba(40, 34, 26, 0.92), rgba(26, 22, 17, 0.94))", "auto, auto", "0% 0%, 0% 0%", "no-repeat, repeat", null).border(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.INGAME_BORDER).radius(3)
 		.shadow(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.INGAME_SHADOW).build();
 
 	/** Frozen textures every Lane A page paints with. */

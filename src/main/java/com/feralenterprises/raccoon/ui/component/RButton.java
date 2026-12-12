@@ -43,16 +43,24 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 
 	public RButton withIcon(ArtKey key) { icon = key; revalidate(); return this; }
 
+	private BufferedImage portrait;
+
+	/**
+	 * Burrow of Legends: a framed portrait at the left of a full-width row (Bounties' bosses), the label beside it.
+	 * Null keeps the plain button.
+	 */
+	public RButton withPortrait(BufferedImage img) { portrait = img; revalidate(); repaint(); return this; }
+
 	@Override
 	public JToolTip createToolTip() { return ThemedToolTip.create(ctx, this); }
 
 	private boolean hasIcon() { return icon != null; }
 
 	/** Approved action button (r02-action): bronze gradient, brass border, Arial 12 bold #f4dec0; pressed = gold. */
-	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action")
+	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action").sprites(com.feralenterprises.raccoon.ui.r02.paint.SpriteKit.BUTTON)
 		.background("linear-gradient(rgb(80, 68, 52), rgb(56, 47, 35))").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
 		.shadow("rgba(255, 240, 200, 0.22) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) -1px -1px 0px 0px inset").build();
-	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION_ON = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action-on")
+	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION_ON = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action-on").sprites(com.feralenterprises.raccoon.ui.r02.paint.SpriteKit.BUTTON_LIT)
 		.color("rgb(50, 41, 30)").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
 		.shadow("rgba(0, 0, 0, 0.55) 1px 1px 0px 0px inset, rgba(255, 240, 200, 0.12) -1px -1px 0px 0px inset, rgb(255, 152, 31) 0px 0px 0px 1px inset").build();
 
@@ -69,7 +77,8 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 		if (look() != null) {
 			FontMetrics fm = getFontMetrics(r02Font());
 			int lines = Math.max(1, TextWrap.wrap(getText(), fm, width - 2 * Tokens.PAD_X).size());
-			return lines * fm.getHeight() + 2 * 8 + (hasIcon() ? ICON_H + 2 : 0);
+			int h = lines * fm.getHeight() + 2 * 8 + (hasIcon() ? ICON_H + 2 : 0);
+			return portrait != null ? Math.max(h, 42) : h;
 		}
 		FontMetrics fm = ctx.metrics(FontRole.BODY);
 		int lines = Math.max(1, TextWrap.wrap(getText(), fm, width - 2 * Tokens.PAD_X).size());
@@ -149,17 +158,49 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 		g2.dispose();
 	}
 
+	/** Portrait in a gold-ringed dark well, label in the game face beside it, gold chevron at the right. */
+	private void paintPortraitRow(Graphics2D g2, int w, int h) {
+		int s = Math.min(32, h - 8), px = 5, py = (h - s) / 2;
+		g2.setColor(new java.awt.Color(16, 12, 8, 220));
+		g2.fillRect(px, py, s, s);
+		java.awt.Shape clip = g2.getClip();
+		g2.clipRect(px + 1, py + 1, s - 2, s - 2);
+		double k = Math.min((s - 2) / (double) portrait.getWidth(), (s - 2) / (double) portrait.getHeight());
+		int dw = (int) Math.round(portrait.getWidth() * k), dh = (int) Math.round(portrait.getHeight() * k);
+		g2.drawImage(portrait, px + 1 + (s - 2 - dw) / 2, py + 1 + (s - 2 - dh) / 2, dw, dh, null);
+		g2.setClip(clip);
+		g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.GOLD_LEAF);
+		g2.drawRect(px, py, s - 1, s - 1);
+		String label = getText().replaceAll("\\s*›\\s*$", "");
+		java.awt.Font f = r02Font();
+		g2.setFont(f);
+		FontMetrics fm = g2.getFontMetrics(f);
+		int tx = px + s + 8, cw = 14;
+		while (label.length() > 1 && fm.stringWidth(label) > w - tx - cw - 4) label = label.substring(0, label.length() - 2) + "…";
+		int ty = (h - fm.getHeight()) / 2 + fm.getAscent();
+		g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_SHADOW);
+		g2.drawString(label, tx + 1, ty + 1);
+		g2.setColor(new java.awt.Color(241, 228, 200));
+		g2.drawString(label, tx, ty);
+		g2.setColor(new java.awt.Color(0xe4bd72));
+		g2.setFont(f.deriveFont(16f));
+		g2.drawString("›", w - cw, (h + g2.getFontMetrics().getAscent()) / 2 - 2);
+	}
+
 	private void paintR02(Graphics2D g0, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		Graphics2D g2 = Paints.prepare(g0);
 		ButtonModel m = getModel();
 		int w = getWidth(), h = getHeight();
 		if (!isEnabled()) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.45f));
 		java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
-		(m.isSelected() ? R02_ACTION_ON : R02_ACTION).paint(g2, box, look.skin.images());
+		// Hovered or pressed: the game's lit button face once its sprites are loaded.
+		boolean lit = m.isSelected() || (isEnabled() && (m.isRollover() || m.isPressed()) && R02_ACTION_ON.frame.ready(look.skin.images()));
+		(lit ? R02_ACTION_ON : R02_ACTION).paint(g2, box, look.skin.images());
 		if (isEnabled() && (m.isRollover() || m.isPressed())) {
 			g2.setColor(m.isPressed() ? new java.awt.Color(0, 0, 0, 50) : new java.awt.Color(242, 213, 142, 26));
 			g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 6, 6));
 		}
+		if (portrait != null) { paintPortraitRow(g2, w, h); g2.dispose(); return; }
 		int y = 8;
 		if (hasIcon()) {
 			BufferedImage img = ctx.assets().art(icon);
