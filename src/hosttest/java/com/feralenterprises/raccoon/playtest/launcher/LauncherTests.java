@@ -1266,6 +1266,7 @@ public final class LauncherTests {
 		T.that("C1 official options pinned: -Xss2m and -XX:CompileThreshold=1500 (runelite/launcher native/config.json, bootstrap clientJvm17Arguments)",
 			PlaytestLauncher.OFFICIAL_JVM_OPTIONS.equals(Arrays.asList("-Xss2m", "-XX:CompileThreshold=1500")));
 		T.that("C1 official Windows Java2D: AUTO = DIRECTDRAW (d3d on, opengl off)", PlaytestLauncher.OFFICIAL_WINDOWS_JAVA2D.equals(Arrays.asList("-Dsun.java2d.d3d=true", "-Dsun.java2d.opengl=false")));
+		T.that("STABILITY-002 Windows compatibility: d3d and Java2D opengl off", PlaytestLauncher.WINDOWS_JAVA2D_COMPATIBILITY.equals(Arrays.asList("-Dsun.java2d.d3d=false", "-Dsun.java2d.opengl=false")));
 		T.that("C1 official blocked DLLs: the 16 names of bootstrap.json runelite.launcher.blacklistedDlls", PlaytestLauncher.OFFICIAL_BLOCKED_DLLS.size() == 16
 			&& PlaytestLauncher.OFFICIAL_BLOCKED_DLLS.containsAll(Arrays.asList("RTSSHooks64.dll", "NahimicOSD.dll", "OWClient.dll", "GTIII-OSD64-GL.dll", "k_fps64.dll")));
 		PlaytestLauncher.Settings s = settings();
@@ -1286,7 +1287,7 @@ public final class LauncherTests {
 			PlaytestLauncher wl = new PlaytestLauncher(w);
 			wl.check(true);
 			List<String> cmd = wl.childCommand("run-test");
-			T.that("C1 Windows: the child also gets the official d3d/opengl properties", cmd.contains("-Dsun.java2d.d3d=true") && cmd.contains("-Dsun.java2d.opengl=false")
+			T.that("C1 Windows: child gets compatibility d3d/opengl properties without conflicting d3d enable", cmd.contains("-Dsun.java2d.d3d=false") && !cmd.contains("-Dsun.java2d.d3d=true") && cmd.contains("-Dsun.java2d.opengl=false")
 				&& cmd.indexOf("-XX:-UseDynamicNumberOfCompilerThreads") < cmd.indexOf(PlaytestLauncher.MAIN_CLASS));
 		}
 
