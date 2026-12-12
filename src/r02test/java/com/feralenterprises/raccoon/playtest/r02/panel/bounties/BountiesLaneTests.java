@@ -99,6 +99,7 @@ public final class BountiesLaneTests {
 		});
 		int gen = fixtures.bind();
 		comp.start(FixtureSnapshot.builder(AccountScope.of(AccountScope.LIVE_PREFIX + "1", 1)).generation(gen).revision(1)
+			.membersWorld(com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.verified(true,T0,"test"))
 			.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, "test", Map.of(1, 1L))).build());
 		try {
 			comp.navigator().navigate("bounties");

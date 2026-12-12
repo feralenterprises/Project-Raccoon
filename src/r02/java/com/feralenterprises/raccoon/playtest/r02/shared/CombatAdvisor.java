@@ -29,6 +29,9 @@ public interface CombatAdvisor {
 	 */
 	void bestInBank(FixtureSnapshot snapshot, String encounter, String style, Consumer<Plan> ready);
 
+	/** Independent planning state for a snapshot scan. Only a distinct planner is owned by the caller. */
+	default CombatAdvisor bountyPlanner() { return this; }
+
 	default DropOdds dropOdds() { return DropOdds.NONE; }
 
 	/**

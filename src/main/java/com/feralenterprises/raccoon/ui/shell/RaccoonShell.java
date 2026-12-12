@@ -383,6 +383,25 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		resetAccount();
 	}
 
+	/** Create a registered account page without navigating to it. Normal account clearing owns disposal. */
+	public void prepareAccountPage(String id) {
+		requireEdt();
+		if (!isDisposed() && presence == null && isAccount(id) && factories.containsKey(id)) cachedPage(id);
+	}
+
+	private PageHost cachedPage(String id) {
+		PageHost host = hosts.get(id);
+		if (host == null) {
+			Supplier<JComponent> f = factories.get(id);
+			JComponent body = f != null ? f.get() : Placeholder.forDestination(ctx, nav.destination(id));
+			host = new PageHost(ctx, body, environments.getOrDefault(id, Environment.PLAIN));
+			host.setName("page:" + id);
+			hosts.put(id, host);
+			if (body instanceof LocalBack) ((LocalBack) body).setLocalBackListener(this::refreshBack);
+		}
+		return host;
+	}
+
 	/** Account data may not be shown: clear every held value and show the shared notice on account pages. */
 	public void hideAccount(Object owner, StateNotice.Presence p) {
 		requireEdt();
@@ -464,15 +483,7 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			if (noticeHost == null) noticeHost = notice(presence);
 			host = noticeHost;
 		} else {
-			host = hosts.get(id);
-			if (host == null) {
-				Supplier<JComponent> f = factories.get(id);
-				JComponent body = f != null ? f.get() : Placeholder.forDestination(ctx, nav.destination(id));
-				host = new PageHost(ctx, body, environments.getOrDefault(id, Environment.PLAIN));
-				host.setName("page:" + id);
-				hosts.put(id, host);
-				if (body instanceof LocalBack) ((LocalBack) body).setLocalBackListener(this::refreshBack);
-			}
+			host = cachedPage(id);
 		}
 		scroll.setViewportView(host);
 		header.title().setText(nav.destination(id).label());

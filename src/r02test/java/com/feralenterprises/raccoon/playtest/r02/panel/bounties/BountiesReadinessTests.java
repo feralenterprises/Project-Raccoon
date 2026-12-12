@@ -2,6 +2,10 @@ package com.feralenterprises.raccoon.playtest.r02.panel.bounties;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
+import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.TestFixtures;
+import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
@@ -37,7 +41,7 @@ public final class BountiesReadinessTests {
 
 	private static void automaticScan() throws Exception {
 		var done = new java.util.concurrent.CountDownLatch(1);
-		var board = new BountiesPanel[1];
+		var app = new R02Composition[1];
 		SwingUtilities.invokeAndWait(() -> {
 			Fake host = new Fake();
 			host.waiting = true;
@@ -45,14 +49,18 @@ public final class BountiesReadinessTests {
 			var data = new BountiesData(List.of(
 				new BountiesData.Entry("Scurrius", "Scurrius", "", "", "", "scurrius", 1),
 				new BountiesData.Entry("Barrows", "Barrows", "", "", "", "barrows", 1)), Map.of());
-			board[0] = new BountiesPanel(host.context(), data);
-			board[0].addNotify();
+			var fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+			fixtures.bind();
+			app[0] = new R02Composition(host.ui, fixtures, R02Assets.none(), List.of(BountiesPanels.registration(data)));
+			app[0].setCombatAdvisor(host);
+			app[0].start(host.state);
+			check("home".equals(app[0].navigator().current()), "launch stays on Home");
 		});
 		try {
 			check(done.await(5, java.util.concurrent.TimeUnit.SECONDS),
 				"Swing timers advance to a second boss when another panel owns the objective callback");
 		} finally {
-			SwingUtilities.invokeAndWait(() -> { board[0].removeNotify(); board[0].dispose(); });
+			SwingUtilities.invokeAndWait(() -> { app[0].dispose(); });
 		}
 	}
 
@@ -141,13 +149,20 @@ public final class BountiesReadinessTests {
 		click(panel, "bb-feature");
 		check("scurrius:bank:melee".equals(host.target), "Ready now opens the verified bank style");
 		host.publish(snapshot(2));
+		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.READY,
+			"new items leave the last snapshot intact");
+		click(panel, "bb-refresh");
 		click(panel, "bb-row-Scurrius");
 		click(panel, "bb-feature");
+		click(panel, "bb-check");
 		Consumer<CombatAdvisor.Plan> expired = host.callback;
 		host.publish(snapshot(3));
+		click(panel, "bb-refresh");
 		expired.accept(verified);
-		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN && named(panel, "bb-check").isEnabled(),
-			"stock changes retire the open check and prior readiness");
+		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN,
+			"manual refresh retires earlier checks");
+		click(panel, "bb-row-Scurrius");
+		click(panel, "bb-feature");
 		click(panel, "bb-check");
 		Consumer<CombatAdvisor.Plan> signedOut = host.callback;
 		host.publish(FixtureSnapshot.builder(AccountScope.signedOut(2)).generation(2).revision(3).build());
@@ -171,6 +186,12 @@ public final class BountiesReadinessTests {
 		check("scurrius:bank:ranged".equals(alternate.target), "winning alternative reaches Outfitter");
 		alternate.publish(FixtureSnapshot.builder(alternate.state.scope()).generation(1).revision(4).build());
 		alternate.called = null;
+		board.removeNotify();
+		board.addNotify();
+		board.scanNext();
+		check(alternate.called == null && board.model().result("Scurrius").readiness == BountiesModel.Readiness.READY,
+			"returning to the board never repeats the scan");
+		click(board,"bb-refresh");
 		board.scanNext();
 		check(alternate.called == null && board.model().result("Scurrius").reason.contains("Open your bank"),
 			"missing bank requests evidence and cannot plan");
@@ -188,9 +209,11 @@ public final class BountiesReadinessTests {
 		check(named(live, "bb-group-PENDING") != null && named(live, "bb-row-Mole") != null
 			&& named(live, "bb-row-Barrows") != null && named(live, "bb-group-UNKNOWN") == null,
 			"saved bank shows the entire queue while the first plan is outstanding");
+		queue.publish(snapshot(2));
 		queue.callback.accept(plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.RECOMMENDED, List.of()));
 		live.scanNext();
 		check("Giant Mole/melee".equals(queue.called), "first passes take priority over alternate styles");
+		check(queue.planned.revision() == 1, "stock change mid-scan keeps one consistent snapshot");
 		var late = queue.callback;
 		live.checkTimedOut();
 		live.scanNext();
@@ -209,12 +232,16 @@ public final class BountiesReadinessTests {
 		live.updateRows();
 		check(named(live, "bb-group-PENDING") == null && named(live, "bb-scan") == null
 			&& named(live, "bb-group-READY") != null, "queue drains completely");
+		click(live, "bb-refresh");
+		live.scanNext();
+		check(queue.planned.revision() == 2, "refresh reads the latest item quantities");
 		live.removeNotify();
 		live.dispose();
 	}
 
 	private static FixtureSnapshot snapshot(long revision) {
 		return FixtureSnapshot.builder(AccountScope.of(AccountScope.LIVE_PREFIX + "A", 1)).generation(1).revision(revision)
+			.membersWorld(Evidence.verified(true,NOW,"test"))
 			.quest("Dragon Slayer II", Evidence.verified(QuestState.NOT_STARTED, NOW, "test"))
 			.container(new ContainerObservation(Container.BANK, ContainerState.HISTORICAL, NOW, "test", Map.of(1, revision))).build();
 	}
@@ -247,7 +274,7 @@ public final class BountiesReadinessTests {
 	}
 
 	private static final class Fake implements CombatAdvisor {
-		FixtureSnapshot state = snapshot(1);
+		FixtureSnapshot state = snapshot(1), planned;
 		Consumer<FixtureSnapshot> listener;
 		Consumer<CombatAdvisor.Plan> callback;
 		String called, target;
@@ -264,6 +291,7 @@ public final class BountiesReadinessTests {
 		@Override public boolean supports(String encounter, String style) { return List.of("Scurrius", "Giant Mole", "Barrows").contains(encounter) && (style.equals("melee") || style.equals("ranged")); }
 
 		@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<CombatAdvisor.Plan> ready) {
+			planned = s;
 			called = encounter + "/" + style;
 			callback = ready;
 			if (done != null) {

@@ -18,6 +18,12 @@ final class BestBankPlannerJUnitTest {
         "Fishing","Cooking","Firemaking","Woodcutting","Farming","Sailing")) MAXED.put(s,99); }
     static final AccountContext MAX=new AccountContext(MAXED,Map.of("Dragon Slayer I","FINISHED","Dragon Slayer II","FINISHED"));
 
+    @Test void optionalPrayerAdviceDoesNotGateScurrius() {
+        var melee=profile("Scurrius","Standard melee",Tier.RECOMMENDED);
+        var p=plan("Scurrius","Standard melee",Tier.RECOMMENDED,ownAll(melee),MAX);
+        assertFalse(p.checks().stream().anyMatch(c->c.contains("prayer unlocks")),String.valueOf(p.checks()));
+    }
+
     static Profile profile(String boss,String method,Tier t){return TieredOutfitterCatalog.find(boss,method,t).profile();}
     /** Every gear + inventory item of a profile in the exact planned quantity. */
     static Map<Integer,Integer> ownAll(Profile p) {

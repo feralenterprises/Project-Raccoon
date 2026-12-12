@@ -73,6 +73,17 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	public BurrowCombatAdvisor(BiConsumer<String, String> record) { this(record, null); }
 
 	public BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir) {
+		this(record, loadoutDir, new java.util.HashMap<>());
+	}
+
+	@Override public CombatAdvisor bountyPlanner() {
+		// Separate worker and evidence generation so a background scan cannot cancel a live Outfitter request.
+		// Preferences are still loaded once by the host advisor. Both read switch limits on the EDT.
+		return new BurrowCombatAdvisor(record, null, limits);
+	}
+
+	private BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir, Map<String, Map<String, Integer>> limits) {
+		this.limits = limits;
 		this.record = Objects.requireNonNull(record);
 		this.loadoutDir = loadoutDir;
 		preloader.pauseForOutfitter(true); // compute on demand only: no background sweep over every boss
@@ -243,7 +254,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	 */
 	private final Map<String, Map<String, Mode>> objectives = new java.util.HashMap<>();
 	/** BIB-003.2: switch limits per account, then per boss (EDT only); absent = no limit. Read and saved with objectives. */
-	private final Map<String, Map<String, Integer>> limits = new java.util.HashMap<>();
+	private final Map<String, Map<String, Integer>> limits;
 	private final java.util.Set<String> objectiveReads = new java.util.HashSet<>();
 
 	@Override public boolean storesSettings() { return io != null && !closed; }

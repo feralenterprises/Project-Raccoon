@@ -170,6 +170,9 @@ public final class R02Composition implements Disposable {
 		String next = keepRoute ? nav.current() : PathfinderPanels.atlasOpen() ? RouteId.PATHFINDER.id() : RouteId.HOME.id();
 		nav.resetHistory(RouteRequest.of(next));
 		shell.showAccount(source, s.scope());
+		if (s.scope().live() && registrations.containsKey(RouteId.BOUNTIES)
+				&& combatAdvisor != com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE)
+			shell.prepareAccountPage(RouteId.BOUNTIES.id());
 	}
 
 	private JComponent page(RouteId r) {

@@ -48,7 +48,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private BountiesModel model;
 	private final Map<String, CombatAdvisor.Plan> checked = new HashMap<>();
 	private List<Object> evidence;
-	private int generation;
+	private FixtureSnapshot captured;
+	private CombatAdvisor planner;
+	private boolean ownsPlanner, stale;
 	private long request;
 	private List<String> inFlight;
 	private String checking, checkingNote, chosenStyle;
@@ -74,37 +76,27 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			query = q;
 			searchClosed.clear();
 			schedule();
-			if (context.snapshot().scope().live()) { updateRows(); return; }
+			if (captured.scope().live()) { updateRows(); return; }
 			focusAfter = "bb-search";
 			render();
 		});
 		search.setName("bb-search");
-		evidence = CombatEvidence.key(context.snapshot());
-		generation = context.snapshot().generation();
 		timeout.setRepeats(false);
 		scan.setRepeats(false);
 		refresh.setRepeats(false);
 		addHierarchyListener(event -> {
-			if ((event.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) == 0) return;
-			if (disposed) return;
-			if (isShowing()) {
-				profiles.clear();
-				checked.clear();
-				winners.clear();
-				attempted.clear();
-				model = BountiesModel.of(context.snapshot(), data);
-				render();
-				schedule();
-			} else { scan.stop(); refresh.stop(); retireCheck(); }
+			if (disposed || (event.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) == 0) return;
+			if (isShowing()) render();
+			else schedule();
 		});
-		model = BountiesModel.of(context.snapshot(), data);
-		render();
+		capture(context.snapshot());
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
 	@Override public void dispose() {
 		disposed = true;
+		closePlanner();
 		scan.stop();
 		refresh.stop();
 		retireCheck();
@@ -124,12 +116,12 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private final Timer refresh = new Timer(370, event -> updateRows());
 
 	private void changed() {
-		if (detail != null || !isShowing()) render();
-		else if (!refresh.isRunning()) refresh.start();
+		if (detail != null && isShowing()) render();
+		else if (isShowing() && !refresh.isRunning()) refresh.start();
 	}
 
 	void updateRows() {
-		if (disposed || detail != null || !context.snapshot().scope().live()) return;
+		if (disposed || detail != null || !captured.scope().live()) return;
 		rows.removeAll();
 		populateRows();
 		rows.revalidate();
@@ -141,31 +133,31 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private boolean wild(BountiesData.Entry e) {
-		return WildernessSafety.boss(context.snapshot(), e.outfitKey, e.category).wilderness();
+		return WildernessSafety.boss(captured, e.outfitKey, e.category).wilderness();
 	}
 
 	private boolean eligible(BountiesModel.Result r) {
 		return !wild(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
-			&& !needsBank() && (r.entry.gate == null || context.snapshot().quest(r.entry.gate).status() == EvidenceStatus.VERIFIED
-				&& context.snapshot().quest(r.entry.gate).value() == QuestState.COMPLETE);
+			&& !needsBank() && (r.entry.gate == null || captured.quest(r.entry.gate).status() == EvidenceStatus.VERIFIED
+				&& captured.quest(r.entry.gate).value() == QuestState.COMPLETE);
 	}
 
 	private boolean needsBank() {
-		ContainerState state = context.snapshot().container(Container.BANK).state();
+		ContainerState state = captured.container(Container.BANK).state();
 		return state == ContainerState.INCOMPLETE || state == ContainerState.UNAVAILABLE;
 	}
 
 	private void schedule() {
-		if (!disposed && isShowing() && detail == null && context.snapshot().scope().live()) scan.restart();
+		if (!disposed && (detail == null || !isShowing()) && usable(captured)) scan.restart();
 	}
 
-	// One shared optimizer request at a time. Never run a full board through the EDT or while hidden.
+	// The launch scan continues across route changes. Only repaint rows while visible.
 	void scanNext() {
-		if (disposed || !isShowing() || detail != null || checking != null || !context.snapshot().scope().live()) return;
+		if (disposed || (detail != null && isShowing()) || checking != null || !usable(captured)) return;
 		// Give each encounter a first pass before revisiting alternate styles.
 		BountiesModel.Result next = null;
 		int fewest = Integer.MAX_VALUE;
-		for (BountiesModel.Result r : model.matches(null, query)) {
+		for (BountiesModel.Result r : model.matches(null, "")) {
 			if (!pending(r)) continue;
 			int tried = attempted.getOrDefault(r.entry.key, Set.of()).size();
 			if (r.entry.key.equals(selected)) { next = r; break; }
@@ -197,7 +189,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 
 	private String explanation(BountiesModel.Result r) {
 		BountiesData.Entry e = r.entry;
-		if (r.entry.gate != null && r.readiness == BountiesModel.Readiness.UNKNOWN && context.snapshot().quest(r.entry.gate).status() != EvidenceStatus.VERIFIED) return "Check " + r.entry.gate;
+		if (r.entry.gate != null && r.readiness == BountiesModel.Readiness.UNKNOWN && captured.quest(r.entry.gate).status() != EvidenceStatus.VERIFIED) return "Check " + r.entry.gate;
 		if (r.readiness == BountiesModel.Readiness.LOCKED) return "Complete " + e.gate + ".";
 		if (wild(e)) return "Wilderness • Best in Bank is unavailable here.";
 		if (!eligible(r)) return r.reason;
@@ -329,7 +321,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void liveBoard() {
 		add(new BountyOffice(context.assets(), uiContext));
-		FixtureSnapshot snapshot = context.snapshot();
+		FixtureSnapshot snapshot = captured;
 		String bank = needsBank() ? "Scan bank" : snapshot.container(Container.BANK).state() == ContainerState.CURRENT
 			? "Bank current" : "Saved bank";
 		add(strip("bb-evidence", "Account data · " + bank, 0x493b2a, evidenceOpen, () -> {
@@ -359,13 +351,14 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			});
 		f.setName("bb-filter");
 		f.restore(filter == null ? (allFights ? "all" : "board") : filter.name());
+		add(refreshButton());
 		add(new BountyFilters(search, f));
 		add(rows);
 		updateRows();
 	}
 
 	private boolean pending(BountiesModel.Result r) {
-		return isShowing() && r.readiness != BountiesModel.Readiness.READY && eligible(r)
+		return usable(captured) && r.readiness != BountiesModel.Readiness.READY && eligible(r)
 			&& !attempted.getOrDefault(r.entry.key, Set.of()).containsAll(methods(r.entry));
 	}
 
@@ -391,7 +384,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			} else if ((filter == null || filter == r.readiness)
 					&& (!unsupported(r) || allFights || !query.isBlank() && filter == null)) visible.add(r);
 		}
-		if (needsBank()) rows.add(text("bb-scan", FontRole.BODY, Tone.ACCENT, "Open your bank to check gear and supplies."));
+		if (!needsBank() && !usable(captured)) rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED, "Waiting for world data…"));
+		else if (needsBank()) rows.add(text("bb-scan", FontRole.BODY, Tone.ACCENT, "Open your bank to check gear and supplies."));
 		else if (remaining != 0) {
 			BountiesModel.Result active = checking == null ? null : model.result(checking);
 			String message = active == null ? "Checking setups" : "Checking " + active.entry.name;
@@ -430,18 +424,68 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		}
 	}
 
-	private void onSnapshot(FixtureSnapshot s) {
-		List<Object> current = CombatEvidence.key(s);
-		if (generation == s.generation() && evidence.equals(current)) return;
-		evidence = current;
-		generation = s.generation();
+	private static boolean usable(FixtureSnapshot s) {
+		ContainerState bank = s.container(Container.BANK).state();
+		return s.scope().live() && s.membersWorld().status() == EvidenceStatus.VERIFIED
+			&& (bank == ContainerState.CURRENT || bank == ContainerState.HISTORICAL);
+	}
+
+	private RButton refreshButton() {
+		return button("bb-refresh", stale ? "Snapshot changed · Refresh" : "Refresh bounties", () -> {
+			if (disposed) return;
+			localBack();
+			capture(context.snapshot());
+		});
+	}
+
+	private void closePlanner() {
+		if (ownsPlanner) planner.close();
+		planner = null;
+		ownsPlanner = false;
+	}
+
+	private void capture(FixtureSnapshot s) {
+		scan.stop();
+		retireCheck();
+		closePlanner();
+		captured = s;
+		evidence = CombatEvidence.key(s);
+		stale = false;
+		profiles.clear();
 		checked.clear();
 		winners.clear();
 		attempted.clear();
-		retireCheck();
-		schedule();
-		model = BountiesModel.of(s, data, checked);
+		model = BountiesModel.of(s, data);
 		render();
+		schedule();
+	}
+
+	private boolean sameSession(FixtureSnapshot s) {
+		return captured.generation() == s.generation() && captured.scope().equals(s.scope());
+	}
+
+	private void onSnapshot(FixtureSnapshot s) {
+		if (disposed) return;
+		if (!sameSession(s)) {
+			detail = selected = chosenStyle = null;
+			capture(s);
+			return;
+		}
+		// Keep listening through login until both world access and a usable bank are available.
+		// After that, changing stock only marks the board. Never invalidate an in-flight pass.
+		if (stale) return;
+		List<Object> current = CombatEvidence.key(s);
+		if (current.equals(evidence)) return;
+		if (!usable(captured)) {
+			capture(s);
+			return;
+		}
+		stale = true;
+		if (detail != null) render();
+		else {
+			JComponent button = find(this, "bb-refresh");
+			if (button instanceof RButton) ((RButton) button).setText("Snapshot changed · Refresh");
+		}
 	}
 
 	private void retireCheck() {
@@ -479,7 +523,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (!objectivesPoll.isRunning() || checking == null || disposed) return;
 		FixtureSnapshot now = context.snapshot();
 		BountiesModel.Result r = model.result(checking);
-		if (r == null || generation != now.generation() || !evidence.equals(CombatEvidence.key(now))) return;
+		if (r == null || !sameSession(now)) return;
 		if (context.combatAdvisor().objective(now.scope().account(), boss(r.entry)) == null) return;
 		List<String> styles = inFlight;
 		retireCheck();
@@ -487,13 +531,12 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void checkReadiness(BountiesData.Entry entry, List<String> styles) {
-		FixtureSnapshot snapshot = context.snapshot();
+		FixtureSnapshot snapshot = captured;
 		CombatAdvisor advisor = context.combatAdvisor();
 		if (checking != null || !snapshot.scope().live() || !methods(entry).contains(styles)) return;
 		BountiesModel.Result current = model.result(entry.key);
 		if (current == null || !eligible(current)) return;
-		List<Object> nextEvidence = CombatEvidence.key(snapshot);
-		if (snapshot.generation() != generation || !evidence.equals(nextEvidence)) return;
+		if (disposed || !sameSession(context.snapshot()) || !usable(snapshot)) return;
 		long token = ++request;
 		checking = entry.key;
 		inFlight = styles;
@@ -508,10 +551,13 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			advisor.loadObjectives(snapshot, () -> { if (token == request) resumeObjective(); });
 			return;
 		}
-		advisor.bestInBank(snapshot, name, styles, mode, plan -> {
+		if (planner == null) {
+			planner = advisor.bountyPlanner();
+			ownsPlanner = planner != advisor;
+		}
+		planner.bestInBank(snapshot, name, styles, mode, plan -> {
 			FixtureSnapshot now = context.snapshot();
-			if (token != request || !entry.key.equals(checking) || now.generation() != snapshot.generation()
-					|| !nextEvidence.equals(CombatEvidence.key(now))) return;
+			if (token != request || !entry.key.equals(checking) || !sameSession(now)) return;
 			retireCheck();
 			attempted.computeIfAbsent(entry.key, k -> new HashSet<>()).add(styles);
 			schedule();
@@ -521,8 +567,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 					checked.put(entry.key, plan);
 					winners.put(entry.key, styles);
 				}
-				model = BountiesModel.of(now, data, checked);
-				checkingNote = plan.headline;
+				model = BountiesModel.of(snapshot, data, checked);
+				checkingNote = entry.key.equals(detail) ? plan.headline : null;
 			}
 			changed();
 		});
@@ -535,7 +581,6 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		focusAfter = "bb-row-" + detail;
 		detail = null;
 		schedule();
-		retireCheck();
 		render();
 		onBackChanged.run();
 	}
@@ -561,7 +606,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void renderBoard() {
-		if (context.snapshot().scope().live()) { liveBoard(); return; }
+		if (captured.scope().live()) { liveBoard(); return; }
 		Card head = new Card(uiContext, "Encounter bounties");
 		head.setName("bb-heading");
 		head.addAll(text("bb-account", FontRole.SMALL, Tone.MUTED, model.accountLine));
@@ -607,7 +652,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		BountiesData.Entry e = r.entry;
 		Card c = new Card(uiContext, e.name);
 		c.setName("bb-detail");
-		boolean live = context.snapshot().scope().live();
+		boolean live = captured.scope().live();
 		if (live) {
 			c.addAll(text("bb-state", FontRole.BODY, Tone.ACCENT, label(r.readiness)),
 				text("bb-reason", FontRole.BODY, Tone.TEXT, explanation(r)));
@@ -615,7 +660,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 				c.addAll(button("bb-stock", "Check Bank Memory", () -> context.navigate(RouteId.BANK)));
 			if (winners.containsKey(e.key)) c.addAll(button("bb-setup", "Best in Bank · " + String.join(" + ", winners.get(e.key)), () -> openPlan(e)));
 		} else c.addAll(text("bb-state", FontRole.BODY, Tone.ACCENT, r.readiness.label), text("bb-reason", FontRole.SMALL, Tone.TEXT, r.reason));
-		if (live && eligible(r)) {
+		if (live && stale) c.addAll(refreshButton());
+		else if (live && usable(captured) && eligible(r)) {
 			List<List<String>> choices = methods(e);
 			if (choices.isEmpty()) c.addAll(text("bb-planner-note", FontRole.SMALL, Tone.MUTED,
 				"No encounter-specific Outfitter check is available yet."));
@@ -657,19 +703,11 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void openDetail(String key) {
-		retireCheck();
+		checkingNote = null;
 		chosenStyle = winners.containsKey(key) ? String.join(" + ", winners.get(key)) : null;
 		detail = key;
 		render();
 		onBackChanged.run();
-		// Owner live audit 2026-12-12: run the same Outfitter check for the default style on opening, so the board never
-		// says no check exists while Outfitter holds a result (its planner cache answers immediately when it does).
-		BountiesModel.Result r = model.result(key);
-		if (r != null && r.readiness == BountiesModel.Readiness.UNKNOWN && !checked.containsKey(key) && chosenStyle != null) {
-			List<List<String>> choices = methods(r.entry);
-			for (List<String> choice : choices)
-				if (String.join(" + ", choice).equals(chosenStyle)) { checkReadiness(r.entry, choice); break; }
-		}
 	}
 
 	private TextBlock text(String name, FontRole role, Tone tone, String t) {

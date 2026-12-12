@@ -1264,15 +1264,14 @@ default: return false;
         }
         return Set.copyOf(out);
     }
-    /** AccountContext has levels/quests, but no spellbook or prayer-scroll/knight-wave witness. */
+    /** AccountContext has levels/quests, but no spellbook witness. */
     private static void reviewMethodEvidence(String boss,String method,Tier tier,List<String> checks) {
         var meta=Final06ProfileMetadata.find(boss,method,tier);
         if(meta==null)return;
         if(!meta.spells().isEmpty() || !meta.runePouchContents().isEmpty())
             checks.add("Method: confirm "+meta.spellbook()+" spellbook, spell unlocks and rune/charge budget; these are not observed by the account feed");
-        String prayers=String.join("; ",meta.prayers()).toLowerCase(Locale.ROOT);
-        if(prayers.contains("piety") || prayers.contains("chivalry") || prayers.contains("rigour") || prayers.contains("augury"))
-            checks.add("Method: prayer unlocks are unobserved; verify "+String.join("; ",meta.prayers()));
+        // Offensive prayer recommendations are optional DPS advice. Keep the profile guidance
+        // for display, but never turn an unobserved unlock into a VERIFY verdict.
     }
     private static Item knownSupply(Item reference) {
         if(reference==null || reference.id()>0)return reference;
