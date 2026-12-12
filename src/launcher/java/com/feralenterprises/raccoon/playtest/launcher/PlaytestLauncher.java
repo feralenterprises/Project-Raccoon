@@ -116,6 +116,8 @@ public final class PlaytestLauncher {
 	public static final List<String> OFFICIAL_JVM_OPTIONS = Collections.unmodifiableList(Arrays.asList("-Xss2m", "-XX:CompileThreshold=1500"));
 	/** The official launcher's AUTO hardware acceleration on Windows (HardwareAccelerationMode.DIRECTDRAW). */
 	public static final List<String> OFFICIAL_WINDOWS_JAVA2D = Collections.unmodifiableList(Arrays.asList("-Dsun.java2d.d3d=true", "-Dsun.java2d.opengl=false"));
+	/** STABILITY-002: Windows display hot-plug native d3d9.dll crash; use the conservative Java2D pipeline pending live verification. Does not configure the game renderer. */
+	public static final List<String> WINDOWS_JAVA2D_COMPATIBILITY = Collections.unmodifiableList(Arrays.asList("-Dsun.java2d.d3d=false", "-Dsun.java2d.opengl=false"));
 	/**
 	 * LWJGL 3.3.2's Windows DllMain dereferences its JavaVM pointer on every thread exit (lwjgl.dll+0x10c5); the pointer
 	 * is set only by JNI_OnLoad. A thread that ends while lwjgl.dll is mapped but before JNI_OnLoad has run crashes
@@ -1257,7 +1259,7 @@ public final class PlaytestLauncher {
 		c.addAll(OFFICIAL_JVM_OPTIONS);
 		c.add(STABLE_COMPILER_THREADS);
 		c.add("-XX:ErrorFile=" + runDir(runId).resolve(CRASH_REPORT_PATTERN));
-		if (s.windows) c.addAll(OFFICIAL_WINDOWS_JAVA2D);
+		if (s.windows) c.addAll(WINDOWS_JAVA2D_COMPATIBILITY);
 		if (s.play) {
 			// The owner's own home and RuneLite folder, as with Burrow's developer client (user.home stated, not redirected).
 			c.add("-Duser.home=" + s.realHome.toAbsolutePath().normalize());
