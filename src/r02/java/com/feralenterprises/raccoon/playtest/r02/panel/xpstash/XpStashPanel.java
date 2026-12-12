@@ -450,7 +450,8 @@ final class XpStashPanel extends StackPanel implements Disposable {
 			int y = 2;
 			for (String s : TextWrap.wrap(label, l, Math.max(1, getWidth() - valueW() - 8))) { g2.drawString(s, 0, y + l.getAscent()); y += l.getHeight(); }
 			g2.setFont(uiContext.font(FontRole.VALUE));
-			g2.setColor(uiContext.palette().accent);
+			// Gold only for a real figure; a missing reading is muted so it never reads as a value.
+			g2.setColor(value.matches(".*\\d.*") ? uiContext.palette().accent : uiContext.palette().muted);
 			g2.drawString(value, getWidth() - valueW(), 2 + v.getAscent());
 			g2.dispose();
 		}

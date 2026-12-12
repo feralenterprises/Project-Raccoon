@@ -13,6 +13,28 @@ public final class R02Styles {
 	/** In-game interface colours (OSRS): orange titles, yellow figures, green progress, all over a hard black shadow. */
 	public static final java.awt.Color OSRS_ORANGE = new java.awt.Color(0xff981f), OSRS_YELLOW = new java.awt.Color(0xffff00),
 		OSRS_GREEN = new java.awt.Color(0x4cc43a), OSRS_SHADOW = new java.awt.Color(0, 0, 0, 235);
+
+	/**
+	 * The in-game frame: black outer line, a brass ring, a dark ring, then a bevel lit from the top-left. Every card
+	 * painter uses this (as box-style strings here, or {@link #ingameFrame} for hand-painted cards) so frames match.
+	 */
+	public static final String INGAME_BORDER = "1px 1px 1px 1px solid rgb(10, 8, 5)";
+	public static final String INGAME_SHADOW = "rgb(150, 122, 78) 0px 0px 0px 1px inset, rgb(46, 36, 24) 0px 0px 0px 2px inset, "
+		+ "rgba(255, 236, 190, 0.13) 3px 3px 0px 0px inset, rgba(0, 0, 0, 0.45) -3px -3px 0px 0px inset, rgba(0, 0, 0, 0.85) 0px 6px 14px -6px";
+
+	/** {@link #INGAME_SHADOW} hand-painted over a w x h card (outer line, rings, bevel); radius in px. */
+	public static void ingameFrame(java.awt.Graphics2D g, int w, int h, int radius) {
+		java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+		g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+		g2.setColor(new java.awt.Color(150, 122, 78)); g2.drawRoundRect(1, 1, w - 3, h - 3, Math.max(0, 2 * radius - 2), Math.max(0, 2 * radius - 2));
+		g2.setColor(new java.awt.Color(46, 36, 24)); g2.drawRoundRect(2, 2, w - 5, h - 5, Math.max(0, 2 * radius - 4), Math.max(0, 2 * radius - 4));
+		g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_OFF);
+		g2.setColor(new java.awt.Color(255, 236, 190, 33)); g2.fillRect(3, 3, w - 6, 1); g2.fillRect(3, 4, 1, h - 7);
+		g2.setColor(new java.awt.Color(0, 0, 0, 115)); g2.fillRect(3, h - 4, w - 6, 1); g2.fillRect(w - 4, 3, 1, h - 7);
+		g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+		g2.setColor(new java.awt.Color(10, 8, 5)); g2.drawRoundRect(0, 0, w - 1, h - 1, 2 * radius, 2 * radius);
+		g2.dispose();
+	}
 	private static final String BRASS = "rgba(226, 190, 118, 0.7)";
 
 	/** Bronze corner brackets: eight 9x1 / 1x9 gradient layers, inset 2 px (card ::before). */
@@ -23,8 +45,8 @@ public final class R02Styles {
 	/** home__default section.card */
 	public static final BoxStyle CARD = BoxStyle.of("card")
 		.background("linear-gradient(110deg, rgba(36, 32, 25, 0.94), rgba(29, 26, 20, 0.93)), asset:PR-028_weathered_fieldstone", "auto, auto", "0% 0%, 0% 0%", "repeat, repeat", null)
-		.border("1px 1px 1px 1px solid rgb(14, 11, 7)").radius(3)
-		.shadow("rgba(118, 96, 62, 0.95) 0px 0px 0px 1px inset, rgba(255, 236, 190, 0.13) 2px 2px 0px 0px inset, rgba(0, 0, 0, 0.5) -2px -2px 0px 0px inset, rgba(0, 0, 0, 0.85) 0px 6px 14px -6px")
+		.border(INGAME_BORDER).radius(3)
+		.shadow(INGAME_SHADOW)
 		.text("rgb(234, 220, 196)", null)
 		.before(new BoxStyle.Pseudo(2, 2, 2, 2, A, A, BRACKETS))
 		.after(new BoxStyle.Pseudo(0, 8, A, 8, A, 1, BoxStyle.of("card-rule").background("linear-gradient(90deg, rgba(242, 213, 142, 0), rgba(242, 213, 142, 0.35), rgba(242, 213, 142, 0))").build()))

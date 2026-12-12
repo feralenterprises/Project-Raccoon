@@ -224,8 +224,7 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 
 		@Override protected void paintBorder(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
-			g2.setColor(new Color(0x9d8155));
-			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.ingameFrame(g2, getWidth(), getHeight(), 4);
 			g2.dispose();
 		}
 	}
@@ -258,9 +257,12 @@ final class ToolsPanel extends JPanel implements HeightForWidth, LocalBack, Disp
 			g2.fillRect(0, h, w, 1);
 			g2.setFont(font());
 			FontMetrics fm = g2.getFontMetrics();
-			g2.setColor(new Color(0xfae0a7));
 			int y = 6;
-			for (String l : TextWrap.wrap(title, fm, Math.max(1, w - 16))) { g2.drawString(l, 8, y + fm.getAscent()); y += fm.getHeight(); }
+			for (String l : TextWrap.wrap(title, fm, Math.max(1, w - 16))) {
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_SHADOW); g2.drawString(l, 9, y + fm.getAscent() + 1);
+				g2.setColor(AdventureUi.HEAD); g2.drawString(l, 8, y + fm.getAscent());
+				y += fm.getHeight();
+			}
 			g2.dispose();
 		}
 

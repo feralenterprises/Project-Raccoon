@@ -52,6 +52,8 @@ function Get-CheckedOutCandidate([string]$Repo) {
         throw 'Origin must be feralenterprises/Project-Raccoon on GitHub.'
     }
     $branchNow = Read-Git @('-C',$Repo,'branch','--show-current')
+    # The in-game look preview branch may also be played; every other check below still applies to it.
+    if ($branchNow -ceq 'ui/ingame-look') { $script:Branch = $branchNow; $Branch = $branchNow }
     if ($branchNow -cne $Branch) {
         throw "In GitHub Desktop, select $Branch. Leave it selected for routine playtests."
     }
