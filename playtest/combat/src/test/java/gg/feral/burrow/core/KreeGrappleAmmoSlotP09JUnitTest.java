@@ -13,6 +13,16 @@ import static org.junit.jupiter.api.Assertions.*;
 /** P09: synthetic access-stage fixtures; no player's account or live RuneLite claim. */
 final class KreeGrappleAmmoSlotP09JUnitTest {
     private static final int WHIP=4151, CROSSBOW=9185, GRAPPLE=AccessRules.MITH_GRAPPLE;
+    @Test void hybridTravelDoesNotDemandAnExtraStackOfMithrilBolts() {
+        for(String boss:List.of("Kree'arra","Commander Zilyana")) {
+            var roster=HybridRosters.find(boss,"Hybrid · ranged + blood healing");
+            assertNotNull(roster);
+            assertFalse(roster.supplies().stream().anyMatch(i->i.id()==9142));
+            assertEquals("Kree'arra".equals(boss),roster.supplies().stream().anyMatch(i->i.id()==GRAPPLE));
+            assertEquals(9243,roster.stages().get(0).gear().get(3).id());
+        }
+    }
+
     private static Item item(int id,String name) {return new Item(id,name,1);}
     private static List<GearCell> gear(int weapon) {
         List<GearCell> g=new ArrayList<>();
