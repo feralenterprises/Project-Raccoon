@@ -41,14 +41,14 @@ import javax.swing.border.EmptyBorder;
  * appearance text size still scales. Every component reports height-for-width so text wraps instead of clipping.
  */
 public final class AdventureUi {
-	public static final Color HEAD = new Color(0xf1d7a5), FEATURE_HEAD = new Color(0x342519), ROW_TITLE = new Color(0xf0dfbd),
+	public static final Color HEAD = new Color(0xff981f), FEATURE_HEAD = new Color(0x342519), ROW_TITLE = new Color(0xf0dfbd),
 		MUTED = new Color(0xc1b19a), END = new Color(0xdfc69c), CHEVRON = new Color(0xd3b681), DETAIL = new Color(0xd4c6ad),
 		DETAIL_RULE = new Color(0x85704d), LINK = new Color(0xe8c477), TEXT_ACTION = new Color(0xc9bda5),
 		CARD_EDGE = new Color(0x8f7148), FEATURE_EDGE = new Color(0xb08c53), HEAD_RULE = new Color(0x9a7950),
 		ROW_RULE = new Color(0x7c, 0x69, 0x43, 0x2e), REMAINING = new Color(0xc9d799), SNAPSHOT = new Color(0xd8c8ac),
-		SNAPSHOT_VALUE = new Color(0xf1dfb9), GOAL_TITLE = new Color(0xf5e1b8), FOCUS = new Color(0xd8bc73),
-		METER_EDGE = new Color(0xbb955e), METER_TROUGH = new Color(0x181813), FILL_TOP = new Color(0xa4b575),
-		FILL_BOTTOM = new Color(0x667e3d), PRIMARY_TOP = new Color(0x657543), PRIMARY_BOTTOM = new Color(0x4b572e),
+		SNAPSHOT_VALUE = new Color(0xffff00), GOAL_TITLE = new Color(0xf5e1b8), FOCUS = new Color(0xd8bc73),
+		METER_EDGE = new Color(0xbb955e), METER_TROUGH = new Color(0x181813), FILL_TOP = new Color(0x60d648),
+		FILL_BOTTOM = new Color(0x248018), PRIMARY_TOP = new Color(0x657543), PRIMARY_BOTTOM = new Color(0x4b572e),
 		PRIMARY_EDGE = new Color(0xaab575), PRIMARY_TEXT = new Color(0xf3ead4);
 
 	private AdventureUi() { }
@@ -189,9 +189,12 @@ public final class AdventureUi {
 				g2.setColor(DETAIL_RULE);
 				g2.fillRect(0, 1, 1, getHeight() - 2);
 			}
-			g2.setColor(color);
+			// In-game titles and figures (orange / yellow) sit on a hard 1 px black shadow, as in the OSRS interface.
+			boolean ingame = HEAD.equals(color) || SNAPSHOT_VALUE.equals(color);
 			int y = fm.getAscent() + (rule ? 1 : 0);
 			for (String l : TextWrap.wrap(text, fm, Math.max(1, getWidth() - indent()))) {
+				if (ingame) { g2.setColor(new Color(0, 0, 0, 235)); g2.drawString(l, indent() + 1, y + 1); }
+				g2.setColor(color);
 				g2.drawString(l, indent(), y);
 				y += fm.getHeight();
 			}

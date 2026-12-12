@@ -138,9 +138,10 @@ public class Card extends StackPanel {
 			java.awt.FontMetrics fm = g2.getFontMetrics();
 			int lh = lineHeight(ctx), y = (lh - fm.getHeight()) / 2 + fm.getAscent();
 			java.awt.Color custom = getParent() instanceof Card ? ((Card) getParent()).headingColor() : null;
-			java.awt.Color face = custom != null ? custom : new java.awt.Color(241, 215, 165);
+			java.awt.Color face = custom != null ? custom : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_ORANGE;
 			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
-				g2.setColor(new java.awt.Color(16, 10, 4, 220)); g2.drawString(l, 0, y + 1);
+				// in-game title: hard 1 px black shadow down-right
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_SHADOW); g2.drawString(l, 1, y + 1);
 				g2.setColor(face); g2.drawString(l, 0, y);
 				y += lh;
 			}

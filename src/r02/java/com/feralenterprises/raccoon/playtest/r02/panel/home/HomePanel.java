@@ -301,7 +301,11 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 		}
 		String[] values = {model.totalLevel, model.combatLevel, model.questProgress};
 		for (List<Label> l : List.of(snapshotValues, profileSnapshotValues))
-			for (int i = 0; i < values.length; i++) l.get(i).setText(values[i]);
+			for (int i = 0; i < values.length; i++) {
+				l.get(i).setText(values[i]);
+				// Yellow only for a real figure; a missing reading stays muted rather than looking like a value.
+				l.get(i).setColor(values[i] != null && values[i].matches(".*\\d.*") ? AdventureUi.SNAPSHOT_VALUE : AdventureUi.MUTED);
+			}
 		relayout();
 	}
 
@@ -392,7 +396,7 @@ final class HomePanel extends JPanel implements LocalBack, HeightForWidth, com.f
 			setOpaque(false);
 			for (String l : labels) {
 				Label k = new Label(ui, l, Style.SMALL, AdventureUi.SNAPSHOT);
-				Label v = new Label(ui, "Unavailable", Style.ROW, AdventureUi.SNAPSHOT_VALUE);
+				Label v = new Label(ui, "Unavailable", Style.ROW, AdventureUi.MUTED);
 				v.setName("snapshot-" + l.toLowerCase(java.util.Locale.ROOT).replace(' ', '-'));
 				v.getAccessibleContext();
 				values.add(v);

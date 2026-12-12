@@ -218,9 +218,9 @@ public final class ShellHeader extends JPanel {
 			int lh = 16, y = (lh - fm.getHeight()) / 2 + fm.getAscent();
 			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
 				// text-shadow: rgba(0,0,0,.85) 0 -1px, rgba(255,225,160,.18) 0 1px, then the glyphs
-				g2.setColor(new java.awt.Color(0, 0, 0, 217)); g2.drawString(l, 0, y - 1);
-				g2.setColor(new java.awt.Color(255, 225, 160, 46)); g2.drawString(l, 0, y + 1);
-				g2.setColor(new java.awt.Color(241, 215, 165)); g2.drawString(l, 0, y);
+				// in-game title: orange over a hard 1 px black shadow
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_SHADOW); g2.drawString(l, 1, y + 1);
+				g2.setColor(com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_ORANGE); g2.drawString(l, 0, y);
 				y += lh;
 			}
 			g2.dispose();

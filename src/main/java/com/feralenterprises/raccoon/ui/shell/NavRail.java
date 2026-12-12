@@ -346,7 +346,7 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			} else {
 				g2.setFont(ctx.font(FontRole.SMALL).deriveFont(java.awt.Font.BOLD));
 				FontMetrics fm = g2.getFontMetrics();
-				g2.setColor(on ? new java.awt.Color(241, 215, 165) : new java.awt.Color(201, 189, 165));
+				g2.setColor(on ? com.feralenterprises.raccoon.ui.r02.paint.R02Styles.OSRS_ORANGE : new java.awt.Color(201, 189, 165));
 				String m = d.monogram();
 				g2.drawString(m, (w - fm.stringWidth(m)) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
 			}

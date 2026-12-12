@@ -9,6 +9,10 @@ public final class R02Styles {
 	private R02Styles() { }
 
 	static final double A = Double.NaN;
+
+	/** In-game interface colours (OSRS): orange titles, yellow figures, green progress, all over a hard black shadow. */
+	public static final java.awt.Color OSRS_ORANGE = new java.awt.Color(0xff981f), OSRS_YELLOW = new java.awt.Color(0xffff00),
+		OSRS_GREEN = new java.awt.Color(0x4cc43a), OSRS_SHADOW = new java.awt.Color(0, 0, 0, 235);
 	private static final String BRASS = "rgba(226, 190, 118, 0.7)";
 
 	/** Bronze corner brackets: eight 9x1 / 1x9 gradient layers, inset 2 px (card ::before). */
@@ -18,9 +22,9 @@ public final class R02Styles {
 
 	/** home__default section.card */
 	public static final BoxStyle CARD = BoxStyle.of("card")
-		.background("linear-gradient(110deg, rgba(41, 37, 29, 0.93), rgba(37, 34, 25, 0.91)), asset:PR-028_weathered_fieldstone", "auto, auto", "0% 0%, 0% 0%", "repeat, repeat", null)
-		.border("1px 1px 1px 1px solid rgba(176, 140, 83, 0.75)").radius(5)
-		.shadow("rgba(255, 236, 190, 0.07) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) 0px 0px 0px 1px, rgba(0, 0, 0, 0.85) 0px 6px 14px -6px")
+		.background("linear-gradient(110deg, rgba(36, 32, 25, 0.94), rgba(29, 26, 20, 0.93)), asset:PR-028_weathered_fieldstone", "auto, auto", "0% 0%, 0% 0%", "repeat, repeat", null)
+		.border("1px 1px 1px 1px solid rgb(14, 11, 7)").radius(3)
+		.shadow("rgba(118, 96, 62, 0.95) 0px 0px 0px 1px inset, rgba(255, 236, 190, 0.13) 2px 2px 0px 0px inset, rgba(0, 0, 0, 0.5) -2px -2px 0px 0px inset, rgba(0, 0, 0, 0.85) 0px 6px 14px -6px")
 		.text("rgb(234, 220, 196)", null)
 		.before(new BoxStyle.Pseudo(2, 2, 2, 2, A, A, BRACKETS))
 		.after(new BoxStyle.Pseudo(0, 8, A, 8, A, 1, BoxStyle.of("card-rule").background("linear-gradient(90deg, rgba(242, 213, 142, 0), rgba(242, 213, 142, 0.35), rgba(242, 213, 142, 0))").build()))
@@ -41,7 +45,7 @@ public final class R02Styles {
 	public static final BoxStyle HEAD_TIMBER = BoxStyle.of("head-timber")
 		.border("0px 0px 1px 0px none rgb(241, 215, 165) / bottom rgb(154, 121, 80)")
 		.shadow("rgba(0, 0, 0, 0.55) 0px 1px 0px 0px, rgba(201, 162, 90, 0.25) 0px 2px 0px 0px")
-		.text("rgb(241, 215, 165)", "rgb(16, 10, 4) 0px 1px 2px")
+		.text("rgb(255, 152, 31)", "rgb(0, 0, 0) 1px 1px 0px")
 		.before(new BoxStyle.Pseudo(-100, -100, -100, -100, A, A, BoxStyle.of("head-timber-wood")
 			.background("asset:PR-032_rough_timber", "130px 130px", "50% 50%", "repeat", null).build(), true).rotate(90))
 		.after(new BoxStyle.Pseudo(0, 0, 1, 0, A, A, BoxStyle.of("head-timber-sheen")
@@ -95,14 +99,14 @@ public final class R02Styles {
 		.shadow("rgba(0, 0, 0, 0.8) 0px 1px 3px 0px inset, rgba(255, 230, 180, 0.1) 0px 1px 0px 0px").build();
 
 	/** home__default meter fill (glint band animated separately) */
-	public static final BoxStyle METER_FILL = BoxStyle.of("meter-fill").background("linear-gradient(rgb(164, 181, 117), rgb(102, 126, 61))").radius(999)
-		.shadow("rgba(255, 255, 220, 0.45) 0px 1px 0px 0px inset, rgba(169, 189, 114, 0.45) 0px 0px 6px 0px").build();
+	public static final BoxStyle METER_FILL = BoxStyle.of("meter-fill").background("linear-gradient(rgb(96, 214, 72), rgb(36, 128, 24))").radius(999)
+		.shadow("rgba(220, 255, 200, 0.45) 0px 1px 0px 0px inset, rgba(76, 196, 58, 0.45) 0px 0px 6px 0px").build();
 
 	/** home__default header.shared-header */
 	public static final BoxStyle HEADER = BoxStyle.of("header")
 		.background("linear-gradient(rgba(175, 138, 85, 0.23), rgba(42, 25, 14, 0.55)), asset:PR-032_rough_timber", "auto, 130px 130px", "0% 0%, 50% 50%", "repeat, repeat", null)
 		.border("0px 0px 1px 0px none rgb(234, 220, 196) / bottom rgb(154, 121, 80)").shadow("rgb(0, 0, 0) 0px 1px 0px 0px, rgba(0, 0, 0, 0.6) 0px 3px 8px 0px")
-		.text("rgb(241, 215, 165)", "rgba(0, 0, 0, 0.85) 0px -1px 0px, rgba(255, 225, 160, 0.18) 0px 1px 0px, rgba(242, 213, 142, 0.18) 0px 0px 10px")
+		.text("rgb(255, 152, 31)", "rgba(0, 0, 0, 0.85) 0px -1px 0px, rgba(255, 225, 160, 0.18) 0px 1px 0px, rgba(242, 213, 142, 0.18) 0px 0px 10px")
 		.after(new BoxStyle.Pseudo(A, 0, 0, 0, A, 1, BoxStyle.of("header-rule")
 			.background("linear-gradient(90deg, rgba(201, 162, 90, 0), rgb(201, 162, 90) 18%, rgb(242, 213, 142) 50%, rgb(201, 162, 90) 82%, rgba(201, 162, 90, 0))").build()))
 		.build();
