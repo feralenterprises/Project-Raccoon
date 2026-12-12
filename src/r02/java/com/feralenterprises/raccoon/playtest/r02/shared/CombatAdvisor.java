@@ -35,6 +35,12 @@ public interface CombatAdvisor {
 	/** Null for unrestricted or covered encounters. Otherwise explain the missing repeat-kill assignment. */
 	default String slayerGate(FixtureSnapshot s, String encounter) { return null; }
 
+	/** Equipment fit is a comparison with a method's recommended tier, not a kill probability. */
+	enum Fit { BELOW, CLOSE, ABOVE, UNKNOWN }
+	default Fit bountyFit(String encounter, Plan plan, String style) { return Fit.UNKNOWN; }
+	default List<String> bountyQuests(String encounter) { return List.of(); }
+	default Map<String,Integer> bountyLevels(String encounter) { return Map.of(); }
+
 	default DropOdds dropOdds() { return DropOdds.NONE; }
 
 	/**

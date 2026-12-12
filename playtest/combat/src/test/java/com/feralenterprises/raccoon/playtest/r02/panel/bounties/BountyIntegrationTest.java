@@ -88,7 +88,8 @@ public final class BountyIntegrationTest {
                     var board=panel[0];
                     var r=board.model().result("kree");
                     var row=BountiesPanel.find(board,"bb-row-kree");
-                    assertNotNull(row);
+                    assertNotNull(row, "Kree should appear on the shortlist: "+r.readiness+" "+r.reason);
+                    assertEquals(BountiesModel.Readiness.FIT,r.readiness);
                     String shown=row.getAccessibleContext().getAccessibleName();
                     System.out.println("BOUNTY PROBE saved="+saved+" bolts="+bolts+" "+r.readiness+" "+shown+" reason="+r.reason);
                     assertNull(BountiesPanel.find(board,"bb-row-kraken"));

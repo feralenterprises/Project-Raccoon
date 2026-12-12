@@ -127,15 +127,16 @@ public final class BountiesReadinessTests {
 			== BountiesModel.Readiness.NOT_READY, "two blockers are not one fix");
 		panel.localBack();
 		check(named(panel, "bb-group-READY") != null, "successful checked encounter moves into Ready group");
+		check(named(panel,"bb-row-Vorkath") == null, "locked encounters stay off the shortlist");
+		@SuppressWarnings("unchecked")
+		var filter = (com.feralenterprises.raccoon.ui.component.RDropdown<String>) named(panel,"bb-filter");
+		filter.select("all");
 		click(panel, "bb-row-Vorkath");
 		click(panel, "bb-feature");
 		check(named(panel, "bb-check") == null && panel.model().result("Vorkath").readiness == BountiesModel.Readiness.LOCKED,
 			"verified quest lock cannot trigger a planner request");
 		panel.localBack();
-		check(named(panel,"bb-row-Dagannoth_Rex") == null, "unsupported fights stay off the job board");
-		@SuppressWarnings("unchecked")
-		var filter = (com.feralenterprises.raccoon.ui.component.RDropdown<String>) named(panel,"bb-filter");
-		filter.select("all");
+		check(named(panel,"bb-row-Dagannoth_Rex") == null, "unsupported fights start collapsed");
 		click(panel,"bb-group-UNSUPPORTED");
 		click(panel,"bb-row-Dagannoth_Rex");
 		check(named(panel, "bb-check") == null && named(panel,"bb-group-UNKNOWN") == null,
@@ -177,6 +178,42 @@ public final class BountiesReadinessTests {
 		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN && named(panel, "bb-check") == null,
 			"signed out retains no readiness or action");
 		panel.dispose();
+
+		Fake progress = new Fake(); progress.dragonEnabled = true;
+		var dragon = new BountiesData.Entry("vorkath","Vorkath","","","","vorkath",1);
+		progress.state = progressSnapshot(1, null, null);
+		var recommendations = new BountiesPanel(progress.context(), new BountiesData(List.of(dragon), Map.of()));
+		recommendations.scanNext();
+		var provisional = plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.RECOMMENDED,List.of());
+		progress.callback.accept(provisional);
+		progress.called = null;
+		check(recommendations.model().result("vorkath").readiness == BountiesModel.Readiness.UNKNOWN,
+			"missing quest and no KC do not establish access");
+		progress.publish(progressSnapshot(2, QuestState.COMPLETE, 0));
+		check(recommendations.model().result("vorkath").readiness == BountiesModel.Readiness.FIT && progress.called == null,
+			"late quest completion unlocks a gear match without restarting the planner");
+		recommendations.updateRows();
+		check(named(recommendations,"bb-row-vorkath").getAccessibleContext().getAccessibleName().contains("First kill"),
+			"verified zero offers a first kill");
+		progress.publish(progressSnapshot(3, null, 12));
+		recommendations.updateRows();
+		check(named(recommendations,"bb-row-vorkath").getAccessibleContext().getAccessibleName().contains("12 KC"),
+			"official prior kills establish history when quest evidence is absent");
+		progress.publish(progressSnapshot(4, QuestState.NOT_STARTED, 12));
+		check(recommendations.model().result("vorkath").readiness == BountiesModel.Readiness.LOCKED,
+			"prior kills never override a current explicit lock");
+		var matched = progressSnapshot(5, QuestState.COMPLETE, 12);
+		var rules = new BountyAdvice(dragon, progress.context().registry(), progress,"Vorkath");
+		var original = new BountiesModel.Result(dragon,BountiesModel.Readiness.UNKNOWN,"");
+		check(rules.assess(matched,original,verified,CombatAdvisor.Fit.ABOVE).readiness == BountiesModel.Readiness.OUTGROWN,
+			"well above reference is not a challenge suggestion");
+		check(rules.assess(matched,original,verified,CombatAdvisor.Fit.BELOW).readiness == BountiesModel.Readiness.BELOW,
+			"verified equipment can still be below the reference");
+		check(rules.assess(matched,original,shortage,CombatAdvisor.Fit.CLOSE).readiness == BountiesModel.Readiness.PREPARE,
+			"trip quantities are separate from the equipment match");
+		check(rules.assess(matched,original,provisional,CombatAdvisor.Fit.CLOSE).readiness != BountiesModel.Readiness.READY,
+			"a good fit never claims a verified trip");
+		recommendations.dispose();
 
 		Fake tasks = new Fake();
 		var kraken = new BountiesData(List.of(new BountiesData.Entry("kraken", "Kraken", "", "", "", "kraken", 1)), Map.of());
@@ -279,6 +316,14 @@ public final class BountiesReadinessTests {
 		live.dispose();
 	}
 
+	private static FixtureSnapshot progressSnapshot(long revision, QuestState quest, Integer kills) {
+		var b = FixtureSnapshot.builder(snapshot(1).scope()).generation(1).revision(revision)
+			.membersWorld(Evidence.verified(true,NOW,"test")).container(snapshot(1).container(Container.BANK));
+		if (quest != null) b.quest("Dragon Slayer II",Evidence.verified(quest,NOW,"test"));
+		if (kills != null) b.officialKc("vorkath",Evidence.count(kills,NOW,"test"));
+		return b.build();
+	}
+
 	private static FixtureSnapshot assigned(long revision, int left) {
 		return FixtureSnapshot.builder(snapshot(1).scope()).generation(1).revision(revision)
 			.membersWorld(Evidence.verified(true, NOW, "test")).container(snapshot(1).container(Container.BANK))
@@ -325,7 +370,7 @@ public final class BountiesReadinessTests {
 		Consumer<FixtureSnapshot> listener;
 		Consumer<CombatAdvisor.Plan> callback;
 		String called, target;
-		boolean waiting;
+		boolean waiting, dragonEnabled;
 		java.util.concurrent.CountDownLatch done;
 		@Override public Mode objective(String account, String boss) { return waiting ? null : Mode.BALANCED; }
 		@Override public void loadObjectives(FixtureSnapshot snapshot, Runnable loaded) {
@@ -339,7 +384,10 @@ public final class BountiesReadinessTests {
 			return boss.equals("Kraken") && (!s.slayer().active().hasValue() || !s.slayer().active().value()) ? "Cave krakens task" : null;
 		}
 
-		@Override public boolean supports(String encounter, String style) { return List.of("Kraken", "Scurrius", "Giant Mole", "Barrows").contains(encounter) && (style.equals("melee") || style.equals("ranged")); }
+		@Override public Fit bountyFit(String boss, Plan p, String style) { return boss.equals("Vorkath") ? Fit.CLOSE : Fit.UNKNOWN; }
+		@Override public boolean supports(String encounter, String style) {
+			if (encounter.equals("Vorkath")) return dragonEnabled && style.equals("ranged");
+			return List.of("Kraken", "Scurrius", "Giant Mole", "Barrows").contains(encounter) && (style.equals("melee") || style.equals("ranged")); }
 
 		@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<CombatAdvisor.Plan> ready) {
 			planned = s;

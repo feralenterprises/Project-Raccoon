@@ -654,6 +654,18 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return null;
 	}
 
+	@Override public Fit bountyFit(String encounter, Plan plan, String style) {
+		return BountyGearFit.compare(encounter, plan, style);
+	}
+
+	@Override public List<String> bountyQuests(String encounter) {
+		return BossRegistry.find(encounter).map(BossRegistry.Entry::quests).orElse(List.of());
+	}
+
+	@Override public Map<String,Integer> bountyLevels(String encounter) {
+		return BossRegistry.find(encounter).map(BossRegistry.Entry::skills).orElse(Map.of());
+	}
+
 	static SlayerTask assignment(FixtureSnapshot s) {
 		var a = s.slayer();
 		if (a.active().status() != EvidenceStatus.VERIFIED) return SlayerTask.UNKNOWN;

@@ -19,7 +19,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
  */
 final class BountiesModel {
 	enum Readiness {
-		READY("Ready"), TASK("Slayer task required"), SETUP("Setup found"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), PENDING("Checking setups"), UNSUPPORTED("Not evaluated yet");
+		READY("Ready"), FIT("Good fit"), PREPARE("Trip prep"), BELOW("Gear gap"), TASK("Slayer task required"), SETUP("Setup found"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), PENDING("Checking setups"), UNSUPPORTED("Not evaluated yet");
 
 		final String label;
 

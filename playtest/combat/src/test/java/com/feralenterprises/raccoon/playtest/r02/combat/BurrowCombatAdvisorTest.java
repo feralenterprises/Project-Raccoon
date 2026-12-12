@@ -80,6 +80,13 @@ public class BurrowCombatAdvisorTest {
 		} finally { a.close(); }
 	}
 
+	@Test public void recommendedGearBands() {
+		assertEquals(CombatAdvisor.Fit.BELOW,BountyGearFit.band(.65,1.5));
+		assertEquals(CombatAdvisor.Fit.BELOW,BountyGearFit.band(1.0,.45));
+		assertEquals(CombatAdvisor.Fit.CLOSE,BountyGearFit.band(.94,.88));
+		assertEquals(CombatAdvisor.Fit.ABOVE,BountyGearFit.band(1.41,1.12));
+	}
+
 	static FixtureSnapshot snapshot(String key, int epoch, Map<Integer, Long> bank, Map<Integer, String> names) {
 		LiveObservation.Builder b = LiveObservation.builder(key, T).displayName("Feralologist");
 		for (String s : SKILLS) b.skill(s, 92, 6_600_000L);
