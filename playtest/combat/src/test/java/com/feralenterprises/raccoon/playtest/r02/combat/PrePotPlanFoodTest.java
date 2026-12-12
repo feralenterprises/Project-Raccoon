@@ -99,6 +99,11 @@ class PrePotPlanFoodTest {
 		PrePot.Step st = out.steps.get(0);
 		assertEquals("Missing", st.stock, "the named potion is still not owned");
 		assertTrue(st.detail.contains("Antifire potion(4) instead") && st.detail.toLowerCase().contains("partial dragonfire protection"), st.detail);
+		// Re-test 2026-12-12: with worn and inventory unreported the step is Unknown; the substitute is still named.
+		PrePot unknown = BurrowCombatAdvisor.withPlanSubstitutes(new PrePot(List.of(new PrePot.Step(1, "Extended super antifire", "Unknown", "", EXT_SUPER_ANTIFIRE)), List.of()),
+			inv, Map.of(ANTIFIRE, "Antifire potion(4)"));
+		assertEquals("Unknown", unknown.steps.get(0).stock, "unknown stays unknown");
+		assertTrue(unknown.steps.get(0).detail.startsWith("This plan carries owned Antifire potion(4) instead"), unknown.steps.get(0).detail);
 		PrePot none = BurrowCombatAdvisor.withPlanSubstitutes(r, List.of(), Map.of());
 		assertEquals("Drink 1 dose after the pool.", none.steps.get(0).detail, "no substitute: unchanged");
 	}

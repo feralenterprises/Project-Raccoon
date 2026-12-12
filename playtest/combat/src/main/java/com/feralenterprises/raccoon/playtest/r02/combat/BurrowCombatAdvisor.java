@@ -656,7 +656,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		boolean saved = AccountStore.SAVED_SOURCE.equals(bank.source());
 		// Owner live audit 2026-12-12: with the bank open and its accepted read current (Account Intelligence's bankOpen),
 		// bank, pack and worn items are one moment's observation, so the plan is LIVE rather than "as of close".
-		boolean open = !saved && carried && s.bankCurrent();
+		// Re-test 2026-12-12 16:27: with the bank open but worn and inventory unreported (everything deposited), the
+		// header still said "as of bank close · not currently withdrawable". The bank is current either way; unreported
+		// carried items stay "not reported" in the trust line and in the plan's own worn/inventory check.
+		boolean open = !saved && s.bankCurrent();
 		BankEvidence evidence = new BankEvidence(ints(bank.items()), carried ? ints(inv.items()) : Collections.emptyMap(),
 			carried ? ints(worn.items()) : Collections.emptyMap(),
 			saved ? BankEvidence.Population.HISTORICAL_ARCHIVE : BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT,
@@ -736,7 +739,9 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (routine == null) return null;
 		List<PrePot.Step> out = new ArrayList<>(routine.steps.size());
 		for (PrePot.Step st : routine.steps) {
-			gg.feral.burrow.inventory.SupplyCatalog.Family missing = !"Missing".equals(st.stock) || st.itemId <= 0 ? null
+			// Missing, or Unknown when worn and inventory were not reported (re-test 2026-12-12): either way the named
+			// potion is not proven owned, and the plan's owned substitute is named beside it.
+			gg.feral.burrow.inventory.SupplyCatalog.Family missing = !("Missing".equals(st.stock) || "Unknown".equals(st.stock)) || st.itemId <= 0 ? null
 				: gg.feral.burrow.inventory.SupplyCatalog.family(st.itemId).orElse(null);
 			gg.feral.burrow.inventory.SupplyCatalog.Family carried = null;
 			int carriedId = -1;

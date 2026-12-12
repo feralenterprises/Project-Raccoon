@@ -50,6 +50,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	private final Runnable itemSpriteLoaded = this::repaint;
 	private AccountScope renderedScope;
 	private boolean showingRefreshQueued, disposed;
+	private final Runnable stopActivityFeed;
 
 	HomeDashboard(RouteContext context, HomeInputs inputs) {
 		super(new StackLayout(7));
@@ -74,6 +75,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing())
 				refreshWhenSidebarOpens();
 		});
+		// Re-test 2026-12-12: Home stayed on its pre-login layout (no upkeep rows, "Waiting for activity evidence" with
+		// the bank open) until it was navigated to again. While shown, it follows the shared snapshot and activity feed;
+		// hidden, it refreshes when shown, as before. Coalesced like the showing refresh.
+		context.onSnapshot(s -> { if (isShowing()) refreshWhenSidebarOpens(); });
+		stopActivityFeed = context.activityFeed().onChange(() -> { if (isShowing()) refreshWhenSidebarOpens(); });
 	}
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
@@ -85,6 +91,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	@Override public void dispose() {
 		disposed = true;
 		context.ui().removeChangeListener(layoutChanged);
+		stopActivityFeed.run();
 	}
 
 	private void refreshWhenSidebarOpens() {
