@@ -4,6 +4,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.*;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Fit;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Plan;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.BossingLadder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -89,13 +90,21 @@ final class BountyAdvice {
 		Result trip = liveStatus(e, plan);
 		if (!plan.blockers.isEmpty() || !plan.readiness.isEmpty() || plan.status == Plan.Status.NOT_VIABLE
 				|| plan.status == Plan.Status.OFF || plan.status == Plan.Status.INSUFFICIENT_EVIDENCE) return trip;
-		if (fit == Fit.BELOW) return new Result(e, Readiness.BELOW, "Below recommended gear");
-		if (fit == Fit.ABOVE) return new Result(e, Readiness.OUTGROWN, "Well above recommended gear");
+		if (fit == Fit.BELOW) return new Result(e, Readiness.BELOW, "Offence below 80% of Wiki estimate");
+		if (fit == Fit.LOW_DEFENCE) return new Result(e, Readiness.BELOW, "Defence below 55% of Wiki estimate");
+		int tier = BossingLadder.position(e.outfitKey).tier;
+		if (fit == Fit.ABOVE && tier == 1) return new Result(e, Readiness.OUTGROWN, "Well above recommended gear");
+		boolean optionalRun = e.outfitKey.equals("giant-mole") && !plan.shortages.isEmpty()
+			&& plan.shortages.stream().allMatch(x -> x.startsWith("Energy potion(") || x.startsWith("Super energy("));
+		if (optionalRun && (prior || fit == Fit.CLOSE || fit == Fit.ABOVE))
+			return new Result(e, prior ? Readiness.EXPERIENCED : Readiness.FIT, "Run potion optional");
+		if (plan.verifiedReady() && prior) return new Result(e, Readiness.EXPERIENCED, "Verified setup");
 		if (plan.verifiedReady()) return trip;
-		if (plan.provisionalReady() && (fit == Fit.CLOSE || prior)) {
+		if (plan.provisionalReady() && (fit == Fit.CLOSE || fit == Fit.ABOVE || prior)) {
 			String tripGate = entryItem(e.outfitKey, prior);
 			if (tripGate != null) return new Result(e, Readiness.PREPARE, tripGate);
-			return new Result(e, Readiness.FIT, fit == Fit.CLOSE ? "Near Wiki gear" : "Previously cleared");
+			if (prior) return new Result(e, Readiness.EXPERIENCED, "Setup available");
+			return new Result(e, Readiness.FIT, fit == Fit.CLOSE ? "Near Wiki gear" : "Strong gear");
 		}
 		if (!plan.shortages.isEmpty() && (fit == Fit.CLOSE || prior))
 			return new Result(e, Readiness.PREPARE, "Trip target · " + plan.shortages.get(0));

@@ -82,7 +82,7 @@ public class BurrowCombatAdvisorTest {
 
 	@Test public void recommendedGearBands() {
 		assertEquals(CombatAdvisor.Fit.BELOW,BountyGearFit.band(.65,1.5));
-		assertEquals(CombatAdvisor.Fit.BELOW,BountyGearFit.band(1.0,.45));
+		assertEquals(CombatAdvisor.Fit.LOW_DEFENCE,BountyGearFit.band(1.0,.45));
 		assertEquals(CombatAdvisor.Fit.CLOSE,BountyGearFit.band(.94,.88));
 		assertEquals(CombatAdvisor.Fit.ABOVE,BountyGearFit.band(1.41,1.12));
 	}

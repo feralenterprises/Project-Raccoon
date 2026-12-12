@@ -197,15 +197,28 @@ public final class BountiesReadinessTests {
 			"verified zero offers a first kill");
 		progress.publish(progressSnapshot(3, null, 12));
 		recommendations.updateRows();
+		check(named(recommendations,"bb-row-vorkath")==null, "repeat kills leave progression board");
+		check(!BountiesPanel.allowed("vorkath",List.of("magic")) && BountiesPanel.allowed("vorkath",List.of("ranged")), "Vorkath method");
+		check(!BountiesPanel.allowed("dagannoth-kings",List.of("melee")) && BountiesPanel.allowed("dagannoth-kings",List.of("melee","magic","ranged")), "all Kings styles");
+		check(!BountiesPanel.allowed("demonic-gorillas",List.of("melee")), "switch required");
+		@SuppressWarnings("unchecked")
+		var historyFilter = (com.feralenterprises.raccoon.ui.component.RDropdown<String>) named(recommendations,"bb-filter");
+		historyFilter.select("all");
+		recommendations.updateRows();
 		check(named(recommendations,"bb-row-vorkath").getAccessibleContext().getAccessibleName().contains("12 KC"),
 			"official prior kills establish history when quest evidence is absent");
 		progress.publish(progressSnapshot(4, QuestState.NOT_STARTED, 12));
 		check(recommendations.model().result("vorkath").readiness == BountiesModel.Readiness.LOCKED,
 			"prior kills never override a current explicit lock");
 		var matched = progressSnapshot(5, QuestState.COMPLETE, 12);
+		var mole = new BountiesData.Entry("giant-mole","Giant Mole","","","","giant-mole",1);
+		var runs = new CombatAdvisor.Plan(shortage.validity, shortage.status, "Short supplies", "", "Melee", verified.gear, verified.inventory,
+			List.of(),List.of(),List.of(),List.of("Energy potion(4) not observed"),null);
+		var moleRules = new BountyAdvice(mole,progress.context().registry(),progress,"Giant Mole");
+		check(moleRules.assess(matched,new BountiesModel.Result(mole,BountiesModel.Readiness.UNKNOWN,""),runs,CombatAdvisor.Fit.CLOSE).readiness == BountiesModel.Readiness.FIT,"optional run potion does not block Mole");
 		var rules = new BountyAdvice(dragon, progress.context().registry(), progress,"Vorkath");
 		var original = new BountiesModel.Result(dragon,BountiesModel.Readiness.UNKNOWN,"");
-		check(rules.assess(matched,original,verified,CombatAdvisor.Fit.ABOVE).readiness == BountiesModel.Readiness.OUTGROWN,
+		check(rules.assess(matched,original,verified,CombatAdvisor.Fit.ABOVE).readiness == BountiesModel.Readiness.EXPERIENCED,
 			"well above reference is not a challenge suggestion");
 		check(rules.assess(matched,original,verified,CombatAdvisor.Fit.BELOW).readiness == BountiesModel.Readiness.BELOW,
 			"verified equipment can still be below the reference");

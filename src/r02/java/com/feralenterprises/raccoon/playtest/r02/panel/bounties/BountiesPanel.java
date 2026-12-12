@@ -178,7 +178,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private static int priority(BountiesData.Entry e, CombatAdvisor.Plan p, CombatAdvisor.Fit fit) {
 		if (p == null) return 0;
 		if (p.verifiedReady() || p.provisionalReady()) {
-			int score = fit == CombatAdvisor.Fit.BELOW ? 40 : fit == CombatAdvisor.Fit.UNKNOWN ? 50 : 60;
+			int score = (fit == CombatAdvisor.Fit.BELOW || fit == CombatAdvisor.Fit.LOW_DEFENCE) ? 40 : fit == CombatAdvisor.Fit.UNKNOWN ? 50 : 60;
 			return score + (p.verifiedReady() ? 5 : 0);
 		}
 		if (BountiesModel.liveStatus(e,p).readiness == BountiesModel.Readiness.REACH) return 30;
@@ -195,7 +195,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private String explanation(BountiesModel.Result r) {
 		BountiesData.Entry e = r.entry;
 		if (r.readiness == BountiesModel.Readiness.TASK || r.readiness == BountiesModel.Readiness.LOCKED
-				|| r.readiness == BountiesModel.Readiness.FIT || r.readiness == BountiesModel.Readiness.PREPARE
+				|| r.readiness == BountiesModel.Readiness.FIT || r.readiness == BountiesModel.Readiness.EXPERIENCED || r.readiness == BountiesModel.Readiness.PREPARE
 				|| r.readiness == BountiesModel.Readiness.BELOW || r.readiness == BountiesModel.Readiness.OUTGROWN
 				|| r.readiness == BountiesModel.Readiness.UNKNOWN && !r.reason.startsWith("Waiting")) return r.reason;
 		if (wild(e)) return "Wilderness • Best in Bank is unavailable here.";
@@ -356,7 +356,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		List<String> options = new ArrayList<>(List.of("board","all"));
 		for (BountiesModel.Readiness state : BountiesModel.SECTIONS)
 			options.add(state.name());
-		for (var state : List.of(BountiesModel.Readiness.FIT, BountiesModel.Readiness.PREPARE, BountiesModel.Readiness.BELOW)) options.add(state.name());
+		for (var state : List.of(BountiesModel.Readiness.FIT, BountiesModel.Readiness.EXPERIENCED, BountiesModel.Readiness.PREPARE, BountiesModel.Readiness.BELOW)) options.add(state.name());
 		options.add(BountiesModel.Readiness.SETUP.name());
 		options.add(BountiesModel.Readiness.TASK.name());
 		RDropdown<String> f = new RDropdown<>(uiContext, "Readiness", options,
@@ -376,6 +376,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private boolean pending(BountiesModel.Result r) {
+		if (r.readiness == BountiesModel.Readiness.EXPERIENCED && checked.get(r.entry.key).verifiedReady()) return false;
 		return usable(captured) && (r.readiness != BountiesModel.Readiness.READY && r.readiness != BountiesModel.Readiness.OUTGROWN) && eligible(r)
 			&& !attempted.getOrDefault(r.entry.key, Set.of()).containsAll(methods(r.entry));
 	}
@@ -386,7 +387,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			case READY: rank = 0; break;
 			case FIT: rank = 1; break;
 			case REACH: rank = 2; break;
-			case PREPARE: rank = 3; break;
+			case PREPARE: rank = 4; break;
 			case PENDING: rank = 5; break;
 			default: rank = 6;
 		}
@@ -438,7 +439,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			rows.add(ticket(pick, true));
 			rows.add(button("bb-unselect", "Back to list", () -> { selected = null; updateRows(); }));
 		}
-		for (BountiesModel.Readiness state : List.of(BountiesModel.Readiness.READY, BountiesModel.Readiness.FIT, BountiesModel.Readiness.REACH,
+		for (BountiesModel.Readiness state : List.of(BountiesModel.Readiness.READY, BountiesModel.Readiness.FIT, BountiesModel.Readiness.EXPERIENCED, BountiesModel.Readiness.REACH,
 				BountiesModel.Readiness.PREPARE, BountiesModel.Readiness.BELOW, BountiesModel.Readiness.OUTGROWN, BountiesModel.Readiness.SETUP, BountiesModel.Readiness.PENDING, BountiesModel.Readiness.UNKNOWN, BountiesModel.Readiness.TASK, BountiesModel.Readiness.NOT_READY, BountiesModel.Readiness.LOCKED,
 				BountiesModel.Readiness.UNSUPPORTED)) {
 			List<BountiesModel.Result> group = new ArrayList<>();
@@ -619,13 +620,22 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		return profiles.computeIfAbsent(entry.key, key -> supportedMethods(entry));
 	}
 
+	static boolean allowed(String key, List<String> styles) {
+		switch (key) {
+			case "dagannoth-kings": return styles.containsAll(List.of("melee","ranged","magic"));
+			case "demonic-gorillas": case "tormented-demons": return new HashSet<>(styles).size() >= 2;
+			case "vorkath": return !styles.equals(List.of("magic"));
+			default: return true;
+		}
+	}
+
 	private List<List<String>> supportedMethods(BountiesData.Entry entry) {
 		// Do not attribute a combined Kings setup to an individual King without an exact supported profile.
 		CombatAdvisor advisor = context.combatAdvisor();
 		List<List<String>> choices = new ArrayList<>();
 		for (String style : List.of("melee", "ranged", "magic"))
-			if (advisor.supports(boss(entry), style)) choices.add(List.of(style));
-		choices.addAll(advisor.switchStyleCombinations(boss(entry)));
+			if (allowed(entry.outfitKey, List.of(style)) && advisor.supports(boss(entry), style)) choices.add(List.of(style));
+		for (var hybrid : advisor.switchStyleCombinations(boss(entry))) if (allowed(entry.outfitKey, hybrid)) choices.add(hybrid);
 		choices.sort(java.util.Comparator.comparing(choice -> !String.join(" + ", choice).equals(entry.defaultStyle)));
 		return choices;
 	}
@@ -780,11 +790,16 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			}
 			if (checked.containsKey(e.key) && eligible(r)) {
 				var plan = checked.get(e.key);
-				String fit = fits.get(e.key).name().toLowerCase(java.util.Locale.ROOT);
+				String fit = fits.get(e.key).name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
 				c.addAll(text("bb-fit", FontRole.SMALL, Tone.ACCENT, "Wiki gear · "+fit+" · "+plan.method));
-				if (!plan.shortages.isEmpty()) c.addAll(text("bb-trip", FontRole.SMALL, Tone.TEXT,
+				if (e.outfitKey.equals("giant-mole") && r.reason.equals("Run potion optional")) {
+					boolean stamina = List.of(12625,12627,12629,12631).stream()
+						.anyMatch(id -> captured.container(Container.BANK).items().getOrDefault(id,0L) > 0);
+					c.addAll(text("bb-run", FontRole.SMALL, Tone.TEXT, stamina ? "Stamina available in bank" : "Run restoration is optional"));
+				} else if (!plan.shortages.isEmpty()) c.addAll(text("bb-trip", FontRole.SMALL, Tone.TEXT,
 					"Trip supplies · "+String.join(" · ",plan.shortages)));
 				for (String note : plan.checks) {
+					if (note.startsWith("Engine-only gear")) { c.addAll(text("bb-gear-only", FontRole.SMALL, Tone.TEXT, "No supply list for this method.")); continue; }
 					if (note.startsWith("Balanced: ") || note.startsWith("Defensive: ")) continue;
 					if (note.startsWith("Encounter access unobserved:") && (facts.beaten(progress)
 							|| facts.quests.stream().anyMatch(q -> note.contains(q) && progress.verifiedQuest(q)==QuestState.COMPLETE))) continue;

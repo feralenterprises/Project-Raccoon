@@ -19,7 +19,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
  */
 final class BountiesModel {
 	enum Readiness {
-		READY("Ready"), FIT("Good fit"), PREPARE("Trip prep"), BELOW("Gear gap"), TASK("Slayer task required"), SETUP("Setup found"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), PENDING("Checking setups"), UNSUPPORTED("Not evaluated yet");
+		READY("Ready"), FIT("Good fit"), EXPERIENCED("Previously cleared"), PREPARE("Trip prep"), BELOW("Gear gap"), TASK("Slayer task required"), SETUP("Setup found"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), PENDING("Checking setups"), UNSUPPORTED("Not evaluated yet");
 
 		final String label;
 
@@ -119,6 +119,7 @@ final class BountiesModel {
 		List<String> checks = plan.checks.stream().filter(c -> !c.startsWith("Balanced: ") && !c.startsWith("Defensive: "))
 			.collect(java.util.stream.Collectors.toList());
 		for (String c : checks) {
+			if (c.startsWith("Engine-only gear")) return "Gear only · Check supplies";
 			if (c.contains("giant key")) return "Check giant key";
 			if (c.contains("mossy key")) return "Check mossy key";
 			if (c.contains("dark totem")) return "Check dark totem";

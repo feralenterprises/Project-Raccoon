@@ -38,7 +38,8 @@ final class BountyGearFit {
 
 	// Tuning bands, deliberately broad. An armour upgrade cannot compensate for inadequate offence.
 	static Fit band(double offence, double defence) {
-		if (offence < .80 || defence < .55) return Fit.BELOW;
+		if (offence < .80) return Fit.BELOW;
+		if (defence < .55) return Fit.LOW_DEFENCE;
 		if (offence >= 1.30 && defence >= .90) return Fit.ABOVE;
 		return Fit.CLOSE;
 	}
