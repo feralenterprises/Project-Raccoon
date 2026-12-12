@@ -80,6 +80,11 @@ final class BountiesModel {
 			return new Result(e, Readiness.UNKNOWN, "No verified Outfitter check for this encounter yet.");
 		if (isReady(plan))
 			return new Result(e, Readiness.READY, "Outfitter verified this setup: " + plan.method + ".");
+		// Owner live audit 2026-12-12: a provisional recommendation is not Ready here or in Outfitter's badge; it says
+		// what remains instead of only echoing the headline.
+		if (provisionalReady(plan))
+			return new Result(e, Readiness.UNKNOWN, "Outfitter recommends " + plan.method + ", provisionally"
+				+ (plan.checks.isEmpty() ? "." : ": " + plan.checks.size() + (plan.checks.size() == 1 ? " check" : " checks") + " to confirm before the trip."));
 		if (plan.status == CombatAdvisor.Plan.Status.NOT_READY || plan.status == CombatAdvisor.Plan.Status.NOT_VIABLE) {
 			String why = java.util.stream.Stream.of(plan.readiness, plan.blockers, plan.shortages)
 				.flatMap(List::stream).filter(line -> !line.isBlank()).findFirst().orElse(plan.headline);
@@ -89,11 +94,9 @@ final class BountiesModel {
 			? "Outfitter could not verify this setup." : plan.headline);
 	}
 
-	static boolean isReady(CombatAdvisor.Plan p) {
-		return p.validity == CombatAdvisor.Plan.Validity.VERIFIED
-			&& (p.status == CombatAdvisor.Plan.Status.RECOMMENDED || p.status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE)
-			&& p.blockers.isEmpty() && p.readiness.isEmpty() && p.shortages.isEmpty();
-	}
+	static boolean isReady(CombatAdvisor.Plan p) { return p.verifiedReady(); }
+
+	static boolean provisionalReady(CombatAdvisor.Plan p) { return p.provisionalReady(); }
 
 	Result result(String key) { return results.stream().filter(r -> r.entry.key.equals(key)).findFirst().orElse(null); }
 

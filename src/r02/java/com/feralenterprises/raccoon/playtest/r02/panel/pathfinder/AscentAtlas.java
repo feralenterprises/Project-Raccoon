@@ -332,7 +332,8 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		boolean quests = Boolean.TRUE.equals(model.evidence.get("questsComplete"));
 		Object note = model.evidence.get("bankNote");
 		evidenceLabel.setText((quests ? "Quest list read" : "Quest list not fully read") + " · "
-			+ (Boolean.TRUE.equals(model.evidence.get("bank")) ? "bank " + (note == null ? "read" : note) : "bank not seen yet") + " · gear not read");
+			+ (Boolean.TRUE.equals(model.evidence.get("bank")) ? "bank " + (note == null ? "read" : note) : "bank not seen yet") + " · "
+			+ (Boolean.TRUE.equals(model.evidence.get("carriedComplete")) ? "gear seen, not assessed" : "gear not read"));
 		previewChip.setVisible(!state().previews.isEmpty());
 	}
 

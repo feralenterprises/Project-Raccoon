@@ -83,6 +83,17 @@ public final class FilesLaneTests {
 	}
 
 	private static void liveSearchAndFilter() {
+		// Owner live audit 2026-12-12: a saved slayer-task login with a verified elapsed time and unmeasured active time.
+		ArchiveRecord slayer = new ArchiveRecord("slayer-1", null, null, "Slayer task", ArchiveRecord.Kind.SKILLING, T0.minusSeconds(2465),
+			Evidence.unavailable(), Evidence.verified(java.time.Duration.ofSeconds(2465), T0, "test"), Evidence.unavailable(), Evidence.unavailable(),
+			"Verified kills", Evidence.verified(85_365L, T0, "test"), Evidence.unavailable(), Evidence.unavailable(), null);
+		FilesModel.Rec rec = new FilesModel.Rec(slayer, TestFixtures.registry(), null, true);
+		check("session row shows the verified elapsed time, never 'Time unknown', and never calls it active",
+			rec.rowTime.equals("41m elapsed") && rec.activeMinutes == null);
+		check("a slayer task login saved as Skilling is shown as Combat", rec.combat());
+		check("new records use the same rule", ArchiveRecord.kindOf(false, "Slayer task", true) == ArchiveRecord.Kind.COMBAT
+			&& ArchiveRecord.kindOf(false, "Agility", true) == ArchiveRecord.Kind.SKILLING
+			&& ArchiveRecord.kindOf(true, null, false) == ArchiveRecord.Kind.COMBAT && ArchiveRecord.kindOf(false, null, false) == ArchiveRecord.Kind.PROGRESS);
 		AccountScope a = AccountScope.of("live-a", 1), b = AccountScope.of("live-b", 1);
 		List<ArchiveRecord> records = new ArrayList<>();
 		for (int i = 1; i <= 12; i++) {

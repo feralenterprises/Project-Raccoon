@@ -40,6 +40,7 @@ public final class AccountObservationTests {
 
 	public static void main(String[] args) {
 		maintenanceLoginEvidence();
+		kingdomCountersAwayFromMiscellania();
 		loginModesAndIsolation();
 		questAndDiarySurvey();
 		questPoints();
@@ -105,6 +106,30 @@ public final class AccountObservationTests {
 		observer.reset();
 		check(!observer.forAccount(f.hash, now).coffer.hasValue() && observer.forAccount(f.hash, now).claim(staves) == null,
 			"logout discards login observations");
+	}
+
+	/**
+	 * Owner live audit 2026-12-12: away from Miscellania the server counters still hold the last visit's values (here the
+	 * 100% / 7.5M maximum). They must never be published as verified, nor displace the game's own decayed estimate.
+	 */
+	private static void kingdomCountersAwayFromMiscellania() {
+		Fixture f = new Fixture();
+		f.worlds = EnumSet.of(WorldType.MEMBERS);
+		Instant now = Instant.parse("2026-12-12T08:07:40Z");
+		var observer = new MaintenanceObservations(f.client);
+		f.varps.put(VarPlayerID.MISC_QUEST, 100);
+		f.varbits.put(VarbitID.MISC_COFFERS, 7_500_000);
+		f.varbits.put(VarbitID.MISC_APPROVAL, 127);
+		for (int i = 0; i < 4; i++) observer.tick(now.plusSeconds(i));
+		var silent = observer.forAccount(f.hash, now.plusSeconds(5));
+		check(!silent.coffer.hasValue() && !silent.approval.hasValue(),
+			"last-visit Kingdom counters away from Miscellania are not published");
+		check(observer.chat(ChatMessageType.CONSOLE, "", "Your Kingdom of Miscellania approval is 96%, and your coffer has 7.2M coins.", now),
+			"login estimate accepted");
+		observer.tick(now.plusSeconds(6));
+		var shown = observer.forAccount(f.hash, now.plusSeconds(7));
+		check(shown.kingdomEstimated && shown.approval.value() == 96 && shown.coffer.value() == 7_200_000L,
+			"the game's decayed estimate stands, labelled as an estimate, over stale counters");
 	}
 
 	private static void loginModesAndIsolation() {
@@ -1639,6 +1664,7 @@ public final class AccountObservationTests {
 				case "getWidget":
 					nativeReads++;
 					return widgets.get(args[0]);
+				case "getLocalPlayer": return null; // outside Miscellania: no local location is reported
 				default: throw new AssertionError(method);
 			}
 		});

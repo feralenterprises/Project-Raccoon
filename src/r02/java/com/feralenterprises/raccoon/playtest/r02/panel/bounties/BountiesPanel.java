@@ -228,7 +228,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			else {
 				List<String> options = new ArrayList<>();
 				for (List<String> choice : choices) options.add(String.join(" + ", choice));
-				if (!options.contains(chosenStyle)) chosenStyle = options.get(0);
+				// The encounter's archived style first (Outfitter's default), not simply the first style listed.
+				if (!options.contains(chosenStyle)) chosenStyle = options.contains(e.defaultStyle) ? e.defaultStyle : options.get(0);
 				RDropdown<String> method = new RDropdown<>(uiContext, "Combat style", options, value -> value, value -> chosenStyle = value);
 				method.setName("bb-method");
 				method.restore(chosenStyle);
@@ -265,6 +266,14 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		detail = key;
 		render();
 		onBackChanged.run();
+		// Owner live audit 2026-12-12: run the same Outfitter check for the default style on opening, so the board never
+		// says no check exists while Outfitter holds a result (its planner cache answers immediately when it does).
+		BountiesModel.Result r = model.result(key);
+		if (r != null && r.readiness == BountiesModel.Readiness.UNKNOWN && !checked.containsKey(key) && chosenStyle != null) {
+			List<List<String>> choices = methods(r.entry);
+			for (List<String> choice : choices)
+				if (String.join(" + ", choice).equals(chosenStyle)) { checkReadiness(r.entry, choice); break; }
+		}
 	}
 
 	private TextBlock text(String name, FontRole role, Tone tone, String t) {

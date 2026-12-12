@@ -443,7 +443,7 @@ public final class AdventureUi {
 			this.subtitle = subtitle;
 			this.end = end;
 			this.chevron = chevron;
-			this.detail = detailText == null ? null : new Label(ui, detailText, Style.TINY, DETAIL).detailRule();
+			this.detail = detailText == null || detailText.isBlank() ? null : new Label(ui, detailText, Style.TINY, DETAIL).detailRule();
 			setOpaque(false);
 			setLayout(null);
 			if (detail != null) {
@@ -457,7 +457,7 @@ public final class AdventureUi {
 		}
 
 		void setDetailText(String text) {
-			if (text == null) {
+			if (text == null || text.isBlank()) {
 				if (detail == null) return;
 				remove(detail);
 				detail = null;

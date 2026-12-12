@@ -147,7 +147,14 @@ final class ActivityModel {
 		Builder b = new Builder();
 		b.live = s.scope().live();
 		if (!s.scope().signedIn() || a.mode() == Mode.SIGNED_OUT) return b.unavailable(false).build();
-		if (b.live) return tracked != null && tracked.account.equals(s.scope().account()) ? b.tracked(tracked, in).build() : b.unavailable(true).build();
+		if (b.live) {
+			boolean mine = tracked != null && tracked.account.equals(s.scope().account());
+			// Owner live audit 2026-12-12: Home said "Banking" from the account's own bank observation while this page
+			// said "Activity unknown". The open bank is account evidence: every panel shows Banking, with the tracked
+			// activity (if any) kept as the last activity, paused.
+			if (a.mode() == Mode.BANKING) return b.liveBanking(mine ? tracked : null, in).build();
+			return mine ? b.tracked(tracked, in).build() : b.unavailable(true).build();
+		}
 		if (a.mode() == Mode.REPLAY) {
 			Entry e = in.entry(a.activityKey());
 			if (e == null || e.group.equals("Session")) return b.unavailable(true).build();
@@ -185,6 +192,25 @@ final class ActivityModel {
 				: "No account-bound activity is available. A login or supported activity observation is required.");
 			lines.add(new Line("Active time", null));
 			lines.add(new Line("Session progress", null));
+			return this;
+		}
+
+		/** Live bank open: Banking, active time paused; the tracked activity (when any) is the last activity, unchanged. */
+		Builder liveBanking(ActivityFeed.View v, ActivityInputs in) {
+			if (v != null && !v.title.isBlank()) {
+				tracked(v, in);
+				heading = "Last activity · " + title;
+			} else {
+				heading = "Waiting for activity";
+				notes.add("No previous activity in this session.");
+				lines.add(new Line("Active time", null));
+				lines.add(new Line("Session progress", null));
+			}
+			state = State.IDLE;
+			kind = "Paused";
+			title = "Banking";
+			subtitle = "Active time paused";
+			status = "Paused";
 			return this;
 		}
 

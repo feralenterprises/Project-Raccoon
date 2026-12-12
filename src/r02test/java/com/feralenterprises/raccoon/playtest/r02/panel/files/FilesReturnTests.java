@@ -42,6 +42,7 @@ public final class FilesReturnTests {
 			Mounted mounted = new Mounted();
 			try {
 				SwingUtilities.invokeAndWait(() -> mounted.open(width));
+				SwingUtilities.invokeAndWait(mounted::detailOpenedForAnotherPage);
 				SwingUtilities.invokeAndWait(mounted::roundTrip);
 				SwingUtilities.invokeAndWait(mounted::verifyReturnAndOpenAgain);
 				SwingUtilities.invokeAndWait(mounted::removeRecordWhileElsewhere);
@@ -84,6 +85,23 @@ public final class FilesReturnTests {
 			original = (FilesPanel) composition.shell().currentHost().content();
 			click("files-mode-sessions");
 			click("files-earlier-toggle");
+			layout();
+		}
+
+		/** Owner live audit 2026-12-12: a detail another page opened returns Back to that page, not to this list. */
+		void detailOpenedForAnotherPage() {
+			composition.navigator().navigate("chronicle");
+			composition.navigator().navigate(RouteRequest.of("files", RouteRequest.Param.SESSION, "a11"));
+			layout();
+			check("a detail opened from another page has no local Back", composition.shell().currentHost().content() == original
+				&& !original.hasLocalBack() && named("files-detail-hero") != null);
+			back();
+			check("Back from it returns to the page that opened it", "chronicle".equals(composition.navigator().current()));
+			composition.navigator().navigate("files");
+			layout();
+			check("reopening the panel shows its own list, not the old destination", !original.hasLocalBack() && named("files-detail-hero") == null);
+			if (named("files-mode-sessions") != null) click("files-mode-sessions");
+			if (named("files-row-a11") == null && named("files-earlier-toggle") != null) click("files-earlier-toggle");
 			layout();
 		}
 

@@ -114,7 +114,8 @@ public final class SnapshotAccount {
 			boolean session = com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots.bankCapturedThisSession(bank);
 			boolean restored = bank.state() == ContainerState.HISTORICAL && !session;
 			m.put("bankComplete", bank.state() == ContainerState.CURRENT || session);
-			m.put("bankNote", bank.state() == ContainerState.CURRENT ? "current"
+			// Owner live audit 2026-12-12: an open bank whose accepted read is current is not "seen N min ago".
+			m.put("bankNote", bank.state() == ContainerState.CURRENT || session && s.bankCurrent() ? "open now"
 				: session ? "seen " + age(bank.observedAt(), now) : restored ? "saved " + age(bank.observedAt(), now) : "partly seen");
 			if (session) m.put("bankOrigin", "ACCEPTED_HOST_CAPTURE");
 			// A bank restored from the account's own saved file keeps its original capture time and origin.

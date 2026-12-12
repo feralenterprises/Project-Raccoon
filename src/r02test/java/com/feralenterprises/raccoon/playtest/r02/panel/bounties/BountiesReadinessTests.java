@@ -46,6 +46,7 @@ public final class BountiesReadinessTests {
 		check(host.callback != null && host.called.equals("Scurrius/melee"), "detail calls existing advisor for selected method");
 		host.callback.accept(plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.RECOMMENDED, List.of()));
 		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN, "provisional cannot be Ready");
+		check(panel.model().result("Scurrius").reason.contains("provisionally"), "a provisional recommendation says what remains");
 		click(panel, "bb-check");
 		host.callback.accept(plan(CombatAdvisor.Plan.Validity.INVALID, CombatAdvisor.Plan.Status.NOT_READY, List.of("More food required")));
 		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.NOT_READY

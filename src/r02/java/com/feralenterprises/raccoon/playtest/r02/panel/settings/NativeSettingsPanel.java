@@ -296,6 +296,9 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		String status = feed == ActivityFeed.NONE ? "Unavailable" : "No current activity evidence";
 		if (view != null && snapshot.scope().account().equals(view.account))
 			status = view.state.isBlank() ? (view.active ? "Live" : "Idle") : view.state;
+		// The same precedence as Home and Current Activity: the account's open bank is Banking.
+		if (snapshot.scope().live() && snapshot.activity().mode() == com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation.Mode.BANKING)
+			status = "Banking";
 		show(activity, status);
 	}
 

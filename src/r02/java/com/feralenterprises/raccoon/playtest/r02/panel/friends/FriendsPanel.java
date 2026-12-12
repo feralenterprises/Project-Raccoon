@@ -261,7 +261,9 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		row.add(countCell(Integer.toString(unknown), "Unknown"));
 		counts.add(row);
 		if (unmapped > 0) counts.add(note(unmapped + " not mapped"));
-		if (savedObtained > 0) counts.add(note("Last seen obtained · " + savedObtained));
+		// Owner live audit 2026-12-12: "Obtained —" beside "Last seen obtained · 1" read as a contradiction. The dash is
+		// this login's reading; the saved count is from an earlier one, and says so.
+		if (savedObtained > 0) counts.add(note(savedObtained + " obtained when last checked on an earlier login (saved; not re-read yet)"));
 		counts.add(note(observed + " of " + catalog.roster.size() + " individual ownership states observed"));
 		counts.revalidate();
 		counts.repaint();

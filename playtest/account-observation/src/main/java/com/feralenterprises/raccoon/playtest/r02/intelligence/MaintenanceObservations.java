@@ -86,12 +86,17 @@ final class MaintenanceObservations {
 		daily(Benefit.WILDERNESS_RUNES, VarbitID.WILDERNESS_DIARY_EASY_COMPLETE, VarbitID.LUNDAIL_LAST_CLAIMED, now, endOfDay);
 		int coffer = varbit(VarbitID.MISC_COFFERS);
 		int approval = varbit(VarbitID.MISC_APPROVAL);
+		// The server only refreshes the Kingdom counters while the player is in Miscellania; elsewhere they still hold the
+		// values from the last visit, before the daily decay (owner live audit 2026-12-12: 100% / 7.5M shown as verified
+		// while the game's own login notice said 96% / 7.2M). They are current only when read inside the kingdom; a
+		// reading taken there stays current until the next daily reset. Away from the kingdom only the login estimate is
+		// published, labelled as an estimate, or nothing.
 		if (client.getServerVarpValue(VarPlayerID.MISC_QUEST) > 0 && coffer >= 0 && approval >= 0 && approval <= 127
-				&& (coffer > 0 && approval > 0 || atKingdom())) {
+				&& atKingdom()) {
 			int percent = approval * 100 / 127;
 			if (exact == null || exact.coffer != coffer || exact.approval != percent || !exact.until.equals(endOfDay))
 				exact = new Kingdom(coffer, percent, now, endOfDay, false);
-		} else exact = null;
+		} else if (exact != null && !now.isBefore(exact.until)) exact = null;
 		if (estimate != null && !now.isBefore(estimate.until)) estimate = null;
 		if (tears != null && !now.isBefore(tears.validUntil)) tears = null;
 		return publish();
@@ -154,7 +159,8 @@ final class MaintenanceObservations {
 	}
 
 	private boolean publish() {
-		Kingdom kingdom = exact != null ? exact : estimate;
+		Kingdom kingdom = exact != null && (estimate == null || !exact.at.isBefore(estimate.at)) ? exact
+			: estimate != null ? estimate : exact;
 		Published before = latest;
 		if (before != null && before.account == account && before.kingdom == kingdom
 				&& before.claims.size() == daily.size() + (tears == null ? 0 : 1)

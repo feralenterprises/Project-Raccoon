@@ -77,7 +77,8 @@ final class HomeProgress {
 		FixtureSnapshot.SlayerAssignment task = snapshot.slayer();
 		if (!current(task.active()) || !Boolean.TRUE.equals(task.active().value()) || !current(task.target())) return;
 		String remaining = current(task.remaining()) ? HomeModel.fmt(task.remaining().value()) + " left" : "Remaining count unverified";
-		String detail = current(task.area()) ? task.area().value() : null;
+		// Owner live audit 2026-12-12: an assignment with no area read is no detail, never an empty expansion.
+		String detail = current(task.area()) && task.area().value() != null && !task.area().value().isBlank() ? task.area().value() : null;
 		rows.add(new Row("slayer-task", "Slayer · " + task.target().value(), remaining, detail, 0, "slayer"));
 	}
 

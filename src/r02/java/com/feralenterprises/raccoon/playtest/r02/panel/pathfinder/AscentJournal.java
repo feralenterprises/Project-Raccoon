@@ -238,7 +238,7 @@ final class AscentJournal {
 			p.add(new Heading("Needs checking", "unknown stays unknown"));
 			for (Node n : unk) p.add(new Row(Glyph.UNKNOWN, iconFor(n.id), fallback(n), false, n.label, null, m.statusText(n), null, () -> a.go(n.id, "ov")));
 			if (fights) p.add(new Row(Glyph.UNKNOWN, () -> a.sprite("SKILL_ATTACK"), null, false, "Combat readiness", null,
-				(m.combatLevel != null ? "Combat " + m.combatLevel + " · " : "") + "gear not read", null, () -> a.go(m.goalId, "ov")));
+				(m.combatLevel != null ? "Combat " + m.combatLevel + " · " : "") + (Boolean.TRUE.equals(m.evidence.get("carriedComplete")) ? "gear not assessed" : "gear not read"), null, () -> a.go(m.goalId, "ov")));
 		}
 		List<Node> items = m.supplies(g, false);
 		if (!items.isEmpty()) {

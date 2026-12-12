@@ -654,10 +654,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		List<Object> key = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(s);
 		if (key.equals(evidenceKey)) return evidenceGeneration;
 		boolean saved = AccountStore.SAVED_SOURCE.equals(bank.source());
+		// Owner live audit 2026-12-12: with the bank open and its accepted read current (Account Intelligence's bankOpen),
+		// bank, pack and worn items are one moment's observation, so the plan is LIVE rather than "as of close".
+		boolean open = !saved && carried && s.bankCurrent();
 		BankEvidence evidence = new BankEvidence(ints(bank.items()), carried ? ints(inv.items()) : Collections.emptyMap(),
 			carried ? ints(worn.items()) : Collections.emptyMap(),
 			saved ? BankEvidence.Population.HISTORICAL_ARCHIVE : BankEvidence.Population.STABLE_TAB_COUNTS_CONSISTENT,
-			bank.observedAt().toEpochMilli(), false, false, carried ? System.currentTimeMillis() : 0L, carried);
+			bank.observedAt().toEpochMilli(), open, false, carried && !open ? System.currentTimeMillis() : 0L, carried);
 		AccountContext context = accountContext(s);
 		if (!s.scope().equals(evidenceScope)) preloader.clear();
 		evidenceGeneration = preloader.observe(evidence, context, facts, names(s));
@@ -665,7 +668,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		this.context = context;
 		evidenceKey = key;
 		evidenceScope = s.scope();
-		record.accept("combat", "Best in Bank evidence: " + bank.items().size() + " bank types (" + (saved ? "saved" : "this session") + ")"
+		record.accept("combat", "Best in Bank evidence: " + bank.items().size() + " bank types (" + (saved ? "saved" : open ? "open now" : "this session") + ")"
 			+ (carried ? ", carried observed" : ", carried unknown") + ", " + levels.size() + " verified levels");
 		return evidenceGeneration;
 	}
@@ -720,7 +723,37 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	 */
 	PrePot prePot(String encounter, String method, BankEvidence ev, AccountContext ctx, Map<Integer, String> names, BestBankPlanner.Plan plan) {
 		PrePot routine = prePot(encounter, method, ev, ctx, names);
-		return routine == null || plan == null ? routine : withPlanFood(routine, plan.inventory(), names);
+		return routine == null || plan == null ? routine : withPlanSubstitutes(withPlanFood(routine, plan.inventory(), names), plan.inventory(), names);
+	}
+
+	/**
+	 * Owner live audit 2026-12-12: the routine listed Extended super antifire and Anti-venom+ as Missing while the plan's
+	 * inventory carried the owned Antifire potion and Anti-venom. A missing step stays Missing (the named potion is not
+	 * owned); its detail names what the plan carries in its place and that item's own effect, so neither the shortage nor
+	 * the substitution is hidden. Package-visible for tests.
+	 */
+	static PrePot withPlanSubstitutes(PrePot routine, List<BestBankPlanner.SupplyCell> inventory, Map<Integer, String> names) {
+		if (routine == null) return null;
+		List<PrePot.Step> out = new ArrayList<>(routine.steps.size());
+		for (PrePot.Step st : routine.steps) {
+			gg.feral.burrow.inventory.SupplyCatalog.Family missing = !"Missing".equals(st.stock) || st.itemId <= 0 ? null
+				: gg.feral.burrow.inventory.SupplyCatalog.family(st.itemId).orElse(null);
+			gg.feral.burrow.inventory.SupplyCatalog.Family carried = null;
+			int carriedId = -1;
+			if (missing != null) for (BestBankPlanner.SupplyCell c : inventory) {
+				Item shown = c.shown();
+				boolean owned = c.status() == BestBankPlanner.SupplyStatus.STOCKED || c.status() == BestBankPlanner.SupplyStatus.LOWER_DOSE;
+				if (!owned || shown == null || shown.id() <= 0) continue;
+				var f = gg.feral.burrow.inventory.SupplyCatalog.family(shown.id()).orElse(null);
+				if (f != null && f.role() == missing.role() && !f.key().equals(missing.key())) { carried = f; carriedId = shown.id(); break; }
+			}
+			if (carried == null) { out.add(st); continue; }
+			String name = names.getOrDefault(carriedId, carried.name());
+			String detail = (st.detail.isEmpty() ? "" : st.detail + " ") + "This plan carries owned " + name + " instead"
+				+ (carried.effect() == null || carried.effect().isEmpty() ? "." : ": " + carried.effect().substring(0, 1).toLowerCase(Locale.ROOT) + carried.effect().substring(1) + ".");
+			out.add(new PrePot.Step(st.order, st.label, st.stock, detail, st.itemId));
+		}
+		return new PrePot(out, routine.warnings);
 	}
 
 	/** Package-visible for PrePotPlanFoodTest. */
@@ -744,7 +777,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			gg.feral.burrow.inventory.SupplyCatalog.Family f = st.itemId > 0 ? gg.feral.burrow.inventory.SupplyCatalog.family(st.itemId).orElse(null) : null;
 			boolean isFood = f != null && f.role() == gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD && !f.potion();
 			if (!isFood) { out.add(st); continue; }
-			if (food.containsKey(f.primary().id())) { out.add(st); listed.add(f.primary().id()); continue; }
+			// Owner live audit 2026-12-12: food already inserted from the plan is never listed a second time.
+			if (food.containsKey(f.primary().id())) { if (listed.add(f.primary().id())) out.add(st); continue; }
 			if (!placed) {
 				placed = true;
 				for (Map.Entry<Integer, Integer> e : food.entrySet()) {
@@ -755,7 +789,15 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 				}
 			}
 		}
-		return new PrePot(out, routine.warnings);
+		return new PrePot(renumbered(out), routine.warnings);
+	}
+
+	/** Steps numbered 1..n in order (inserted plan food shared the replaced step's number). */
+	static List<PrePot.Step> renumbered(List<PrePot.Step> steps) {
+		List<PrePot.Step> out = new ArrayList<>(steps.size());
+		int n = 0;
+		for (PrePot.Step st : steps) out.add(new PrePot.Step(++n, st.label, st.stock, st.detail, st.itemId));
+		return out;
 	}
 
 	/** Burrow's pre-pot routine for the same evidence (unknown boosts, unknown account mode); null when it cannot be planned. */
@@ -802,7 +844,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		for (String b : p.blockers()) (readinessBlocker(b) ? readiness : equipment).add(b);
 		// The dragonfire witness (Vorkath) is a check in Burrow: the worn setup carries no verified protection, so the
 		// trip needs super antifire + Protect from Magic. Never Recommended without it; listed to prepare.
-		for (String c : p.checks()) (dragonfireWitness(c) ? readiness : checks).add(c);
+		for (String c : p.checks()) {
+			if (dragonfireWitness(c)) readiness.add(withOwnedDragonfireShield(c, names));
+			else checks.add(c);
+		}
 		boolean ownedGear = false;
 		for (BestBankPlanner.GearCell c : p.gear()) if (ownedStatus(c.status()) && c.shown() != null && c.shown().id() > 0) { ownedGear = true; break; }
 		Plan.Status status = status(p, v, equipment, readiness);
@@ -878,6 +923,18 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	static boolean dragonfireWitness(String check) { return check != null && check.contains("dragonfire protection is not verified"); }
 
+	/**
+	 * Owner live audit 2026-12-12: the melee plan said Not ready for dragonfire while the account owns an anti-dragon
+	 * shield. The readiness item stays (the chosen offhand is unprotected); it names the owned shield that resolves it.
+	 */
+	static String withOwnedDragonfireShield(String check, Map<Integer, String> owned) {
+		for (Map.Entry<Integer, String> e : owned.entrySet()) {
+			if (e.getValue() == null || !gg.feral.burrow.core.SlotCriticality.witnessedDragonfireShield(new Item(e.getKey(), e.getValue(), 1))) continue;
+			return check + ". You own " + e.getValue() + ": wearing it in the shield slot instead gives this setup dragonfire protection";
+		}
+		return check;
+	}
+
 	private static boolean ownedStatus(BestBankPlanner.GearStatus s) {
 		switch (s) {
 			case OWNED: case OWNED_VARIANT: case OWNED_SUBSTITUTE: case LOW_STOCK: case PARTIAL_STACK: return true;
@@ -927,6 +984,9 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		for (String part : burrow.split(" · ")) {
 			String p = part.trim();
 			if (p.equalsIgnoreCase(status)) continue;
+			// Owner live audit 2026-12-12: Burrow's gear tier (Entry, Recommended, Optimal) read as a second, conflicting
+			// status ("Viable alternative · ... · Recommended"). A tier that is not the status word is named as a tier.
+			if (p.equals("Entry") || p.equals("Recommended") || p.equals("Optimal")) { out.add(p + " tier"); continue; }
 			java.util.regex.Matcher verify = java.util.regex.Pattern.compile("VERIFY (\\d+)").matcher(p);
 			if (verify.matches()) { int n = Integer.parseInt(verify.group(1)); out.add(n + (n == 1 ? " check" : " checks")); continue; }
 			if (p.equals("PROVISIONAL")) { out.add("Provisional"); continue; }

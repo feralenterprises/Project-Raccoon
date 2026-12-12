@@ -84,6 +84,7 @@ public final class FixtureSnapshot {
 	private final Evidence<Boolean> archiveAvailable;
 	private final AccountMaintenance maintenance;
 	private final Evidence<Boolean> membersWorld;
+	private final Evidence<Boolean> bankOpen;
 	private final Map<String, Evidence<Integer>> goalProgress;
 	private final Map<Integer, ObservedItem> observedItems;
 	private final Evidence<Integer> questPoints;
@@ -123,6 +124,7 @@ public final class FixtureSnapshot {
 		archiveAvailable = b.archiveAvailable;
 		maintenance = scope.live() ? b.maintenance : AccountMaintenance.UNKNOWN;
 		membersWorld = b.membersWorld;
+		bankOpen = b.bankOpen;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
 		accountType = b.accountType;
@@ -232,6 +234,13 @@ public final class FixtureSnapshot {
 	public AccountMaintenance maintenance() { return maintenance; }
 	/** The world this live scope is on: true members, false free-to-play; unknown when not observed (never assumed). */
 	public Evidence<Boolean> membersWorld() { return membersWorld; }
+	/**
+	 * Whether the bank is open now with its accepted read current (verified true), observed closed or re-stabilizing
+	 * (verified false), or not observed (unknown). The one source every panel uses to tell a current bank from a last look.
+	 */
+	public Evidence<Boolean> bankOpen() { return bankOpen; }
+	/** True only when {@link #bankOpen()} is verified true. */
+	public boolean bankCurrent() { return bankOpen.status() == EvidenceStatus.VERIFIED && Boolean.TRUE.equals(bankOpen.value()); }
 	public List<ArchiveRecord> archive() { return archive; }
 	public Optional<ArchiveRecord> currentLogin() { return Optional.ofNullable(currentLogin); }
 	/** Retained external aggregates. They can overlap Raccoon-observed loot and remain a separate view. */
@@ -272,6 +281,8 @@ public final class FixtureSnapshot {
 		private AccountMaintenance maintenance = AccountMaintenance.UNKNOWN;
 		private Evidence<Boolean> membersWorld = Evidence.unknown();
 		public Builder membersWorld(Evidence<Boolean> e) { membersWorld = Objects.requireNonNull(e); return this; }
+		private Evidence<Boolean> bankOpen = Evidence.unknown();
+		public Builder bankOpen(Evidence<Boolean> e) { bankOpen = Objects.requireNonNull(e); return this; }
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();
 		private Evidence<AccountType> accountType = Evidence.unknown();

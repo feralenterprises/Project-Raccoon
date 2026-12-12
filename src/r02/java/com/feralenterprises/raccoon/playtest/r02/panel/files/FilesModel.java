@@ -30,7 +30,8 @@ final class FilesModel {
 	enum Archive { LOGOUT, UNKNOWN, EMPTY, POPULATED }
 
 	static final String[] FILTERS = {"All", "Combat", "Skilling", "Progress"};
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK).withZone(ZoneOffset.UTC);
+	// Owner live audit 2026-12-12: session times were UTC with no label beside local-time Settings; labelled like Bank Memory.
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
 
 	/** Presentation for saved records, keyed {@code account/id}. Display only; never evidence. */
 	static final class Presentation {
@@ -84,7 +85,9 @@ final class FilesModel {
 			String registeredTitle = registeredKey == null ? null : registry.encounter(registeredKey).map(e -> e.name()).orElse(null);
 			title = registeredTitle != null ? registeredTitle : live ? r.title()
 				: p != null && MiniJson.str(p, "title") != null ? MiniJson.str(p, "title") : titleCase(key);
-			kind = live ? sentence(r.kind().name().toLowerCase(Locale.ROOT))
+			// Records saved before the combat-activity rule are shown with the same rule as new ones.
+			kind = live ? sentence((r.kind() == ArchiveRecord.Kind.SKILLING && ArchiveRecord.COMBAT_ACTIVITIES.contains(r.title())
+					? ArchiveRecord.Kind.COMBAT : r.kind()).name().toLowerCase(Locale.ROOT))
 				: p != null && MiniJson.str(p, "kind") != null ? MiniJson.str(p, "kind") : encounterKey != null ? "Combat" : "Skilling";
 			icon = p != null && MiniJson.str(p, "icon") != null ? MiniJson.str(p, "icon") : encounterKey != null ? encounterKey + ".png" : null;
 			date = DATE.format(r.started());
@@ -99,10 +102,13 @@ final class FilesModel {
 			rowMetric = count == null ? "Count unknown" : count + " " + unit.toLowerCase(Locale.ROOT);
 			active = r.active();
 			activeMinutes = active == null ? null : active.toMinutes();
-			rowTime = activeMinutes == null ? "Time unknown" : raeun()
-				? activeMinutes + "m " + active.getSeconds() % 60 + "s active" : activeMinutes + "m active";
-			xp = r.xp().hasValue() ? r.xp().value() : null;
 			elapsed = r.elapsedTime().hasValue() ? r.elapsedTime().value() : null;
+			// Owner live audit 2026-12-12: the list said "Time unknown" while the record held a verified elapsed time.
+			// Active time stays unknown when it was not measured; the elapsed time is shown as elapsed, never as active.
+			rowTime = activeMinutes != null ? raeun()
+				? activeMinutes + "m " + active.getSeconds() % 60 + "s active" : activeMinutes + "m active"
+				: elapsed != null ? elapsedText(elapsed) + " elapsed" : "Time unknown";
+			xp = r.xp().hasValue() ? r.xp().value() : null;
 			xpBySkill = r.xpBySkill();
 			bosses = r.bossLootEncounters();
 			activities = r.activitySeconds();
@@ -121,6 +127,11 @@ final class FilesModel {
 				n = loot.stream().filter(i -> i.id == nid).findFirst().orElse(null);
 			}
 			notable = n;
+		}
+
+		static String elapsedText(java.time.Duration d) {
+			long minutes = d.toMinutes();
+			return minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "m" : minutes + "m";
 		}
 
 		boolean combat() { return kind.equals("Combat"); }

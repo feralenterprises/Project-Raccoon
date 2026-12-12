@@ -995,6 +995,16 @@ public final class GoalPlanner {
 			String key = itemIds.isEmpty() ? "name:" + it.get("name") : itemIds.toString().replace(" ", "");
 			String id = "item:" + key + ":" + qty;
 			N n = nodes.get(id);
+			if (n != null) {
+				// Owner live audit 2026-12-12: the same coins shared by The Grand Tree and A Taste of Hope kept the first
+				// quest's wording ("...if you didn't help Femi previously") under A Taste of Hope. A shared item keeps the
+				// plainest name, as requirement items already do, so one quest's condition never labels another's need.
+				String label = (qty > 1 ? grouped(qty) + " × " : "") + itemName(String.valueOf(it.get("name")));
+				if (plainer(label, n.label)) {
+					n.label = label;
+					n.detail.put("name", it.get("name"));
+				}
+			}
 			if (n == null) {
 				n = add(new N(id, "ITEM", (qty > 1 ? grouped(qty) + " × " : "") + itemName(String.valueOf(it.get("name")))));
 				n.detail.put("name", it.get("name"));
@@ -1801,7 +1811,9 @@ public final class GoalPlanner {
 				String enemy = lvl == null ? null : "Level " + lvl + (max != null ? "–" + max : "");
 				if (cb != null) n.detail.put("playerCombat", cb);
 				n.sub = enemy == null && cb == null ? "Readiness can't be read"
-					: (enemy == null ? "" : enemy + " · ") + (cb == null ? "readiness can't be read" : "your combat " + cb + " · gear not read");
+					: (enemy == null ? "" : enemy + " · ") + (cb == null ? "readiness can't be read" : "your combat " + cb + " · "
+						// Owner live audit 2026-12-12: worn and carried gear is read centrally; Pathfinder does not assess it.
+						+ (b.a.carriedComplete ? "gear not assessed" : "gear not read"));
 				break;
 			}
 			case "ADVICE":
@@ -2405,7 +2417,8 @@ public final class GoalPlanner {
 		out.put("account", a.name);
 		out.put("progress", progress);
 		out.put("evidence", map("skills", a.levels.size(), "accountType", a.accountType, "questsComplete", a.questsComplete, "bank", a.bank != null,
-			"bankComplete", a.bankComplete, "bankNote", a.bankNote, "diariesComplete", a.diariesComplete));
+			"bankComplete", a.bankComplete, "bankNote", a.bankNote, "diariesComplete", a.diariesComplete,
+			"carriedComplete", a.carriedComplete));
 		out.put("nextSteps", next);
 		out.put("route", route);
 		out.put("trainingEstimate", trainingEstimate(b, route));

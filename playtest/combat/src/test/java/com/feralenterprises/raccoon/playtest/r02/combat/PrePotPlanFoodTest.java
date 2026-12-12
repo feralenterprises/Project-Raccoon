@@ -72,4 +72,34 @@ class PrePotPlanFoodTest {
 		assertTrue(out.steps.stream().anyMatch(s -> s.itemId == DARK_CRAB && s.label.equals("Dark crab (live name)")), "live names win");
 		assertTrue(out.steps.stream().noneMatch(s -> s.itemId == SHARK + 1), "a non-food id is not a food step");
 	}
+
+	/** Owner live audit 2026-12-12 (Vorkath ranged): "8. Dark crab", "8. Cooked karambwan", "9. Cooked karambwan". */
+	@Test void insertedPlanFoodIsNeverListedTwiceAndStepsAreNumberedInOrder() {
+		final int KARAMBWAN = 3144;
+		List<PrePot.Step> steps = new ArrayList<>(routine().steps);
+		steps.add(4, new PrePot.Step(4, "Cooked karambwan", "Owned", "Keep for the trip.", KARAMBWAN));
+		List<PrePot.Step> renumbered = new ArrayList<>();
+		for (int i = 0; i < steps.size(); i++) { PrePot.Step st = steps.get(i); renumbered.add(new PrePot.Step(i + 1, st.label, st.stock, st.detail, st.itemId)); }
+		PrePot r = new PrePot(renumbered, List.of());
+		List<BestBankPlanner.SupplyCell> inv = new ArrayList<>();
+		for (int i = 0; i < 15; i++) inv.add(cell(DARK_CRAB, "Dark crab", 1, BestBankPlanner.SupplyStatus.STOCKED));
+		for (int i = 0; i < 4; i++) inv.add(cell(KARAMBWAN, "Cooked karambwan", 1, BestBankPlanner.SupplyStatus.STOCKED));
+		PrePot out = BurrowCombatAdvisor.withPlanFood(r, inv, Map.of());
+		assertEquals(1, out.steps.stream().filter(s -> s.itemId == KARAMBWAN).count(), "karambwan listed once");
+		assertEquals(1, out.steps.stream().filter(s -> s.itemId == DARK_CRAB).count(), "dark crab listed once");
+		for (int i = 0; i < out.steps.size(); i++) assertEquals(i + 1, out.steps.get(i).order, "steps numbered 1..n");
+	}
+
+	/** Owner live audit 2026-12-12: a Missing potion names the owned substitute the plan's inventory carries. */
+	@Test void missingPotionNamesThePlansOwnedSubstitute() {
+		final int EXT_SUPER_ANTIFIRE = 22209, ANTIFIRE = 2452;
+		PrePot r = new PrePot(List.of(new PrePot.Step(1, "Extended super antifire", "Missing", "Drink 1 dose after the pool.", EXT_SUPER_ANTIFIRE)), List.of());
+		List<BestBankPlanner.SupplyCell> inv = List.of(cell(ANTIFIRE, "Antifire potion(4)", 1, BestBankPlanner.SupplyStatus.STOCKED));
+		PrePot out = BurrowCombatAdvisor.withPlanSubstitutes(r, inv, Map.of(ANTIFIRE, "Antifire potion(4)"));
+		PrePot.Step st = out.steps.get(0);
+		assertEquals("Missing", st.stock, "the named potion is still not owned");
+		assertTrue(st.detail.contains("Antifire potion(4) instead") && st.detail.toLowerCase().contains("partial dragonfire protection"), st.detail);
+		PrePot none = BurrowCombatAdvisor.withPlanSubstitutes(r, List.of(), Map.of());
+		assertEquals("Drink 1 dose after the pool.", none.steps.get(0).detail, "no substitute: unchanged");
+	}
 }

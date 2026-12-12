@@ -87,6 +87,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private Runnable onBackChanged = () -> { };
 	/** OBJ-001: the Objectives tab and its open objective (a local detail level, like a session record). */
 	private boolean objectivesMode, objectivesQueued, disposed, archivedOpen;
+	/**
+	 * Owner live audit 2026-12-12: a detail opened from another page (Home's Fremennik Graceful row) is that page's
+	 * destination, so Back returns to that page, not to this panel's list. Cleared by any in-panel navigation.
+	 */
+	private boolean routed;
 	private String objectiveId;
 	private int levelChoice;
 	private Runnable stopObjectives = () -> { };
@@ -136,7 +141,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 
 	// ------------------------------------------------------------------ navigation contracts
 
-	@Override public void routeShown(RouteRequest request, boolean returning) {
+	@Override public void routeShown(RouteRequest request, boolean returning) { routeShown(request, returning, null); }
+
+	@Override public void routeShown(RouteRequest request, boolean returning, String from) {
+		// Opened for another page (Home's row): Back belongs to that page. Opened from this page: Back is local.
+		boolean elsewhere = from != null && !from.equals(RouteId.FILES.id());
 		transition++;
 		if (!returning && request != null && request.param() == RouteRequest.Param.OBJECTIVE
 				&& objective(request.paramId()) != null) {
@@ -144,14 +153,24 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			listReturn = null;
 			objectivesMode = true;
 			openObjective(request.paramId());
+			routed = elsewhere;
+			onBackChanged.run();
 		} else if (!returning && request != null && request.param() == RouteRequest.Param.SESSION
 				&& model.record(request.paramId()) != null) {
 			objectiveId = null;
 			openDetail(request.paramId(), null);
+			routed = elsewhere;
+			onBackChanged.run();
+		} else if (routed && !returning) {
+			// Reopened from the rail after Back left a routed detail: show the panel itself, not the old destination.
+			routed = false;
+			objectiveId = null;
+			if (detailId != null) closeDetail(false);
+			else { render(); onBackChanged.run(); }
 		} else if (detailId == null) restoreList();
 	}
 
-	@Override public boolean hasLocalBack() { return detailId != null || objectiveId != null; }
+	@Override public boolean hasLocalBack() { return !routed && (detailId != null || objectiveId != null); }
 
 	@Override public void localBack() {
 		if (objectiveId != null) closeObjective();
@@ -161,6 +180,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	@Override public void setLocalBackListener(Runnable onChange) { onBackChanged = onChange == null ? () -> { } : onChange; }
 
 	private void openDetail(String id, String openerName) {
+		routed = false;
 		if (detailId == null) {
 			JViewport viewport = mountedViewport();
 			int y = listReturn != null ? listReturn.y : viewport == null ? 0 : viewport.getViewPosition().y;
@@ -264,7 +284,13 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		}
 		if (!sessions) {
 			Rec spoil = model.latestSpoil();
-			add(card("Latest spoils", spoil == null ? empty("No notable loot in the available records.")
+			// Owner live audit 2026-12-12: live records carry loot but no notable-item ranking (no verified values), so
+			// "no notable loot" was a false negative. Say what is actually missing instead.
+			boolean unranked = spoil == null && context.snapshot().scope().live() && model.records != null
+				&& model.records.stream().anyMatch(rec -> !rec.loot.isEmpty());
+			add(card("Latest spoils", spoil == null ? empty(unranked
+					? "Notable drops are not ranked for live records yet. Each session's Loot tab lists what was observed."
+					: "No notable loot in the available records.")
 				: new RecordRow(itemImage(spoil.notable.id), spoil.notable.name, "×" + FilesModel.number(spoil.notable.quantity) + " · " + spoil.title,
 					spoil.date + " · View loot", true, spoil.id, "files-spoil")));
 			if (model.records == null) add(card("Recent sessions", empty("Saved session history is unavailable.")));
@@ -454,7 +480,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			if (r.raeun()) r.xpBySkill.forEach((skill, xp) -> d.body.add(line(skill + " XP", FilesModel.number(xp))));
 			r.bosses.forEach((boss, count) -> d.body.add(line(
 				context.registry().encounter(boss).map(e -> e.name()).orElse(boss), FilesModel.number(count) + " loot completions")));
-			r.activities.forEach((name, seconds) -> d.body.add(line(name, duration(java.time.Duration.ofSeconds(seconds)))));
+			// The activity engine's own tracked time for each activity, not the login's elapsed time (owner live audit).
+			r.activities.forEach((name, seconds) -> d.body.add(line("Tracked as " + name, duration(java.time.Duration.ofSeconds(seconds)))));
 			d.body.add(line("Source", context.snapshot().scope().live() ? "Raccoon session ledger" : "Sample session ledger"));
 			if (r.note != null) d.body.add(note(r.note));
 			if (r.combat() && r.encounterKey != null)
@@ -477,6 +504,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	}
 
 	private void openObjective(String id) {
+		routed = false;
 		transition++;
 		objectiveId = id;
 		render();

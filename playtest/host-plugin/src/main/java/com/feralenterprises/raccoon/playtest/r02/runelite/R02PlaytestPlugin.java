@@ -586,7 +586,8 @@ public class R02PlaytestPlugin extends Plugin {
 		// Only when something new became readable: an idle player is never re-published every tick.
 		boolean wornNow = last != null && last.equipment() == null && read(client.getItemContainer(InventoryID.WORN)) != null;
 		boolean invNow = last != null && last.inventory() == null && read(client.getItemContainer(InventoryID.INV)) != null;
-		if (last == null || wornNow || invNow || last.banking() != open) readLive();
+		boolean bankCurrentNow = open && last != null && last.bank() != null && !bankCapture.awaitingWitness();
+		if (last == null || wornNow || invNow || last.banking() != open || last.bankCurrent() != bankCurrentNow) readLive();
 	}
 
 	@Subscribe(priority = 1)
@@ -802,6 +803,9 @@ public class R02PlaytestPlugin extends Plugin {
 		boolean invEmpty = inventorySettledEmpty();
 		LiveObservation o = observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount, this::describe, bankItems, wornSettledEmpty(), invEmpty, Instant.now());
 		if (o == null) return;
+		// Owner live audit 2026-12-12: the bank is current only while it is open and its newest read was accepted; a
+		// withdrawal re-stabilizes it first, so carried and bank items are never counted from different moments.
+		if (o.banking() && o.bank() != null && !bankCapture.awaitingWitness()) o = o.toBuilder(o.observedAt()).bankCurrent(true).build();
 		liveIdentityUnavailable = false;
 		lastReading = o;
 		String presence = "worn=" + presence(client, InventoryID.WORN, o.equipment()) + " inv=" + (invEmpty && o.inventory() != null && o.inventory().isEmpty() ? "settled-empty" : presence(client, InventoryID.INV, o.inventory()));

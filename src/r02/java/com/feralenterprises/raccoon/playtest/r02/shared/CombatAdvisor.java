@@ -258,6 +258,20 @@ public interface CombatAdvisor {
 		public final List<Cell> gear, inventory;
 		public final List<String> blockers, checks, shortages, switches;
 		public final List<SwapSet> swapSets;
+
+		/**
+		 * The one readiness verdict every panel uses (owner live audit 2026-12-12: Outfitter said Ready while Bandit's
+		 * Bounties said Unverified for the same plan). Ready needs a verified plan with nothing left to prepare.
+		 */
+		public boolean verifiedReady() { return validity == Validity.VERIFIED && preparedRecommendation(); }
+
+		/** Recommended or viable, nothing to prepare, but checks remain: provisional, never Ready. */
+		public boolean provisionalReady() { return validity == Validity.PROVISIONAL && preparedRecommendation(); }
+
+		private boolean preparedRecommendation() {
+			return (status == Status.RECOMMENDED || status == Status.VIABLE_ALTERNATIVE)
+				&& blockers.isEmpty() && readiness.isEmpty() && shortages.isEmpty();
+		}
 		/** Burrow's advisory pre-pot routine for the same evidence; null when not planned (never a guess). */
 		public final PrePot prePot;
 

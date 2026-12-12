@@ -261,9 +261,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private void filter(String query) {
 		List<Encounter> matches = options.stream().filter(e -> e.matches(query)).collect(Collectors.toList());
-		picker.setOptions(matches);
-		picker.restore(selected);
 		noMatches.setVisible(matches.isEmpty());
+		// Owner live audit 2026-12-12: typing "zulrah" showed Zulrah in the picker while the page still planned Vorkath.
+		// The picker always shows the encounter actually selected; matches follow it until one is chosen (Enter or click).
+		List<Encounter> shown = new ArrayList<>(matches.size() + 1);
+		if (!matches.contains(selected)) shown.add(selected);
+		shown.addAll(matches);
+		picker.setOptions(shown);
+		picker.restore(selected);
 		revalidate();
 	}
 
@@ -386,7 +391,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return null;
 	}
 
+	/**
+	 * Owner live audit 2026-12-12: a style chosen under Best in Bank (Vorkath magic) has no archived Wiki kit, so the Wiki
+	 * view said "No verified loadout fixture" while Boss Chronicle listed the archived Ranged loadout. The Wiki view shows
+	 * an archived kit's style: the encounter's default when archived, otherwise its first archived style.
+	 */
+	static String wikiStyle(String chosen, String defaultStyle, java.util.Set<String> archived) {
+		if (archived.isEmpty() || archived.contains(chosen)) return chosen;
+		return archived.contains(defaultStyle) ? defaultStyle : archived.iterator().next();
+	}
+
 	private void refreshBody() {
+		if (source == Source.WIKI) {
+			String shown = style(), archived = wikiStyle(shown, selected.defaultStyle, selected.kits.keySet());
+			if (!archived.equals(shown)) styles.put(selected.key, List.of(archived));
+		}
 		long controls = ++swapControls;
 		if (highlightPlanKey != null && !highlightPlanKey.equals(bankKey())) clearSwap();
 		if (slotOpener != null) closeSlot(false);
@@ -466,7 +485,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		CombatAdvisor.Plan plan = source == Source.BANK ? currentBankPlan() : null;
 		CombatAdvisor.Plan updating = source == Source.BANK && plan == null ? updatingBankPlan() : null;
 		showingUpdatingPlan = updating != null;
-		JLabel badge = plan != null || showingUpdatingPlan ? readinessBadge(plan == null ? null : plan.status) : null;
+		JLabel badge = plan != null || showingUpdatingPlan ? readinessBadge(plan == null ? null : plan.status,
+			plan != null && plan.provisionalReady()) : null;
 		Card equipment = card("Equipment", true, badge);
 		Expandable details = source == Source.BANK ? bankEquipmentDetails(equipment, plan, updating, risk) : null;
 		equipment.add(note(ui, kit == null ? "Unknown" : styleLabel()));
@@ -583,11 +603,15 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return more;
 	}
 
-	private JLabel readinessBadge(CombatAdvisor.Plan.Status status) {
+	private JLabel readinessBadge(CombatAdvisor.Plan.Status status, boolean provisional) {
 		String label = status == null ? "Updating" : status.label;
 		String mark = "";
 		Color color = ui.palette().muted;
-		if (status == CombatAdvisor.Plan.Status.RECOMMENDED || status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE) {
+		if (provisional) {
+			// Owner live audit 2026-12-12: the same verdict as Bandit's Bounties. Checks remain, so never "✓ Ready".
+			label = status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE ? "Viable alternative" : "Provisional";
+			color = ui.palette().accent;
+		} else if (status == CombatAdvisor.Plan.Status.RECOMMENDED || status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE) {
 			label = status == CombatAdvisor.Plan.Status.RECOMMENDED ? "Ready" : "Viable alternative";
 			mark = "✓ ";
 			color = ui.palette().active;

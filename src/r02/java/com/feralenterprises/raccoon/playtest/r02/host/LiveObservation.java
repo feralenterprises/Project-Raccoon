@@ -29,6 +29,8 @@ public final class LiveObservation {
 	/** The current world's members flag (true members, false free-to-play); null when not read. */
 	private final Boolean membersWorld;
 	private final boolean banking;
+	/** The bank is open now and its newest read is the accepted, stable one: its contents are current, not a last look. */
+	private final boolean bankCurrent;
 
 	private LiveObservation(Builder b) {
 		accountKey = Objects.requireNonNull(b.accountKey, "accountKey");
@@ -43,6 +45,7 @@ public final class LiveObservation {
 		bankObservedAt = b.bank == null ? null : Objects.requireNonNull(b.bankObservedAt, "bank time");
 		membersWorld = b.membersWorld;
 		banking = b.banking;
+		bankCurrent = b.banking && b.bankCurrent && bank != null;
 	}
 
 	private static Map<Integer, Long> copy(Map<Integer, Long> m) { return m == null ? null : Collections.unmodifiableMap(new LinkedHashMap<>(m)); }
@@ -78,6 +81,8 @@ public final class LiveObservation {
 	/** True on a members world, false on a free-to-play world, null when the world type was not read. */
 	public Boolean membersWorld() { return membersWorld; }
 	public boolean banking() { return banking; }
+	/** True only while the bank is open and the accepted read reflects it (not while a changed bank is re-stabilizing). */
+	public boolean bankCurrent() { return bankCurrent; }
 
 	public static Builder builder(String accountKey, Instant observedAt) { return new Builder(accountKey, observedAt); }
 
@@ -89,6 +94,7 @@ public final class LiveObservation {
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
 		b.membersWorld = membersWorld;
 		b.banking = banking;
+		b.bankCurrent = bankCurrent;
 		return b;
 	}
 
@@ -102,7 +108,7 @@ public final class LiveObservation {
 		private Map<Integer, Long> equipment, inventory, bank;
 		private Instant bankObservedAt;
 		private Boolean membersWorld;
-		private boolean banking;
+		private boolean banking, bankCurrent;
 
 		private Builder(String accountKey, Instant observedAt) { this.accountKey = accountKey; this.observedAt = observedAt; }
 
@@ -117,6 +123,7 @@ public final class LiveObservation {
 		public Builder bank(Map<Integer, Long> items, Instant at) { bank = items; bankObservedAt = at; return this; }
 		public Builder membersWorld(Boolean members) { membersWorld = members; return this; }
 		public Builder banking(boolean open) { banking = open; return this; }
+		public Builder bankCurrent(boolean current) { bankCurrent = current; return this; }
 		public LiveObservation build() { return new LiveObservation(this); }
 	}
 }

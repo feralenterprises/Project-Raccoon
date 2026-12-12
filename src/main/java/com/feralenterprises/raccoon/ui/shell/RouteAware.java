@@ -7,4 +7,10 @@ package com.feralenterprises.raccoon.ui.shell;
  */
 public interface RouteAware {
 	void routeShown(RouteRequest request, boolean returning);
+
+	/**
+	 * As above, with the route shown before this one ({@code from}, null at start). A page that opens a detail for
+	 * another page's request can tell it apart from its own navigation. Defaults to the two-argument form.
+	 */
+	default void routeShown(RouteRequest request, boolean returning, String from) { routeShown(request, returning); }
 }

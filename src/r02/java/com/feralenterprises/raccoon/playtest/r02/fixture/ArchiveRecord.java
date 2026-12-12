@@ -18,6 +18,15 @@ public final class ArchiveRecord {
 	/** Frozen record kinds. */
 	public enum Kind { COMBAT, SKILLING, PROGRESS }
 
+	/** Tracked activities that are fights, not skilling, even without a boss kill (owner live audit 2026-12-12). */
+	public static final java.util.Set<String> COMBAT_ACTIVITIES = java.util.Set.of("Slayer task", "Nightmare Zone");
+
+	/** A recorded login's kind: boss evidence or a combat activity is combat; other tracked activity is skilling. */
+	public static Kind kindOf(boolean bossEvidence, String primaryActivity, boolean anyActivity) {
+		if (bossEvidence || primaryActivity != null && COMBAT_ACTIVITIES.contains(primaryActivity)) return Kind.COMBAT;
+		return anyActivity ? Kind.SKILLING : Kind.PROGRESS;
+	}
+
 	private final String id, activityKey, encounterKey, title, unitLabel, notes;
 	private final Kind kind;
 	private final Instant started;

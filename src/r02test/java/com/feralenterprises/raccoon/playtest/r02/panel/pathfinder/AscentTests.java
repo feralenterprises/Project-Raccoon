@@ -77,6 +77,15 @@ public final class AscentTests {
 			GoalSession s = session(acct, clock);
 			s.setGoal(DT2);
 			AscentModel m = s.ascent();
+			// Owner live audit 2026-12-12: the ledger chips count what the sidebar sections that open them count.
+			List<AscentModel.Record> ledger = m.ledger(Integer.MAX_VALUE);
+			long reachChip = ledger.stream().filter(r -> AscentModel.matches(r, AscentModel.Filter.REACH)).count();
+			long unknownChip = ledger.stream().filter(r -> AscentModel.matches(r, AscentModel.Filter.UNKNOWN)).count();
+			int reachSection = m.legs.isEmpty() ? 0 : m.legs.get(0).size();
+			long checkingSection = m.needsChecking().size()
+				+ (m.goalId != null && m.node(m.goalId).st() == AscentModel.St.UNKNOWN && ledger.stream().anyMatch(r -> r.id.equals(m.goalId)) ? 1 : 0);
+			check("LEDGER-1 " + acct + ": Within reach chip equals the sidebar's Within reach waypoints", reachChip == reachSection);
+			check("LEDGER-2 " + acct + ": Unverified chip equals the sidebar's Needs checking waypoints", unknownChip == checkingSection);
 			Set<String> placed = new HashSet<>(m.done);
 			int count = m.done.size();
 			for (List<String> l : m.legs) { placed.addAll(l); count += l.size(); }

@@ -10,6 +10,11 @@ public final class OutfitCompactTests {
 	private static int checks;
 
 	public static void main(String[] args) {
+		// Owner live audit 2026-12-12: the Wiki view shows an archived kit's style, never a Best in Bank-only style.
+		java.util.Set<String> vorkath = new java.util.LinkedHashSet<>(List.of("ranged"));
+		check("Wiki view: a style with no archived kit falls back to the archived default",
+			OutfitPanel.wikiStyle("magic", "ranged", vorkath).equals("ranged") && OutfitPanel.wikiStyle("ranged", "ranged", vorkath).equals("ranged")
+			&& OutfitPanel.wikiStyle("magic", "melee", vorkath).equals("ranged") && OutfitPanel.wikiStyle("magic", "ranged", java.util.Set.of()).equals("magic"));
 		List<Cell> gear = new ArrayList<>(), inv = new ArrayList<>();
 		for (int i = 0; i < 11; i++) gear.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));
 		for (int i = 0; i < 28; i++) inv.add(new Cell(Cell.Kind.UNKNOWN, 0, 0, 0, "", ""));

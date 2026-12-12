@@ -547,9 +547,12 @@ final class AscentModel {
 
 	static boolean matches(Record r, Filter f) {
 		switch (f) {
-			case REACH: return "wp".equals(r.type) && r.leg == 0 || "skill".equals(r.type) && r.st == St.READY;
+			// Owner live audit 2026-12-12: the chips count the same waypoints as the sidebar sections that link to them
+			// ("Within reach 9" opened a ledger chip of 11, "Needs checking 6" one of 12). Ready skills are counted under
+			// Training and unverified items under Supplies, each in its own chip.
+			case REACH: return "wp".equals(r.type) && r.leg == 0;
 			case BLOCKED: return r.st == St.BLOCKED && ("wp".equals(r.type) || "skill".equals(r.type));
-			case UNKNOWN: return r.st == St.UNKNOWN && !"gear".equals(r.type);
+			case UNKNOWN: return r.st == St.UNKNOWN && "wp".equals(r.type);
 			case CLOUD: return r.cloud;
 			case TRAINING: return "skill".equals(r.type);
 			case SUPPLIES: return "item".equals(r.type) || "gear".equals(r.type);

@@ -366,8 +366,8 @@ final class SessionRecorder {
         String title = activity != null ? activity : potentialTitle == null ? "Login session"
             : encounterNames.getOrDefault(potentialTitle, "Login session");
         return new ArchiveRecord(summary.loginId(), null, encounter, title,
-            !bossKeys.isEmpty() ? ArchiveRecord.Kind.COMBAT : summary.activity().recordedActivities().isEmpty()
-                ? ArchiveRecord.Kind.PROGRESS : ArchiveRecord.Kind.SKILLING, Instant.ofEpochMilli(summary.startMillis()),
+            ArchiveRecord.kindOf(!bossKeys.isEmpty(), activity, !summary.activity().recordedActivities().isEmpty()),
+            Instant.ofEpochMilli(summary.startMillis()),
             Evidence.unavailable(), Evidence.verified(Duration.ofMillis(summary.durationMillis()), at, SOURCE),
             count > 0 ? Evidence.count((int) Math.min(count, Integer.MAX_VALUE), at, "Game chat count increments") : Evidence.unavailable(),
             Evidence.unavailable(), encounter == null ? "Verified kills" : "Kills",

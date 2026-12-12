@@ -457,6 +457,7 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			if (f != null && SwingUtilities.isDescendingFrom(f, hosts.get(shown))) focusOwners.put(shown, f);
 			else focusOwners.remove(shown);
 		}
+		String from = shown;
 		shown = id;
 		PageHost host;
 		if (presence != null && isAccount(id)) {
@@ -478,7 +479,7 @@ public final class RaccoonShell extends JPanel implements Disposable {
 		boolean returning = nav.returning();
 		RouteRequest request = nav.currentRequest();
 		if (host != noticeHost && host.content() instanceof RouteAware && request != null && request.route().equals(id))
-			((RouteAware) host.content()).routeShown(request, returning);
+			((RouteAware) host.content()).routeShown(request, returning, from);
 		refreshBack();
 		scroll.validate();
 		scroll.getViewport().setViewPosition(host == noticeHost ? new Point(0, 0) : scrollPositions.getOrDefault(id, new Point(0, 0)));

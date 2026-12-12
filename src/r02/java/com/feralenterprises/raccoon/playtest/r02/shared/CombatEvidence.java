@@ -30,7 +30,9 @@ public final class CombatEvidence {
 			inv.state(), inv.state() == ContainerState.CURRENT ? inv.items() : null,
 			worn.state(), worn.state() == ContainerState.CURRENT ? worn.items() : null,
 			levels(s), s.verifiedQuests(), s.membersWorld().status(),
-			s.membersWorld().status() == EvidenceStatus.VERIFIED ? s.membersWorld().value() : null));
+			s.membersWorld().status() == EvidenceStatus.VERIFIED ? s.membersWorld().value() : null,
+			// Owner live audit 2026-12-12: an open, current bank changes what the plan may call withdrawable now.
+			s.bankCurrent()));
 	}
 
 	/**
@@ -39,14 +41,14 @@ public final class CombatEvidence {
 	 * observation time are left out. A previous plan may be shown (as updating, never used) only while this is equal.
 	 */
 	public static List<Object> authority(Object key) {
-		if (!(key instanceof List) || ((List<?>) key).size() != 13) return null;
+		if (!(key instanceof List) || ((List<?>) key).size() != 14) return null;
 		List<?> k = (List<?>) key;
-		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12)));
+		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12), k.get(13)));
 	}
 
 	/** An armed swap tolerates changes in carried and worn item contents only. */
 	public static List<Object> swapAuthority(List<Object> key) {
-		if (key.size() != 13) return List.of();
+		if (key.size() != 14) return List.of();
 		return Collections.unmodifiableList(Arrays.asList(key.get(0), key.get(1), key.get(2), key.get(3),
 			key.get(4), key.get(5), key.get(7), key.get(9), key.get(10), key.get(11), key.get(12)));
 	}

@@ -10,7 +10,9 @@ class CompactHeadlineTest {
 		assertEquals("Recommended · Provisional · 6 checks", BurrowCombatAdvisor.compactHeadline("Recommended", "PROVISIONAL · VERIFY 6 · Recommended"));
 	}
 	@Test void oneCheck() {
-		assertEquals("Viable alternative · Provisional · 1 check · Recommended", BurrowCombatAdvisor.compactHeadline("Viable alternative", "PROVISIONAL · VERIFY 1 · Recommended"));
+		// Owner live audit 2026-12-12: the tier is named as a tier, never read as a second status.
+		assertEquals("Viable alternative · Provisional · 1 check · Recommended tier", BurrowCombatAdvisor.compactHeadline("Viable alternative", "PROVISIONAL · VERIFY 1 · Recommended"));
+		assertEquals("Viable alternative · Kit ready · Optimal tier", BurrowCombatAdvisor.compactHeadline("Viable alternative", "KIT READY · Optimal"));
 	}
 	@Test void readyKitsAndFallbackTiersKeepTheirMeaning() {
 		assertEquals("Recommended · Kit ready · 2 optional slots empty", BurrowCombatAdvisor.compactHeadline("Recommended", "KIT READY · Recommended · 2 optional slots empty"));

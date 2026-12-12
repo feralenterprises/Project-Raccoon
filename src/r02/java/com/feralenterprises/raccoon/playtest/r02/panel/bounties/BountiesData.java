@@ -26,8 +26,16 @@ public final class BountiesData {
 		final String key, name, gear, referenceStatus, wiki, outfitKey, gate;
 		/** The archived example weapon (Weapon slot of the encounter's example kit), or null when none is archived. */
 		final Integer exampleWeapon;
+		/** The encounter's archived kit style (the Outfitter's default for it), or null when none is archived. */
+		final String defaultStyle;
 
 		Entry(String key, String name, String gear, String referenceStatus, String wiki, String outfitKey, Integer exampleWeapon) {
+			this(key, name, gear, referenceStatus, wiki, outfitKey, exampleWeapon, null);
+		}
+
+		Entry(String key, String name, String gear, String referenceStatus, String wiki, String outfitKey, Integer exampleWeapon,
+				String defaultStyle) {
+			this.defaultStyle = defaultStyle;
 			this.key = key;
 			this.name = name;
 			this.gear = gear;
@@ -66,7 +74,7 @@ public final class BountiesData {
 			String outfitKey = OUTFIT_ALIASES.getOrDefault(b.getKey(), slug(name));
 			Map<String, Object> enc = encounters.get(outfitKey);
 			list.add(new Entry(b.getKey(), name, MiniJson.str(v, "gear"), MiniJson.str(v, "status"), MiniJson.str(v, "wiki"),
-				enc == null ? null : outfitKey, enc == null ? null : weapon(enc, weaponSlot)));
+				enc == null ? null : outfitKey, enc == null ? null : weapon(enc, weaponSlot), enc == null ? null : MiniJson.str(enc, "kitStyle")));
 		}
 		if (list.size() != 11) throw new IOException("Expected 11 archived bounties, found " + list.size());
 		return new BountiesData(Collections.unmodifiableList(list), names);

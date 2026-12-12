@@ -337,7 +337,9 @@ case "Zulrah": {
 case "Vorkath": {
                 if ("Magic".equals(style))
                     warnings.add("Standard Magic is a poor Vorkath method: magic defence is 240. This is not a Wiki magic loadout.");
-                warnings.add("Vorkath needs layered dragonfire protection: super antifire plus Protect from Magic, or antifire plus an anti-dragon shield. Super antifire alone is not immunity; the fireball must still be dodged.");
+                // Owner live audit 2026-12-12, checked against the OSRS Wiki Vorkath/Strategies page: the earlier text
+                // contradicted the plan's own method check (Protect from Missiles with a shield).
+                warnings.add("Vorkath dragonfire: full protection needs a super antifire and a dragonfire protection shield. With a shield and a crossbow, pray Protect from Missiles; for melee or without a shield, pray Protect from Magic. An ordinary antifire with a shield, or with Protect from Magic, still allows hits up to 10. The fireball must still be dodged.");
                 warnings.add("Crumble Undead still needs its runes for the zombified spawn. Those runes are not a potion.");
             } break;
 case "Yama": {
