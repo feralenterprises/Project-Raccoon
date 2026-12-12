@@ -31,7 +31,29 @@ public final class BountiesReadinessTests {
 
 	public static void main(String[] args) throws Exception {
 		SwingUtilities.invokeAndWait(BountiesReadinessTests::mounted);
+		automaticScan();
 		System.out.println("Bounties readiness: " + assertions + "/" + assertions + " passed");
+	}
+
+	private static void automaticScan() throws Exception {
+		var done = new java.util.concurrent.CountDownLatch(1);
+		var board = new BountiesPanel[1];
+		SwingUtilities.invokeAndWait(() -> {
+			Fake host = new Fake();
+			host.waiting = true;
+			host.done = done;
+			var data = new BountiesData(List.of(
+				new BountiesData.Entry("Scurrius", "Scurrius", "", "", "", "scurrius", 1),
+				new BountiesData.Entry("Barrows", "Barrows", "", "", "", "barrows", 1)), Map.of());
+			board[0] = new BountiesPanel(host.context(), data);
+			board[0].addNotify();
+		});
+		try {
+			check(done.await(5, java.util.concurrent.TimeUnit.SECONDS),
+				"Swing timers advance to a second boss when another panel owns the objective callback");
+		} finally {
+			SwingUtilities.invokeAndWait(() -> { board[0].removeNotify(); board[0].dispose(); });
+		}
 	}
 
 	private static void mounted() {
@@ -154,6 +176,41 @@ public final class BountiesReadinessTests {
 			"missing bank requests evidence and cannot plan");
 		board.removeNotify();
 		board.dispose();
+
+		Fake queue = new Fake();
+		var roster = new BountiesData(List.of(data.entries.get(0),
+			new BountiesData.Entry("Mole", "Giant Mole", "", "", "", "giant-mole", 1),
+			new BountiesData.Entry("Barrows", "Barrows", "", "", "", "barrows", 1)), Map.of());
+		var live = new BountiesPanel(queue.context(), roster);
+		live.addNotify();
+		live.scanNext();
+		live.updateRows();
+		check(named(live, "bb-group-PENDING") != null && named(live, "bb-row-Mole") != null
+			&& named(live, "bb-row-Barrows") != null && named(live, "bb-group-UNKNOWN") == null,
+			"saved bank shows the entire queue while the first plan is outstanding");
+		queue.callback.accept(plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.RECOMMENDED, List.of()));
+		live.scanNext();
+		check("Giant Mole/melee".equals(queue.called), "first passes take priority over alternate styles");
+		var late = queue.callback;
+		live.checkTimedOut();
+		live.scanNext();
+		check("Barrows/melee".equals(queue.called), "a missing callback cannot stop later encounters");
+		late.accept(verified);
+		check(live.model().result("Mole").readiness != BountiesModel.Readiness.READY, "late result ignored");
+		live.updateRows();
+		click(live, "bb-row-Mole");
+		queue.callback.accept(verified);
+		live.scanNext();
+		check("Giant Mole/ranged".equals(queue.called), "selected fight gets next check");
+		queue.callback.accept(verified);
+		live.scanNext();
+		check("Scurrius/ranged".equals(queue.called), "remaining retry resumes");
+		queue.callback.accept(verified);
+		live.updateRows();
+		check(named(live, "bb-group-PENDING") == null && named(live, "bb-scan") == null
+			&& named(live, "bb-group-READY") != null, "queue drains completely");
+		live.removeNotify();
+		live.dispose();
 	}
 
 	private static FixtureSnapshot snapshot(long revision) {
@@ -194,15 +251,25 @@ public final class BountiesReadinessTests {
 		Consumer<FixtureSnapshot> listener;
 		Consumer<CombatAdvisor.Plan> callback;
 		String called, target;
+		boolean waiting;
+		java.util.concurrent.CountDownLatch done;
+		@Override public Mode objective(String account, String boss) { return waiting ? null : Mode.BALANCED; }
+		@Override public void loadObjectives(FixtureSnapshot snapshot, Runnable loaded) {
+			SwingUtilities.invokeLater(() -> waiting = false);
+		}
 		final UiContext ui = new UiContext(new DefaultFontSource(), (AssetProvider) Proxy.newProxyInstance(
 			AssetProvider.class.getClassLoader(), new Class<?>[] {AssetProvider.class},
 			(proxy, method, args) -> method.getName().equals("provenance") ? "Bounties test" : null));
 
-		@Override public boolean supports(String encounter, String style) { return encounter.equals("Scurrius") && (style.equals("melee") || style.equals("ranged")); }
+		@Override public boolean supports(String encounter, String style) { return List.of("Scurrius", "Giant Mole", "Barrows").contains(encounter) && (style.equals("melee") || style.equals("ranged")); }
 
 		@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<CombatAdvisor.Plan> ready) {
 			called = encounter + "/" + style;
 			callback = ready;
+			if (done != null) {
+				ready.accept(plan(Plan.Validity.VERIFIED, Plan.Status.RECOMMENDED, List.of()));
+				if (encounter.equals("Barrows")) done.countDown();
+			}
 		}
 
 		void publish(FixtureSnapshot state) { this.state = state; listener.accept(state); }

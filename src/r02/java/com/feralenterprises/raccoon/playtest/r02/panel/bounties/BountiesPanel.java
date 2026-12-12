@@ -52,6 +52,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private long request;
 	private List<String> inFlight;
 	private String checking, checkingNote, chosenStyle;
+	private final Timer objectivesPoll = new Timer(250, e -> resumeObjective());
 	private final Timer timeout = new Timer(20_000, e -> checkTimedOut());
 	private BountiesModel.Readiness filter;
 	private String query = "", detail, focusAfter;
@@ -161,14 +162,19 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	// One shared optimizer request at a time. Never run a full board through the EDT or while hidden.
 	void scanNext() {
 		if (disposed || !isShowing() || detail != null || checking != null || !context.snapshot().scope().live()) return;
+		// Give each encounter a first pass before revisiting alternate styles.
+		BountiesModel.Result next = null;
+		int fewest = Integer.MAX_VALUE;
 		for (BountiesModel.Result r : model.matches(null, query)) {
-			if (!eligible(r) || r.readiness == BountiesModel.Readiness.READY) continue;
-			for (List<String> style : methods(r.entry)) {
-				if (!attempted.getOrDefault(r.entry.key, Set.of()).contains(style)) {
-					checkReadiness(r.entry, style);
-					return;
-				}
-			}
+			if (!pending(r)) continue;
+			int tried = attempted.getOrDefault(r.entry.key, Set.of()).size();
+			if (r.entry.key.equals(selected)) { next = r; break; }
+			if (tried < fewest) { next = r; fewest = tried; }
+		}
+		if (next == null) return;
+		Set<List<String>> tried = attempted.getOrDefault(next.entry.key, Set.of());
+		for (List<String> style : methods(next.entry)) {
+			if (!tried.contains(style)) { checkReadiness(next.entry, style); return; }
 		}
 	}
 
@@ -244,7 +250,12 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		String action = ready ? "Open Best in Bank" : wild(e) ? "Wilderness risk"
 			: unsupported(r) ? "Boss Chronicle" : "View checks";
 		String hint = unsupported(r) ? (wild(e) ? "Wilderness rules" : "No supported setup") : explanation(r);
-		if (ready && featured) hint = "Ready with " + hint;
+		if (r.readiness == BountiesModel.Readiness.PENDING)
+			hint = e.key.equals(checking) ? "Checking setup…" : checked.containsKey(e.key) ? "Trying other styles…" : "Queued";
+		else if (ready && featured) hint = "Ready with " + hint;
+		else if (checked.containsKey(e.key) && checked.get(e.key).provisionalReady()) {
+			hint = hint.contains("Weapon: Feral Gear Lab chose ") ? "Confirm weapon choice" : "Review setup checks";
+		}
 		List<String> styles = winners.getOrDefault(e.key,List.of());
 		java.awt.image.BufferedImage icon = ready && styles.size()==1
 			? com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.styleIcon(context.assets(),styles.get(0)) : null;
@@ -258,6 +269,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		row.addActionListener(event -> {
 			if (!featured) {
 				selected = e.key;
+				schedule();
 				updateRows();
 				JComponent target = find(rows, "bb-feature");
 				if (target != null) {
@@ -357,27 +369,43 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			&& !attempted.getOrDefault(r.entry.key, Set.of()).containsAll(methods(r.entry));
 	}
 
+	private int boardRank(BountiesModel.Result r) {
+		if (unsupported(r)) return 6;
+		switch (r.readiness) {
+			case READY: return 0;
+			case REACH: return 1;
+			case PENDING: return 2;
+			case UNKNOWN: return 3;
+			case NOT_READY: return 4;
+			default: return 5;
+		}
+	}
+
 	private void populateRows() {
-		List<BountiesModel.Result> matches = model.matches(filter, query);
-		long remaining = model.matches(null, query).stream().filter(this::pending).count();
-		if (needsBank()) rows.add(text("bb-scan", FontRole.BODY, Tone.ACCENT, "Open your bank to check gear and supplies."));
-		else if (remaining != 0) rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED,
-			"Checking gear and supplies  ·  " + remaining + " left"));
 		List<BountiesModel.Result> visible = new ArrayList<>();
-		for (BountiesModel.Result r : matches) {
-			if (pending(r) && query.isBlank()) continue;
-			if (unsupported(r) && !(allFights || !query.isBlank() && filter == null)) continue;
-			visible.add(r);
+		int remaining = 0;
+		for (BountiesModel.Result r : model.matches(null, query)) {
+			if (pending(r)) {
+				remaining++;
+				if (filter == null) visible.add(new BountiesModel.Result(r.entry, BountiesModel.Readiness.PENDING, ""));
+			} else if ((filter == null || filter == r.readiness)
+					&& (!unsupported(r) || allFights || !query.isBlank() && filter == null)) visible.add(r);
+		}
+		if (needsBank()) rows.add(text("bb-scan", FontRole.BODY, Tone.ACCENT, "Open your bank to check gear and supplies."));
+		else if (remaining != 0) {
+			BountiesModel.Result active = checking == null ? null : model.result(checking);
+			String message = active == null ? "Checking setups" : "Checking " + active.entry.name;
+			rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED, message + "  ·  " + remaining + " left"));
 		}
 		if (visible.isEmpty() && remaining == 0) rows.add(text("bb-empty", FontRole.SMALL, Tone.TEXT, "No matches. Try All fights."));
 		BountiesModel.Result pick = null;
 		for (BountiesModel.Result r : visible) {
 			if (r.entry.key.equals(selected)) { pick = r; break; }
-			if (pick == null || r.readiness.ordinal() < pick.readiness.ordinal()) pick = r;
+			if (pick == null || boardRank(r) < boardRank(pick)) pick = r;
 		}
 		if (pick != null) rows.add(ticket(pick, true));
 		for (BountiesModel.Readiness state : List.of(BountiesModel.Readiness.READY, BountiesModel.Readiness.REACH,
-				BountiesModel.Readiness.UNKNOWN, BountiesModel.Readiness.NOT_READY, BountiesModel.Readiness.LOCKED,
+				BountiesModel.Readiness.PENDING, BountiesModel.Readiness.UNKNOWN, BountiesModel.Readiness.NOT_READY, BountiesModel.Readiness.LOCKED,
 				BountiesModel.Readiness.UNSUPPORTED)) {
 			List<BountiesModel.Result> group = new ArrayList<>();
 			for (BountiesModel.Result r : visible)
@@ -421,9 +449,10 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		checking = null;
 		checkingNote = null;
 		timeout.stop();
+		objectivesPoll.stop();
 	}
 
-	private void checkTimedOut() {
+	void checkTimedOut() {
 		if (checking != null) attempted.computeIfAbsent(checking, k -> new HashSet<>()).add(inFlight);
 		schedule();
 		retireCheck();
@@ -446,6 +475,17 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		return choices;
 	}
 
+	private void resumeObjective() {
+		if (!objectivesPoll.isRunning() || checking == null || disposed) return;
+		FixtureSnapshot now = context.snapshot();
+		BountiesModel.Result r = model.result(checking);
+		if (r == null || generation != now.generation() || !evidence.equals(CombatEvidence.key(now))) return;
+		if (context.combatAdvisor().objective(now.scope().account(), boss(r.entry)) == null) return;
+		List<String> styles = inFlight;
+		retireCheck();
+		checkReadiness(r.entry, styles);
+	}
+
 	private void checkReadiness(BountiesData.Entry entry, List<String> styles) {
 		FixtureSnapshot snapshot = context.snapshot();
 		CombatAdvisor advisor = context.combatAdvisor();
@@ -463,11 +503,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		String name = boss(entry);
 		CombatAdvisor.Mode mode = advisor.objective(snapshot.scope().account(), name);
 		if (mode == null) {
-			advisor.loadObjectives(snapshot, () -> {
-				if (token != request || advisor.objective(snapshot.scope().account(), name) == null) return;
-				retireCheck();
-				checkReadiness(entry, styles);
-			});
+			// Outfitter may already be reading this account. Only the first requester gets a callback.
+			objectivesPoll.start();
+			advisor.loadObjectives(snapshot, () -> { if (token == request) resumeObjective(); });
 			return;
 		}
 		advisor.bestInBank(snapshot, name, styles, mode, plan -> {
