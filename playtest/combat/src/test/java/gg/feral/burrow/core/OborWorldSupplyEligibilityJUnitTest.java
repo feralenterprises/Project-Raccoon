@@ -81,6 +81,17 @@ final class OborWorldSupplyEligibilityJUnitTest {
         assertTrue(checks.stream().anyMatch(s -> s.contains("mossy key")));
     }
 
+    @Test void unlockedMeleeDoesNotRequireChestKeys() {
+        for (String boss : java.util.List.of("Obor", "Bryophyta")) {
+            var ctx = new AccountContext(Map.of("Attack", 99, "Strength", 99, "Defence", 99, "Prayer", 99),
+                Map.of(), RunePouchEvidence.UNKNOWN, AccountContext.Spellbook.UNKNOWN, WorldAccess.MEMBERS, java.util.Set.of(boss));
+            var plan = BestBankPlanner.plan(boss, "Melee, standard", Tier.RECOMMENDED, stock(), ctx, ItemFacts.catalogDerived());
+            assertEquals(0, packed(plan, boss.equals("Obor") ? 20754 : 22374));
+            assertFalse(plan.shortages().stream().anyMatch(line -> line.contains("key")));
+            assertTrue(plan.options().stream().anyMatch(line -> line.contains("reward chest")), boss + plan.options());
+        }
+    }
+
     @Test void countPhysicalFoodAfterEquivalentReplacements() {
         var shark = new VerifiedOutfitterCatalog.Item(385, "Shark", 1);
         var cells = new java.util.ArrayList<BestBankPlanner.SupplyCell>();

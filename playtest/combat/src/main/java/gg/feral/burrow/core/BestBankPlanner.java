@@ -991,6 +991,13 @@ default: throw new IncompatibleClassChangeError();
             Item reference=plannedInv.get(i);
             Item planned=knownSupply(reference);
             if(planned==null){inv.add(new SupplyCell(null,null,SupplyStatus.EMPTY,""));continue;}
+            // Older melee references include the reward chest key in the trip inventory.
+            if (ctx.verifiedGiantAccess().contains(boss)
+                    && (("Obor".equals(boss) && planned.id() == 20754) || ("Bryophyta".equals(boss) && planned.id() == 22374))) {
+                options.add(planned.name() + " optional for the reward chest. Lair access verified.");
+                inv.add(emptySupply());
+                continue;
+            }
             // A single pouch can contain multiple rune types. Do not pack redundant
             // Wiki placeholders or claim several physical pouches belong to this account.
             if(runePouchPacked && runePouchReference(planned)) {
