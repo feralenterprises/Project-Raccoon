@@ -10,6 +10,9 @@ import com.feralenterprises.raccoon.playtest.r02.shared.BankShelf;
 import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import com.feralenterprises.raccoon.playtest.r02.shared.DropOdds;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
+import gg.feral.burrow.bib.BossTaskMatrix;
+import gg.feral.burrow.bib.SlayerTask;
 import gg.feral.burrow.core.AccountContext;
 import gg.feral.burrow.core.BankEvidence;
 import gg.feral.burrow.core.NeverRisk;
@@ -651,6 +654,41 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return null;
 	}
 
+	static SlayerTask assignment(FixtureSnapshot s) {
+		var a = s.slayer();
+		if (a.active().status() != EvidenceStatus.VERIFIED) return SlayerTask.UNKNOWN;
+		if (!Boolean.TRUE.equals(a.active().value())) return SlayerTask.NONE;
+		if (a.remaining().status() != EvidenceStatus.VERIFIED || a.remaining().value() <= 0
+				|| a.target().status() != EvidenceStatus.VERIFIED || a.master().status() != EvidenceStatus.VERIFIED)
+			return SlayerTask.UNKNOWN;
+		return SlayerTask.of(a.remaining().value(), a.target().value(), a.master().value(),
+			a.area().status() == EvidenceStatus.VERIFIED ? a.area().value() : null);
+	}
+
+	@Override public String slayerGate(FixtureSnapshot s, String encounter) {
+		if (!BossRegistry.slayerBoss(encounter)) return null;
+		String id = BossRegistry.find(encounter).orElseThrow().id();
+		SlayerTask task = assignment(s);
+		if (task.state == SlayerTask.State.UNKNOWN) return "Verify Slayer task";
+		BossTaskMatrix.Coverage coverage = BossTaskMatrix.coverage(id, task);
+		if (coverage == BossTaskMatrix.Coverage.COVERED) return null;
+		if (coverage == BossTaskMatrix.Coverage.UNCONFIRMED) return "Check task or area";
+		if (task.state == SlayerTask.State.ACTIVE && task.master == SlayerTask.MASTER_KONAR
+				&& BossTaskMatrix.coverage(id, SlayerTask.of(1, task.taskName)) == BossTaskMatrix.Coverage.COVERED)
+			return "Outside assigned area";
+		switch (id) {
+			case "Grotesque Guardians": return "Gargoyles task";
+			case "Abyssal Sire": return "Abyssal demons task";
+			case "Kraken": return "Cave krakens task";
+			case "Cerberus": return "Hellhounds task";
+			case "Araxxor": return "Araxytes task";
+			case "Thermonuclear smoke devil": return "Smoke devils task";
+			case "Alchemical Hydra": return "Hydras task";
+			case "Shellbane gryphon": return "Gryphons task";
+			default: return "Slayer task required";
+		}
+	}
+
 	/** Feeds the snapshot's evidence to the preloader when it changed; the evidence generation, or -1 when unknown. */
 	private long observe(FixtureSnapshot s) {
 		ContainerObservation bank = s.container(Container.BANK);
@@ -677,7 +715,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			bank.observedAt().toEpochMilli(), open, false, carried && !open ? System.currentTimeMillis() : 0L, carried);
 		AccountContext context = accountContext(s);
 		if (!s.scope().equals(evidenceScope)) preloader.clear();
-		evidenceGeneration = preloader.observe(evidence, context, facts, names(s));
+		preloader.observe(evidence, context, facts, names(s));
+		evidenceGeneration = preloader.updateSlayerTask(assignment(s));
 		this.evidence = evidence;
 		this.context = context;
 		evidenceKey = key;

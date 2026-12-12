@@ -19,7 +19,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
  */
 final class BountiesModel {
 	enum Readiness {
-		READY("Ready"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), PENDING("Checking setups"), UNSUPPORTED("Not evaluated yet");
+		READY("Ready"), TASK("Slayer task required"), SETUP("Setup found"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), PENDING("Checking setups"), UNSUPPORTED("Not evaluated yet");
 
 		final String label;
 
@@ -93,7 +93,7 @@ final class BountiesModel {
 		List<String> checks = plan.checks.stream().filter(c -> !c.startsWith("Balanced: ") && !c.startsWith("Defensive: "))
 			.collect(java.util.stream.Collectors.toList());
 		if (provisionalReady(plan))
-			return new Result(e, Readiness.UNKNOWN, "Outfitter recommends " + plan.method + ", provisionally"
+			return new Result(e, Readiness.SETUP, "Outfitter recommends " + plan.method + ", provisionally"
 				+ (checks.isEmpty() ? "." : ": " + checks.get(0)));
 		boolean supplyGap = !plan.shortages.isEmpty() && (plan.status == CombatAdvisor.Plan.Status.RECOMMENDED
 			|| plan.status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE);
@@ -112,6 +112,35 @@ final class BountiesModel {
 		if (!checks.isEmpty()) return new Result(e, Readiness.UNKNOWN, checks.get(0));
 		return new Result(e, Readiness.UNKNOWN, plan.headline == null || plan.headline.isBlank()
 			? "Outfitter could not verify this setup." : plan.headline);
+	}
+
+	/** A short, actionable board hint. The detail view retains the planner's full explanation. */
+	static String hint(String reason, CombatAdvisor.Plan plan) {
+		List<String> checks = plan.checks.stream().filter(c -> !c.startsWith("Balanced: ") && !c.startsWith("Defensive: "))
+			.collect(java.util.stream.Collectors.toList());
+		for (String c : checks) {
+			if (c.contains("giant key")) return "Check giant key";
+			if (c.contains("mossy key")) return "Check mossy key";
+			if (c.contains("dark totem")) return "Check dark totem";
+			if (c.contains("mimic casket")) return "Check Mimic casket";
+			if (c.contains("brittle-key")) return "Check rooftop access";
+			if (c.contains("grown Hespori")) return "Check Hespori patch";
+			if (c.contains("sacrifice permission")) return "Check boat access";
+			if (c.contains("Neypotzli")) return "Check Moons access";
+			if (c.startsWith("Encounter access")) return "Check access";
+		}
+		for (String c : checks) {
+			if (c.contains("Weapon: Feral Gear Lab chose ")) return "Confirm weapon choice";
+			if (c.contains("spellbook")) return "Check spells and runes";
+			if (c.contains("dragonfire")) return "Check dragonfire gear";
+			if (c.contains("40 kg")) return "Check worn weight";
+		}
+		if (!plan.shortages.isEmpty()) return "Check supplies";
+		if (checks.stream().anyMatch(c -> c.startsWith("Historical bank memory") || c.startsWith("Worn/inventory:")))
+			return "Open bank and refresh";
+		if (!checks.isEmpty()) reason = checks.get(0);
+		else if (plan.provisionalReady()) return "Check " + plan.method;
+		return reason.length() > 40 ? reason.substring(0, 39).stripTrailing() + "…" : reason;
 	}
 
 	static boolean isReady(CombatAdvisor.Plan p) { return p.verifiedReady(); }

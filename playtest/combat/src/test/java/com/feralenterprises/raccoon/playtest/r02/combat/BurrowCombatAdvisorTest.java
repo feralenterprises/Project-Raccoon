@@ -54,6 +54,32 @@ public class BurrowCombatAdvisorTest {
 		"FLETCHING", "FISHING", "FIREMAKING", "CRAFTING", "SMITHING", "MINING", "HERBLORE", "AGILITY", "THIEVING", "SLAYER", "FARMING",
 		"RUNECRAFT", "HUNTER", "CONSTRUCTION", "SAILING"};
 
+	private static FixtureSnapshot task(String target, int master, String area) {
+		return FixtureSnapshot.builder(AccountScope.of("live-a", 1))
+			.slayer(new FixtureSnapshot.SlayerAssignment(Evidence.verified(true,T,"test"), Evidence.count(8,T,"test"),
+				Evidence.unknown(), Evidence.verified(master,T,"test"), Evidence.verified(target,T,"test"),
+				area == null ? Evidence.unknown() : Evidence.verified(area,T,"test"))).build();
+	}
+
+	@Test public void repeatSlayerBossesRequireMatchingCurrentAssignments() {
+		var a = new BurrowCombatAdvisor((k,v) -> { });
+		try {
+			var unknown = FixtureSnapshot.builder(AccountScope.of("live-a", 1)).build();
+			for (String boss : BossRegistry.SLAYER_BOSSES) {
+				assertNotNull(a.slayerGate(unknown, boss));
+				assertNotNull(a.slayerGate(task("Cows",5,null), boss));
+				assertNull(a.slayerGate(task(boss,5,null), boss));
+			}
+			assertNull(a.slayerGate(unknown, "Vorkath"));
+			assertNull(a.slayerGate(task("Hellhounds",5,null), "Cerberus"));
+			assertNotNull(a.slayerGate(task("Hellhounds",7,null), "Cerberus"));
+			assertNull(a.slayerGate(task("Cave krakens",8,"Kraken Cove"), "Kraken"));
+			assertNotNull(a.slayerGate(task("Cave krakens",8,"Other area"), "Kraken"));
+			assertNotNull(a.slayerGate(task("Hydras",8,null), "Alchemical Hydra"));
+			assertNull(a.slayerGate(task("Hydras",8,"Karuulm Slayer Dungeon"), "Alchemical Hydra"));
+		} finally { a.close(); }
+	}
+
 	static FixtureSnapshot snapshot(String key, int epoch, Map<Integer, Long> bank, Map<Integer, String> names) {
 		LiveObservation.Builder b = LiveObservation.builder(key, T).displayName("Feralologist");
 		for (String s : SKILLS) b.skill(s, 92, 6_600_000L);

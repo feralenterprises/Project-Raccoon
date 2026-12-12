@@ -32,6 +32,9 @@ public interface CombatAdvisor {
 	/** Independent planning state for a snapshot scan. Only a distinct planner is owned by the caller. */
 	default CombatAdvisor bountyPlanner() { return this; }
 
+	/** Null for unrestricted or covered encounters. Otherwise explain the missing repeat-kill assignment. */
+	default String slayerGate(FixtureSnapshot s, String encounter) { return null; }
+
 	default DropOdds dropOdds() { return DropOdds.NONE; }
 
 	/**

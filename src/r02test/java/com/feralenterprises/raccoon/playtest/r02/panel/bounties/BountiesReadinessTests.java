@@ -77,7 +77,7 @@ public final class BountiesReadinessTests {
 		click(panel, "bb-check");
 		check(host.callback != null && host.called.equals("Scurrius/melee"), "detail calls existing advisor for selected method");
 		host.callback.accept(plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.RECOMMENDED, List.of()));
-		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN, "provisional cannot be Ready");
+		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.SETUP, "a provisional setup is distinct from missing evidence and Ready");
 		check(panel.model().result("Scurrius").reason.contains("provisionally"), "a provisional recommendation says what remains");
 		click(panel, "bb-check");
 		host.callback.accept(plan(CombatAdvisor.Plan.Validity.INVALID, CombatAdvisor.Plan.Status.NOT_READY, List.of("More food required")));
@@ -90,6 +90,13 @@ public final class BountiesReadinessTests {
 		CombatAdvisor.Plan shortage = new CombatAdvisor.Plan(CombatAdvisor.Plan.Validity.PROVISIONAL,
 			CombatAdvisor.Plan.Status.RECOMMENDED, "Short supplies", "", "Melee", verified.gear, verified.inventory,
 			List.of(), List.of(), List.of("Balanced: objective description"), List.of("Shark: 4 of 6"), null);
+		var accessCheck = new CombatAdvisor.Plan(shortage.validity, shortage.status, "Check access", "", "Melee",
+			verified.gear, verified.inventory, List.of(), List.of(), List.of("Worn/inventory: not included in this plan",
+				"Encounter access: verify a complete dark totem for this attempt"), List.of(), null);
+		check("Check dark totem".equals(BountiesModel.hint("", accessCheck)), "specific access check beats repeated bank warning");
+		check(CombatEvidence.key(assigned(2,10)).equals(CombatEvidence.key(assigned(3,9)))
+			&& !CombatEvidence.key(assigned(3,9)).equals(CombatEvidence.key(assigned(4,0))),
+			"assignment cache identity changes on completion, not every kill");
 		var mixed = new CombatAdvisor.Plan(shortage.validity, shortage.status, "Check access", "", "Melee",
 			verified.gear, verified.inventory, List.of(), List.of(), List.of("Confirm unlock"), shortage.shortages, null);
 		check(BountiesModel.liveStatus(data.entries.get(0), mixed).readiness == BountiesModel.Readiness.UNKNOWN,
@@ -171,6 +178,39 @@ public final class BountiesReadinessTests {
 			"signed out retains no readiness or action");
 		panel.dispose();
 
+		Fake tasks = new Fake();
+		var kraken = new BountiesData(List.of(new BountiesData.Entry("kraken", "Kraken", "", "", "", "kraken", 1)), Map.of());
+		var jobs = new BountiesPanel(tasks.context(), kraken);
+		jobs.scanNext();
+		check(tasks.called == null && named(jobs, "bb-row-kraken") == null,
+			"off-task encounters stay off the job board and consume no planner requests");
+		var findBoss = (com.feralenterprises.raccoon.ui.component.SearchField) named(jobs, "bb-search");
+		findBoss.setText("Kraken");
+		check(named(jobs, "bb-group-TASK") != null && named(jobs, "bb-row-kraken") != null,
+			"search exposes the required task");
+		findBoss.setText("");
+		tasks.publish(assigned(2, 10));
+		jobs.scanNext();
+		check(tasks.called == null, "new assignment awaits manual refresh");
+		click(jobs, "bb-refresh");
+		jobs.scanNext();
+		check("Kraken/melee".equals(tasks.called), "eligible task enters planner after refresh");
+		tasks.callback.accept(verified);
+		tasks.called = null;
+		tasks.publish(assigned(3, 9));
+		jobs.scanNext();
+		check(tasks.called == null && jobs.model().result("kraken").readiness == BountiesModel.Readiness.READY,
+			"each kill preserves readiness and does not scan");
+		tasks.publish(assigned(4, 0));
+		jobs.scanNext();
+		check(tasks.called == null && jobs.model().result("kraken").readiness == BountiesModel.Readiness.TASK
+			&& named(jobs, "bb-row-kraken") == null, "finished task immediately removes the job without rescanning");
+		tasks.publish(assigned(5, 20));
+		jobs.scanNext();
+		check(tasks.called == null && jobs.model().result("kraken").readiness == BountiesModel.Readiness.TASK,
+			"a second assignment does not reuse expired readiness before refresh");
+		jobs.dispose();
+
 		Fake alternate = new Fake();
 		BountiesPanel board = new BountiesPanel(alternate.context(), data);
 		board.addNotify();
@@ -239,6 +279,13 @@ public final class BountiesReadinessTests {
 		live.dispose();
 	}
 
+	private static FixtureSnapshot assigned(long revision, int left) {
+		return FixtureSnapshot.builder(snapshot(1).scope()).generation(1).revision(revision)
+			.membersWorld(Evidence.verified(true, NOW, "test")).container(snapshot(1).container(Container.BANK))
+			.slayer(new FixtureSnapshot.SlayerAssignment(Evidence.verified(left > 0, NOW, "test"), Evidence.count(left,NOW,"test"),
+				Evidence.unknown(), Evidence.verified(5,NOW,"test"), Evidence.verified("Cave krakens",NOW,"test"), Evidence.unknown())).build();
+	}
+
 	private static FixtureSnapshot snapshot(long revision) {
 		return FixtureSnapshot.builder(AccountScope.of(AccountScope.LIVE_PREFIX + "A", 1)).generation(1).revision(revision)
 			.membersWorld(Evidence.verified(true,NOW,"test"))
@@ -288,7 +335,11 @@ public final class BountiesReadinessTests {
 			AssetProvider.class.getClassLoader(), new Class<?>[] {AssetProvider.class},
 			(proxy, method, args) -> method.getName().equals("provenance") ? "Bounties test" : null));
 
-		@Override public boolean supports(String encounter, String style) { return List.of("Scurrius", "Giant Mole", "Barrows").contains(encounter) && (style.equals("melee") || style.equals("ranged")); }
+		@Override public String slayerGate(FixtureSnapshot s, String boss) {
+			return boss.equals("Kraken") && (!s.slayer().active().hasValue() || !s.slayer().active().value()) ? "Cave krakens task" : null;
+		}
+
+		@Override public boolean supports(String encounter, String style) { return List.of("Kraken", "Scurrius", "Giant Mole", "Barrows").contains(encounter) && (style.equals("melee") || style.equals("ranged")); }
 
 		@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<CombatAdvisor.Plan> ready) {
 			planned = s;

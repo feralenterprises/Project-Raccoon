@@ -49,6 +49,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private final Map<String, CombatAdvisor.Plan> checked = new HashMap<>();
 	private List<Object> evidence;
 	private FixtureSnapshot captured;
+	private List<Object> lastAssignment;
+	private final Set<String> revoked = new HashSet<>();
+	private final Map<String, String> taskGates = new HashMap<>();
 	private CombatAdvisor planner;
 	private boolean ownsPlanner, stale;
 	private long request;
@@ -137,7 +140,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private boolean eligible(BountiesModel.Result r) {
-		return !wild(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
+		return !taskGates.containsKey(r.entry.key) && !wild(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
 			&& !needsBank() && (r.entry.gate == null || captured.quest(r.entry.gate).status() == EvidenceStatus.VERIFIED
 				&& captured.quest(r.entry.gate).value() == QuestState.COMPLETE);
 	}
@@ -189,6 +192,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 
 	private String explanation(BountiesModel.Result r) {
 		BountiesData.Entry e = r.entry;
+		if (r.readiness == BountiesModel.Readiness.TASK) return r.reason;
 		if (r.entry.gate != null && r.readiness == BountiesModel.Readiness.UNKNOWN && captured.quest(r.entry.gate).status() != EvidenceStatus.VERIFIED) return "Check " + r.entry.gate;
 		if (r.readiness == BountiesModel.Readiness.LOCKED) return "Complete " + e.gate + ".";
 		if (wild(e)) return "Wilderness • Best in Bank is unavailable here.";
@@ -245,8 +249,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (r.readiness == BountiesModel.Readiness.PENDING)
 			hint = e.key.equals(checking) ? "Checking setup…" : checked.containsKey(e.key) ? "Trying other styles…" : "Queued";
 		else if (ready && featured) hint = "Ready with " + hint;
-		else if (checked.containsKey(e.key) && checked.get(e.key).provisionalReady()) {
-			hint = hint.contains("Weapon: Feral Gear Lab chose ") ? "Confirm weapon choice" : "Review setup checks";
+		else if (checked.containsKey(e.key) && (r.readiness == BountiesModel.Readiness.SETUP
+				|| r.readiness == BountiesModel.Readiness.UNKNOWN)) {
+			hint = BountiesModel.hint(hint, checked.get(e.key));
 		}
 		List<String> styles = winners.getOrDefault(e.key,List.of());
 		java.awt.image.BufferedImage icon = ready && styles.size()==1
@@ -341,6 +346,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		List<String> options = new ArrayList<>(List.of("board","all"));
 		for (BountiesModel.Readiness state : BountiesModel.SECTIONS)
 			if (state != BountiesModel.Readiness.OUTGROWN) options.add(state.name());
+		options.add(BountiesModel.Readiness.SETUP.name());
+		options.add(BountiesModel.Readiness.TASK.name());
 		RDropdown<String> f = new RDropdown<>(uiContext, "Readiness", options,
 			k -> k.equals("board") ? "Job board" : k.equals("all") ? "All fights" : label(BountiesModel.Readiness.valueOf(k)), k -> {
 				allFights = k.equals("all");
@@ -367,10 +374,12 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		switch (r.readiness) {
 			case READY: return 0;
 			case REACH: return 1;
-			case PENDING: return 2;
-			case UNKNOWN: return 3;
-			case NOT_READY: return 4;
-			default: return 5;
+			case SETUP: return 2;
+			case PENDING: return 3;
+			case UNKNOWN: return 4;
+			case NOT_READY: return 5;
+			case TASK: return 7;
+			default: return 6;
 		}
 	}
 
@@ -378,6 +387,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		List<BountiesModel.Result> visible = new ArrayList<>();
 		int remaining = 0;
 		for (BountiesModel.Result r : model.matches(null, query)) {
+			if (r.readiness == BountiesModel.Readiness.TASK && !allFights && query.isBlank()
+					&& filter != BountiesModel.Readiness.TASK) continue;
 			if (pending(r)) {
 				remaining++;
 				if (filter == null) visible.add(new BountiesModel.Result(r.entry, BountiesModel.Readiness.PENDING, ""));
@@ -397,9 +408,10 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			if (r.entry.key.equals(selected)) { pick = r; break; }
 			if (pick == null || boardRank(r) < boardRank(pick)) pick = r;
 		}
-		if (pick != null) rows.add(ticket(pick, true));
+		if (pick != null && (pick.readiness != BountiesModel.Readiness.TASK || pick.entry.key.equals(selected)))
+			rows.add(ticket(pick, true));
 		for (BountiesModel.Readiness state : List.of(BountiesModel.Readiness.READY, BountiesModel.Readiness.REACH,
-				BountiesModel.Readiness.PENDING, BountiesModel.Readiness.UNKNOWN, BountiesModel.Readiness.NOT_READY, BountiesModel.Readiness.LOCKED,
+				BountiesModel.Readiness.SETUP, BountiesModel.Readiness.PENDING, BountiesModel.Readiness.UNKNOWN, BountiesModel.Readiness.TASK, BountiesModel.Readiness.NOT_READY, BountiesModel.Readiness.LOCKED,
 				BountiesModel.Readiness.UNSUPPORTED)) {
 			List<BountiesModel.Result> group = new ArrayList<>();
 			for (BountiesModel.Result r : visible)
@@ -455,9 +467,32 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		checked.clear();
 		winners.clear();
 		attempted.clear();
-		model = BountiesModel.of(s, data);
+		revoked.clear();
+		updateTaskGates(s);
+		rebuildModel();
 		render();
 		schedule();
+	}
+
+	// A finished or replaced task can revoke eligibility immediately. A new task cannot grant
+	// readiness from a previous scan. It must be captured by the owner's manual refresh.
+	private void updateTaskGates(FixtureSnapshot current) {
+		lastAssignment = CombatEvidence.assignment(current);
+		taskGates.clear();
+		if (!current.scope().live()) return;
+		CombatAdvisor advisor = context.combatAdvisor();
+		for (BountiesData.Entry e : data.live) {
+			String gate = advisor.slayerGate(current, boss(e));
+			if (gate != null) revoked.add(e.key);
+			else if (revoked.contains(e.key)) gate = "New task · Refresh";
+			if (gate != null) taskGates.put(e.key, gate);
+		}
+	}
+
+	private void rebuildModel() {
+		model = BountiesModel.of(captured, data, checked);
+		model.results.replaceAll(r -> taskGates.containsKey(r.entry.key)
+			? new BountiesModel.Result(r.entry, BountiesModel.Readiness.TASK, taskGates.get(r.entry.key)) : r);
 	}
 
 	private boolean sameSession(FixtureSnapshot s) {
@@ -473,6 +508,16 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		}
 		// Keep listening through login until both world access and a usable bank are available.
 		// After that, changing stock only marks the board. Never invalidate an in-flight pass.
+		if (usable(captured) && !lastAssignment.equals(CombatEvidence.assignment(s))) {
+			updateTaskGates(s);
+			stale = true;
+			if (checking != null && taskGates.containsKey(checking)) {
+				retireCheck();
+				schedule();
+			}
+			rebuildModel();
+			render();
+		}
 		if (stale) return;
 		List<Object> current = CombatEvidence.key(s);
 		if (current.equals(evidence)) return;
@@ -567,7 +612,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 					checked.put(entry.key, plan);
 					winners.put(entry.key, styles);
 				}
-				model = BountiesModel.of(snapshot, data, checked);
+				rebuildModel();
 				checkingNote = entry.key.equals(detail) ? plan.headline : null;
 			}
 			changed();
@@ -658,7 +703,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 				text("bb-reason", FontRole.BODY, Tone.TEXT, explanation(r)));
 			if (r.readiness == BountiesModel.Readiness.REACH && !checked.get(e.key).shortages.isEmpty())
 				c.addAll(button("bb-stock", "Check Bank Memory", () -> context.navigate(RouteId.BANK)));
-			if (winners.containsKey(e.key)) c.addAll(button("bb-setup", "Best in Bank · " + String.join(" + ", winners.get(e.key)), () -> openPlan(e)));
+			if (r.readiness != BountiesModel.Readiness.TASK && winners.containsKey(e.key)) c.addAll(button("bb-setup", "Best in Bank · " + String.join(" + ", winners.get(e.key)), () -> openPlan(e)));
 		} else c.addAll(text("bb-state", FontRole.BODY, Tone.ACCENT, r.readiness.label), text("bb-reason", FontRole.SMALL, Tone.TEXT, r.reason));
 		if (live && stale) c.addAll(refreshButton());
 		else if (live && usable(captured) && eligible(r)) {
@@ -696,7 +741,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (e.outfitKey != null) {
 			String encounter = e.outfitKey;
 			add(button("bb-chronicle", "Open Boss Chronicle", () -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, encounter)));
-			if (!live || !winners.containsKey(e.key)) add(button("bb-outfit", "Open Outfitter", () -> context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, encounter)));
+			if (!live || (r.readiness != BountiesModel.Readiness.TASK && !winners.containsKey(e.key))) add(button("bb-outfit", "Open Outfitter", () -> context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, encounter)));
 		}
 		if (r.readiness == BountiesModel.Readiness.LOCKED && e.gate != null)
 			add(button("bb-access", "View unmet requirement", () -> context.navigate(RouteId.PATHFINDER, RouteRequest.Param.MILESTONE, PathfinderData.slug(e.gate))));
