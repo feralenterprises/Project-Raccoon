@@ -19,7 +19,7 @@ import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
  */
 final class BountiesModel {
 	enum Readiness {
-		READY("Ready"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage");
+		READY("Ready"), REACH("Within reach"), NOT_READY("Needs preparation"), LOCKED("Locked"), UNKNOWN("Unverified"), OUTGROWN("Past this stage"), UNSUPPORTED("Not evaluated yet");
 
 		final String label;
 
@@ -46,7 +46,7 @@ final class BountiesModel {
 
 	private BountiesModel(FixtureSnapshot s, BountiesData data, Map<String, CombatAdvisor.Plan> plans) {
 		accountLine = !s.scope().signedIn() ? "Account unavailable" : s.scope().live() ? "Live account" : "Account " + s.scope().account() + " · Offline";
-		for (BountiesData.Entry e : data.entries) results.add(status(s, data, e, plans.get(e.key)));
+		for (BountiesData.Entry e : s.scope().live() ? data.live : data.entries) results.add(status(s, data, e, plans.get(e.key)));
 	}
 
 	static BountiesModel of(FixtureSnapshot s, BountiesData data) { return of(s, data, Map.of()); }
@@ -60,10 +60,17 @@ final class BountiesModel {
 		if (e.gate != null) {
 			Evidence<QuestState> q = s.quest(e.gate);
 			boolean verified = q.status() == EvidenceStatus.VERIFIED && q.value() != null;
+			if (s.scope().live() && verified && "Regicide".equals(e.gate) && q.value() == QuestState.IN_PROGRESS)
+				return new Result(e, Readiness.UNKNOWN, "Verify Port Tyras access and boarding permission.");
 			if (verified && q.value() != QuestState.COMPLETE) return new Result(e, Readiness.LOCKED, e.gate + " is incomplete.");
 			if (!verified) return new Result(e, Readiness.UNKNOWN, e.gate + " completion is unverified.");
 		}
-		if (s.scope().live()) return liveStatus(e, plan);
+		if (s.scope().live()) {
+			ContainerState state = s.container(Container.BANK).state();
+			if (state == ContainerState.UNAVAILABLE || state == ContainerState.INCOMPLETE)
+				return new Result(e, Readiness.UNKNOWN, "Open your bank for a full gear and supply scan.");
+			return liveStatus(e, plan);
+		}
 		ContainerObservation bank = s.container(Container.BANK);
 		if (bank == null || bank.state() != ContainerState.CURRENT)
 			return new Result(e, Readiness.UNKNOWN, "A current bank observation is required to check gear readiness.");
@@ -77,19 +84,32 @@ final class BountiesModel {
 
 	static Result liveStatus(BountiesData.Entry e, CombatAdvisor.Plan plan) {
 		if (plan == null)
-			return new Result(e, Readiness.UNKNOWN, "No verified Outfitter check for this encounter yet.");
+			return new Result(e, Readiness.UNKNOWN, "Waiting for Best in Bank.");
 		if (isReady(plan))
 			return new Result(e, Readiness.READY, "Outfitter verified this setup: " + plan.method + ".");
 		// Owner live audit 2026-12-12: a provisional recommendation is not Ready here or in Outfitter's badge; it says
 		// what remains instead of only echoing the headline.
+		// Saved objective descriptions are informational. They do not ask the player to verify anything.
+		List<String> checks = plan.checks.stream().filter(c -> !c.startsWith("Balanced: ") && !c.startsWith("Defensive: "))
+			.collect(java.util.stream.Collectors.toList());
 		if (provisionalReady(plan))
 			return new Result(e, Readiness.UNKNOWN, "Outfitter recommends " + plan.method + ", provisionally"
-				+ (plan.checks.isEmpty() ? "." : ": " + plan.checks.size() + (plan.checks.size() == 1 ? " check" : " checks") + " to confirm before the trip."));
-		if (plan.status == CombatAdvisor.Plan.Status.NOT_READY || plan.status == CombatAdvisor.Plan.Status.NOT_VIABLE) {
-			String why = java.util.stream.Stream.of(plan.readiness, plan.blockers, plan.shortages)
-				.flatMap(List::stream).filter(line -> !line.isBlank()).findFirst().orElse(plan.headline);
+				+ (checks.isEmpty() ? "." : ": " + checks.get(0)));
+		boolean supplyGap = !plan.shortages.isEmpty() && (plan.status == CombatAdvisor.Plan.Status.RECOMMENDED
+			|| plan.status == CombatAdvisor.Plan.Status.VIABLE_ALTERNATIVE);
+		if (supplyGap && !checks.isEmpty() && plan.readiness.isEmpty() && plan.blockers.isEmpty())
+			return new Result(e, Readiness.UNKNOWN, checks.get(0));
+		if (supplyGap || plan.status == CombatAdvisor.Plan.Status.NOT_READY || plan.status == CombatAdvisor.Plan.Status.NOT_VIABLE) {
+			List<String> issues = java.util.stream.Stream.of(plan.shortages, plan.readiness, plan.blockers)
+				.flatMap(List::stream).filter(line -> !line.isBlank()).distinct().collect(java.util.stream.Collectors.toList());
+			String why = issues.isEmpty() ? plan.headline : issues.get(0);
+			if ((supplyGap || plan.status == CombatAdvisor.Plan.Status.NOT_READY) && issues.size() == 1
+					&& plan.blockers.isEmpty() && checks.isEmpty()
+					&& !why.contains(": using ") && !why.contains("travel teleport"))
+				return new Result(e, Readiness.REACH, why);
 			return new Result(e, Readiness.NOT_READY, why);
 		}
+		if (!checks.isEmpty()) return new Result(e, Readiness.UNKNOWN, checks.get(0));
 		return new Result(e, Readiness.UNKNOWN, plan.headline == null || plan.headline.isBlank()
 			? "Outfitter could not verify this setup." : plan.headline);
 	}

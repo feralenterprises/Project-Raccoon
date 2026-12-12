@@ -682,7 +682,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		s.verifiedQuests().forEach((name, state) -> quests.put(name,
 			state == com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE ? "FINISHED" : state.name()));
 		return new AccountContext(levels(s), quests, gg.feral.burrow.core.RunePouchEvidence.UNKNOWN,
-			AccountContext.Spellbook.UNKNOWN, worldAccess(s));
+			AccountContext.Spellbook.UNKNOWN, worldAccess(s),
+			com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.verifiedGiantAccess(s));
 	}
 
 	/** BIB-001: the observed world decides members equipment (Burrow's own rule); unobserved stays UNKNOWN, never assumed. */

@@ -37,8 +37,12 @@ case "Zulrah": {
                 else if(!"FINISHED".equals(q))checks.add("Encounter access: verify Regicide has reached Port Tyras; IN_PROGRESS alone does not establish that stage");
                 checks.add("Encounter access: verify High Priestess Zul-Harcinqa sacrifice permission before boarding");
             } break;
-case "Obor": checks.add("Encounter access: verify an unconsumed giant key for this attempt"); break;
-case "Bryophyta": checks.add("Encounter access: verify an unconsumed mossy key for this attempt"); break;
+case "Obor": case "Bryophyta":
+                if (!account.verifiedGiantAccess().contains(entry.id())) {
+                    String key = entry.id().equals("Obor") ? "giant" : "mossy";
+                    checks.add("Encounter access: confirm unlock. First entry requires a " + key + " key.");
+                }
+                break;
 case "Skotizo": checks.add("Encounter access: verify a complete dark totem for this attempt"); break;
 case "Hespori": checks.add("Encounter access: verify a planted, fully grown Hespori; Farming level alone does not prove a fight is available"); break;
 case "The Mimic": checks.add("Encounter access: verify a mimic casket and enabled Mimic encounter"); break;

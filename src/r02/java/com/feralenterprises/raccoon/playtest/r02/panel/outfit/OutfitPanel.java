@@ -1466,11 +1466,26 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
 		if (returning || request.param() != RouteRequest.Param.ENCOUNTER) return;
+		String[] parts = request.paramId().split(":", -1);
 		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
-			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(request.paramId());
+			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(parts[0]);
 		if (target == null) return;
 		if (source != Source.WIKI) { clearSwap(); retirePlanRequest(); }
 		source = Source.WIKI;
+		boolean wild = WildernessSafety.boss(context.snapshot(), target.key, target.category).wilderness();
+		if (parts.length == 3 && parts[1].equals("bank") && !wild && context.snapshot().scope().live()) {
+			List<String> requested = List.of(parts[2].split(",", -1));
+			CombatAdvisor advisor = context.combatAdvisor();
+			if (requested.size() == 1 ? advisor.supports(name(target), requested.get(0))
+					: advisor.switchStyleCombinations(name(target)).contains(requested)) {
+				styles.put(target.key, requested);
+				source = Source.BANK;
+			}
+		}
 		select(target);
+		if (wild && parts.length == 2 && parts[1].equals("risk")) {
+			riskOpen = true;
+			refreshBody();
+		}
 	}
 }

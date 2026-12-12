@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.bounties;
 
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Container;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerObservation;
@@ -42,6 +43,7 @@ public final class BountiesReadinessTests {
 		BountiesPanel panel = new BountiesPanel(host.context(), data);
 		check(named(panel, "bb-group-READY") == null, "unchecked setups do not claim Ready");
 		click(panel, "bb-row-Scurrius");
+		click(panel, "bb-feature");
 		click(panel, "bb-check");
 		check(host.callback != null && host.called.equals("Scurrius/melee"), "detail calls existing advisor for selected method");
 		host.callback.accept(plan(CombatAdvisor.Plan.Validity.PROVISIONAL, CombatAdvisor.Plan.Status.RECOMMENDED, List.of()));
@@ -49,25 +51,78 @@ public final class BountiesReadinessTests {
 		check(panel.model().result("Scurrius").reason.contains("provisionally"), "a provisional recommendation says what remains");
 		click(panel, "bb-check");
 		host.callback.accept(plan(CombatAdvisor.Plan.Validity.INVALID, CombatAdvisor.Plan.Status.NOT_READY, List.of("More food required")));
-		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.NOT_READY
+		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.REACH
 			&& panel.model().result("Scurrius").reason.equals("More food required"), "verified planner preparation reason is actionable");
 		click(panel, "bb-check");
 		CombatAdvisor.Plan verified = plan(CombatAdvisor.Plan.Validity.VERIFIED, CombatAdvisor.Plan.Status.RECOMMENDED, List.of());
 		host.callback.accept(verified);
 		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.READY, "verified supported setup can be Ready");
+		CombatAdvisor.Plan shortage = new CombatAdvisor.Plan(CombatAdvisor.Plan.Validity.PROVISIONAL,
+			CombatAdvisor.Plan.Status.RECOMMENDED, "Short supplies", "", "Melee", verified.gear, verified.inventory,
+			List.of(), List.of(), List.of("Balanced: objective description"), List.of("Shark: 4 of 6"), null);
+		var mixed = new CombatAdvisor.Plan(shortage.validity, shortage.status, "Check access", "", "Melee",
+			verified.gear, verified.inventory, List.of(), List.of(), List.of("Confirm unlock"), shortage.shortages, null);
+		check(BountiesModel.liveStatus(data.entries.get(0), mixed).readiness == BountiesModel.Readiness.UNKNOWN,
+			"an unresolved unlock prevents a one-fix promise");
+		var weaker = new CombatAdvisor.Plan(shortage.validity, shortage.status, "Review healing", "", "Melee",
+			verified.gear, verified.inventory, List.of(), List.of(), List.of(), List.of("Shark: using owned Lobster"), null);
+		check(BountiesModel.liveStatus(data.entries.get(0), weaker).readiness == BountiesModel.Readiness.NOT_READY,
+			"weaker substitute is neither verified nor a known shortfall");
+		var zulrah = new BountiesData(List.of(new BountiesData.Entry("Zulrah", "Zulrah", "", "", "", "zulrah", 1)), Map.of());
+		var partial = FixtureSnapshot.builder(snapshot(1).scope()).generation(1).revision(1)
+			.quest("Regicide", Evidence.verified(QuestState.IN_PROGRESS, NOW, "test")).build();
+		var access = BountiesModel.of(partial, zulrah).result("Zulrah");
+		check(access.readiness == BountiesModel.Readiness.UNKNOWN && access.reason.contains("Port Tyras"),
+			"partial Regicide requires a stage check");
+		var kc = FixtureSnapshot.builder(partial.scope()).generation(1).revision(1)
+			.quest("Regicide", Evidence.verified(QuestState.IN_PROGRESS, NOW, "test"))
+			.officialKc("obor", Evidence.count(1, NOW, "test"))
+			.officialKc("bryophyta", Evidence.stale(3, NOW, "test")).build();
+		check(CombatEvidence.verifiedGiantAccess(kc).equals(java.util.Set.of("Obor")),
+			"verified prior kill establishes access only for that giant");
+		check(!CombatEvidence.authority(CombatEvidence.key(partial)).equals(CombatEvidence.authority(CombatEvidence.key(kc))),
+			"first verified kill invalidates cached readiness");
+		BountiesModel.Result stock = BountiesModel.liveStatus(data.entries.get(0), shortage);
+		check(stock.readiness == BountiesModel.Readiness.REACH && stock.reason.contains("Shark"),
+			"a single shortage in a provisional plan is actionable despite objective notes");
+		check(BountiesModel.liveStatus(data.entries.get(0), plan(CombatAdvisor.Plan.Validity.INVALID,
+			CombatAdvisor.Plan.Status.NOT_READY, List.of("Missing food", "Missing switch"))).readiness
+			== BountiesModel.Readiness.NOT_READY, "two blockers are not one fix");
 		panel.localBack();
 		check(named(panel, "bb-group-READY") != null, "successful checked encounter moves into Ready group");
 		click(panel, "bb-row-Vorkath");
+		click(panel, "bb-feature");
 		check(named(panel, "bb-check") == null && panel.model().result("Vorkath").readiness == BountiesModel.Readiness.LOCKED,
 			"verified quest lock cannot trigger a planner request");
 		panel.localBack();
-		click(panel, "bb-row-Dagannoth_Rex");
-		check(named(panel, "bb-check") == null, "no shared Kings setup imputed to an individual King");
-		panel.localBack();
+		check(named(panel,"bb-row-Dagannoth_Rex") == null, "unsupported fights stay off the job board");
+		@SuppressWarnings("unchecked")
+		var filter = (com.feralenterprises.raccoon.ui.component.RDropdown<String>) named(panel,"bb-filter");
+		filter.select("all");
+		click(panel,"bb-group-UNSUPPORTED");
+		click(panel,"bb-row-Dagannoth_Rex");
+		check(named(panel, "bb-check") == null && named(panel,"bb-group-UNKNOWN") == null,
+			"unsupported fight is separate from account evidence");
+		filter.select("board");
+		var search = (com.feralenterprises.raccoon.ui.component.SearchField) named(panel, "bb-search");
+		search.setText("Rex");
+		check(named(panel, "bb-row-Dagannoth_Rex") != null, "search can discover unsupported fights");
+		click(panel,"bb-group-UNSUPPORTED");
+		check(named(panel, "bb-row-Dagannoth_Rex") == null, "search results can fold");
+		search.setText("");
+		click(panel,"bb-evidence");
+		check(named(panel,"bb-source-BANK") != null,"bank observation exposed on demand");
+		click(panel,"bb-group-READY");
+		check(named(panel,"bb-row-Scurrius")==null,"ready list collapses");
+		click(panel,"bb-group-READY");
 		click(panel, "bb-row-Scurrius");
-		click(panel, "bb-check");
-		Consumer<CombatAdvisor.Plan> expired = host.callback;
+		click(panel, "bb-feature");
+		check("scurrius:bank:melee".equals(host.target), "Ready now opens the verified bank style");
 		host.publish(snapshot(2));
+		click(panel, "bb-row-Scurrius");
+		click(panel, "bb-feature");
+		Consumer<CombatAdvisor.Plan> expired = host.callback;
+		host.publish(snapshot(3));
 		expired.accept(verified);
 		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN && named(panel, "bb-check").isEnabled(),
 			"stock changes retire the open check and prior readiness");
@@ -78,6 +133,27 @@ public final class BountiesReadinessTests {
 		check(panel.model().result("Scurrius").readiness == BountiesModel.Readiness.UNKNOWN && named(panel, "bb-check") == null,
 			"signed out retains no readiness or action");
 		panel.dispose();
+
+		Fake alternate = new Fake();
+		BountiesPanel board = new BountiesPanel(alternate.context(), data);
+		board.addNotify();
+		board.scanNext();
+		check("Scurrius/melee".equals(alternate.called), "visible board checks without opening a detail");
+		alternate.callback.accept(plan(CombatAdvisor.Plan.Validity.INVALID, CombatAdvisor.Plan.Status.NOT_READY, List.of("More food required")));
+		board.scanNext();
+		check("Scurrius/ranged".equals(alternate.called), "tries another style before settling on the blocker");
+		alternate.callback.accept(verified);
+		board.updateRows();
+		click(board, "bb-row-Scurrius");
+		click(board, "bb-feature");
+		check("scurrius:bank:ranged".equals(alternate.target), "winning alternative reaches Outfitter");
+		alternate.publish(FixtureSnapshot.builder(alternate.state.scope()).generation(1).revision(4).build());
+		alternate.called = null;
+		board.scanNext();
+		check(alternate.called == null && board.model().result("Scurrius").reason.contains("Open your bank"),
+			"missing bank requests evidence and cannot plan");
+		board.removeNotify();
+		board.dispose();
 	}
 
 	private static FixtureSnapshot snapshot(long revision) {
@@ -117,12 +193,12 @@ public final class BountiesReadinessTests {
 		FixtureSnapshot state = snapshot(1);
 		Consumer<FixtureSnapshot> listener;
 		Consumer<CombatAdvisor.Plan> callback;
-		String called;
+		String called, target;
 		final UiContext ui = new UiContext(new DefaultFontSource(), (AssetProvider) Proxy.newProxyInstance(
 			AssetProvider.class.getClassLoader(), new Class<?>[] {AssetProvider.class},
 			(proxy, method, args) -> method.getName().equals("provenance") ? "Bounties test" : null));
 
-		@Override public boolean supports(String encounter, String style) { return encounter.equals("Scurrius") && style.equals("melee"); }
+		@Override public boolean supports(String encounter, String style) { return encounter.equals("Scurrius") && (style.equals("melee") || style.equals("ranged")); }
 
 		@Override public void bestInBank(FixtureSnapshot s, String encounter, String style, Consumer<CombatAdvisor.Plan> ready) {
 			called = encounter + "/" + style;
@@ -134,6 +210,9 @@ public final class BountiesReadinessTests {
 		RouteContext context() {
 			return (RouteContext) Proxy.newProxyInstance(RouteContext.class.getClassLoader(), new Class<?>[] {RouteContext.class}, (p, m, a) -> {
 				switch (m.getName()) {
+					case "navigate": target = (String) a[2]; return null;
+					case "registry": return new com.feralenterprises.raccoon.playtest.r02.fixture.Registry(List.of(), List.of());
+					case "assets": return com.feralenterprises.raccoon.playtest.r02.shared.R02Assets.none();
 					case "snapshot": return state;
 					case "ui": return ui;
 					case "combatAdvisor": return this;

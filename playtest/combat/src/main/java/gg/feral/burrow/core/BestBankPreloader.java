@@ -219,7 +219,7 @@ public final class BestBankPreloader implements AutoCloseable {
     }
     /** Current-login pouch resource change: re-plan, without granting or extending bank withdrawal evidence. */
     public synchronized long updateRunePouch(RunePouchEvidence pouch) {
-        return updateContext(new AccountContext(context.realLevels(),context.questStates(),pouch,context.spellbook(),context.worldAccess()));
+        return updateContext(new AccountContext(context.realLevels(),context.questStates(),pouch,context.spellbook(),context.worldAccess(),context.verifiedGiantAccess()));
     }
     /** Inventory/worn changed after bank close: keep evidence but label it stale. */
     public synchronized long markStale() {

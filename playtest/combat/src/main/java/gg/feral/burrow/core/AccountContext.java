@@ -12,6 +12,8 @@ public final class AccountContext {
 	private final RunePouchEvidence runePouch;
 	private final Spellbook spellbook;
 	private final WorldAccess worldAccess;
+	private final java.util.Set<String> verifiedGiantAccess;
+	public java.util.Set<String> verifiedGiantAccess() { return verifiedGiantAccess; }
 	public Map<String,Integer> realLevels() { return realLevels; }
 	public Map<String,String> questStates() { return questStates; }
 	public RunePouchEvidence runePouch() { return runePouch; }
@@ -21,9 +23,9 @@ public final class AccountContext {
 		if (this == other) return true;
 		if (!(other instanceof AccountContext)) return false;
 		AccountContext o = (AccountContext) other;
-		return java.util.Objects.equals(realLevels, o.realLevels) && java.util.Objects.equals(questStates, o.questStates) && java.util.Objects.equals(runePouch, o.runePouch) && java.util.Objects.equals(spellbook, o.spellbook) && java.util.Objects.equals(worldAccess, o.worldAccess);
+		return java.util.Objects.equals(realLevels, o.realLevels) && java.util.Objects.equals(questStates, o.questStates) && java.util.Objects.equals(runePouch, o.runePouch) && java.util.Objects.equals(spellbook, o.spellbook) && java.util.Objects.equals(worldAccess, o.worldAccess) && verifiedGiantAccess.equals(o.verifiedGiantAccess);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(realLevels, questStates, runePouch, spellbook, worldAccess); }
+	@Override public int hashCode() { return java.util.Objects.hash(realLevels, questStates, runePouch, spellbook, worldAccess, verifiedGiantAccess); }
 	@Override public String toString() { return "AccountContext[" + "realLevels=" + realLevels + ", " + "questStates=" + questStates + ", " + "runePouch=" + runePouch + ", " + "spellbook=" + spellbook + ", " + "worldAccess=" + worldAccess + "]"; }
 
     /** Legacy callers have no verified world classification; never infer it from the boss. */
@@ -42,6 +44,11 @@ public final class AccountContext {
     public enum Check { MET, UNMET, UNKNOWN }
     public static final AccountContext UNKNOWN = new AccountContext(Map.of(), Map.of());
     public AccountContext(Map<String,Integer> realLevels, Map<String,String> questStates, RunePouchEvidence runePouch, Spellbook spellbook, WorldAccess worldAccess) {
+        this(realLevels, questStates, runePouch, spellbook, worldAccess, java.util.Set.of());
+    }
+    public AccountContext(Map<String,Integer> realLevels, Map<String,String> questStates, RunePouchEvidence runePouch,
+                          Spellbook spellbook, WorldAccess worldAccess, java.util.Set<String> verifiedGiantAccess) {
+        this.verifiedGiantAccess = java.util.Set.copyOf(verifiedGiantAccess);
         runePouch=runePouch==null?RunePouchEvidence.UNKNOWN:runePouch;
         spellbook=spellbook==null?Spellbook.UNKNOWN:spellbook;
         worldAccess=worldAccess==null?WorldAccess.UNKNOWN:worldAccess;
@@ -54,10 +61,10 @@ public final class AccountContext {
 		this.worldAccess = worldAccess;
 	}
     public AccountContext withSpellbook(Spellbook book) {
-        return new AccountContext(realLevels,questStates,runePouch,book,worldAccess);
+        return new AccountContext(realLevels,questStates,runePouch,book,worldAccess,verifiedGiantAccess);
     }
     public AccountContext withWorldAccess(WorldAccess access) {
-        return new AccountContext(realLevels,questStates,runePouch,spellbook,access);
+        return new AccountContext(realLevels,questStates,runePouch,spellbook,access,verifiedGiantAccess);
     }
     /**
      * Equipment restrictions come from the WORLD, not from a boss's F2P availability.

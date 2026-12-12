@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 /** Recovered Burrow difficulty tiers. List order preserves the source's presentation within a tier. */
-final class BossingLadder {
+public final class BossingLadder {
 	private static final List<List<String>> TIERS = List.of(
 		List.of("brutus", "barrows", "obor", "bryophyta", "deranged-archaeologist", "scurrius"),
 		List.of("shellbane-gryphon", "amoxliatl", "hueycoatl", "giant-mole", "kraken", "sarachnis",
@@ -24,8 +24,8 @@ final class BossingLadder {
 
 	private BossingLadder() { }
 
-	static final class Position {
-		final int tier, sourceOrder;
+	public static final class Position {
+		public final int tier, sourceOrder;
 
 		Position(int tier, int order) {
 			this.tier = tier;
@@ -33,9 +33,9 @@ final class BossingLadder {
 		}
 	}
 
-	static String label(int tier) { return LABELS.get(tier); }
+	public static String label(int tier) { return LABELS.get(tier); }
 
-	static Position position(String encounter) { return RANKS.getOrDefault(encounter, UNRANKED); }
+	public static Position position(String encounter) { return RANKS.getOrDefault(encounter, UNRANKED); }
 
 	private static Map<String, Position> positions() {
 		Map<String, Position> positions = new LinkedHashMap<>();

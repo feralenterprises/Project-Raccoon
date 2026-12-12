@@ -32,7 +32,17 @@ public final class CombatEvidence {
 			levels(s), s.verifiedQuests(), s.membersWorld().status(),
 			s.membersWorld().status() == EvidenceStatus.VERIFIED ? s.membersWorld().value() : null,
 			// Owner live audit 2026-12-12: an open, current bank changes what the plan may call withdrawable now.
-			s.bankCurrent()));
+			s.bankCurrent(), verifiedGiantAccess(s)));
+	}
+
+	/** Only a verified previous kill establishes permanent first-entry access. */
+	public static java.util.Set<String> verifiedGiantAccess(FixtureSnapshot s) {
+		java.util.Set<String> unlocked = new java.util.LinkedHashSet<>();
+		for (String boss : List.of("Obor", "Bryophyta")) {
+			var kc = s.officialKc(boss.toLowerCase(java.util.Locale.ROOT));
+			if (kc.status() == EvidenceStatus.VERIFIED && kc.value() > 0) unlocked.add(boss);
+		}
+		return java.util.Set.copyOf(unlocked);
 	}
 
 	/**
@@ -41,16 +51,16 @@ public final class CombatEvidence {
 	 * observation time are left out. A previous plan may be shown (as updating, never used) only while this is equal.
 	 */
 	public static List<Object> authority(Object key) {
-		if (!(key instanceof List) || ((List<?>) key).size() != 14) return null;
+		if (!(key instanceof List) || ((List<?>) key).size() != 15) return null;
 		List<?> k = (List<?>) key;
-		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12), k.get(13)));
+		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12), k.get(13), k.get(14)));
 	}
 
 	/** An armed swap tolerates changes in carried and worn item contents only. */
 	public static List<Object> swapAuthority(List<Object> key) {
-		if (key.size() != 14) return List.of();
+		if (key.size() != 15) return List.of();
 		return Collections.unmodifiableList(Arrays.asList(key.get(0), key.get(1), key.get(2), key.get(3),
-			key.get(4), key.get(5), key.get(7), key.get(9), key.get(10), key.get(11), key.get(12)));
+			key.get(4), key.get(5), key.get(7), key.get(9), key.get(10), key.get(11), key.get(12), key.get(14)));
 	}
 
 	/** Verified real levels only, by skill key. */

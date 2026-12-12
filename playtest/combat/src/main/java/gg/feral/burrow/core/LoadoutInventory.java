@@ -200,6 +200,7 @@ default: return false;
                 cells.set(i,new SupplyCell(null,null,SupplyStatus.EMPTY,"Reserved free space"));
             options.add("Hybrid switches: "+switchOrder.size()+" unique carried items grouped first; protection and runes before food");
         }
+        countMissingFood(cells, shortages);
         Verdict verdict=!blockers.isEmpty()?Verdict.NOT_READY:!checks.isEmpty()?Verdict.VERIFY:!shortages.isEmpty()?Verdict.READY_SHORT_SUPPLIES:Verdict.READY;
         return new Plan(plan.boss(),plan.method(),plan.selectedTier(),plan.shownTier(),verdict,plan.gear(),cells,
             dedupe(blockers),dedupe(checks),dedupe(shortages),used,free,switches,plan.trust(),plan.tierResult(),
@@ -270,6 +271,22 @@ default: return false;
             if(family!=null && (family.role()==Role.FOOD || family.role()==Role.BOOST))return i;
         }
         return -1;
+    }
+
+    // Recount after substitutions, before identical shortage messages are collapsed.
+    static void countMissingFood(List<SupplyCell> cells, List<String> shortages) {
+        Map<String,Integer> missing = new LinkedHashMap<>();
+        for (SupplyCell cell : cells) {
+            Item food = cell.planned();
+            if (food == null || cell.status() != SupplyStatus.NOT_OBSERVED || food.amount() != 1) continue;
+            if (SupplyCatalog.family(food.id()).filter(f -> f.role() == Role.FOOD && !f.potion()).isPresent()
+                    && SupplyCatalog.item(food.id()).filter(i -> !i.stackable()).isPresent())
+                missing.merge(food.name(), 1, Integer::sum);
+        }
+        missing.forEach((name, count) -> {
+            shortages.removeIf(line -> line.equals(name + " not observed"));
+            shortages.add(name + ": bring " + count + " more");
+        });
     }
 
     private static int empty(List<SupplyCell> cells){for(int i=0;i<cells.size();i++)if(cells.get(i).status()==SupplyStatus.EMPTY)return i;return -1;}

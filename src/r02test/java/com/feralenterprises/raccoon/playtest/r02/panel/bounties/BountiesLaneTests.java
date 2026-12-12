@@ -38,6 +38,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.OutfitPanels;
+import com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -68,8 +71,77 @@ public final class BountiesLaneTests {
 		model(data);
 		FrozenPackageAssets assets = new FrozenPackageAssets(frozen);
 		SwingUtilities.invokeAndWait(() -> new Mounted(pf, data, assets, evidence).run());
+		CombatCatalog catalog = CombatCatalog.load(zip, frozen);
+		SwingUtilities.invokeAndWait(() -> live(data, assets, catalog));
 		System.out.println("Bandit's Bounties lane: " + (checks - failures) + "/" + checks + " checks passed");
 		if (failures > 0) System.exit(1);
+	}
+
+	private static void live(BountiesData data, FrozenPackageAssets assets, CombatCatalog catalog) {
+		FixtureDispatcher fixtures = new FixtureDispatcher(TestFixtures.registry(), TestFixtures.clock());
+		UiContext ui = new UiContext(new DefaultFontSource(), new AssetProvider() {
+			public BufferedImage art(ArtKey k) { return null; }
+			public BufferedImage nativeSprite(NativeSprite s, Runnable loaded) { return null; }
+			public BufferedImage item(int id, int n, Runnable loaded) { return null; }
+			public String provenance() { return "Bounties integration"; }
+		});
+		R02Composition comp = new R02Composition(ui, fixtures, assets, List.of(BountiesPanels.registration(data),
+			OutfitPanels.registration(catalog), new RouteRegistration(RouteId.HOME, Lane.ADVENTURE.name(), c -> new JLabel("Home"))));
+		List<String> requests = new ArrayList<>();
+		comp.setCombatAdvisor(new CombatAdvisor() {
+			public boolean supports(String boss, String style) { return boss.equals("Scurrius") && style.equals("ranged"); }
+			public void bestInBank(FixtureSnapshot s, String boss, String style, java.util.function.Consumer<Plan> ready) {
+				requests.add(boss + "/" + style);
+				Cell empty = new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", "");
+				ready.accept(new Plan(Plan.Validity.VERIFIED, "Ready", "", "Ranged", java.util.Collections.nCopies(11, empty),
+					java.util.Collections.nCopies(28, empty), List.of(), List.of(), List.of()));
+			}
+		});
+		int gen = fixtures.bind();
+		comp.start(FixtureSnapshot.builder(AccountScope.of(AccountScope.LIVE_PREFIX + "1", 1)).generation(gen).revision(1)
+			.container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, T0, "test", Map.of(1, 1L))).build());
+		try {
+			comp.navigator().navigate("bounties");
+			BountiesPanel board = Mounted.findPage(comp.shell());
+			comp.shell().addNotify();
+			check("live panel visible", board.isShowing());
+			BountyOffice office = (BountyOffice) Mounted.named(board, "bb-office");
+			office.setSize(225,76);
+			check("Bounties reserves no burrow footer", com.feralenterprises.raccoon.playtest.r02.shared.R02Environment
+				.of(RouteId.BOUNTIES).frameworkEnvironment() == com.feralenterprises.raccoon.ui.shell.Environment.PLAIN);
+			check("lantern animates with the shared clock", !java.util.Arrays.equals(frame(office,0,false), frame(office,1.5,false)));
+			check("reduced motion freezes the office", java.util.Arrays.equals(frame(office,0,true), frame(office,1.5,true)));
+			board.scanNext();
+			board.updateRows();
+			check("automatic scan issued " + requests, !requests.isEmpty());
+			check("Chronicle order, one entry per encounter and missing quest evidence tolerated",
+				board.model().results.size() == 60 && board.model().results.get(0).entry.key.equals("brutus")
+				&& board.model().result("brutus").readiness == BountiesModel.Readiness.UNKNOWN);
+			check("all board portraits resolve by encounter id", data.live.stream().allMatch(e -> assets.portrait(e.key) != null));
+			for (TextScale scale : TextScale.values()) {
+				ui.setTextScale(scale);
+				for (int width : new int[]{185, 200, 225, 263, 350, 420}) {
+					board.setSize(width, board.heightForWidth(width));
+					Mounted.layoutAll(board);
+					List<String> issues = new ArrayList<>();
+					Mounted.audit(board, issues);
+					check("Live board " + scale + " " + width + " px " + issues, issues.isEmpty());
+				}
+			}
+			ui.setTextScale(TextScale.DEFAULT);
+			((RButton) Mounted.named(board, "bb-row-scurrius")).doClick(0);
+			check("roster selection stays on board", "bounties".equals(comp.navigator().current()));
+			((RButton) Mounted.named(board, "bb-feature")).doClick(0);
+			check("mounted Outfitter replans the same bank style", requests.equals(List.of("Scurrius/ranged", "Scurrius/ranged"))
+				&& "outfit".equals(comp.navigator().current()));
+		} finally { comp.dispose(); }
+	}
+
+	private static int[] frame(BountyOffice office, double seconds, boolean still) {
+		BufferedImage frame = new BufferedImage(225,76,BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = frame.createGraphics();
+		try { office.paintOffice(g,seconds,still); } finally { g.dispose(); }
+		return frame.getRGB(0,0,225,76,null,0,225);
 	}
 
 	private static void data(BountiesData d, PathfinderData pf) {

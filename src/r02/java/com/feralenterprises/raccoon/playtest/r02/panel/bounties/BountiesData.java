@@ -3,6 +3,8 @@ package com.feralenterprises.raccoon.playtest.r02.panel.bounties;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.LaneInputs;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.MiniJson;
 import java.io.IOException;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.BossingLadder;
+import java.util.Comparator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -26,6 +28,7 @@ public final class BountiesData {
 		final String key, name, gear, referenceStatus, wiki, outfitKey, gate;
 		/** The archived example weapon (Weapon slot of the encounter's example kit), or null when none is archived. */
 		final Integer exampleWeapon;
+		final String category;
 		/** The encounter's archived kit style (the Outfitter's default for it), or null when none is archived. */
 		final String defaultStyle;
 
@@ -35,6 +38,12 @@ public final class BountiesData {
 
 		Entry(String key, String name, String gear, String referenceStatus, String wiki, String outfitKey, Integer exampleWeapon,
 				String defaultStyle) {
+			this(key, name, gear, referenceStatus, wiki, outfitKey, exampleWeapon, defaultStyle, "Regular");
+		}
+
+		Entry(String key, String name, String gear, String referenceStatus, String wiki, String outfitKey, Integer exampleWeapon,
+				String defaultStyle, String category) {
+			this.category = category;
 			this.defaultStyle = defaultStyle;
 			this.key = key;
 			this.name = name;
@@ -43,14 +52,19 @@ public final class BountiesData {
 			this.wiki = wiki;
 			this.outfitKey = outfitKey;
 			this.exampleWeapon = exampleWeapon;
-			this.gate = GATES.get(key);
+			this.gate = GATES.getOrDefault(key, GATES.get(name.replace(' ', '_')));
 		}
 	}
 
-	final List<Entry> entries;
+	final List<Entry> entries, live;
 	private final Map<Integer, String> itemNames;
 
 	BountiesData(List<Entry> entries, Map<Integer, String> itemNames) {
+		this(entries, itemNames, entries);
+	}
+
+	private BountiesData(List<Entry> entries, Map<Integer, String> itemNames, List<Entry> live) {
+		this.live = live;
 		this.entries = entries;
 		this.itemNames = itemNames;
 	}
@@ -77,7 +91,14 @@ public final class BountiesData {
 				enc == null ? null : outfitKey, enc == null ? null : weapon(enc, weaponSlot), enc == null ? null : MiniJson.str(enc, "kitStyle")));
 		}
 		if (list.size() != 11) throw new IOException("Expected 11 archived bounties, found " + list.size());
-		return new BountiesData(Collections.unmodifiableList(list), names);
+		// PLAY follows Chronicle's encounter identities, including grouped fights like Barrows and the Kings.
+		List<Entry> live = new ArrayList<>();
+		encounters.forEach((key, row) -> live.add(new Entry(key, MiniJson.str(row, "name"), "", "",
+			MiniJson.str(row, "wiki_reference"), key, null, MiniJson.str(row, "kitStyle"), MiniJson.str(row, "group"))));
+		live.sort(Comparator.<Entry, Boolean>comparing(e -> BossingLadder.position(e.key).tier == 0)
+			.thenComparingInt(e -> BossingLadder.position(e.key).sourceOrder)
+			.thenComparing(e -> e.name, String.CASE_INSENSITIVE_ORDER));
+		return new BountiesData(List.copyOf(list), names, List.copyOf(live));
 	}
 
 	String itemName(int id) { return itemNames.getOrDefault(id, "Archived example weapon"); }

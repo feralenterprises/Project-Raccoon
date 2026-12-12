@@ -70,4 +70,39 @@ final class OborWorldSupplyEligibilityJUnitTest {
         assertEquals(0, packed(p, MONKFISH),
             "unknown world should not silently assume members access for an F2P-capable boss");
     }
+
+    @Test void permanentAccessIsPerBoss() {
+        var ctx = new AccountContext(Map.of(), Map.of(), RunePouchEvidence.UNKNOWN, AccountContext.Spellbook.UNKNOWN,
+            WorldAccess.MEMBERS, java.util.Set.of("Obor")).withSpellbook(AccountContext.Spellbook.STANDARD);
+        var checks = new java.util.ArrayList<String>();
+        EncounterAccess.review("Obor", "Melee", ctx, null, new java.util.ArrayList<>(), checks);
+        assertFalse(checks.stream().anyMatch(s -> s.contains("giant key")));
+        EncounterAccess.review("Bryophyta", "Melee", ctx, null, new java.util.ArrayList<>(), checks);
+        assertTrue(checks.stream().anyMatch(s -> s.contains("mossy key")));
+    }
+
+    @Test void countPhysicalFoodAfterEquivalentReplacements() {
+        var shark = new VerifiedOutfitterCatalog.Item(385, "Shark", 1);
+        var cells = new java.util.ArrayList<BestBankPlanner.SupplyCell>();
+        var shortages = new java.util.ArrayList<String>();
+        var substitutes = new HashMap<>(Map.of(391, 4, 379, 8));
+        for (int i = 0; i < 6; i++) {
+            var pick = gg.feral.burrow.inventory.SupplySubstitutes.bestOwned(385, substitutes);
+            if (pick.isPresent()) {
+                var food = pick.get().item();
+                assertEquals(391, food.id());
+                substitutes.merge(food.id(), -1, Integer::sum);
+                cells.add(new BestBankPlanner.SupplyCell(shark, new VerifiedOutfitterCatalog.Item(food.id(),food.name(),1),
+                    BestBankPlanner.SupplyStatus.STOCKED, "substitute"));
+            } else {
+                cells.add(new BestBankPlanner.SupplyCell(shark, shark, BestBankPlanner.SupplyStatus.NOT_OBSERVED, "missing"));
+                shortages.add("Shark not observed");
+            }
+        }
+        var full = new java.util.ArrayList<String>();
+        LoadoutInventory.countMissingFood(cells.subList(0,4), full);
+        assertTrue(full.isEmpty());
+        LoadoutInventory.countMissingFood(cells, shortages);
+        assertEquals(java.util.List.of("Shark: bring 2 more"), shortages);
+    }
 }
