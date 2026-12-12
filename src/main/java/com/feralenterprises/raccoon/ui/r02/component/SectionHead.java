@@ -73,7 +73,7 @@ public final class SectionHead extends JComponent implements HeightForWidth {
 
 	@Override
 	protected void paintComponent(Graphics g0) {
-		Graphics2D g = (Graphics2D) g0.create();
+		Graphics2D g = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 		int w = getWidth(), h = getHeight();
 		BoxStyle st = style();
 		st.paintCached(g, w, h, Text.ready(skin, st.assets()), skin.images());

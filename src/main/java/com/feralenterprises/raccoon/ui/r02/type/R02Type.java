@@ -31,6 +31,23 @@ public final class R02Type {
 	private final Map<String, Font> fonts = new ConcurrentHashMap<>();
 	private final BufferedImage scratch = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
 	private volatile TextSize size = TextSize.DEFAULT;
+
+	/**
+	 * The game's own faces (RuneLite FontManager's RuneScape regular and bold), set by the host when it has them. When
+	 * set, every DISPLAY role (titles, card heads, buttons, tabs) draws in them at their native 16 px so the panel reads
+	 * as an in-game interface. Body text keeps the readable sans chain.
+	 */
+	private static volatile Font gameRegular, gameBold;
+
+	public static void setGameFaces(Font regular, Font bold) { gameRegular = regular; gameBold = bold; }
+
+	public static boolean gameFacesActive() { return gameRegular != null && gameBold != null; }
+
+	/** True for a font from {@link #setGameFaces}: callers must not rescale or re-weight it (it is a pixel face). */
+	public static boolean isGameFace(Font f) {
+		Font r = gameRegular, b = gameBold;
+		return f != null && ((r != null && f.getFamily().equals(r.getFamily())) || (b != null && f.getFamily().equals(b.getFamily())));
+	}
 	private volatile boolean bold;
 
 	public R02Type() { this(DISPLAY_CHAIN, BODY_CHAIN); }
@@ -79,6 +96,11 @@ public final class R02Type {
 	public Font font(TypeRole r, TextSize s) {
 		int px = px(r, s);
 		boolean b = r.bold || (bold && r.scales);
+		Font gr = gameRegular, gb = gameBold;
+		if (r.family == TypeRole.Family.DISPLAY && gr != null && gb != null) {
+			Font face = b ? gb : gr;
+			return fonts.computeIfAbsent("game|" + face.getFamily() + "|" + b, k -> face.deriveFont(16f));
+		}
 		String fam = family(r.family);
 		return fonts.computeIfAbsent(fam + "|" + r + "|" + px + "|" + b, k -> {
 			Font f = new Font(fam, b ? Font.BOLD : Font.PLAIN, 1).deriveFont((float) px);

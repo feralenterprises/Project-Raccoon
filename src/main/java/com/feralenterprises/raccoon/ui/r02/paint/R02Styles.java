@@ -77,44 +77,42 @@ public final class R02Styles {
 
 	/** home__default button.primary */
 	public static final BoxStyle BUTTON_PRIMARY = BoxStyle.of("button-primary")
-		.background("linear-gradient(rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 45%), linear-gradient(rgb(113, 135, 74), rgb(74, 91, 44))")
-		.border("1px 1px 1px 1px solid rgb(182, 196, 126)").radius(5)
-		.shadow("rgba(230, 240, 180, 0.45) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.25) 0px -2px 0px 0px inset, rgba(0, 0, 0, 0.6) 0px 0px 0px 1px, rgba(0, 0, 0, 0.8) 0px 4px 10px -4px")
-		.text("rgb(234, 220, 196)", "rgba(0, 0, 0, 0.65) 0px 1px 1px").build();
+		.background("linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 45%), linear-gradient(rgb(98, 118, 62), rgb(66, 82, 38))")
+		.border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(2)
+		.shadow("rgba(230, 240, 180, 0.35) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.5) -1px -1px 0px 0px inset, rgba(0, 0, 0, 0.8) 0px 4px 10px -4px")
+		.text("rgb(255, 152, 31)", "rgb(0, 0, 0) 1px 1px 0px").build();
 
 	/** home__default button.textaction */
 	public static final BoxStyle BUTTON_TEXT = BoxStyle.of("button-text").text("rgb(201, 189, 165)", null).build();
 
 	/** bank__populated filter button (idle) */
 	public static final BoxStyle BUTTON_FILTER = BoxStyle.of("button-filter")
-		.background("linear-gradient(rgb(69, 55, 41), rgb(42, 36, 27))").border("1px 1px 1px 1px solid rgb(139, 112, 73)").radius(5)
-		.text("rgb(241, 228, 200)", null).build();
+		.background("linear-gradient(rgb(80, 68, 52), rgb(56, 47, 35))").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(255, 240, 200, 0.22) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) -1px -1px 0px 0px inset").text("rgb(241, 228, 200)", null).build();
 
 	/** bank__populated-filter-gear filter button (aria-pressed=true) */
 	public static final BoxStyle BUTTON_FILTER_PRESSED = BoxStyle.of("button-filter-pressed")
-		.background("linear-gradient(rgb(92, 73, 39), rgb(52, 40, 21))").border("1px 1px 1px 1px solid rgb(233, 188, 86)").radius(5)
-		.shadow("rgba(255, 240, 200, 0.345) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.498) 0px 0px 0px 1px, rgba(242, 213, 142, 0.275) 0px 0px 8px 0px")
-		.text("rgb(241, 228, 200)", null).build();
+		.background("linear-gradient(rgb(58, 48, 34), rgb(44, 36, 26))").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(0, 0, 0, 0.55) 1px 1px 0px 0px inset, rgba(255, 240, 200, 0.12) -1px -1px 0px 0px inset, rgb(255, 152, 31) 0px 0px 0px 1px inset").text("rgb(255, 152, 31)", "rgb(0, 0, 0) 1px 1px 0px").build();
 
 	/** pathfinder__tab-map tab (idle) */
 	public static final BoxStyle TAB = BoxStyle.of("tab")
-		.background("linear-gradient(rgba(81, 75, 59, 0.686), rgba(34, 31, 24, 0.91)), asset:PR-028_weathered_fieldstone", "auto, 110px auto", "0% 0%, 50% 50%", "repeat, repeat", null)
-		.border("1px 1px 1px 1px solid rgb(133, 116, 86)").radius(5).text("rgb(234, 218, 192)", null).build();
+		.background("linear-gradient(rgb(80, 68, 52), rgb(56, 47, 35))").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(255, 240, 200, 0.22) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) -1px -1px 0px 0px inset").text("rgb(234, 218, 192)", null).build();
 
 	/** pathfinder__tab-map tab (aria-selected=true) */
 	public static final BoxStyle TAB_SELECTED = BoxStyle.of("tab-selected")
-		.background("linear-gradient(rgb(118, 97, 59), rgb(48, 41, 28))").border("1px 1px 1px 1px solid rgb(230, 189, 104)").radius(5)
-		.shadow("rgba(255, 240, 200, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.5) 0px 0px 0px 1px, rgba(242, 213, 142, 0.28) 0px 0px 8px 0px")
-		.text("rgb(234, 218, 192)", null).build();
+		.background("linear-gradient(rgb(58, 48, 34), rgb(44, 36, 26))").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(0, 0, 0, 0.55) 1px 1px 0px 0px inset, rgba(255, 240, 200, 0.12) -1px -1px 0px 0px inset, rgb(255, 152, 31) 0px 0px 0px 1px inset").text("rgb(255, 152, 31)", "rgb(0, 0, 0) 1px 1px 0px").build();
 
 	/** bank__populated input (search) */
-	public static final BoxStyle FIELD = BoxStyle.of("field").color("rgb(28, 26, 21)").border("1px 1px 1px 1px solid rgb(144, 116, 76)").radius(5)
-		.shadow("rgba(0, 0, 0, 0.55) 0px 2px 4px 0px inset, rgba(255, 230, 180, 0.08) 0px 1px 0px 0px").text("rgb(243, 229, 201)", null).build();
+	public static final BoxStyle FIELD = BoxStyle.of("field").color("rgb(24, 21, 16)").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(0, 0, 0, 0.6) 1px 1px 0px 0px inset, rgba(255, 240, 200, 0.12) -1px -1px 0px 0px inset").text("rgb(243, 229, 201)", null).build();
 
 	/** bank__populated select */
-	public static final BoxStyle SELECT = BoxStyle.of("select").background("linear-gradient(rgb(74, 60, 43), rgb(41, 36, 28))")
-		.border("1px 1px 1px 1px solid rgb(144, 116, 76)").radius(5)
-		.shadow("rgba(0, 0, 0, 0.55) 0px 2px 4px 0px inset, rgba(255, 230, 180, 0.08) 0px 1px 0px 0px").text("rgb(243, 229, 201)", null).build();
+	public static final BoxStyle SELECT = BoxStyle.of("select").background("linear-gradient(rgb(80, 68, 52), rgb(56, 47, 35))")
+		.border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(255, 240, 200, 0.22) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) -1px -1px 0px 0px inset").text("rgb(243, 229, 201)", null).build();
 
 	/** home__default meter track */
 	public static final BoxStyle METER_TRACK = BoxStyle.of("meter-track").color("rgb(24, 24, 19)").border("1px 1px 1px 1px solid rgb(187, 149, 94)").radius(999)
@@ -134,8 +132,8 @@ public final class R02Styles {
 		.build();
 
 	/** home__default header icon button (‹, ⚙) */
-	public static final BoxStyle HEADER_BUTTON = BoxStyle.of("header-button").background("linear-gradient(rgb(74, 56, 38), rgb(42, 29, 17))")
-		.border("1px 1px 1px 1px solid rgb(122, 92, 46)").radius(5).text("rgb(234, 220, 196)", null).build();
+	public static final BoxStyle HEADER_BUTTON = BoxStyle.of("header-button").background("linear-gradient(rgb(80, 64, 44), rgb(48, 36, 24))")
+		.border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1).shadow("rgba(255, 240, 200, 0.22) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) -1px -1px 0px 0px inset").text("rgb(255, 152, 31)", null).build();
 
 	/** home__default div.footnote */
 	public static final BoxStyle FOOTNOTE = BoxStyle.of("footnote").color("rgb(41, 36, 29)").border("1px 0px 0px 0px solid rgb(108, 86, 59)")

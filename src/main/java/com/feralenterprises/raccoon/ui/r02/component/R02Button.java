@@ -111,7 +111,7 @@ public class R02Button extends JButton implements HeightForWidth {
 
 	@Override
 	protected void paintComponent(Graphics g0) {
-		Graphics2D g = (Graphics2D) g0.create();
+		Graphics2D g = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		ButtonModel m = getModel();
 		int w = getWidth(), h = getHeight();
@@ -120,7 +120,7 @@ public class R02Button extends JButton implements HeightForWidth {
 		if (m.isPressed() && m.isArmed()) g.translate(0, 1);
 		st.paintCached(g, w, h, Text.ready(skin, st.assets()), skin.images(), false);
 		if (isEnabled() && m.isRollover() && variant != Variant.TEXT) {
-			Graphics2D hg = (Graphics2D) g.create();
+			Graphics2D hg = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g.create());
 			hg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.07f));
 			hg.setColor(Color.WHITE);
 			hg.fill(st.shape(new java.awt.geom.Rectangle2D.Double(0, 0, w, h)));

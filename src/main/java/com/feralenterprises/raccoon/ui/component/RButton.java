@@ -50,14 +50,19 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 
 	/** Approved action button (r02-action): bronze gradient, brass border, Arial 12 bold #f4dec0; pressed = gold. */
 	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action")
-		.background("linear-gradient(rgb(81, 64, 44), rgb(40, 33, 22))").border("1px 1px 1px 1px solid rgb(154, 128, 87)").radius(4)
-		.shadow("rgba(255, 236, 190, 0.08) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.45) 0px 2px 4px -2px").build();
+		.background("linear-gradient(rgb(80, 68, 52), rgb(56, 47, 35))").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(255, 240, 200, 0.22) 1px 1px 0px 0px inset, rgba(0, 0, 0, 0.55) -1px -1px 0px 0px inset").build();
 	static final com.feralenterprises.raccoon.ui.r02.paint.BoxStyle R02_ACTION_ON = com.feralenterprises.raccoon.ui.r02.paint.BoxStyle.of("r02-action-on")
-		.color("rgb(89, 67, 40)").border("1px 1px 1px 1px solid rgb(241, 204, 131)").radius(4)
-		.shadow("rgba(255, 240, 200, 0.35) 0px 1px 0px 0px inset, rgba(0, 0, 0, 0.5) 0px 0px 0px 1px, rgba(242, 213, 142, 0.28) 0px 0px 8px 0px").build();
+		.color("rgb(50, 41, 30)").border("1px 1px 1px 1px solid rgb(10, 8, 5)").radius(1)
+		.shadow("rgba(0, 0, 0, 0.55) 1px 1px 0px 0px inset, rgba(255, 240, 200, 0.12) -1px -1px 0px 0px inset, rgb(255, 152, 31) 0px 0px 0px 1px inset").build();
 
 	private com.feralenterprises.raccoon.ui.r02.R02Look look() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx); }
-	private java.awt.Font r02Font() { return ctx.font(FontRole.BODY).deriveFont(java.awt.Font.BOLD); }
+	private java.awt.Font r02Font() {
+		java.awt.Font title = ctx.font(FontRole.TITLE);
+		// In-game look: action buttons read in the game's bold face when the host supplies it.
+		if (com.feralenterprises.raccoon.ui.r02.type.R02Type.isGameFace(title)) return title;
+		return ctx.font(FontRole.BODY).deriveFont(java.awt.Font.BOLD);
+	}
 
 	@Override
 	public int heightForWidth(int width) {

@@ -78,6 +78,7 @@ public final class AdventureUi {
 
 		public Font font(UiContext ui) {
 			Font f = ui.font(role);
+			if (com.feralenterprises.raccoon.ui.r02.type.R02Type.isGameFace(f)) return f; // pixel face: native size and weight
 			int style = ui.boldText() && (role == FontRole.BODY || role == FontRole.SMALL) ? weight | Font.BOLD : weight;
 			return f.deriveFont(style, f.getSize2D() * scale);
 		}

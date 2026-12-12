@@ -48,13 +48,13 @@ public class R02TextField extends JTextField implements HeightForWidth {
 
 	@Override
 	protected void paintComponent(Graphics g0) {
-		Graphics2D g = (Graphics2D) g0.create();
+		Graphics2D g = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 		BoxStyle st = R02Styles.FIELD;
 		st.paintCached(g, getWidth(), getHeight(), true, skin.images(), false);
 		g.dispose();
 		super.paintComponent(g0);
 		if (getText().isEmpty() && !isFocusOwner() && placeholder != null) {
-			Graphics2D p = (Graphics2D) g0.create();
+			Graphics2D p = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 			p.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 			p.setFont(getFont().deriveFont(java.awt.Font.ITALIC));
 			p.setColor(PLACEHOLDER);
@@ -63,7 +63,7 @@ public class R02TextField extends JTextField implements HeightForWidth {
 			p.dispose();
 		}
 		if (isFocusOwner()) {
-			Graphics2D f = (Graphics2D) g0.create();
+			Graphics2D f = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 			f.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			f.setColor(R02Styles.FOCUS);
 			f.setStroke(new BasicStroke(2f));

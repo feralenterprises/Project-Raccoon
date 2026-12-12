@@ -108,7 +108,7 @@ public final class HeaderHero extends JComponent implements HeightForWidth, Ambi
 
 	@Override
 	protected void paintComponent(Graphics g0) {
-		Graphics2D g = (Graphics2D) g0.create();
+		Graphics2D g = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 		int w = getWidth();
 		if (env == null) { g.setColor(new Color(0x29241d)); g.fillRect(0, 0, w, HEIGHT); g.dispose(); return; }
 		boolean still = skin.clock.reducedMotion();
@@ -130,7 +130,7 @@ public final class HeaderHero extends JComponent implements HeightForWidth, Ambi
 		if (pb != null) {
 			// rp-idle: translateY 0 -> -2 px and scale 1 -> 1.015 over 4.6 s, about the box centre (none when still)
 			double k = still ? 0 : 0.5 - 0.5 * Math.cos(2 * Math.PI * (t % 4.6) / 4.6), s = 1 + 0.015 * k;
-			Graphics2D pg = (Graphics2D) g.create();
+			Graphics2D pg = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g.create());
 			pg.translate(pb[0] + pb[2] / 2.0, pb[1] + pb[3] / 2.0 - 2 * k);
 			pg.scale(s, s);
 			pg.translate(-(pb[0] + pb[2] / 2.0), -(pb[1] + pb[3] / 2.0));

@@ -155,6 +155,9 @@ public class R02PlaytestPlugin extends Plugin {
 		HostPanel shellPanel = new HostPanel();
 		HostPanel controlsPanel = new HostPanel();
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
+		// In-game look: titles, heads, buttons and tabs in the game's own RuneScape faces.
+		com.feralenterprises.raccoon.ui.r02.type.R02Type.setGameFaces(net.runelite.client.ui.FontManager.getRunescapeFont(),
+			net.runelite.client.ui.FontManager.getRunescapeBoldFont());
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
 		boolean inheritBurrow = host.play();

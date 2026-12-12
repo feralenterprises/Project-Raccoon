@@ -55,7 +55,7 @@ public class R02Select<T> extends JComboBox<T> {
 		protected JButton createArrowButton() {
 			JButton b = new JButton() {
 				@Override protected void paintComponent(Graphics g0) {
-					Graphics2D g = (Graphics2D) g0.create();
+					Graphics2D g = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 					g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 					g.setColor(new Color(242, 213, 142));
 					g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
@@ -76,7 +76,7 @@ public class R02Select<T> extends JComboBox<T> {
 
 		@Override
 		public void paint(Graphics g0, JComponent c) {
-			Graphics2D g = (Graphics2D) g0.create();
+			Graphics2D g = com.feralenterprises.raccoon.ui.r02.type.GameTextGraphics.wrap((Graphics2D) g0.create());
 			R02Styles.SELECT.paintCached(g, c.getWidth(), c.getHeight(), true, skin.images(), false);
 			if (comboBox.isFocusOwner()) {
 				g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);

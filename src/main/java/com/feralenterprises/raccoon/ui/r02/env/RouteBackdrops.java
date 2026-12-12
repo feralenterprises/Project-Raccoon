@@ -95,7 +95,15 @@ public final class RouteBackdrops {
 			panel.paint(g, all, images);
 			panelBefore.paint(g, all, images);
 			if (template != Template.NONE && env != null) byEnvironment.computeIfAbsent(env.key, k -> template.build(env)).paint(g, vp, images);
-			else for (LayerStack s : root) s.paint(g, vp, images);
+			else {
+				for (LayerStack s : root) s.paint(g, vp, images);
+				// In-game look: warm the stone to the brown of the game's own interfaces (bank, equipment, quest list).
+				// Template routes (Outfitter, Current Activity) keep their per-encounter environment.
+				java.awt.Color old = g.getColor();
+				g.setColor(new java.awt.Color(70, 56, 38, 140));
+				g.fill(vp);
+				g.setColor(old);
+			}
 		}
 
 		/** Paints from {@link PaintCache#BACKDROPS}; the first call at a size renders (a few ms), later calls blit. */
