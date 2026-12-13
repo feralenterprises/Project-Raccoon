@@ -168,6 +168,7 @@ public final class RaccoonPlugin extends Plugin {
 		if (account != null) account.containerChanged(event);
 		NormalServices runtime = services;
 		if (runtime != null && event.getContainerId() == InventoryID.INV) runtime.inventory();
+		if (runtime != null) runtime.container(event.getContainerId());
 	}
 
 	@Subscribe public void onHitsplatApplied(HitsplatApplied event) {
@@ -198,6 +199,25 @@ public final class RaccoonPlugin extends Plugin {
 	@Subscribe public void onChatMessage(ChatMessage event) {
 		NormalServices runtime = services;
 		if (runtime != null) runtime.chat(event);
+	}
+
+	@Subscribe public void onWidgetLoaded(net.runelite.api.events.WidgetLoaded event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.widgetLoaded(event.getGroupId());
+	}
+
+	@Subscribe public void onScriptPreFired(net.runelite.api.events.ScriptPreFired event) {
+		NormalServices runtime = services;
+		if (runtime == null || event.getScriptId() != gg.feral.burrow.deathkeep.DeathKeepDecoder.SCRIPT_INIT) return;
+		Object[] args;
+		try { args = event.getScriptEvent() == null ? null : event.getScriptEvent().getArguments(); }
+		catch (RuntimeException unavailable) { args = null; }
+		runtime.scriptPreFired(event.getScriptId(), args);
+	}
+
+	@Subscribe public void onScriptPostFired(net.runelite.api.events.ScriptPostFired event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.scriptPostFired(event.getScriptId());
 	}
 
 	@Subscribe public void onMenuOptionClicked(MenuOptionClicked event) {

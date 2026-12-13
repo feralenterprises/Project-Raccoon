@@ -65,6 +65,8 @@ public interface RouteContext {
 
 	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
 	default OutfitPreferences outfitPreferences() { return OutfitPreferences.NONE; }
+	/** Wilderness Best in Bank opt-in and kit limits (production host only). */
+	default WildernessSettings wildernessSettings() { return WildernessSettings.NONE; }
 
 	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
 	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }

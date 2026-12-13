@@ -110,7 +110,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		Expandable unavailable = new Expandable(ui, "Best in Bank settings", bestInBank);
 		unavailable.setName("settings-best-in-bank");
 		combat.add(unavailable);
-		combat.add(note("Wilderness Best in Bank is off. It requires an opt-in and verified Items Kept on Death evidence for the account."));
+		addWilderness(context.wildernessSettings());
 
 		account = new Card(ui, "Account & data").addAll(
 			button("settings-capture", "Account Capture", () -> navigate(RouteId.CAPTURE)),
@@ -154,6 +154,59 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			@Override public void actionPerformed(ActionEvent e) { button.doClick(0); }
 		});
 		return button;
+	}
+
+	private static final List<Integer> WILDERNESS_BUDGETS = List.of(0, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
+		1_000_000, 2_000_000, 5_000_000, 10_000_000, 25_000_000);
+	private static final List<Integer> WILDERNESS_SLOTS = List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11);
+
+	/**
+	 * Wilderness Best in Bank (ported from Project Burrow): an explicit opt-in, the Main-mode GP limit per carried item, and
+	 * how many high-value items the kit may use. Outcomes come only from this account's Items Kept on Death captures.
+	 */
+	private void addWilderness(com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings settings) {
+		if (!play || !settings.available()) {
+			combat.add(note("Wilderness Best in Bank is off. It requires an opt-in and verified Items Kept on Death evidence for the account."));
+			return;
+		}
+		StackPanel box = new StackPanel(3);
+		RDropdown<Boolean> enabled = new RDropdown<>(ui, "Best in Bank: Wilderness bosses", List.of(false, true), v -> v ? "On" : "Off",
+			settings::setEnabled);
+		List<Integer> budgets = new java.util.ArrayList<>(WILDERNESS_BUDGETS);
+		if (!budgets.contains(settings.itemBudget())) { budgets.add(settings.itemBudget()); java.util.Collections.sort(budgets); }
+		RDropdown<Integer> budget = new RDropdown<>(ui, "Wilderness: GP limit per item", budgets,
+			v -> v == 0 ? "0 gp (nothing of value)" : String.format(java.util.Locale.ROOT, "%,d gp", v), settings::setItemBudget);
+		RDropdown<Integer> slots = new RDropdown<>(ui, "Wilderness: protected gear slots", WILDERNESS_SLOTS,
+			v -> v == 3 ? "3 (unskulled death)" : v == 4 ? "4 (with Protect Item)" : Integer.toString(v), settings::setProtectedSlots);
+		enabled.restore(settings.enabled());
+		budget.restore(settings.itemBudget());
+		slots.restore(settings.protectedSlots());
+		StackPanel e = new StackPanel(1); e.add(note("Best in Bank: Wilderness bosses")); e.add(enabled); enabled.setName("settings-wilderness-enabled");
+		StackPanel b = new StackPanel(1); b.add(note("GP limit per item (Main)")); b.add(budget); budget.setName("settings-wilderness-budget");
+		StackPanel k = new StackPanel(1); k.add(note("Protected gear slots")); k.add(slots); slots.setName("settings-wilderness-keep");
+		TextBlock status = note("Status: " + settings.status());
+		status.setName("settings-wilderness-status");
+		box.add(e);
+		box.add(b);
+		box.add(k);
+		box.add(note("Off by default. On: Wilderness bosses get Best in Bank, with death risk judged only from your own Items Kept on Death captures. Items over the GP limit count against the protected slots; owning spares does not bypass the limit. Ironman accounts use observed spares instead of prices."));
+		box.add(status);
+		Runnable refresh = () -> {
+			enabled.restore(settings.enabled());
+			if (budget.selected() == null || budget.selected() != settings.itemBudget()) budget.restore(settings.itemBudget());
+			slots.restore(settings.protectedSlots());
+			status.setText("Status: " + settings.status());
+			revalidate();
+			repaint();
+		};
+		settings.addListener(refresh);
+		addHierarchyListener(event -> {
+			if ((event.getChangeFlags() & java.awt.event.HierarchyEvent.DISPLAYABILITY_CHANGED) != 0 && !isDisplayable())
+				settings.removeListener(refresh);
+		});
+		Expandable wilderness = new Expandable(ui, "Wilderness Best in Bank", box);
+		wilderness.setName("settings-wilderness");
+		combat.add(wilderness);
 	}
 
 	private void field(Card card, String id, String name, JComponent component) {

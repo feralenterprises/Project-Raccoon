@@ -61,6 +61,14 @@ final class NormalServices implements AutoCloseable {
 	private final LiveAccountReader reader;
 	private final BankPreparation.Live board = new BankPreparation.Live();
 	private NativeBankSession bank;
+	private final ItemManager items;
+	private com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService objectives;
+	private R02SwapOverlay swapOverlay;
+	private WildernessService wilderness;
+	private final java.util.concurrent.atomic.AtomicLong activityFence = new java.util.concurrent.atomic.AtomicLong();
+	/** Playtest configuration groups, so selections carry over from the R02 playtest on the same RuneLite profile. */
+	private static final String FRIENDS_GROUP = "raccoonFeralFriends", OUTFIT_GROUP = "raccoonOutfitter",
+		TYPOGRAPHY_GROUP = "raccoon-r02-appearance", BURROW_APPEARANCE_GROUP = "trashpanda-appearance";
 
 	NormalServices(RaccoonPlugin plugin, Client client, ItemManager items, EventBus eventBus, HiscoreClient hiscores,
 			ClientThread clientThread, ConfigManager config, PluginManager plugins, OverlayManager overlays, LiveAccountReader reader) {
@@ -70,6 +78,7 @@ final class NormalServices implements AutoCloseable {
 		this.plugins = plugins;
 		this.overlays = overlays;
 		this.reader = reader;
+		this.items = items;
 		this.client = client;
 		this.eventBus = eventBus;
 		this.hiscores = hiscores;
@@ -130,11 +139,34 @@ final class NormalServices implements AutoCloseable {
 			}
 		});
 		composition.setPvpFeed(pvp);
+		mountPreferences(composition);
+		// Wilderness Best in Bank (ported from Project Burrow): opt-in, kit limits and Items Kept on Death captures.
+		wilderness = new WildernessService(client, clientThread, config, items, directory.joinSegment("death-captures"),
+			reader::acceptedBank, frame::refresh);
+		composition.setWildernessSettings(wilderness);
+		clientThread.invokeLater(wilderness::refresh);
+		// OBJ-001: persistent objectives over account intelligence snapshots and activity evidence.
+		objectives = new com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService(store, composition.fixtures()::current,
+			activity, java.time.Instant::now, NO_RECEIPT);
+		com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService goals = objectives;
+		composition.fixtures().setOnPublication(snapshot -> { if (active) goals.sync(); });
+		composition.setObjectives(goals);
+		// HYBRID-SWAP-01: highlight Best in Bank gear swaps in the game inventory.
+		com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight = new com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight();
+		swapOverlay = new R02SwapOverlay(client, items, highlight);
+		eventBus.register(swapOverlay);
+		overlays.add(swapOverlay);
+		composition.setSwapHighlight(highlight);
+		// Feral Files: import the selected RuneLite profile's Loot Tracker records on request.
+		RuneLiteLootImport lootImport = new RuneLiteLootImport(client, clientThread, config, activityFence::get);
+		activity.setLootImportAction((account, parent) -> lootImport.request(activity, account, parent));
 		active = true;
 	}
 
 	void gameState(GameState state) {
 		if (!active) return;
+		if (state != GameState.LOGGED_IN && state != GameState.LOADING) activityFence.incrementAndGet();
+		if (wilderness != null) wilderness.gameState(state);
 		activitySignals.gameState(state);
 		if (state == GameState.HOPPING || state == GameState.CONNECTION_LOST) {
 			pvp.endSession();
@@ -148,6 +180,7 @@ final class NormalServices implements AutoCloseable {
 	void tick() {
 		if (!active) return;
 		if (bank != null) bank.tick();
+		if (wilderness != null) wilderness.tick();
 		activitySignals.tick();
 		long hash = client.getAccountHash();
 		if (client.getGameState() != GameState.LOGGED_IN || hash == -1) return;
@@ -167,12 +200,44 @@ final class NormalServices implements AutoCloseable {
 	void xp(Skill skill) { if (active) activitySignals.activityXp(skill); }
 	void loot(LootReceived event) { if (active) activitySignals.loot(event); }
 	void chat(ChatMessage event) { if (active) activitySignals.chat(event); }
-	void menu(MenuOptionClicked event) { if (active) activitySignals.menu(event); }
+	void menu(MenuOptionClicked event) {
+		if (!active) return;
+		activitySignals.menu(event);
+		if (wilderness != null) wilderness.recorder().onMenuOptionClicked(event.getParam1());
+	}
+	void widgetLoaded(int groupId) { if (active && wilderness != null) wilderness.recorder().onWidgetLoaded(groupId, accountHash()); }
+	void scriptPreFired(int scriptId, Object[] args) { if (active && wilderness != null) wilderness.recorder().onScriptPreFired(scriptId, args, accountHash()); }
+	void scriptPostFired(int scriptId) { if (active && wilderness != null) wilderness.recorder().onScriptPostFired(scriptId); }
+	void container(int containerId) { if (active && wilderness != null) wilderness.recorder().onItemContainerChanged(containerId); }
+	private long accountHash() { return client.getGameState() == GameState.LOGGED_IN ? client.getAccountHash() : -1L; }
 	void inventory() { if (active) activitySignals.inventoryChanged(); }
 	java.util.concurrent.Future<?> finishForShutdown() { return activity.finishForShutdown(); }
 
+	/** Account-scoped Outfitter selection, Feral Friends intent and typography in the active RuneLite profile. */
+	private void mountPreferences(R02Composition composition) {
+		composition.setFriendsPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences(
+			key -> config.getConfiguration(FRIENDS_GROUP, key), (key, value) -> config.setConfiguration(FRIENDS_GROUP, key, value)));
+		composition.setOutfitPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences(
+			key -> config.getConfiguration(OUTFIT_GROUP, key), (key, value) -> config.setConfiguration(OUTFIT_GROUP, key, value)));
+		new com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferences(key -> {
+			String saved = config.getConfiguration(TYPOGRAPHY_GROUP, key);
+			return saved != null ? saved : config.getConfiguration(BURROW_APPEARANCE_GROUP, key);
+		}, (key, value) -> config.setConfiguration(TYPOGRAPHY_GROUP, key, value)).bind(composition.fixtures());
+	}
+
 	@Override public void close() {
 		active = false;
+		activityFence.incrementAndGet();
+		if (wilderness != null) wilderness.close();
+		try {
+			if (swapOverlay != null) {
+				try { overlays.remove(swapOverlay); }
+				finally { eventBus.unregister(swapOverlay); }
+			}
+		} finally {
+			try { if (objectives != null) objectives.close(); }
+			catch (RuntimeException ignored) { /* objectives retire with the session */ }
+		}
 		try {
 			if (intelligence != null) {
 				try { eventBus.unregister(intelligence); }

@@ -32,7 +32,11 @@ public final class WildernessSafety {
 			this.snapshotGeneration = snapshot.generation();
 			switch (exposure) {
 				case STANDARD: ownedPlanning = OwnedPlanning.STANDARD_RULES; break;
-				case WILDERNESS_FIGHT: case WILDERNESS_APPROACH: ownedPlanning = OwnedPlanning.NEEDS_SCOPED_DEATH_EVIDENCE; break;
+				case WILDERNESS_FIGHT: case WILDERNESS_APPROACH:
+					// The player's opt-in plus this account's verified Items Kept on Death captures lift the gate.
+					ownedPlanning = gg.feral.burrow.core.WildernessBestInBankPolicy.active()
+						? OwnedPlanning.STANDARD_RULES : OwnedPlanning.NEEDS_SCOPED_DEATH_EVIDENCE;
+					break;
 				case WILDERNESS_ACTIVITY: ownedPlanning = OwnedPlanning.ACTIVITY_REFERENCE_ONLY; break;
 				default: ownedPlanning = OwnedPlanning.UNKNOWN_ENCOUNTER;
 			}

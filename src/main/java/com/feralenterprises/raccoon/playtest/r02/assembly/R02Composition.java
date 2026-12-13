@@ -73,6 +73,8 @@ public final class R02Composition implements Disposable {
 	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
 	private OutfitPreferences outfitPreferences = OutfitPreferences.NONE;
 	public void setOutfitPreferences(OutfitPreferences preferences) { outfitPreferences = Objects.requireNonNull(preferences); }
+	private com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings wildernessSettings = com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings.NONE;
+	public void setWildernessSettings(com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings settings) { wildernessSettings = Objects.requireNonNull(settings); }
 	private final boolean nativeSettings;
 	private com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight;
 	public void setSwapHighlight(com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight) { swapHighlight = highlight; }
@@ -275,6 +277,7 @@ public final class R02Composition implements Disposable {
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public FriendsPreferences friendsPreferences() { return owner.live() && current() ? friendsPreferences : FriendsPreferences.NONE; }
 		@Override public OutfitPreferences outfitPreferences() { return owner.live() && current() ? outfitPreferences : OutfitPreferences.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings wildernessSettings() { return wildernessSettings; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 		@Override public RaccoonShell settingsShell() { return nativeSettings && route == RouteId.SETTINGS && !disposed ? shell : null; }
 		@Override public FixtureSnapshot settingsAccountSnapshot() {
