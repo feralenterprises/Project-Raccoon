@@ -127,13 +127,11 @@ public final class HostLifecycle {
 				record.event("art", look == null ? "absent (prototype painting)" : "approved pack entries=" + artPack.entries()
 					+ " images=" + look.skin.art.index().entries().size());
 				// Lane entries read private inputs: off the EDT, after the frozen package is verified.
-				LaneDiscovery.Inspection found = LaneDiscovery.inspect(laneLoader);
 				FixtureDispatcher fixtures = PlaytestSession.newDispatcher(loaded);
 				// Lane C: the verified lane item-sprite pack fills frozen bank items the package has no sprite for.
 				if (laneInputs != null) loaded.assets.withLaneSprites(LaneInputsArchive.open(Paths.get(laneInputs)));
-				List<RouteRegistration> lanes = LaneDiscovery.load(laneLoader, laneInputs == null ? null : Paths.get(laneInputs), loaded.root, fixtures);
-				record.event("lanes", "present=" + found.entries.keySet() + " absent=" + found.absent
-					+ (laneInputs == null ? " not-called=no-lane-inputs" : " routes=" + lanes.size()));
+				List<RouteRegistration> lanes = StaticLaneRegistration.load(laneInputs == null ? null : Paths.get(laneInputs), loaded.root, fixtures);
+				record.event("lanes", "static-registration" + (laneInputs == null ? " not-called=no-lane-inputs" : " routes=" + lanes.size()));
 				SwingUtilities.invokeLater(() -> mount(mine, loaded, fixtures, lanes, initialPhase, look));
 			} catch (IOException | RuntimeException e) {
 				String msg = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();

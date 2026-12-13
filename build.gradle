@@ -533,3 +533,11 @@ tasks.register('pvpTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.pvp.PvpTests'
 }
 tasks.named('check') { dependsOn 'pvpTests' }
+
+// RELEASE-003: explicit native panel registration, including negative route/ownership checks.
+tasks.register('staticLaneRegistrationTests', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.r02test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.host.StaticLaneRegistrationTests'
+}
+tasks.named('check') { dependsOn 'staticLaneRegistrationTests' }
