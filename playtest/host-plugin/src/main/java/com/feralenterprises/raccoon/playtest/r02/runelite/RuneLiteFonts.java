@@ -9,7 +9,7 @@ import java.util.Map;
 import net.runelite.client.ui.FontManager;
 
 /** Framework font roles on RuneLite's own fonts (FontManager, 1.13.8), as in the UI-004 probe. */
-final class RuneLiteFonts implements FontSource {
+public final class RuneLiteFonts implements FontSource {
 	private final Map<TextScale, Map<FontRole, Font>> cache = new EnumMap<>(TextScale.class);
 
 	@Override

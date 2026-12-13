@@ -71,6 +71,7 @@ public final class AccountStore {
 	}
 
 	private final Path dir;
+	private final RecordFiles records;
 	private final ExecutorService writer;
 	private final BiConsumer<String, String> record;
 	private final Map<String, Saved> loaded = new HashMap<>();
@@ -95,17 +96,46 @@ public final class AccountStore {
 	private final Map<String, Instant> lastWrite = new HashMap<>();
 	private final java.util.Set<String> dirty = new java.util.HashSet<>();
 
+	/** Storage behind the existing single writer. Filenames are validated opaque account record names. */
+	public interface RecordFiles {
+		Reader open(String name) throws IOException;
+		void replace(String name, Properties properties) throws IOException;
+	}
+
 	public AccountStore(Path dir, BiConsumer<String, String> record) {
-		this.dir = Objects.requireNonNull(dir);
+		this(Objects.requireNonNull(dir), new RecordFiles() {
+			@Override public Reader open(String name) throws IOException {
+				Path file = dir.resolve(name);
+				return Files.isRegularFile(file) ? Files.newBufferedReader(file, StandardCharsets.UTF_8) : null;
+			}
+
+			@Override public void replace(String name, Properties p) throws IOException {
+				Files.createDirectories(dir);
+				Path tmp = dir.resolve(name + ".tmp");
+				try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+					p.store(w, "Raccoon R02 PLAY account record (game observations only)");
+				}
+				Files.move(tmp, dir.resolve(name), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			}
+		}, record);
+	}
+
+	public AccountStore(RecordFiles records, BiConsumer<String, String> record) {
+		this(null, records, record);
+	}
+
+	private AccountStore(Path dir, RecordFiles records, BiConsumer<String, String> record) {
+		this.dir = dir;
+		this.records = Objects.requireNonNull(records);
 		this.record = Objects.requireNonNull(record);
 		// Not a daemon: a queued write still completes when the client exits (each is one small file).
 		this.writer = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "raccoon-r02-account-store"); writerThread = t; return t; });
 	}
 
 	/** The opaque key is the whole file name: "live-" and 12 hex digits, never anything else. */
-	private Path file(String key) {
+	private String file(String key) {
 		if (!key.matches("live-[0-9a-f]{12}")) throw new IllegalArgumentException("not a live account key");
-		return dir.resolve(key + ".properties");
+		return key + ".properties";
 	}
 
 	/** What this account last verified, or null while it has not been loaded yet. Never touches the disk. */
@@ -153,22 +183,21 @@ public final class AccountStore {
 	/** Background thread: the record from disk (empty for a first login; a damaged file is not trusted, never deleted). */
 	private Saved read(String key) {
 		if (readDelayMs > 0) try { Thread.sleep(readDelayMs); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-		Path f = file(key);
-		Saved s;
-		s = Saved.EMPTY;
-		if (Files.isRegularFile(f)) {
-			Properties p = new Properties();
-			try (Reader r = Files.newBufferedReader(f, StandardCharsets.UTF_8)) {
-				p.load(r);
-				s = parse(p);
-				record.accept("account-cache", "loaded " + describe(s));
-			} catch (IOException | RuntimeException e) {
-				// A damaged file is never trusted (and never deleted): this login calibrates from what it observes.
-				record.accept("account-cache", "unreadable; calibrating from live observations (" + e.getClass().getSimpleName() + ")");
-				s = Saved.EMPTY;
+		try (Reader reader = records.open(file(key))) {
+			if (reader == null) {
+				record.accept("account-cache", "first login; calibrating");
+				return Saved.EMPTY;
 			}
-		} else { record.accept("account-cache", "first login; calibrating"); }
-		return s;
+			Properties p = new Properties();
+			p.load(reader);
+			Saved saved = parse(p);
+			record.accept("account-cache", "loaded " + describe(saved));
+			return saved;
+		} catch (IOException | RuntimeException e) {
+			// A damaged file is never trusted or deleted. Calibrate from observed values.
+			record.accept("account-cache", "unreadable; calibrating from live observations (" + e.getClass().getSimpleName() + ")");
+			return Saved.EMPTY;
+		}
 	}
 
 	/** Tests: loads synchronously on the calling (non-EDT) thread. */
@@ -246,7 +275,7 @@ public final class AccountStore {
 		lastWrite.put(key, o.observedAt());
 		dirty.remove(key);
 		Properties p = format(next);
-		Path f = file(key);
+		String f = file(key);
 		submit(() -> write(f, p));
 	}
 
@@ -265,12 +294,9 @@ public final class AccountStore {
 		return changed || saved == null || (now != null && now.isAfter(saved.plus(REFRESH))) ? now : saved;
 	}
 
-	private void write(Path f, Properties p) {
+	private void write(String file, Properties p) {
 		try {
-			Files.createDirectories(f.getParent());
-			Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-			try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) { p.store(w, "Raccoon R02 PLAY account record (game observations only)"); }
-			Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			records.replace(file, p);
 			writes++;
 		} catch (IOException e) {
 			record.accept("account-cache", "not written (" + e.getClass().getSimpleName() + ")");
@@ -281,7 +307,7 @@ public final class AccountStore {
 	 * Caller must supply only bounded file work; never a client callback or an EDT wait. */
 	public synchronized boolean submitIntelligenceWork(java.util.function.Consumer<Path> work) {
 		Objects.requireNonNull(work);
-		if (intelligenceClosed || closed || intelligencePending >= MAX_INTELLIGENCE_PENDING) return false;
+		if (dir == null || intelligenceClosed || closed || intelligencePending >= MAX_INTELLIGENCE_PENDING) return false;
 		intelligencePending++;
 		try {
 			writer.execute(() -> {
@@ -298,7 +324,7 @@ public final class AccountStore {
 	/** A small reserved terminal-write budget; accepted work completes even when close follows immediately. */
 	public synchronized boolean submitFinalIntelligenceWork(java.util.function.Consumer<Path> work) {
 		Objects.requireNonNull(work);
-		if (intelligenceClosed || closed || finalIntelligencePending >= MAX_FINAL_INTELLIGENCE_PENDING) return false;
+		if (dir == null || intelligenceClosed || closed || finalIntelligencePending >= MAX_FINAL_INTELLIGENCE_PENDING) return false;
 		finalIntelligencePending++;
 		try {
 			writer.execute(() -> {
@@ -338,7 +364,7 @@ public final class AccountStore {
 		synchronized (this) {
 			if (intelligenceClosed || closed) return;
 			intelligenceClosed = true;
-			for (String key : dirty) { Properties p = format(loaded.get(key)); Path f = file(key); writer.execute(() -> write(f, p)); }
+			for (String key : dirty) { Properties p = format(loaded.get(key)); String f = file(key); writer.execute(() -> write(f, p)); }
 			dirty.clear();
 			// Readings held for a record still loading: merged (observed values win) and written by the store thread
 			// after that read; the late EDT completion is fenced by {@code closed}. Nothing here waits.

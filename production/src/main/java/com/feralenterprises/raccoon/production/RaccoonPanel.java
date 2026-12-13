@@ -1,39 +1,24 @@
 package com.feralenterprises.raccoon.production;
 
 import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Supplier;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
+import javax.swing.SwingConstants;
 import net.runelite.client.ui.PluginPanel;
 
 final class RaccoonPanel extends PluginPanel {
-	private final Map<String, Supplier<JComponent>> routes;
-	private final Set<String> mounted = new HashSet<>();
-	private final CardLayout layout = new CardLayout();
-	private final JPanel cards = new JPanel(layout);
-
-	RaccoonPanel(Map<String, Supplier<JComponent>> routes) {
-		this.routes = Map.copyOf(routes);
-		setLayout(new BorderLayout(0, 6));
-		add(new JLabel("Project Raccoon"), BorderLayout.NORTH);
-		add(cards, BorderLayout.CENTER);
-		showRoute(ProductionRoutes.HOME);
+	RaccoonPanel() {
+		super(false);
+		setLayout(new BorderLayout());
+		showStatus("Loading Trash Panda Tracker…");
 	}
 
-	/** Use a registered route ID from the accepted navigation UI on the EDT. */
-	boolean showRoute(String id) {
-		Supplier<JComponent> route = id == null ? null : routes.get(id);
-		if (route == null) return false;
-		if (!mounted.contains(id)) {
-			cards.add(route.get(), id);
-			mounted.add(id);
-		}
-		layout.show(cards, id);
-		return true;
+	void showStatus(String status) { showContent(new JLabel(status, SwingConstants.CENTER)); }
+
+	void showContent(JComponent content) {
+		removeAll();
+		add(content, BorderLayout.CENTER);
+		revalidate();
+		repaint();
 	}
 }

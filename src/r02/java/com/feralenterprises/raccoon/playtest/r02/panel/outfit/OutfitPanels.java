@@ -21,11 +21,7 @@ public final class OutfitPanels {
 		return registrations(CombatCatalog.load(laneInputs, frozenReview));
 	}
 
-	public static List<RouteRegistration> bundled() throws IOException {
-		return registrations(CombatCatalog.bundled());
-	}
-
-	private static List<RouteRegistration> registrations(CombatCatalog catalog) {
+	public static List<RouteRegistration> registrations(CombatCatalog catalog) {
 		return List.of(registration(catalog), ChroniclePanels.registration(catalog),
 			com.feralenterprises.raccoon.playtest.r02.panel.pvp.PvpPanels.registration());
 	}

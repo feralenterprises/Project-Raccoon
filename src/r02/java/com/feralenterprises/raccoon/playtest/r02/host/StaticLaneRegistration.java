@@ -4,6 +4,7 @@ import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenPackageAssets;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventurePanels;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.OutfitPanels;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
 import com.feralenterprises.raccoon.playtest.r02.panel.bank.AccountPanels;
 import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.ProgressionPanels;
 import com.feralenterprises.raccoon.playtest.r02.panel.friends.CollectionPanels;
@@ -41,7 +42,12 @@ public final class StaticLaneRegistration {
     /** Reads packaged static catalogs from the plugin classpath. Call off the EDT before mounting the routes. */
     public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher) throws IOException {
         if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
-        return complete(List.of(AdventurePanels.bundled(), OutfitPanels.bundled(), AccountPanels.bundled(),
+        return bundled(dispatcher, CombatCatalog.bundled());
+    }
+
+    public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher, CombatCatalog combat) throws IOException {
+        if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
+        return complete(List.of(AdventurePanels.bundled(), OutfitPanels.registrations(combat), AccountPanels.bundled(),
             ProgressionPanels.bundled(), CollectionPanels.bundled(dispatcher)));
     }
 

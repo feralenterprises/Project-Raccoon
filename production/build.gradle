@@ -19,6 +19,16 @@ dependencies {
 	compileOnly "net.runelite:client:${clientVersion}"
 }
 
+def nativeSources = '../playtest/host-plugin/src/main/java'
+def sharedNative = ['AccountReads.java', 'NativeAssets.java', 'RuneLiteFonts.java']
+sourceSets.main.java.srcDirs += ['../src/main/java', '../src/r02/java']
+
+tasks.named('compileJava', JavaCompile) {
+	source(fileTree(nativeSources) {
+		sharedNative.each { name -> include "**/${name}" }
+	})
+}
+
 tasks.withType(JavaCompile).configureEach {
 	options.encoding = 'UTF-8'
 	options.release.set(11)
@@ -105,4 +115,21 @@ tasks.register('stageHubSource', Sync) {
 	from('runelite-plugin.properties')
 	from('../LICENSE')
 	from('../LICENSE') { into 'src/main/resources/META-INF' }
+}
+
+configurations { integrationClient }
+dependencies { integrationClient "net.runelite:client:${clientVersion}" }
+sourceSets.test.compileClasspath += configurations.integrationClient
+
+tasks.register('bundledSidebarSmoke', JavaExec) {
+	group = 'verification'
+	description = 'Exercise normal sidebar startup and account fencing with staged catalog data.'
+	dependsOn 'testClasses'
+	def input = providers.gradleProperty('catalogJar')
+	classpath = sourceSets.test.runtimeClasspath + configurations.integrationClient + files(input)
+	mainClass = 'com.feralenterprises.raccoon.production.BundledSidebarSmoke'
+	systemProperty 'java.awt.headless', 'true'
+	doFirst {
+		if (!input.isPresent() || !file(input.get()).isFile()) throw new GradleException('Supply -PcatalogJar=/path/to/catalogs.jar')
+	}
 }

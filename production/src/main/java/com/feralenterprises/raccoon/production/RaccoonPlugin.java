@@ -1,14 +1,28 @@
 package com.feralenterprises.raccoon.production;
 
+import com.feralenterprises.raccoon.playtest.r02.runelite.NativeAssets;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import net.runelite.api.Client;
+import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.StatChanged;
+import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.util.Filepath;
 
 @PluginDescriptor(
 	name = "Trash Panda Tracker",
@@ -17,32 +31,79 @@ import net.runelite.client.ui.NavigationButton;
 	tags = {"account", "progression", "bank"}
 )
 public final class RaccoonPlugin extends Plugin {
-	@Inject
-	private ClientToolbar toolbar;
+	@Inject private ClientToolbar toolbar;
+	@Inject private Client client;
+	@Inject private ClientThread clientThread;
+	@Inject private ItemManager items;
+	@Inject private SpriteManager sprites;
 
-	// Only accessed on the Swing event dispatch thread.
+	private volatile LiveAccountReader reader;
 	private NavigationButton navigation;
+	private BundledSidebar sidebar;
+	private ExecutorService catalogWorker;
 
-	@Override
-	protected void startUp() {
-		SwingUtilities.invokeLater(() -> {
-			if (navigation != null) return;
-			navigation = NavigationButton.builder()
-				.tooltip("Trash Panda Tracker")
-				.icon(toolbarIcon())
-				.panel(new RaccoonPanel(ProductionRoutes.create()))
-				.build();
-			toolbar.addNavigation(navigation);
+	@Override protected void startUp() {
+		RaccoonPanel panel = new RaccoonPanel();
+		NativeAssets assets = new NativeAssets(sprites, items);
+		BundledSidebar session = new BundledSidebar();
+		LiveAccountReader account = new LiveAccountReader(client, items, session.dispatch);
+		sidebar = session;
+		reader = account;
+		navigation = NavigationButton.builder()
+			.tooltip("Trash Panda Tracker").icon(toolbarIcon()).panel(panel).build();
+		toolbar.addNavigation(navigation);
+		catalogWorker = Executors.newSingleThreadExecutor(runnable -> {
+			Thread worker = new Thread(runnable, "tpt-catalog-load");
+			worker.setDaemon(true);
+			return worker;
+		});
+		catalogWorker.execute(() -> {
+			try {
+				BundledSidebar.Catalogs catalogs = BundledSidebar.Catalogs.load();
+				Filepath directory = getPluginDirectory().joinSegment("accounts");
+				SwingUtilities.invokeLater(() -> {
+					if (sidebar == session) session.mount(catalogs, directory, assets, panel);
+				});
+			} catch (IOException | RuntimeException e) {
+				SwingUtilities.invokeLater(() -> {
+					if (sidebar == session) panel.showStatus("Trash Panda Tracker could not load its catalogs.");
+				});
+			}
+		});
+		clientThread.invokeLater(() -> {
+			if (reader == account) account.gameState(client.getGameState());
 		});
 	}
 
-	@Override
-	protected void shutDown() {
-		SwingUtilities.invokeLater(() -> {
-			if (navigation == null) return;
-			toolbar.removeNavigation(navigation);
-			navigation = null;
-		});
+	@Override protected void shutDown() {
+		reader = null;
+		BundledSidebar session = sidebar;
+		sidebar = null;
+		if (catalogWorker != null) catalogWorker.shutdownNow();
+		catalogWorker = null;
+		if (session != null) session.close();
+		if (navigation != null) toolbar.removeNavigation(navigation);
+		navigation = null;
+	}
+
+	@Subscribe public void onGameStateChanged(GameStateChanged event) {
+		LiveAccountReader account = reader;
+		if (account != null) account.gameState(event.getGameState());
+	}
+
+	@Subscribe public void onGameTick(GameTick event) {
+		LiveAccountReader account = reader;
+		if (account != null) account.gameTick();
+	}
+
+	@Subscribe public void onStatChanged(StatChanged event) {
+		LiveAccountReader account = reader;
+		if (account != null) account.changed();
+	}
+
+	@Subscribe public void onItemContainerChanged(ItemContainerChanged event) {
+		LiveAccountReader account = reader;
+		if (account != null) account.containerChanged(event);
 	}
 
 	private static BufferedImage toolbarIcon() {

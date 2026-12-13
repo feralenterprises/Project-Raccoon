@@ -4,7 +4,7 @@ Owner authorized Plugin Hub work after the v1.0.0 source release. Baseline: 657d
 
 ## Submission status: BLOCKED — not yet submitted
 
-The root build makes the UI framework, not an installable TPT plugin. The production project carried forward from #16 is a shell, not a replacement for the 12-panel native build. Do not create a Hub marker pointing at the source release or this incomplete shell.
+The root build makes the UI framework, not an installable TPT plugin. The production project now mounts the registered native panels from staged classpath catalogs and observes the normal RuneLite client. The v1.0 services and public resources are still being integrated. The Hub marker needs the complete public source root and verified commit.
 
 ### Static catalog checkpoint
 
@@ -25,6 +25,26 @@ jar --create --file production/build/catalog-review.jar -C production/build/cata
 The smoke test opens all 15 registered routes, including utility destinations, in headless Swing. The test starts
 with a synthetic account key and empty account evidence. It qualifies catalog loading and panel mounting independently
 of the dev archive, and leaves signed-in observations and production startup to the integrated release tests.
+
+### Normal-client integration checkpoint
+
+The production entry point loads the static catalogs on its own worker and mounts the shared sidebar on Swing. Client
+events reach the existing live dispatch and account-scope fence. The candidate captures levels, XP, carried and worn
+items, witnessed bank reads, and their native item descriptions. The base account record uses the same merge rules as
+playtest and writes through RuneLite's `Filepath` under the plugin data folder. Logout and hops remove the active
+account's presentation. All observations are local. This candidate still uses fallback art where the final resources
+are absent.
+
+```sh
+./gradlew -p production compileJava
+./gradlew -p production bundledSidebarSmoke -PcatalogJar=/absolute/path/to/catalog-review.jar
+./gradlew hostTests liveTests accountCacheTests staticLaneRegistrationTests
+```
+
+The smoke runs against the pinned RuneLite libraries, with synthetic account keys and an isolated file directory.
+Live central intelligence, Best in Bank and pre-pot services, Activity and PvP event adapters, and their associated
+settings remain to be connected to the normal host. Source selection for the standard Hub build and a signed-in
+normal-client smoke are also pending.
 
 ### Acceptance gates
 

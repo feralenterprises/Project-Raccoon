@@ -1,0 +1,129 @@
+package com.feralenterprises.raccoon.production;
+
+import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenDataset;
+import com.feralenterprises.raccoon.playtest.r02.assembly.R02Composition;
+import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureClock;
+import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
+import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
+import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
+import com.feralenterprises.raccoon.playtest.r02.host.ClientPhase;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveFrame;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import com.feralenterprises.raccoon.playtest.r02.host.StaticLaneRegistration;
+import com.feralenterprises.raccoon.playtest.r02.panel.bank.BankInputs;
+import com.feralenterprises.raccoon.playtest.r02.panel.bank.LaneInputs;
+import com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatCatalog;
+import com.feralenterprises.raccoon.playtest.r02.runelite.RuneLiteFonts;
+import com.feralenterprises.raccoon.playtest.r02.shared.RouteRegistration;
+import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.ui.asset.AssetProvider;
+import com.feralenterprises.raccoon.ui.component.StateNotice;
+import com.feralenterprises.raccoon.ui.theme.UiContext;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import java.util.stream.Collectors;
+import net.runelite.client.util.Filepath;
+
+/** Owns one installed sidebar session. The live fence is shared with the isolated host. */
+final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
+	static final class Catalogs {
+		final FixtureDispatcher dispatcher;
+		final List<RouteRegistration> routes;
+
+		Catalogs(FixtureDispatcher dispatcher, List<RouteRegistration> routes) {
+			this.dispatcher = dispatcher;
+			this.routes = routes;
+		}
+
+		static Catalogs load() throws IOException {
+			CombatCatalog combat = CombatCatalog.bundled();
+			List<EncounterDef> encounters = combat.encounters().stream().map(row -> new EncounterDef(
+				row.key, row.name, row.category, row.rank == 0 ? null : row.difficulty,
+				row.key.equals("dagannoth-kings") ? FrozenDataset.DAGANNOTH_KC_KEYS : List.of(row.key)))
+				.collect(Collectors.toUnmodifiableList());
+			Registry registry = new Registry(BankInputs.load(LaneInputs.bundled()).itemDefinitions(), encounters);
+			FixtureDispatcher dispatcher = new FixtureDispatcher(registry, new FixtureClock(Instant.now()));
+			return new Catalogs(dispatcher, StaticLaneRegistration.bundled(dispatcher, combat));
+		}
+	}
+
+	final LiveDispatch dispatch = new LiveDispatch(this, LiveDispatch.swing());
+	private R02Composition composition;
+	private LiveFrame frame;
+	private AccountStore store;
+	private ClientPhase phase = ClientPhase.SUSPENDED;
+	private LiveObservation pending;
+	private int epoch;
+	private boolean closed;
+
+	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel) {
+		if (closed) return;
+		R02Assets panelAssets = new R02Assets() {
+			@Override public BufferedImage art(String id) { return null; }
+			@Override public BufferedImage item(int id) { return assets.itemIcon(id, 1, panel::repaint); }
+			@Override public BufferedImage skillIcon(String skill) { return null; }
+			@Override public BufferedImage portrait(String encounter) { return null; }
+		};
+		UiContext ui = new UiContext(new RuneLiteFonts(), assets);
+		catalogs.dispatcher.restrictToLiveAccounts(dispatch::acceptsAccount);
+		composition = new R02Composition(ui, catalogs.dispatcher, panelAssets, catalogs.routes, true);
+		store = new AccountStore(new AccountFiles(accountDirectory), (event, detail) -> { });
+		frame = new LiveFrame(catalogs.dispatcher, () -> ++epoch, (event, detail) -> { }, store);
+		frame.setAccountCheck(dispatch::acceptsAccount);
+		panel.showContent(composition.shell());
+		LiveObservation waiting = pending;
+		accountUnavailable();
+		if (waiting != null) live(waiting);
+	}
+
+	@Override public void phase(ClientPhase newPhase) {
+		if (!closed && phase != newPhase) {
+			phase = newPhase;
+			accountUnavailable();
+		}
+	}
+
+	@Override public void accountUnavailable() {
+		pending = null;
+		if (frame == null || closed) return;
+		frame.reset();
+		StateNotice.Presence notice = phase == ClientPhase.OPEN ? StateNotice.Presence.SIGNED_OUT
+			: phase == ClientPhase.TRANSITION ? StateNotice.Presence.RECONNECTING : StateNotice.Presence.WAITING;
+		composition.accountUnavailable(notice, ++epoch);
+		composition.shell().setFootnote(phase == ClientPhase.OPEN ? "Signed out" : "Waiting for account data", false);
+	}
+
+	@Override public void live(LiveObservation observation) {
+		if (closed || phase != ClientPhase.AUTHENTICATED || !dispatch.acceptsAccount(observation.accountKey())) return;
+		if (frame == null) {
+			pending = observation;
+			return;
+		}
+		if (frame.publish(observation)) {
+			String displayName = observation.displayName();
+			composition.shell().setFootnote((displayName == null ? "Your account" : displayName) + " · Live", true);
+		}
+	}
+
+	@Override public void close() {
+		if (closed) return;
+		closed = true;
+		pending = null;
+		try {
+			if (frame != null) frame.end();
+		} finally {
+			try {
+				if (composition != null) {
+					try { composition.dispose(); }
+					finally { composition.fixtures().retire(); }
+				}
+			} finally {
+				if (store != null) store.close();
+			}
+		}
+	}
+}

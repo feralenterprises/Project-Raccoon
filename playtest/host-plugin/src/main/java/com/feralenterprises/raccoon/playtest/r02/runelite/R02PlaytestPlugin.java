@@ -786,38 +786,10 @@ public class R02PlaytestPlugin extends Plugin {
 	}
 
 	/** Client thread: the bank interface is open (its root widget is shown). */
-	static boolean bankOpen(Client client) {
-		try {
-			net.runelite.api.widgets.Widget root = client.getWidget(BANK_ROOT);
-			return client.getGameState() == GameState.LOGGED_IN && root != null && !root.isHidden();
-		} catch (RuntimeException e) { return false; }
-	}
+	static boolean bankOpen(Client client) { return AccountReads.bankOpen(client); }
 
-	/** Raw client facts for the bank gate (client thread). A missing or unfilled container is null, never empty. */
 	static com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Raw rawBank(Client client, ItemManager items) {
-		try {
-			boolean in = client.getGameState() == GameState.LOGGED_IN;
-			long before = client.getAccountHash();
-			net.runelite.api.widgets.Widget root = client.getWidget(BANK_ROOT), list = client.getWidget(BANK_ITEMS), pin = client.getWidget(BANK_PIN);
-			ItemContainer c = client.getItemContainer(InventoryID.BANK);
-			java.util.List<com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot> slots = null;
-			if (c != null && c.getItems() != null) {
-				slots = new java.util.ArrayList<>(c.getItems().length);
-				for (Item i : c.getItems()) {
-					if (i == null) { slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(-1, 0, true)); continue; }
-					boolean def = i.getId() <= 0 || i.getQuantity() <= 0 || items.getItemComposition(i.getId()) != null;
-					slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(i.getId(), i.getQuantity(), def));
-				}
-			}
-			int tabs = 0;
-			for (int k = 0; k < BANK_TABS; k++) { int v = client.getVarbitValue(BANK_TAB_1 + k); if (v < 0) { tabs = -1; break; } tabs += v; }
-			boolean still = client.getGameState() == GameState.LOGGED_IN;
-			long after = client.getAccountHash();
-			return new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Raw(in && still, root != null && !root.isHidden(), list != null && !list.isHidden(),
-				pin != null && !pin.isHidden(), before, after, slots, tabs);
-		} catch (RuntimeException e) {
-			return null;
-		}
+		return AccountReads.rawBank(client, items);
 	}
 
 	/** Client thread: descriptions for a set of IDs (names and categories cached; prices read now). */
@@ -916,53 +888,13 @@ public class R02PlaytestPlugin extends Plugin {
 			Map<Integer, Long> wornEvent, Map<Integer, Long> invEvent, String carriedAccount,
 			java.util.function.IntFunction<com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> describe,
 			Map<Integer, com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem> bankItems, boolean wornEmpty, boolean invEmpty, Instant now) {
-		long hash = client.getAccountHash();
-		if (hash == -1) return null;
-		String key = LiveObservation.accountKey(hash);
-		Player p = client.getLocalPlayer();
-		LiveObservation.Builder b = LiveObservation.builder(key, now).displayName(p == null ? null : p.getName()).banking(bankOpen(client));
-		// BIB-001: members equipment is usable only on a members world (a free world never; unread stays unknown).
-		java.util.EnumSet<net.runelite.api.WorldType> world = client.getWorldType();
-		if (world != null) b.membersWorld(world.contains(net.runelite.api.WorldType.MEMBERS));
-		for (Skill s : Skill.values()) {
-			int level = client.getRealSkillLevel(s);
-			int xp = client.getSkillExperience(s);
-			if (level > 0) b.skill(s.name(), level, xp == 0 && level > 1 ? -1 : xp);
-		}
-		// The client's own container first; otherwise the copy its change event delivered to this same account.
-		boolean mine = key.equals(carriedAccount);
-		Map<Integer, Long> worn = read(client.getItemContainer(InventoryID.WORN)), inv = read(client.getItemContainer(InventoryID.INV));
-		if (worn == null && mine) worn = wornEvent;
-		if (worn == null && wornEmpty) worn = java.util.Collections.emptyMap();
-		if (inv == null && mine) inv = invEvent;
-		if (inv == null && invEmpty) inv = java.util.Collections.emptyMap();
-		if (worn != null) b.equipment(worn);
-		if (inv != null) b.inventory(inv);
-		boolean bankMine = bank != null && key.equals(bankAccount);
-		if (bankMine) b.bank(bank, bankAt);
-		// The bank's descriptions were made once when it was accepted (not on every XP drop); carried items are few.
-		if (bankMine && bankItems != null) bankItems.forEach(b::item);
-		else if (bankMine && describe != null) for (int id : bank.keySet()) { com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe.apply(id); if (d != null) b.item(id, d); }
-		if (describe != null) {
-			java.util.Set<Integer> ids = new java.util.LinkedHashSet<>();
-			if (worn != null) ids.addAll(worn.keySet());
-			if (inv != null) ids.addAll(inv.keySet());
-			for (int id : ids) { com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem d = describe.apply(id); if (d != null) b.item(id, d); }
-		}
-		return b.build();
+		return AccountReads.observe(client, bank, bankAt, bankAccount, wornEvent, invEvent, carriedAccount,
+			describe, bankItems, wornEmpty, invEmpty, now);
 	}
 
-	/** A container's items, or null when the client has not loaded it (missing is unknown, never empty). */
-	private static Map<Integer, Long> read(ItemContainer c) {
-		return c == null || c.getItems() == null ? null : items(c);
-	}
+	private static Map<Integer, Long> read(ItemContainer container) { return AccountReads.read(container); }
 
-	private static Map<Integer, Long> items(ItemContainer c) {
-		Map<Integer, Long> out = new LinkedHashMap<>();
-		if (c == null || c.getItems() == null) return out;
-		for (Item i : c.getItems()) if (i != null && i.getId() > 0 && i.getQuantity() > 0) out.merge(i.getId(), (long) i.getQuantity(), Long::sum);
-		return out;
-	}
+	private static Map<Integer, Long> items(ItemContainer container) { return AccountReads.items(container); }
 
 	/** Native item naming check, once per run, when the game cache is loaded (login screen). Client thread. */
 	private void maybeAudit(GameState state) {
