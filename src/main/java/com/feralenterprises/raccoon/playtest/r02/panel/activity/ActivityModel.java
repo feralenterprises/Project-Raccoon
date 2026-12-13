@@ -40,7 +40,7 @@ final class ActivityModel {
 	}
 	static final String DATA_DETAILS_2 = "Current-login scope only. Historical sessions belong in Feral Files.";
 	private static final Set<Mode> PAUSED = EnumSet.of(Mode.IDLE, Mode.BANKING, Mode.TRAVEL, Mode.PAUSED);
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK).withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK).withZone(java.time.ZoneId.systemDefault());
 
 	/** A headline metric: value null means unavailable. */
 	static final class Metric {

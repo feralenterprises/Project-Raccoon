@@ -49,7 +49,7 @@ final class BankModel {
 	private static final Set<Integer> HERBLORE_VIALS = Set.of(227, 228, 229, 230, 22446, 22447); // water, empty, blood
 
 	enum Sort {
-		ID("Item ID ↑"), NAME("Name A–Z"), QUANTITY("Quantity ↓"), VALUE("Est. value ↓");
+		VALUE("Value ↓"), QUANTITY("Quantity ↓"), NAME("Name A–Z"), ID("Item ID ↑");
 
 		final String label;
 
@@ -59,8 +59,8 @@ final class BankModel {
 	/** Frozen {@code bankRender} note for an incomplete observation that keeps the earlier complete capture. */
 	static final String RETAINED_NOTE = "Incomplete capture discarded. Showing the earlier complete snapshot only; present ownership is unknown.";
 
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
-	private static final DateTimeFormatter LIVE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm:ss 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm z", Locale.UK).withZone(java.time.ZoneId.systemDefault());
+	private static final DateTimeFormatter LIVE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm:ss z", Locale.UK).withZone(java.time.ZoneId.systemDefault());
 
 	/** One observed item type. */
 	static final class Row {
@@ -114,11 +114,11 @@ final class BankModel {
 		boolean capturedHere = live && LiveSnapshots.bankCapturedThisSession(bank);
 		boolean restored = live && state == State.HISTORICAL && AccountStore.SAVED_SOURCE.equals(bank.source());
 		statusLabel = capturedHere ? "Captured" : restored ? "Saved" : info[0];
-		statusNote = capturedHere ? "Complete capture from this session. Current contents may differ."
-			: restored ? "Restored from an earlier complete capture. Current contents are unknown."
+		statusNote = capturedHere ? "Saved when you last opened your bank this session."
+			: restored ? "From your last saved bank. Open your bank to update it."
 			: state == State.INCOMPLETE && complete != null ? RETAINED_NOTE : info[1];
 		boolean shown = complete != null;
-		observed = shown ? "Last verified: " + (live ? LIVE_TIME : TIME).format(complete.observedAt()) : "Last verified: unavailable";
+		observed = shown ? "Updated " + (live ? LIVE_TIME : TIME).format(complete.observedAt()) : "Open your bank in game to load it";
 		if (shown) {
 			List<Row> rows = new ArrayList<>();
 			for (Map.Entry<Integer, Long> e : complete.items().entrySet()) rows.add(row(e.getKey(), e.getValue(), registry, in, s));
@@ -126,24 +126,24 @@ final class BankModel {
 			items = Collections.unmodifiableList(rows);
 		} else items = null;
 		countText = items == null ? "Unknown" : fmt(items.size());
-		countLabel = current ? "Verified item types" : items != null ? "Last seen types" : "Item types";
+		countLabel = "Item types";
 		if (items == null) {
 			valueText = "Unknown";
 			valueLabel = "Value estimate";
-			valueNote = "No valuation without a complete snapshot.";
+			valueNote = "Open your bank to value it.";
 		} else {
 			long value = 0;
 			int priced = 0;
 			for (Row r : items) if (r.unitPrice != null) { value += r.stackValue(); priced++; }
 			int unpriced = items.size() - priced;
 			valueText = priced > 0 || items.isEmpty() ? gp(value) : "Unknown";
-			valueLabel = unpriced > 0 ? "Partial estimate" : "Value estimate";
-			valueNote = (unpriced > 0 ? priced + "/" + items.size() + " types priced · " : "")
-				+ (s.scope().live() ? "RuneLite Grand Exchange guide prices; unpriced items are not counted." : "Illustrative prices, not live GE values.");
+			valueLabel = unpriced > 0 ? "Estimated value" : "Value";
+			valueNote = (s.scope().live() ? "Grand Exchange guide prices" : "Illustrative prices, not live GE values")
+				+ (unpriced > 0 ? " · " + fmt(unpriced) + " untradeable or unpriced item" + (unpriced == 1 ? "" : "s") + " not counted." : ".");
 		}
-		accountNote = account == null ? "No active account · Offline demo"
-			: (s.scope().live() ? "Live account" : "Demo account " + account) + " · " + (current ? "Current observation" : items != null ? "Last verified only" : "No verified snapshot");
-		quantityLabel = current ? "Quantity" : "Last seen";
+		accountNote = account == null ? "Not logged in"
+			: (s.scope().live() ? "" : "Demo account " + account + " · ") + (current ? "Up to date" : items != null ? "Saved bank" : "Bank not loaded yet");
+		quantityLabel = "Quantity";
 	}
 
 	static BankModel of(FixtureSnapshot s, Registry registry, BankInputs in) { return new BankModel(s, registry, in); }

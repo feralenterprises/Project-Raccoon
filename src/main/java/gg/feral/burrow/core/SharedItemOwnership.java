@@ -334,17 +334,17 @@ public final class SharedItemOwnership {
         }
         if (ownedExact > 0) {
             String have = unit == AmountUnit.DOSES
-                ? ownedExactDoses + " of " + amount + " doses on the requested item"
+                ? ownedExactDoses + " of " + amount + " doses"
                 : ownedExact + " of " + amount + " vials";
-            String note = "Short: " + have + " observed; a different potion was not substituted";
+            String note = "Short: you have " + have + "";
             return new Resolution(Verdict.EXACT, false, itemId, amount, unit, substitution,
                 family == null ? null : family.key(), exactStacks, familyStacks, null,
                 ownedExact, ownedExactDoses, ownedFamily, false, note);
         }
         String note = ownedFamily > 0
-            ? "Owned doses of this potion do not cover the request as one accepted variant; a different potion was not substituted"
-            : "Not observed in the verified bank, inventory, or worn gear";
-        if (refusedCrossItem) note = "Not observed. No dose family for this item; a different item was not substituted.";
+            ? "You have some doses of this potion, but not enough of one kind"
+            : "Not in your bank, inventory or worn gear";
+        if (refusedCrossItem) note = "Not in your bank, inventory or worn gear.";
         return new Resolution(Verdict.UNAVAILABLE, false, itemId, amount, unit, substitution,
             family == null ? null : family.key(), exactStacks, familyStacks, null,
             ownedExact, ownedExactDoses, ownedFamily, false, note);
@@ -488,38 +488,34 @@ default: throw new IncompatibleClassChangeError();
     private static String satisfiedNote(BankEvidence evidence, int requestedId, int chosenId, DoseFamily family,
                                         boolean prepot, Trust bankTrust, Trust carriedTrust) {
         if (prepot && chosenId != requestedId) {
-            return "Pre-pot prefers the lowest owned dose of " + family.name() + ": "
-                + family.doseOf(chosenId) + "-dose item " + chosenId
-                + " instead of " + family.doseOf(requestedId) + "-dose item " + requestedId
-                + ". A different potion was not substituted.";
+            return "Uses your " + family.name() + "(" + family.doseOf(chosenId) + ") first, the lowest dose you have.";
         }
         if (chosenId != requestedId) {
-            return "Same potion only: " + family.doseOf(chosenId) + "-dose item " + chosenId
-                + " instead of " + family.doseOf(requestedId) + "-dose item " + requestedId
-                + ". A different potion was not substituted.";
+            return "Uses your " + family.name() + "(" + family.doseOf(chosenId) + ") in place of the ("
+                + family.doseOf(requestedId) + ").";
         }
         boolean bank = bankTrust == Trust.VERIFIED && evidence.bank().getOrDefault(chosenId, 0) > 0;
         boolean inventory = carriedTrust == Trust.VERIFIED && evidence.inventory().getOrDefault(chosenId, 0) > 0;
         boolean worn = carriedTrust == Trust.VERIFIED && evidence.equipment().getOrDefault(chosenId, 0) > 0;
         int places = (bank ? 1 : 0) + (inventory ? 1 : 0) + (worn ? 1 : 0);
-        if (places > 1) return "Exact item observed across bank, inventory, or worn gear";
-        if (inventory) return "Exact item observed in inventory";
-        if (worn) return "Exact item observed in worn gear";
-        if (bank) return "Exact item observed in the bank";
-        return "Exact item observed";
+        if (places > 1) return "In your bank and on you";
+        if (inventory) return "In your inventory";
+        if (worn) return "Worn";
+        if (bank) return "In your bank";
+        return "Owned";
     }
 
     private static String unverifiedNote(BankEvidence evidence, Trust bankTrust, Trust carriedTrust) {
         if (evidence == null || !evidence.planningInput())
-            return "Bank evidence is missing or not a verified snapshot";
+            return "Open your bank so TPT can check this";
         if (evidence.stale() && carriedTrust != Trust.VERIFIED)
-            return "Stale bank evidence cannot prove current ownership";
+            return "Your saved bank is out of date; open your bank to check";
         if (bankTrust == Trust.HISTORICAL && carriedTrust != Trust.VERIFIED)
-            return "Historical bank memory is not current ownership and is not withdrawable";
+            return "Based on your saved bank; open your bank to confirm";
         if (carriedTrust != Trust.VERIFIED)
-            return "Inventory and worn gear were not observed; absence is not proven";
+            return "Log in so TPT can check your inventory and worn gear";
         if (bankTrust != Trust.VERIFIED)
-            return "Bank contents are not a current verified read";
-        return "Ownership is unverified";
+            return "Open your bank so TPT can check this";
+        return "Not confirmed yet";
     }
 }

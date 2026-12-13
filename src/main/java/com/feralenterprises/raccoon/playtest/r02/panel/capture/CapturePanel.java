@@ -35,7 +35,7 @@ import javax.swing.border.EmptyBorder;
 final class CapturePanel extends StackPanel implements Disposable {
 	static final String HOW = "Raccoon reads supported game signals while you play. Collection Log sync runs when you request it. "
 		+ "Each source records when it was last complete.";
-	private static final DateTimeFormatter UTC_TIME = DateTimeFormatter.ofPattern("d MMM HH:mm 'UTC'").withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter UTC_TIME = DateTimeFormatter.ofPattern("d MMM HH:mm z").withZone(java.time.ZoneId.systemDefault());
 
 	private final RouteContext context;
 	private final UiContext uiContext;

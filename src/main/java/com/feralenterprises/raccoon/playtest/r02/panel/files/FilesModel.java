@@ -31,7 +31,7 @@ final class FilesModel {
 
 	static final String[] FILTERS = {"All", "Combat", "Skilling", "Progress"};
 	// Owner live audit 2026-12-12: session times were UTC with no label beside local-time Settings; labelled like Bank Memory.
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm z", Locale.UK).withZone(java.time.ZoneId.systemDefault());
 
 	/** Presentation for saved records, keyed {@code account/id}. Display only; never evidence. */
 	static final class Presentation {

@@ -31,8 +31,8 @@ final class CaptureModel {
 		State(String label) { this.label = label; }
 	}
 
-	private static final DateTimeFormatter LIVE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm:ss 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm 'UTC'", Locale.UK).withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter LIVE_TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm:ss z", Locale.UK).withZone(java.time.ZoneId.systemDefault());
+	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm z", Locale.UK).withZone(java.time.ZoneId.systemDefault());
 
 	/** One source row. */
 	static final class Row {

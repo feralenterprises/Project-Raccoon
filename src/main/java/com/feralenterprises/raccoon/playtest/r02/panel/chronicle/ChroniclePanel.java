@@ -62,7 +62,7 @@ import static com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.*;
 final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, com.feralenterprises.raccoon.ui.lifecycle.Disposable {
 	private javax.swing.JDialog manualEditor;
 	private static final List<String> STYLES = List.of("all", "melee", "ranged", "magic");
-	private static final DateTimeFormatter UTC_DATE = DateTimeFormatter.ofPattern("dd MMM · HH:mm 'UTC'", Locale.ROOT).withZone(ZoneOffset.UTC);
+	private static final DateTimeFormatter UTC_DATE = DateTimeFormatter.ofPattern("dd MMM · HH:mm z", Locale.ROOT).withZone(java.time.ZoneId.systemDefault());
 	private static final String KINGS = "dagannoth-kings";
 
 	private enum Sort {

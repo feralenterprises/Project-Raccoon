@@ -222,6 +222,12 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		return c;
 	}
 
+	/** A conversion step (logs to planks) gives no XP itself; say what it makes instead of "0 XP". */
+	private String methodGain(Recipe m) {
+		if (m.xp <= 0 && m.outputId != null) return "makes " + data.displayId(m.outputId);
+		return XpEngine.money(m.xp) + " XP";
+	}
+
 	private JComponent resource(XpEngine.Entry e, boolean known) {
 		StackPanel p = new StackPanel(3);
 		p.setOpaque(false);
@@ -235,7 +241,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		p.add(check("ignore:" + e.key, "Ignore", e.ignored, on -> { if (on) o.ignored.add(e.key); else o.ignored.remove(e.key); }));
 		if (!e.eligible.isEmpty()) {
 			RDropdown<Recipe> method = new RDropdown<>(uiContext, "Method for " + data.displayId(e.items.ids[0]), e.eligible,
-				m -> m.name + " · L" + m.level + " · " + XpEngine.money(m.xp) + " XP", m -> {
+				m -> m.name + " · L" + m.level + " · " + methodGain(m), m -> {
 					o.choices.put(e.key, m.key);
 					focusAfter = "xp-method-" + e.key;
 					render();
@@ -256,6 +262,8 @@ final class XpStashPanel extends StackPanel implements Disposable {
 				int level = e.all.stream().mapToInt(m -> m.level).min().orElse(1);
 				p.add(text("xp-gate-" + e.key, "Requires level " + level));
 			}
+			else if (e.chosen.xp <= 0 && e.chosen.outputId != null)
+				p.add(text("xp-estimate-" + e.key, "Makes " + data.displayId(e.chosen.outputId) + "; its XP counts when you use those."));
 			else p.add(line(e.chosen.rng ? "Expected XP · RNG" : "Estimated XP", known ? XpEngine.money(e.xp) : "Unavailable", "xp-estimate-" + e.key));
 		}
 		if (o.limit && known && !e.ignored) p.add(line("Actions under current limits", XpEngine.money(e.runs), "xp-runs-" + e.key));

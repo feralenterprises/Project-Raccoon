@@ -83,7 +83,7 @@ final class BankPanel extends StackPanel implements Disposable {
 	private BankModel model;
 	private FixtureSnapshot lastSnapshot;
 	private String category = BankModel.UNFILTERED, query = "";
-	private BankModel.Sort order = BankModel.Sort.ID;
+	private BankModel.Sort order = BankModel.Sort.VALUE;
 	private boolean grid = true;
 	private Integer selected;
 

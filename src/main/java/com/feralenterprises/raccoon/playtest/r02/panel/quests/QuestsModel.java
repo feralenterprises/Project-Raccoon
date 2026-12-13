@@ -27,7 +27,7 @@ final class QuestsModel {
 	static final String[] TIERS = {"Easy", "Medium", "Hard", "Elite"};
 
 	enum State {
-		COMPLETE("Complete"), PROGRESS("In progress"), NOT_STARTED("Not started"), UNKNOWN("Unknown");
+		COMPLETE("Complete"), PROGRESS("In progress"), NOT_STARTED("Not started"), UNKNOWN("Not synced");
 
 		final String label;
 
@@ -78,8 +78,8 @@ final class QuestsModel {
 		signedIn = s.scope().signedIn();
 		long complete = signedIn ? data.quests.stream().filter(q -> quest(q.name) == State.COMPLETE).count() : 0;
 		boolean any = signedIn && data.quests.stream().anyMatch(q -> quest(q.name) != State.UNKNOWN);
-		coverage = !signedIn ? "Account evidence unavailable" : any ? "Partial quest observations" : "Quest observations unknown";
-		countText = any ? complete + " verified complete" : "No verified total";
+		coverage = !signedIn ? "Log in to see your quests" : any ? "Synced from your quest list" : "Open your quest list in game to sync";
+		countText = any ? complete + " of " + data.quests.size() + " complete" : "Completion not synced yet";
 	}
 
 	static QuestsModel of(FixtureSnapshot s, PathfinderData data) { return new QuestsModel(s, data); }
@@ -98,12 +98,12 @@ final class QuestsModel {
 	State diary(String region, String tier) { return signedIn ? state(snapshot.diary(region + " " + tier)) : State.UNKNOWN; }
 
 	String diaryCoverage() {
-		if (!signedIn) return "Account evidence unavailable";
+		if (!signedIn) return "Log in to see your diaries";
 		int observed = 0;
 		for (String region : REGIONS) for (String tier : TIERS)
 			if (diary(region, tier) != State.UNKNOWN) observed++;
-		if (observed == 0) return "Diary tier observations unknown";
-		return observed + " of " + REGIONS.length * TIERS.length + " diary tiers observed";
+		if (observed == 0) return "Open your diaries in game to sync";
+		return observed + " of " + REGIONS.length * TIERS.length + " diary tiers synced";
 	}
 
 	/** Diary tier count: "n/m complete" only when every listed region has verified evidence for the tier, else Unknown. */
@@ -117,8 +117,27 @@ final class QuestsModel {
 
 	List<PathfinderData.Quest> quests(String search, String status, String kind) {
 		String q = search.toLowerCase(Locale.ROOT);
-		return data.quests.stream().filter(r -> (kind.equals("all") || r.kind.equals(kind)) && (status.equals("all") || quest(r.name).name().equals(status))
-			&& r.name.toLowerCase(Locale.ROOT).contains(q)).sorted((a, b) -> a.id - b.id).collect(Collectors.toList());
+		return data.quests.stream().filter(r -> (kind.equals("all") || r.kind.equals(kind)) && statusMatches(quest(r.name), status)
+			&& r.name.toLowerCase(Locale.ROOT).contains(q))
+			.sorted(java.util.Comparator.comparingInt((PathfinderData.Quest r) -> rank(quest(r.name))).thenComparingInt(r -> r.id))
+			.collect(Collectors.toList());
+	}
+
+	/** "todo" is everything not complete. */
+	static boolean statusMatches(State state, String status) {
+		if (status.equals("all")) return true;
+		if (status.equals("todo")) return state != State.COMPLETE;
+		return state.name().equals(status);
+	}
+
+	/** What is left comes first: in progress, then not started, then unknown, then complete. */
+	private static int rank(State state) {
+		switch (state) {
+			case PROGRESS: return 0;
+			case NOT_STARTED: return 1;
+			case UNKNOWN: return 2;
+			default: return 3;
+		}
 	}
 
 	List<String> regions(String search, String region) {

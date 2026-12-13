@@ -51,8 +51,8 @@ import javax.swing.border.EmptyBorder;
  * level. States come only from shared evidence. Functional build on shared components.
  */
 final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
-	private static final String[][] STATUSES = {{"all", "All statuses"}, {"COMPLETE", "Complete"}, {"PROGRESS", "In progress"},
-		{"NOT_STARTED", "Not started"}, {"UNKNOWN", "Unknown"}};
+	private static final String[][] STATUSES = {{"todo", "Still to do"}, {"all", "All quests"}, {"COMPLETE", "Complete"}, {"PROGRESS", "In progress"},
+		{"NOT_STARTED", "Not started"}, {"UNKNOWN", "Not synced"}};
 	private static final String[][] KINDS = {{"all", "All types"}, {"quest", "Quests"}, {"miniquest", "Miniquests"}, {"subquest", "Subquests"}};
 	private static final Set<String> CURATED_REQUIREMENTS = Set.of("Song of the Elves", "Dragon Slayer II");
 
@@ -67,7 +67,7 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 	private final Set<String> closedTiers = new HashSet<>();
 	private QuestsModel model;
 	private boolean diaryTab;
-	private String query = "", status = "all", kind = "all", region = "all", tier = "all";
+	private String query = "", status = "todo", kind = "all", region = "all", tier = "all";
 	private Integer selectedQuest;
 	private String selectedRegion, selectedTier, focusAfter;
 	private Runnable onBackChanged = () -> { };
@@ -164,8 +164,8 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 			}
 			add(results);
 			renderResults();
-			add(text("qd-note", FontRole.SMALL, Tone.MUTED, (diaryTab ? "Tier progress and archived task lists · individual task observations unavailable."
-				: "Archived quest-order records, not a certified complete quest list.") + " · Read-only"));
+			add(text("qd-note", FontRole.SMALL, Tone.MUTED, diaryTab ? "Shows tier progress; individual diary tasks aren't tracked yet."
+				: "Quest list follows the OSRS Wiki quest order."));
 		}
 		revalidate();
 		repaint();
@@ -189,11 +189,11 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void renderQuests() {
 		List<PathfinderData.Quest> list = model.quests(query, status, kind);
-		results.add(text("qd-count", FontRole.SMALL, Tone.MUTED, list.size() + " of " + data.quests.size() + " archived entries · " + model.countText));
+		results.add(text("qd-count", FontRole.SMALL, Tone.MUTED, "Showing " + list.size() + " · " + model.countText));
 		StackPanel rows = new StackPanel(3);
 		rows.setOpaque(false);
 		rows.setName("qd-list");
-		if (list.isEmpty()) rows.add(text("qd-empty", FontRole.SMALL, Tone.TEXT, "No matching quests."));
+		if (list.isEmpty()) rows.add(text("qd-empty", FontRole.SMALL, Tone.TEXT, status.equals("todo") && query.isEmpty() ? "Every quest is complete. Congratulations!" : "No matching quests."));
 		for (PathfinderData.Quest q : list) rows.add(new Row("qd-quest-" + q.id, q.name, model.quest(q.name).label, () -> open(q.id, null, null)));
 		results.add(rows);
 	}
@@ -233,16 +233,16 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		c.setName("qd-detail");
 		QuestsModel.State st = model.quest(q.name);
 		c.addAll(text("qd-detail-state", FontRole.BODY, Tone.ACCENT, st.label),
-			text("qd-detail-kind", FontRole.SMALL, Tone.MUTED, (q.kind.equals("subquest") ? "Subquest" : q.kind.equals("miniquest") ? "Miniquest" : "Quest-order entry")
-				+ " · " + (st == QuestsModel.State.UNKNOWN ? "No saved observation" : "Observed state")),
+			text("qd-detail-kind", FontRole.SMALL, Tone.MUTED, (q.kind.equals("subquest") ? "Subquest" : q.kind.equals("miniquest") ? "Miniquest" : "Quest")
+				+ (st == QuestsModel.State.UNKNOWN ? " · Not synced yet" : "")),
 			text("qd-req-title", FontRole.BODY, Tone.ACCENT, "Requirements"),
-			text("qd-req", FontRole.SMALL, Tone.TEXT, curated ? "Skill requirements" : "Verified requirements unavailable for this entry."));
-		if (q.skills != null) c.addAll(text("qd-skills", FontRole.SMALL, Tone.TEXT, (curated ? "" : "Archived order targets: ") + q.skills.replaceAll(",\\s*", ", ")));
-		if (!q.deps.isEmpty()) c.addAll(text("qd-deps", FontRole.SMALL, Tone.TEXT, "Related prerequisites (archived, not verified direct edges): " + String.join(", ", q.deps)));
+			text("qd-req", FontRole.SMALL, Tone.TEXT, curated ? "Skill requirements" : "See the OSRS Wiki for the full requirements."));
+		if (q.skills != null) c.addAll(text("qd-skills", FontRole.SMALL, Tone.TEXT, (curated ? "" : "Suggested levels: ") + q.skills.replaceAll(",\\s*", ", ")));
+		if (!q.deps.isEmpty()) c.addAll(text("qd-deps", FontRole.SMALL, Tone.TEXT, "Related quests: " + String.join(", ", q.deps)));
 		c.addAll(text("qd-rewards-title", FontRole.BODY, Tone.ACCENT, "Rewards & unlocks"),
-			text("qd-rewards", FontRole.SMALL, Tone.TEXT, q.curated && q.why != null ? q.why : "Individual rewards not verified."));
+			text("qd-rewards", FontRole.SMALL, Tone.TEXT, q.curated && q.why != null ? q.why : "See the OSRS Wiki for rewards."));
 		if (q.curated && q.next != null) c.addAll(text("qd-next", FontRole.SMALL, Tone.TEXT, q.next));
-		c.addAll(text("qd-source", FontRole.SMALL, Tone.MUTED, "Source: archived research workbook. No completion inferred from quest order."));
+		c.addAll(text("qd-source", FontRole.SMALL, Tone.MUTED, "Completion comes from your in-game quest list."));
 		add(c);
 		if (data.node(nodeKey(q.name)) != null || q.name.equals("Song of the Elves"))
 			add(button("qd-to-pathfinder", "View in Pathfinder ›", () -> context.navigate(RouteId.PATHFINDER, RouteRequest.Param.MILESTONE, PathfinderData.slug(q.name))));
@@ -258,11 +258,11 @@ final class QuestsPanel extends StackPanel implements LocalBack, Disposable {
 		c.setName("qd-detail");
 		QuestsModel.State st = model.diary(r, t);
 		c.addAll(text("qd-detail-state", FontRole.BODY, Tone.ACCENT, st.label),
-			text("qd-detail-kind", FontRole.SMALL, Tone.MUTED, st == QuestsModel.State.UNKNOWN ? "No saved observation" : "Observed tier state"),
+			text("qd-detail-kind", FontRole.SMALL, Tone.MUTED, st == QuestsModel.State.UNKNOWN ? "Not synced yet" : "Synced from your diary"),
 			text("qd-tasks-title", FontRole.BODY, Tone.ACCENT, "Individual tasks"),
-			text("qd-tasks-note", FontRole.SMALL, Tone.MUTED, "Task completion observations unavailable."));
+			text("qd-tasks-note", FontRole.SMALL, Tone.MUTED, "Individual task progress isn't tracked yet."));
 		List<QuestsModel.Task> tasks = diaries.tasks.get(r + " " + t);
-		if (tasks == null) c.addAll(text("qd-tasks-none", FontRole.SMALL, Tone.TEXT, "Archived task reference unavailable."));
+		if (tasks == null) c.addAll(text("qd-tasks-none", FontRole.SMALL, Tone.TEXT, "Task list unavailable."));
 		else for (int i = 0; i < tasks.size(); i++) {
 			QuestsModel.Task k = tasks.get(i);
 			StringBuilder s = new StringBuilder((i + 1) + ". " + k.text);

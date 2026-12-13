@@ -301,9 +301,8 @@ public final class PrePotRoutine {
             int containers = chosen.ownedExactQuantity();
             return new Step(0, Kind.FEROX, "Ring of dueling", Stock.AVAILABLE, chosen.requestedId(), charges,
                 containers, 0, 0, false, false,
-                "Rub for Ferox Enclave. " + charges + " charge" + (charges == 1 ? "" : "s")
-                    + " on item " + chosen.requestedId() + ". " + containers + " container"
-                    + (containers == 1 ? "" : "s") + " observed. " + chosen.note());
+                "Rub for Ferox Enclave. Use a ring with " + charges + " charge" + (charges == 1 ? "" : "s")
+                    + " left; you have " + containers + " in your bank.");
         }
         if (DUELING_UNCHARGED > 0) {
             Resolution bare = SharedItemOwnership.resolve(evidence, DUELING_UNCHARGED, 1, Substitution.EXACT_ITEM);
@@ -314,8 +313,8 @@ public final class PrePotRoutine {
         }
         Stock stock = unverified(evidence, chargedVerdict(evidence));
         String detail = gg.feral.burrow.Java11Compat.on(stock, __sel21 -> { switch (__sel21) {
-case STALE: return "Stale bank evidence is not current stock. A ring is not treated as usable until the bank is read again.";
-case HISTORICAL: return "Previously observed bank memory is not confirmed current stock. No charged ring is verified right now.";
+case STALE: return "Your saved bank is out of date. Open your bank to confirm you still have a charged ring.";
+case HISTORICAL: return "Based on your saved bank. Open your bank to confirm you still have a charged ring.";
 case MISSING: return "No charged ring of dueling is in the verified bank, inventory, or worn gear. No other Ferox teleport is verified for this account.";
 default: return "Ring of dueling charges are unknown. No other Ferox teleport is verified for this account.";
 } });
@@ -358,8 +357,8 @@ default: return "Ring of dueling charges are unknown. No other Ferox teleport is
             ? (potion ? "Drink 1 dose after the pool." : "Use once after the pool. Not a dose vial.")
             : "Keep for the boss. Not drunk during preparation.";
         String counts = potion
-            ? containers + " container" + (containers == 1 ? "" : "s") + ", " + doses + " dose" + (doses == 1 ? "" : "s") + "."
-            : containers + " observed.";
+            ? "You have " + containers + " (" + doses + " dose" + (doses == 1 ? "" : "s") + ")."
+            : "You have " + containers + ".";
         return new Step(0, drink ? Kind.DRINK : Kind.CARRY, line.label(), stock, itemId, vial,
             containers, potion ? doses : 0, consume, !drink, false,
             action + " " + counts + " " + places(resolution) + " " + shortNote(resolution.note()),
@@ -370,7 +369,7 @@ default: return "Ring of dueling charges are unknown. No other Ferox teleport is
         boolean[] where = located(resolution);
         boolean bank = where[0], inventory = where[1], worn = where[2];
         int places = (bank ? 1 : 0) + (inventory ? 1 : 0) + (worn ? 1 : 0);
-        if (places > 1) return "Seen in more than one container without double-counting.";
+        if (places > 1) return "Split between your bank and what you carry.";
         if (inventory) return "In inventory.";
         if (worn) return "Worn.";
         if (bank) return "In the bank.";
@@ -496,13 +495,13 @@ case WORN: worn = true; break;
         }
         if (food != null && wilderness) {
             steps.add(new Step(0, Kind.CARRY, food.name, Stock.AVAILABLE, food.id, -1, foodQty, 0, 0, true, false,
-                foodQty + " observed. Kept for the Wilderness. Not a substitute for ordinary food, and not eaten at an ordinary boss."));
+                "You have " + foodQty + ". Kept for the Wilderness. Not a substitute for ordinary food, and not eaten at an ordinary boss."));
         } else if (food != null) {
             warnings.add(food.name + " is location-restricted. It can be used at Ferox or in the Wilderness, not at " + boss + ". It is not trip food for this boss.");
         }
         if (potion != null)
-            warnings.add(potion.name + " is a different item from the ordinary potion. " + potionQty
-                + " observed. It is not added to that dose count. It can be drunk at Ferox or in the Wilderness, not at an ordinary boss.");
+            warnings.add(potion.name + " is a different item from the ordinary potion. You have " + potionQty
+                + ". It is not added to that dose count. It can be drunk at Ferox or in the Wilderness, not at an ordinary boss.");
     }
 
     private static List<Step> travel(String boss, BankEvidence evidence, AccountContext context, WorldAccess world) {
