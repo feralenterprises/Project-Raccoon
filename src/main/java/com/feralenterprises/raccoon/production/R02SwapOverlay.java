@@ -125,7 +125,7 @@ public final class R02SwapOverlay extends WidgetItemOverlay {
 	/** The inventory item grid (interface 149, child 0), as in the playtest host. */
 	static final int INVENTORY_ITEMS = 0x0095_0000;
 
-	static boolean appearanceShowsNothingWorn(Client client) {
+	public static boolean appearanceShowsNothingWorn(Client client) {
 		net.runelite.api.Player me = client.getLocalPlayer();
 		net.runelite.api.PlayerComposition pc = me == null ? null : me.getPlayerComposition();
 		int[] ids = pc == null ? null : pc.getEquipmentIds();

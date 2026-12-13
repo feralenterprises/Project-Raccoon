@@ -91,7 +91,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private final Map<String, List<String>> styles = new HashMap<>();
 	private final Set<String> copiedKits = new HashSet<>();
 	private Encounter selected;
-	private boolean riskOpen, planDetailsOpen;
+	private boolean riskOpen = true, planDetailsOpen;
 	private TextBlock bankTitle;
 	private boolean showingUpdatingPlan;
 	private Source source = Source.WIKI;
@@ -811,13 +811,25 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		pick.setName("outfit-objective");
 		pick.setEnabled(current != null);
 		if (current != null) pick.restore(current);
-		TextBlock detail = note(ui, objectiveDetail(current));
+		TextBlock detail = note(ui, objectiveSummary(current));
 		detail.setName("outfit-objective-detail");
+		detail.setToolTipText(objectiveDetail(current));
+		pick.setToolTipText(objectiveDetail(current));
 		StackPanel box = new StackPanel(2);
 		box.add(note(ui, "Objective (this account and boss)"));
 		box.add(pick);
 		box.add(detail);
 		return box;
+	}
+
+	/** One short line under the objective picker; the full rule is in its tooltip. */
+	static String objectiveSummary(CombatAdvisor.Mode mode) {
+		if (mode == null) return "Reading this account's choice…";
+		switch (mode) {
+			case DPS: return "Highest damage your bank allows.";
+			case DEFENSIVE: return "Most defence, with a weapon that still hits.";
+			default: return "Same damage as DPS, plus free defence.";
+		}
 	}
 
 	static String objectiveDetail(CombatAdvisor.Mode mode) {
@@ -1133,7 +1145,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			BufferedImage fallback = styleIcon(context.assets(), style);
 			boolean showIcon = context.snapshot().scope().live() || fallback != null;
 			RButton button = new RButton(ui, showIcon ? "" : label) {
-				@Override public int heightForWidth(int width) { return showIcon ? 32 : super.heightForWidth(width); }
+				@Override public int heightForWidth(int width) { return showIcon ? 46 : super.heightForWidth(width); }
 				@Override protected void paintComponent(Graphics g) {
 					super.paintComponent(g);
 					Graphics2D copy = Paints.prepare(g);
@@ -1141,7 +1153,11 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 					BufferedImage icon = nativeIcon == null ? fallback : nativeIcon;
 					if (icon != null) {
 						if (!isEnabled()) copy.setComposite(java.awt.AlphaComposite.SrcOver.derive(0.45f));
-						drawFitted(copy, icon, (getWidth() - 26) / 2, (getHeight() - 26) / 2, 26, 26);
+						drawFitted(copy, icon, (getWidth() - 24) / 2, 4, 24, 24);
+						copy.setFont(OutfitPanel.this.ui.font(FontRole.SMALL));
+						copy.setColor(isSelected() ? OutfitPanel.this.ui.palette().accent : OutfitPanel.this.ui.palette().muted);
+						java.awt.FontMetrics metrics = copy.getFontMetrics();
+						copy.drawString(label, (getWidth() - metrics.stringWidth(label)) / 2, getHeight() - 9);
 						copy.setComposite(java.awt.AlphaComposite.SrcOver);
 					} else if (showIcon) {
 						copy.setFont(OutfitPanel.this.ui.font(FontRole.SMALL));

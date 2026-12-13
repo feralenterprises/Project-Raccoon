@@ -155,7 +155,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		if (wilderness.available()) add(wildernessCard());
 
 		Card intelligence = new Card(ui, "Account Intelligence");
-		accountNotice = note("Sign in to see your account evidence.");
+		accountNotice = note("Log in to see what TPT has read from your account.");
 		intelligence.addAll(accountNotice, accountRows);
 		accountRows.setVisible(false);
 		accountRows.add(heading("Account Capture"));
@@ -204,7 +204,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 			width.setEnabled(shell.canResizeSidebar());
 			resetWidth.setEnabled(shell.canResizeSidebar() && shell.shellWidth() != RaccoonShell.minimumSidebarWidth());
 			width.setValue(shell.shellWidth());
-			show(widthSummary, shell.shellWidth() + " px total · " + shell.preferredVisibleContentWidth() + " px content");
+			show(widthSummary, "Width: " + shell.shellWidth() + " px");
 		} finally {
 			updatingWidth = false;
 		}
@@ -303,7 +303,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private void refreshActivity(FixtureSnapshot snapshot) {
 		ActivityFeed feed = context.activityFeed();
 		ActivityFeed.View view = feed.view();
-		String status = feed == ActivityFeed.NONE ? "Unavailable" : "No current activity evidence";
+		String status = feed == ActivityFeed.NONE ? "Unavailable" : "Nothing tracked yet";
 		if (view != null && snapshot.scope().account().equals(view.account))
 			status = view.state.isBlank() ? (view.active ? "Live" : "Idle") : view.state;
 		// The same precedence as Home and Current Activity: the account's open bank is Banking.
@@ -313,10 +313,10 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	}
 
 	private String capture(String label, Evidence<CaptureState> evidence) {
-		if (!evidence.hasValue()) return label + " · " + (evidence.status() == EvidenceStatus.UNAVAILABLE ? "Unavailable" : "No capture yet");
+		if (!evidence.hasValue()) return label + " · " + (evidence.status() == EvidenceStatus.UNAVAILABLE ? "Unavailable" : "Not read yet");
 		String status;
 		if (evidence.value() == CaptureState.PARTIAL) status = evidence.status() == EvidenceStatus.STALE ? "Saved partial capture" : "Partial";
-		else if (evidence.value() == CaptureState.VERIFIED) status = evidence.status() == EvidenceStatus.STALE ? "Saved" : "Verified";
+		else if (evidence.value() == CaptureState.VERIFIED) status = evidence.status() == EvidenceStatus.STALE ? "Saved" : "Read";
 		else status = evidence.value() == CaptureState.PENDING ? "Pending" : "Unavailable";
 		return label + " · " + status + at(evidence.observedAt());
 	}

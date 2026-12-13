@@ -75,7 +75,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0 && isShowing())
 				refreshWhenSidebarOpens();
 		});
-		// Re-test 2026-12-12: Home stayed on its pre-login layout (no upkeep rows, "Waiting for activity evidence" with
+		// Re-test 2026-12-12: Home stayed on its pre-login layout (no upkeep rows, "Start an activity to track it" with
 		// the bank open) until it was navigated to again. While shown, it follows the shared snapshot and activity feed;
 		// hidden, it refreshes when shown, as before. Coalesced like the showing refresh.
 		context.onSnapshot(s -> { if (isShowing()) refreshWhenSidebarOpens(); });
@@ -164,7 +164,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		}
 		// The feed can still hold the previous login's last publication while the new scope mounts.
 		if (view == null || !snapshot.scope().account().equals(view.account) || view.title.isBlank()) {
-			rows.add(new Entry("home-activity", "Current Activity", "Waiting for activity evidence", null, 0,
+			rows.add(new Entry("home-activity", "Current Activity", "Start an activity to track it", null, 0,
 				RouteRequest.of(RouteId.ACTIVITY.id())));
 			return;
 		}

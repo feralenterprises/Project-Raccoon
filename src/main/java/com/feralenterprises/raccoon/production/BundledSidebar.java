@@ -84,7 +84,10 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 		if (closed) return;
 		this.services = services;
 		R02Assets panelAssets = new R02Assets() {
-			@Override public BufferedImage art(String id) { return catalogs.art.get(id); }
+			@Override public BufferedImage art(String id) {
+				BufferedImage image = catalogs.art.get(id);
+				return image != null ? image : lookArt(look, id);
+			}
 			@Override public BufferedImage item(int id) { return assets.itemIcon(id, 1, panel::repaint); }
 			@Override public BufferedImage skillIcon(String skill) { return skillSprites.apply(skill); }
 			@Override public BufferedImage portrait(String encounter) { return portraitArt(look, encounter); }
@@ -104,6 +107,16 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 		LiveObservation waiting = pending;
 		accountUnavailable();
 		if (waiting != null) live(waiting);
+	}
+
+	/** Kit signature art (SIG-01...) by its id, from the bundled R02 art pack index. */
+	static BufferedImage lookArt(com.feralenterprises.raccoon.ui.r02.R02Look look, String id) {
+		if (look == null || id == null) return null;
+		BufferedImage image = look.skin.image(id);
+		if (image != null) return image;
+		for (String name : look.skin.art.index().entries().keySet())
+			if (name.startsWith(id + "_")) return look.skin.image(name);
+		return null;
 	}
 
 	/** Encounter and activity portraits from the bundled R02 art pack, by the pack's portrait names. */

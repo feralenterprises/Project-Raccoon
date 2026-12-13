@@ -99,7 +99,7 @@ final class FilesModel {
 			}
 			count = c;
 			countLabel = sentence(unit);
-			rowMetric = count == null ? "Count unknown" : count + " " + unit.toLowerCase(Locale.ROOT);
+			rowMetric = count == null ? "" : count + " " + unit.toLowerCase(Locale.ROOT);
 			active = r.active();
 			activeMinutes = active == null ? null : active.toMinutes();
 			elapsed = r.elapsedTime().hasValue() ? r.elapsedTime().value() : null;
@@ -188,10 +188,10 @@ final class FilesModel {
 		else if (!available.hasValue() || !Boolean.TRUE.equals(available.value())) archive = Archive.UNKNOWN;
 		else archive = s.archive().isEmpty() ? Archive.EMPTY : Archive.POPULATED;
 		switch (archive) {
-			case LOGOUT: status = "Account unavailable"; break;
-			case UNKNOWN: status = "Awaiting verification"; break;
-			case EMPTY: status = "Verified empty archive"; break;
-			default: status = "Saved observations";
+			case LOGOUT: status = "Not logged in"; break;
+			case UNKNOWN: status = "Loading your sessions"; break;
+			case EMPTY: status = "No sessions saved yet"; break;
+			default: status = "Saved sessions";
 		}
 		List<Rec> rs = new ArrayList<>();
 		boolean live = s.scope().live();

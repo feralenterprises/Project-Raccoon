@@ -206,8 +206,12 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private void home() {
 		StackPanel counts = new StackPanel(2);
 		int seen = updateTotals(counts);
-		body.add(new Card(ui, null).addAll(portrait(picture("The sanctuary", context.assets().art("SIG-02"), 62, 58),
-			"The sanctuary", seen == 0 ? "Collection observation pending" : "Partial collection observed", 62, 58)));
+		Card sanctuary = new Card(ui, null);
+		sanctuary.addAll(portrait(picture("The sanctuary", context.assets().art("SIG-03"), 62, 58),
+			"The sanctuary", seen == 0 ? "Sync your Collection Log to fill your album" : seen + " of " + catalog.roster.size() + " pets checked", 62, 58));
+		if (seen < catalog.roster.size() && context.settingsAccountSnapshot() != null)
+			sanctuary.add(button("friends-sync", seen == 0 ? "Sync Collection Log ›" : "Sync again ›", () -> context.navigate(RouteId.CAPTURE)));
+		body.add(sanctuary);
 
 		Card album = new Card(ui, null);
 		album.add(button("friends-family-album", "Family album", () -> open(View.ALBUM)));
@@ -223,8 +227,8 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 		Card shortcuts = new Card(ui, "Sanctuary journal");
 		shortcuts.add(shortcut("friends-wishlist", "Wishlist", wishlist.isEmpty() ? "No saved pets" : wishlist.size() + " saved", "giant_squirrel", View.WISHLIST));
-		shortcuts.add(shortcut("friends-arrivals", "New arrivals", "Acquisition history unavailable", "chompy_chick", View.ARRIVALS));
-		shortcuts.add(shortcut("friends-companions", "Cats & dogs", "Companion observations", "cat", View.COMPANIONS));
+		shortcuts.add(shortcut("friends-arrivals", "New arrivals", "Shows up after a Collection Log sync", "chompy_chick", View.ARRIVALS));
+		shortcuts.add(shortcut("friends-companions", "Cats & dogs", "Your cats and dogs", "cat", View.COMPANIONS));
 		body.add(shortcuts);
 		if (BurrowScene.available(ui)) {
 			footer = new BurrowScene(ui);
@@ -254,15 +258,18 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		int observed = obtained + absent;
 		counts.removeAll();
 		ColumnsPanel row = new ColumnsPanel(3, 3);
-		row.add(countCell(observed == 0 ? "—" : Integer.toString(obtained), "Obtained"));
-		row.add(countCell(observed == 0 ? "—" : Integer.toString(absent), "Not yet"));
-		row.add(countCell(Integer.toString(unknown), "Unknown"));
-		counts.add(row);
+		if (observed == 0) counts.add(note("Your pets appear here after a Collection Log sync."));
+		else {
+			row.add(countCell(Integer.toString(obtained), "Obtained"));
+			row.add(countCell(Integer.toString(absent), "Not yet"));
+			row.add(countCell(Integer.toString(unknown), "Not checked"));
+			counts.add(row);
+		}
 		if (unmapped > 0) counts.add(note(unmapped + " not mapped"));
 		// Owner live audit 2026-12-12: "Obtained —" beside "Last seen obtained · 1" read as a contradiction. The dash is
 		// this login's reading; the saved count is from an earlier one, and says so.
-		if (savedObtained > 0) counts.add(note(savedObtained + " obtained when last checked on an earlier login (saved; not re-read yet)"));
-		counts.add(note(observed + " of " + catalog.roster.size() + " individual ownership states observed"));
+		if (savedObtained > 0) counts.add(note(savedObtained + " obtained at your last sync; sync again to update"));
+		if (observed > 0) counts.add(note(observed + " of " + catalog.roster.size() + " pets checked"));
 		counts.revalidate();
 		counts.repaint();
 		return observed;

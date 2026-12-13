@@ -253,7 +253,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (r.readiness == BountiesModel.Readiness.PENDING)
 			hint = e.key.equals(checking) ? "Checking setup…" : checked.containsKey(e.key) ? "Trying other styles…" : "Queued";
 		else if (ready && featured) hint = "Ready with " + hint;
-		else if (ready && fits.get(e.key) == CombatAdvisor.Fit.CLOSE) hint += " · Near Wiki gear";
+		else if (ready && fits.get(e.key) == CombatAdvisor.Fit.CLOSE) hint += " · Close to recommended gear";
 		else if (r.readiness == BountiesModel.Readiness.FIT) {
 			hint = String.join(" + ", winners.get(e.key)) + " · " + r.reason;
 		}
@@ -472,7 +472,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private RButton refreshButton() {
-		return button("bb-refresh", stale ? "Snapshot changed · Refresh" : "Refresh bounties", () -> {
+		return button("bb-refresh", stale ? "Your account changed · Update" : "Refresh bounties", () -> {
 			if (disposed) return;
 			localBack();
 			capture(context.snapshot());
@@ -592,12 +592,13 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			capture(s);
 			return;
 		}
-		stale = true;
-		if (detail != null) render();
-		else {
-			JComponent button = find(this, "bb-refresh");
-			if (button instanceof RButton) ((RButton) button).setText("Snapshot changed · Refresh");
+		// The list updates on its own; while a bounty is open it waits for the player to come back to the list.
+		if (detail == null) {
+			capture(s);
+			return;
 		}
+		stale = true;
+		render();
 	}
 
 	private void retireCheck() {
@@ -703,9 +704,13 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (detail == null) return;
 		focusAfter = "bb-row-" + detail;
 		detail = selected = null;
+		onBackChanged.run();
+		if (stale && !disposed) {
+			capture(context.snapshot());
+			return;
+		}
 		schedule();
 		render();
-		onBackChanged.run();
 	}
 
 	@Override public void setLocalBackListener(Runnable onChange) { onBackChanged = onChange == null ? () -> { } : onChange; }

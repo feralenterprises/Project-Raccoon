@@ -75,6 +75,7 @@ final class LiveAccountReader {
 			return;
 		}
 		bind(identity);
+		catchUpContainers();
 		boolean bankOpen = AccountReads.bankOpen(client);
 		if (open != bankOpen) {
 			if (!bankOpen) bank.closed();
@@ -120,6 +121,28 @@ final class LiveAccountReader {
 			? client.getAccountHash() : -1;
 	}
 
+	/**
+	 * Containers sent while the client was still logging in arrive before the account is bound and are ignored; read
+	 * them directly once bound. Wearing nothing leaves no worn container: after a short settle the player's own
+	 * appearance (no equipment shown) is read as an empty, observed set, as the playtest host does.
+	 */
+	private void catchUpContainers() {
+		try {
+			if (worn == null) {
+				Map<Integer, Long> now = AccountReads.read(client.getItemContainer(InventoryID.WORN));
+				if (now == null && tick - boundTick >= WORN_SETTLE_TICKS && R02SwapOverlay.appearanceShowsNothingWorn(client)) now = Map.of();
+				if (now != null) { worn = now; dirty = true; }
+			}
+			if (inventory == null) {
+				Map<Integer, Long> now = AccountReads.read(client.getItemContainer(InventoryID.INV));
+				if (now != null) { inventory = now; dirty = true; }
+			}
+		} catch (RuntimeException unavailable) { /* not readable yet; try next tick */ }
+	}
+
+	private static final int WORN_SETTLE_TICKS = 5;
+	private long boundTick;
+
 	private void bind(long identity) {
 		if (account == identity) return;
 		if (account != -1) dispatch.accountUnavailable();
@@ -128,6 +151,7 @@ final class LiveAccountReader {
 
 	private void reset(long identity) {
 		account = identity;
+		boundTick = tick;
 		bank.reset();
 		bankItems = Map.of();
 		last = null;

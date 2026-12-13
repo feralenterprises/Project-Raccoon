@@ -183,15 +183,13 @@ final class ActivityModel {
 
 		Builder unavailable(boolean unrecognized) {
 			state = State.UNAVAILABLE;
-			kind = "Unavailable";
-			title = unrecognized ? live ? "Activity unknown" : "Unrecognized activity" : "Logged out";
-			subtitle = unrecognized ? "No supported signal" : "Account data unavailable";
-			status = "Unavailable";
-			heading = unrecognized && live ? "Waiting for activity" : "Account unavailable";
-			notes.add(unrecognized ? "No supported activity signal is available. No progress is inferred."
-				: "No account-bound activity is available. A login or supported activity observation is required.");
-			lines.add(new Line("Active time", null));
-			lines.add(new Line("Session progress", null));
+			kind = unrecognized ? "Idle" : "Logged out";
+			title = unrecognized ? live ? "Ready to track" : "Unrecognized activity" : "Logged out";
+			subtitle = unrecognized ? "Start an activity" : "Log in to start tracking";
+			status = unrecognized ? "Waiting" : "Logged out";
+			heading = "What TPT tracks";
+			notes.add("Fishing, mining, woodcutting and other gathering, making things with production skills, and boss fights.");
+			notes.add(unrecognized ? "Start one and this page fills in on its own." : "Log in and start one; this page fills in on its own.");
 			return this;
 		}
 
@@ -201,10 +199,8 @@ final class ActivityModel {
 				tracked(v, in);
 				heading = "Last activity · " + title;
 			} else {
-				heading = "Waiting for activity";
-				notes.add("No previous activity in this session.");
-				lines.add(new Line("Active time", null));
-				lines.add(new Line("Session progress", null));
+				heading = "Nothing tracked yet";
+				notes.add("Close the bank and start an activity; this page fills in on its own.");
 			}
 			state = State.IDLE;
 			kind = "Paused";

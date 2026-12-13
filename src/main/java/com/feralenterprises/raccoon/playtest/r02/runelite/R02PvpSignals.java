@@ -62,6 +62,9 @@ public final class R02PvpSignals {
 		WorldPoint at = me.getWorldLocation();
 		ItemContainer wornContainer = client.getItemContainer(InventoryID.WORN);
 		Map<Integer, Long> inventory = read(client.getItemContainer(InventoryID.INV)), worn = read(wornContainer);
+		// Wearing nothing leaves no worn container: after a short settle, an appearance with no equipment is an empty set.
+		if (worn == null && tick > 5 && com.feralenterprises.raccoon.production.R02SwapOverlay.appearanceShowsNothingWorn(client)) worn = Map.of();
+		if (inventory == null && tick > 5 && client.getItemContainer(InventoryID.INV) == null) inventory = Map.of();
 		feed.tick(new PvpFeed.Tick(world != null && world.contains(WorldType.LAST_MAN_STANDING),
 			world != null && world.contains(WorldType.PVP_ARENA), world != null && world.contains(WorldType.PVP),
 			client.getVarbitValue(PvpFeed.VARBIT_INSIDE_WILDERNESS), client.getVarbitValue(PvpFeed.VARBIT_LMS_IN_GAME),

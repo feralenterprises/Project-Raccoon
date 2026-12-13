@@ -28,7 +28,7 @@ public final class WildernessWarnings {
 				? "The route crosses Wilderness. KBD’s lair is outside the Wilderness."
 				: "Check the Wilderness approach before bringing valuable gear."));
 		}
-		notes.add(CombatUi.note(ui, "Check skull, Protect Item and teleport limits. Bring only what you accept losing."));
+		notes.add(CombatUi.note(ui, "Check your skull, Protect Item and teleport limits. Bring only what you accept losing."));
 		notes.add(CombatUi.note(ui, restriction(result)));
 		Expandable disclosure = new Expandable(ui, heading(result), notes);
 		disclosure.setName("wilderness-details");
@@ -44,7 +44,7 @@ public final class WildernessWarnings {
 			case NEEDS_SCOPED_DEATH_EVIDENCE: return "Best in Bank is off. Turn on Wilderness Best in Bank in Settings, then open Items Kept on Death in game.";
 			case ACTIVITY_REFERENCE_ONLY: return "Reference only. Best in Bank is off.";
 			case UNKNOWN_ENCOUNTER: return "Best in Bank is off until encounter risk is confirmed.";
-			default: return "";
+			default: return result.wilderness() ? "Best in Bank is on, within your Wilderness limits from Settings." : "";
 		}
 	}
 }

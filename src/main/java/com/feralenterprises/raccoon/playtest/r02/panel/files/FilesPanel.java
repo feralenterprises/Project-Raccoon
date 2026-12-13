@@ -278,8 +278,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		}
 		if (model.records == null && model.current == null) {
 			boolean signedIn = model.account != null;
-			add(card(signedIn ? "Archive not verified" : "Log in to view your journal", empty(signedIn
-				? "No complete archive observation is available. History and counts are unknown." : "No active account. Saved records are hidden.")));
+			add(card(signedIn ? "Loading your journal" : "Log in to view your journal", empty(signedIn
+				? "Your saved sessions appear here once they finish loading." : "Log in to see your saved sessions.")));
 			return;
 		}
 		if (!sessions) {
@@ -289,12 +289,12 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			boolean unranked = spoil == null && context.snapshot().scope().live() && model.records != null
 				&& model.records.stream().anyMatch(rec -> !rec.loot.isEmpty());
 			add(card("Latest spoils", spoil == null ? empty(unranked
-					? "Notable drops are not ranked for live records yet. Each session's Loot tab lists what was observed."
-					: "No notable loot in the available records.")
+					? "Open a session to see its loot."
+					: "No loot recorded yet. Finish a boss trip, or import what RuneLite's Loot Tracker already has below.")
 				: new RecordRow(itemImage(spoil.notable.id), spoil.notable.name, "×" + FilesModel.number(spoil.notable.quantity) + " · " + spoil.title,
 					spoil.date + " · View loot", true, spoil.id, "files-spoil")));
-			if (model.records == null) add(card("Recent sessions", empty("Saved session history is unavailable.")));
-			else if (model.records.isEmpty()) add(card("Recent sessions", empty("No completed sessions in this verified archive.")));
+			if (model.records == null) add(card("Recent sessions", empty("Your session history couldn't be loaded yet.")));
+			else if (model.records.isEmpty()) add(card("Recent sessions", empty("No sessions yet. Finish an activity and it is saved here.")));
 			else {
 				Section recent = card("Recent sessions");
 				recent.setName("files-recent");
@@ -310,7 +310,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		}
 		Section current = card("Current login");
 		current.setName("files-current");
-		if (model.current == null) current.body.add(empty(context.snapshot().scope().live() ? "Waiting for a current login observation."
+		if (model.current == null) current.body.add(empty(context.snapshot().scope().live() ? "This login appears here once you start an activity."
 			: "No account-bound current-login observation in this fixture."));
 		else {
 			// Journal-card layout (owner choice A, 2 Dec 2026): what you are doing beside an icon well, then the
@@ -329,13 +329,13 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			tiles.add(new Tile(model.current.elapsed != null ? "Elapsed" : "Active time", time, time));
 			tiles.add(new Tile(model.current.countLabel, count == null ? null : FilesModel.number(count), count == null ? null : FilesModel.number(count)));
 			current.body.add(new Tiles(tiles));
-			if (model.current.elapsed == null) current.body.add(note("Current Activity observation or labeled replay"));
+			if (model.current.elapsed == null) current.body.add(note("Live from Current Activity"));
 			current.body.add(action("Open Current Activity ›", "files-open-activity", () -> context.navigate(RouteId.ACTIVITY)));
 		}
 		add(current);
 		if (context.snapshot().scope().live()) add(importedLoot());
 		if (model.records == null) {
-			add(card("Session history", empty("Saved session history is unavailable.")));
+			add(card("Session history", empty("Your session history couldn't be loaded yet.")));
 			return;
 		}
 		add(new FilterRow());
@@ -352,7 +352,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		Section list = card(searching ? "Matching sessions" : "Recent sessions");
 		list.setName("files-session-list");
 		list.body.add(note(searching ? found.size() + " matching · All archived records" : shown.size() + " shown · " + model.records.size() + " archived"));
-		if (shown.isEmpty()) list.body.add(empty(model.records.isEmpty() ? "No completed sessions in this verified archive." : "No matching archived records."));
+		if (shown.isEmpty()) list.body.add(empty(model.records.isEmpty() ? "No sessions yet. Finish an activity and it is saved here." : "No matching sessions."));
 		for (Rec r : shown) list.body.add(row(r));
 		sessionList.add(list);
 		if (searching && sessionHistory != null) {
@@ -377,7 +377,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		for (Rec r : older) body.add(row(r));
 		body.add(note("Completed login and activity records. An activity record can also be part of a login total."));
 		body.setVisible(foldOpen);
-		Fold summary = new Fold("Earlier observations & login history", open -> { foldOpen = open; body.setVisible(open); revalidate(); repaint(); });
+		Fold summary = new Fold("Earlier sessions & login history", open -> { foldOpen = open; body.setVisible(open); revalidate(); repaint(); });
 		summary.open = foldOpen;
 		fold.body.add(summary);
 		fold.body.add(body);
@@ -388,7 +388,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		Section section = card("Loot tracker");
 		FixtureSnapshot snapshot = context.snapshot();
 		section.body.add(new Lead(art("PR-069_open_treasure_chest", null), null, "Bring in loot RuneLite already recorded.", "files-loot-lead"));
-		section.body.add(action("Import retained loot…", "files-import-loot",
+		section.body.add(action("Import from RuneLite Loot Tracker…", "files-import-loot",
 			() -> context.activityFeed().importLoot(snapshot.scope().account(), this)));
 		List<ImportedLoot> rows = snapshot.importedLoot();
 		if (rows.isEmpty()) return section;
@@ -437,7 +437,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		Section summary = card(r.combat() ? "Login summary" : "Activity summary");
 		summary.setName("files-summary");
 		summary.body.add(new Metrics(r.count == null ? "—" : FilesModel.number(r.count), r.countLabel, r.xp == null ? "—" : FilesModel.number(r.xp),
-			r.raeun() ? "XP attributed" : "XP observed"));
+			r.raeun() ? "XP attributed" : "XP gained"));
 		summary.body.add(line("Active time", r.active == null ? "Unavailable" : r.raeun() ? duration(r.active) : r.activeMinutes + " min"));
 		summary.body.add(line("Elapsed time", r.elapsed == null ? "Unavailable" : duration(r.elapsed)));
 		if (r.combat()) summary.body.add(line("Deaths", "Unavailable"));
@@ -457,21 +457,21 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		if (detailTab.equals("loot")) {
 			Section loot = card("Observed loot");
 			loot.setName("files-loot");
-			loot.body.add(r.loot.isEmpty() ? empty("Not observed. Quantities are unknown.") : new Items(r.loot));
+			loot.body.add(r.loot.isEmpty() ? empty("No loot recorded for this session.") : new Items(r.loot));
 			loot.body.add(line("Value estimate", "Unavailable"));
 			loot.body.add(note("Illustrative valuation, not live prices. No unobserved drops inferred."));
 			add(loot);
 		} else if (detailTab.equals("supplies")) {
 			Section sup = card("Observed supplies used");
 			sup.setName("files-supplies");
-			sup.body.add(r.supplies.isEmpty() ? empty("Not observed. Quantities are unknown.") : new Items(r.supplies));
+			sup.body.add(r.supplies.isEmpty() ? empty("No supplies recorded for this session.") : new Items(r.supplies));
 			sup.body.add(note("Only witnessed supply changes. Not inferred from Bank Memory; unknown is not zero."));
 			add(sup);
 		} else {
 			Section d = card("Record details");
 			d.setName("files-details");
 			d.body.add(line("Type", r.kind));
-			d.body.add(line("Observed activity", r.combat() ? r.title : r.rowMetric));
+			d.body.add(line("Activity", r.combat() || r.rowMetric.isEmpty() ? r.title : r.rowMetric));
 			if (r.combat()) {
 				String kc = model.accountKc(r);
 				d.body.add(line("Account-wide KC", kc == null ? "Unavailable" : kc));
@@ -632,7 +632,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		Section contributions = card("Contributions");
 		contributions.setName("files-objective-contributions");
 		List<ObjectiveText.Row> rows = ObjectiveText.contributions(p);
-		if (rows.isEmpty()) contributions.body.add(empty("No relevant sessions observed since this objective was created."));
+		if (rows.isEmpty()) contributions.body.add(empty("No sessions toward this goal yet."));
 		for (ObjectiveText.Row r : rows) contributions.body.add(line(r.label.trim(), r.value));
 		if (p.objective.requirements.get(0).kind == Objective.Requirement.Kind.SKILL_XP && !p.complete())
 			contributions.body.add(line("Time left", p.etaSeconds == null ? "Unavailable" : ObjectiveText.eta(p)));
@@ -894,7 +894,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		return new Status(text, ok ? OK : OFF);
 	}
 
-	private JComponent row(Rec r) { return new RecordRow(recordIcon(r), r.title, r.rowMetric + " · " + r.rowTime, r.date, false, r.id, "files-row-" + r.id); }
+	private JComponent row(Rec r) { return new RecordRow(recordIcon(r), r.title, r.rowMetric.isEmpty() ? r.rowTime : r.rowMetric + " · " + r.rowTime, r.date, false, r.id, "files-row-" + r.id); }
 
 	private JComponent empty(String text) {
 		Label l = new Label(uiContext, text, Style.SMALL, EMPTY);

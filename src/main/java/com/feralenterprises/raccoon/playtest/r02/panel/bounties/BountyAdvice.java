@@ -104,7 +104,7 @@ final class BountyAdvice {
 			String tripGate = entryItem(e.outfitKey, prior);
 			if (tripGate != null) return new Result(e, Readiness.PREPARE, tripGate);
 			if (prior) return new Result(e, Readiness.EXPERIENCED, "Setup available");
-			return new Result(e, Readiness.FIT, fit == Fit.CLOSE ? "Near Wiki gear" : "Strong gear");
+			return new Result(e, Readiness.FIT, fit == Fit.CLOSE ? "Close to recommended gear" : "Strong gear");
 		}
 		if (!plan.shortages.isEmpty() && (fit == Fit.CLOSE || prior))
 			return new Result(e, Readiness.PREPARE, "Trip target · " + plan.shortages.get(0));
