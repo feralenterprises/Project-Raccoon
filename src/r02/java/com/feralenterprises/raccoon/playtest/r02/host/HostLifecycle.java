@@ -13,6 +13,7 @@ import java.awt.Container;
 import java.io.IOException;
 import java.nio.file.Path;
 import com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed;
+import com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.Map;
@@ -84,6 +85,7 @@ public final class HostLifecycle {
 		if (play()) {
 			ActivityFeed f = activityFeed(laneLoader, (e, d) -> { RunRecord r = record; if (r != null) r.event(e, d); });
 			activityFeed = f == null ? ActivityFeed.NONE : f;
+			pvpFeed = newPvpFeed();
 		}
 	}
 
@@ -110,6 +112,7 @@ public final class HostLifecycle {
 			ActivityFeed f = activityFeed(laneLoader, (e, d) -> { RunRecord r = record; if (r != null) r.event(e, d); });
 			if (f != null) activityFeed = f;
 		}
+		if (play() && pvpFeed == PvpFeed.NONE) pvpFeed = newPvpFeed();
 		shellTarget.addComponentListener(sizeRecorder);
 		show(shellTarget, "Loading the frozen R02 package...");
 		show(controlsTarget, "Loading...");
@@ -304,6 +307,13 @@ public final class HostLifecycle {
 	/** The feed the plugin glue passes game signals to; {@link ActivityFeed#NONE} in REVIEW or when absent. */
 	public ActivityFeed activityFeed() { return activityFeed; }
 
+	/** PVP-001, PLAY: the PvP page's feed; the glue passes the character's own signals (read by any thread). */
+	private volatile PvpFeed pvpFeed = PvpFeed.NONE;
+	public PvpFeed pvpFeed() { return pvpFeed; }
+	private PvpFeed newPvpFeed() {
+		return new com.feralenterprises.raccoon.playtest.r02.shared.pvp.LivePvpFeed((e, d) -> { RunRecord r = record; if (r != null) r.event(e, d); });
+	}
+
 	static ActivityFeed activityFeed(ClassLoader loader, java.util.function.BiConsumer<String, String> record) {
 		try {
 			Class<?> c = Class.forName("com.feralenterprises.raccoon.playtest.r02.combat.BurrowActivityFeed", true, loader);
@@ -348,6 +358,9 @@ public final class HostLifecycle {
 		ActivityFeed feed = activityFeed;
 		activityFeed = ActivityFeed.NONE;
 		feed.close();
+		PvpFeed pvp = pvpFeed;
+		pvpFeed = PvpFeed.NONE;
+		pvp.close();
 		shellTarget.removeComponentListener(sizeRecorder);
 		// Lifecycle checkpoint: the session ends first, so its live scope's terminal handoff (LiveFrame scope end) is
 		// submitted while the account store still accepts it; the store closes after, letting accepted writes finish.
@@ -430,6 +443,8 @@ public final class HostLifecycle {
 				if (running && session == s) s.refreshLive();
 			});
 			s.setActivityFeed(activityFeed);
+			pvpFeed.attachStore(accountStore);
+			s.setPvpFeed(pvpFeed);
 			// OBJ-001: persistent objectives over Central Intelligence snapshots and ACT-02 evidence; reads and writes
 			// share the account store's single worker. Wall time stamps objectives (archived sessions carry wall time).
 			com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService objectives =

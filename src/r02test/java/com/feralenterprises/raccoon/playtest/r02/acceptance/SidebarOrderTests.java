@@ -40,7 +40,7 @@ import javax.swing.KeyStroke;
 final class SidebarOrderTests {
 	private static final String RESET = "Restore default sidebar order";
 	private static final List<String> DEFAULT = List.of("home", "pathfinder", "outfit", "activity", "files", "bank",
-		"quests", "chronicle", "bounties", "friends", "xpstash");
+		"quests", "chronicle", "bounties", "friends", "pvp", "xpstash");
 
 	private SidebarOrderTests() { }
 
@@ -51,9 +51,9 @@ final class SidebarOrderTests {
 		RaccoonShell shell = shell(ui);
 		try {
 			shell.setSidebarOrderPreferences(profile::read, profile::write);
-			check.accept("fresh load uses all eleven defaults and does not write", railIds(shell).equals(DEFAULT) && profile.writes == 0);
+			check.accept("fresh load uses all twelve defaults and does not write", railIds(shell).equals(DEFAULT) && profile.writes == 0);
 			check.accept("Tools, Capture and Settings stay off the rail and Tools stays registered",
-				shell.rail().buttonCount() == 11 && shell.rail().button("tools") == null && shell.rail().button("capture") == null
+				shell.rail().buttonCount() == DEFAULT.size() && shell.rail().button("tools") == null && shell.rail().button("capture") == null
 				&& shell.rail().button("settings") == null && shell.navigator().destination("tools") != null);
 			RailButton xp = shell.rail().button("xpstash");
 			RailButton bank = shell.rail().button("bank");
@@ -85,9 +85,9 @@ final class SidebarOrderTests {
 				KeyboardFocusManager.setCurrentKeyboardFocusManager(previousManager);
 			}
 			List<String> custom = List.of("xpstash", "home", "pathfinder", "outfit", "activity", "files", "quests",
-				"bank", "chronicle", "bounties", "friends");
+				"bank", "chronicle", "bounties", "friends", "pvp");
 			check.accept("arbitrary individual moves write once each using stable IDs",
-				railIds(shell).equals(custom) && profile.writes == 11 && String.join(",", custom).equals(profile.value));
+				railIds(shell).equals(custom) && profile.writes == DEFAULT.size() && String.join(",", custom).equals(profile.value));
 			check.accept("stored moves retain instances, icon, current typed route and Back history",
 				shell.rail().button("xpstash") == xp && shell.rail().button("bank") == bank
 				&& R02RailIcons.byDestination().get("xpstash").equals(xp.iconName())
@@ -98,7 +98,7 @@ final class SidebarOrderTests {
 				shell.geometry().railWidth == 38 && xp.getWidth() == 32 && xp.getHeight() == 34 && shell.railDownCue().isVisible());
 			shell.setSize(225, 480);
 			layout(shell);
-			check.accept("collapsed menu follows custom order with all eleven links", !shell.geometry().railVisible
+			check.accept("collapsed menu follows custom order with all twelve links", !shell.geometry().railVisible
 				&& shell.header().menu().isVisible() && menuLabels(shell).equals(labels(custom)));
 			command(shell.buildDestinationMenu(), "Spoons' Stored Supplies").doClick(0);
 			check.accept("collapsed click and Back preserve route identity and payload",
@@ -112,7 +112,7 @@ final class SidebarOrderTests {
 			RaccoonShell reopened = shell(context());
 			try {
 				reopened.setSidebarOrderPreferences(profile::read, profile::write);
-				check.accept("fresh shell restores saved order without writing", railIds(reopened).equals(custom) && profile.writes == 11);
+				check.accept("fresh shell restores saved order without writing", railIds(reopened).equals(custom) && profile.writes == DEFAULT.size());
 				reopened.setSidebarOrderPreferences(() -> "friends,tools,not-a-route,,xpstash,bank, friends ,settings,capture,!invalid!",
 					value -> { throw new AssertionError("load must not write"); });
 				List<String> normalized = new ArrayList<>(List.of("friends", "xpstash", "bank"));
@@ -121,11 +121,11 @@ final class SidebarOrderTests {
 					railIds(reopened).equals(normalized) && menuLabels(reopened).equals(labels(normalized)));
 				reopened.setSidebarOrderPreferences(() -> { throw new IllegalStateException("read failure"); }, profile::write);
 				check.accept("unreadable profile falls back to default and writes nothing",
-					railIds(reopened).equals(DEFAULT) && profile.writes == 11);
+					railIds(reopened).equals(DEFAULT) && profile.writes == DEFAULT.size());
 				Profile other = new Profile();
 				reopened.setSidebarOrderPreferences(other::read, other::write);
 				command(reopened.rail().button("friends").getComponentPopupMenu(), "Move Feral Friends up").doClick(0);
-				check.accept("profiles remain isolated", other.writes == 1 && profile.writes == 11 && railIds(shell).equals(custom)
+				check.accept("profiles remain isolated", other.writes == 1 && profile.writes == DEFAULT.size() && railIds(shell).equals(custom)
 					&& !other.value.equals(profile.value));
 				reopened.setSidebarOrderPreferences(profile::read, value -> { throw new IllegalStateException("write failure"); });
 				command(reopened.rail().button("xpstash").getComponentPopupMenu(), "Move Spoons' Stored Supplies down").doClick(0);
@@ -137,14 +137,14 @@ final class SidebarOrderTests {
 			}
 			command(shell.buildDestinationMenu(), RESET).doClick(0);
 			check.accept("collapsed reset persists default while retaining active route, typography and Back",
-				railIds(shell).equals(DEFAULT) && menuLabels(shell).equals(labels(DEFAULT)) && profile.writes == 12
+				railIds(shell).equals(DEFAULT) && menuLabels(shell).equals(labels(DEFAULT)) && profile.writes == DEFAULT.size() + 1
 				&& nav.currentRequest().equals(boss) && nav.historyDepth() == history
 				&& command(shell.buildDestinationMenu(), "Spoons' Stored Supplies").getFont().equals(ui.font(FontRole.BODY))
 				&& !command(shell.buildDestinationMenu(), RESET).isEnabled());
 			RaccoonShell reset = shell(context());
 			try {
 				reset.setSidebarOrderPreferences(profile::read, profile::write);
-				check.accept("reset survives fresh-instance reload without another write", railIds(reset).equals(DEFAULT) && profile.writes == 12);
+				check.accept("reset survives fresh-instance reload without another write", railIds(reset).equals(DEFAULT) && profile.writes == DEFAULT.size() + 1);
 			} finally {
 				reset.dispose();
 			}

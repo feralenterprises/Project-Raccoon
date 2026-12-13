@@ -28,6 +28,9 @@ import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.GraphicChanged;
+import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.client.game.ItemStack;
@@ -318,6 +321,11 @@ public class R02PlaytestPlugin extends Plugin {
 		maybeAudit(e.getGameState());
 		if (e.getGameState() == GameState.LOGGED_IN) clientThread.invokeLater(this::readLive);
 		else {
+			// PVP-001: a hop or disconnect closes an open fight; a loading screen (teleport) does not; logout withdraws.
+			if (h != null && h.play()) {
+				if (e.getGameState() == GameState.HOPPING || e.getGameState() == GameState.CONNECTION_LOST) { h.pvpFeed().endSession(); pvp().clear(); }
+				if (e.getGameState() == GameState.LOGIN_SCREEN) { h.pvpFeed().logout(); pvp().clear(); }
+			}
 			effectiveBankPlacement = null;
 			retireActivityRequests();
 			wornEvent = null; invEvent = null; carriedAccount = null; lastReading = null;
@@ -565,6 +573,7 @@ public class R02PlaytestPlugin extends Plugin {
 		tick++;
 		long hash = client.getAccountHash();
 		String acct = hash == -1 ? null : LiveObservation.accountKey(hash);
+		pvpTick(h, acct);
 		if (acct == null || !RuneLiteLootImport.persistentWorld(client)) {
 			readLive();
 			return;
@@ -592,6 +601,42 @@ public class R02PlaytestPlugin extends Plugin {
 		boolean invNow = last != null && last.inventory() == null && read(client.getItemContainer(InventoryID.INV)) != null;
 		boolean bankCurrentNow = open && last != null && last.bank() != null && !bankCapture.awaitingWitness();
 		if (last == null || wornNow || invNow || last.banking() != open || last.bankCurrent() != bankCurrentNow) readLive();
+	}
+
+	// ---- PVP-001 (owner, 2026-12-12): the PvP page's own-character fight signals (PLAY only; client thread; read-only).
+	private volatile R02PvpSignals pvpSignals;
+
+	private R02PvpSignals pvp() {
+		R02PvpSignals s = pvpSignals;
+		if (s == null) pvpSignals = s = new R02PvpSignals(client, itemManager);
+		return s;
+	}
+
+	/** Runs before the persistent-world gate, so Last Man Standing and PvP Arena fights are recorded too. */
+	private void pvpTick(HostLifecycle h, String account) {
+		try { pvp().tick(h.pvpFeed(), account); }
+		catch (RuntimeException failure) { /* nothing this tick; the PvP page never interrupts play */ }
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied e) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
+		try { pvp().hitsplat(h.pvpFeed(), e.getActor(), e.getHitsplat()); } catch (RuntimeException failure) { /* not recorded */ }
+	}
+
+	@Subscribe
+	public void onGraphicChanged(GraphicChanged e) {
+		HostLifecycle h = host;
+		if (h == null || !h.play() || client.getGameState() != GameState.LOGGED_IN) return;
+		try { pvp().graphic(h.pvpFeed(), e.getActor()); } catch (RuntimeException failure) { /* not recorded */ }
+	}
+
+	@Subscribe
+	public void onActorDeath(ActorDeath e) {
+		HostLifecycle h = host;
+		if (h == null || !h.play()) return;
+		try { pvp().death(h.pvpFeed(), e.getActor()); } catch (RuntimeException failure) { /* not recorded */ }
 	}
 
 	@Subscribe(priority = 1)

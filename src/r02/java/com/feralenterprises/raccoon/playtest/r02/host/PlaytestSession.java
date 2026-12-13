@@ -145,6 +145,8 @@ public final class PlaytestSession implements Disposable {
 		historyFeed = f;
 		composition.setActivityFeed(f);
 	}
+	/** PVP-001, PLAY: the PvP page's feed. EDT. */
+	public void setPvpFeed(com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed f) { requireEdt(); composition.setPvpFeed(f); }
 	/** OBJ-001, PLAY: the account's persistent objectives for every page. EDT. */
 	public void setObjectives(com.feralenterprises.raccoon.playtest.r02.objective.Objectives o) { requireEdt(); composition.setObjectives(o); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { requireEdt(); composition.setCombatAdvisor(a); }

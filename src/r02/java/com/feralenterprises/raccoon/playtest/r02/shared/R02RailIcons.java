@@ -6,8 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Approved icons for the visible R02 rail destinations. Six use the master's bundled art, and five use
- * native OSRS sprites drawn through RuneLite's SpriteManager.
+ * Approved icons for the visible R02 rail destinations. Six use the master's bundled art, and six use
+ * native OSRS sprites drawn through RuneLite's SpriteManager (PvP added by the owner on 2026-12-12).
  */
 public final class R02RailIcons {
 	private R02RailIcons() { }
@@ -25,6 +25,8 @@ public final class R02RailIcons {
 		m.put(RouteId.CHRONICLE, "rail-chronicle");
 		m.put(RouteId.BOUNTIES, "sprite-1096_0-bounty-hunter-target-wealth-1-very-low");
 		m.put(RouteId.FRIENDS, "rail-friends");
+		// PVP-001: native player-killer skull (legacy SpriteID.PLAYER_KILLER_SKULL = 439, file 0).
+		m.put(RouteId.PVP, "sprite-439_0-player-killer-skull");
 		m.put(RouteId.XPSTASH, "sprite-1196_0-minimap-orb-xp");
 		ICONS = Collections.unmodifiableMap(m);
 	}

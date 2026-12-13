@@ -60,6 +60,9 @@ public interface RouteContext {
 	/** PLAY: Current Activity from the account's own game signals; {@link ActivityFeed#NONE} in REVIEW, demo and tests. */
 	default ActivityFeed activityFeed() { return ActivityFeed.NONE; }
 
+	/** PVP-001, PLAY: the PvP page's feed from the character's own game signals; {@link PvpFeed#NONE} in REVIEW, demo and tests. */
+	default PvpFeed pvpFeed() { return PvpFeed.NONE; }
+
 	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
 	default OutfitPreferences outfitPreferences() { return OutfitPreferences.NONE; }
 

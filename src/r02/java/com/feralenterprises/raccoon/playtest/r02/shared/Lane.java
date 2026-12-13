@@ -8,7 +8,7 @@ import java.util.Set;
 /** The five implementation lanes and their exclusive routes (dispatch ownership contract). */
 public enum Lane {
 	ADVENTURE("Adventure and sessions", "home.AdventurePanels", RouteId.HOME, RouteId.ACTIVITY, RouteId.FILES, RouteId.TOOLS),
-	COMBAT("Combat and encounters", "outfit.OutfitPanels", RouteId.OUTFIT, RouteId.CHRONICLE),
+	COMBAT("Combat and encounters", "outfit.OutfitPanels", RouteId.OUTFIT, RouteId.CHRONICLE, RouteId.PVP),
 	ACCOUNT("Account and supplies", "bank.AccountPanels", RouteId.BANK, RouteId.CAPTURE, RouteId.XPSTASH),
 	PROGRESSION("Progression and bounties", "pathfinder.ProgressionPanels", RouteId.PATHFINDER, RouteId.QUESTS, RouteId.BOUNTIES),
 	COLLECTION("Collection and preferences", "friends.CollectionPanels", RouteId.FRIENDS, RouteId.SETTINGS);

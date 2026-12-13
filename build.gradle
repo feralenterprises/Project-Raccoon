@@ -524,3 +524,12 @@ tasks.register('bountiesReadinessTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.bounties.BountiesReadinessTests'
 }
 tasks.named('check') { dependsOn 'bountiesReadinessTests' }
+
+// PVP-001: PvP panel (Risk Preview + Last Encounter with Death Recap), own character only.
+tasks.register('pvpTests', JavaExec) {
+	dependsOn tasks.named('r02testClasses')
+	classpath = sourceSets.r02test.runtimeClasspath
+	jvmArgs '-Djava.awt.headless=true'
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.panel.pvp.PvpTests'
+}
+tasks.named('check') { dependsOn 'pvpTests' }

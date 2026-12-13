@@ -51,6 +51,8 @@ public final class R02Environment {
 		put(RouteId.BOUNTIES, Texture.TIMBER, 135, Environment.PLAIN, "linear-gradient(90deg,#2a1e13ad,#37271b9f,#21170cce),var(--r02-timber) center/135px");
 		put(RouteId.FRIENDS, Texture.FRIENDS_FIELD, 0, Environment.PLAIN,
 			"radial-gradient(ellipse at 10% 10%,#a489533b,transparent 60%),linear-gradient(#423d2eea,#292f23ec),var(--ff-field) center/cover");
+		// PVP-001: a post-R02 route with no frozen page; the default stone panel (no frozen backdrop: the shell uses Home's).
+		put(RouteId.PVP, Texture.FIELDSTONE, 160, Environment.PLAIN, PANEL_DEFAULT);
 		put(RouteId.TOOLS, Texture.FIELDSTONE, 160, Environment.PLAIN, PANEL_DEFAULT);
 		put(RouteId.SETTINGS, Texture.FIELDSTONE, 160, Environment.PLAIN, PANEL_DEFAULT);
 	}

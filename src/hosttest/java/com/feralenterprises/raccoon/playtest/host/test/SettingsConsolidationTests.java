@@ -102,7 +102,7 @@ final class SettingsConsolidationTests {
 			((AbstractButton) find(page, "settings-reset-order")).doClick(0);
 			check.accept("Settings restores default page order and retains the selected page",
 				destination.getItemAt(0).equals("home") && destination.getSelectedItem().equals("xpstash")
-					&& position.getSelectedItem().equals(11));
+					&& position.getSelectedItem().equals(12)); // PVP-001: twelve rail pages
 			((JComboBox<?>) find(page, "settings-bank-placement")).setSelectedItem(BankPlacement.Preference.HEADER);
 			check.accept("bank Settings writes the shared placement preference", bank.preference() == BankPlacement.Preference.HEADER);
 			check.accept("appearance starts at the current default",
