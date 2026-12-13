@@ -120,7 +120,7 @@ final class BankPlanFence {
 		out.add(p.blockers); out.add(p.checks); out.add(p.shortages); out.add(p.switches); out.add(p.swapSets.stream().map(set -> List.of(set.style, set.label, set.equipment))
 			.collect(java.util.stream.Collectors.toList()));
 		for (CombatAdvisor.Cell c : p.gear) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
-		for (CombatAdvisor.Cell c : p.inventory) out.add(c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
+		for (CombatAdvisor.Cell c : p.inventory) out.add(c.warning + ":" + c.kind + ":" + c.itemId + "x" + c.quantity + ":" + c.plannedId + ":" + c.name + ":" + c.note);
 		if (p.prePot != null) {
 			for (CombatAdvisor.PrePot.Step s : p.prePot.steps) out.add(s.order + "|" + s.label + "|" + s.stock + "|" + s.detail + "|" + s.itemId);
 			out.add(p.prePot.warnings);

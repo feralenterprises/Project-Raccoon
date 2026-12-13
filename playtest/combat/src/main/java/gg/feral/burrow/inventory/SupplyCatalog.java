@@ -158,7 +158,7 @@ public final class SupplyCatalog {
      * use notes. Trout, swordfish and lobster are the F2P foods in this catalogue. Everything else in the food,
      * prayer, antifire, antipoison and boost roles is members-only.
      */
-    private static final Set<String> FREE_TO_PLAY_KEYS=Set.of("trout","swordfish","lobster","strength","antipoison");
+    private static final Set<String> FREE_TO_PLAY_KEYS=Set.of("trout","swordfish","lobster","strength","antipoison","energy");
     public static boolean freeToPlay(int id) {
         return family(id).map(f->FREE_TO_PLAY_KEYS.contains(f.key())).orElse(false);
     }
@@ -167,7 +167,7 @@ public final class SupplyCatalog {
         Family f=family(id).orElse(null);
         if(f==null) return false;
         Role role=f.role();
-        if(role!=Role.FOOD && role!=Role.PRAYER && role!=Role.ANTIFIRE && role!=Role.ANTIPOISON && role!=Role.BOOST)
+        if(role!=Role.FOOD && role!=Role.PRAYER && role!=Role.ANTIFIRE && role!=Role.ANTIPOISON && role!=Role.BOOST && energyPerDose(f)==0)
             return false;
         return !freeToPlay(id);
     }
@@ -238,8 +238,29 @@ public final class SupplyCatalog {
         "Boosts Ranged and Defence with no drop for 5 minutes; costs 10 Hitpoints","Divine_bastion_potion");
     public static final Family DIVINE_MAGIC=potion("divinemagic","Divine magic potion",Role.BOOST,new int[]{23745,23748,23751,23754},false,
         "Boosts Magic with no drop for 5 minutes; costs 10 Hitpoints","Divine_magic_potion");
-    public static final Family STAMINA=potion("stamina","Stamina potion",Role.UTILITY,new int[]{12625,12627,12629,12631},false,
-        "Reduces run energy drain","Stamina_potion");
+    public static final Family STAMINA=potion("stamina","Stamina potion",Role.UTILITY,new int[]{12625,12627,12629,12631},true,
+        "Restores 20 run energy and reduces depletion by 70% for two minutes per dose","Stamina_potion");
+    public static final Family EXTENDED_STAMINA=potion("extendedstamina","Extended stamina potion",Role.UTILITY,
+        new int[]{31638,31641,31644,31647},true,
+        "Restores 40 run energy and reduces depletion by 70% for four minutes per dose","Extended_stamina_potion");
+    public static final Family ENERGY=potion("energy","Energy potion",Role.UTILITY,new int[]{3008,3010,3012,3014},true,
+        "Restores 15 run energy per dose","Energy_potion");
+    public static final Family SUPER_ENERGY=potion("superenergy","Super energy",Role.UTILITY,new int[]{3016,3018,3020,3022},true,
+        "Restores 20 run energy per dose","Super_energy");
+    public static final Family GUTHIX_REST=potion("guthixrest","Guthix rest",Role.UTILITY,new int[]{4417,4419,4421,4423},true,
+        "Each dose heals 5 HP without attack delay (can be combined with food), restores 5 run energy, and downgrades venom to poison or reduces poison damage by 1","Guthix_rest");
+
+    public static int energyPerDose(Family family) {
+        if (family == EXTENDED_STAMINA) return 40;
+        if (family == STAMINA || family == SUPER_ENERGY) return 20;
+        if (family == ENERGY) return 15;
+        return family == GUTHIX_REST ? 5 : 0;
+    }
+
+    public static int drainReductionMinutesPerDose(Family family) {
+        if (family == EXTENDED_STAMINA) return 4;
+        return family == STAMINA ? 2 : 0;
+    }
 
     // Rune pouches (W08): the divine pouch holds four rune types, the regular one three.
     public static final Family RUNE_POUCH=single("runepouch",12791,"Rune pouch",Role.UTILITY,false,true,
@@ -337,7 +358,7 @@ default: return Set.of();
         if(name==null)return Optional.empty();
         for(Family family:FAMILIES.values()) {
             if(!Set.of(Role.FOOD,Role.PRAYER,Role.BOOST,Role.ANTIFIRE,Role.ANTIPOISON).contains(family.role())
-                && family!=STAMINA)continue;
+                && energyPerDose(family)==0)continue;
             if(family.name().equalsIgnoreCase(name))return Optional.of(family.primary());
             for(Item item:family.items())if(item.name().equalsIgnoreCase(name))return Optional.of(item);
         }
