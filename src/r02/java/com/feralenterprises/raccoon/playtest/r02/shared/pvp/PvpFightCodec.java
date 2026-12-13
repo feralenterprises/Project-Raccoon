@@ -26,10 +26,12 @@ public final class PvpFightCodec {
 	public static final String HEADER = "PVP1";
 	public static final int MAX_FIGHTS = 10;
 
-	public static Path file(Path dir, String account) {
+	public static String storageName(String account) {
 		if (account == null || !account.matches("live-[0-9a-f]{12}")) throw new IllegalArgumentException("live account key required");
-		return dir.resolve(account + ".pvp");
+		return account + ".pvp";
 	}
+
+	public static Path file(Path dir, String account) { return dir.resolve(storageName(account)); }
 
 	/** Newest first; empty when the file does not exist. */
 	public static List<FightRecord> read(Path dir, String account) throws IOException {

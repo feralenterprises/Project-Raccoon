@@ -49,6 +49,10 @@ public final class HostAssets implements AssetProvider {
 		return nativeDelegate != null ? nativeDelegate.itemIcon(itemId, quantity, onLoaded) : frozen.item(itemId);
 	}
 
+	@Override public boolean openLink(java.net.URI uri) {
+		return nativeDelegate != null && nativeDelegate.openLink(uri);
+	}
+
 	@Override public String provenance() {
 		return nativeDelegate == null ? "R02 PLAYTEST: frozen package (verified), no native sprites"
 			: "R02 PLAYTEST: frozen package art (verified) + " + nativeDelegate.provenance();

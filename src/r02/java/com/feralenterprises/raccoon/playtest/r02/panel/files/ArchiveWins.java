@@ -28,6 +28,8 @@ public final class ArchiveWins {
 
 	public ArchiveWins(LaneInputs lane) throws IOException { presentation = new FilesModel.Presentation(lane); }
 
+	public ArchiveWins() { presentation = new FilesModel.Presentation(java.util.Map.of()); }
+
 	/** The latest win in this snapshot's scope, or null when no verified notable loot exists. */
 	public Win latest(FixtureSnapshot s, Registry registry) {
 		FilesModel.Rec r = FilesModel.of(s, registry, presentation).latestSpoil();

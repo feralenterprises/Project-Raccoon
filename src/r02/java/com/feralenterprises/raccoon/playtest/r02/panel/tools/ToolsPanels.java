@@ -14,8 +14,14 @@ public final class ToolsPanels {
 	private ToolsPanels() { }
 
 	public static RouteRegistration registration(LaneInputs lane, HomeInputs home, Path frozenReview) throws IOException {
-		ToolsInputs in = ToolsInputs.load(lane, frozenReview);
-		ArchiveWins wins = new ArchiveWins(lane);
+		return registration(ToolsInputs.load(lane, frozenReview), new ArchiveWins(lane), home);
+	}
+
+	public static RouteRegistration bundled(LaneInputs lane, HomeInputs home) throws IOException {
+		return registration(ToolsInputs.bundled(lane), new ArchiveWins(), home);
+	}
+
+	private static RouteRegistration registration(ToolsInputs in, ArchiveWins wins, HomeInputs home) {
 		return new RouteRegistration(RouteId.TOOLS, Lane.ADVENTURE.name(), context -> new ToolsPanel(context, in, wins, home.stone(), home.wood()));
 	}
 }

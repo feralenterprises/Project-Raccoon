@@ -59,6 +59,13 @@ public final class BankInputs {
 
 	static BankInputs load(LaneInputs lane, XpData xp) throws IOException { return new BankInputs(lane, xp.materialItemIds()); }
 
+	/** Static display identities. Prices and ownership remain live observations. */
+	public java.util.Collection<com.feralenterprises.raccoon.playtest.r02.fixture.ItemDef> itemDefinitions() {
+		return catalog.values().stream().map(item -> new com.feralenterprises.raccoon.playtest.r02.fixture.ItemDef(
+			item.id, item.name, com.feralenterprises.raccoon.playtest.r02.fixture.ItemDef.Tradeability.UNKNOWN,
+			item.category, null)).collect(java.util.stream.Collectors.toUnmodifiableList());
+	}
+
 	/** Test seam: synthetic catalog and state copy, no lane inputs (no sprites). Never used by the host. */
 	private BankInputs(Map<Integer, CatalogItem> catalog, Map<String, String[]> states, Set<Integer> materialItemIds) {
 		this.lane = null;

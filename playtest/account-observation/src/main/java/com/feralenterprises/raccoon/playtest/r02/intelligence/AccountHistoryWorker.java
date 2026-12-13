@@ -24,15 +24,27 @@ public final class AccountHistoryWorker {
 	private boolean requested, writing, retired, disabled;
 	private int failures;
 	private Instant lastQueued;
+	private final HistoryFiles files;
+
+	public interface HistoryFiles {
+		java.util.Optional<AccountHistory> read(String account) throws IOException;
+		boolean merge(AccountHistory history) throws IOException;
+	}
 
 	public AccountHistoryWorker(AccountStore store, AccountPublication bridge, AccountScope scope, int generation,
 			Consumer<String> receipt) {
+		this(store, bridge, scope, generation, receipt, null);
+	}
+
+	AccountHistoryWorker(AccountStore store, AccountPublication bridge, AccountScope scope, int generation,
+			Consumer<String> receipt, HistoryFiles files) {
 		requireEdt();
 		this.store = Objects.requireNonNull(store);
 		this.bridge = Objects.requireNonNull(bridge);
 		this.scope = Objects.requireNonNull(scope);
 		this.generation = generation;
 		this.receipt = Objects.requireNonNull(receipt);
+		this.files = files;
 		if (!scope.live()) throw new IllegalArgumentException("live scope required");
 	}
 
@@ -41,9 +53,9 @@ public final class AccountHistoryWorker {
 		requireEdt();
 		Objects.requireNonNull(onRestored);
 		if (requested || retired || bridge.retired()) return false;
-		boolean accepted = store.submitIntelligenceWork(dir -> {
+		boolean accepted = submit(false, storage -> {
 			try {
-				java.util.Optional<AccountHistory> found = AccountHistory.read(dir, scope.account());
+				java.util.Optional<AccountHistory> found = storage.read(scope.account());
 				SwingUtilities.invokeLater(() -> {
 					if (retired || !store.intelligenceOpen() || bridge.retired()) return;
 					if (found.isPresent() && bridge.restore(found.get(), scope, generation)) onRestored.run();
@@ -76,12 +88,12 @@ public final class AccountHistoryWorker {
 		if (captured.isEmpty()) return Result.EMPTY;
 		AccountHistory history = captured.get();
 		if (!scope.account().equals(history.account())) return Result.RETIRED;
-		boolean accepted = store.submitIntelligenceWork(dir -> {
+		boolean accepted = submit(false, storage -> {
 			String outcome;
 			String cause = null;
 			try {
 				// write() is a locked read-merge-replace: prior rows survive even before a load callback reaches the EDT.
-				outcome = history.write(dir) ? "history saved" : "history unchanged";
+				outcome = storage.merge(history) ? "history saved" : "history unchanged";
 			} catch (IOException | RuntimeException failure) {
 				// STABILITY-002B: the receipt stays exactly "history write failed"; the privacy-safe cause (class name,
 				// replace retries; never a path) follows on its own line.
@@ -124,11 +136,11 @@ public final class AccountHistoryWorker {
 			store.intelligenceFinalReceipt(false);
 			return Result.RETIRED;
 		}
-		boolean accepted = store.submitFinalIntelligenceWork(dir -> {
+		boolean accepted = submit(true, storage -> {
 			boolean success = false;
 			String cause = null;
 			try {
-				history.write(dir);
+				storage.merge(history);
 				success = true;
 			} catch (IOException | RuntimeException failure) {
 				// Explicit terminal receipt; do not overwrite a damaged record or retry indefinitely.
@@ -146,6 +158,20 @@ public final class AccountHistoryWorker {
 	public void retire() {
 		requireEdt();
 		retired = true;
+	}
+
+	private boolean submit(boolean terminal, Consumer<HistoryFiles> work) {
+		if (files != null) {
+			Runnable job = () -> work.accept(files);
+			return terminal ? store.submitFinalStorageWork(job) : store.submitStorageWork(job);
+		}
+		Consumer<java.nio.file.Path> job = dir -> work.accept(new HistoryFiles() {
+			@Override public java.util.Optional<AccountHistory> read(String account) throws IOException {
+				return AccountHistory.read(dir, account);
+			}
+			@Override public boolean merge(AccountHistory history) throws IOException { return history.write(dir); }
+		});
+		return terminal ? store.submitFinalIntelligenceWork(job) : store.submitIntelligenceWork(job);
 	}
 
 	private static void requireEdt() {

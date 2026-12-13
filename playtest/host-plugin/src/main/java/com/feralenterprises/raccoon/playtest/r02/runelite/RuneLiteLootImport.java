@@ -13,7 +13,6 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
-import net.runelite.api.WorldType;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.RuneScapeProfile;
@@ -92,9 +91,7 @@ final class RuneLiteLootImport {
     }
 
     static boolean persistentWorld(Client client) {
-        java.util.EnumSet<WorldType> world = client.getWorldType();
-        return world != null && !world.contains(WorldType.SEASONAL) && !world.contains(WorldType.TOURNAMENT_WORLD)
-            && !world.contains(WorldType.BETA_WORLD) && !world.contains(WorldType.DEADMAN) && !world.contains(WorldType.NOSAVE_MODE);
+        return AccountReads.persistentWorld(client);
     }
 
     private Capture capture(String account) {

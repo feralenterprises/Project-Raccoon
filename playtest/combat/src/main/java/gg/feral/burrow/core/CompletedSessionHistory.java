@@ -273,27 +273,62 @@ public final class CompletedSessionHistory {
         public long durationMillis() { return endMillis - startMillis; }
     }
 
+    public interface Storage {
+        boolean exists(String name);
+        boolean isFile(String name);
+        String read(String name) throws IOException;
+        void replace(String name, String content, String backup) throws IOException;
+        void delete(String name) throws IOException;
+        void rename(String from, String to) throws IOException;
+    }
+
+    private final Storage storage;
     private final Path dir;
-    private final String salt;
     private final String accountFile;
     private final List<Summary> newestFirst = new ArrayList<>();
     private LoadState loadState = LoadState.EMPTY_NEW;
     private String lastError;
     private String winPin;
 
-    private CompletedSessionHistory(Path dir, String salt, String accountKey) {
-        this.dir = dir; this.salt = salt; this.accountFile = pseudonym(salt, accountKey) + ".json";
+    private CompletedSessionHistory(Storage storage, Path dir, String salt, String accountKey) {
+        this.storage = storage;
+        this.dir = dir;
+        this.accountFile = pseudonym(salt, accountKey) + ".json";
     }
 
-    /** Open (and load) one account's history. {@code accountKey} is an opaque in-memory key, never written. */
+    /** Open (and load) one account's history. The raw account key is never stored. */
     public static CompletedSessionHistory open(Path dir, String accountKey) throws IOException {
-        Objects.requireNonNull(dir); if (accountKey == null || accountKey.isBlank()) throw new IllegalArgumentException("account");
+        Objects.requireNonNull(dir);
+        if (accountKey == null || accountKey.isBlank()) throw new IllegalArgumentException("account");
         Files.createDirectories(dir);
-        var h = new CompletedSessionHistory(dir, installSalt(dir), accountKey);
+        Storage storage = new Storage() {
+            @Override public boolean exists(String name) { return Files.exists(dir.resolve(name)); }
+            @Override public boolean isFile(String name) { return Files.isRegularFile(dir.resolve(name)); }
+            @Override public String read(String name) throws IOException {
+                return Files.readString(dir.resolve(name), StandardCharsets.UTF_8);
+            }
+            @Override public void replace(String name, String text, String backup) throws IOException {
+                replaceArchive(dir.resolve(name), text, backup == null ? null : dir.resolve(backup));
+            }
+            @Override public void delete(String name) throws IOException { Files.deleteIfExists(dir.resolve(name)); }
+            @Override public void rename(String from, String to) throws IOException { Files.move(dir.resolve(from), dir.resolve(to)); }
+        };
+        return open(storage, dir, installSalt(dir), accountKey);
+    }
+
+    public static CompletedSessionHistory open(Storage storage, String installSalt, String accountKey) throws IOException {
+        Objects.requireNonNull(storage);
+        if (accountKey == null || accountKey.isBlank()) throw new IllegalArgumentException("account");
+        if (installSalt == null || !installSalt.matches("[0-9a-f]{32}")) throw new IllegalArgumentException("salt");
+        return open(storage, null, installSalt, accountKey);
+    }
+
+    private static CompletedSessionHistory open(Storage storage, Path dir, String salt, String accountKey) {
+        var h = new CompletedSessionHistory(storage, dir, salt, accountKey);
         h.load();
         try {
-            if (Files.exists(h.pinFile())) {
-                String pin = Files.readString(h.pinFile(), StandardCharsets.UTF_8);
+            if (storage.exists(h.pinFile())) {
+                String pin = storage.read(h.pinFile());
                 if (pin.length() <= 512 && pin.indexOf('/') > 0) h.winPin = pin;
             }
         } catch (IOException unavailable) { /* A damaged preference leaves automatic selection in use. */ }
@@ -305,24 +340,20 @@ public final class CompletedSessionHistory {
     String winPin() { return winPin; }
 
     void setWinPin(String pin) throws IOException {
-        Path file = pinFile();
+        String file = pinFile();
         if (pin == null) {
-            Files.deleteIfExists(file);
+            storage.delete(file);
         } else {
             int separator = pin.indexOf('/');
             if (separator <= 0 || pin.length() > 512 ||
                 newestFirst.stream().noneMatch(s -> s.loginId().equals(pin.substring(0, separator))))
                 throw new IllegalArgumentException("pin source unavailable");
-            Path tmp = Files.createTempFile(dir, accountFile, ".pin-tmp");
-            try {
-                Files.writeString(tmp, pin, StandardCharsets.UTF_8);
-                move(tmp, file);
-            } finally { Files.deleteIfExists(tmp); }
+            storage.replace(file, pin, null);
         }
         winPin = pin;
     }
 
-    private Path pinFile() { return dir.resolve(accountFile + ".win-pin"); }
+    private String pinFile() { return accountFile + ".win-pin"; }
     public LoadState loadState() { return loadState; }
     public String lastError() { return lastError; }
     Path file() { return dir.resolve(accountFile); }
@@ -349,8 +380,8 @@ public final class CompletedSessionHistory {
 
     // ---------------- persistence ----------------
     private void load() {
-        Path f = file(), bak = dir.resolve(accountFile + ".bak");
-        if (!Files.exists(f) && !Files.exists(bak)) { loadState = LoadState.EMPTY_NEW; return; }
+        String f = accountFile, bak = accountFile + ".bak";
+        if (!storage.exists(f) && !storage.exists(bak)) { loadState = LoadState.EMPTY_NEW; return; }
         Archive primary = readOrQuarantine(f);
         if (primary != null) {
             newestFirst.addAll(primary.sessions);
@@ -370,7 +401,7 @@ public final class CompletedSessionHistory {
         }
     }
 
-    private Archive readOrQuarantine(Path path) {
+    private Archive readOrQuarantine(String path) {
         try { return read(path); }
         catch (IOException | RuntimeException e) {
             if (lastError == null) lastError = e.getClass().getSimpleName();
@@ -379,8 +410,8 @@ public final class CompletedSessionHistory {
         }
     }
 
-    private void migrateBackup(Path path) {
-        if (!Files.isRegularFile(path)) return;
+    private void migrateBackup(String path) {
+        if (!storage.isFile(path)) return;
         Archive backup;
         try { backup = read(path); }
         catch (IOException | RuntimeException damaged) { return; } // Regular recovery handles a damaged backup.
@@ -388,17 +419,17 @@ public final class CompletedSessionHistory {
     }
 
     /** Normalize only after the original checksum has passed. Failed normalization leaves the source in place. */
-    private void migrate(Path path, Archive archive) {
+    private void migrate(String path, Archive archive) {
         if (!archive.inlineTraversals) return;
-        try { replaceArchive(path, archive.sessions, null); }
+        try { storage.replace(path, archiveText(archive.sessions), null); }
         catch (IOException | SecurityException e) { lastError = "archive migration: " + e.getClass().getSimpleName(); }
     }
-    private void quarantine(Path p) {
-        if (!Files.exists(p)) return;
+    private void quarantine(String name) {
+        if (!storage.exists(name)) return;
         for (int i = 1; i < 1000; i++) {
-            Path q = p.resolveSibling(p.getFileName() + ".corrupt-" + i);
-            if (Files.exists(q)) continue;
-            try { Files.move(p, q); } catch (IOException ignored) { }
+            String q = name + ".corrupt-" + i;
+            if (storage.exists(q)) continue;
+            try { storage.rename(name, q); } catch (IOException ignored) { }
             return;
         }
     }
@@ -412,8 +443,8 @@ public final class CompletedSessionHistory {
         }
     }
 
-    private static Archive read(Path f) throws IOException {
-        String text = Files.readString(f, StandardCharsets.UTF_8);
+    private Archive read(String name) throws IOException {
+        String text = storage.read(name);
         Object root = MiniJson.parse(text);
         if (!(root instanceof Map<?,?>)) throw new IOException("root");
         Map<?,?> m = (Map<?,?>) root;
@@ -436,12 +467,15 @@ public final class CompletedSessionHistory {
     }
 
     private void write(List<Summary> sessions) throws IOException {
-        replaceArchive(file(), sessions, dir.resolve(accountFile + ".bak"));
+        storage.replace(accountFile, archiveText(sessions), accountFile + ".bak");
     }
 
-    private static void replaceArchive(Path file, List<Summary> sessions, Path backup) throws IOException {
+    private static String archiveText(List<Summary> sessions) {
         String body = sessionsJson(sessions);
-        String text = "{\"schema\":" + SCHEMA + ",\"sha256\":\"" + sha256(body) + "\",\"sessions\":" + body + "}\n";
+        return "{\"schema\":" + SCHEMA + ",\"sha256\":\"" + sha256(body) + "\",\"sessions\":" + body + "}\n";
+    }
+
+    private static void replaceArchive(Path file, String text, Path backup) throws IOException {
         Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
         try {
             try (var ch = java.nio.channels.FileChannel.open(tmp, StandardOpenOption.WRITE)) {

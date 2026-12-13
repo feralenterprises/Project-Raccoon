@@ -47,7 +47,12 @@ public final class CaptureInputs {
 	public static CaptureInputs load(LaneInputs lane, Path frozenReview) throws IOException {
 		byte[] bytes = Files.readAllBytes(frozenReview.resolve("Project-Raccoon-R02.html"));
 		if (!FROZEN_HTML_SHA256.equals(LaneInputs.sha256(bytes))) throw new IOException("Frozen R02 review SHA-256 mismatch");
-		String html = new String(bytes, StandardCharsets.UTF_8);
+		return load(lane, new String(bytes, StandardCharsets.UTF_8));
+	}
+
+	public static CaptureInputs bundled(LaneInputs lane) throws IOException { return load(lane, ""); }
+
+	private static CaptureInputs load(LaneInputs lane, String html) throws IOException {
 		List<Source> out = new ArrayList<>();
 		for (Object o : MiniJson.list(lane.json("shared/bank-and-capture.json"), "captureSources")) {
 			String id = MiniJson.str(o, "id");

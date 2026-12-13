@@ -68,13 +68,23 @@ public final class TptOptimizerBridge
 	/** Engine identity reported in every trace. */
 	public static final String ENGINE = "Feral Gear Lab optimizer (Best Gear Setup v1.1.1 d7ef409, gg.feral.burrow.gearlab.calc.Optimizer)";
 
-	private static final Gson GSON = new Gson();
-	private static final Gson REPLAY_GSON = new com.google.gson.GsonBuilder().disableHtmlEscaping().serializeNulls().create();
+	private static volatile Gson configuredGson;
 	private static volatile GameData data;
 	private static volatile String loadFailure;
 
 	private TptOptimizerBridge()
 	{
+	}
+
+	/** Bind the running client's JSON service before opening the planner. */
+	public static synchronized void useGson(Gson gson) {
+		if (configuredGson == null) configuredGson = java.util.Objects.requireNonNull(gson);
+	}
+
+	private static Gson gson() {
+		Gson current = configuredGson;
+		if (current == null) throw new IllegalStateException("Gear Lab needs the host Gson");
+		return current;
 	}
 
 	/** Inputs, already translated and trust-filtered by the TPT adapter. */
@@ -177,8 +187,8 @@ public final class TptOptimizerBridge
 			{
 				try
 				{
-					OwnershipRules.init(GSON);
-					data = new GameDataLoader(GSON).loadGameData();
+					OwnershipRules.init(gson());
+					data = new GameDataLoader(gson()).loadGameData();
 				}
 				catch (IOException | RuntimeException e)
 				{
@@ -260,7 +270,7 @@ public final class TptOptimizerBridge
 	{
 		try
 		{
-			return name != null && WikiMonsters.get(GSON).monster(name) != null;
+			return name != null && WikiMonsters.get(gson()).monster(name) != null;
 		}
 		catch (IOException | RuntimeException e)
 		{
@@ -277,7 +287,7 @@ public final class TptOptimizerBridge
 	{
 		try
 		{
-			Monster m = name == null ? null : WikiMonsters.get(GSON).monster(name);
+			Monster m = name == null ? null : WikiMonsters.get(gson()).monster(name);
 			return Optimizer.combatClassAllowed(m, cls);
 		}
 		catch (IOException | RuntimeException e)
@@ -295,10 +305,10 @@ public final class TptOptimizerBridge
 			{
 				return -1;
 			}
-			Monster m = WikiMonsters.get(GSON).monster(name);
+			Monster m = WikiMonsters.get(gson()).monster(name);
 			if (m == null)
 			{
-				m = WikiMonsters.get(GSON).monster(name.toLowerCase(java.util.Locale.ROOT));
+				m = WikiMonsters.get(gson()).monster(name.toLowerCase(java.util.Locale.ROOT));
 			}
 			return m == null ? -1 : m.getHitpoints();
 		}
@@ -320,10 +330,10 @@ public final class TptOptimizerBridge
 			{
 				return -1;
 			}
-			Monster m = WikiMonsters.get(GSON).monster(name);
+			Monster m = WikiMonsters.get(gson()).monster(name);
 			if (m == null)
 			{
-				m = WikiMonsters.get(GSON).monster(name.toLowerCase(java.util.Locale.ROOT));
+				m = WikiMonsters.get(gson()).monster(name.toLowerCase(java.util.Locale.ROOT));
 			}
 			if (m == null || m.getAttackStyles() == null || m.getAttackStyles().isEmpty())
 			{
@@ -423,7 +433,7 @@ public final class TptOptimizerBridge
 		Monster base;
 		try
 		{
-			base = WikiMonsters.get(GSON).monster(r.monster);
+			base = WikiMonsters.get(gson()).monster(r.monster);
 		}
 		catch (IOException | RuntimeException e)
 		{
@@ -632,7 +642,7 @@ public final class TptOptimizerBridge
 		m.put("locks", locks);
 		m.put("holdings", new TreeMap<>(r.holdings));
 		m.put("bestGearSetupSettings", r.reference == null ? null : r.reference.raw());
-		return REPLAY_GSON.toJson(m);
+		return gson().newBuilder().disableHtmlEscaping().serializeNulls().create().toJson(m);
 	}
 
 	/** One stable line: which donor settings this search used (owned only, fill, thrall, specials, unlocks, diaries). */

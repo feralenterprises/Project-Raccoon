@@ -27,7 +27,7 @@ import net.runelite.client.game.ItemManager;
  * called PvP). The player this character attacks is held for one tick, only to tell its splash and death from others;
  * it is never named, stored or shown. Ids below are pinned to RuneLite 1.13.8 and checked by {@code StubSignatureCheck}.
  */
-final class R02PvpSignals {
+public final class R02PvpSignals {
 	/** HitsplatID.HEAL: never a hit taken. */
 	private static final int HEAL_HITSPLAT = 6;
 	/** SkullIcon.SKULL; -1 is no skull. Other icons (fight pit, loot keys) leave the skull unknown. */
@@ -44,13 +44,13 @@ final class R02PvpSignals {
 	private Actor target;
 	private long splashTick = Long.MIN_VALUE, tick;
 
-	R02PvpSignals(Client client, ItemManager items) {
+	public R02PvpSignals(Client client, ItemManager items) {
 		this.client = client;
 		this.items = items;
 	}
 
 	/** Once per game tick while LOGGED_IN, before any persistent-world gate (LMS and PvP Arena count). */
-	void tick(PvpFeed feed, String account) {
+	public void tick(PvpFeed feed, String account) {
 		if (feed == PvpFeed.NONE || account == null) return;
 		tick++;
 		feed.login(account);
@@ -83,7 +83,7 @@ final class R02PvpSignals {
 		}
 	}
 
-	void hitsplat(PvpFeed feed, Actor actor, Hitsplat hitsplat) {
+	public void hitsplat(PvpFeed feed, Actor actor, Hitsplat hitsplat) {
 		if (feed == PvpFeed.NONE || actor == null || hitsplat == null) return;
 		if (actor == client.getLocalPlayer()) {
 			if (hitsplat.getHitsplatType() != HEAL_HITSPLAT && hitsplat.getAmount() > 0) feed.hitTaken(hitsplat.getAmount());
@@ -92,19 +92,19 @@ final class R02PvpSignals {
 		}
 	}
 
-	void graphic(PvpFeed feed, Actor actor) {
+	public void graphic(PvpFeed feed, Actor actor) {
 		if (feed == PvpFeed.NONE || actor == null || actor != target || splashTick == tick || !actor.hasSpotAnim(SPLASH)) return;
 		splashTick = tick;
 		feed.splash();
 	}
 
-	void death(PvpFeed feed, Actor actor) {
+	public void death(PvpFeed feed, Actor actor) {
 		if (feed == PvpFeed.NONE || actor == null) return;
 		if (actor == client.getLocalPlayer()) feed.localDeath();
 		else if (actor == target) feed.targetDeath();
 	}
 
-	void clear() { target = null; }
+	public void clear() { target = null; }
 
 	private FightRecorder.Protection protection() {
 		if (client.isPrayerActive(Prayer.PROTECT_FROM_MAGIC)) return FightRecorder.Protection.MAGIC;

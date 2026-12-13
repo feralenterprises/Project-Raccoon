@@ -15,13 +15,13 @@ import net.runelite.client.util.AsyncBufferedImage;
  * and item images via ItemManager.getImage(id, quantity, stackable), which fills in asynchronously. Art is never
  * answered here (HostAssets takes it from the verified frozen package). Same pattern as the UI-004 probe provider.
  */
-final class NativeAssets implements AssetProvider {
+public final class NativeAssets implements AssetProvider {
 	private final SpriteManager sprites;
 	private final ItemManager items;
 	private final Map<Integer, BufferedImage> loaded = new ConcurrentHashMap<>();
 	private final Map<Integer, Boolean> requested = new ConcurrentHashMap<>();
 
-	NativeAssets(SpriteManager sprites, ItemManager items) {
+	public NativeAssets(SpriteManager sprites, ItemManager items) {
 		this.sprites = sprites;
 		this.items = items;
 	}
@@ -134,4 +134,9 @@ final class NativeAssets implements AssetProvider {
 
 	@Override
 	public String provenance() { return "RuneLite SpriteManager/ItemManager (game cache)"; }
+	@Override public boolean openLink(java.net.URI uri) {
+		net.runelite.client.util.LinkBrowser.browse(uri.toString());
+		return true;
+	}
+
 }

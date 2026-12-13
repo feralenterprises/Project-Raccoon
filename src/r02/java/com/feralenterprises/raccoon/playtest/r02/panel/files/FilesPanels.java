@@ -13,7 +13,14 @@ public final class FilesPanels {
 
 	/** {@code home}: Home's verified inputs (frozen {@code --stone} and {@code --wood}). */
 	public static RouteRegistration registration(LaneInputs lane, HomeInputs home) throws IOException {
-		FilesModel.Presentation p = new FilesModel.Presentation(lane);
+		return registration(home, new FilesModel.Presentation(lane));
+	}
+
+	public static RouteRegistration bundled(HomeInputs home) {
+		return registration(home, new FilesModel.Presentation(java.util.Map.of()));
+	}
+
+	private static RouteRegistration registration(HomeInputs home, FilesModel.Presentation p) {
 		return new RouteRegistration(RouteId.FILES, Lane.ADVENTURE.name(), context -> new FilesPanel(context, p, home.stone(), home.wood()));
 	}
 }

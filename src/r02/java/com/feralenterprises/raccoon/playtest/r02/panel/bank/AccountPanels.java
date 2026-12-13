@@ -18,6 +18,13 @@ import java.util.List;
 public final class AccountPanels {
 	private AccountPanels() { }
 
+	public static List<RouteRegistration> bundled() throws IOException {
+		LaneInputs lane = LaneInputs.bundled();
+		XpData xp = XpData.load(lane);
+		return List.of(BankPanels.registration(BankInputs.load(lane, xp)),
+			CapturePanels.registration(CaptureInputs.bundled(lane)), XpStashPanels.registration(xp));
+	}
+
 	public static List<RouteRegistration> registrations(Path laneInputsZip, Path frozenReview) throws IOException {
 		LaneInputs lane = LaneInputs.open(laneInputsZip);
 		XpData xp = XpData.load(lane);

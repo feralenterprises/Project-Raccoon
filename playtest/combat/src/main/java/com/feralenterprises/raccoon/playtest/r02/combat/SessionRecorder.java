@@ -37,6 +37,7 @@ final class SessionRecorder {
     private static final String SOURCE = "Raccoon session ledger";
     private static final int ROW_LIMIT = 2048;
     private final AccountStore store;
+    private final BurrowActivityFeed.SessionFiles files;
     private final Runnable refresh;
     private final BiConsumer<String, String> diagnostics;
     private final LongSupplier clock;
@@ -49,7 +50,13 @@ final class SessionRecorder {
 
     SessionRecorder(AccountStore store, Registry registry, Runnable refresh, BiConsumer<String, String> diagnostics,
             LongSupplier clock) {
+        this(store, registry, refresh, diagnostics, clock, null);
+    }
+
+    SessionRecorder(AccountStore store, Registry registry, Runnable refresh, BiConsumer<String, String> diagnostics,
+            LongSupplier clock, BurrowActivityFeed.SessionFiles files) {
         this.store = store;
+        this.files = files;
         this.refresh = refresh;
         this.diagnostics = diagnostics;
         this.clock = clock;
@@ -75,9 +82,9 @@ final class SessionRecorder {
 
     private void load(Login login) {
         if (login.loading || login.records != null) return;
-        login.loading = store.submitIntelligenceWork(dir -> {
+        login.loading = submit(false, storage -> {
             try {
-                CompletedSessionHistory history = CompletedSessionHistory.open(dir.resolve("sessions"), login.account);
+                CompletedSessionHistory history = storage.open(login.account);
                 if (history.loadState() != CompletedSessionHistory.LoadState.RECOVERED_EMPTY) {
                     login.records = project(history.newestFirst());
                 }
@@ -85,7 +92,7 @@ final class SessionRecorder {
                 note("read", failure);
             }
             try {
-                login.imported = RuneLiteLootArchive.load(dir.resolve("sessions"), login.account);
+                login.imported = storage.readLoot(login.account);
             } catch (IOException | RuntimeException failure) {
                 note("loot import read", failure);
             }
@@ -95,7 +102,7 @@ final class SessionRecorder {
 
     void preview(String account, Map<String, String> raw, Consumer<RuneLiteLootArchive.Preview> callback) {
         Login login = active;
-        if (login == null || !login.account.equals(account) || !store.submitIntelligenceWork(dir -> {
+        if (login == null || !login.account.equals(account) || !submit(false, storage -> {
             RuneLiteLootArchive.Preview preview;
             try { preview = RuneLiteLootArchive.inspect(raw); }
             catch (IllegalArgumentException invalid) { preview = null; }
@@ -106,11 +113,11 @@ final class SessionRecorder {
 
     void importLoot(String account, RuneLiteLootArchive.Preview preview, java.util.function.BooleanSupplier current, Consumer<Boolean> callback) {
         Login login = active;
-        if (login == null || !login.account.equals(account) || !store.submitIntelligenceWork(dir -> {
+        if (login == null || !login.account.equals(account) || !submit(false, storage -> {
             boolean saved = false;
             if (active == login && current.getAsBoolean()) {
                 try {
-                    RuneLiteLootArchive.save(dir.resolve("sessions"), account, preview);
+                    storage.writeLoot(account, preview);
                     login.imported = preview.rows();
                     saved = true;
                     notifyRefresh();
@@ -133,18 +140,37 @@ final class SessionRecorder {
                 && ended.verifiedKills.isEmpty() && ended.encounters.isEmpty()) return lastWrite;
         Summary summary = summary(ended, terminal);
         CompletableFuture<Void> receipt = new CompletableFuture<>();
-        Consumer<java.nio.file.Path> write = dir -> {
+        Consumer<BurrowActivityFeed.SessionFiles> write = storage -> {
             try {
-                CompletedSessionHistory.open(dir.resolve("sessions"), ended.account).commit(summary);
+                storage.open(ended.account).commit(summary);
             } catch (IOException | RuntimeException failure) {
                 note("write", failure);
             } finally {
                 receipt.complete(null);
             }
         };
-        if (store.submitFinalIntelligenceWork(write) || store.submitIntelligenceWork(write)) lastWrite = receipt;
+        if (submit(true, write) || submit(false, write)) lastWrite = receipt;
         else diagnostics.accept("sessions", "terminal write declined");
         return lastWrite;
+    }
+
+    private boolean submit(boolean terminal, Consumer<BurrowActivityFeed.SessionFiles> work) {
+        if (files != null) {
+            Runnable job = () -> work.accept(files);
+            return terminal ? store.submitFinalStorageWork(job) : store.submitStorageWork(job);
+        }
+        Consumer<java.nio.file.Path> job = dir -> work.accept(new BurrowActivityFeed.SessionFiles() {
+            @Override public CompletedSessionHistory open(String account) throws IOException {
+                return CompletedSessionHistory.open(dir.resolve("sessions"), account);
+            }
+            @Override public List<ImportedLoot> readLoot(String account) throws IOException {
+                return RuneLiteLootArchive.load(dir.resolve("sessions"), account);
+            }
+            @Override public void writeLoot(String account, RuneLiteLootArchive.Preview preview) throws IOException {
+                RuneLiteLootArchive.save(dir.resolve("sessions"), account, preview);
+            }
+        });
+        return terminal ? store.submitFinalIntelligenceWork(job) : store.submitIntelligenceWork(job);
     }
 
     void xp(String skill, long delta) {

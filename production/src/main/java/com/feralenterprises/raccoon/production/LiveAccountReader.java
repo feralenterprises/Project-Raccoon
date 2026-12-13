@@ -1,0 +1,147 @@
+package com.feralenterprises.raccoon.production;
+
+import com.feralenterprises.raccoon.playtest.r02.fixture.ObservedItem;
+import com.feralenterprises.raccoon.playtest.r02.host.BankCapture;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
+import com.feralenterprises.raccoon.playtest.r02.runelite.AccountReads;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.gameval.InventoryID;
+import net.runelite.client.game.ItemManager;
+
+/** Client-thread account readings. Bank data requires the existing multi-tick witness. */
+final class LiveAccountReader {
+	private final Client client;
+	private final ItemManager items;
+	private final LiveDispatch dispatch;
+	private final BankCapture bank = new BankCapture();
+	private long account = -1;
+	private long tick;
+	private boolean open;
+	private boolean dirty = true;
+	private Map<Integer, Long> worn;
+	private Map<Integer, Long> inventory;
+	private Map<Integer, ObservedItem> bankItems = Map.of();
+	private LiveObservation last;
+
+	LiveAccountReader(Client client, ItemManager items, LiveDispatch dispatch) {
+		this.client = client;
+		this.items = items;
+		this.dispatch = dispatch;
+	}
+
+	void gameState(GameState state) {
+		dispatch.gameState(state.name());
+		if (state != GameState.LOGGED_IN) reset(-1);
+		else read();
+	}
+
+	long currentTick() { return tick; }
+	BankCapture.Accepted acceptedBank() { return bank.accepted(); }
+	void beginBankCapture() { bank.closed(); }
+
+	void changed() { dirty = true; }
+
+	void containerChanged(ItemContainerChanged event) {
+		long identity = currentIdentity();
+		if (identity == -1) return;
+		bind(identity);
+		int id = event.getContainerId();
+		if (id == InventoryID.WORN) worn = AccountReads.read(event.getItemContainer());
+		else if (id == InventoryID.INV) inventory = AccountReads.read(event.getItemContainer());
+		else if (id == InventoryID.BANK) bank.closed();
+		else return;
+		dirty = true;
+	}
+
+	void gameTick() {
+		tick++;
+		read();
+	}
+
+	private void read() {
+		long identity = currentIdentity();
+		if (identity == -1) {
+			if (account != -1) {
+				reset(-1);
+				dispatch.accountUnavailable();
+			}
+			return;
+		}
+		bind(identity);
+		boolean bankOpen = AccountReads.bankOpen(client);
+		if (open != bankOpen) {
+			if (!bankOpen) bank.closed();
+			open = bankOpen;
+			dirty = true;
+		}
+		Instant now = Instant.now();
+		if (open && bank.awaitingWitness()) {
+			BankCapture.Accepted before = bank.accepted();
+			bank.offer(AccountReads.rawBank(client, items), tick, now);
+			BankCapture.Accepted accepted = bank.accepted();
+			if (accepted != null && accepted != before) {
+				Map<Integer, ObservedItem> descriptions = new HashMap<>();
+				for (int id : accepted.items.keySet()) {
+					ObservedItem item = describe(id);
+					if (item != null) descriptions.put(id, item);
+				}
+				bankItems = Map.copyOf(descriptions);
+				dirty = true;
+			}
+		}
+		BankCapture.Accepted accepted = bank.accepted();
+		boolean current = open && accepted != null && !bank.awaitingWitness();
+		if (last != null && !dirty && last.bankCurrent() == current
+			&& (last.equipment() != null || AccountReads.read(client.getItemContainer(InventoryID.WORN)) == null)
+			&& (last.inventory() != null || AccountReads.read(client.getItemContainer(InventoryID.INV)) == null)) return;
+		String key = LiveObservation.accountKey(account);
+		last = AccountReads.observe(client, accepted == null ? null : accepted.items, accepted == null ? null : accepted.at,
+			accepted == null ? null : LiveObservation.accountKey(accepted.account), worn, inventory, key, this::describe,
+			bankItems, false, false, now);
+		if (last == null || currentIdentity() != identity || !key.equals(last.accountKey())) {
+			reset(-1);
+			dispatch.accountUnavailable();
+			return;
+		}
+		dirty = false;
+		last = last.toBuilder(now).bankCurrent(current).build();
+		dispatch.live(last);
+	}
+
+	private long currentIdentity() {
+		return client.getGameState() == GameState.LOGGED_IN && AccountReads.persistentWorld(client)
+			? client.getAccountHash() : -1;
+	}
+
+	private void bind(long identity) {
+		if (account == identity) return;
+		if (account != -1) dispatch.accountUnavailable();
+		reset(identity);
+	}
+
+	private void reset(long identity) {
+		account = identity;
+		bank.reset();
+		bankItems = Map.of();
+		last = null;
+		worn = null;
+		inventory = null;
+		open = false;
+		dirty = true;
+	}
+
+	private ObservedItem describe(int id) {
+		ItemComposition composition = items.getItemComposition(id);
+		if (composition == null) return null;
+		long price = items.getItemPrice(id);
+		return new ObservedItem(composition.getName(), ObservedItem.groupOf(composition.getInventoryActions()),
+			price > 0 ? price : null, composition.isTradeable());
+	}
+}

@@ -31,13 +31,11 @@ import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.KeyboardFocusManager;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.net.URI;
 import java.text.NumberFormat;
 import java.util.ArrayDeque;
@@ -553,11 +551,7 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		TextBlock fallback = note(link.toString());
 		fallback.setVisible(false);
 		RButton source = button("friends-wiki", "OSRS Wiki · " + subject, () -> {
-			try {
-				if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
-					throw new IOException("No browser handler");
-				Desktop.getDesktop().browse(link);
-			} catch (IOException | SecurityException | UnsupportedOperationException ex) {
+			if (!ui.assets().openLink(link)) {
 				fallback.setVisible(true);
 				container.revalidate();
 			}

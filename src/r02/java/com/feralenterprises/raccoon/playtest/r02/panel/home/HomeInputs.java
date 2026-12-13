@@ -62,6 +62,7 @@ public final class HomeInputs {
 		ivyLeft = in.frozenArt(IVY_LEFT);
 		opportunitiesIcon = in.frozenArt(OPPORTUNITIES_ICON);
 		snapshotIcon = in.frozenArt(SNAPSHOT_ICON);
+		if (in.isBundled()) return;
 		@SuppressWarnings("unchecked")
 		java.util.Map<String, Object> saved = (java.util.Map<String, Object>) in.json("shared/saved-records.json");
 		for (java.util.Map.Entry<String, Object> account : saved.entrySet())

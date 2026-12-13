@@ -69,12 +69,19 @@ public final class ToolsInputs {
 			byte[] png = Base64.getDecoder().decode(cap.group(1));
 			if (CAPTURE_ICON_SHA256.equals(LaneInputs.sha256(png))) rail.put("Account Capture", ImageIO.read(new ByteArrayInputStream(png)));
 		}
+		return load(lane, rail);
+	}
+
+	static ToolsInputs bundled(LaneInputs lane) throws IOException { return load(lane, Map.of()); }
+
+	private static ToolsInputs load(LaneInputs lane, Map<String, BufferedImage> rail) throws IOException {
 		List<Action> actions = new ArrayList<>();
 		for (Object a : MiniJson.list(lane.json("A/home-and-tools.json"), "toolsActions")) {
 			String route = MiniJson.str(a, "route"), action = MiniJson.str(a, "action"), label = MiniJson.str(a, "label");
 			if (route == null && !"wins".equals(action)) throw new IOException("Unknown Tools action " + action);
 			RouteId r = route == null ? null : RouteId.of(route);
-			actions.add(new Action(r, label, r == null ? null : rail.get(ICON_LABEL.get(r))));
+			String iconLabel = r == null ? null : ICON_LABEL.get(r);
+			actions.add(new Action(r, label, iconLabel == null ? null : rail.get(iconLabel)));
 		}
 		return new ToolsInputs(actions);
 	}

@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.outfit;
 
+import com.feralenterprises.raccoon.playtest.r02.assembly.BundledCatalogs;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.WildernessSafety;
 import java.awt.image.BufferedImage;
@@ -56,9 +57,21 @@ public final class CombatCatalog {
 				}
 			}
 		}
+		return load(new String(entries.get("B/outfitter.json"), StandardCharsets.UTF_8),
+			new String(entries.get("B/boss-chronicle.json"), StandardCharsets.UTF_8), entries,
+			frozenReview == null ? FrozenCombatArt.NONE : FrozenCombatArt.load(frozenReview));
+	}
+
+	public static CombatCatalog bundled() throws IOException {
+		return load(BundledCatalogs.text("B/outfitter.json"), BundledCatalogs.text("B/boss-chronicle.json"),
+			Map.of(), FrozenCombatArt.NONE);
+	}
+
+	private static CombatCatalog load(String outfit, String history, Map<String, byte[]> entries, FrozenCombatArt art)
+		throws IOException {
 		try {
-			Map<String, Object> outfitter = LaneJson.read(new String(entries.get("B/outfitter.json"), StandardCharsets.UTF_8));
-			Map<String, Object> chronicle = LaneJson.read(new String(entries.get("B/boss-chronicle.json"), StandardCharsets.UTF_8));
+			Map<String, Object> outfitter = LaneJson.read(outfit);
+			Map<String, Object> chronicle = LaneJson.read(history);
 			Map<String, Map<String, Object>> references = new LinkedHashMap<>();
 			for (Object raw : array(chronicle.get("encounters"))) {
 				Map<String, Object> row = object(raw);
@@ -76,7 +89,8 @@ public final class CombatCatalog {
 			if (!references.isEmpty() || encounters.size() != 60) throw new IOException("Incomplete encounter registry");
 
 			Map<Integer, BufferedImage> sprites = new LinkedHashMap<>();
-			for (Object raw : array(outfitter.get("kitItemSprites"))) {
+			Object offlineSprites = outfitter.getOrDefault("kitItemSprites", List.of());
+			for (Object raw : array(offlineSprites)) {
 				Map<String, Object> row = object(raw);
 				String offline = string(row, "offlineSpritePath");
 				if (offline.isEmpty()) continue;
@@ -85,7 +99,7 @@ public final class CombatCatalog {
 				if (image == null) throw new IOException("Invalid offline item sprite: " + offline);
 				sprites.put(integer(row.get("itemId")), image);
 			}
-			return new CombatCatalog(encounters, sprites, frozenReview == null ? FrozenCombatArt.NONE : FrozenCombatArt.load(frozenReview));
+			return new CombatCatalog(encounters, sprites, art);
 		} catch (IllegalArgumentException | ClassCastException | NullPointerException | IndexOutOfBoundsException e) {
 			throw new IOException("Invalid combat data in the pinned archive", e);
 		}

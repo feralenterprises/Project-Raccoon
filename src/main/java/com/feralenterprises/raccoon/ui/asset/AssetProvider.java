@@ -23,6 +23,9 @@ public interface AssetProvider {
 	/** Quantity-specific game art without a baked-in number. Callers can draw their own quantity label. */
 	default BufferedImage itemIcon(int itemId, int quantity, Runnable onLoaded) { return item(itemId, 1, onLoaded); }
 
+	/** Opens a user-selected external reference when the host provides a browser service. */
+	default boolean openLink(java.net.URI uri) { return false; }
+
 	/** Short provenance label, e.g. "FIXTURE: review assets (not approved)". Shown in the workbench. */
 	String provenance();
 }

@@ -40,12 +40,12 @@ public final class LiveFrame {
 	private int generation;
 	private java.util.function.Predicate<String> accountCheck = account -> true;
 
-	void setAccountCheck(java.util.function.Predicate<String> check) {
+	public void setAccountCheck(java.util.function.Predicate<String> check) {
 		accountCheck = Objects.requireNonNull(check);
 	}
 	private BiConsumer<String, FixtureSnapshot.Builder> historyProjection = (account, builder) -> { };
 
-	void setHistoryProjection(BiConsumer<String, FixtureSnapshot.Builder> projection) {
+	public void setHistoryProjection(BiConsumer<String, FixtureSnapshot.Builder> projection) {
 		historyProjection = Objects.requireNonNull(projection);
 	}
 

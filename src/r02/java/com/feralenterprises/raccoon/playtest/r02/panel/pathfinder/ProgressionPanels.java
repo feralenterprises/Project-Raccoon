@@ -19,7 +19,16 @@ public final class ProgressionPanels {
 
 	public static List<RouteRegistration> registrations(Path laneInputsZip, Path frozenReview) throws IOException {
 		LaneInputs lane = LaneInputs.open(laneInputsZip);
+		return registrations(lane, BountiesData.load(lane));
+	}
+
+	public static List<RouteRegistration> bundled() throws IOException {
+		LaneInputs lane = LaneInputs.bundled();
+		return registrations(lane, BountiesData.bundled(lane));
+	}
+
+	private static List<RouteRegistration> registrations(LaneInputs lane, BountiesData bounties) throws IOException {
 		PathfinderData data = PathfinderData.load(lane);
-		return List.of(PathfinderPanels.registration(data), QuestsPanels.registration(data), BountiesPanels.registration(BountiesData.load(lane)));
+		return List.of(PathfinderPanels.registration(data), QuestsPanels.registration(data), BountiesPanels.registration(bounties));
 	}
 }

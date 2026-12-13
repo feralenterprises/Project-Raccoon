@@ -11,6 +11,10 @@ import java.util.List;
 public final class CollectionPanels {
 	private CollectionPanels() { }
 
+	public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher) throws IOException {
+		return List.of(FriendsPanels.registration(FriendsCatalog.bundled()), SettingsPanels.registration(dispatcher));
+	}
+
 	public static List<RouteRegistration> registrations(Path laneInputs, Path frozenReview, FixtureDispatcher dispatcher)
 		throws IOException {
 		return List.of(FriendsPanels.registration(laneInputs, frozenReview), SettingsPanels.registration(dispatcher));

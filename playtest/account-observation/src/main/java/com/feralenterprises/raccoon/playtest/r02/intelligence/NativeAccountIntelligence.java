@@ -123,6 +123,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 	private AccountScope wantedScope;
 	private int wantedGeneration;
 	private boolean closed;
+	private AccountHistoryWorker.HistoryFiles historyFiles;
 
 	public NativeAccountIntelligence(Object client, AccountStore store, BiConsumer<String, String> record, Runnable refresh, Registry registry) {
 		this(client, store, record, refresh, registry, (Function<String, CompletableFuture<Map<String, Long>>>) null);
@@ -151,6 +152,13 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		this.events = new NativeAccountEvents(this.client, true, this::signal, this::detached);
 	}
 
+	/** Install the normal client's archive backend before registering for events. */
+	public void setHistoryFiles(AccountHistoryWorker.HistoryFiles files) {
+		requireEdt();
+		if (current != null || wantedScope != null || closed) throw new IllegalStateException("account intelligence already active");
+		historyFiles = Objects.requireNonNull(files);
+	}
+
 	// ------------------------------------------------------------------ host (EDT)
 
 	@Override
@@ -170,7 +178,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (h == -1 || !LiveObservation.accountKey(h).equals(wantedScope.account())) return; // retried when the hash arrives
 		AccountPublication bridge = new AccountPublication(wantedScope, h, wantedGeneration, reviewedKills, Map.of());
 		AccountHistoryWorker worker = new AccountHistoryWorker(store, bridge, wantedScope, wantedGeneration,
-			outcome -> record.accept("account-intelligence", outcome));
+			outcome -> record.accept("account-intelligence", outcome), historyFiles);
 		Binding b = new Binding(wantedScope, wantedGeneration, h, bridge, worker);
 		current = b;
 		worker.request(this::requestRefresh);
