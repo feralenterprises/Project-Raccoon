@@ -36,6 +36,7 @@ public final class BurrowTestRunner {
 	private BurrowTestRunner() { }
 
 	public static void main(String[] args) throws Exception {
+		gg.feral.burrow.gearlab.TptOptimizerBridge.useGson(new com.google.gson.Gson());
 		List<String> classes = new ArrayList<>();
 		for (String a : args) {
 			if (a.startsWith("@")) for (String l : Files.readAllLines(Path.of(a.substring(1)))) { if (!l.isBlank()) classes.add(l.trim()); }

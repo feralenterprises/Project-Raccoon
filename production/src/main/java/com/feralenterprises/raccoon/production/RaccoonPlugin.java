@@ -3,6 +3,8 @@ package com.feralenterprises.raccoon.production;
 import com.feralenterprises.raccoon.playtest.r02.runelite.NativeAssets;
 import com.feralenterprises.raccoon.playtest.r02.runelite.R02BankTabSettings;
 import com.google.inject.Provides;
+import com.google.gson.Gson;
+import gg.feral.burrow.gearlab.TptOptimizerBridge;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.PluginInstantiationException;
@@ -51,6 +53,7 @@ import net.runelite.client.util.Filepath;
 public final class RaccoonPlugin extends Plugin {
 	@Inject private ClientToolbar toolbar;
 	@Inject private Client client;
+	@Inject private Gson gson;
 	@Inject private ClientThread clientThread;
 	@Inject private ItemManager items;
 	@Inject private SpriteManager sprites;
@@ -68,6 +71,7 @@ public final class RaccoonPlugin extends Plugin {
 	private ExecutorService catalogWorker;
 
 	@Override protected void startUp() {
+		TptOptimizerBridge.useGson(gson);
 		RaccoonPanel panel = new RaccoonPanel();
 		NativeAssets assets = new NativeAssets(sprites, items);
 		BundledSidebar session = new BundledSidebar();

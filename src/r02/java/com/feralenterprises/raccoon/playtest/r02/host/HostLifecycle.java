@@ -264,6 +264,20 @@ public final class HostLifecycle {
 		}
 	}
 
+	/** Before start: the dev host delegates through its optional real-client combat module. */
+	public void setNativeGson(Object gson) {
+		if (gson == null) return;
+		try {
+			Class<?> bridge = Class.forName("gg.feral.burrow.gearlab.TptOptimizerBridge", true, laneLoader);
+			Class<?> gsonType = Class.forName("com.google.gson.Gson", false, laneLoader);
+			bridge.getMethod("useGson", gsonType).invoke(null, gson);
+		} catch (ClassNotFoundException absent) {
+			// Offline host builds omit the real combat module.
+		} catch (ReflectiveOperationException failure) {
+			throw new IllegalStateException("could not bind the client's Gson", failure);
+		}
+	}
+
 	/** EDT. Safe before, during or after the load; idempotent. Returns the teardown report (null if never mounted). */
 	/** The host JAR's combat planner, or null when it is not on this class path (stub builds, tests). */
 	static com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor(ClassLoader loader, java.util.function.BiConsumer<String, String> record,

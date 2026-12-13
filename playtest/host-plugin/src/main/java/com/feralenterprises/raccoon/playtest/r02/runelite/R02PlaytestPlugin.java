@@ -65,6 +65,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 public class R02PlaytestPlugin extends Plugin {
 	@Inject private ClientToolbar clientToolbar;
 	@Inject private Client client;
+	@Inject private com.google.gson.Gson gson;
 	@Inject private ClientThread clientThread;
 	@Inject private ItemManager itemManager;
 	@Inject private SpriteManager spriteManager;
@@ -161,6 +162,7 @@ public class R02PlaytestPlugin extends Plugin {
 		NativeAssets natives = new NativeAssets(spriteManager, itemManager);
 		host = new HostLifecycle(System.getProperties(), new RuneLiteFonts(), natives, getClass().getClassLoader(), shellPanel, controlsPanel);
 		host.setNativeArtByName(natives::byName);
+		host.setNativeGson(gson);
 		boolean inheritBurrow = host.play();
 		if (configManager != null) host.setTypographyPreferences(key -> {
 			String saved = configManager.getConfiguration(TYPOGRAPHY_GROUP, key);

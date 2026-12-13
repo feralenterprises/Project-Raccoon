@@ -48,9 +48,11 @@ account history, loadouts, PvP records, and completed sessions. The scoped termi
 bounded account worker. The production link opener uses RuneLite's LinkBrowser. Pre-Pot's named item references use a
 fixed subset of the pinned RuneLite ItemID declarations instead of field reflection.
 
-The 75-image runtime ZIP exactly matches the construction kit's production PNG hashes. The kit manifest marks all
-entries pending for production. Use the selected release asset set only after resolving the owner's art decision.
-For a local review, stage the unmodified bytes with:
+The owner approved the exact 75-image runtime archive for production design. All 75 images match the construction kit's
+production hashes. The baseline handoff and kit trace these images to generated project source sheets and derivatives.
+The art notice retains Jagex attribution for Gielinor references. The release uses RuneLite-native item and skill sprites.
+The production candidate uses the approved PR-003 ranger in place of the separate playtest-only Raccoon Rogue PNG.
+The artwork staging tool includes only the referenced 75 exact PNGs and their index:
 
 ```sh
 python3 production/tools/stage-art-review.py /path/to/75-runtime.zip /path/to/construction-kit.zip production/build/art-review
