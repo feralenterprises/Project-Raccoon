@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
+import com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences;
 import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
@@ -55,6 +56,8 @@ public final class HostLifecycle {
 	private LiveObservation pendingMountReading;
 	private TypographyPreferences typographyPreferences;
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
+	private OutfitPreferences outfitPreferences = OutfitPreferences.NONE;
+	public void setOutfitPreferences(OutfitPreferences preferences) { outfitPreferences = Objects.requireNonNull(preferences); }
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private int token;
 	private boolean running;
@@ -411,6 +414,7 @@ public final class HostLifecycle {
 			s.composition().setBankPlacement(bankPlacement);
 			s.composition().setSwapHighlight(swapHighlight);
 			s.composition().setFriendsPreferences(friendsPreferences);
+			s.composition().setOutfitPreferences(outfitPreferences);
 			// Raccoon's own folder in the owner's home, beside the PLAY run records; one file per opaque account key.
 			// Store, planner and intelligence receipts run on the EDT and in terminal handoff: bounded, nonblocking,
 			// nonthrowing, written to account-events.log by their own daemon writer (review blocker 1).

@@ -4,6 +4,7 @@ import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderPane
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
 import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
+import com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
@@ -67,6 +68,8 @@ public final class R02Composition implements Disposable {
 	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { bankPreparation = java.util.Objects.requireNonNull(b); }
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
+	private OutfitPreferences outfitPreferences = OutfitPreferences.NONE;
+	public void setOutfitPreferences(OutfitPreferences preferences) { outfitPreferences = Objects.requireNonNull(preferences); }
 	private final boolean nativeSettings;
 	private com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight;
 	public void setSwapHighlight(com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight) { swapHighlight = highlight; }
@@ -267,6 +270,7 @@ public final class R02Composition implements Disposable {
 		}
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public FriendsPreferences friendsPreferences() { return owner.live() && current() ? friendsPreferences : FriendsPreferences.NONE; }
+		@Override public OutfitPreferences outfitPreferences() { return owner.live() && current() ? outfitPreferences : OutfitPreferences.NONE; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 		@Override public RaccoonShell settingsShell() { return nativeSettings && route == RouteId.SETTINGS && !disposed ? shell : null; }
 		@Override public FixtureSnapshot settingsAccountSnapshot() {

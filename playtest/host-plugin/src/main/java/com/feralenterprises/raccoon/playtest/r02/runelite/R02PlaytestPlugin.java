@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.runelite;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.BankPlacement;
 import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
+import com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences;
 import com.feralenterprises.raccoon.playtest.r02.host.HostLifecycle;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.NameAudit;
@@ -167,6 +168,9 @@ public class R02PlaytestPlugin extends Plugin {
 			host.setFriendsPreferences(new FriendsPreferences(
 				key -> configManager.getConfiguration(group, key),
 				(key, value) -> configManager.setConfiguration(group, key, value)));
+			host.setOutfitPreferences(new OutfitPreferences(
+				key -> configManager.getConfiguration("raccoonOutfitter", key),
+				(key, value) -> configManager.setConfiguration("raccoonOutfitter", key, value)));
 		}
 		// PLAY: central account intelligence subscribes to the same event bus when the session mounts (EDT) and is
 		// unregistered at stop; its native reads run only in its own client-thread handlers.

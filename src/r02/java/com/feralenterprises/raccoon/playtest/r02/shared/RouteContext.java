@@ -61,6 +61,7 @@ public interface RouteContext {
 	default ActivityFeed activityFeed() { return ActivityFeed.NONE; }
 
 	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
+	default OutfitPreferences outfitPreferences() { return OutfitPreferences.NONE; }
 
 	/** PLAY (BIB-001.4): what the Outfitter offers the player's own bank controls; {@link BankPreparation.Board#NONE} otherwise. */
 	default BankPreparation.Board bankPreparation() { return BankPreparation.Board.NONE; }

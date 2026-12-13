@@ -125,7 +125,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		swapHighlight = context.swapHighlight();
 		swapEpoch = swapHighlight == null ? 0 : swapHighlight.epoch();
 		ui = context.ui();
-		selected = catalog.encounter("vorkath");
+		selected = initialEncounter();
 		setName("outfitter");
 		add(hero);
 		options = new ArrayList<>(catalog.encounters());
@@ -176,6 +176,28 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		});
 		renderHero();
 		refreshBody();
+	}
+
+	/** Same encounter registry as Bandit's Bounties. Pick once, not on every refresh. */
+	private Encounter initialEncounter() {
+		// Keep the pinned archived reference for offline review, not PLAY.
+		if (context.preview()) return catalog.encounter("vorkath");
+		List<Encounter> all = catalog.encounters();
+		List<String> known = all.stream().map(e -> e.key).collect(Collectors.toList());
+		List<String> candidates = all.stream()
+			.filter(e -> !WildernessSafety.boss(context.snapshot(), e.key, e.category).wilderness())
+			.filter(e -> STYLES.stream().anyMatch(style -> context.combatAdvisor().supports(name(e), style)))
+			.map(e -> e.key).collect(Collectors.toList());
+		if (candidates.isEmpty()) candidates = all.stream()
+			.filter(e -> !WildernessSafety.boss(context.snapshot(), e.key, e.category).wilderness())
+			.map(e -> e.key).collect(Collectors.toList());
+		String key = context.outfitPreferences().restoreOrChoose(context.snapshot().scope(), known, candidates,
+			bound -> java.util.concurrent.ThreadLocalRandom.current().nextInt(bound));
+		return catalog.encounter(key);
+	}
+
+	private void rememberBoss() {
+		if (!activity()) context.outfitPreferences().remember(context.snapshot().scope(), selected.key);
 	}
 
 	private String name(Encounter e) {
@@ -280,6 +302,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			retirePlanRequest();
 		}
 		selected = encounter;
+		rememberBoss();
 		if (activity()) source = Source.WIKI;
 		search.setText("");
 		filter("");
@@ -1465,7 +1488,16 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	@Override public void setLocalBackListener(Runnable listener) { onBackChanged = listener; }
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
-		if (returning || request.param() != RouteRequest.Param.ENCOUNTER) return;
+		if (returning) return;
+		if (request.param() != RouteRequest.Param.ENCOUNTER) {
+			if (context.snapshot().scope().live() && !activity()) {
+				if (source != Source.BANK) { clearSwap(); retirePlanRequest(); bankPlan.forgetPrevious(); planDetailsOpen = false; }
+				source = Source.BANK;
+				rememberBoss();
+				refreshBody();
+			}
+			return;
+		}
 		String[] parts = request.paramId().split(":", -1);
 		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
 			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(parts[0]);
@@ -1473,11 +1505,12 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (source != Source.WIKI) { clearSwap(); retirePlanRequest(); }
 		source = Source.WIKI;
 		boolean wild = WildernessSafety.boss(context.snapshot(), target.key, target.category).wilderness();
-		if (parts.length == 3 && parts[1].equals("bank") && !wild && context.snapshot().scope().live()) {
-			List<String> requested = List.of(parts[2].split(",", -1));
+		if (parts.length >= 2 && parts[1].equals("bank") && !wild && context.snapshot().scope().live()) {
+			source = Source.BANK;
+			List<String> requested = parts.length == 3 ? List.of(parts[2].split(",", -1)) : List.of();
 			CombatAdvisor advisor = context.combatAdvisor();
-			if (requested.size() == 1 ? advisor.supports(name(target), requested.get(0))
-					: advisor.switchStyleCombinations(name(target)).contains(requested)) {
+			if (!requested.isEmpty() && (requested.size() == 1 ? advisor.supports(name(target), requested.get(0))
+					: advisor.switchStyleCombinations(name(target)).contains(requested))) {
 				styles.put(target.key, requested);
 				source = Source.BANK;
 			}

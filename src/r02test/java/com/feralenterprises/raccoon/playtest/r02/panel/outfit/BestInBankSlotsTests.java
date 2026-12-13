@@ -55,6 +55,7 @@ public final class BestInBankSlotsTests {
 		try { new Plan(Plan.Validity.VERIFIED, "", "", "", List.of(), List.of(), List.of(), List.of(), List.of()); } catch (IllegalArgumentException e) { threw = true; }
 		check("a plan has 11 gear and 28 inventory cells", threw);
 		check("the default advisor supports nothing", !CombatAdvisor.NONE.supports("Vorkath", "ranged"));
+		outfitPreferences();
 		statuses();
 		fence();
 		requestGenerations();
@@ -62,6 +63,25 @@ public final class BestInBankSlotsTests {
 		retentionDecisions();
 		retentionTimeouts();
 		System.out.println("BestInBankSlotsTests: " + checks + " passed, 0 failed");
+	}
+
+	private static void outfitPreferences() {
+		var values = new java.util.HashMap<String, String>();
+		var a = com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of("live-aaaaaaaaaaaa", 1);
+		var b = com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of("live-bbbbbbbbbbbb", 1);
+		var logout = com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.signedOut(2);
+		var prefs = new com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences(values::get, values::put);
+		var known = List.of("vorkath", "zulrah", "scurrius");
+		var candidates = List.of("zulrah", "scurrius");
+		check("missing selection uses supplied random pool", prefs.restoreOrChoose(a, known, candidates, n -> 1).equals("scurrius"));
+		prefs.remember(a, "zulrah");
+		var restarted = new com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences(values::get, values::put);
+		check("last boss survives restart", restarted.restoreOrChoose(a, known, candidates, n -> 1).equals("zulrah"));
+		check("another account gets its own fallback", restarted.restoreOrChoose(b, known, candidates, n -> 1).equals("scurrius"));
+		restarted.remember(logout, "vorkath");
+		check("logout never stores or restores account selection", values.size() == 1 && restarted.restoreOrChoose(logout, known, candidates, n -> 1).equals("scurrius"));
+		values.put(a.account(), "removed-boss");
+		check("removed boss falls back to random", restarted.restoreOrChoose(a, known, candidates, n -> 0).equals("zulrah"));
 	}
 
 	// ------------------------------------------------------------------ Solis review of #17: evidence fencing

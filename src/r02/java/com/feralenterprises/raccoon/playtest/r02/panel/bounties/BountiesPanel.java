@@ -848,7 +848,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		if (e.outfitKey != null) {
 			String encounter = e.outfitKey;
 			add(button("bb-chronicle", "Open Boss Chronicle", () -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, encounter)));
-			if (!live || (r.readiness != BountiesModel.Readiness.TASK && !winners.containsKey(e.key))) add(button("bb-outfit", "Open Outfitter", () -> context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, encounter)));
+			if (!live || (r.readiness != BountiesModel.Readiness.TASK && !winners.containsKey(e.key))) add(button("bb-outfit", "Open Outfitter", () -> context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, live ? encounter + ":bank" : encounter)));
 		}
 		if (r.readiness == BountiesModel.Readiness.LOCKED && e.gate != null && r.reason.contains(e.gate))
 			add(button("bb-access", "View unmet requirement", () -> context.navigate(RouteId.PATHFINDER, RouteRequest.Param.MILESTONE, PathfinderData.slug(e.gate))));
