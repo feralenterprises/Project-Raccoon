@@ -49,7 +49,7 @@ public final class WildernessWarnings {
 		if (result.ownedPlanning == WildernessSafety.OwnedPlanning.NEEDS_SCOPED_DEATH_EVIDENCE && settings != null && settings.enabled())
 			return "Wilderness Best in Bank is on. " + waiting(settings.status());
 		switch (result.ownedPlanning) {
-			case NEEDS_SCOPED_DEATH_EVIDENCE: return "Best in Bank is off. Turn on Wilderness Best in Bank in Settings, then open Items Kept on Death in game.";
+			case NEEDS_SCOPED_DEATH_EVIDENCE: return "Best in Bank is off for Wilderness. Turn on Wilderness Best in Bank in Settings.";
 			case ACTIVITY_REFERENCE_ONLY: return "Reference only. Best in Bank is off.";
 			case UNKNOWN_ENCOUNTER: return "Best in Bank is off until encounter risk is confirmed.";
 			default: return result.wilderness() ? "Best in Bank is on, within your Wilderness limits from Settings." : "";
@@ -58,10 +58,8 @@ public final class WildernessWarnings {
 
 	/** Status from the Wilderness service, phrased as the next step. */
 	static String waiting(String status) {
-		if (status == null || status.isEmpty() || status.startsWith("Open Items Kept"))
-			return "To finish, open Worn Equipment in game, click Items Kept on Death and leave it open for a few seconds.";
-		if (status.startsWith("Waiting for verified login")) return "Log in to finish setting it up.";
-		if (status.startsWith("Checking")) return "Checking your saved Items Kept on Death readings…";
+		if (status == null || status.isEmpty() || status.startsWith("Waiting for verified login")) return "Log in to use it.";
+		if (status.startsWith("Checking")) return "Getting ready…";
 		return status + ".";
 	}
 }

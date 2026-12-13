@@ -107,8 +107,9 @@ final class WildernessService extends WildernessSettings {
 				WildernessDeathRisk risk = WildernessDeathRisk.fromObservations(recorder.store().loadObservations(key));
 				clientThread.invoke(() -> {
 					if (closed || gen != generation.get() || !key.equals(currentKey()) || !enabled()) return;
-					setPolicy(risk == null ? null : priced(risk), key);
-					publish(risk == null ? captureStatus(recorder.machine().lastState()) : "On · death outcomes verified from your captures");
+					// Owner decision 2026-12-13: no reading needed; standard death rules until one exists.
+					setPolicy(priced(risk == null ? WildernessDeathRisk.standardRules() : risk), key);
+					publish(risk == null ? "On · standard death rules" : "On · using your Items Kept on Death readings");
 				});
 			});
 		} catch (java.util.concurrent.RejectedExecutionException stopped) { /* closed */ }

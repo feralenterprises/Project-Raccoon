@@ -166,7 +166,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 	 */
 	private void addWilderness(com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings settings) {
 		if (!play || !settings.available()) {
-			combat.add(note("Wilderness Best in Bank is off. It requires an opt-in and verified Items Kept on Death evidence for the account."));
+			combat.add(note("Wilderness Best in Bank is off. Turn it on below."));
 			return;
 		}
 		StackPanel box = new StackPanel(3);
@@ -189,7 +189,7 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		box.add(e);
 		box.add(b);
 		box.add(k);
-		box.add(note("Off by default. On: Wilderness bosses get Best in Bank, with death risk judged only from your own Items Kept on Death captures. Items over the GP limit count against the protected slots; owning spares does not bypass the limit. Ironman accounts use observed spares instead of prices."));
+		box.add(note("Off by default. On: Wilderness bosses get Best in Bank, using standard death rules (refined by any Items Kept on Death readings). Items over the GP limit count against the protected slots; owning spares does not bypass the limit. Ironman accounts use observed spares instead of prices."));
 		box.add(status);
 		Runnable refresh = () -> {
 			enabled.restore(settings.enabled());

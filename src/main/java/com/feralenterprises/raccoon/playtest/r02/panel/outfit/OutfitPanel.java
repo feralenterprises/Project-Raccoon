@@ -362,7 +362,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			if (heroView == null) heroView = new HeaderHero(look().skin);
 			heroView.setName("outfit-hero");
 			heroView.showEncounter(env, name(selected), selected.area);
-			heroView.setPortraitPlaceholder("vet-ion".equals(selected.key) ? "Portrait pending" : null);
+			heroView.setPortraitPlaceholder(null);
 			hero.add(heroView);
 			hero.revalidate();
 			hero.repaint();

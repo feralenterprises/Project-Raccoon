@@ -31,7 +31,7 @@ import javax.imageio.ImageIO;
 public final class ActivityInputs {
 	public static final String FROZEN_HTML_SHA256 = "7a299ad1d4af98e8f8a9b86a558a230667ff7845c1034a54c8d39867db996899";
 	/** Boss portraits the frozen page deliberately hides. */
-	static final List<String> HIDDEN_PORTRAITS = List.of("artio", "callisto", "calvar-ion", "spindel", "venenatis", "vet-ion");
+	static final List<String> HIDDEN_PORTRAITS = List.of("venenatis");
 
 	/** One catalog entry ({@code A/activity-catalog.json}). */
 	static final class Entry {

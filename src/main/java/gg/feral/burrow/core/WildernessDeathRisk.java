@@ -121,6 +121,15 @@ public final class WildernessDeathRisk {
         return new WildernessDeathRisk(DeathKeepRuleTable.learn(usable), ironman, usable.size(), Map.of(), DEFAULT_BUDGET, DEFAULT_KEEP, AccountModePreference.Mode.IRONMAN, AccountContext.UNKNOWN, Map.of(), usable);
     }
 
+    /**
+     * Owner decision 2026-12-13: Wilderness Best in Bank works without any Items Kept on Death reading. Standard game
+     * rules only (most valuable items kept, locked items and the Fire cape repaired); readings, when present, refine it.
+     */
+    public static WildernessDeathRisk standardRules() {
+        return new WildernessDeathRisk(DeathKeepRuleTable.learn(List.of()), null, 0, Map.of(), DEFAULT_BUDGET, DEFAULT_KEEP,
+            AccountModePreference.Mode.IRONMAN, AccountContext.UNKNOWN, Map.of(), List.of());
+    }
+
     /** Same captures with a GE price snapshot of owned items (id to price per unit; missing = unknown). */
     public WildernessDeathRisk withPrices(Map<Integer, Long> snapshot) {
         return new WildernessDeathRisk(table, ironman, captureCount, snapshot == null ? Map.of() : snapshot, budgetPerItem, keepCount, accountMode, replacementContext, replacementStock, observations);
@@ -655,13 +664,16 @@ default: other++; break;
         // Supplies left out of the count make every line incomplete, however exact the captured part is.
         checks.addAll(protectionChecks == null ? List.of() : protectionChecks);
         boolean allKnown = protectionVerified && risk.hasPrices() && notes.isEmpty() && kitNotes.stream().noneMatch(n->n.startsWith("Warning:")) && lines.stream().allMatch(Line::known);
-        if (!allKnown && unknownReasons.isEmpty()) checks.add("Some death outcomes are unknown: open Items Kept on Death with this kit to capture them");
+        if (!allKnown && unknownReasons.isEmpty()) checks.add(risk.captureCount() == 0
+            ? "Death outcomes use standard rules: your most valuable items are kept. Open Items Kept on Death with this kit to confirm"
+            : "Some death outcomes are unknown: open Items Kept on Death with this kit to capture them");
         checks.addAll(plan.checks());
         List<String> options = new ArrayList<>(info);
         options.addAll(plan.options());
         Verdict v = plan.verdict();
         if (!allKnown && (v == Verdict.READY || v == Verdict.READY_SHORT_SUPPLIES)) v = Verdict.VERIFY;
-        String trust = plan.trust() + " · Wilderness: death risk from " + risk.captureCount() + " of your Items Kept on Death captures";
+        String trust = plan.trust() + (risk.captureCount() == 0 ? " · Wilderness: standard death rules"
+            : " · Wilderness: death risk from " + risk.captureCount() + " of your Items Kept on Death captures");
         return new Plan(plan.boss(), plan.method(), plan.selectedTier(), plan.shownTier(), v, plan.gear(), plan.inventory(),
             plan.blockers(), new ArrayList<>(new LinkedHashSet<>(checks)), plan.shortages(), plan.usedSlots(), plan.freeSlots(), plan.switches(), trust,
             plan.tierResult(), plan.candidateSummaries(), plan.upgrades(), new ArrayList<>(new LinkedHashSet<>(options)), plan.hybridStages());

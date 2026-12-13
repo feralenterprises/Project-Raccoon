@@ -24,7 +24,7 @@ public final class Environment {
 	 * approved master through {@link #displayedHeroImage()}. Owner to confirm which is intended.
 	 */
 	public static final java.util.Set<String> HIDDEN_PORTRAITS = java.util.Collections.unmodifiableSet(new java.util.HashSet<>(
-		java.util.Arrays.asList("artio", "callisto", "calvar-ion", "spindel", "venenatis", "vet-ion")));
+		java.util.Arrays.asList("venenatis"))); // owner 2026-12-13: show every bundled Wilderness portrait; Venenatis has none
 
 	/** The approved data as recorded (may name a portrait the master hides; see {@link #HIDDEN_PORTRAITS}). */
 	public final String key, preset, title, kind, label, heroImage, boss;

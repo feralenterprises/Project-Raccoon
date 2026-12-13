@@ -342,7 +342,7 @@ default: throw new IncompatibleClassChangeError();
         if(s.req()!=null) notes.add("Requirements: "+s.req()+".");
         notes.addAll(fix);
         if(!anyUsed.isEmpty()) notes.add("The Wiki names a family here (any god / any variant): "+String.join(", ",anyUsed)+" shown.");
-        if(BossRegistry.wilderness(s.boss())) notes.add("WILDERNESS: PvP / PK risk. Best in Bank requires opt-in and this account's Items Kept on Death captures.");
+        if(BossRegistry.wilderness(s.boss())) notes.add("WILDERNESS: PvP / PK risk. Turn on Wilderness Best in Bank in Settings to plan from your bank.");
         String method="Wiki · "+s.label();
         Profile prof=new Profile(s.boss(),method,s.style(),s.url(),Arrays.asList(gear),Arrays.asList(inv),notes);
         String key=s.boss()+"\u0000"+method+"\u0000"+t;

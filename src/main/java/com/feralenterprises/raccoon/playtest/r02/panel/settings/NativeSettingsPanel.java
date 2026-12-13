@@ -354,7 +354,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		field(card, "wilderness-enabled", "Best in Bank: Wilderness bosses", wildernessEnabled);
 		field(card, "wilderness-budget", "GP limit per item (Main)", wildernessBudget);
 		field(card, "wilderness-keep", "Protected gear slots", wildernessKeep);
-		card.add(note("Off by default. On: Wilderness bosses get Best in Bank, judged only from your own Items Kept on Death captures. Items over the GP limit use the protected slots; spares do not bypass the limit. Ironman accounts use observed spares instead of prices."));
+		card.add(note("Off by default. On: Wilderness bosses get Best in Bank. Items worth more than your GP limit only go in protected slots, so a death costs at most what you chose. Uses the standard death rules; opening Items Kept on Death in game makes it exact. Ironman accounts use spares in the bank instead of prices."));
 		wildernessStatus = note("");
 		wildernessStatus.setName("settings-wilderness-status");
 		card.add(wildernessStatus);
