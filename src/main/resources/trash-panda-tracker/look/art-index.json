@@ -1,0 +1,438 @@
+{
+ "schema": "raccoon-art-index/1",
+ "source": "cleared release subset of the R02 art pack: approved PR artwork, kit signature SIG-03 and the owner toolbar icon",
+ "entries": [
+  {
+   "category": "custom-art",
+   "h": 144,
+   "name": "PR-002_armored_knight",
+   "path": "trash-panda-tracker/art/PR-002_armored_knight.png",
+   "sha256": "7ddd7a62b332f62d9de3f60fd96a7df3714628a97441ffba6a017498b39a728b",
+   "w": 97
+  },
+  {
+   "category": "custom-art",
+   "h": 144,
+   "name": "PR-003_woodland_ranger",
+   "path": "trash-panda-tracker/art/PR-003_woodland_ranger.png",
+   "sha256": "3fcd5900f8276d5ac41dff75f8f23c0930125e3c21ed5e51364d07f58aae8e4e",
+   "w": 104
+  },
+  {
+   "category": "custom-art",
+   "h": 143,
+   "name": "PR-004_arcane_mage",
+   "path": "trash-panda-tracker/art/PR-004_arcane_mage.png",
+   "sha256": "97fa2ef35414de8419a854b924f88b7adbbb6bb2f3f276a23c7227a2b60b8cc6",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 119,
+   "name": "PR-005_blacksmith",
+   "path": "trash-panda-tracker/art/PR-005_blacksmith.png",
+   "sha256": "71d5af14d725a7dcf303b96384084cdcb1ba43c35f463278f1d40f27cdde39f8",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 144,
+   "name": "PR-006_sailor",
+   "path": "trash-panda-tracker/art/PR-006_sailor.png",
+   "sha256": "1adbf1eaa5413f6919ee212834fb21dc026f588d9a30c2c81b3f61f158731165",
+   "w": 100
+  },
+  {
+   "category": "custom-art",
+   "h": 144,
+   "name": "PR-007_farmer",
+   "path": "trash-panda-tracker/art/PR-007_farmer.png",
+   "sha256": "3454bfdcdfcbe9fb8c12b8d778af9750f6db61fbbd7b99d744717ef1aeb268c8",
+   "w": 110
+  },
+  {
+   "category": "custom-art",
+   "h": 136,
+   "name": "PR-008_explorer--v1",
+   "path": "trash-panda-tracker/art/PR-008_explorer.png",
+   "sha256": "be610b96bafb027142198a2c9c9ab8407a2261b080308eff3f5033ea8007ad76",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 112,
+   "name": "PR-009_fisher",
+   "path": "trash-panda-tracker/art/PR-009_fisher.png",
+   "sha256": "233f8b1d52958fbb0c1b13b50cc643b9b100a2b4b461927c3c20731556767953",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 144,
+   "name": "PR-010_cook",
+   "path": "trash-panda-tracker/art/PR-010_cook.png",
+   "sha256": "73d948ad10e9b373def641ac8a890a8d3a2faa6822d627559374665bc7c29bba",
+   "w": 108
+  },
+  {
+   "category": "custom-art",
+   "h": 144,
+   "name": "PR-011_miner",
+   "path": "trash-panda-tracker/art/PR-011_miner.png",
+   "sha256": "42b411992170387d8e50026c3bdbec147e2523c95f8d05c90ae22e4d5016a28f",
+   "w": 107
+  },
+  {
+   "category": "custom-art",
+   "h": 152,
+   "name": "PR-013_varrock_square",
+   "path": "trash-panda-tracker/art/PR-013_varrock_square.png",
+   "sha256": "eb4d9c863aed093e3b8a92674864f55cbd99a0d951e6defc686bb1505a27f6ea",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 155,
+   "name": "PR-014_lumbridge_approach",
+   "path": "trash-panda-tracker/art/PR-014_lumbridge_approach.png",
+   "sha256": "1d1b52493c2867ae1d4698cde877c28898af1814e99dc67408bbb5abdade87e8",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 157,
+   "name": "PR-016_falador_gardens",
+   "path": "trash-panda-tracker/art/PR-016_falador_gardens.png",
+   "sha256": "48df63d39e63f2c9c64ada306f62b1edb4db3a3a636d8987a45fb19ad0e1eb94",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 152,
+   "name": "PR-017_gnome_stronghold",
+   "path": "trash-panda-tracker/art/PR-017_gnome_stronghold.png",
+   "sha256": "bef3c089caf74b6113ecbafa276f4570e898b2743d543c521342a3033994b691",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 147,
+   "name": "PR-022_morytania_swamp",
+   "path": "trash-panda-tracker/art/PR-022_morytania_swamp.png",
+   "sha256": "6d3853b1c6c9614d76c94719fbd47d5745dcb91224242cfedbb77766f8cdabfb",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 150,
+   "name": "PR-023_mining_tunnel",
+   "path": "trash-panda-tracker/art/PR-023_mining_tunnel.png",
+   "sha256": "4bb9b3af6cbfffe0f1e6baba3b3b767600eb95f4c56366391ce87d93046c415a",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 154,
+   "name": "PR-024_slayer_cave",
+   "path": "trash-panda-tracker/art/PR-024_slayer_cave.png",
+   "sha256": "1786b66139c55905dd16ed30436e891f66039cc0f8b7c9ba1eaad56b0df91265",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 156,
+   "name": "PR-026_adventurer_camp",
+   "path": "trash-panda-tracker/art/PR-026_adventurer_camp.png",
+   "sha256": "a7945b9433c134f945945012866f3403d4e2f48fd729293c03a10ab8f4cfb036",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 151,
+   "name": "PR-027_port_sarim_docks",
+   "path": "trash-panda-tracker/art/PR-027_port_sarim_docks.png",
+   "sha256": "f76a1abdd79c37ab4a509b4ab9948b5f6323069138b5dcd7f081044ffe280c0e",
+   "w": 225
+  },
+  {
+   "category": "custom-art",
+   "h": 160,
+   "name": "PR-028_weathered_fieldstone",
+   "path": "trash-panda-tracker/art/PR-028_weathered_fieldstone.png",
+   "sha256": "f59f1f64e06671e9bb7edd3ab32b6a2cff444d1df24a7850cecabc291a7e8b3f",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 76,
+   "name": "PR-029_cut_stone",
+   "path": "trash-panda-tracker/art/PR-029_cut_stone.png",
+   "sha256": "aee19f8d17d33a2a00789dee340ae4ac3ec8444138df593a9d84edef1b3c1798",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 74,
+   "name": "PR-030_dark_dungeon_stone",
+   "path": "trash-panda-tracker/art/PR-030_dark_dungeon_stone.png",
+   "sha256": "ae08ac7d6754913ae5150ed73dccfde1c3018d486c06c67f691cec9628f5218d",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 72,
+   "name": "PR-031_mossy_rock",
+   "path": "trash-panda-tracker/art/PR-031_mossy_rock.png",
+   "sha256": "a17bcd7125b1af645ddd13ceda846ad59d85553c7e15ac200f1de03af0e68a95",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 160,
+   "name": "PR-032_rough_timber",
+   "path": "trash-panda-tracker/art/PR-032_rough_timber.png",
+   "sha256": "ca9f1e985729b635b4e7d6a39017da120f67d60c9dcd1cdb984824e3199bc135",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 95,
+   "name": "PR-034_worn_plaster",
+   "path": "trash-panda-tracker/art/PR-034_worn_plaster.png",
+   "sha256": "ddfec5cd2ba812c9cecadf186dceb37fa100cd854e43505d9861701646bed6ee",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 160,
+   "name": "PR-035_packed_earth",
+   "path": "trash-panda-tracker/art/PR-035_packed_earth.png",
+   "sha256": "2a5c2784d6dd07cb695520e90461d548ebf33da4136c4a4e34b3e047d6cfa820",
+   "w": 159
+  },
+  {
+   "category": "custom-art",
+   "h": 101,
+   "name": "PR-036_worn_cobblestone",
+   "path": "trash-panda-tracker/art/PR-036_worn_cobblestone.png",
+   "sha256": "c0a4f339dffcac744917ea9ce36558f8015b4646b637352fa8bba150db6eb982",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 111,
+   "name": "PR-037_aged_roof_tile",
+   "path": "trash-panda-tracker/art/PR-037_aged_roof_tile.png",
+   "sha256": "49a3fd44880a2e4d52bbcc4513fb2cd5dc727182ee66d4eb04cf3a4e1015a73f",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 160,
+   "name": "PR-038_canvas",
+   "path": "trash-panda-tracker/art/PR-038_canvas.png",
+   "sha256": "9a5045778a2b7732f124fe8453c12f190d43b2ba4b95ed62c3a02f827bac1e7e",
+   "w": 159
+  },
+  {
+   "category": "custom-art",
+   "h": 105,
+   "name": "PR-039_leather",
+   "path": "trash-panda-tracker/art/PR-039_leather.png",
+   "sha256": "e18a71849a2a8e35ba80021efeee87fc76242d1c2221120d1f2c28b70a6f35d0",
+   "w": 160
+  },
+  {
+   "category": "custom-art",
+   "h": 90,
+   "name": "PR-040_moss_rocks",
+   "path": "trash-panda-tracker/art/PR-040_moss_rocks.png",
+   "sha256": "3a794ea9b73f46eb63ae90c4e78d057df90f0891e81715eac5c8cf57f679cd8a",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 128,
+   "name": "PR-041_hanging_vines",
+   "path": "trash-panda-tracker/art/PR-041_hanging_vines.png",
+   "sha256": "a694a3abe566e9c76cfe42884b18e9e6456c044f439ee3ae4a99f79b01223cb1",
+   "w": 117
+  },
+  {
+   "category": "custom-art",
+   "h": 112,
+   "name": "PR-042_ruined_arch",
+   "path": "trash-panda-tracker/art/PR-042_ruined_arch.png",
+   "sha256": "e9c52adca234b54c2848d4f2be9f3296ccd3f1c83f87ee1fc5f4a3cb9f855c70",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 128,
+   "name": "PR-043_purple_crystals",
+   "path": "trash-panda-tracker/art/PR-043_purple_crystals.png",
+   "sha256": "ead079f8f8bd8dd0c4b23dcfc430b418dac55095a144037263e4a2ae57622ae8",
+   "w": 120
+  },
+  {
+   "category": "custom-art",
+   "h": 94,
+   "name": "PR-044_exposed_roots",
+   "path": "trash-panda-tracker/art/PR-044_exposed_roots.png",
+   "sha256": "3ea6c178880392e78f412860f8e597092976a8689165e0a934cf227d7f4062ac",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 91,
+   "name": "PR-045_mushroom_cluster",
+   "path": "trash-panda-tracker/art/PR-045_mushroom_cluster.png",
+   "sha256": "6d6d0af1f32201f6a2150170472e77460687f0937248cde5f2fee6fa6c88082c",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 127,
+   "name": "PR-046_grass_and_weeds",
+   "path": "trash-panda-tracker/art/PR-046_grass_and_weeds.png",
+   "sha256": "bd75049e563649735b3da08a31919157234084f54bd1d6998abd206d69f3f774",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 75,
+   "name": "PR-047_fallen_leaves",
+   "path": "trash-panda-tracker/art/PR-047_fallen_leaves.png",
+   "sha256": "6ed615b381cd76bd0c4fb8a015a5af8a97a6b5e3de1751190b5a45d4f7d729c7",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 84,
+   "name": "PR-048_scattered_rubble",
+   "path": "trash-panda-tracker/art/PR-048_scattered_rubble.png",
+   "sha256": "5a998f6ebba83063d034bd43b8c57c14172857674552f9801b9ae46db2c12623",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 99,
+   "name": "PR-049_broken_planks",
+   "path": "trash-panda-tracker/art/PR-049_broken_planks.png",
+   "sha256": "d4dffd486c90899e4b5abe6b377bbb7b561007bef0e6d7163f07156bb5043b89",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 93,
+   "name": "PR-050_mossy_masonry",
+   "path": "trash-panda-tracker/art/PR-050_mossy_masonry.png",
+   "sha256": "f724c2001d5b1c3e0d230070952ca3e75cefb41e4bcd11f7be5ef262fe0d7e06",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 92,
+   "name": "PR-051_cobweb_wall",
+   "path": "trash-panda-tracker/art/PR-051_cobweb_wall.png",
+   "sha256": "f200ee1a9293021a25f10236087ac2c87e4d6497b7954f1de3740f2697d989b1",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 115,
+   "name": "PR-052_creeping_ivy",
+   "path": "trash-panda-tracker/art/PR-052_creeping_ivy.png",
+   "sha256": "9484cf5189633631704db4f7b9b85b2d5812ecfb5f4cd3a39e15f3f13edfed7a",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 74,
+   "name": "PR-053_skeletal_remains",
+   "path": "trash-panda-tracker/art/PR-053_skeletal_remains.png",
+   "sha256": "4316046de11a250be1629b27a4b9d69ae41ec3e4ab65f9e3096f03a2e18831a1",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 94,
+   "name": "PR-054_mineral_veined_rocks",
+   "path": "trash-panda-tracker/art/PR-054_mineral_veined_rocks.png",
+   "sha256": "790c866a12bed03e7d3f1ae55d7e3fcc3d0aa52b6df51931fe42afa4098eab99",
+   "w": 128
+  },
+  {
+   "category": "custom-art",
+   "h": 87,
+   "name": "PR-064_bronze_corner_bracket",
+   "path": "trash-panda-tracker/art/PR-064_bronze_corner_bracket.png",
+   "sha256": "2afc6cdf19eec7bec4ab457d5e1c366072dd3c9f557cd934aaf65d0e232754ae",
+   "w": 67
+  },
+  {
+   "category": "custom-art",
+   "h": 93,
+   "name": "PR-066_map_desk",
+   "path": "trash-panda-tracker/art/PR-066_map_desk.png",
+   "sha256": "cf28ec8ca0d4d9f27a99315c4b0d5051f91e37157a96f4e9d51ba0156a0b0802",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 94,
+   "name": "PR-067_anvil_station",
+   "path": "trash-panda-tracker/art/PR-067_anvil_station.png",
+   "sha256": "de726efbc345d6e81a5c5dd5580597894d07413c24e596324ca929e72e1a0192",
+   "w": 88
+  },
+  {
+   "category": "custom-art",
+   "h": 112,
+   "name": "PR-068_cooking_tripod",
+   "path": "trash-panda-tracker/art/PR-068_cooking_tripod.png",
+   "sha256": "0f638225c61f1feb72a4915dcca64a6328166a6347b8de979e6f7e1afde3fa6e",
+   "w": 98
+  },
+  {
+   "category": "custom-art",
+   "h": 109,
+   "name": "PR-069_open_treasure_chest",
+   "path": "trash-panda-tracker/art/PR-069_open_treasure_chest.png",
+   "sha256": "c2ae55cfa3622f8c7c948e4608028ff21dab360a0535bda8683fd02c9847d65b",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 86,
+   "name": "PR-072_crop_bed",
+   "path": "trash-panda-tracker/art/PR-072_crop_bed.png",
+   "sha256": "2642383ffc3986289630d63da03c3fab06aa4372c8878464da82eb6d4d562bef",
+   "w": 112
+  },
+  {
+   "category": "custom-art",
+   "h": 109,
+   "name": "PR-075_reading_lectern",
+   "path": "trash-panda-tracker/art/PR-075_reading_lectern.png",
+   "sha256": "e495cfbeac54c4ea3a47e41769e6bae0dc298f5c9a134a030e9de5dd09da96ec",
+   "w": 86
+  },
+  {
+   "category": "custom-art",
+   "h": 127,
+   "name": "SIG-03_burrow_entrance",
+   "path": "trash-panda-tracker/look/SIG-03_burrow_entrance.png",
+   "sha256": "bb100ba637ca9ff76cbee9cc9897034c55900fd3d819fb8afd32bcd445ff4c37",
+   "w": 225
+  },
+  {
+   "category": "rail-icon",
+   "name": "tpt-rail-home",
+   "path": "com/feralenterprises/raccoon/production/tpt-toolbar.png",
+   "sha256": "4d4b590014a00afd99770323db4f22138174fe3d320c557675f64f440804f37f",
+   "w": 16,
+   "h": 16
+  }
+ ]
+}

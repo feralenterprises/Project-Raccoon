@@ -21,3 +21,8 @@ same playtest.
 
 See the bundled Feral Gear Lab notices for the distinct licence and attribution of the
 [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) reference data.
+
+The sidebar look (`trash-panda-tracker/look/`) uses layout and colour data from the project's own R02 design and an
+art index that lists only the approved images above, SIG-03 (burrow entrance) from the construction kit and the
+toolbar icon. Boss portraits, pet scenes and other game renders are not bundled; rail and skill icons are drawn
+from the running RuneLite client.

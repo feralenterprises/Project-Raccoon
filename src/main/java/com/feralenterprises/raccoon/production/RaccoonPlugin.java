@@ -70,6 +70,7 @@ public final class RaccoonPlugin extends Plugin {
 	private BundledSidebar sidebar;
 	private ExecutorService catalogWorker;
 	private SidebarWidthProfile sidebarPreferences;
+	private ExecutorService lookDecoder;
 
 	@Override protected void startUp() {
 		TptOptimizerBridge.useGson(gson);
@@ -92,14 +93,21 @@ public final class RaccoonPlugin extends Plugin {
 			worker.setDaemon(true);
 			return worker;
 		});
+		ExecutorService decoder = Executors.newSingleThreadExecutor(runnable -> {
+			Thread worker = new Thread(runnable, "tpt-art-decode");
+			worker.setDaemon(true);
+			return worker;
+		});
+		lookDecoder = decoder;
 		catalogWorker.execute(() -> {
 			try {
 				BundledSidebar.Catalogs catalogs = BundledSidebar.Catalogs.load();
+				com.feralenterprises.raccoon.ui.r02.R02Look look = loadLook(decoder, assets, panel);
 				Filepath directory = getPluginDirectory().joinSegment("accounts");
 				SwingUtilities.invokeLater(() -> {
 					if (sidebar != session) return;
 					try {
-						session.mount(catalogs, directory, assets, panel, integrations, this::skillImage);
+						session.mount(catalogs, directory, assets, panel, integrations, this::skillImage, look);
 						if (sidebarPreferences == preferences && session.shell() != null) preferences.mount(session.shell());
 					}
 					catch (RuntimeException failure) {
@@ -125,6 +133,8 @@ public final class RaccoonPlugin extends Plugin {
 		sidebar = null;
 		if (catalogWorker != null) catalogWorker.shutdownNow();
 		catalogWorker = null;
+		if (lookDecoder != null) lookDecoder.shutdownNow();
+		lookDecoder = null;
 		if (session != null) session.close();
 		if (sidebarPreferences != null) sidebarPreferences.stop();
 		sidebarPreferences = null;
@@ -207,6 +217,19 @@ public final class RaccoonPlugin extends Plugin {
 				throw new IllegalStateException("Could not disable Trash Panda Tracker", failure);
 			}
 		});
+	}
+
+	/** The approved look, or null (prototype painting) if its bundled resources cannot be read. */
+	private com.feralenterprises.raccoon.ui.r02.R02Look loadLook(ExecutorService decoder, NativeAssets assets, RaccoonPanel panel) {
+		Runnable repaint = () -> SwingUtilities.invokeLater(panel::repaint);
+		try {
+			return BundledLook.load(decoder, name -> {
+				if (name != null && name.startsWith("skill-")) return skillImage(name.substring(6));
+				return assets.byName(name, repaint);
+			});
+		} catch (IOException | RuntimeException failure) {
+			return null;
+		}
 	}
 
 	private BufferedImage skillImage(String skill) {

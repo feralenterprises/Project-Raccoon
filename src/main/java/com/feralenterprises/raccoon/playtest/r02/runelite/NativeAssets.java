@@ -108,7 +108,7 @@ public final class NativeAssets implements AssetProvider {
 	 * Native game art by approved manifest name (owner repair): {@code sprite-<archive>_<file>-...} through
 	 * SpriteManager.getSpriteAsync, {@code item-<id>-...} through ItemManager. Null until loaded; then onLoaded runs.
 	 */
-	BufferedImage byName(String name, Runnable onLoaded) {
+	public BufferedImage byName(String name, Runnable onLoaded) {
 		if (name == null) return null;
 		BufferedImage have = named.get(name);
 		if (have != null) return have;

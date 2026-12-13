@@ -66,15 +66,21 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 	private LiveObservation pending;
 	private int epoch;
 	private boolean closed;
+	private com.feralenterprises.raccoon.ui.r02.R02Look look;
 
 	/** The mounted shell, or null before mount and after close. EDT only. */
 	com.feralenterprises.raccoon.ui.shell.RaccoonShell shell() { return closed || composition == null ? null : composition.shell(); }
 
 	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel) {
-		mount(catalogs, accountDirectory, assets, panel, null, key -> null);
+		mount(catalogs, accountDirectory, assets, panel, null, key -> null, null);
 	}
 
 	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel, NormalServices services, Function<String, BufferedImage> skillSprites) {
+		mount(catalogs, accountDirectory, assets, panel, services, skillSprites, null);
+	}
+
+	/** {@code look}: the approved R02 look over the cleared release art, or null for the prototype painting. */
+	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel, NormalServices services, Function<String, BufferedImage> skillSprites, com.feralenterprises.raccoon.ui.r02.R02Look look) {
 		if (closed) return;
 		this.services = services;
 		R02Assets panelAssets = new R02Assets() {
@@ -83,7 +89,10 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 			@Override public BufferedImage skillIcon(String skill) { return skillSprites.apply(skill); }
 			@Override public BufferedImage portrait(String encounter) { return null; }
 		};
-		UiContext ui = new UiContext(new RuneLiteFonts(), new HostAssets(panelAssets, assets));
+		UiContext ui = new UiContext(look == null ? new RuneLiteFonts() : new com.feralenterprises.raccoon.ui.r02.type.R02FontSource(look.skin.type),
+			new HostAssets(panelAssets, assets));
+		if (look != null) ui.setLook(look);
+		this.look = look;
 		catalogs.dispatcher.restrictToLiveAccounts(dispatch::acceptsAccount);
 		composition = new R02Composition(ui, catalogs.dispatcher, panelAssets, catalogs.routes, true);
 		AccountFiles files = new AccountFiles(accountDirectory);
@@ -140,7 +149,10 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 				}
 			} finally {
 				try { if (services != null) services.close(); }
-				finally { if (store != null) store.close(); }
+				finally {
+					try { if (store != null) store.close(); }
+					finally { if (look != null) look.skin.clock.dispose(); }
+				}
 			}
 		}
 	}
