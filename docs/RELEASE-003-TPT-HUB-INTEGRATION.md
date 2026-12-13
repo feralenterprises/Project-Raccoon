@@ -41,10 +41,24 @@ are absent.
 ./gradlew hostTests liveTests accountCacheTests staticLaneRegistrationTests
 ```
 
-The smoke runs against the pinned RuneLite libraries, with synthetic account keys and an isolated file directory.
-Live central intelligence, Best in Bank and pre-pot services, Activity and PvP event adapters, and their associated
-settings remain to be connected to the normal host. Source selection for the standard Hub build and a signed-in
-normal-client smoke are also pending.
+The smoke runs against the pinned RuneLite libraries with synthetic account keys and an isolated file directory.
+The normal host now instantiates central account intelligence, the shared Best in Bank optimizer, native Bank Tags and
+Pre-Pot, the shared activity and session engine, and own-character PvP reporting. They use RuneLite's Filepath for
+account history, loadouts, PvP records, and completed sessions. The scoped terminal writes still use the existing
+bounded account worker. The production link opener uses RuneLite's LinkBrowser. Pre-Pot's named item references use a
+fixed subset of the pinned RuneLite ItemID declarations instead of field reflection.
+
+The 75-image runtime ZIP exactly matches the construction kit's production PNG hashes. The kit manifest marks all
+entries pending for production. Use the selected release asset set only after resolving the owner's art decision.
+For a local review, stage the unmodified bytes with:
+
+```sh
+python3 production/tools/stage-art-review.py /path/to/75-runtime.zip /path/to/construction-kit.zip production/build/art-review
+```
+
+The standard Hub source root, final package scan and signed-in normal-client test are still pending. The service smoke
+does not exercise a real login, native bank interaction or the complete set of playtest-specific settings and import
+paths.
 
 ### Acceptance gates
 

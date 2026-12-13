@@ -530,6 +530,7 @@ public final class HostTests {
 			"net/runelite/api/events/ScriptPreFired", "net/runelite/client/events/ProfileChanged", "net/runelite/client/events/ConfigChanged",
 			"net/runelite/client/config/Config", "net/runelite/client/config/ConfigGroup", "net/runelite/client/config/ConfigItem",
 			"net/runelite/client/plugins/PluginInstantiationException", "net/runelite/client/util/Text",
+			"net/runelite/client/util/LinkBrowser",
 			"net/runelite/client/plugins/bank/BankSearch", "net/runelite/client/plugins/banktags/BankTagsService",
 			"net/runelite/client/plugins/banktags/tabs/TabManager", "net/runelite/client/plugins/banktags/tabs/TagTab",
 			"net/runelite/api/widgets/JavaScriptCallback", "net/runelite/api/widgets/WidgetPositionMode", "net/runelite/api/widgets/WidgetSizeMode",

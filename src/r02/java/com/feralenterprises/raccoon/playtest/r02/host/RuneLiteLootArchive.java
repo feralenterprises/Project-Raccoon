@@ -127,15 +127,47 @@ public final class RuneLiteLootArchive {
     }
 
     private static Path file(Path dir, String account) {
+        return dir.resolve(storageName(account));
+    }
+
+    public static String storageName(String account) {
         if (!account.matches("live-[0-9a-f]{12}")) throw new IllegalArgumentException("account");
-        return dir.resolve(account + ".loot-tracker.properties");
+        return account + ".loot-tracker.properties";
+    }
+
+    public static int maximumBytes() { return (int) MAX_FILE_BYTES; }
+
+    public static List<ImportedLoot> decode(byte[] bytes) throws IOException {
+        if (bytes == null) return List.of();
+        if (bytes.length > MAX_FILE_BYTES) throw new IOException("too large");
+        try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
+            return inspect(read(reader)).rows();
+        }
+    }
+
+    public static byte[] encode(Preview preview, byte[] previous) throws IOException {
+        if (preview.rows.isEmpty()) throw new IllegalArgumentException("no supported sources");
+        if (previous != null) {
+            try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(previous), StandardCharsets.UTF_8)) {
+                if (read(reader).equals(preview.supported)) return previous;
+            }
+        }
+        Properties props = new Properties();
+        props.putAll(preview.supported);
+        java.io.StringWriter writer = new java.io.StringWriter();
+        props.store(writer, "Raccoon retained RuneLite Loot Tracker sources");
+        return writer.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private static Map<String, String> read(Path file) throws IOException {
         if (!Files.exists(file)) return Collections.emptyMap();
         if (Files.size(file) > MAX_FILE_BYTES) throw new IOException("too large");
+        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) { return read(reader); }
+    }
+
+    private static Map<String, String> read(Reader reader) throws IOException {
         Properties values = new Properties();
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) { values.load(reader); }
+        values.load(reader);
         Map<String, String> raw = new LinkedHashMap<>();
         for (String key : values.stringPropertyNames()) raw.put(key, values.getProperty(key));
         return raw;

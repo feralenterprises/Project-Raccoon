@@ -10,13 +10,11 @@ import com.feralenterprises.raccoon.ui.paint.Paints;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
 import java.awt.Color;
-import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.net.URI;
 import java.util.Locale;
 import javax.swing.AbstractAction;
@@ -71,11 +69,7 @@ public final class CombatUi {
 		status.setVisible(false);
 		// F-13 (Outfitter lane): the owner's R02 font has no "↗" (an empty box natively); use "›" unless the font draws it.
 		RButton link = button(ui, label + (icon ? sourceMark(ui.font(com.feralenterprises.raccoon.ui.theme.FontRole.BODY)) : ""), "wiki-source", () -> {
-			try {
-				if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE))
-					throw new IOException("browser unavailable");
-				Desktop.getDesktop().browse(uri);
-			} catch (IOException | UnsupportedOperationException | SecurityException e) {
+			if (!ui.assets().openLink(uri)) {
 				status.setText(url);
 				status.setVisible(true);
 				parent.revalidate();

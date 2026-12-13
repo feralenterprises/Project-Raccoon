@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
 import com.feralenterprises.raccoon.playtest.r02.assembly.FrozenPackageAssets;
+import com.feralenterprises.raccoon.playtest.r02.assembly.LaneInputsArchive;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureDispatcher;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventurePanels;
 import com.feralenterprises.raccoon.playtest.r02.panel.outfit.OutfitPanels;
@@ -29,7 +30,7 @@ public final class StaticLaneRegistration {
         if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
         if (laneInputs == null) return List.of(); // preserve the existing no-input development preview
         if (!Files.isRegularFile(laneInputs)) throw new IOException("lane inputs ZIP not found");
-        if (!LaneDiscovery.LANE_INPUTS_SHA256.equals(FrozenPackageAssets.sha256(Files.readAllBytes(laneInputs))))
+        if (!LaneInputsArchive.ACCEPTED_SHA256.equals(FrozenPackageAssets.sha256(Files.readAllBytes(laneInputs))))
             throw new IOException("lane inputs ZIP is not the accepted one");
         return complete(List.of(
             AdventurePanels.registrations(laneInputs, frozenReview),
@@ -42,12 +43,12 @@ public final class StaticLaneRegistration {
     /** Reads packaged static catalogs from the plugin classpath. Call off the EDT before mounting the routes. */
     public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher) throws IOException {
         if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
-        return bundled(dispatcher, CombatCatalog.bundled());
+        return bundled(dispatcher, CombatCatalog.bundled(), null);
     }
 
-    public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher, CombatCatalog combat) throws IOException {
+    public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher, CombatCatalog combat, java.awt.image.BufferedImage activityHero) throws IOException {
         if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
-        return complete(List.of(AdventurePanels.bundled(), OutfitPanels.registrations(combat), AccountPanels.bundled(),
+        return complete(List.of(AdventurePanels.bundled(activityHero), OutfitPanels.registrations(combat), AccountPanels.bundled(),
             ProgressionPanels.bundled(), CollectionPanels.bundled(dispatcher)));
     }
 

@@ -15,7 +15,6 @@ import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Profile;
 import gg.feral.burrow.inventory.SupplyCatalog;
 import java.io.IOException;
-import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -209,20 +208,12 @@ public final class PrePotRoutine {
     private static final List<Blighted> BLIGHTED = loadBlighted();
 
     static {
-        try {
-            for (int charges = 1; charges <= 8; charges++)
-                DUELING[charges] = ItemID.class.getField("RING_OF_DUELING" + charges).getInt(null);
-        } catch (ReflectiveOperationException ex) {
-            throw new ExceptionInInitializerError(ex);
+        for (int charges = 1; charges <= 8; charges++) {
+            Integer item = PrePotItemNames.ids().get("RING_OF_DUELING" + charges);
+            if (item == null) throw new ExceptionInInitializerError("missing ring of dueling charge variant");
+            DUELING[charges] = item;
         }
-        int bare = -1;
-        try {
-            bare = ItemID.class.getField("RING_OF_DUELING").getInt(null);
-        } catch (NoSuchFieldException absent) {
-            bare = -1;
-        } catch (IllegalAccessException ex) {
-            throw new ExceptionInInitializerError(ex);
-        }
+        int bare = PrePotItemNames.ids().getOrDefault("RING_OF_DUELING", -1);
         for (int charges = 1; charges <= 8; charges++) if (DUELING[charges] == bare) bare = -1;
         DUELING_UNCHARGED = bare;
     }
@@ -614,19 +605,14 @@ default: return "Verify fairy ring access. ";
         } catch (IOException ex) {
             throw new ExceptionInInitializerError(ex);
         }
-        try {
-            for (Field field : ItemID.class.getFields()) {
-                if (!field.getName().startsWith("BLIGHTED_")) continue;
-                int id = field.getInt(null);
-                if (found.stream().anyMatch(item -> item.id == id)) continue;
-                String name = field.getName().toLowerCase(Locale.ROOT);
-                if (!(name.contains("manta") || name.contains("karambwan") || name.contains("anglerfish")
-                    || name.contains("restore") || name.contains("potion") || name.contains("brew")))
-                    continue;
-                addBlighted(found, id, field.getName().replace('_', ' ').toLowerCase(Locale.ROOT));
-            }
-        } catch (IllegalAccessException ex) {
-            throw new ExceptionInInitializerError(ex);
+        for (var entry : PrePotItemNames.ids().entrySet()) {
+            if (!entry.getKey().startsWith("BLIGHTED_")) continue;
+            int id = entry.getValue();
+            if (found.stream().anyMatch(item -> item.id == id)) continue;
+            String name = entry.getKey().toLowerCase(Locale.ROOT);
+            if (!(name.contains("manta") || name.contains("karambwan") || name.contains("anglerfish")
+                || name.contains("restore") || name.contains("potion") || name.contains("brew"))) continue;
+            addBlighted(found, id, name.replace('_', ' '));
         }
         return List.copyOf(found);
     }

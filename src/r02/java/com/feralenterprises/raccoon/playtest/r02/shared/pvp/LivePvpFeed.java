@@ -49,6 +49,29 @@ public final class LivePvpFeed implements PvpFeed {
 
 	@Override public synchronized void attachStore(AccountStore s) { store = s; }
 
+	public interface FightFiles {
+		List<FightRecord> read(String account) throws IOException;
+		void write(String account, List<FightRecord> fights) throws IOException;
+	}
+
+	private FightFiles files;
+
+	public synchronized void attachStore(AccountStore store, FightFiles files) {
+		this.store = Objects.requireNonNull(store);
+		this.files = Objects.requireNonNull(files);
+	}
+
+	private boolean submit(AccountStore s, java.util.function.Consumer<FightFiles> work) {
+		FightFiles storage = files;
+		if (storage != null) return s.submitStorageWork(() -> work.accept(storage));
+		return s.submitIntelligenceWork(dir -> work.accept(new FightFiles() {
+			@Override public List<FightRecord> read(String account) throws IOException { return PvpFightCodec.read(dir, account); }
+			@Override public void write(String account, List<FightRecord> list) throws IOException {
+				PvpFightCodec.write(dir, account, list);
+			}
+		}));
+	}
+
 	// ---------------------------------------------------------------- client thread
 
 	@Override public synchronized void login(String accountKey) {
@@ -70,9 +93,9 @@ public final class LivePvpFeed implements PvpFeed {
 	private void load(int token, String key) {
 		AccountStore s = store;
 		if (s == null || !key.startsWith("live-")) { loaded = true; return; }
-		boolean accepted = s.submitIntelligenceWork(dir -> {
+		boolean accepted = submit(s, storage -> {
 			List<FightRecord> read;
-			try { read = PvpFightCodec.read(dir, key); }
+			try { read = storage.read(key); }
 			catch (IOException | RuntimeException failure) { read = null; }
 			loaded(token, key, read);
 		});
@@ -172,9 +195,9 @@ public final class LivePvpFeed implements PvpFeed {
 		String key = account;
 		int token = binding;
 		dirty = false;
-		boolean accepted = s.submitIntelligenceWork(dir -> {
+		boolean accepted = submit(s, storage -> {
 			String outcome;
-			try { PvpFightCodec.write(dir, key, toWrite); outcome = "saved"; }
+			try { storage.write(key, toWrite); outcome = "saved"; }
 			catch (IOException | RuntimeException failure) { outcome = "write failed " + failure.getClass().getSimpleName(); }
 			written(token, outcome);
 		});

@@ -68,6 +68,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private AccountContext context;
 	/** Custom setups: Burrow's store over one file per opaque account key, read and written on one IO thread. */
 	private final Path loadoutDir;
+	private final LoadoutFiles files;
 	private final CustomLoadoutStore loadouts;
 	private final ExecutorService io;
 	/** Host stop: set once; every delivery checks it on the EDT, and requests after it are ignored. */
@@ -76,22 +77,33 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	public BurrowCombatAdvisor(BiConsumer<String, String> record) { this(record, null); }
 
 	public BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir) {
-		this(record, loadoutDir, new java.util.HashMap<>());
+		this(record, loadoutDir, null, new java.util.HashMap<>());
 	}
 
 	@Override public CombatAdvisor bountyPlanner() {
 		// Separate worker and evidence generation so a background scan cannot cancel a live Outfitter request.
 		// Preferences are still loaded once by the host advisor. Both read switch limits on the EDT.
-		return new BurrowCombatAdvisor(record, null, limits);
+		return new BurrowCombatAdvisor(record, null, null, limits);
 	}
 
-	private BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir, Map<String, Map<String, Integer>> limits) {
+	public interface LoadoutFiles {
+		String read(String name) throws IOException;
+		void replace(String name, String value) throws IOException;
+	}
+
+	public static BurrowCombatAdvisor usingFiles(BiConsumer<String, String> record, LoadoutFiles files) {
+		return new BurrowCombatAdvisor(record, null, Objects.requireNonNull(files), new java.util.HashMap<>());
+	}
+
+	private BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir, LoadoutFiles files,
+			Map<String, Map<String, Integer>> limits) {
 		this.limits = limits;
 		this.record = Objects.requireNonNull(record);
 		this.loadoutDir = loadoutDir;
+		this.files = files;
 		preloader.pauseForOutfitter(true); // compute on demand only: no background sweep over every boss
 		loadouts = new CustomLoadoutStore(this::readFile, this::writeFile);
-		io = loadoutDir == null ? null : Executors.newSingleThreadExecutor(r -> {
+		io = loadoutDir == null && files == null ? null : Executors.newSingleThreadExecutor(r -> {
 			Thread t = new Thread(r, "Raccoon-R02-Loadouts");
 			t.setDaemon(true);
 			return t;
@@ -173,26 +185,34 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		return n == -1L ? -2L : n;
 	}
 
-	private Path file(String storeKey) {
+	private static String filename(String storeKey) {
 		// BIB-003: objectives are stored per account (one line per boss); the retired account-wide mode file is never opened.
 		if (!storeKey.matches("(custom_loadouts|best_in_bank_objectives|wilderness_risk)_[0-9a-f]{1,16}")) throw new IllegalArgumentException("store key");
-		return loadoutDir.resolve(storeKey + ".txt");
+		return storeKey + ".txt";
 	}
 
 	private String readFile(String storeKey) {
-		Path f = file(storeKey);
-		try { return Files.exists(f) ? new String(Files.readAllBytes(f), StandardCharsets.UTF_8) : null; }
-		catch (IOException e) { throw new java.io.UncheckedIOException(e); }
+		try {
+			String name = filename(storeKey);
+			if (files != null) return files.read(name);
+			Path file = loadoutDir.resolve(name);
+			return Files.exists(file) ? new String(Files.readAllBytes(file), StandardCharsets.UTF_8) : null;
+		} catch (IOException e) { throw new java.io.UncheckedIOException(e); }
 	}
 
 	private void writeFile(String storeKey, String value) {
-		Path f = file(storeKey);
 		try {
+			String name = filename(storeKey);
+			if (files != null) {
+				files.replace(name, value);
+				return;
+			}
+			Path file = loadoutDir.resolve(name);
 			Files.createDirectories(loadoutDir);
 			Path tmp = Files.createTempFile(loadoutDir, storeKey, ".tmp");
 			Files.write(tmp, value.getBytes(StandardCharsets.UTF_8));
-			try { Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
-			catch (AtomicMoveNotSupportedException e) { Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING); }
+			try { Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+			catch (AtomicMoveNotSupportedException e) { Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING); }
 		} catch (IOException e) { throw new java.io.UncheckedIOException(e); }
 	}
 

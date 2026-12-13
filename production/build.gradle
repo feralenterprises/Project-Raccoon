@@ -20,8 +20,12 @@ dependencies {
 }
 
 def nativeSources = '../playtest/host-plugin/src/main/java'
-def sharedNative = ['AccountReads.java', 'NativeAssets.java', 'RuneLiteFonts.java']
-sourceSets.main.java.srcDirs += ['../src/main/java', '../src/r02/java']
+def sharedNative = ['AccountReads.java', 'NativeAssets.java', 'RuneLiteFonts.java', 'R02PvpSignals.java',
+	'NativeBankSession.java', 'R02BankNative.java', 'R02SavedBankTabs.java', 'R02BankIcons.java', 'R02BankTabSettings.java']
+sourceSets.main.java.srcDirs += ['../src/main/java', '../src/r02/java',
+	'../playtest/account-observation/src/main/java', '../playtest/combat/src/main/java']
+sourceSets.main.resources.srcDirs += ['../src/r02/resources', '../playtest/combat/src/main/resources']
+sourceSets.main.resources.exclude('**/Raccoon-Rogue.png', '**/activity-w04-research.json', '**/ca-w05-research.json')
 
 tasks.named('compileJava', JavaCompile) {
 	source(fileTree(nativeSources) {

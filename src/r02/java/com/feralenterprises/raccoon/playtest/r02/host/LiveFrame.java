@@ -45,7 +45,7 @@ public final class LiveFrame {
 	}
 	private BiConsumer<String, FixtureSnapshot.Builder> historyProjection = (account, builder) -> { };
 
-	void setHistoryProjection(BiConsumer<String, FixtureSnapshot.Builder> projection) {
+	public void setHistoryProjection(BiConsumer<String, FixtureSnapshot.Builder> projection) {
 		historyProjection = Objects.requireNonNull(projection);
 	}
 

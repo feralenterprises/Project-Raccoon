@@ -72,7 +72,7 @@ public final class PrePotShelf {
     private static final List<LinkedHashSet<Integer>> GROUPS;
     private static final List<String> UNRESOLVED=new ArrayList<>();
     static {
-        Map<String,Integer> itemIds=itemIds();
+        Map<String,Integer> itemIds=PrePotItemNames.ids();
         ITEM_IDS=itemIds;
         List<LinkedHashSet<Integer>> groups=new ArrayList<>();
         for(int i=0;i<LABELS.size();i++)groups.add(new LinkedHashSet<>());
@@ -186,16 +186,6 @@ public final class PrePotShelf {
     private static void ids(List<LinkedHashSet<Integer>> groups,int group,int... ids){for(int id:ids)groups.get(group).add(id);}
     private static void named(List<LinkedHashSet<Integer>> groups,int group,String... names) {
         for(String name:names){Integer id=ITEM_IDS.get(name);if(id==null)UNRESOLVED.add(name);else groups.get(group).add(id);}
-    }
-
-    /** Every int field of RuneLite's {@code net.runelite.api.ItemID}, by name (empty when the class is absent). */
-    private static Map<String,Integer> itemIds() {
-        Map<String,Integer> out=new TreeMap<>();
-        try {
-            for(var field:Class.forName("net.runelite.api.ItemID").getFields())
-                if(field.getType()==int.class)out.put(field.getName(),field.getInt(null));
-        } catch(ReflectiveOperationException absent) { /* no RuneLite item names: explicit sections stay empty */ }
-        return out;
     }
 
     private static List<Integer> bossTravelIds(Map<String,Integer> itemIds) {

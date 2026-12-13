@@ -305,13 +305,18 @@ public final class AccountStore {
 
 	/** Optional intelligence tasks share the existing single disk worker, with a separate bounded admission budget.
 	 * Caller must supply only bounded file work; never a client callback or an EDT wait. */
-	public synchronized boolean submitIntelligenceWork(java.util.function.Consumer<Path> work) {
+	public boolean submitIntelligenceWork(java.util.function.Consumer<Path> work) {
 		Objects.requireNonNull(work);
-		if (dir == null || intelligenceClosed || closed || intelligencePending >= MAX_INTELLIGENCE_PENDING) return false;
+		return dir != null && submitStorageWork(() -> work.accept(dir));
+	}
+
+	public synchronized boolean submitStorageWork(Runnable work) {
+		Objects.requireNonNull(work);
+		if (intelligenceClosed || closed || intelligencePending >= MAX_INTELLIGENCE_PENDING) return false;
 		intelligencePending++;
 		try {
 			writer.execute(() -> {
-				try { work.accept(dir); }
+				try { work.run(); }
 				finally { synchronized (AccountStore.this) { intelligencePending--; } }
 			});
 			return true;
@@ -322,13 +327,18 @@ public final class AccountStore {
 	}
 
 	/** A small reserved terminal-write budget; accepted work completes even when close follows immediately. */
-	public synchronized boolean submitFinalIntelligenceWork(java.util.function.Consumer<Path> work) {
+	public boolean submitFinalIntelligenceWork(java.util.function.Consumer<Path> work) {
 		Objects.requireNonNull(work);
-		if (dir == null || intelligenceClosed || closed || finalIntelligencePending >= MAX_FINAL_INTELLIGENCE_PENDING) return false;
+		return dir != null && submitFinalStorageWork(() -> work.accept(dir));
+	}
+
+	public synchronized boolean submitFinalStorageWork(Runnable work) {
+		Objects.requireNonNull(work);
+		if (intelligenceClosed || closed || finalIntelligencePending >= MAX_FINAL_INTELLIGENCE_PENDING) return false;
 		finalIntelligencePending++;
 		try {
 			writer.execute(() -> {
-				try { work.accept(dir); }
+				try { work.run(); }
 				finally { synchronized (AccountStore.this) { finalIntelligencePending--; } }
 			});
 			return true;

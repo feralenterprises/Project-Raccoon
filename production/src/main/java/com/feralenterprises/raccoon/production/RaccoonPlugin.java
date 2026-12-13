@@ -1,6 +1,12 @@
 package com.feralenterprises.raccoon.production;
 
 import com.feralenterprises.raccoon.playtest.r02.runelite.NativeAssets;
+import com.feralenterprises.raccoon.playtest.r02.runelite.R02BankTabSettings;
+import com.google.inject.Provides;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.PluginInstantiationException;
+import net.runelite.client.ui.overlay.OverlayManager;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -10,14 +16,26 @@ import java.util.concurrent.Executors;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
+import net.runelite.api.Skill;
+import net.runelite.api.events.ActorDeath;
+import net.runelite.api.events.ChatMessage;
+import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GraphicChanged;
+import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ClientShutdown;
+import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
+import net.runelite.client.hiscore.HiscoreClient;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -36,8 +54,15 @@ public final class RaccoonPlugin extends Plugin {
 	@Inject private ClientThread clientThread;
 	@Inject private ItemManager items;
 	@Inject private SpriteManager sprites;
+	@Inject private SkillIconManager skillIcons;
+	@Inject private EventBus events;
+	@Inject private HiscoreClient hiscores;
+	@Inject private ConfigManager config;
+	@Inject private PluginManager plugins;
+	@Inject private OverlayManager overlays;
 
 	private volatile LiveAccountReader reader;
+	private volatile NormalServices services;
 	private NavigationButton navigation;
 	private BundledSidebar sidebar;
 	private ExecutorService catalogWorker;
@@ -47,7 +72,9 @@ public final class RaccoonPlugin extends Plugin {
 		NativeAssets assets = new NativeAssets(sprites, items);
 		BundledSidebar session = new BundledSidebar();
 		LiveAccountReader account = new LiveAccountReader(client, items, session.dispatch);
+		NormalServices integrations = new NormalServices(this, client, items, events, hiscores, clientThread, config, plugins, overlays, account);
 		sidebar = session;
+		services = integrations;
 		reader = account;
 		navigation = NavigationButton.builder()
 			.tooltip("Trash Panda Tracker").icon(toolbarIcon()).panel(panel).build();
@@ -62,7 +89,12 @@ public final class RaccoonPlugin extends Plugin {
 				BundledSidebar.Catalogs catalogs = BundledSidebar.Catalogs.load();
 				Filepath directory = getPluginDirectory().joinSegment("accounts");
 				SwingUtilities.invokeLater(() -> {
-					if (sidebar == session) session.mount(catalogs, directory, assets, panel);
+					if (sidebar != session) return;
+					try { session.mount(catalogs, directory, assets, panel, integrations, this::skillImage); }
+					catch (RuntimeException failure) {
+						session.close();
+						panel.showStatus("Trash Panda Tracker could not start its live services.");
+					}
 				});
 			} catch (IOException | RuntimeException e) {
 				SwingUtilities.invokeLater(() -> {
@@ -77,6 +109,7 @@ public final class RaccoonPlugin extends Plugin {
 
 	@Override protected void shutDown() {
 		reader = null;
+		services = null;
 		BundledSidebar session = sidebar;
 		sidebar = null;
 		if (catalogWorker != null) catalogWorker.shutdownNow();
@@ -89,21 +122,87 @@ public final class RaccoonPlugin extends Plugin {
 	@Subscribe public void onGameStateChanged(GameStateChanged event) {
 		LiveAccountReader account = reader;
 		if (account != null) account.gameState(event.getGameState());
+		NormalServices runtime = services;
+		if (runtime != null) runtime.gameState(event.getGameState());
 	}
 
 	@Subscribe public void onGameTick(GameTick event) {
 		LiveAccountReader account = reader;
 		if (account != null) account.gameTick();
+		NormalServices runtime = services;
+		if (runtime != null) runtime.tick();
 	}
 
 	@Subscribe public void onStatChanged(StatChanged event) {
 		LiveAccountReader account = reader;
 		if (account != null) account.changed();
+		NormalServices runtime = services;
+		if (runtime != null) runtime.xp(event.getSkill());
 	}
 
 	@Subscribe public void onItemContainerChanged(ItemContainerChanged event) {
 		LiveAccountReader account = reader;
 		if (account != null) account.containerChanged(event);
+		NormalServices runtime = services;
+		if (runtime != null && event.getContainerId() == InventoryID.INV) runtime.inventory();
+	}
+
+	@Subscribe public void onHitsplatApplied(HitsplatApplied event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.hitsplat(event.getActor(), event.getHitsplat());
+	}
+
+	@Subscribe public void onGraphicChanged(GraphicChanged event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.graphic(event.getActor());
+	}
+
+	@Subscribe public void onActorDeath(ActorDeath event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.death(event.getActor());
+	}
+
+	@Subscribe public void onClientShutdown(ClientShutdown event) {
+		NormalServices runtime = services;
+		if (runtime != null) event.waitFor(runtime.finishForShutdown());
+	}
+
+	@Subscribe public void onLootReceived(LootReceived event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.loot(event);
+	}
+
+	@Subscribe public void onChatMessage(ChatMessage event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.chat(event);
+	}
+
+	@Subscribe public void onMenuOptionClicked(MenuOptionClicked event) {
+		NormalServices runtime = services;
+		if (runtime != null) runtime.menu(event);
+	}
+
+	@Provides R02BankTabSettings bankTabSettings(ConfigManager manager) {
+		return manager.getConfig(R02BankTabSettings.class);
+	}
+
+	void disableFromBankConsent() {
+		SwingUtilities.invokeLater(() -> {
+			plugins.setPluginEnabled(this, false);
+			try { plugins.stopPlugin(this); }
+			catch (PluginInstantiationException failure) {
+				throw new IllegalStateException("Could not disable Trash Panda Tracker", failure);
+			}
+		});
+	}
+
+	private BufferedImage skillImage(String skill) {
+		if (skill == null) return null;
+		for (Skill entry : Skill.values()) {
+			if (entry.name().equalsIgnoreCase(skill) || entry.getName().equalsIgnoreCase(skill))
+				return skillIcons.getSkillImage(entry);
+		}
+		return null;
 	}
 
 	private static BufferedImage toolbarIcon() {

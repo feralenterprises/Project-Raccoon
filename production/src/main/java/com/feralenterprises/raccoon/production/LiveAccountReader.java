@@ -42,6 +42,10 @@ final class LiveAccountReader {
 		else read();
 	}
 
+	long currentTick() { return tick; }
+	BankCapture.Accepted acceptedBank() { return bank.accepted(); }
+	void beginBankCapture() { bank.closed(); }
+
 	void changed() { dirty = true; }
 
 	void containerChanged(ItemContainerChanged event) {

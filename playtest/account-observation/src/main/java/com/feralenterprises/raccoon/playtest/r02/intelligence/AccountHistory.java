@@ -108,9 +108,31 @@ public final class AccountHistory {
 	}
 
 	static Path file(Path accountDir, String key) {
-		validateAccount(key);
-		return accountDir.resolve(key + ".intelligence-v1");
+		return accountDir.resolve(storageName(key));
 	}
+
+	/** A bounded file containing the account's verified evidence, for host-specific storage. */
+	public static String storageName(String account) {
+		validateAccount(account);
+		return account + ".intelligence-v1";
+	}
+
+	public static int maximumBytes() { return MAX_BYTES; }
+
+	public static AccountHistory fromStorage(byte[] bytes, String account) throws IOException {
+		requireWorker();
+		if (bytes.length > MAX_BYTES) throw new IOException("account history too large");
+		return decode(bytes, account);
+	}
+
+	/** The same read-merge-encode operation used by the playtest writer. Call within the host's file lock. */
+	public byte[] mergeForStorage(byte[] previous) throws IOException {
+		requireWorker();
+		AccountHistory merged = previous == null ? this : fromStorage(previous, account).mergeNewer(this);
+		return merged.encode();
+	}
+
+	public String storageName() { return storageName(account); }
 
 	private static void requireWorker() {
 		if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("account history IO off EDT only");

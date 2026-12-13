@@ -9,6 +9,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import com.feralenterprises.raccoon.playtest.r02.host.ClientPhase;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveDispatch;
+import com.feralenterprises.raccoon.playtest.r02.host.HostAssets;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveFrame;
 import com.feralenterprises.raccoon.playtest.r02.host.LiveObservation;
 import com.feralenterprises.raccoon.playtest.r02.host.StaticLaneRegistration;
@@ -25,7 +26,9 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.function.Function;
 import net.runelite.client.util.Filepath;
 
 /** Owns one installed sidebar session. The live fence is shared with the isolated host. */
@@ -33,10 +36,12 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 	static final class Catalogs {
 		final FixtureDispatcher dispatcher;
 		final List<RouteRegistration> routes;
+		final Map<String, BufferedImage> art;
 
-		Catalogs(FixtureDispatcher dispatcher, List<RouteRegistration> routes) {
+		Catalogs(FixtureDispatcher dispatcher, List<RouteRegistration> routes, Map<String, BufferedImage> art) {
 			this.dispatcher = dispatcher;
 			this.routes = routes;
+			this.art = art;
 		}
 
 		static Catalogs load() throws IOException {
@@ -47,7 +52,8 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 				.collect(Collectors.toUnmodifiableList());
 			Registry registry = new Registry(BankInputs.load(LaneInputs.bundled()).itemDefinitions(), encounters);
 			FixtureDispatcher dispatcher = new FixtureDispatcher(registry, new FixtureClock(Instant.now()));
-			return new Catalogs(dispatcher, StaticLaneRegistration.bundled(dispatcher, combat));
+			Map<String, BufferedImage> art = BundledImages.load();
+			return new Catalogs(dispatcher, StaticLaneRegistration.bundled(dispatcher, combat, art.get("PR-003")), art);
 		}
 	}
 
@@ -55,25 +61,33 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 	private R02Composition composition;
 	private LiveFrame frame;
 	private AccountStore store;
+	private NormalServices services;
 	private ClientPhase phase = ClientPhase.SUSPENDED;
 	private LiveObservation pending;
 	private int epoch;
 	private boolean closed;
 
 	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel) {
+		mount(catalogs, accountDirectory, assets, panel, null, key -> null);
+	}
+
+	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel, NormalServices services, Function<String, BufferedImage> skillSprites) {
 		if (closed) return;
+		this.services = services;
 		R02Assets panelAssets = new R02Assets() {
-			@Override public BufferedImage art(String id) { return null; }
+			@Override public BufferedImage art(String id) { return catalogs.art.get(id); }
 			@Override public BufferedImage item(int id) { return assets.itemIcon(id, 1, panel::repaint); }
-			@Override public BufferedImage skillIcon(String skill) { return null; }
+			@Override public BufferedImage skillIcon(String skill) { return skillSprites.apply(skill); }
 			@Override public BufferedImage portrait(String encounter) { return null; }
 		};
-		UiContext ui = new UiContext(new RuneLiteFonts(), assets);
+		UiContext ui = new UiContext(new RuneLiteFonts(), new HostAssets(panelAssets, assets));
 		catalogs.dispatcher.restrictToLiveAccounts(dispatch::acceptsAccount);
 		composition = new R02Composition(ui, catalogs.dispatcher, panelAssets, catalogs.routes, true);
-		store = new AccountStore(new AccountFiles(accountDirectory), (event, detail) -> { });
+		AccountFiles files = new AccountFiles(accountDirectory);
+		store = new AccountStore(files, (event, detail) -> { });
 		frame = new LiveFrame(catalogs.dispatcher, () -> ++epoch, (event, detail) -> { }, store);
 		frame.setAccountCheck(dispatch::acceptsAccount);
+		if (services != null) services.mount(composition, frame, store, files, accountDirectory);
 		panel.showContent(composition.shell());
 		LiveObservation waiting = pending;
 		accountUnavailable();
@@ -122,7 +136,8 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 					finally { composition.fixtures().retire(); }
 				}
 			} finally {
-				if (store != null) store.close();
+				try { if (services != null) services.close(); }
+				finally { if (store != null) store.close(); }
 			}
 		}
 	}

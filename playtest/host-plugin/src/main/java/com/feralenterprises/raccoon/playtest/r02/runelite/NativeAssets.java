@@ -134,4 +134,9 @@ public final class NativeAssets implements AssetProvider {
 
 	@Override
 	public String provenance() { return "RuneLite SpriteManager/ItemManager (game cache)"; }
+	@Override public boolean openLink(java.net.URI uri) {
+		net.runelite.client.util.LinkBrowser.browse(uri.toString());
+		return true;
+	}
+
 }

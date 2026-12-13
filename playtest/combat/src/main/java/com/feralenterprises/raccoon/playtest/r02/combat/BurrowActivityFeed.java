@@ -143,6 +143,18 @@ public final class BurrowActivityFeed implements ActivityFeed {
 
 	// ---------------------------------------------------------------- client thread
 
+	public interface SessionFiles {
+		CompletedSessionHistory open(String account) throws java.io.IOException;
+		List<com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot> readLoot(String account) throws java.io.IOException;
+		void writeLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview)
+			throws java.io.IOException;
+	}
+
+	public synchronized void attachHistory(AccountStore store, Registry registry, Runnable refresh, SessionFiles files) {
+		sessions = new SessionRecorder(store, registry, refresh, record, System::currentTimeMillis, files);
+		if (!closed && account != null) sessions.login(account);
+	}
+
 	@Override public synchronized void attachHistory(AccountStore store, Registry registry, Runnable refresh) {
 		sessions = new SessionRecorder(store, registry, refresh, record, System::currentTimeMillis);
 		if (!closed && account != null) sessions.login(account);

@@ -119,6 +119,8 @@ public final class ActivityInputs {
 
 	public static BufferedImage bundledRogue() { return BUNDLED_ROGUE; }
 	/** Human-readable state of the overrides pack: "not installed", "<version>", or the reason it was refused. */
+	private BufferedImage releaseHero;
+	private boolean bundled;
 	private String overridesStatus = "not installed";
 
 		private static final Pattern STYLE = Pattern.compile("<style[^>]*>(.*?)</style>", Pattern.DOTALL);
@@ -156,7 +158,12 @@ public final class ActivityInputs {
 	}
 
 	/** Loads live activity definitions without frozen sample sessions. */
-	public static ActivityInputs bundled(LaneInputs lane) throws IOException { return new ActivityInputs(lane, null); }
+	public static ActivityInputs bundled(LaneInputs lane, BufferedImage hero) throws IOException {
+		ActivityInputs inputs = new ActivityInputs(lane, null);
+		inputs.bundled = true;
+		inputs.releaseHero = hero;
+		return inputs;
+	}
 
 	/** Loads off the EDT: the accepted Lane Inputs ZIP and the extracted frozen review ({@code Project-Raccoon-R02/}). */
 	public static ActivityInputs load(LaneInputs lane, Path frozenReview) throws IOException {
@@ -186,6 +193,7 @@ public final class ActivityInputs {
 
 	/** Shared default portrait, independent of the optional activity environment override pack. */
 	BufferedImage rogueHero() {
+		if (bundled) return releaseHero;
 		if (BUNDLED_ROGUE != null) return BUNDLED_ROGUE;
 		Override original = override("prison_of_raeun");
 		return original == null ? null : original.hero;

@@ -19,10 +19,10 @@ import java.util.List;
 public final class AdventurePanels {
 	private AdventurePanels() { }
 
-	public static List<RouteRegistration> bundled() throws IOException {
+	public static List<RouteRegistration> bundled(java.awt.image.BufferedImage activityHero) throws IOException {
 		LaneInputs lane = LaneInputs.bundled();
 		HomeInputs home = HomeInputs.load(lane);
-		return List.of(HomePanels.registration(home), ActivityPanels.registration(ActivityInputs.bundled(lane)),
+		return List.of(HomePanels.registration(home), ActivityPanels.registration(ActivityInputs.bundled(lane, activityHero)),
 			FilesPanels.bundled(home), ToolsPanels.bundled(lane, home));
 	}
 
