@@ -61,7 +61,7 @@ public final class SidebarWidthTests {
 			first.layout();
 			var rail = first.shell.rail().getComponents();
 			PageHost page = first.shell.currentHost();
-			check.accept("width: 263 = 38 rail + 225 content, all eleven icons visible", first.geometry(263) && first.iconsVisible());
+			check.accept("width: 263 = 38 rail + 225 content, all twelve icons visible", first.geometry(263) && first.iconsVisible());
 			check.accept("width: navigation rail starts at the top and has no resize handle",
 				SwingUtilities.convertPoint(first.shell.railScrollPane(), 0, 0, first.shell).y == 0
 					&& Arrays.stream(first.shell.getComponents()).noneMatch(c -> "sidebar-resize".equals(c.getName())));
@@ -69,7 +69,7 @@ public final class SidebarWidthTests {
 			config.refreshProfileObject();
 			check.accept("width: same-profile config sync still allows a width write", first.shell.resizeSidebar(300));
 			first.layout();
-			check.accept("width: Settings action applies 300 with the same page and eleven icon instances",
+			check.accept("width: Settings action applies 300 with the same page and twelve icon instances",
 				first.geometry(300) && first.iconsVisible() && first.shell.currentHost() == page
 					&& page != null && Arrays.equals(rail, first.shell.rail().getComponents()));
 			check.accept("width: native action persists the total exactly once", "300".equals(config.getConfiguration(GROUP, KEY)) && config.writes == 1);
@@ -77,7 +77,7 @@ public final class SidebarWidthTests {
 			JMenuItem move = (JMenuItem) first.shell.rail().button("xpstash").getComponentPopupMenu().getComponent(0);
 			move.doClick(0);
 			check.accept("order: rail context menu can save after same-profile config sync",
-				first.shell.rail().orderedIds().get(9).equals("xpstash") && config.writes == 2);
+				first.shell.rail().orderedIds().get(10).equals("xpstash") && config.writes == 2); // PVP-001: second to last of twelve
 			check.accept("order: an arbitrary move writes once and keeps all pages", first.shell.rail().moveToPosition("xpstash", 0)
 				&& first.shell.rail().orderedIds().get(0).equals("xpstash") && config.writes == 3);
 			check.accept("navigation: dropdown-only is saved after config sync", first.shell.setNavigationMode(NavigationMode.DROPDOWN_ONLY)
@@ -85,7 +85,7 @@ public final class SidebarWidthTests {
 			first.layout();
 			check.accept("navigation: dropdown replaces the rail, reclaims its space and follows the saved order",
 				first.dropdownGeometry(300) && first.shell.currentHost() == page
-					&& first.shell.buildDestinationMenu().getComponentCount() == 11
+					&& first.shell.buildDestinationMenu().getComponentCount() == 12
 					&& ((JMenuItem) first.shell.buildDestinationMenu().getComponent(0)).getText().equals(RouteId.XPSTASH.label()));
 
 			((JMenuItem) first.shell.buildDestinationMenu().getComponent(0)).doClick(0);
@@ -110,7 +110,7 @@ public final class SidebarWidthTests {
 				first.geometry(263) && first.iconsVisible() && first.shell.rail().orderedIds().get(0).equals("home"));
 			first.shell.resizeSidebar(500);
 			first.layout();
-			check.accept("width: widest supported layout is 350 with all eleven icons", first.geometry(350) && first.iconsVisible());
+			check.accept("width: widest supported layout is 350 with all twelve icons", first.geometry(350) && first.iconsVisible());
 			check.accept("width: second profile owns its width", "350".equals(config.getConfiguration(GROUP, KEY)) && config.writes == 5);
 			config.select(first, 1);
 			config.select(first, 2);
@@ -230,7 +230,7 @@ public final class SidebarWidthTests {
 		boolean iconsVisible() {
 			var viewport = shell.railScrollPane().getViewport();
 			Rectangle visible = viewport.getViewRect();
-			return shell.rail().buttonCount() == 11 && Arrays.stream(shell.rail().getComponents())
+			return shell.rail().buttonCount() == 12 && Arrays.stream(shell.rail().getComponents())
 				.allMatch(icon -> icon.isVisible() && icon.getWidth() > 0 && icon.getHeight() > 0 && visible.contains(icon.getBounds()));
 		}
 

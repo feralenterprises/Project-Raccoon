@@ -537,11 +537,26 @@ public final class HostTests {
 			"net/runelite/client/config/ConfigManager", "net/runelite/client/config/ConfigProfile", "net/runelite/client/plugins/banktags/BankTag",
 			"net/runelite/client/plugins/banktags/BankTagsConfig", "net/runelite/client/plugins/banktags/BankTagsPlugin",
 			"net/runelite/client/plugins/banktags/TagManager", "net/runelite/client/plugins/banktags/tabs/Layout",
-			"net/runelite/client/plugins/banktags/tabs/LayoutManager"));
+			"net/runelite/client/plugins/banktags/tabs/LayoutManager",
+			// PVP-001 (owner, 2026-12-12): the PvP page reads the local player's own fight signals (hitsplats on or by
+			// this character, its death, a splash on its own target, its prayers, skull and Hitpoints) and whether any
+			// loaded player is attacking it (yes/no only; no other player is named, kept or shown). Read-only, nothing sent.
+			"net/runelite/api/Actor", "net/runelite/api/Hitsplat", "net/runelite/api/Prayer", "net/runelite/api/WorldView",
+			"net/runelite/api/IndexedObjectSet", "net/runelite/api/events/HitsplatApplied", "net/runelite/api/events/ActorDeath",
+			"net/runelite/api/events/GraphicChanged"));
 		List<String> extra = new ArrayList<>();
 		for (String t : glue.types) if (t.startsWith("net/runelite/") && !allowed.contains(t)) extra.add(t);
 		T.that("scan: RuneLite glue uses only the allowed types " + extra, extra.isEmpty());
 		T.that("scan: Hiscores glue only injects the public service", subset(glue.methods, "net/runelite/client/hiscore/HiscoreClient."));
+		// PVP-001: other players are only asked who they are interacting with (to answer "is this character attacked");
+		// no name, appearance, equipment or prayer of another player is read. Hitsplats and events are read-only.
+		T.that("scan: PvP reads only fight signals", subset(glue.methods, "net/runelite/api/Actor.", "getInteracting", "hasSpotAnim")
+			&& subset(glue.methods, "net/runelite/api/WorldView.", "players")
+			&& subset(glue.methods, "net/runelite/api/IndexedObjectSet.", "iterator")
+			&& subset(glue.methods, "net/runelite/api/Hitsplat.", "getAmount", "getHitsplatType", "isMine")
+			&& subset(glue.methods, "net/runelite/api/events/HitsplatApplied.", "getActor", "getHitsplat")
+			&& subset(glue.methods, "net/runelite/api/events/ActorDeath.", "getActor")
+			&& subset(glue.methods, "net/runelite/api/events/GraphicChanged.", "getActor"));
 		List<String> clientCalls = new ArrayList<>();
 		for (String m : glue.methods) if (m.startsWith("net/runelite/api/Client.")) clientCalls.add(m);
 		// Read-only calls only; which of them run in which launch is proven functionally by LiveTests (REVIEW: getGameState only).
@@ -554,7 +569,10 @@ public final class HostTests {
 			"net/runelite/api/Client.isClientThread", "net/runelite/api/Client.createItemSprite",
 			"net/runelite/api/Client.getWorldType", "net/runelite/api/Client.getMouseCanvasPosition",
 			"net/runelite/api/Client.getMouseCurrentButton", "net/runelite/api/Client.isMenuOpen",
-			"net/runelite/api/Client.getDraggedWidget")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
+			"net/runelite/api/Client.getDraggedWidget",
+			// PVP-001: the local player's boosted Hitpoints and own prayers; the loaded players for the contact yes/no.
+			"net/runelite/api/Client.getBoostedSkillLevel", "net/runelite/api/Client.isPrayerActive",
+			"net/runelite/api/Client.getTopLevelWorldView")).containsAll(clientCalls) && clientCalls.contains("net/runelite/api/Client.getGameState"));
 		// P0 round 2: getItemPrice reads RuneLite's own Grand Exchange guide price for live Bank Memory (read-only, no network of ours).
 		T.that("scan: native item sprite pixels only converted to an image", subset(glue.methods, "net/runelite/api/SpritePixels.", "toBufferedImage"));
 		T.that("scan: item manager used only for names, images and RuneLite's guide prices", subset(glue.methods, "net/runelite/client/game/ItemManager.", "getItemComposition", "getImage", "getItemPrice", "getItemOutline"));

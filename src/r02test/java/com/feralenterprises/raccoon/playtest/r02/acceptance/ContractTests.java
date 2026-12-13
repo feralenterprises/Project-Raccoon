@@ -141,11 +141,12 @@ public final class ContractTests {
 
 	static void routes() {
 		List<String> ids = Arrays.stream(RouteId.values()).map(RouteId::id).collect(Collectors.toList());
-		check("routes: exactly the 14 dispatch routes", ids.size() == 14 && ids.containsAll(Arrays.asList(
-			"home", "outfit", "activity", "bank", "capture", "files", "chronicle", "pathfinder", "quests", "xpstash", "friends", "bounties", "tools", "settings")));
+		// PVP-001 (owner, 2026-12-12): the 14 dispatch routes plus PvP.
+		check("routes: the 14 dispatch routes and PvP", ids.size() == 15 && ids.containsAll(Arrays.asList(
+			"home", "outfit", "activity", "bank", "capture", "files", "chronicle", "pathfinder", "quests", "xpstash", "friends", "bounties", "tools", "settings", "pvp")));
 		List<String> rail = Arrays.stream(RouteId.values()).filter(RouteId::inRail).map(RouteId::id).collect(Collectors.toList());
-		check("routes: 11 rail routes in approved order", rail.equals(Arrays.asList(
-			"home", "pathfinder", "outfit", "activity", "files", "bank", "quests", "chronicle", "bounties", "friends", "xpstash")));
+		check("routes: 12 rail routes in approved order", rail.equals(Arrays.asList(
+			"home", "pathfinder", "outfit", "activity", "files", "bank", "quests", "chronicle", "bounties", "friends", "pvp", "xpstash")));
 		check("routes: Tools off the rail, Settings is the utility", !RouteId.TOOLS.destination().inRail()
 			&& RouteId.SETTINGS.destination().group() == Destination.Group.UTILITY && !RouteId.SETTINGS.destination().inRail());
 		check("routes: Capture is a hidden product destination", !RouteId.CAPTURE.destination().inRail()
@@ -161,8 +162,8 @@ public final class ContractTests {
 		Set<RouteId> owned = EnumSet.noneOf(RouteId.class);
 		int total = 0;
 		for (Lane l : Lane.values()) { owned.addAll(l.routes()); total += l.routes().size(); }
-		check("lanes: every route owned exactly once", owned.size() == 14 && total == 14);
-		check("lanes: dispatch allocation", Lane.COMBAT.routes().equals(EnumSet.of(RouteId.OUTFIT, RouteId.CHRONICLE))
+		check("lanes: every route owned exactly once", owned.size() == 15 && total == 15);
+		check("lanes: dispatch allocation", Lane.COMBAT.routes().equals(EnumSet.of(RouteId.OUTFIT, RouteId.CHRONICLE, RouteId.PVP))
 			&& Lane.ADVENTURE.routes().equals(EnumSet.of(RouteId.HOME, RouteId.ACTIVITY, RouteId.FILES, RouteId.TOOLS))
 			&& Lane.ACCOUNT.routes().equals(EnumSet.of(RouteId.BANK, RouteId.CAPTURE, RouteId.XPSTASH))
 			&& Lane.PROGRESSION.routes().equals(EnumSet.of(RouteId.PATHFINDER, RouteId.QUESTS, RouteId.BOUNTIES))
@@ -370,8 +371,8 @@ public final class ContractTests {
 			new RouteRegistration(RouteId.OUTFIT, Lane.COMBAT.name(), ctx -> { OutfitStub o = new OutfitStub(ctx); outfits.add(o); return o; }),
 			new RouteRegistration(RouteId.CHRONICLE, Lane.COMBAT.name(), ctx -> { ChronicleStub s = new ChronicleStub(ctx); chronicles.add(s); return s; }),
 			new RouteRegistration(RouteId.SETTINGS, Lane.COLLECTION.name(), ctx -> new JLabel("Settings"))));
-		check("composition: unregistered routes listed", c.unregisteredRoutes().size() == 10 && !c.unregisteredRoutes().contains(RouteId.HOME));
-		check("composition: rail shows 11 routes", c.navigator().destinations().stream().filter(Destination::inRail).count() == 11);
+		check("composition: unregistered routes listed", c.unregisteredRoutes().size() == 11 && !c.unregisteredRoutes().contains(RouteId.HOME));
+		check("composition: rail shows 12 routes", c.navigator().destinations().stream().filter(Destination::inRail).count() == 12);
 		c.shell().setSize(263, 420);
 		c.shell().doLayout();
 		int g = fx.bind();

@@ -18,6 +18,8 @@ public enum RouteId {
 	CHRONICLE("chronicle", "Boss Chronicle", "Boss Chronicle", "BC"),
 	BOUNTIES("bounties", "Bandit’s Bounties", "Bandit’s Bounties", "BB"),
 	FRIENDS("friends", "Feral Friends", "Feral Friends", "FR"),
+	/** PVP-001 (owner, 2026-12-12): Risk Preview and Last Encounter with Death Recap; own character only. */
+	PVP("pvp", "PvP", "PvP", "PV"),
 	CAPTURE("capture", "Account Capture", "Account Capture", "AC"),
 	XPSTASH("xpstash", "Spoons' Stored Supplies", "Spoons' Stored Supplies", "XP"),
 	TOOLS("tools", "Tools", "Tools", "TL"),

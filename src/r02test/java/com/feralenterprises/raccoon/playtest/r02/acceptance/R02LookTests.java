@@ -79,6 +79,8 @@ public final class R02LookTests {
 		{"activity", "rail-activity"}, {"files", "rail-files"}, {"bank", "rail-bank"},
 		{"quests", "sprite-835_0-quests-page-icon-blue-quests"}, {"chronicle", "rail-chronicle"},
 		{"bounties", "sprite-1096_0-bounty-hunter-target-wealth-1-very-low"}, {"friends", "rail-friends"},
+		// PVP-001 (owner, 2026-12-12): PvP joins the rail after Feral Friends with the native player-killer skull.
+		{"pvp", "sprite-439_0-player-killer-skull"},
 		{"xpstash", "sprite-1196_0-minimap-orb-xp"}};
 
 	private static void mapping() {
@@ -87,17 +89,17 @@ public final class R02LookTests {
 		for (RouteId r : RouteId.values()) if (r.inRail()) rail.add(r.id());
 		List<String> want = new ArrayList<>();
 		for (String[] e : APPROVED_RAIL) want.add(e[0]);
-		that("rail: the 11 rail routes in the approved order", rail.equals(want));
+		that("rail: the 12 rail routes in the approved order", rail.equals(want));
 		boolean all = true;
 		for (String[] e : APPROVED_RAIL) all &= e[1].equals(m.get(e[0]));
-		that("rail: every route has the approved master's icon (no monograms, none missing) " + m, all && m.size() == 11);
+		that("rail: every route has the approved master's icon (no monograms, none missing) " + m, all && m.size() == 12);
 		that("rail: Capture, Tools and Settings have no rail icon",
 			!m.containsKey("capture") && !m.containsKey("tools") && !m.containsKey("settings"));
 		that("rail: native sprite ids parse", Arrays.equals(new int[] {3039, 0}, R02RailIcons.sprite("sprite-3039_0-icon-compass"))
 			&& R02RailIcons.sprite("rail-home") == null);
 		int bundled = 0;
 		for (String v : m.values()) if (v.startsWith("rail-")) bundled++;
-		that("rail: six bundled, five native (SpriteManager)", bundled == 6);
+		that("rail: six bundled, six native (SpriteManager)", bundled == 6);
 	}
 
 	private static void artPackVerification() throws IOException {
@@ -242,8 +244,9 @@ public final class R02LookTests {
 		}
 	}
 
+	/** Every frozen R02 route has its backdrop. PvP (PVP-001) is post-R02 with no frozen page: the shell draws Home's. */
 	private static boolean allBackdrops(R02Skin skin) {
-		for (RouteId r : RouteId.values()) if (!skin.backdrops.route(r.id()).isPresent()) return false;
+		for (RouteId r : RouteId.values()) if (r != RouteId.PVP && !skin.backdrops.route(r.id()).isPresent()) return false;
 		return true;
 	}
 

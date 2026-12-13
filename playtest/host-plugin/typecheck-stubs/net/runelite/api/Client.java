@@ -21,4 +21,8 @@ public interface Client {
 	default int getVarpValue(int varpId) { return 0; }
 	/** Best in Bank (BIB-001): the current world's type set; only the MEMBERS flag is read. */
 	default java.util.EnumSet<WorldType> getWorldType() { return java.util.EnumSet.noneOf(WorldType.class); }
+	/** PVP-001 (PvP page): the local player's boosted Hitpoints, own prayer states and the loaded players (contact yes/no only). */
+	default int getBoostedSkillLevel(Skill skill) { return 0; }
+	default boolean isPrayerActive(Prayer prayer) { return false; }
+	default WorldView getTopLevelWorldView() { return null; }
 }

@@ -19,6 +19,7 @@ public final class OutfitPanels {
 	/** Load off the EDT, then pass these registrations into the existing R02 composition on the EDT. */
 	public static List<RouteRegistration> registrations(Path laneInputs, Path frozenReview) throws IOException {
 		CombatCatalog catalog = CombatCatalog.load(laneInputs, frozenReview);
-		return List.of(registration(catalog), ChroniclePanels.registration(catalog));
+		return List.of(registration(catalog), ChroniclePanels.registration(catalog),
+			com.feralenterprises.raccoon.playtest.r02.panel.pvp.PvpPanels.registration());
 	}
 }

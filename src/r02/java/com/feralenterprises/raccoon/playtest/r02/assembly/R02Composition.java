@@ -62,6 +62,9 @@ public final class R02Composition implements Disposable {
 	/** PLAY: Current Activity from Burrow's engine; NONE in REVIEW, demo and tests. EDT, before pages read it. */
 	public void setActivityFeed(com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed f) { activityFeed = java.util.Objects.requireNonNull(f); }
 	public void setCombatAdvisor(com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor a) { combatAdvisor = java.util.Objects.requireNonNull(a); }
+	private com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed pvpFeed = com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed.NONE;
+	/** PVP-001, PLAY: the PvP page's feed; NONE in REVIEW, demo and tests. EDT, before pages read it. */
+	public void setPvpFeed(com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed f) { pvpFeed = java.util.Objects.requireNonNull(f); }
 	/** PLAY (BIB-001.4): the bank-preparation offer; cleared whenever the page changes, so it is only ever what is shown. */
 	private com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation = com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE;
 	public void setBankPreparation(com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board b) { bankPreparation = java.util.Objects.requireNonNull(b); }
@@ -260,6 +263,7 @@ public final class R02Composition implements Disposable {
 		@Override public R02Assets assets() { return assets; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor() { return owner.live() && current() ? combatAdvisor : com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed activityFeed() { return ((owner.live() && current()) || settingsAccountSnapshot() != null) ? activityFeed : com.feralenterprises.raccoon.playtest.r02.shared.ActivityFeed.NONE; }
+		@Override public com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed pvpFeed() { return owner.live() && current() ? pvpFeed : com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.objective.Objectives objectives() { return owner.live() && current() ? objectives : com.feralenterprises.raccoon.playtest.r02.objective.Objectives.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board bankPreparation() { return owner.live() && current() ? bankPreparation : com.feralenterprises.raccoon.playtest.r02.shared.BankPreparation.Board.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight swapHighlight() {
