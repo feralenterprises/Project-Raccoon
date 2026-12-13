@@ -41,7 +41,7 @@ public final class WildernessWarnings {
 
 	static String restriction(Result result) {
 		switch (result.ownedPlanning) {
-			case NEEDS_SCOPED_DEATH_EVIDENCE: return "Best in Bank is off. Death outcomes are unverified.";
+			case NEEDS_SCOPED_DEATH_EVIDENCE: return "Best in Bank is off. Turn on Wilderness Best in Bank in Settings, then open Items Kept on Death in game.";
 			case ACTIVITY_REFERENCE_ONLY: return "Reference only. Best in Bank is off.";
 			case UNKNOWN_ENCOUNTER: return "Best in Bank is off until encounter risk is confirmed.";
 			default: return "";

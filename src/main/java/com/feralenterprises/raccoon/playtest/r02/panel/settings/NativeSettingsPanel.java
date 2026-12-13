@@ -56,6 +56,12 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private List<String> displayedOrder = List.of();
 	private final BankPlacement bank;
 	private final RDropdown<BankPlacement.Preference> placement;
+	private final com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings wilderness;
+	private RDropdown<Boolean> wildernessEnabled;
+	private RDropdown<Integer> wildernessBudget, wildernessKeep;
+	private TextBlock wildernessStatus;
+	private static final List<Integer> WILDERNESS_BUDGETS = List.of(0, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
+		1_000_000, 2_000_000, 5_000_000, 10_000_000, 25_000_000);
 	private final TextBlock effective;
 	private final TextBlock accountNotice;
 	private final StackPanel accountRows = new StackPanel(3);
@@ -145,6 +151,9 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		integration.add(effective);
 		add(integration);
 
+		wilderness = context.wildernessSettings();
+		if (wilderness.available()) add(wildernessCard());
+
 		Card intelligence = new Card(ui, "Account Intelligence");
 		accountNotice = note("Sign in to see your account evidence.");
 		intelligence.addAll(accountNotice, accountRows);
@@ -179,6 +188,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		refreshOrder();
 		refreshAppearance();
 		refreshBank();
+		refreshWilderness();
 		renderAccount(context.settingsAccountSnapshot());
 	}
 
@@ -323,6 +333,43 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		row.setToolTipText(tooltip);
 		accountRows.add(row);
 		return row;
+	}
+
+	/**
+	 * Wilderness Best in Bank (ported from Project Burrow): opt-in, the Main-mode GP limit per carried item and how many
+	 * high-value items the kit may use. Death outcomes come only from this account's Items Kept on Death captures.
+	 */
+	private Card wildernessCard() {
+		Card card = new Card(ui, "Wilderness Best in Bank");
+		wildernessEnabled = new RDropdown<>(ui, "Best in Bank: Wilderness bosses", List.of(false, true), v -> v ? "On" : "Off",
+			v -> { wilderness.setEnabled(v); refreshWilderness(); });
+		List<Integer> budgets = new java.util.ArrayList<>(WILDERNESS_BUDGETS);
+		if (!budgets.contains(wilderness.itemBudget())) { budgets.add(wilderness.itemBudget()); java.util.Collections.sort(budgets); }
+		wildernessBudget = new RDropdown<>(ui, "GP limit per item", budgets,
+			v -> v == 0 ? "0 gp (nothing of value)" : String.format(java.util.Locale.ROOT, "%,d gp", v),
+			v -> { wilderness.setItemBudget(v); refreshWilderness(); });
+		wildernessKeep = new RDropdown<>(ui, "Protected gear slots", IntStream.rangeClosed(0, 11).boxed().collect(java.util.stream.Collectors.toList()),
+			v -> v == 3 ? "3 (unskulled death)" : v == 4 ? "4 (with Protect Item)" : Integer.toString(v),
+			v -> { wilderness.setProtectedSlots(v); refreshWilderness(); });
+		field(card, "wilderness-enabled", "Best in Bank: Wilderness bosses", wildernessEnabled);
+		field(card, "wilderness-budget", "GP limit per item (Main)", wildernessBudget);
+		field(card, "wilderness-keep", "Protected gear slots", wildernessKeep);
+		card.add(note("Off by default. On: Wilderness bosses get Best in Bank, judged only from your own Items Kept on Death captures. Items over the GP limit use the protected slots; spares do not bypass the limit. Ironman accounts use observed spares instead of prices."));
+		wildernessStatus = note("");
+		wildernessStatus.setName("settings-wilderness-status");
+		card.add(wildernessStatus);
+		return card;
+	}
+
+	private void refreshWilderness() {
+		if (wildernessEnabled == null) return;
+		if (wildernessEnabled.selected() != Boolean.valueOf(wilderness.enabled())) wildernessEnabled.restore(wilderness.enabled());
+		Integer budget = wilderness.itemBudget();
+		if (!budget.equals(wildernessBudget.selected())) wildernessBudget.restore(budget);
+		Integer keep = wilderness.protectedSlots();
+		if (!keep.equals(wildernessKeep.selected())) wildernessKeep.restore(keep);
+		String text = "Status: " + wilderness.status();
+		if (!text.equals(wildernessStatus.text())) show(wildernessStatus, text);
 	}
 
 	private TextBlock note(String copy) { return new TextBlock(ui, copy, FontRole.SMALL, Tone.MUTED); }

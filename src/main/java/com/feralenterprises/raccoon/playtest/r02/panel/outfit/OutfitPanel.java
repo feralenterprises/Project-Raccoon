@@ -598,7 +598,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private Expandable bankEquipmentDetails(Card equipment, CombatAdvisor.Plan plan, CombatAdvisor.Plan updating,
 			WildernessSafety.Result risk) {
 		if (!bankPermitted()) {
-			equipment.add(note(ui, risk.wilderness() ? "Best in Bank is off. Use Wiki Recommended for reference gear."
+			equipment.add(note(ui, risk.wilderness() ? "Best in Bank is off. Turn on Wilderness Best in Bank in Settings, then open Items Kept on Death in game."
 				: WildernessWarnings.restriction(risk)));
 			return null;
 		}
