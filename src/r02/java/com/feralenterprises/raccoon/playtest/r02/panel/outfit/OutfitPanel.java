@@ -513,15 +513,20 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Card equipment = card("Equipment", true, badge);
 		Expandable details = source == Source.BANK ? bankEquipmentDetails(equipment, plan, updating, risk) : null;
 		equipment.add(note(ui, kit == null ? "Unknown" : styleLabel()));
-		equipment.add(grid(kit == null ? Collections.nCopies(11, Slot.UNKNOWN) : kit.gear, true));
+		CombatAdvisor.Plan displayed = plan == null ? updating : plan;
+		boolean bank = source == Source.BANK;
+		equipment.add(grid(kit == null ? Collections.nCopies(11, Slot.UNKNOWN) : kit.gear, true,
+			bank && kit != null && displayed != null ? displayed.gear : List.of(), bank));
 		if (details != null) equipment.add(details);
-		equipment.add(note(ui, "? Unknown · blank = known empty · sprite = supplied"));
+		if (!bank) equipment.add(note(ui, "? Unknown · blank = known empty · sprite = supplied"));
 		body.add(equipment);
 
 		Card inventory = card("Inventory");
 		long supplied = kit == null ? 0 : kit.inventory.stream().filter(s -> s.state == Slot.State.SUPPLIED).count();
-		inventory.add(note(ui, kit == null ? "Unknown" : supplied + " / 28"));
-		inventory.add(grid(kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory, false));
+		if (kit != null) inventory.add(note(ui, supplied + " / 28"));
+		if (bank && plan != null && !plan.readiness.isEmpty()) inventory.add(note(ui, plan.readiness.get(0)));
+		List<Slot> inventorySlots = kit == null ? Collections.nCopies(28, Slot.UNKNOWN) : kit.inventory;
+		inventory.add(grid(inventorySlots, false, bank && kit != null && displayed != null ? displayed.inventory : List.of(), bank));
 		body.add(inventory);
 		addGearSwaps(kit == null ? null : plan, controls);
 
@@ -1075,7 +1080,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}));
 	}
 
-	/** A recommendable plan as slots: owned items are sprites; empty stays blank; anything else (not owned, unknown) is "?". */
+	/** Only allocated items receive sprites. Slot explanations use the matching plan cells. */
 	private Kit bankKit() {
 		CombatAdvisor.Plan plan = currentBankPlan();
 		if (plan == null) plan = updatingBankPlan(); // display only while the new plan is prepared
@@ -1322,7 +1327,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			details.add(note(ui, "No encounter-specific loadout was recovered. Gear and supplies remain unknown."));
 		} else if (source == Source.BANK) {
 			details.add(note(ui, kit == null ? "Preparation requires a selected Best in Bank plan and verified account state."
-				: "Sprites are items observed in your bank, worn or carried. ? is planned but not owned or not verified."));
+				: "Sprites show allocated items. Hover a slot for its preparation details."));
 			CombatAdvisor.Plan plan = currentBankPlan();
 			if (kit != null && plan != null && plan.prePot != null) prePot(details, plan.prePot);
 		} else if (storesSetups()) {
@@ -1370,6 +1375,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private JPanel grid(List<Slot> slots, boolean equipment) {
+		return grid(slots, equipment, List.of(), false);
+	}
+
+	private JPanel grid(List<Slot> slots, boolean equipment, List<CombatAdvisor.Cell> recommendations, boolean accountInventory) {
 		JPanel grid = new JPanel(new GridBagLayout());
 		grid.setOpaque(false);
 		grid.setName(equipment ? "outfit-paperdoll" : "outfit-inventory");
@@ -1377,7 +1386,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		for (int index = 0; index < slots.size(); index++) {
 			String label = equipment ? SLOTS[index] : "Inventory " + (index + 1);
 			Slot slot = slots.get(index);
-			RButton control = slotButton(label, slot);
+			CombatAdvisor.Cell recommendation = index < recommendations.size() ? recommendations.get(index) : null;
+			RButton control = slotButton(label, slot, recommendation, accountInventory);
 			control.setName((equipment ? "gear-" : "inventory-") + index);
 			GridBagConstraints c = new GridBagConstraints();
 			c.gridx = equipment ? DOLL[index][0] : index % 4;
@@ -1396,7 +1406,9 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}
 	}
 
-	private RButton slotButton(String label, Slot slot) {
+	private RButton slotButton(String label, Slot slot, CombatAdvisor.Cell recommendation, boolean accountInventory) {
+		CombatAdvisor.Cell.Warning warning = recommendation == null ? CombatAdvisor.Cell.Warning.NONE : recommendation.warning;
+		String status = inventorySlotStatus(slot, recommendation);
 		RButton control = new RButton(ui, "") {
 			@Override public int heightForWidth(int width) { return 32; }
 			@Override protected void paintComponent(Graphics g) {
@@ -1404,7 +1416,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 				Graphics2D copy = Paints.prepare(g);
 				BufferedImage image = slot.state == Slot.State.SUPPLIED ? itemSprite(slot.id) : null;
 				if (image != null) drawFitted(copy, image, (getWidth() - 34) / 2, (getHeight() - 30) / 2, 34, 30);
-				else if (slot.state != Slot.State.EMPTY) {
+				else if (slot.state != Slot.State.EMPTY && !accountInventory) {
 					String label = slot.state == Slot.State.UNKNOWN ? "?" : Integer.toString(slot.id);
 					copy.setFont(OutfitPanel.this.ui.font(FontRole.QUANTITY));
 					copy.setColor(OutfitPanel.this.ui.palette().muted);
@@ -1415,13 +1427,21 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 					copy.setColor(ItemSlots.quantityColor(slot.quantity));
 					copy.drawString(ItemSlots.quantityText(slot.quantity), 3, copy.getFontMetrics().getAscent() + 1);
 				}
+				if (warning != CombatAdvisor.Cell.Warning.NONE) {
+					int x = getWidth() - 12;
+					copy.setColor(warning == CombatAdvisor.Cell.Warning.SIGNIFICANT ? new Color(0xff655f) : new Color(0xffcf57));
+					copy.fillPolygon(new int[]{x, x + 10, x + 5}, new int[]{11, 11, 2}, 3);
+					copy.setColor(Color.BLACK);
+					copy.drawLine(x + 5, 5, x + 5, 7);
+					copy.fillRect(x + 5, 9, 1, 1);
+				}
 				copy.dispose();
 			}
 		};
 		control.setPreferredSize(new Dimension(36, 32));
-		control.setToolTipText(label + ": " + slotStatus(slot));
-		control.getAccessibleContext().setAccessibleName(control.getToolTipText());
-		control.addActionListener(event -> showSlot(control, label, slot));
+		control.setToolTipText(status.length() > 70 ? wrappedTooltip(label, status) : label + ": " + status);
+		control.getAccessibleContext().setAccessibleName(label + ": " + status);
+		control.addActionListener(event -> showSlot(control, label, slot, status));
 		control.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "slot");
 		control.getActionMap().put("slot", new AbstractAction() {
 			@Override public void actionPerformed(java.awt.event.ActionEvent e) { control.doClick(); }
@@ -1429,13 +1449,42 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return control;
 	}
 
-	private void showSlot(JComponent opener, String label, Slot slot) {
+	private static String wrappedTooltip(String label, String status) {
+		return "<html><div width='235'>" + html(label) + ": " + html(status) + "</div></html>";
+	}
+
+	private static String html(String text) {
+		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+	}
+
+	private String inventorySlotStatus(Slot slot, CombatAdvisor.Cell cell) {
+		if (cell == null) return slotStatus(slot);
+		switch (cell.kind) {
+			case OWNED:
+				if (cell.note.isBlank()) return slotStatus(slot);
+				if (cell.warning == CombatAdvisor.Cell.Warning.NONE) return cell.name + ". " + cell.note;
+				String severity = cell.warning == CombatAdvisor.Cell.Warning.SIGNIFICANT ? "Significant compromise. "
+					: "Caution. ";
+				return severity + cell.note;
+			case NOT_OWNED:
+				return (cell.name.isBlank() ? "Supply or switch not packed" : cell.name + " not packed") + descriptionSuffix(cell.note);
+			case UNKNOWN:
+				return (cell.name.isBlank() ? "Supply unverified" : cell.name + " unverified") + descriptionSuffix(cell.note);
+			default: return slotStatus(slot) + descriptionSuffix(cell.note);
+		}
+	}
+
+	private static String descriptionSuffix(String detail) {
+		return detail.isBlank() ? "" : ". " + detail;
+	}
+
+	private void showSlot(JComponent opener, String label, Slot slot, String status) {
 		slotScroll = position(this);
 		slotOpener = opener;
 		detail.removeAll();
 		Card card = card("Slot details");
 		card.add(title(ui, label));
-		card.add(note(ui, slotStatus(slot)));
+		card.add(note(ui, status));
 		if (slot.state == Slot.State.SUPPLIED) {
 			card.add(itemLine(slot.id, "Item ID " + slot.id + " · Quantity " + quantity(slot.quantity)));
 			card.add(note(ui, source == Source.BANK ? "Owned: observed in your bank, worn or carried."
