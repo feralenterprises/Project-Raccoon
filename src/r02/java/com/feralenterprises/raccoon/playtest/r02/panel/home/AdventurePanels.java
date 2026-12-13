@@ -19,6 +19,13 @@ import java.util.List;
 public final class AdventurePanels {
 	private AdventurePanels() { }
 
+	public static List<RouteRegistration> bundled() throws IOException {
+		LaneInputs lane = LaneInputs.bundled();
+		HomeInputs home = HomeInputs.load(lane);
+		return List.of(HomePanels.registration(home), ActivityPanels.registration(ActivityInputs.bundled(lane)),
+			FilesPanels.bundled(home), ToolsPanels.bundled(lane, home));
+	}
+
 	public static List<RouteRegistration> registrations(Path laneInputsZip, Path frozenReview) throws IOException {
 		LaneInputs lane = LaneInputs.open(laneInputsZip);
 		List<RouteRegistration> out = new ArrayList<>();

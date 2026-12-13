@@ -6,6 +6,26 @@ Owner authorized Plugin Hub work after the v1.0.0 source release. Baseline: 657d
 
 The root build makes the UI framework, not an installable TPT plugin. The production project carried forward from #16 is a shell, not a replacement for the 12-panel native build. Do not create a Hub marker pointing at the source release or this incomplete shell.
 
+### Static catalog checkpoint
+
+`StaticLaneRegistration.bundled` loads the native route factories through classpath streams. The local staging tool
+verifies the pinned Lane Inputs archive and copies a defined set of catalog files and fields into a fresh directory.
+Saved records, account observations, bank quantities, Bounties demo rows, the frozen HTML, test fixtures and sprite
+dumps are outside the staged set. The production asset review still needs to establish redistribution rights and
+notices for the retained facts, text and original art. Review staging output locally before any release-resource
+commit. The output currently contains data only. Where art is absent, the bundled panel path uses existing fallbacks,
+including RuneLite item images when supplied by the host.
+
+```sh
+python3 production/tools/stage-catalogs.py /path/to/lane-inputs.zip production/build/catalog-review
+jar --create --file production/build/catalog-review.jar -C production/build/catalog-review .
+./gradlew bundledCatalogSmoke -PcatalogJar="$PWD/production/build/catalog-review.jar"
+```
+
+The smoke test opens all 15 registered routes, including utility destinations, in headless Swing. The test starts
+with a synthetic account key and empty account evidence. It qualifies catalog loading and panel mounting independently
+of the dev archive, and leaves signed-in observations and production startup to the integrated release tests.
+
 ### Acceptance gates
 
 - [ ] Normal RuneLite plugin lifecycle: integrate the existing native observation and account-scoped engines with explicit registrations, no reflective discovery, developer mode, launcher, private profile or simulated-account dependency.

@@ -541,3 +541,16 @@ tasks.register('staticLaneRegistrationTests', JavaExec) {
 	mainClass = 'com.feralenterprises.raccoon.playtest.r02.host.StaticLaneRegistrationTests'
 }
 tasks.named('check') { dependsOn 'staticLaneRegistrationTests' }
+
+tasks.register('bundledCatalogSmoke', JavaExec) {
+	group = 'verification'
+	description = 'Mount every native route using a JAR of staged static catalogs (-PcatalogJar).'
+	def input = providers.gradleProperty('catalogJar')
+	classpath = sourceSets.r02test.runtimeClasspath + files(input)
+	mainClass = 'com.feralenterprises.raccoon.playtest.r02.host.StaticLaneRegistrationTests'
+	args '--bundled'
+	headless(it)
+	doFirst {
+		if (!input.isPresent() || !file(input.get()).isFile()) throw new GradleException('Supply -PcatalogJar=/path/to/catalogs.jar')
+	}
+}

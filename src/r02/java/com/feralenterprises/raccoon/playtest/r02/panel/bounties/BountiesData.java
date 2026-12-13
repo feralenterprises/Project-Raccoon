@@ -70,27 +70,37 @@ public final class BountiesData {
 	}
 
 	public static BountiesData load(LaneInputs lane) throws IOException {
+		return load(lane, true);
+	}
+
+	public static BountiesData bundled(LaneInputs lane) throws IOException {
+		return load(lane, false);
+	}
+
+	private static BountiesData load(LaneInputs lane, boolean includeExamples) throws IOException {
 		Object outfitter = lane.json("B/outfitter.json");
-		int weaponSlot = MiniJson.list(MiniJson.obj(outfitter, "paperdoll"), "gearNames").indexOf("Weapon");
-		if (weaponSlot < 0) throw new IOException("Outfitter paperdoll has no Weapon slot");
 		Map<String, Map<String, Object>> encounters = new HashMap<>();
 		for (Object e : MiniJson.list(outfitter, "encounters")) encounters.put(MiniJson.str(e, "key"), castMap(e));
 		Map<Integer, String> names = new HashMap<>();
-		@SuppressWarnings("unchecked")
-		Map<String, Object> raw = (Map<String, Object>) lane.json("shared/item-names.json");
-		raw.forEach((k, v) -> names.put(Integer.valueOf(k), String.valueOf(v)));
 		List<Entry> list = new ArrayList<>();
-		@SuppressWarnings("unchecked")
-		Map<String, Object> board = (Map<String, Object>) lane.json("D/bounties.json");
-		for (Map.Entry<String, Object> b : board.entrySet()) {
-			Object v = b.getValue();
-			String name = MiniJson.str(v, "name");
-			String outfitKey = OUTFIT_ALIASES.getOrDefault(b.getKey(), slug(name));
-			Map<String, Object> enc = encounters.get(outfitKey);
-			list.add(new Entry(b.getKey(), name, MiniJson.str(v, "gear"), MiniJson.str(v, "status"), MiniJson.str(v, "wiki"),
-				enc == null ? null : outfitKey, enc == null ? null : weapon(enc, weaponSlot), enc == null ? null : MiniJson.str(enc, "kitStyle")));
+		if (includeExamples) {
+			int weaponSlot = MiniJson.list(MiniJson.obj(outfitter, "paperdoll"), "gearNames").indexOf("Weapon");
+			if (weaponSlot < 0) throw new IOException("Outfitter paperdoll has no Weapon slot");
+			@SuppressWarnings("unchecked")
+			Map<String, Object> raw = (Map<String, Object>) lane.json("shared/item-names.json");
+			raw.forEach((k, v) -> names.put(Integer.valueOf(k), String.valueOf(v)));
+			@SuppressWarnings("unchecked")
+			Map<String, Object> board = (Map<String, Object>) lane.json("D/bounties.json");
+			for (Map.Entry<String, Object> b : board.entrySet()) {
+				Object v = b.getValue();
+				String name = MiniJson.str(v, "name");
+				String outfitKey = OUTFIT_ALIASES.getOrDefault(b.getKey(), slug(name));
+				Map<String, Object> enc = encounters.get(outfitKey);
+				list.add(new Entry(b.getKey(), name, MiniJson.str(v, "gear"), MiniJson.str(v, "status"), MiniJson.str(v, "wiki"),
+					enc == null ? null : outfitKey, enc == null ? null : weapon(enc, weaponSlot), enc == null ? null : MiniJson.str(enc, "kitStyle")));
+			}
+			if (list.size() != 11) throw new IOException("Expected 11 archived bounties, found " + list.size());
 		}
-		if (list.size() != 11) throw new IOException("Expected 11 archived bounties, found " + list.size());
 		// PLAY follows Chronicle's encounter identities, including grouped fights like Barrows and the Kings.
 		List<Entry> live = new ArrayList<>();
 		encounters.forEach((key, row) -> live.add(new Entry(key, MiniJson.str(row, "name"), "", "",

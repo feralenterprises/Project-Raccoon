@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.pathfinder;
 
+import com.feralenterprises.raccoon.playtest.r02.assembly.BundledCatalogs;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -30,6 +31,11 @@ public final class LaneInputs {
 
 	private LaneInputs(Map<String, byte[]> files) { this.files = files; }
 
+	/** Static release data read from the plugin's classpath. */
+	public static LaneInputs bundled() { return new LaneInputs(null); }
+
+	boolean isBundled() { return files == null; }
+
 	public static LaneInputs open(Path archive) throws IOException {
 		byte[] zip = Files.readAllBytes(archive);
 		if (!ARCHIVE_SHA256.equals(sha256(zip))) throw new IOException("Lane inputs archive SHA-256 mismatch: " + archive.getFileName());
@@ -55,6 +61,7 @@ public final class LaneInputs {
 
 	/** Verified bytes, or an exception naming the missing or mismatched file. */
 	public byte[] bytes(String rel) throws IOException {
+		if (isBundled()) return BundledCatalogs.required(rel);
 		byte[] b = files.get(rel);
 		if (b == null) throw new IOException("Lane input missing or unverified: " + rel);
 		return b;
@@ -66,13 +73,18 @@ public final class LaneInputs {
 
 	/** A frozen R02 raster by its SHA-256 ({@code shared/frozen-art/<sha>.png}); null when absent, so callers fall back. */
 	public BufferedImage frozenArt(String sha256) {
-		byte[] b = files.get("shared/frozen-art/" + sha256 + ".png");
-		return b == null ? null : decode(b);
+		String name = "shared/frozen-art/" + sha256 + ".png";
+		try {
+			byte[] b = isBundled() ? BundledCatalogs.optional(name) : files.get(name);
+			return b == null ? null : decode(b);
+		} catch (IOException e) {
+			return null;
+		}
 	}
 
-	public boolean has(String rel) { return files.containsKey(rel); }
+	public boolean has(String rel) { return !isBundled() && files.containsKey(rel); }
 
-	public int verifiedCount() { return files.size(); }
+	public int verifiedCount() { return isBundled() ? 0 : files.size(); }
 
 	static BufferedImage decode(byte[] b) {
 		try { return ImageIO.read(new ByteArrayInputStream(b)); } catch (IOException e) { return null; }

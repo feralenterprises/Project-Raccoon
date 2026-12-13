@@ -142,6 +142,7 @@ public final class ActivityInputs {
 			catalog.put(e.id, e);
 		}
 		if (catalog.size() != 123) throw new IOException("Unexpected activity catalog size " + catalog.size());
+		if (html == null) return;
 		parseEnvironments(html);
 		Matcher art = ART_JSON.matcher(html);
 		if (!art.find()) throw new IOException("Frozen activity art missing");
@@ -153,6 +154,9 @@ public final class ActivityInputs {
 		}
 		parseLabels(html);
 	}
+
+	/** Loads live activity definitions without frozen sample sessions. */
+	public static ActivityInputs bundled(LaneInputs lane) throws IOException { return new ActivityInputs(lane, null); }
 
 	/** Loads off the EDT: the accepted Lane Inputs ZIP and the extracted frozen review ({@code Project-Raccoon-R02/}). */
 	public static ActivityInputs load(LaneInputs lane, Path frozenReview) throws IOException {

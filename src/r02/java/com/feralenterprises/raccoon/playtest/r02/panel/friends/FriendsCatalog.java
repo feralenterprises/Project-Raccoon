@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.friends;
 
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
+import com.feralenterprises.raccoon.playtest.r02.assembly.BundledCatalogs;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -47,17 +48,30 @@ final class FriendsCatalog {
 		verified(laneInputs, 5_028_223L, LANE_SHA);
 		String html = new String(verified(frozenReview.resolve("Project-Raccoon-R02.html"), 6_844_795L, REVIEW_SHA), StandardCharsets.UTF_8);
 		try (ZipFile archive = new ZipFile(laneInputs.toFile())) {
-			Map<String, Object> data = LaneJson.read(read(archive, "E/friends.json"));
+			return load(name -> read(archive, name), html);
+		}
+	}
+
+	static FriendsCatalog bundled() throws IOException { return load(BundledCatalogs::text, null); }
+
+	@FunctionalInterface
+	private interface CatalogText {
+		String read(String name) throws IOException;
+	}
+
+	private static FriendsCatalog load(CatalogText input, String html) throws IOException {
+		try {
+			Map<String, Object> data = LaneJson.read(input.read("E/friends.json"));
 			Map<String, Object> refs = object(data.get("preparedPetSourceReferences"));
 			Map<String, Object> skill = object(data.get("skillLabels"));
 			Map<String, Object> methods = object(data.get("methods"));
 			Map<String, Object> assets = object(data.get("spriteItems"));
 			Map<String, String> categories = new LinkedHashMap<>();
 			object(data.get("categories")).forEach((k, v) -> categories.put(k, (String) v));
-			Map<String, List<EncounterLink>> links = rewardLinks(archive);
+			Map<String, List<EncounterLink>> links = rewardLinks(input);
 			Map<String, Pet> pets = new LinkedHashMap<>();
 			Map<Integer, String> identities = new LinkedHashMap<>();
-			for (String line : read(archive, "E/pet-catalogue.tsv").split("\\R")) {
+			for (String line : input.read("E/pet-catalogue.tsv").split("\\R")) {
 				if (line.isBlank() || line.startsWith("#") || line.startsWith("version\t")) continue;
 				String[] row = line.split("\\t", -1);
 				String key = row[0];
@@ -100,14 +114,14 @@ final class FriendsCatalog {
 
 	int spriteId(String key) { return sprites.get(key).id; }
 
-	private static Map<String, List<EncounterLink>> rewardLinks(ZipFile archive) throws IOException {
+	private static Map<String, List<EncounterLink>> rewardLinks(CatalogText input) throws IOException {
 		Map<String, String> names = new LinkedHashMap<>();
-		for (Object entry : array(LaneJson.read(read(archive, "B/outfitter.json")).get("encounters"))) {
+		for (Object entry : array(LaneJson.read(input.read("B/outfitter.json")).get("encounters"))) {
 			Map<String, Object> row = object(entry);
 			names.put(string(row, "key"), string(row, "name"));
 		}
 		Map<String, List<EncounterLink>> byId = new LinkedHashMap<>();
-		for (Object entry : array(LaneJson.read(read(archive, "B/boss-chronicle.json")).get("encounters"))) {
+		for (Object entry : array(LaneJson.read(input.read("B/boss-chronicle.json")).get("encounters"))) {
 			Map<String, Object> row = object(entry);
 			String key = string(row, "encounterKey");
 			Map<String, Object> rewards = object(row.get("rewardArchive"));
@@ -125,6 +139,11 @@ final class FriendsCatalog {
 	}
 
 	private static Map<String, Sprite> sprites(String html, Map<String, Object> assets) throws IOException {
+		if (html == null) {
+			Map<String, Sprite> nativeSprites = new LinkedHashMap<>();
+			assets.forEach((key, value) -> nativeSprites.put(key, new Sprite(number(object(value), "itemId"), null)));
+			return nativeSprites;
+		}
 		String marker = "  const sprites = ";
 		int declaration = html.indexOf(marker);
 		if (declaration < 0) throw new IOException("Missing frozen Friends sprite registry");

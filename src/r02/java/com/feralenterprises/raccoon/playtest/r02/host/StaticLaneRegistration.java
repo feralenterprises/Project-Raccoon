@@ -38,6 +38,13 @@ public final class StaticLaneRegistration {
             CollectionPanels.registrations(laneInputs, frozenReview, dispatcher)));
     }
 
+    /** Reads packaged static catalogs from the plugin classpath. Call off the EDT before mounting the routes. */
+    public static List<RouteRegistration> bundled(FixtureDispatcher dispatcher) throws IOException {
+        if (SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("load off the EDT");
+        return complete(List.of(AdventurePanels.bundled(), OutfitPanels.bundled(), AccountPanels.bundled(),
+            ProgressionPanels.bundled(), CollectionPanels.bundled(dispatcher)));
+    }
+
     static List<RouteRegistration> complete(List<List<RouteRegistration>> lanes) {
         Lane[] owners = {Lane.ADVENTURE, Lane.COMBAT, Lane.ACCOUNT, Lane.PROGRESSION, Lane.COLLECTION};
         if (lanes.size() != owners.length) throw new IllegalStateException("incomplete lane set");
