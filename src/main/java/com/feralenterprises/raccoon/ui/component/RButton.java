@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.ui.component;
 
+import com.feralenterprises.raccoon.ui.shell.Lantern;
 import com.feralenterprises.raccoon.ui.asset.ArtKey;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.TextWrap;
@@ -150,7 +151,11 @@ public class RButton extends JButton implements HeightForWidth, TextFit {
 		int w = getWidth(), h = getHeight();
 		if (!isEnabled()) g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, 0.45f));
 		java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
-		(m.isSelected() ? R02_ACTION_ON : R02_ACTION).paint(g2, box, look.skin.images());
+		if (Lantern.active(this) && m.isSelected()) {
+			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.BUTTON_PRIMARY.paint(g2, box, look.skin.images());
+		} else {
+			(m.isSelected() ? R02_ACTION_ON : R02_ACTION).paint(g2, box, look.skin.images());
+		}
 		if (isEnabled() && (m.isRollover() || m.isPressed())) {
 			g2.setColor(m.isPressed() ? new java.awt.Color(0, 0, 0, 50) : new java.awt.Color(242, 213, 142, 26));
 			g2.fill(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 6, 6));

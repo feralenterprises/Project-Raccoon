@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.ui.component;
 
+import com.feralenterprises.raccoon.ui.shell.Lantern;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.paint.FrameBorder;
 import com.feralenterprises.raccoon.ui.paint.Paints;
@@ -83,6 +84,14 @@ public class Card extends StackPanel {
 
 	/** Approved card (home__default section.card) with its timber head (summary.sectionhead) when headed. */
 	private void paintR02(Graphics2D g0, com.feralenterprises.raccoon.ui.r02.R02Look look, boolean decorations) {
+		if (Lantern.active(this)) {
+			if (!decorations) {
+				int band = heading != null && heading.isVisible()
+					? heading.getY() + CardHeading.textHeight(ctx, heading, heading.getWidth()) + 4 : 0;
+				Lantern.panel(g0, look, getWidth(), getHeight(), band);
+			}
+			return;
+		}
 		Graphics2D g2 = Paints.prepare(g0);
 		int w = getWidth(), h = getHeight();
 		java.awt.geom.Rectangle2D r = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
@@ -138,7 +147,7 @@ public class Card extends StackPanel {
 			java.awt.FontMetrics fm = g2.getFontMetrics();
 			int lh = lineHeight(ctx), y = (lh - fm.getHeight()) / 2 + fm.getAscent();
 			java.awt.Color custom = getParent() instanceof Card ? ((Card) getParent()).headingColor() : null;
-			java.awt.Color face = custom != null ? custom : new java.awt.Color(241, 215, 165);
+			java.awt.Color face = custom != null ? custom : Lantern.active(this) ? Lantern.GOLD : new java.awt.Color(241, 215, 165);
 			for (String l : com.feralenterprises.raccoon.ui.layout.TextWrap.wrap(text(), fm, getWidth())) {
 				g2.setColor(new java.awt.Color(16, 10, 4, 220)); g2.drawString(l, 0, y + 1);
 				g2.setColor(face); g2.drawString(l, 0, y);

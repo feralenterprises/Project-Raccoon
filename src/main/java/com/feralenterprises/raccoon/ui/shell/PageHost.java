@@ -36,8 +36,14 @@ public final class PageHost extends JPanel implements Scrollable {
 	private final UiContext ctx;
 	private final JComponent content;
 	private final Environment environment;
+	private final String route;
 
 	public PageHost(UiContext ctx, JComponent content, Environment environment) {
+		this(ctx, content, environment, null);
+	}
+
+	PageHost(UiContext ctx, JComponent content, Environment environment, String route) {
+		this.route = route;
 		this.ctx = ctx;
 		this.content = content;
 		this.environment = environment;
@@ -51,8 +57,20 @@ public final class PageHost extends JPanel implements Scrollable {
 
 	private boolean r02() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null; }
 
-	/** R02: pages sit directly on the route backdrop with the approved .content padding (6px 7px 0). */
-	public int topReserve() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET; }
+	/** Notices and Outfitter keep the original chrome and spacing. */
+	boolean lantern() { return route != null && !"outfit".equals(route) && r02(); }
+
+	private int windowHeight() {
+		if (!lantern() || ctx.look().skin.image("lantern-window") == null) return 0;
+		int width = viewportWidth();
+		return "home".equals(route) ? Math.min(168, width / 3) : Math.min(66, width / 4);
+	}
+
+	public int topReserve() {
+		int window = windowHeight();
+		if (window > 0) return window + 4;
+		return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET;
+	}
 
 	private int side() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_SIDE : Tokens.INSET; }
 
@@ -103,7 +121,10 @@ public final class PageHost extends JPanel implements Scrollable {
 
 	@Override
 	protected void paintComponent(Graphics g) {
-		if (r02()) return;
+		if (r02()) {
+			if (lantern()) Lantern.window(g, ctx.look(), getWidth(), windowHeight());
+			return;
+		}
 		Graphics2D g2 = Paints.prepare(g);
 		Palette p = ctx.palette();
 		int w = getWidth(), h = getHeight();

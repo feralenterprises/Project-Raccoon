@@ -22,8 +22,14 @@ final class HomeProgress {
 	static final class Row {
 		final String id, title, summary, detail, skill;
 		final int itemId;
+		final Double levelFraction;
 
 		Row(String id, String title, String summary, String detail, int itemId, String skill) {
+			this(id, title, summary, detail, itemId, skill, null);
+		}
+
+		Row(String id, String title, String summary, String detail, int itemId, String skill, Double levelFraction) {
+			this.levelFraction = levelFraction;
 			this.id = "home-" + id;
 			this.title = title;
 			this.summary = summary;
@@ -120,8 +126,10 @@ final class HomeProgress {
 			long needed = ObjectiveTemplates.xpForLevel(level + 1) - observation.exactXp().value();
 			if (needed <= 0 || trained.getOrDefault(skill, 0L) <= 0) continue;
 			String title = HomeModel.titleCase(skill);
-			rows.add(new Row("skill-milestone", title + " " + (level + 1),
-				HomeModel.fmt(needed) + " XP to next level", "Current level " + level, 0, skill));
+			long span = ObjectiveTemplates.xpForLevel(level + 1) - ObjectiveTemplates.xpForLevel(level);
+			double fraction = 1.0 - needed / (double) span;
+			rows.add(new Row("skill-milestone", title + " " + level + "  (" + (int) Math.floor(100 * fraction) + "%)",
+				HomeModel.fmt(needed) + " XP to level " + (level + 1), "Current level " + level, 0, skill, fraction));
 			break;
 		}
 	}

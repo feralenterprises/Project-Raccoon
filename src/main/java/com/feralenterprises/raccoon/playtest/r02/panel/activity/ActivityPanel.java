@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.activity;
 
+import com.feralenterprises.raccoon.ui.shell.Lantern;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.panel.activity.ActivityInputs.Environment;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.AdventureUi;
@@ -411,6 +412,10 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		@Override public Dimension getPreferredSize() { return new Dimension(211, heightForWidth(211)); }
 
 		@Override protected void paintComponent(Graphics g) {
+			if (Lantern.active(this)) {
+				Lantern.panel(g, ActivityPanel.this.ui.look(), getWidth(), getHeight(), getComponent(0).getHeight());
+				return;
+			}
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
 			g2.clip(new java.awt.geom.RoundRectangle2D.Float(0, 0, w, h, 6, 6));
@@ -423,6 +428,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		}
 
 		@Override protected void paintBorder(Graphics g) {
+			if (Lantern.active(this)) return;
 			Graphics2D g2 = AdventureUi.prepare(g);
 			g2.setColor(mix(env.edge, new Color(0x1d1c16), 0.7f));
 			g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
@@ -442,16 +448,19 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			@Override protected void paintComponent(Graphics g) {
 				Graphics2D g2 = AdventureUi.prepare(g);
 				int w = getWidth(), h = getHeight() - 1;
-				AdventureUi.tile(g2, env.surface, w, h, 160);
-				g2.setPaint(new java.awt.LinearGradientPaint(0, 0, w, h * 0.2f, new float[] {0f, 0.5f, 1f},
-					new Color[] {alpha(env.face, 0.8f), alpha(env.tint, 0.5f), alpha(env.ink, 0.7f)}));
-				g2.fillRect(0, 0, w, h);
-				g2.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 0x15), 0, h, new Color(0, 0, 0, 0x33)));
-				g2.fillRect(0, 0, w, h);
-				g2.setColor(alpha(env.metal, 0.5f));
-				g2.fillRect(0, 0, w, 1);
-				g2.setColor(env.edge);
-				g2.fillRect(0, h, w, 1);
+				boolean lantern = Lantern.active(this);
+				if (!lantern) {
+					AdventureUi.tile(g2, env.surface, w, h, 160);
+					g2.setPaint(new java.awt.LinearGradientPaint(0, 0, w, h * 0.2f, new float[] {0f, 0.5f, 1f},
+						new Color[] {alpha(env.face, 0.8f), alpha(env.tint, 0.5f), alpha(env.ink, 0.7f)}));
+					g2.fillRect(0, 0, w, h);
+					g2.setPaint(new GradientPaint(0, 0, new Color(255, 255, 255, 0x15), 0, h, new Color(0, 0, 0, 0x33)));
+					g2.fillRect(0, 0, w, h);
+					g2.setColor(alpha(env.metal, 0.5f));
+					g2.fillRect(0, 0, w, 1);
+					g2.setColor(env.edge);
+					g2.fillRect(0, h, w, 1);
+				}
 				g2.setFont(font(Style.HEAD));
 				FontMetrics fm = g2.getFontMetrics();
 				List<String> lines = TextWrap.wrap(heading, fm, Math.max(1, w - 12));
@@ -459,7 +468,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 				for (String l : lines) {
 					g2.setColor(new Color(0x10, 0x0a, 0x04, 0xc0));
 					g2.drawString(l, 6, y + 1);
-					g2.setColor(env.light);
+					g2.setColor(lantern ? Lantern.GOLD : env.light);
 					g2.drawString(l, 6, y);
 					y += fm.getHeight();
 				}

@@ -4,6 +4,14 @@
  "entries": [
   {
    "category": "custom-art",
+   "h": 200,
+   "name": "lantern-window",
+   "path": "trash-panda-tracker/look/lantern.jpg",
+   "sha256": "86f52e9154b38376375b79ca4d5155b308c23ef3069be1c90dfe1c193809ff95",
+   "w": 600
+  },
+  {
+   "category": "custom-art",
    "h": 144,
    "name": "PR-002_armored_knight",
    "path": "trash-panda-tracker/art/PR-002_armored_knight.png",

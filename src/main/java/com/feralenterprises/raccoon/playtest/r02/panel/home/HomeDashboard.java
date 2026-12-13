@@ -44,7 +44,10 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	private final RouteContext context;
 	private final Art art;
 	private final BufferedImage rogue = ActivityInputs.bundledRogue();
-	private final SectionRows spotlight, dashboard, tips;
+	private final SectionRows opportunity, spotlight, dashboard, notes, options, tips;
+	private final AdventureUi.Meter goalMeter, skillMeter;
+	private final AdventureUi.Primary openGoal;
+	private RouteRequest goalLink;
 	private final Label signIn;
 	private final Runnable layoutChanged = this::relayout;
 	private final Runnable itemSpriteLoaded = this::repaint;
@@ -58,16 +61,33 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		art = new Art(inputs.stone, inputs.wood, inputs.plaster);
 		setName("home");
 		setOpaque(false);
-		spotlight = section("home-win", "Biggest Win of the Week", true);
-		dashboard = section("home-dashboard", "Account dashboard", false);
+		opportunity = section("home-next", "Next Opportunity", true);
+		goalMeter = new AdventureUi.Meter(context.ui());
+		goalMeter.setName("home-goal-meter");
+		openGoal = new AdventureUi.Primary(context.ui(), "Open Pathfinder  ›");
+		openGoal.setName("home-primary");
+		openGoal.addActionListener(e -> { if (goalLink != null) navigate(goalLink); });
+		var actions = AdventureUi.rows(goalMeter, openGoal);
+		actions.setBorder(new EmptyBorder(0, 8, 8, 8));
+		opportunity.section.body.add(actions);
+		notes = section("home-notes", "Account Notes", false);
+		options = section("home-options", "Other Options", false);
+		spotlight = section("home-win", "Biggest Win of the Week", false);
+		dashboard = section("home-dashboard", "Progress", false);
+		skillMeter = new AdventureUi.Meter(context.ui());
+		skillMeter.setName("home-skill-meter");
+		dashboard.section.body.add(AdventureUi.rows(skillMeter));
 		tips = section("home-tips", "Did You Know?", false);
 		signIn = new Label(context.ui(), "Sign in to see your activity, account reminders, and achievements.",
 			Style.SMALL, AdventureUi.HEAD);
 		signIn.setName("home-sign-in");
 		signIn.setBorder(new EmptyBorder(6, 7, 4, 7));
 		add(signIn);
-		add(spotlight.section);
+		add(opportunity.section);
 		add(dashboard.section);
+		add(notes.section);
+		add(options.section);
+		add(spotlight.section);
 		add(tips.section);
 
 		context.ui().addChangeListener(layoutChanged);
@@ -105,7 +125,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	}
 
 	private SectionRows section(String id, String title, boolean feature) {
-		Section section = new Section(context.ui(), art, title, null, feature, false);
+		String icon = "home-dashboard".equals(id) ? "rail-activity"
+			: "home-win".equals(id) ? "rail-chronicle" : "home-options".equals(id) ? "rail-bank" : "rail-files";
+		var look = context.ui().look();
+		Section section = new Section(context.ui(), art, title, look == null ? null : look.skin.image(icon), feature, false);
+		section.body.setBorder(new EmptyBorder(3, 2, 4, 2));
 		section.setName(id);
 		return new SectionRows(section, feature);
 	}
@@ -114,6 +138,9 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		Instant now = Instant.now();
 		FixtureSnapshot snapshot = context.snapshot();
 		if (!snapshot.scope().equals(renderedScope)) {
+			opportunity.clear();
+			notes.clear();
+			options.clear();
 			spotlight.clear();
 			dashboard.clear();
 			renderedScope = snapshot.scope();
@@ -122,6 +149,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		signIn.setVisible(!personal);
 		List<Entry> winRows = new ArrayList<>();
 		List<Entry> rows = new ArrayList<>();
+		List<Entry> next = new ArrayList<>();
+		List<Entry> upkeep = new ArrayList<>();
+		List<Entry> shortcuts = new ArrayList<>();
+		Double fraction = null;
+		boolean hasMilestone = false;
 		if (personal) {
 			Objectives.Board board = context.objectives().board();
 			List<ObjectiveProgress> goals = snapshot.scope().account().equals(board.account) ? board.entries : List.of();
@@ -135,22 +167,46 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			if (improvement != null)
 				rows.add(new Entry("home-improvement", improvement.percent + "% shorter Ræun laps",
 					"Compared with your earlier timed laps", improvement.evidence, 0, null, "agility", "prison_of_raeun"));
-			List<HomeReminders.Row> reminders = HomeReminders.rows(snapshot, now);
-			if (!reminders.isEmpty()) {
-				rows.add(new Entry("home-maintenance-heading", "Account upkeep", null, null, 0, null));
-				for (HomeReminders.Row reminder : reminders)
-					rows.add(new Entry("home-maintenance", reminder.title, reminder.text, reminder.detail, reminder.itemId, null));
-			}
+			for (HomeReminders.Row reminder : HomeReminders.rows(snapshot, now))
+				upkeep.add(new Entry("home-maintenance", reminder.title, reminder.text, reminder.detail, reminder.itemId, null));
 			String activity = view != null && view.active && snapshot.scope().account().equals(view.account) ? view.activityId : null;
 			Objectives.GoalSummary personalGoal = snapshot.scope().account().equals(board.account)
 				? board.activeGoal(activity).orElse(null) : null;
-			if (personalGoal != null) addPersonalGoal(rows, personalGoal, goals);
-			else addGoal(rows, goals);
+			if (personalGoal != null) {
+				addPersonalGoal(next, personalGoal, goals);
+				if (personalGoal.evidenceAvailable) fraction = personalGoal.completionFraction;
+			} else addGoal(next, goals);
+			boolean hasGoal = !next.isEmpty();
+			if (!hasGoal) next.add(new Entry("home-plan", "Plan your next goal",
+				"Explore training and quest routes", null, 0, RouteRequest.of(RouteId.PATHFINDER.id())));
+			goalLink = next.get(0).link;
+			openGoal.setText(hasGoal ? "View goal  ›" : "Open Pathfinder  ›");
+			shortcuts.add(new Entry("home-quests", "Quests & Diaries", "Check requirements", null, 0,
+				RouteRequest.of(RouteId.QUESTS.id())));
+			shortcuts.add(new Entry("home-files", "Feral Files", "Review goals and sessions", null, 0,
+				RouteRequest.of(RouteId.FILES.id())));
+			shortcuts.add(new Entry("home-bank", "Bank Memory", "Browse stored items", null, 0,
+				RouteRequest.of(RouteId.BANK.id())));
 			for (HomeProgress.Row row : HomeProgress.rows(snapshot, context.registry())) {
+				if (row.levelFraction != null) {
+					int percent = (int) Math.floor(100 * row.levelFraction);
+					skillMeter.set(row.levelFraction, percent, 100, row.skill + " " + percent + "%");
+					hasMilestone = true;
+				}
 				rows.add(new Entry(row.id, row.title, row.summary, row.detail, row.itemId, null, row.skill, null));
 			}
 		}
 		HomeTips.Tip tip = HomeTips.at(now);
+		if (!personal) goalLink = null;
+		skillMeter.setVisible(hasMilestone);
+		goalMeter.setVisible(fraction != null);
+		if (fraction != null) {
+			int percent = (int) Math.round(100 * fraction);
+			goalMeter.set(fraction, percent, 100, percent + "%");
+		}
+		opportunity.update(next);
+		notes.update(upkeep);
+		options.update(shortcuts);
 		spotlight.update(winRows);
 		dashboard.update(rows);
 		tips.update(List.of(new Entry("home-tip", tip.title, null, tip.answer, tip.itemId, null)));
@@ -242,6 +298,18 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		if (image == null && entry.itemId > 0) image = context.ui().assets().itemIcon(entry.itemId, 1, itemSpriteLoaded);
 		if (image == null && entry.portrait != null) image = assets.portrait(entry.portrait);
 		if (image == null && entry.skill != null) image = assets.skillIcon(entry.skill);
+		if (image == null && entry.itemId == 0 && entry.skill == null && entry.link != null && context.ui().look() != null) {
+			var look = context.ui().look();
+			image = look.skin.image(look.railIcon(entry.link.route()));
+		}
+		if (image == null && "home-plan".equals(entry.id)) image = assets.art("PR-066");
+		if (image == null && "home-quests".equals(entry.id)) image = assets.art("PR-075");
+		return image;
+	}
+
+	// Keep the placeholder out of the icon cache so late native sprite loads can replace it.
+	private BufferedImage displayIcon(Entry entry, BufferedImage image) {
+		if (image == null && "home-tip".equals(entry.id)) return context.assets().art("PR-075");
 		return image;
 	}
 
@@ -302,36 +370,29 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	}
 
 	private final class MountedEntry {
-		final JComponent component;
+		final Row component;
 		Entry current;
 		BufferedImage currentIcon;
 
 		MountedEntry(Entry entry, boolean feature) {
 			current = entry;
-			if (entry.id.equals("home-maintenance-heading")) {
-				Label heading = new Label(context.ui(), entry.title, Style.SMALL, AdventureUi.HEAD);
-				heading.setBorder(new EmptyBorder(6, 7, 1, 7));
-				component = heading;
-			} else {
-				currentIcon = icon(entry);
-				Row row = new Row(context.ui(), currentIcon, entry.title, entry.title, entry.subtitle, null,
-					"›", entry.detail, () -> { if (current.link != null) navigate(current.link); });
-				if (feature) row.setTitleColor(new java.awt.Color(0xf3ca75));
-				row.setToolTipText(entry.detail);
-				component = row;
-			}
+			currentIcon = icon(entry);
+			component = new Row(context.ui(), displayIcon(entry, currentIcon), entry.title, entry.title, entry.subtitle, null,
+				"›", entry.detail, () -> { if (current.link != null) navigate(current.link); });
+			component.dashboard();
+			if (feature) component.setTitleColor(new java.awt.Color(0xffdf94));
+			component.setToolTipText(entry.detail);
 			component.setName(entry.id);
 		}
 
 		boolean update(Entry entry) {
-			if (!(component instanceof Row)) return false;
 			if (current.equals(entry) && currentIcon != null) return false;
 			var nextIcon = icon(entry);
 			if (current.equals(entry) && currentIcon == nextIcon) return false;
 			current = entry;
 			currentIcon = nextIcon;
-			Row row = (Row) component;
-			row.set(entry.title, entry.subtitle, null, currentIcon, entry.title);
+			Row row = component;
+			row.set(entry.title, entry.subtitle, null, displayIcon(entry, currentIcon), entry.title);
 			row.setDetailText(entry.detail);
 			row.setToolTipText(entry.detail);
 			return true;

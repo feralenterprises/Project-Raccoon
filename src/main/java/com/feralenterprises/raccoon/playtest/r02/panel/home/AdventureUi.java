@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.home;
 
+import com.feralenterprises.raccoon.ui.shell.Lantern;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.ui.layout.HeightForWidth;
 import com.feralenterprises.raccoon.ui.layout.StackLayout;
@@ -278,6 +279,10 @@ public final class AdventureUi {
 		@Override protected void paintComponent(Graphics g) {
 			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
 			if (lk != null) {
+				if (Lantern.active(this)) {
+					Lantern.panel(g, lk, getWidth(), getHeight(), band.getY() + band.getHeight() - 1);
+					return;
+				}
 				// Approved card (section.card): textured gradient, brass border, ring and drop shadow.
 				Graphics2D g2 = prepare(g);
 				(plain ? FF_CARD : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.CARD)
@@ -305,7 +310,7 @@ public final class AdventureUi {
 		@Override protected void paintChildren(Graphics g) {
 			super.paintChildren(g);
 			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
-			if (lk == null) return;
+			if (lk == null || Lantern.active(this)) return;
 			Graphics2D g2 = prepare(g);
 			com.feralenterprises.raccoon.ui.r02.paint.R02Styles.CARD.paintDecorations(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), lk.skin.images());
 			if (corner != null) {
@@ -365,9 +370,10 @@ public final class AdventureUi {
 			Graphics2D g2 = prepare(g);
 			int w = getWidth(), h = getHeight() - 1;
 			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
+			boolean lantern = Lantern.active(this);
 			if (lk != null) {
 				// Approved heads: parchment ribbon (feature) / timber summary head, with their sheen and rule.
-				(feature ? com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEAD_PARCHMENT : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEAD_TIMBER)
+				if (!lantern) (feature ? com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEAD_PARCHMENT : com.feralenterprises.raccoon.ui.r02.paint.R02Styles.HEAD_TIMBER)
 					.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, w, h + 1), lk.skin.images(), false);
 			} else if (feature && art.plaster != null) {
 				int ph = Math.round(w * art.plaster.getHeight() / (float) art.plaster.getWidth());
@@ -388,11 +394,11 @@ public final class AdventureUi {
 			List<String> lines = TextWrap.wrap(title, fm, textWidth(w));
 			int y = (h - lines.size() * fm.getHeight()) / 2 + fm.getAscent();
 			for (String l : lines) {
-				if (!feature) {
+				if (lantern || !feature) {
 					g2.setColor(new Color(0x10, 0x0a, 0x04, 0xc0));
 					g2.drawString(l, textX(), y + 1);
 				}
-				g2.setColor(feature ? FEATURE_HEAD : HEAD);
+				g2.setColor(lantern ? Lantern.GOLD : feature ? FEATURE_HEAD : HEAD);
 				g2.drawString(l, textX(), y);
 				y += fm.getHeight();
 			}
@@ -507,19 +513,24 @@ public final class AdventureUi {
 			return w;
 		}
 
+		private boolean dashboard;
+		void dashboard() { dashboard = true; }
+		private Font titleFont() { return dashboard ? ui.font(FontRole.BODY).deriveFont(Font.BOLD) : Style.ROW.font(ui); }
+		private Font subFont() { return dashboard ? ui.font(FontRole.BODY) : Style.TINY.font(ui); }
+
 		private int copyX() { return iconless ? 0 : 30; }
 
 		private int copyWidth(int width) { return Math.max(1, width - copyX() - (endWidth() > 0 ? 5 + endWidth() : 0)); }
 
 		private int copyHeight(int width) {
 			int cw = copyWidth(width);
-			FontMetrics t = getFontMetrics(Style.ROW.font(ui)), m = getFontMetrics(Style.TINY.font(ui));
+			FontMetrics t = getFontMetrics(titleFont()), m = getFontMetrics(subFont());
 			int h = TextWrap.wrap(title, t, cw).size() * t.getHeight();
 			if (subtitle != null && !subtitle.isEmpty()) h += TextWrap.wrap(subtitle, m, cw).size() * m.getHeight();
 			return h;
 		}
 
-		private int summaryHeight(int width) { return Math.max(34, 8 + Math.max(25, copyHeight(width))); }
+		private int summaryHeight(int width) { return Math.max(dashboard ? 42 : 34, (dashboard ? 12 : 8) + Math.max(25, copyHeight(width))); }
 
 		@Override public int heightForWidth(int width) {
 			int h = summaryHeight(width);
@@ -546,21 +557,21 @@ public final class AdventureUi {
 			else if (!iconless) {
 				g2.setColor(new Color(0x7c, 0x69, 0x43, 0x80));
 				g2.drawRect(0, iy, 24, 24);
-				g2.setFont(Style.TINY.font(ui));
+				g2.setFont(subFont());
 				String ab = initials(fallback);
 				FontMetrics fm = g2.getFontMetrics();
-				g2.setColor(MUTED);
+				g2.setColor(dashboard ? new Color(0xd9c8aa) : MUTED);
 				g2.drawString(ab, (25 - fm.stringWidth(ab)) / 2, iy + (25 + fm.getAscent()) / 2 - 2);
 			}
 			int cx = copyX(), cw = copyWidth(w);
-			FontMetrics t = g2.getFontMetrics(Style.ROW.font(ui)), m = g2.getFontMetrics(Style.TINY.font(ui));
+			FontMetrics t = g2.getFontMetrics(titleFont()), m = g2.getFontMetrics(subFont());
 			int y = (sh - copyHeight(w)) / 2;
-			g2.setFont(Style.ROW.font(ui));
+			g2.setFont(titleFont());
 			g2.setColor(titleColor);
 			for (String l : TextWrap.wrap(title, t, cw)) { g2.drawString(l, cx, y + t.getAscent()); y += t.getHeight(); }
 			if (subtitle != null && !subtitle.isEmpty()) {
-				g2.setFont(Style.TINY.font(ui));
-				g2.setColor(MUTED);
+				g2.setFont(subFont());
+				g2.setColor(dashboard ? new Color(0xd9c8aa) : MUTED);
 				for (String l : TextWrap.wrap(subtitle, m, cw)) { g2.drawString(l, cx, y + m.getAscent()); y += m.getHeight(); }
 			}
 			int x = w;
@@ -573,13 +584,13 @@ public final class AdventureUi {
 				x -= 5;
 			}
 			if (end != null) {
-				g2.setFont(Style.TINY.font(ui));
+				g2.setFont(subFont());
 				g2.setColor(END);
 				x -= m.stringWidth(end);
 				g2.drawString(end, x, (sh + m.getAscent()) / 2 - 1);
 			}
 			if (!last) {
-				g2.setColor(ROW_RULE);
+				g2.setColor(dashboard ? new Color(0x80603f) : ROW_RULE);
 				g2.fillRect(0, getHeight() - 1, w, 1);
 			}
 			focusRing(g2, this);
