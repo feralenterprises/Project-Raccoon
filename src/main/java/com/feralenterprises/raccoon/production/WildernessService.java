@@ -115,7 +115,7 @@ final class WildernessService extends WildernessSettings {
 	}
 
 	static String captureStatus(DeathKeepCapture.State state) {
-		if (state == null) return "Open Items Kept on Death in game once to capture your death outcomes";
+		if (state == null) return "Open Items Kept on Death (Worn Equipment tab) once so TPT can see what you would keep";
 		switch (state) {
 			case PENDING: return "Keep the Items Kept on Death window open";
 			case COMPLETE: return "Saving your Items Kept on Death capture…";

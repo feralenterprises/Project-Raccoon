@@ -272,10 +272,16 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return look.skin.environments.encounter(selected.key).orElse(null);
 	}
 
+	/** Wilderness switch or capture status changed: redraw if a Wilderness encounter is showing. */
+	private final Runnable wildernessChanged = () -> SwingUtilities.invokeLater(() -> {
+		if (!disposed && selected != null && risk().wilderness()) refreshBody();
+	});
+
 	/** Stops the header's ambient animation and art listener when the shell disposes this cached page. */
 	@Override
 	public void dispose() {
 		disposed = true;
+		context.wildernessSettings().removeListener(wildernessChanged);
 		clearSwap();
 		retirePlanRequest();
 		if (heroView != null) { heroView.dispose(); heroView = null; }
@@ -342,6 +348,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	@Override
 	public void addNotify() {
 		super.addNotify();
+		context.wildernessSettings().removeListener(wildernessChanged);
+		if (!disposed) context.wildernessSettings().addListener(wildernessChanged);
 		publishEnvironment();
 	}
 
@@ -435,12 +443,12 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		body.removeAll();
 		bankTitle = null;
 		WildernessSafety.Result risk = risk();
-		if (risk.wilderness()) body.add(WildernessWarnings.card(ui, risk, riskOpen, open -> riskOpen = open));
+		if (risk.wilderness()) body.add(WildernessWarnings.card(ui, risk, riskOpen, open -> riskOpen = open, context.wildernessSettings()));
 		Kit example = selected.kits.get(style());
 		Kit kit = shownKit();
 		Card prep = card("Prepare your kit");
 		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() || !context.snapshot().scope().signedIn() && !context.preview() ? List.of(Source.WIKI) : List.of(Source.values()),
-			s -> s == Source.BANK && !bankPermitted() ? "Best in Bank (off)" : s.label, s -> {
+			s -> s == Source.BANK && !bankPermitted() ? (risk.wilderness() && context.wildernessSettings().enabled() ? "Best in Bank (setting up)" : "Best in Bank (off)") : s.label, s -> {
 			if (source != s) {
 				clearSwap();
 				retirePlanRequest();
@@ -598,8 +606,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private Expandable bankEquipmentDetails(Card equipment, CombatAdvisor.Plan plan, CombatAdvisor.Plan updating,
 			WildernessSafety.Result risk) {
 		if (!bankPermitted()) {
-			equipment.add(note(ui, risk.wilderness() ? "Best in Bank is off. Turn on Wilderness Best in Bank in Settings, then open Items Kept on Death in game."
-				: WildernessWarnings.restriction(risk)));
+			equipment.add(note(ui, WildernessWarnings.restriction(risk, context.wildernessSettings())));
 			return null;
 		}
 		if (plan == null && updating == null) {
@@ -737,7 +744,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private String bankStatus() {
-		if (!bankPermitted()) return "Best in Bank is off";
+		if (!bankPermitted()) return risk().wilderness() && context.wildernessSettings().enabled() ? "Best in Bank is setting up" : "Best in Bank is off";
 		ContainerState bank = context.snapshot().container(Container.BANK).state();
 		if (bank == ContainerState.UNAVAILABLE) return "Bank snapshot unavailable";
 		if (selectedStyles().size() > 1 && !bankSupportsSelectedStyles())
@@ -943,7 +950,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		});
 		fromBank.setEnabled(saved.readable && bankReady);
 		if (!bankReady) fromBank.setToolTipText(bankPermitted() ? "Open Best in Bank for this boss and style first"
-			: WildernessWarnings.restriction(risk()));
+			: WildernessWarnings.restriction(risk(), context.wildernessSettings()));
 		prep.add(fromBank);
 		if (example != null) {
 			RButton fromWiki = button(ui, "Save Wiki example as setup", "outfit-save-wiki", () -> saveSetup(fromKit(example)));
