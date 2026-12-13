@@ -69,6 +69,7 @@ public final class RaccoonPlugin extends Plugin {
 	private NavigationButton navigation;
 	private BundledSidebar sidebar;
 	private ExecutorService catalogWorker;
+	private SidebarWidthProfile sidebarPreferences;
 
 	@Override protected void startUp() {
 		TptOptimizerBridge.useGson(gson);
@@ -80,6 +81,9 @@ public final class RaccoonPlugin extends Plugin {
 		sidebar = session;
 		services = integrations;
 		reader = account;
+		SidebarWidthProfile preferences = new SidebarWidthProfile(config, events);
+		sidebarPreferences = preferences;
+		preferences.start();
 		navigation = NavigationButton.builder()
 			.tooltip("Trash Panda Tracker").icon(toolbarIcon()).panel(panel).build();
 		toolbar.addNavigation(navigation);
@@ -94,7 +98,10 @@ public final class RaccoonPlugin extends Plugin {
 				Filepath directory = getPluginDirectory().joinSegment("accounts");
 				SwingUtilities.invokeLater(() -> {
 					if (sidebar != session) return;
-					try { session.mount(catalogs, directory, assets, panel, integrations, this::skillImage); }
+					try {
+						session.mount(catalogs, directory, assets, panel, integrations, this::skillImage);
+						if (sidebarPreferences == preferences && session.shell() != null) preferences.mount(session.shell());
+					}
 					catch (RuntimeException failure) {
 						session.close();
 						panel.showStatus("Trash Panda Tracker could not start its live services.");
@@ -119,6 +126,8 @@ public final class RaccoonPlugin extends Plugin {
 		if (catalogWorker != null) catalogWorker.shutdownNow();
 		catalogWorker = null;
 		if (session != null) session.close();
+		if (sidebarPreferences != null) sidebarPreferences.stop();
+		sidebarPreferences = null;
 		if (navigation != null) toolbar.removeNavigation(navigation);
 		navigation = null;
 	}
@@ -209,7 +218,14 @@ public final class RaccoonPlugin extends Plugin {
 		return null;
 	}
 
+	/** Owner-selected masked raccoon at native RuneLite toolbar size (16x16); the drawn mark is the fallback. */
 	private static BufferedImage toolbarIcon() {
+		try (java.io.InputStream in = RaccoonPlugin.class.getResourceAsStream("tpt-toolbar.png")) {
+			if (in != null) {
+				BufferedImage packaged = javax.imageio.ImageIO.read(in);
+				if (packaged != null && packaged.getWidth() == 16 && packaged.getHeight() == 16) return packaged;
+			}
+		} catch (IOException ignored) { /* keep the drawn toolbar mark */ }
 		BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D graphics = image.createGraphics();
 		try {

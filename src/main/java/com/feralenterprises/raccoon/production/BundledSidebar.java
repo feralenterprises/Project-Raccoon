@@ -67,6 +67,9 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 	private int epoch;
 	private boolean closed;
 
+	/** The mounted shell, or null before mount and after close. EDT only. */
+	com.feralenterprises.raccoon.ui.shell.RaccoonShell shell() { return closed || composition == null ? null : composition.shell(); }
+
 	void mount(Catalogs catalogs, Filepath accountDirectory, AssetProvider assets, RaccoonPanel panel) {
 		mount(catalogs, accountDirectory, assets, panel, null, key -> null);
 	}

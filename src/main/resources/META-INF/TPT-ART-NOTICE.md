@@ -15,7 +15,9 @@ RuneLite. The release art directory contains only the approved project images an
 The bank header controls in `bank-controls/` (raccoon bank chest in normal, hover, pressed and disabled
 states, and the Pre-Pot raccoon) are derived from the construction kit's supplemental signature artwork
 SIG-02 (`low_poly_raccoon_treasure_chest.png`) and SIG-01 (`faceted_raccoon_drinking_purple_potion.png`),
-from the same generated project source sheets. They are the controls used by the approved R02 playtest.
+from the same generated project source sheets. They are the controls used by the approved R02 playtest. The 16x16 toolbar icon
+(`com/feralenterprises/raccoon/production/tpt-toolbar.png`) is the owner-selected masked raccoon used by the
+same playtest.
 
 See the bundled Feral Gear Lab notices for the distinct licence and attribution of the
 [Old School RuneScape Wiki](https://oldschool.runescape.wiki/) reference data.
