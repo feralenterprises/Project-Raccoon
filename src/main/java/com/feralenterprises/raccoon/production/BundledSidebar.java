@@ -87,7 +87,7 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 			@Override public BufferedImage art(String id) { return catalogs.art.get(id); }
 			@Override public BufferedImage item(int id) { return assets.itemIcon(id, 1, panel::repaint); }
 			@Override public BufferedImage skillIcon(String skill) { return skillSprites.apply(skill); }
-			@Override public BufferedImage portrait(String encounter) { return null; }
+			@Override public BufferedImage portrait(String encounter) { return portraitArt(look, encounter); }
 		};
 		UiContext ui = new UiContext(look == null ? new RuneLiteFonts() : new com.feralenterprises.raccoon.ui.r02.type.R02FontSource(look.skin.type),
 			new HostAssets(panelAssets, assets));
@@ -104,6 +104,14 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 		LiveObservation waiting = pending;
 		accountUnavailable();
 		if (waiting != null) live(waiting);
+	}
+
+	/** Encounter and activity portraits from the bundled R02 art pack, by the pack's portrait names. */
+	static BufferedImage portraitArt(com.feralenterprises.raccoon.ui.r02.R02Look look, String key) {
+		if (look == null || key == null) return null;
+		BufferedImage image = look.skin.image("portrait-" + key);
+		if (image == null) image = look.skin.image("bounty-" + key);
+		return image != null ? image : look.skin.image(key);
 	}
 
 	@Override public void phase(ClientPhase newPhase) {
