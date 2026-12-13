@@ -9,6 +9,7 @@ separately bundled equipment and monster snapshots.
 
 The XP Stash recipe definitions are based on [Banked Experience](https://github.com/TheStonedTurtle/banked-experience).
 Its BSD-2-Clause notice is included alongside this file. Pathfinder's catalog files retain their
-embedded source and license notices.
+embedded source and license notices. Pathfinder's quest graph is extracted from
+[Quest Helper](https://github.com/Zoinkwiz/quest-helper); its BSD-2-Clause notice is included alongside this file.
 
 Native item, skill, and interface sprites are retrieved from the running client.
