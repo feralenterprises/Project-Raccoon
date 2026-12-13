@@ -350,7 +350,7 @@ default: throw new IncompatibleClassChangeError();
         WildernessDeathRisk risk=WildernessBestInBankPolicy.risk();
         if(risk==null || evidence==null || !evidence.planningInput()
             || solved.verdict()==Verdict.UNKNOWN || solved.verdict()==Verdict.NOT_AVAILABLE_WILDERNESS)
-            return WildernessDeathRisk.annotate(solved,risk);
+            return blighted(WildernessDeathRisk.annotate(solved,risk),evidence);
         // TPT-WILD-NATIVE-S4 owner rule: keep the most valuable items of the max-DPS pick, re-pick every other
         // slot from budget or locked gear. Feral Gear Lab still makes every gear choice.
         risk=risk.withReplacementEvidence(context,evidence.combined());
@@ -465,7 +465,59 @@ default: throw new IncompatibleClassChangeError();
                 budget.gear(),budget.inventory(),blocked,budget.checks(),budget.shortages(),budget.usedSlots(),budget.freeSlots(),
                 budget.switches(),budget.trust(),budget.tierResult(),budget.candidateSummaries(),budget.upgrades(),budget.options(),budget.hybridStages());
         }
-        return WildernessDeathRisk.annotate(budget,risk,notes,protectionChecks,unverified.isEmpty());
+        return blighted(WildernessDeathRisk.annotate(budget,risk,notes,protectionChecks,unverified.isEmpty()),evidence);
+    }
+
+    /**
+     * Owner rule 2026-12-13: Wilderness bosses always take blighted supplies. Food becomes the blighted fish of the same
+     * kind (blighted manta ray otherwise) and prayer and super restore potions become blighted super restore(4), same
+     * count. They work only in the Wilderness and are far cheaper to lose. Units the bank does not hold are shown short.
+     */
+    static Plan blighted(Plan plan, BankEvidence evidence) {
+        if(plan==null || plan.inventory()==null || plan.inventory().isEmpty())return plan;
+        Map<Integer,Integer> owned=evidence==null?Map.of():evidence.combined();
+        Map<Integer,Integer> used=new HashMap<>();
+        List<SupplyCell> out=new ArrayList<>();
+        boolean changed=false;
+        for(SupplyCell c:plan.inventory()) {
+            Item base=c.shown()!=null?c.shown():c.planned();
+            Item swap=base==null?null:blightedFor(base);
+            if(swap==null){out.add(c);continue;}
+            changed=true;
+            int have=owned.getOrDefault(swap.id(),0), before=used.getOrDefault(swap.id(),0);
+            used.put(swap.id(),before+swap.amount());
+            boolean stocked=before+swap.amount()<=have;
+            out.add(new SupplyCell(swap,stocked?swap:null,stocked?SupplyStatus.STOCKED:SupplyStatus.SHORT,
+                stocked?"Blighted: works only in the Wilderness, cheaper to lose"
+                    :"Buy "+swap.name()+" (Grand Exchange): Wilderness bosses use blighted supplies",
+                SupplyWarning.NONE));
+        }
+        if(!changed)return plan;
+        return new Plan(plan.boss(),plan.method(),plan.selectedTier(),plan.shownTier(),plan.verdict(),plan.gear(),out,
+            plan.blockers(),plan.checks(),plan.shortages(),plan.usedSlots(),plan.freeSlots(),plan.switches(),plan.trust(),
+            plan.tierResult(),plan.candidateSummaries(),plan.upgrades(),plan.options(),plan.hybridStages());
+    }
+
+    private static final int BLIGHTED_MANTA=24589, BLIGHTED_ANGLERFISH=24592, BLIGHTED_KARAMBWAN=24595, BLIGHTED_RESTORE4=24598;
+
+    static Item blightedFor(Item base) {
+        if(gg.feral.burrow.inventory.SupplyCatalog.wildernessOnly(base.id()))return null; // already blighted
+        var fam=gg.feral.burrow.inventory.SupplyCatalog.family(base.id());
+        if(fam.isEmpty())return null;
+        int n=Math.max(1,base.amount());
+        String key=fam.get().key().toLowerCase(Locale.ROOT), name=fam.get().name().toLowerCase(Locale.ROOT);
+        switch(fam.get().role()) {
+            case FOOD:
+                if(key.equals("brew") || key.equals("summerpie"))return null; // no blighted version
+                if(name.contains("anglerfish"))return new Item(BLIGHTED_ANGLERFISH,"Blighted anglerfish",n);
+                if(name.contains("karambwan"))return new Item(BLIGHTED_KARAMBWAN,"Blighted karambwan",n);
+                return new Item(BLIGHTED_MANTA,"Blighted manta ray",n);
+            case PRAYER:
+                if(name.contains("super restore") || name.contains("prayer potion") || key.contains("restore") || key.equals("prayer"))
+                    return new Item(BLIGHTED_RESTORE4,"Blighted super restore(4)",n);
+                return null;
+            default: return null;
+        }
     }
     /**
      * OUTFITTER-SWEEP-02 L3: the largest carried amount of the worn ammunition the Wilderness risk rule accepts
