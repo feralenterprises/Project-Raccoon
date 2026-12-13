@@ -1,0 +1,30 @@
+{
+ "schema": "pathfinder.goals.item-names/1",
+ "upstream": {
+  "repository": "https://github.com/runelite/runelite",
+  "commit": "8397ec7131ec029bef30ab8ae835b3eb3ebffd9a",
+  "file": "runelite-api/src/main/java/net/runelite/api/gameval/ItemID.java",
+  "license": "BSD-2-Clause"
+ },
+ "method": "Exact, case-insensitive match of item names stated without ids against gameval display names.",
+ "items": {
+  "battered key": [
+   2887
+  ],
+  "dusty key": [
+   1590
+  ],
+  "enchanted key": [
+   6754
+  ],
+  "lumberyard teleport": [
+   12642
+  ],
+  "lumbridge teleport": [
+   8008
+  ],
+  "moonclan teleport": [
+   24949
+  ]
+ }
+}

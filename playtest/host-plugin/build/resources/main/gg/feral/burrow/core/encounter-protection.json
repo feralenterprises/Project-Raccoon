@@ -1,0 +1,6 @@
+[
+  {"boss":"Zulrah","hazard":"VENOM","source":"https://oldschool.runescape.wiki/w/Zulrah/Strategies","reviewed":"2026-11-07"},
+  {"boss":"Vorkath","hazard":"VENOM","source":"https://oldschool.runescape.wiki/w/Vorkath/Strategies","reviewed":"2026-11-07"},
+  {"boss":"Araxxor","hazard":"VENOM","source":"https://oldschool.runescape.wiki/w/Araxxor/Strategies","reviewed":"2026-11-07"},
+  {"boss":"Abyssal Sire","hazard":"POISON_STATUS_IF_MIASMA_NOT_AVOIDED","source":"https://oldschool.runescape.wiki/w/Abyssal_Sire/Strategies","reviewed":"2026-11-10","note":"Miasma deals poison-typed damage that antipoison does not mitigate, and can inflict poison starting at 8. One cure vial is recommended, not a READY blocker. Avoiding the pool is not modelled. This is not venom."}
+]
