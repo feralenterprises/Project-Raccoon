@@ -111,7 +111,26 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 		if (look == null || key == null) return null;
 		BufferedImage image = look.skin.image("portrait-" + key);
 		if (image == null) image = look.skin.image("bounty-" + key);
-		return image != null ? image : look.skin.image(key);
+		if (image == null) image = look.skin.image(key);
+		return image != null ? image : bossIcon(look, key);
+	}
+
+	/** RuneLite's own boss hiscore icon (game cache sprite) for an encounter the art pack has no portrait for. */
+	private static BufferedImage bossIcon(com.feralenterprises.raccoon.ui.r02.R02Look look, String key) {
+		Integer sprite = BOSS_ICONS.get(key);
+		return sprite == null ? null : look.skin.image("sprite-" + sprite + "_0-boss-icon");
+	}
+
+	private static final Map<String, Integer> BOSS_ICONS = bossIcons();
+
+	private static Map<String, Integer> bossIcons() {
+		Map<String, Integer> icons = new java.util.HashMap<>();
+		for (net.runelite.client.hiscore.HiscoreSkill skill : net.runelite.client.hiscore.HiscoreSkill.values()) {
+			if (skill.getType() != net.runelite.client.hiscore.HiscoreSkillType.BOSS || skill.getSpriteId() <= 0) continue;
+			String key = skill.getName().toLowerCase(java.util.Locale.ROOT).replace("'", "").replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
+			icons.putIfAbsent(key, skill.getSpriteId());
+		}
+		return java.util.Collections.unmodifiableMap(icons);
 	}
 
 	@Override public void phase(ClientPhase newPhase) {
