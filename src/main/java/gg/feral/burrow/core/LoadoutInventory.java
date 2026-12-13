@@ -157,13 +157,18 @@ default: return false;
         }
         MovementSupplies.reserve(plan, evidence, observedContext, cells, remaining, blockers, checks, shortages, reserve);
         int filled=0;
+        List<String> leftOut=new ArrayList<>();
         while(true) {
-            int at=empties(cells)>reserve?empty(cells):unfilledOptional(cells);
+            int at=empties(cells)>reserve?empty(cells):unfilledOptional(cells,blockers);
             if(at<0)break;
             var food=SupplySubstitutes.bestFood(remaining,freeToPlay);if(food.isEmpty())break;
+            var replaced=cells.get(at);
+            if(replaced.status()==SupplyStatus.NOT_OBSERVED && replaced.planned()!=null)leftOut.add(replaced.planned().name());
             var f=food.get();Item one=new Item(f.id(),f.name(),1);take(remaining,f.id(),1);
             cells.set(at,new SupplyCell(one,one,SupplyStatus.STOCKED,"TPT food fill: best remaining owned food; fixed healing preferred"));filled++;
         }
+        if(!leftOut.isEmpty())options.add("Not owned, slot used for food: "+String.join(", ",dedupe(leftOut)));
+        markMissingEssentials(cells,blockers);
         // Shared survival rule for every boss: pair the primary food with owned karambwans when one max hit warrants it.
         ComboFoodReserve.apply(plan.boss(),cells,remaining,options);
         int used=physical(cells),free=28-used,switchRoom=empties(cells);
@@ -264,14 +269,42 @@ default: return false;
         }
     }
     /** The shortage remains visible in plan details when food uses a missing optional supply's cell. */
-    static int unfilledOptional(List<SupplyCell> cells) {
+    static int unfilledOptional(List<SupplyCell> cells) { return unfilledOptional(cells,List.of()); }
+
+    /**
+     * A planned item that is not owned and not essential gives its slot to owned food (agreed Outfitter display: no
+     * unexplained blank squares). Missing food and boosts go first, then other optional extras such as teleports.
+     * An item a readiness blocker names, or one already carrying a warning, keeps its reference position.
+     */
+    static int unfilledOptional(List<SupplyCell> cells,List<String> blockers) {
+        int other=-1;
         for(int i=0;i<cells.size();i++) {
             SupplyCell cell=cells.get(i);
             if(cell.status()!=SupplyStatus.NOT_OBSERVED || cell.planned()==null)continue;
             Family family=SupplyCatalog.family(cell.planned().id()).orElse(null);
             if(family!=null && (family.role()==Role.FOOD || family.role()==Role.BOOST))return i;
+            if(other<0 && cell.warning()==SupplyWarning.NONE && !essential(cell,blockers))other=i;
         }
-        return -1;
+        return other;
+    }
+
+    private static boolean essential(SupplyCell cell,List<String> blockers) {
+        String name=cell.planned().name();
+        if(name==null || name.isBlank())return false;
+        String lower=name.toLowerCase(Locale.ROOT);
+        for(String b:blockers)if(b.toLowerCase(Locale.ROOT).contains(lower))return true;
+        return false;
+    }
+
+    /** A missing item that a readiness blocker depends on shows an explicit significant warning in its slot. */
+    private static void markMissingEssentials(List<SupplyCell> cells,List<String> blockers) {
+        for(int i=0;i<cells.size();i++) {
+            SupplyCell c=cells.get(i);
+            if(c.status()!=SupplyStatus.NOT_OBSERVED || c.planned()==null || c.warning()!=SupplyWarning.NONE || !essential(c,blockers))continue;
+            String lower=c.planned().name().toLowerCase(Locale.ROOT);
+            String reason=blockers.stream().filter(b->b.toLowerCase(Locale.ROOT).contains(lower)).findFirst().orElse("");
+            cells.set(i,new SupplyCell(c.planned(),c.shown(),c.status(),"Essential: "+reason,SupplyWarning.SIGNIFICANT));
+        }
     }
 
     // Recount after substitutions, before identical shortage messages are collapsed.
