@@ -943,7 +943,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		boolean show = status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE
 			|| status == Plan.Status.NOT_READY && equipment.isEmpty();
 		List<Cell> gear = new ArrayList<>(11), inv = new ArrayList<>(28);
-		for (BestBankPlanner.GearCell c : p.gear()) gear.add(gearCell(c, show, names));
+		String gradeStyle = gradeStyle(p.boss(), p.method());
+		for (int slot = 0; slot < p.gear().size(); slot++) gear.add(gearCell(p.gear().get(slot), show, names, slot, gradeStyle));
 		for (BestBankPlanner.SupplyCell c : p.inventory()) inv.add(supplyCell(c, show, names));
 		boolean ready = (status == Plan.Status.RECOMMENDED || status == Plan.Status.VIABLE_ALTERNATIVE)
 			&& (v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL);
@@ -1096,18 +1097,60 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		}
 	}
 
-	private static Cell gearCell(BestBankPlanner.GearCell c, boolean show, Map<Integer, String> names) {
+	private static Cell gearCell(BestBankPlanner.GearCell c, boolean show, Map<Integer, String> names, int slot, String style) {
 		Item planned = c.planned(), shown = c.shown();
 		int plannedId = planned == null ? 0 : planned.id();
 		switch (c.status()) {
 			case EMPTY: return new Cell(Cell.Kind.EMPTY, 0, 0, plannedId, "", c.note());
 			case OWNED: case OWNED_VARIANT: case OWNED_SUBSTITUTE: case LOW_STOCK: case PARTIAL_STACK:
-				if (show && shown != null && shown.id() > 0) return new Cell(Cell.Kind.OWNED, shown.id(), Math.max(1, shown.amount()), plannedId, name(shown, names), c.note());
+				if (show && shown != null && shown.id() > 0) {
+					Downgrade d = c.status() == BestBankPlanner.GearStatus.OWNED_SUBSTITUTE ? downgrade(planned, shown, slot, style) : null;
+					if (d != null) return new Cell(Cell.Kind.OWNED, shown.id(), Math.max(1, shown.amount()), plannedId, name(shown, names),
+						"Weaker than " + name(planned, names) + ": " + d.shown + " vs " + d.planned + " " + style + " bonus", d.warning);
+					return new Cell(Cell.Kind.OWNED, shown.id(), Math.max(1, shown.amount()), plannedId, name(shown, names), c.note());
+				}
 				return new Cell(Cell.Kind.UNKNOWN, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
 			case NOT_OBSERVED: case REQUIREMENT_UNKNOWN:
 				return new Cell(Cell.Kind.UNKNOWN, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
 			default: // LEVEL_UNMET, QUEST_UNMET, OPTIONAL_MISSING: planned but not usable or not owned
 				return new Cell(Cell.Kind.NOT_OWNED, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
+		}
+	}
+
+	/** Owner table 2026-12-12: a suitable owned substitute is normal; a meaningful downgrade is yellow, a significant one red. */
+	static final class Downgrade {
+		final int planned, shown;
+		final Cell.Warning warning;
+		Downgrade(int planned, int shown, Cell.Warning warning) { this.planned = planned; this.shown = shown; this.warning = warning; }
+	}
+
+	static String gradeStyle(String boss, String method) {
+		String st;
+		try { st = TieredOutfitterCatalog.style(boss, method).toLowerCase(Locale.ROOT); }
+		catch (RuntimeException unknown) { return null; }
+		if (st.contains("hybrid") || st.contains("+")) return null;
+		if (st.contains("rang")) return "Ranged";
+		if (st.contains("mag")) return "Magic";
+		if (st.contains("melee") || st.contains("stab") || st.contains("slash") || st.contains("crush")) return "Melee";
+		return null;
+	}
+
+	/** Armour, cape, jewellery and boots only: weapon and ammo strength is not comparable by bonuses alone. */
+	static Downgrade downgrade(Item planned, Item shown, int slot, String style) {
+		if (style == null || planned == null || shown == null || slot == 3 || slot == 4) return null;
+		gg.feral.burrow.gearlab.data.GearItem a = gg.feral.burrow.gearlab.TptOptimizerBridge.catalogEntryFor(planned.id());
+		gg.feral.burrow.gearlab.data.GearItem b = gg.feral.burrow.gearlab.TptOptimizerBridge.catalogEntryFor(shown.id());
+		if (a == null || b == null) return null;
+		int pa = offence(a, style), pb = offence(b, style), loss = pa - pb;
+		if (pa <= 4 || loss <= 3 || loss <= pa * 0.15) return null;
+		return new Downgrade(pa, pb, loss > 10 && loss > pa * 0.4 ? Cell.Warning.SIGNIFICANT : Cell.Warning.CAUTION);
+	}
+
+	static int offence(gg.feral.burrow.gearlab.data.GearItem g, String style) {
+		switch (style) {
+			case "Ranged": return g.getRangedBonus() + g.getRangedStr();
+			case "Magic": return g.getMagicBonus() + (int) Math.round(g.getMagicStr());
+			default: return Math.max(g.getStabBonus(), Math.max(g.getSlashBonus(), g.getCrushBonus())) + g.getMeleeStr();
 		}
 	}
 
