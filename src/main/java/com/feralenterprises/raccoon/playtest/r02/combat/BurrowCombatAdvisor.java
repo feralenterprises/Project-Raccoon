@@ -1122,7 +1122,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 				return new Cell(Cell.Kind.UNKNOWN, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
 			case NOT_OBSERVED: case SWITCH_NOT_OBSERVED: case SWITCH_REQUIREMENT_UNMET:
 				return new Cell(show ? Cell.Kind.NOT_OWNED : Cell.Kind.UNKNOWN, 0, 0, plannedId,
-					planned == null ? "" : name(planned, names), c.note());
+					planned == null ? "" : name(planned, names), c.note(), Cell.Warning.valueOf(c.warning().name()));
 			default:
 				return new Cell(Cell.Kind.UNKNOWN, 0, 0, plannedId, planned == null ? "" : name(planned, names), c.note());
 		}
