@@ -1,0 +1,50 @@
+// Local test harness: identical plugin source (Project-Raccoon fd336ca), plus RuneLite's
+// standard example-plugin test launcher so the plugin runs in a real client in developer mode.
+plugins {
+	id 'java'
+}
+
+def runeLiteVersion = '1.13.10'
+
+repositories {
+	mavenLocal()
+	maven {
+		url = 'https://repo.runelite.net'
+		content {
+			includeGroupByRegex("net\\.runelite.*")
+		}
+	}
+	mavenCentral()
+}
+
+dependencies {
+	compileOnly "net.runelite:client:${runeLiteVersion}"
+	compileOnly 'org.projectlombok:lombok:1.18.30'
+	annotationProcessor 'org.projectlombok:lombok:1.18.30'
+	compileOnly 'org.jetbrains:annotations:23.0.0'
+
+	testImplementation "net.runelite:client:${runeLiteVersion}"
+	testImplementation "net.runelite:jshell:${runeLiteVersion}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release.set(11)
+}
+
+tasks.register('run', JavaExec) {
+	group = 'application'
+	description = 'Start RuneLite in developer mode with Trash Panda Tracker loaded.'
+	dependsOn 'testClasses'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.feralenterprises.raccoon.production.TptHubTest'
+	jvmArgs '-ea'
+	args '--developer-mode'
+}
+
+tasks.register('hubJar', Jar) {
+	group = 'build'
+	description = 'Plugin jar exactly as the standard build packages main sources and resources.'
+	from sourceSets.main.output
+	archiveFileName = 'trash-panda-tracker-d26341c.jar'
+}
