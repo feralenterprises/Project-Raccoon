@@ -1,0 +1,52 @@
+name: Qualification checks
+on:
+  push:
+    branches: ['recovery/phase2-checks']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+      - name: Check Java 11 and run isolated regression programs
+        run: |
+          cat > "$RUNNER_TEMP/qualification.gradle" <<'GRADLE'
+          allprojects {
+            afterEvaluate {
+              configurations.configureEach {
+                resolutionStrategy.force 'net.runelite:client:1.13.10'
+              }
+              tasks.register('qualificationClasspath') {
+                dependsOn 'jar'
+                doLast {
+                  file('build/qualification.cp').text = sourceSets.main.output.asPath + File.pathSeparator + configurations.compileClasspath.asPath
+                }
+              }
+            }
+          }
+          GRADLE
+          gradle --no-daemon -I "$RUNNER_TEMP/qualification.gradle" clean qualificationClasspath
+          CP=$(cat build/qualification.cp)
+          mkdir -p build/qualification
+          javac --release 11 -cp "$CP" -d build/qualification $(find test -name '*.java')
+          for f in $(grep -rl 'static void main' test --include='*.java'); do
+            prefix=$(sed -n 's/^package \([^;]*\);.*/\1./p' "$f")
+            java -ea -Djava.awt.headless=true -cp "build/qualification:$CP" "$prefix$(basename "$f" .java)"
+          done
+          sha256sum build/libs/*.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qualification-only
+          path: build/libs/*.jar
+          retention-days: 14
