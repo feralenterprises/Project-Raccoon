@@ -116,6 +116,28 @@ final class LiveAccountReader {
 		dispatch.live(last);
 	}
 
+	private volatile Object binding;
+	private volatile String boundKey;
+
+	java.util.function.BooleanSupplier binding(String key) {
+		Object expected = binding;
+		return () -> expected != null && expected == binding && key.equals(boundKey);
+	}
+
+	boolean matches(String key) {
+		return account != -1 && account == currentIdentity() && key.equals(boundKey);
+	}
+
+	boolean resync(String key) {
+		if (!matches(key)) return false;
+		// Re-read both containers on the same client tick. Keep the normal bank witness policy.
+		worn = null;
+		inventory = null;
+		dirty = true;
+		read();
+		return last != null && matches(key);
+	}
+
 	private long currentIdentity() {
 		return client.getGameState() == GameState.LOGGED_IN && AccountReads.persistentWorld(client)
 			? client.getAccountHash() : -1;
@@ -150,7 +172,10 @@ final class LiveAccountReader {
 	}
 
 	private void reset(long identity) {
+		binding = null;
 		account = identity;
+		boundKey = identity == -1 ? null : LiveObservation.accountKey(identity);
+		if (boundKey != null) binding = new Object();
 		boundTick = tick;
 		bank.reset();
 		bankItems = Map.of();

@@ -87,6 +87,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	public interface LoadoutFiles {
+		/** Client-thread capture. Null on unavailable evidence. Result delivered on EDT. */
+		void capture(String account, String encounter, String style, Consumer<Loadout> done);
+		java.util.function.BooleanSupplier binding(String account);
+		void compareAndReplace(String name, String expected, String value, java.util.function.BooleanSupplier valid) throws IOException;
 		String read(String name) throws IOException;
 		void replace(String name, String value) throws IOException;
 	}

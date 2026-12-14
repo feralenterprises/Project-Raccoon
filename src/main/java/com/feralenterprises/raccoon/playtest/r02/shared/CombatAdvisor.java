@@ -214,7 +214,7 @@ public interface CombatAdvisor {
 		public enum Kind { OWNED, EMPTY, NOT_OWNED, UNKNOWN }
 		public enum Warning { NONE, CAUTION, SIGNIFICANT }
 		public final Kind kind;
-		public final int itemId, quantity, plannedId;
+		public final int itemId, quantity, plannedId, bankItemId;
 		public final String name, note;
 		public final Warning warning;
 
@@ -223,6 +223,11 @@ public interface CombatAdvisor {
 		}
 
 		public Cell(Kind kind, int itemId, int quantity, int plannedId, String name, String note, Warning warning) {
+			this(kind, itemId, quantity, plannedId, name, note, warning, itemId);
+		}
+
+		public Cell(Kind kind, int itemId, int quantity, int plannedId, String name, String note, Warning warning, int bankItemId) {
+			this.bankItemId = bankItemId;
 			this.warning = Objects.requireNonNull(warning);
 			this.kind = Objects.requireNonNull(kind);
 			if (kind == Kind.OWNED && (itemId <= 0 || quantity <= 0)) throw new IllegalArgumentException("an owned cell has an item");

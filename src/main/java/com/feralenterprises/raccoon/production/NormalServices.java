@@ -49,6 +49,7 @@ final class NormalServices implements AutoCloseable {
 	private final R02PvpSignals pvpSignals;
 	private final BurrowActivityFeed activity = new BurrowActivityFeed(NO_RECEIPT);
 	private final ActivitySignals activitySignals;
+	private volatile RuneLiteLootImport lootImport;
 	private final LivePvpFeed pvp = new LivePvpFeed(NO_RECEIPT);
 	private NativeAccountIntelligence intelligence;
 	private BurrowCombatAdvisor planner;
@@ -107,7 +108,47 @@ final class NormalServices implements AutoCloseable {
 		frame.setIntelligence(intelligence);
 		eventBus.register(intelligence);
 
+		composition.setResync((key, result) -> {
+			java.util.function.BooleanSupplier bound = reader.binding(key);
+			clientThread.invokeLater(() -> {
+				boolean sent = false;
+				try { sent = active && bound.getAsBoolean() && reader.resync(key); }
+				catch (RuntimeException unavailable) { /* fail closed */ }
+				boolean ok = sent;
+				javax.swing.SwingUtilities.invokeLater(() -> result.accept(ok && active && bound.getAsBoolean()));
+			});
+		});
 		planner = BurrowCombatAdvisor.usingFiles(NO_RECEIPT, new BurrowCombatAdvisor.LoadoutFiles() {
+			@Override public java.util.function.BooleanSupplier binding(String key) {
+				java.util.function.BooleanSupplier bound = reader.binding(key);
+				return () -> active && bound.getAsBoolean();
+			}
+
+			@Override public void capture(String key, String encounter, String style,
+					java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Loadout> done) {
+				java.util.function.BooleanSupplier bound = binding(key);
+				clientThread.invokeLater(() -> {
+					com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Loadout captured = null;
+					try {
+						if (bound.getAsBoolean() && reader.matches(key))
+							captured = WornSetup.read(client, items, encounter, style);
+					} catch (RuntimeException unreadable) { /* never interpret an incomplete read as an empty bag */ }
+					var result = reader.matches(key) ? captured : null;
+					javax.swing.SwingUtilities.invokeLater(() -> done.accept(bound.getAsBoolean() ? result : null));
+				});
+			}
+
+			@Override public void compareAndReplace(String name, String expected, String value,
+					java.util.function.BooleanSupplier valid) throws IOException {
+				byte[] before = expected == null ? null : expected.getBytes(StandardCharsets.UTF_8);
+				byte[] after = value.getBytes(StandardCharsets.UTF_8);
+				files.merge(name, MAX_LOADOUT_BYTES, previous -> {
+					if (!java.util.Arrays.equals(previous, before) || !valid.getAsBoolean())
+						throw new IOException("Saved setups changed. Reload and retry.");
+					return after;
+				});
+			}
+
 			@Override public String read(String name) throws IOException {
 				byte[] bytes = files.read(name, MAX_LOADOUT_BYTES);
 				return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
@@ -158,14 +199,17 @@ final class NormalServices implements AutoCloseable {
 		overlays.add(swapOverlay);
 		composition.setSwapHighlight(highlight);
 		// Feral Files: import the selected RuneLite profile's Loot Tracker records on request.
-		RuneLiteLootImport lootImport = new RuneLiteLootImport(client, clientThread, config, activityFence::get);
+		lootImport = new RuneLiteLootImport(client, clientThread, config, activityFence::get);
 		activity.setLootImportAction((account, parent) -> lootImport.request(activity, account, parent));
 		active = true;
 	}
 
 	void gameState(GameState state) {
 		if (!active) return;
-		if (state != GameState.LOGGED_IN && state != GameState.LOADING) activityFence.incrementAndGet();
+		if (state != GameState.LOGGED_IN && state != GameState.LOADING) {
+			activityFence.incrementAndGet();
+			lootImport.invalidate();
+		}
 		if (wilderness != null) wilderness.gameState(state);
 		activitySignals.gameState(state);
 		if (state == GameState.HOPPING || state == GameState.CONNECTION_LOST) {
@@ -227,6 +271,7 @@ final class NormalServices implements AutoCloseable {
 
 	@Override public void close() {
 		active = false;
+		if (lootImport != null) lootImport.invalidate();
 		activityFence.incrementAndGet();
 		if (wilderness != null) wilderness.close();
 		try {

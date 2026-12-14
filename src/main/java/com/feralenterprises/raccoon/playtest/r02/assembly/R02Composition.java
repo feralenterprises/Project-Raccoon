@@ -49,6 +49,11 @@ public final class R02Composition implements Disposable {
 	private final UiContext ui;
 	private final FixtureDispatcher fixtures;
 	private AccountIntelligence accountIntelligence;
+	private java.util.function.BiConsumer<String, java.util.function.Consumer<Boolean>> resync;
+	public void setResync(java.util.function.BiConsumer<String, java.util.function.Consumer<Boolean>> action) {
+		requireEdt();
+		resync = action;
+	}
 	public void setAccountIntelligence(AccountIntelligence value) { requireEdt(); accountIntelligence = value; }
 	/** PLAY: the host's combat planner (Burrow core); NONE otherwise. Set once, before pages are built. */
 	private com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor combatAdvisor = com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE;
@@ -296,6 +301,11 @@ public final class R02Composition implements Disposable {
 
 		@Override public void navigate(RouteId r) { if (current() || (r == RouteId.CAPTURE && settingsAccountSnapshot() != null)) nav.navigate(r.id()); }
 		@Override public void navigate(RouteId r, RouteRequest.Param p, String id) { if (current()) nav.navigate(RouteRequest.of(r.id(), p, id)); }
+		@Override public boolean requestResync(java.util.function.Consumer<Boolean> result) {
+			if (!current() || !owner.live() || resync == null) return false;
+			resync.accept(owner.account(), ok -> { if (current()) result.accept(ok); });
+			return true;
+		}
 		@Override public boolean requestCollectionSync(AccountScope scope) {
 			FixtureSnapshot s=fixtures.current();
 			return current()&&accountIntelligence!=null&&s!=null&&s.scope().equals(scope)&&s.generation()==fixtures.generation()&&accountIntelligence.requestCollectionSync(scope);
