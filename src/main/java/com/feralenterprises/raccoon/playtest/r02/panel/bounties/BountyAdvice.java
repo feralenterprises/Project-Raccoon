@@ -90,25 +90,44 @@ final class BountyAdvice {
 		Result trip = liveStatus(e, plan);
 		if (!plan.blockers.isEmpty() || !plan.readiness.isEmpty() || plan.status == Plan.Status.NOT_VIABLE
 				|| plan.status == Plan.Status.OFF || plan.status == Plan.Status.INSUFFICIENT_EVIDENCE) return trip;
-		if (fit == Fit.BELOW) return new Result(e, Readiness.BELOW, "Offence below 80% of Wiki estimate");
-		if (fit == Fit.LOW_DEFENCE) return new Result(e, Readiness.BELOW, "Defence below 55% of Wiki estimate");
+		// BNT-002: earlier kills are history, not current readiness. They soften the wording, never the verdict.
+		String history = prior ? " · cleared before" : "";
+		if (fit == Fit.BELOW) return new Result(e, Readiness.BELOW, "Offence below Wiki entry gear" + history);
+		if (fit == Fit.LOW_DEFENCE) return new Result(e, Readiness.BELOW, "Defence below Wiki entry gear" + history);
 		int tier = BossingLadder.position(e.outfitKey).tier;
 		if (fit == Fit.ABOVE && tier == 1) return new Result(e, Readiness.OUTGROWN, "Well above recommended gear");
+		boolean usable = adequate(fit);
 		boolean optionalRun = e.outfitKey.equals("giant-mole") && !plan.shortages.isEmpty()
 			&& plan.shortages.stream().allMatch(x -> x.startsWith("Energy potion(") || x.startsWith("Super energy("));
-		if (optionalRun && (prior || fit == Fit.CLOSE || fit == Fit.ABOVE))
+		if (optionalRun && (prior || usable))
 			return new Result(e, prior ? Readiness.EXPERIENCED : Readiness.FIT, "Run potion optional");
-		if (plan.verifiedReady() && prior) return new Result(e, Readiness.EXPERIENCED, "Verified setup");
+		if (plan.verifiedReady() && prior) return new Result(e, Readiness.EXPERIENCED, "Verified setup · " + gearLabel(fit));
 		if (plan.verifiedReady()) return trip;
-		if (plan.provisionalReady() && (fit == Fit.CLOSE || fit == Fit.ABOVE || prior)) {
+		if (plan.provisionalReady() && (usable || prior)) {
 			String tripGate = entryItem(e.outfitKey, prior);
 			if (tripGate != null) return new Result(e, Readiness.PREPARE, tripGate);
-			if (prior) return new Result(e, Readiness.EXPERIENCED, "Setup available");
-			return new Result(e, Readiness.FIT, fit == Fit.CLOSE ? "Close to recommended gear" : "Strong gear");
+			if (prior) return new Result(e, Readiness.EXPERIENCED, "Setup available · " + gearLabel(fit));
+			return new Result(e, Readiness.FIT, gearLabel(fit));
 		}
-		if (!plan.shortages.isEmpty() && (fit == Fit.CLOSE || prior))
+		if (!plan.shortages.isEmpty() && (usable || prior))
 			return new Result(e, Readiness.PREPARE, "Trip target · " + plan.shortages.get(0));
 		return trip;
+	}
+
+	/** Gear that clears at least the Wiki Entry tier for this method. */
+	static boolean adequate(Fit fit) {
+		return fit == Fit.SUFFICIENT || fit == Fit.CLOSE || fit == Fit.NEAR_OPTIMAL || fit == Fit.ABOVE;
+	}
+
+	/** Sufficient and near-optimal are different answers; say which one this is. */
+	static String gearLabel(Fit fit) {
+		switch (fit) {
+			case SUFFICIENT: return "Sufficient · below recommended gear";
+			case CLOSE: return "Close to recommended gear";
+			case NEAR_OPTIMAL: return "Near-optimal gear";
+			case ABOVE: return "Strong gear";
+			default: return "Gear not compared";
+		}
 	}
 
 	private static String entryItem(String key, boolean prior) {

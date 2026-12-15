@@ -36,7 +36,11 @@ public interface CombatAdvisor {
 	default String slayerGate(FixtureSnapshot s, String encounter) { return null; }
 
 	/** Equipment fit is a comparison with a method's recommended tier, not a kill probability. */
-	enum Fit { LOW_DEFENCE, BELOW, CLOSE, ABOVE, UNKNOWN }
+	/**
+	 * BNT-002: owned worn gear against the Wiki tiers. SUFFICIENT meets the Entry tier, CLOSE is near Recommended,
+	 * NEAR_OPTIMAL is near Optimal, ABOVE is well past Recommended. BELOW and LOW_DEFENCE fall short of Entry.
+	 */
+	enum Fit { LOW_DEFENCE, BELOW, SUFFICIENT, CLOSE, NEAR_OPTIMAL, ABOVE, UNKNOWN }
 	default Fit bountyFit(String encounter, Plan plan, String style) { return Fit.UNKNOWN; }
 	default List<String> bountyQuests(String encounter) { return List.of(); }
 	default Map<String,Integer> bountyLevels(String encounter) { return Map.of(); }

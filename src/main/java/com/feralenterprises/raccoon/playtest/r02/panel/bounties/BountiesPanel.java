@@ -142,8 +142,17 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		return WildernessSafety.boss(captured, e.outfitKey, e.category).wilderness();
 	}
 
+	/**
+	 * BNT-002: the same gate as Outfitter's Best in Bank. A Wilderness boss is evaluated once the player's opt-in and
+	 * this account's death evidence lift it; until then it stays a risk entry, never a readiness verdict.
+	 */
+	private boolean wildBlocked(BountiesData.Entry e) {
+		return wild(e) && WildernessSafety.boss(captured, e.outfitKey, e.category).ownedPlanning
+			!= WildernessSafety.OwnedPlanning.STANDARD_RULES;
+	}
+
 	private boolean eligible(BountiesModel.Result r) {
-		return !taskGates.containsKey(r.entry.key) && !wild(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
+		return !taskGates.containsKey(r.entry.key) && !wildBlocked(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
 			&& !needsBank();
 	}
 
@@ -175,6 +184,12 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		}
 	}
 
+	/** Near-optimal and close gear first within a readiness group; sufficient next; unknown or short last. */
+	static int fitRank(CombatAdvisor.Fit fit) {
+		if (fit == CombatAdvisor.Fit.NEAR_OPTIMAL || fit == CombatAdvisor.Fit.CLOSE || fit == CombatAdvisor.Fit.ABOVE) return 0;
+		return fit == CombatAdvisor.Fit.SUFFICIENT ? 1 : 2;
+	}
+
 	private static int priority(BountiesData.Entry e, CombatAdvisor.Plan p, CombatAdvisor.Fit fit) {
 		if (p == null) return 0;
 		if (p.verifiedReady() || p.provisionalReady()) {
@@ -198,7 +213,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 				|| r.readiness == BountiesModel.Readiness.FIT || r.readiness == BountiesModel.Readiness.EXPERIENCED || r.readiness == BountiesModel.Readiness.PREPARE
 				|| r.readiness == BountiesModel.Readiness.BELOW || r.readiness == BountiesModel.Readiness.OUTGROWN
 				|| r.readiness == BountiesModel.Readiness.UNKNOWN && !r.reason.startsWith("Waiting")) return r.reason;
-		if (wild(e)) return "Wilderness • Best in Bank is unavailable here.";
+		if (wildBlocked(e)) return "Wilderness • Turn on Wilderness Best in Bank in Settings to evaluate.";
 		if (!eligible(r)) return r.reason;
 		if (methods(e).isEmpty()) return "No Best in Bank profile for this fight.";
 		if (!checked.containsKey(e.key)) {
@@ -239,7 +254,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private final Set<BountiesModel.Readiness> searchClosed = new HashSet<>();
 
 	private boolean unsupported(BountiesModel.Result r) {
-		return r.readiness == BountiesModel.Readiness.UNKNOWN && (wild(r.entry) || methods(r.entry).isEmpty());
+		return r.readiness == BountiesModel.Readiness.UNKNOWN && (wildBlocked(r.entry) || methods(r.entry).isEmpty());
 	}
 
 	private BountyTicket ticket(BountiesModel.Result r, boolean featured) {
@@ -247,13 +262,14 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		boolean ready = r.readiness == BountiesModel.Readiness.READY;
 		int tier = BossingLadder.position(e.outfitKey).tier;
 		String tag = tier == 0 ? "" : " · " + BossingLadder.label(tier);
-		String action = ready ? "Open Best in Bank" : wild(e) ? "Wilderness risk"
+		String action = ready ? "Open Best in Bank" : wildBlocked(e) ? "Wilderness risk"
 			: unsupported(r) ? "Boss Chronicle" : "View checks";
-		String hint = unsupported(r) ? (wild(e) ? "Wilderness rules" : "No supported setup") : explanation(r);
+		String hint = unsupported(r) ? (wildBlocked(e) ? "Wilderness rules" : "No supported setup") : explanation(r);
 		if (r.readiness == BountiesModel.Readiness.PENDING)
 			hint = e.key.equals(checking) ? "Checking setup…" : checked.containsKey(e.key) ? "Trying other styles…" : "Queued";
 		else if (ready && featured) hint = "Ready with " + hint;
-		else if (ready && fits.get(e.key) == CombatAdvisor.Fit.CLOSE) hint += " · Close to recommended gear";
+		else if (ready && fits.get(e.key) != null && BountyAdvice.adequate(fits.get(e.key)))
+			hint += " · " + BountyAdvice.gearLabel(fits.get(e.key));
 		else if (r.readiness == BountiesModel.Readiness.FIT) {
 			hint = String.join(" + ", winners.get(e.key)) + " · " + r.reason;
 		}
@@ -284,7 +300,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 					SwingUtilities.invokeLater(() -> target.scrollRectToVisible(new java.awt.Rectangle(target.getSize())));
 				}
 			} else if (ready) openPlan(e);
-			else if (wild(e)) context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, e.outfitKey + ":risk");
+			else if (wildBlocked(e)) context.navigate(RouteId.OUTFIT, RouteRequest.Param.ENCOUNTER, e.outfitKey + ":risk");
 			else if (unsupported(r)) context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, e.outfitKey);
 			else openDetail(e.key);
 		});
@@ -392,7 +408,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			default: rank = 6;
 		}
 		return rank * 10 + (advice.get(r.entry.key).beaten(progress) ? 2 : 0)
-			+ (fits.get(r.entry.key) == CombatAdvisor.Fit.CLOSE ? 0 : 1);
+			+ (fitRank(fits.get(r.entry.key)));
 	}
 
 	private void populateRows() {
