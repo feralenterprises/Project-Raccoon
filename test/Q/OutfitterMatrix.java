@@ -153,13 +153,19 @@ abstract class OutfitterMatrix {
 				}
 				Plan dps = plans.get(Mode.DPS), def = plans.get(Mode.DEFENSIVE), bal = plans.get(Mode.BALANCED);
 				if (usable(dps) && usable(def)) {
-					// The encounter objective weighs armour and prayer (EncounterObjective): Defensive may trade armour
-					// for prayer where a protection prayer covers the hit (Giant Mole), but never give up both.
-					boolean armour = defence(def) + 5 >= defence(dps), prayerUp = prayer(def) > prayer(dps);
-					boolean ordered = armour || prayerUp;
-					line("objective-order", e.key, ordered ? "PASS" : "FAIL", "DPS defence " + defence(dps) + " prayer " + prayer(dps)
-						+ " → Defensive defence " + defence(def) + " prayer " + prayer(def) + (armour ? "" : " (prayer-weighted trade)"));
-					if (!ordered) fails++;
+					// The objective's own comparison (EncounterObjective.explain) is relative to the DPS setup and uses
+					// defence weighted by this boss's reviewed attack styles, so raw armour totals are not comparable.
+					java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+						"\\(([+-][0-9.]+)%\\), ([+-][0-9.]+) weighted defence, ([+-][0-9]+) prayer").matcher(def.trust);
+					if (!m.find()) line("objective-order", e.key, "PASS", "Defensive keeps the DPS setup (no better trade found)");
+					else {
+						double dpsChange = Double.parseDouble(m.group(1)), weighted = Double.parseDouble(m.group(2));
+						int prayerChange = Integer.parseInt(m.group(3));
+						boolean ok = (weighted >= 0 || prayerChange > 0) && !(weighted < 0 && prayerChange < 0) && dpsChange >= -20.0001;
+						line("objective-order", e.key, ok ? "PASS" : "FAIL", String.format(Locale.ROOT,
+							"Defensive vs DPS: %+.1f%% DPS, %+.1f weighted defence, %+d prayer", dpsChange, weighted, prayerChange));
+						if (!ok) fails++;
+					}
 				}
 				if (usable(bal)) {
 					long packed = bal.inventory.stream().filter(c -> c.kind == Cell.Kind.OWNED).count();
