@@ -300,19 +300,24 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	@Override public synchronized void loot(long tick, String type, String name, int amount,
 			Map<Integer, Integer> items, Map<Integer, String> names) {
 		if (scope == null) return;
-		if (sessions != null) sessions.loot(type, name, amount, items, names);
 		String current = engine.snapshot(scope).activityId();
 		Observation.Loot loot = new Observation.Loot(tick, name, items, names);
 		if (("EVENT".equals(type) && "Guardians of the Rift".equalsIgnoreCase(name))
 				|| ("NPC".equals(type) && "slayer".equals(current) && amount > 0 && task.matches(name))) {
+			if (sessions != null) sessions.loot(type, name, amount, items, names);
 			engine.observe(scope, loot);
 			return;
 		}
-		if (!"NPC".equals(type) && !"EVENT".equals(type)) return;
-		Bosses.Spec source = Bosses.byGameName(name);
+		boolean npc = "NPC".equals(type) || "EVENT".equals(type);
+		Bosses.Spec source = npc ? Bosses.byGameName(name) : null;
 		Bosses.Spec boss = current != null && current.startsWith("boss:") ? Bosses.all().get(current.substring(5)) : null;
 		// ACT-BOSS-01: a demi-boss's own loot is its kill; otherwise boss loot follows the kill line it belongs to.
-		if ((source != null && source.lootOnly) || (boss != null && (boss == source || tick - lastKill <= LOOT_TICKS))) {
+		boolean paired = npc && ((source != null && source.lootOnly) || (boss != null && (boss == source || tick - lastKill <= LOOT_TICKS)));
+		Bosses.Spec owner = source != null && source.lootOnly ? source : boss;
+		// Saved under the encounter it was paired with, so Chronicle finds loot from differently named NPCs or chests.
+		if (sessions != null) sessions.loot(type, paired && owner != null ? owner.name : name, amount, items, names);
+		if (!npc) return;
+		if (paired) {
 			engine.observe(scope, loot);
 			pendingLoot = null;
 		} else {

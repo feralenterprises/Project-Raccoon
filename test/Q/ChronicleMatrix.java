@@ -14,6 +14,8 @@ public final class ChronicleMatrix {
 		System.out.println("MATRIX|" + feature + "|" + key + "|" + result + "|" + note.replace('|', '/'));
 	}
 
+	private static Bosses.Spec spec0(String key) { return Bosses.all().get(key); }
+
 	public static void main(String[] args) throws Exception {
 		CombatCatalog catalog = CombatCatalog.bundled();
 		int fails = 0;
@@ -38,6 +40,12 @@ public final class ChronicleMatrix {
 			line("drop-odds", e.key, supported.isEmpty() ? "NOT APPLICABLE" : "PASS",
 				supported.isEmpty() ? "outside the reviewed probability scope" : String.join("; ", supported));
 
+			// Loot paired with a kill line is saved under the encounter's own name (BurrowActivityFeed); Chronicle finds it
+			// by that exact name, so the boss identity must carry the catalogue name.
+			boolean named = spec0(e.key) != null && spec0(e.key).name.equals(e.name);
+			line("loot", e.key, named ? "PASS" : "FAIL", named ? "paired loot saved as '" + e.name + "' (simulated pairing)"
+				: "boss identity name differs from catalogue name '" + e.name + "'");
+			if (!named) fails++;
 			int icon = BankTabIcons.forEncounter(e.key);
 			Bosses.Spec spec = Bosses.all().get(e.key);
 			boolean ok = icon != BankTabIcons.DEFAULT && spec != null && spec.iconItemId == icon;
