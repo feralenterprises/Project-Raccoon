@@ -67,7 +67,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 	private final UiContext uiContext;
 	private final XpData data;
 	private final XpEngine engine;
-	private final XpEngine.Options o = new XpEngine.Options();
+	private final XpEngine.Options o;
 	private final Runnable textScaleChanged = this::render;
 	private final RDropdown<String> skill;
 	private final SegmentedSelector tabs;
@@ -83,6 +83,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		this.uiContext = context.ui();
 		this.data = data;
 		this.engine = new XpEngine(data);
+		o = new XpEngine.Options(context.snapshot());
 		setName("xpstash");
 		setOpaque(false);
 		setBorder(new EmptyBorder(0, 0, 6, 0));
@@ -371,8 +372,15 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		Card src = new Card(uiContext, "Resource sources");
 		src.setName("xp-sources");
 		String[][] labels = {{"bank", "Bank"}, {"vault", "Seed vault"}, {"inventory", "Inventory"}, {"bag", "Looting bag"}};
-		for (String[] l : labels)
-			src.addAll(check("source:" + l[0], l[1] + " · " + XpEngine.sourceStatus(s, l[0]), Boolean.TRUE.equals(o.sources.get(l[0])), on -> o.sources.put(l[0], on)));
+		for (String[] l : labels) {
+			String key = l[0];
+			boolean selected = Boolean.TRUE.equals(o.sources.get(key));
+			String label = l[1] + " · " + XpEngine.sourceStatus(s, key);
+			// A selected source losing evidence must remain visibly incomplete and removable.
+			if (s.scope().live() && !selected && ("vault".equals(key) || "bag".equals(key)) && XpEngine.source(s, key) == null)
+				src.addAll(text("xp-unavailable-" + key, label));
+			else src.addAll(check("source:" + key, label, selected, on -> o.sources.put(key, on)));
+		}
 		add(src);
 		Card calc = new Card(uiContext, "Calculation");
 		calc.setName("xp-calculation");

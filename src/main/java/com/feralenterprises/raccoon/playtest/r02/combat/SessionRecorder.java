@@ -15,6 +15,9 @@ import gg.feral.burrow.core.CompletedSessionHistory.RaeunSession;
 import gg.feral.burrow.core.CompletedSessionHistory.Summary;
 import gg.feral.burrow.core.SupplyUseTracker;
 import gg.feral.burrow.core.activity.CurrentActivitySnapshot;
+import gg.feral.burrow.core.activity.CurrentActivityText;
+import gg.feral.burrow.core.ActivityTotals;
+import java.time.LocalDate;
 import gg.feral.burrow.core.activity.RaeunAdapter;
 import java.io.IOException;
 import java.time.Duration;
@@ -92,6 +95,11 @@ final class SessionRecorder {
                 note("read", failure);
             }
             try {
+                login.totals = ActivityTotals.decode(storage.mergeActivity(login.account, null));
+            } catch (IOException | RuntimeException failure) {
+                note("activity totals read", failure);
+            }
+            try {
                 login.imported = storage.readLoot(login.account);
             } catch (IOException | RuntimeException failure) {
                 note("loot import read", failure);
@@ -142,6 +150,7 @@ final class SessionRecorder {
         CompletableFuture<Void> receipt = new CompletableFuture<>();
         Consumer<BurrowActivityFeed.SessionFiles> write = storage -> {
             try {
+                flushTotals(ended, storage, ended.terminalActivities, ended.terminalDate);
                 storage.open(ended.account).commit(summary);
             } catch (IOException | RuntimeException failure) {
                 note("write", failure);
@@ -221,9 +230,51 @@ final class SessionRecorder {
         if (login != null) login.countBaselines.clear();
     }
 
+    /** Session-end local day follows the legacy CurrentActivityFeed. Never infer counts from XP or login duration. */
+    void observedHistory(List<CurrentActivitySnapshot> records) {
+        Login login = active;
+        if (login == null || records.isEmpty() || records.get(0).sessionId().equals(login.queuedSession)) return;
+        LocalDate day = LocalDate.now();
+        if (submit(false, storage -> flushTotals(login, storage, records, day)))
+            login.queuedSession = records.get(0).sessionId();
+    }
+
+    private void flushTotals(Login login, BurrowActivityFeed.SessionFiles storage,
+            List<CurrentActivitySnapshot> records, LocalDate day) {
+        if (records.isEmpty()) return;
+        try {
+            byte[] saved = storage.mergeActivity(login.account, previous -> {
+                ActivityTotals merged = ActivityTotals.decode(previous);
+                boolean changed = false;
+                try {
+                    for (CurrentActivitySnapshot ended : records) changed |= merged.record(ended, day);
+                } catch (IOException failure) {
+                    throw new java.io.UncheckedIOException(failure);
+                }
+                return changed ? merged.encode() : previous;
+            });
+            login.totals = ActivityTotals.decode(saved);
+        } catch (IOException | RuntimeException failure) {
+            login.totals = null;
+            note("activity totals write", failure);
+        }
+    }
+
+    CurrentActivityText.View withTotals(CurrentActivityText.View text, CurrentActivitySnapshot snapshot) {
+        Login login = active;
+        ActivityTotals totals = login == null ? null : login.totals;
+        if (totals == null || !text.visible() || snapshot.inactive() || snapshot.sessionId().isEmpty()) return text;
+        ActivityTotals.Totals live = totals.recorded(snapshot.sessionId()) ?
+            ActivityTotals.Totals.EMPTY : ActivityTotals.of(snapshot);
+        return CurrentActivityText.withTotals(text, snapshot,
+            totals.day(snapshot.activityId(), LocalDate.now()).plus(live), totals.allTime(snapshot.activityId()).plus(live));
+    }
+
     void activities(List<CurrentActivitySnapshot> records) {
         Login login = active;
         if (login == null) return;
+        login.terminalDate = LocalDate.now();
+        login.terminalActivities = List.copyOf(records);
         for (CurrentActivitySnapshot activity : records) {
             if (activity.activeSeconds() > 0)
                 login.activities.merge(activity.displayName(), activity.activeSeconds(), Long::sum);
@@ -490,6 +541,10 @@ final class SessionRecorder {
         final Map<String, Instant> goalTimes = new LinkedHashMap<>();
         final Map<String, long[]> courseGoalCounters = new LinkedHashMap<>();
         long goalLaps, goalTreasure;
+        volatile ActivityTotals totals;
+        String queuedSession;
+        LocalDate terminalDate;
+        List<CurrentActivitySnapshot> terminalActivities = List.of();
         String activity;
         boolean goalCountersChanged;
         boolean loading;

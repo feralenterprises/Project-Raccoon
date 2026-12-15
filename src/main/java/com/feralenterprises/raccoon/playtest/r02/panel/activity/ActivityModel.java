@@ -38,7 +38,7 @@ final class ActivityModel {
 	static String dataDetails(com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope scope) {
 		return scope != null && scope.live() ? DATA_DETAILS_LIVE : DATA_DETAILS_1;
 	}
-	static final String DATA_DETAILS_2 = "Current-login scope only. Historical sessions belong in Feral Files.";
+	static final String DATA_DETAILS_2 = "Today and All time cover recorded activities since tracking began. See Feral Files for individual sessions.";
 	private static final Set<Mode> PAUSED = EnumSet.of(Mode.IDLE, Mode.BANKING, Mode.TRAVEL, Mode.PAUSED);
 	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("d MMM · HH:mm", Locale.UK).withZone(java.time.ZoneId.systemDefault());
 

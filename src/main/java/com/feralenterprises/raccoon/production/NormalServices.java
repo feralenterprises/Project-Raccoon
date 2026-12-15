@@ -130,10 +130,12 @@ final class NormalServices implements AutoCloseable {
 				clientThread.invokeLater(() -> {
 					com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Loadout captured = null;
 					try {
-						if (bound.getAsBoolean() && reader.matches(key))
-							captured = WornSetup.read(client, items, encounter, style);
+						if (bound.getAsBoolean() && reader.matches(key)) {
+							var setup = WornSetup.read(client, items, encounter, style);
+							if (reader.matches(key)) captured = setup;
+						}
 					} catch (RuntimeException unreadable) { /* never interpret an incomplete read as an empty bag */ }
-					var result = reader.matches(key) ? captured : null;
+					var result = captured;
 					javax.swing.SwingUtilities.invokeLater(() -> done.accept(bound.getAsBoolean() ? result : null));
 				});
 			}
@@ -190,7 +192,7 @@ final class NormalServices implements AutoCloseable {
 		objectives = new com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService(store, composition.fixtures()::current,
 			activity, java.time.Instant::now, NO_RECEIPT);
 		com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService goals = objectives;
-		composition.fixtures().setOnPublication(snapshot -> { if (active) goals.sync(); });
+		composition.fixtures().setOnPublication(snapshot -> { if (active) { activity.slayer(snapshot); goals.sync(); } });
 		composition.setObjectives(goals);
 		// HYBRID-SWAP-01: highlight Best in Bank gear swaps in the game inventory.
 		com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight = new com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight();
@@ -261,6 +263,8 @@ final class NormalServices implements AutoCloseable {
 	private void mountPreferences(R02Composition composition) {
 		composition.setFriendsPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences(
 			key -> config.getConfiguration(FRIENDS_GROUP, key), (key, value) -> config.setConfiguration(FRIENDS_GROUP, key, value)));
+		composition.setDropPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.DropPreferences(
+			key -> config.getConfiguration("raccoonDropTargets", key), (key, value) -> config.setConfiguration("raccoonDropTargets", key, value)));
 		composition.setOutfitPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences(
 			key -> config.getConfiguration(OUTFIT_GROUP, key), (key, value) -> config.setConfiguration(OUTFIT_GROUP, key, value)));
 		new com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferences(key -> {

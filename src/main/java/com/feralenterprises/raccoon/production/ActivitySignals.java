@@ -24,6 +24,8 @@ final class ActivitySignals {
 	private final Map<String, Integer> activityXp = new LinkedHashMap<>();
 	private String activityAccount;
 	private long activityEventId;
+	// Object identity distinguishes a repeated callback from two identical legitimate drops.
+	private final java.util.ArrayDeque<LootReceived> recentLoot = new java.util.ArrayDeque<>();
 	private long tick;
 
 	ActivitySignals(Client client, ItemManager items, ActivityFeed feed) {
@@ -35,6 +37,7 @@ final class ActivitySignals {
 	void gameState(GameState state) {
 		if (state == GameState.LOGIN_SCREEN || state == GameState.LOGIN_SCREEN_AUTHENTICATOR) {
 			activityAccount = null;
+			recentLoot.clear();
 			activityXp.clear();
 			feed.logout();
 		} else if (state == GameState.LOADING) {
@@ -104,6 +107,7 @@ final class ActivitySignals {
 		String key = LiveObservation.accountKey(hash);
 		if (!key.equals(activityAccount)) {
 			activityAccount = key;
+			recentLoot.clear();
 			activityXp.clear();
 			feed.login(key, tick);
 			for (Skill s : Skill.values()) {
@@ -119,6 +123,9 @@ final class ActivitySignals {
 	void loot(LootReceived event) {
 		if (event.getType() == null
 			|| (!"NPC".equals(event.getType().name()) && !"EVENT".equals(event.getType().name())) || event.getItems() == null || !activityBound()) return;
+		for (LootReceived seen : recentLoot) if (seen == event) return;
+		recentLoot.addLast(event);
+		if (recentLoot.size() > 64) recentLoot.removeFirst();
 		Map<Integer, Integer> items = new LinkedHashMap<>();
 		Map<Integer, String> names = new LinkedHashMap<>();
 		for (ItemStack item : event.getItems()) {

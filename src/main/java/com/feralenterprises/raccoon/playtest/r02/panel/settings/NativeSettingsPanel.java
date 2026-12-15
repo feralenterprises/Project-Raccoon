@@ -156,7 +156,8 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 
 		Card intelligence = new Card(ui, "Account Intelligence");
 		accountNotice = note("Log in to see what TPT has read from your account.");
-		intelligence.addAll(accountNotice, accountRows);
+		intelligence.addAll(note("After login on eligible worlds, TPT automatically looks up your character name through RuneLite’s public Hiscores service for boss counts."),
+			accountNotice, accountRows);
 		accountRows.setVisible(false);
 		accountRows.add(heading("Account Capture"));
 		skills = evidence("skills", "Skills are verified when their readings are available from the game.");

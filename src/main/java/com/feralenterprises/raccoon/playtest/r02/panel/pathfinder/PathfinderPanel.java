@@ -92,7 +92,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		goals.onChange(this::render);
 		// An atlas window left open across a log-out or world hop comes back to this page (and this account's climb).
 		if (ascentMode() && AscentWindow.waiting()) {
-			atlas = new AscentAtlas(uiContext, goals);
+			atlas = new AscentAtlas(uiContext, goals, context::requestResync);
 			if (!atlas.resumeOpenWindow()) { atlas.dispose(); atlas = null; }
 		}
 		context.onSnapshot(this::onSnapshot);
@@ -132,7 +132,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 			s.filter = filter;
 			s.tab = AscentState.Tab.LEDGER;
 		}
-		if (atlas == null) atlas = new AscentAtlas(uiContext, goals);
+		if (atlas == null) atlas = new AscentAtlas(uiContext, goals, context::requestResync);
 		if (GraphicsEnvironment.isHeadless()) { if (filter != null) goals.ascentChanged(); return; }
 		atlas.showAtlas(SwingUtilities.getWindowAncestor(this), filter == null ? id : null);
 		if (filter != null) goals.ascentChanged();
