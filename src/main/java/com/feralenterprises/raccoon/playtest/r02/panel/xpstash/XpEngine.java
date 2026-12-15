@@ -36,6 +36,13 @@ final class XpEngine {
 		final Set<String> ignored = new HashSet<>();
 		final Map<String, Set<Integer>> pieces = new HashMap<>();
 
+		// Without a vault observation the old default made every live bank calculation
+		// incomplete, so the secondary limit could never apply until the player intervened.
+		Options(FixtureSnapshot initial) {
+			this();
+			if (initial.scope().live() && source(initial, "vault") == null) sources.put("vault", false);
+		}
+
 		Options() {
 			sources.put("bank", true);
 			sources.put("vault", true);
