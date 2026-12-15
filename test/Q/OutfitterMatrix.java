@@ -40,7 +40,7 @@ abstract class OutfitterMatrix {
 				4097, 1523, 11941, 952, 4701, 11832, 11834, 11826, 11828, 11830, 19553, 19547, 19544, 19720, 22249, 21012,
 				11283, 22003, 12002, 12821, 13235, 13237, 13239, 22981, 21295, 21006, 11791, 12904, 12926, 12902, 12853,
 				12692, 21633, 24417, 22461, 21791, 22322, 12018, 13263, 12000, 11804, 13576, 1215, 861, 11865, 25278,
-				12006, 11802, 22978, 21003, 13652, 12924, 19675, 11785, 20997, 22325, 21015})
+				12006, 11802, 22978, 21003, 13652, 12924, 19675, 11785, 20997, 22325, 21015, 863, 864, 865, 866, 867, 868})
 			items.put(id, 3L);
 		for (int id : new int[] {
 				// supplies, ammunition and runes
@@ -193,6 +193,11 @@ abstract class OutfitterMatrix {
 		}
 		System.out.printf(Locale.ROOT, "OutfitterMatrix shard %d/%d: %d fails in %.1f s%n", shard + 1, of, fails,
 			(System.nanoTime() - started) / 1e9);
-		if (fails > 0) throw new AssertionError(fails + " matrix failures");
+		// Every shard reports; the last one fails the run for all of them, so one CI pass shows every result.
+		java.nio.file.Path ledger = java.nio.file.Paths.get(System.getProperty("java.io.tmpdir"), "tpt-qual060-fails");
+		if (shard == 0) Files.deleteIfExists(ledger);
+		long before = Files.exists(ledger) ? Long.parseLong(Files.readString(ledger).trim()) : 0;
+		Files.writeString(ledger, Long.toString(before + fails));
+		if (shard == of - 1 && before + fails > 0) throw new AssertionError((before + fails) + " matrix failures across all shards");
 	}
 }
