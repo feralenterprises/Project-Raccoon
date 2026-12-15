@@ -44,7 +44,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	private final RouteContext context;
 	private final Art art;
 	private final BufferedImage rogue = ActivityInputs.bundledRogue();
-	private final SectionRows opportunity, spotlight, dashboard, notes, options, tips;
+	private final SectionRows opportunity, spotlight, dashboard, notes, options;
 	/** Gate C: the Waystation kit when attached (else null and Home keeps its R02 layout exactly). */
 	private final com.feralenterprises.raccoon.ui.waystation.Waystation ws;
 	/** Gate C (Waystation only): Current Activity and Last Completed get their own cards, from the same records. */
@@ -96,7 +96,6 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		dashboard.body.add(AdventureUi.rows(skillMeter));
 		activityCard = ws == null ? null : section("home-activity-card", "Current Activity", false);
 		lastDone = ws == null ? null : section("home-last", "Last Completed", false);
-		tips = section("home-tips", "Did You Know?", false);
 		signIn = new Label(context.ui(), "Sign in to see your activity, account reminders, and achievements.",
 			Style.SMALL, AdventureUi.HEAD);
 		signIn.setName("home-sign-in");
@@ -111,13 +110,11 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			add(dashboard.section);
 			add(notes.section);
 			add(options.section);
-			add(tips.section);
 		} else {
 			add(dashboard.section);
 			add(notes.section);
 			add(options.section);
 			add(spotlight.section);
-			add(tips.section);
 		}
 
 		context.ui().addChangeListener(layoutChanged);
@@ -247,7 +244,6 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 				rows.add(new Entry(row.id, row.title, row.summary, row.detail, row.itemId, null, row.skill, null));
 			}
 		}
-		HomeTips.Tip tip = HomeTips.at(now);
 		if (!personal) goalLink = null;
 		skillMeter.setVisible(hasMilestone);
 		// Waystation: a goal still waiting for evidence shows the unknown pattern, never an invented zero.
@@ -265,7 +261,6 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		options.update(shortcuts);
 		spotlight.update(winRows);
 		dashboard.update(rows);
-		tips.update(List.of(new Entry("home-tip", tip.title, null, tip.answer, tip.itemId, null)));
 	}
 
 	private void addActivity(List<Entry> rows, FixtureSnapshot snapshot, ActivityFeed.View view) {
