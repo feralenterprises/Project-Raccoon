@@ -190,7 +190,7 @@ final class NormalServices implements AutoCloseable {
 		objectives = new com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService(store, composition.fixtures()::current,
 			activity, java.time.Instant::now, NO_RECEIPT);
 		com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveService goals = objectives;
-		composition.fixtures().setOnPublication(snapshot -> { if (active) goals.sync(); });
+		composition.fixtures().setOnPublication(snapshot -> { if (active) { activity.slayer(snapshot); goals.sync(); } });
 		composition.setObjectives(goals);
 		// HYBRID-SWAP-01: highlight Best in Bank gear swaps in the game inventory.
 		com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight highlight = new com.feralenterprises.raccoon.playtest.r02.shared.SwapHighlight();
