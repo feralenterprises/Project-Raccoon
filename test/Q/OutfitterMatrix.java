@@ -83,6 +83,16 @@ abstract class OutfitterMatrix {
 		return total;
 	}
 
+	private static int prayer(Plan p) {
+		int total = 0;
+		for (Cell c : p.gear) {
+			if (c.kind != Cell.Kind.OWNED || c.itemId <= 0) continue;
+			GearItem g = TptOptimizerBridge.catalogEntryFor(c.itemId);
+			if (g != null) total += g.getPrayerBonus();
+		}
+		return total;
+	}
+
 	private static boolean usable(Plan p) {
 		return p != null && p.gear.size() == 11 && p.status != Plan.Status.NOT_VIABLE && p.status != Plan.Status.OFF
 			&& p.status != Plan.Status.INSUFFICIENT_EVIDENCE && p.gear.get(4).kind == Cell.Kind.OWNED;
@@ -143,8 +153,12 @@ abstract class OutfitterMatrix {
 				}
 				Plan dps = plans.get(Mode.DPS), def = plans.get(Mode.DEFENSIVE), bal = plans.get(Mode.BALANCED);
 				if (usable(dps) && usable(def)) {
-					boolean ordered = defence(def) + 5 >= defence(dps);
-					line("objective-order", e.key, ordered ? "PASS" : "FAIL", "defence DPS " + defence(dps) + " ≤ Defensive " + defence(def));
+					// The encounter objective weighs armour and prayer (EncounterObjective): Defensive may trade armour
+					// for prayer where a protection prayer covers the hit (Giant Mole), but never give up both.
+					boolean armour = defence(def) + 5 >= defence(dps), prayerUp = prayer(def) > prayer(dps);
+					boolean ordered = armour || prayerUp;
+					line("objective-order", e.key, ordered ? "PASS" : "FAIL", "DPS defence " + defence(dps) + " prayer " + prayer(dps)
+						+ " → Defensive defence " + defence(def) + " prayer " + prayer(def) + (armour ? "" : " (prayer-weighted trade)"));
 					if (!ordered) fails++;
 				}
 				if (usable(bal)) {
