@@ -80,7 +80,7 @@ final class ZulrahVenomManagement {
         boolean stock=allocation.casts()==CURE_BUDGET*2;
         if(powered && access && stock) {
             if(!allocation.pouch().isEmpty() && cells.stream().noneMatch(c->LoadoutInventory.packed(c) && c.shown().id()==pouch.itemId()))
-                if(!pack(cells,remaining,new Item(pouch.itemId(),"Rune pouch",1),"Observed carried pouch: includes Cure Me rune budget",blockers))return;
+                if(!pack(cells,remaining,new Item(pouch.itemId(),RunePouchEvidence.label(pouch.itemId()),1),"Observed carried pouch: includes Cure Me rune budget",blockers))return;
             for(int id:new TreeSet<>(allocation.loose().keySet())) {
                 int count=allocation.loose().get(id);int at=-1;
                 for(int i=0;i<cells.size();i++)if(LoadoutInventory.packed(cells.get(i)) && cells.get(i).shown().id()==id){at=i;break;}

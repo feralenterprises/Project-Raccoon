@@ -176,7 +176,7 @@ public final class WildernessDeathRisk {
     static final long FIRE_CAPE_REPAIR = 150_000L;
 
     boolean repairableInPvp(int id, Map<Integer, String> names) {
-        if (capturedKeptInPvp(id) || (id != FIRE_CAPE && !lockedByName(names.get(id)))) return false;
+        if (capturedKeptInPvp(id) || (id != FIRE_CAPE && !RunePouchEvidence.locked(id) && !lockedByName(names.get(id)))) return false;
         for (boolean beyond : new boolean[]{false, true}) {
             var fate = table.fate(id, new DeathKeepRuleTable.FateKey(true, beyond, ironman));
             if (fate != null && (!fate.usable()
@@ -267,6 +267,13 @@ public final class WildernessDeathRisk {
      */
     public Judgement judge(int id, long quantity, Map<Integer, String> names, long owned) {
         if (capturedKeptInPvp(id)) return new Judgement(Reacquire.SAFE, "kept unchanged in both Wilderness level scopes (your captures)");
+        if (RunePouchEvidence.isPouch(id)) {
+            if (!RunePouchEvidence.locked(id) || !repairableInPvp(id,names))
+                return new Judgement(Reacquire.HARD,"pouch is unlocked or protection conflicts with observed death rules");
+            boolean within = accountMode==AccountModePreference.Mode.IRONMAN || budgetPerItem>=500_000L;
+            return new Judgement(within ? Reacquire.EASY : Reacquire.HARD,
+                "Allow 500,000 GP for possible deep Wilderness repair.");
+        }
         if (repairableInPvp(id, names)) {
             String reason = id == FIRE_CAPE
                 ? "retained broken if unprotected in PvP; Perdu repair 150,000 GP"
@@ -524,6 +531,8 @@ public final class WildernessDeathRisk {
 }
 
     private LossEstimate estimateLoss(Map<Integer, Integer> carried, Map<Integer, String> names, int slots) {
+        if (carried.keySet().stream().anyMatch(RunePouchEvidence::isPouch))
+            return new LossEstimate(null,"pouch contents and repair costs are separate from carried item prices");
         if (prices.isEmpty()) return new LossEstimate(null, "no price snapshot");
         List<Long> protectedCandidates = new ArrayList<>();
         long total = 0;

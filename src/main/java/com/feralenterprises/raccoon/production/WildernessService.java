@@ -145,7 +145,12 @@ final class WildernessService extends WildernessSettings {
 		pricedBank = accepted;
 		if (accepted == null) return kit;
 		Map<Integer, Long> prices = new HashMap<>();
-		for (int id : accepted.items.keySet()) {
+		// A carried pouch can contain rune types that have no loose stack in the accepted bank.
+		java.util.Set<Integer> priceIds = new java.util.HashSet<>(accepted.items.keySet());
+		for (var family : gg.feral.burrow.inventory.SupplyCatalog.families())
+			if (family.role()==gg.feral.burrow.inventory.SupplyCatalog.Role.RUNES)
+				for (var rune : family.items()) priceIds.add(rune.id());
+		for (int id : priceIds) {
 			try { long p = items.getItemPrice(id); if (p > 0) prices.put(id, p); }
 			catch (RuntimeException unpriced) { /* unknown price: treated as over budget, never as free */ }
 		}

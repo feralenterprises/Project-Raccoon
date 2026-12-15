@@ -49,7 +49,14 @@ final class SpellRuneAllocation {
                 for(int id:new TreeSet<>(COMBINATIONS.keySet()))if(COMBINATIONS.get(id).contains(element))
                     spend(id,need.getOrDefault(element,0),COMBINATIONS.get(id),need,l,p,usedL,usedP);
             }
-            if(need.values().stream().allMatch(x->x<=0))return new Allocation(casts,Map.copyOf(usedL),Map.copyOf(usedP));
+            if(need.values().stream().allMatch(x->x<=0)) {
+                // If loose runes alone fund the same casts in as few slots, spare the pouch.
+                if (!usedP.isEmpty()) {
+                    var without=allocate(perCast,casts,loose,Map.of());
+                    if (without.casts()==casts && without.loose().size()<=usedL.size()+1) return without;
+                }
+                return new Allocation(casts,Map.copyOf(usedL),Map.copyOf(usedP));
+            }
         }
         return new Allocation(0,Map.of(),Map.of());
     }

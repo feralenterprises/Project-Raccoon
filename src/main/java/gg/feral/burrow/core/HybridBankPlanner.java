@@ -183,7 +183,7 @@ final class HybridBankPlanner {
                 supplies.removeIf(i->runeBudget.containsKey(i.id()));
                 allocation.loose().forEach((id,count)->supplies.add(new Item(id,RexSpellCosts.name(id),count)));
                 if(!allocation.pouch().isEmpty()) {
-                    Item item=new Item(pouch.itemId(),"Rune pouch",1);
+                    Item item=new Item(pouch.itemId(),RunePouchEvidence.label(pouch.itemId()),1);
                     place(inv,new SupplyCell(item,item,SupplyStatus.STOCKED,
                         "Carried pouch: observed rune contents cover selected spell; not loose bank stock"),blockers);
                     remaining.computeIfPresent(pouch.itemId(),(id,count)->count>1?count-1:null);

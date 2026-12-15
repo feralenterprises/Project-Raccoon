@@ -448,6 +448,10 @@ default: throw new IncompatibleClassChangeError();
         // Protection is verified only for items the captures settle. Anything the kit relies on that is merely
         // expected (Wiki rule, GE value) or unknown keeps the plan PROVISIONAL and is named for the owner.
         List<String> protectionChecks=new ArrayList<>();
+        if ("Scorpia".equals(boss)) {
+            String pouch=RunePouchEvidence.wildernessNote(evidence,context,budget,risk);
+            if (pouch!=null) protectionChecks.add(pouch);
+        }
         List<Integer> relied=new ArrayList<>();
         for(int id:kit.kept()) if(wears(budget,id)) relied.add(id);
         for(var e:report.fates().entrySet())
@@ -793,17 +797,14 @@ default: throw new IncompatibleClassChangeError();
      * Rune pouch = 12791. A locked upgraded pouch is preferred when observed.
      */
     static boolean runePouchReference(Item item) {
-        return item!=null && (item.id()==12791 || item.id()==24416
-            || item.id()==27281 || item.id()==27509);
+        return item!=null && RunePouchEvidence.isPouch(item.id());
     }
 
     static Optional<Item> preferredObservedRunePouch(Item planned,Map<Integer,Integer> stock) {
         if(!runePouchReference(planned) || stock==null)return Optional.empty();
         int[] ids={27509,27281,24416,12791};
-        String[] labels={"Divine rune pouch (l)","Divine rune pouch",
-            "Rune pouch (l)","Rune pouch"};
-        for(int i=0;i<ids.length;i++)
-            if(stock.getOrDefault(ids[i],0)>0)return Optional.of(new Item(ids[i],labels[i],1));
+        for(int id:ids)
+            if(stock.getOrDefault(id,0)>0)return Optional.of(new Item(id,RunePouchEvidence.label(id),1));
         return Optional.empty();
     }
 
@@ -1054,8 +1055,19 @@ default: throw new IncompatibleClassChangeError();
             if (BossSupplyBudget.iceSacks(boss,spell,remaining))
                 combatRunes=Map.of(BossSupplyBudget.ICE_SACK,1);
         }
-        if (combatRunes != null && !EngineInventory.applies(boss, method))
-            BossSupplyBudget.reserveSpellRunes(plannedInv, combatRunes);
+        var carriedPouch = RunePouchEvidence.forSpell(boss,method,evidence,ctx);
+        var funded = carriedPouch.covered(combatRunes);
+        if (combatRunes != null && !EngineInventory.applies(boss, method)) {
+            // Allocate one real pouch cell in place of the covered stacks. Keep all other rune requirements.
+            if (!funded.isEmpty()) {
+                int id=carriedPouch.itemId();
+                plannedInv.replaceAll(it -> runePouchReference(it) || it!=null && funded.contains(it.id()) ? null : it);
+                BossSupplyBudget.reserve(plannedInv,new Item(id,RunePouchEvidence.label(id),1));
+            }
+            Map<Integer,Integer> loose=new TreeMap<>(combatRunes);
+            loose.keySet().removeAll(funded);
+            BossSupplyBudget.reserveSpellRunes(plannedInv,loose);
+        }
         int used=0;
         boolean runePouchPacked=false;
         List<String> omittedRunes=new ArrayList<>();
@@ -1116,16 +1128,18 @@ default: throw new IncompatibleClassChangeError();
             }
             int need = Math.max(1, planned.amount());
             if (runePouchReference(planned)) {
-                var pouch=preferredObservedRunePouch(planned,remaining);
+                var pouch=!funded.isEmpty() && remaining.getOrDefault(carriedPouch.itemId(),0)>0
+                    ? Optional.of(planned) : preferredObservedRunePouch(planned,remaining);
                 if (pouch.isPresent()) {
                     Item chosen=pouch.get();
                     allocate(remaining,chosen.id(),1);
                     inv.add(new SupplyCell(planned,chosen,SupplyStatus.STOCKED,
-                        chosen.id()==planned.id()?"Exact owned rune pouch":
-                        "Observed owned pouch preferred over the Wiki reference: "+chosen.name()));
+                        chosen.name()+" · "+(RunePouchEvidence.locked(chosen.id())?"locked":"unlocked")
+                        +" · "+RunePouchEvidence.capacity(chosen.id())+" types"
+                        +(funded.isEmpty()?" · verify support runes":" · covers "+funded.size()+" combat rune stacks")));
                     runePouchPacked=true;
                     used++;
-                    if (planned.id()==27281 && (chosen.id()==12791 || chosen.id()==24416))
+                    if (RunePouchEvidence.capacity(planned.id())>RunePouchEvidence.capacity(chosen.id()))
                         checks.add("Rune pouch: owned regular pouch holds three rune types, not the four listed for the Wiki Divine pouch; verify rune requirements");
                     continue;
                 }
@@ -1275,7 +1289,7 @@ default: throw new IncompatibleClassChangeError();
         // TPT-INV2-20261107: verified entry mechanics (Kree'arra grapple + crossbow) as stage-checked travel gear.
         // The combat equipment above is never changed; travel items take free cells (else plain-food cells).
         var trip=TripAccess.apply(boss,gear,inv,remaining,evidence,ctx,names);
-        BossSupplyBudget.reviewSpell(spell, combatRunes, inv, blockers, checks);
+        BossSupplyBudget.reviewSpell(spell, combatRunes, inv, blockers, checks, carriedPouch);
         blockers.addAll(trip.blockers()); checks.addAll(trip.checks()); options.addAll(trip.notes());
         used=(int)inv.stream().filter(c -> gg.feral.burrow.Java11Compat.on(c.status(), __sel30 -> { switch (__sel30) {
 case STOCKED: case LOWER_DOSE: case SHORT: case QUANTITY_UNSPECIFIED: case SWITCH_OWNED: case SWITCH_REQUIREMENT_UNMET: return c.shown()!=null && c.shown().id()>0;
@@ -1352,7 +1366,7 @@ default: return false;
         var meta=Final06ProfileMetadata.find(boss,method,tier);
         if(meta==null)return;
         if(!meta.spells().isEmpty() || !meta.runePouchContents().isEmpty())
-            checks.add("Method: confirm "+meta.spellbook()+" spellbook, spell unlocks and rune/charge budget; these are not observed by the account feed");
+            checks.add("Method: confirm "+meta.spellbook()+" spellbook, spell unlocks and any unverified rune or charge requirements");
         // Offensive prayer recommendations are optional DPS advice. Keep the profile guidance
         // for display, but never turn an unobserved unlock into a VERIFY verdict.
     }

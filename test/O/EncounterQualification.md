@@ -28,6 +28,14 @@ The cutoff of +8 Magic defence per slot is a conservative tuning choice. A switc
 
 A separate Swing test with three spell rune stacks has space for just the body. Changing the policy on the same bank drops that body and preserves all three rune stacks. The remaining Wilderness profiles were checked for the same armour references. Only Scorpia uses these pieces as escape switches. Combat swaps and route tools keep their existing rules.
 
+## Rune pouch qualification
+
+[Reproducible cases](RunePouchQualification.java) exercise regular, divine and Trouver-locked pouches. Item identity comes from the physical item ID. Current carried rune types and counts come from the client’s rune pouch varbits and rune enum. Banked pouches establish identity and lock status only. Changing the contents retires the old plan. Pouch contents stay separate from bank ownership, bank withdrawals and saved account data.
+
+For Scorpia a pouch has to replace at least two full combat rune stacks. A synthetic Fire Surge setup replaces three stacks with one carried locked pouch, freeing two slots for blighted food. Partial stacks receive no credit toward this slot-saving rule. Ice sacks that already fund an ice spell need no pouch. Other guide setups can retain a pouch for support spells, with a reminder to verify its contents.
+
+The Wilderness policy checks the physical lock, conflicting death evidence and every rune stack, including unused runes. Main accounts allow for a possible 500,000 GP deep Wilderness repair under the per-item limit. Ironman plans check spare runes in a current bank. The [lock](https://oldschool.runescape.wiki/w/Locked) does not protect [stored runes](https://oldschool.runescape.wiki/w/Rune_pouch) in PvP. Exact death costs and escape success remain unverified.
+
 ## Encounter decisions
 
 | Encounter | Decision and important constraint | Balanced loss ceiling |

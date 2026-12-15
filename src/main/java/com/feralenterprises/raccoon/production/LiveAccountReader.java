@@ -12,7 +12,9 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.events.ItemContainerChanged;
+import gg.feral.burrow.core.RunePouchEvidence;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.ItemManager;
 
 /** Client-thread account readings. Bank data requires the existing multi-tick witness. */
@@ -65,6 +67,20 @@ final class LiveAccountReader {
 		read();
 	}
 
+	private static final int[] POUCH_TYPE = {VarbitID.RUNE_POUCH_TYPE_1,VarbitID.RUNE_POUCH_TYPE_2,
+		VarbitID.RUNE_POUCH_TYPE_3,VarbitID.RUNE_POUCH_TYPE_4};
+	private static final int[] POUCH_COUNT = {VarbitID.RUNE_POUCH_QUANTITY_1,VarbitID.RUNE_POUCH_QUANTITY_2,
+		VarbitID.RUNE_POUCH_QUANTITY_3,VarbitID.RUNE_POUCH_QUANTITY_4};
+
+	private RunePouchEvidence pouch() {
+		try {
+			return RunePouchEvidence.read(inventory, i -> client.getVarbitValue(POUCH_TYPE[i]),
+				i -> client.getVarbitValue(POUCH_COUNT[i]), type -> client.getEnum(net.runelite.api.EnumID.RUNEPOUCH_RUNE).getIntValue(type));
+		} catch (RuntimeException unavailable) {
+			return RunePouchEvidence.UNKNOWN;
+		}
+	}
+
 	private void read() {
 		long identity = currentIdentity();
 		if (identity == -1) {
@@ -99,7 +115,8 @@ final class LiveAccountReader {
 		}
 		BankCapture.Accepted accepted = bank.accepted();
 		boolean current = open && accepted != null && !bank.awaitingWitness();
-		if (last != null && !dirty && last.bankCurrent() == current
+		RunePouchEvidence pouch = pouch();
+		if (last != null && !dirty && last.bankCurrent() == current && last.runePouch().equals(pouch)
 			&& (last.equipment() != null || AccountReads.read(client.getItemContainer(InventoryID.WORN)) == null)
 			&& (last.inventory() != null || AccountReads.read(client.getItemContainer(InventoryID.INV)) == null)) return;
 		String key = LiveObservation.accountKey(account);
@@ -112,7 +129,7 @@ final class LiveAccountReader {
 			return;
 		}
 		dirty = false;
-		last = last.toBuilder(now).bankCurrent(current).build();
+		last = last.toBuilder(now).bankCurrent(current).runePouch(pouch).build();
 		dispatch.live(last);
 	}
 

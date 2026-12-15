@@ -676,7 +676,8 @@ public final class FeralGearLabBestBank {
         }
         if (phaseTarget == null && cls == CombatClass.MAGIC && out.result != null) {
             var initial = out.result.getLoadout();
-            if (initial.getSpell() != null && !spellBudgetMet(request.monster, initial, trusted)) {
+            var pouch = RunePouchEvidence.forSpell(boss,method,evidence,ctx);
+            if (initial.getSpell() != null && !spellBudgetMet(request.monster, initial, trusted, pouch)) {
                 // Cheaper autocasts must be checked per owned weapon: elemental staves can
                 // cover different rune deficits. A spell list based only on the first weapon
                 // can hide a stronger, affordable setup on another owned staff.
@@ -687,23 +688,23 @@ public final class FeralGearLabBestBank {
                     String name = spell.getLowerName();
                     if (weapon != null && spell.castableWith(weapon.getCombatId())
                         && (phaseSpells.isEmpty() || phaseSpells.contains(name))
-                        && BossSupplyBudget.coversSpell(request.monster, name, weapon.getName(), shield == null ? null : shield.getName(), trusted))
+                        && BossSupplyBudget.coversSpell(request.monster, name, weapon.getName(), shield == null ? null : shield.getName(), trusted, pouch))
                         affordable.add(name);
                 }
                 if (!affordable.isEmpty()) {
                     request.phaseSpells = affordable;
                     var stocked = optimizeCurrent(request);
-                    if (stocked.result != null && spellBudgetMet(request.monster, stocked.result.getLoadout(), trusted)) {
+                    if (stocked.result != null && spellBudgetMet(request.monster, stocked.result.getLoadout(), trusted, pouch)) {
                         out = stocked;
                         notes.add("Spell fallback: a lower-cost setup meets the " + BossSupplyBudget.MIN_ATTACKS + "-cast stock floor.");
                     }
                 }
-                out = affordableMagicAlternatives(request, out, initial, trusted, phaseSpells);
+                out = affordableMagicAlternatives(request, out, initial, trusted, phaseSpells, pouch);
                 // 2) Still unmet: do not leave a rune-hungry staff labelled Best in Bank when an owned
                 // powered staff (trident, sang, etc.) can fight without that rune budget. Same pattern as
                 // HybridBankPlanner's Zulrah magic powered-staff alternative, applied to single-target BiB.
                 if (out.result != null && out.result.getLoadout().getSpell() != null
-                    && !spellBudgetMet(request.monster, out.result.getLoadout(), trusted)) {
+                    && !spellBudgetMet(request.monster, out.result.getLoadout(), trusted, pouch)) {
                     Map<Integer,Long> poweredHoldings = new TreeMap<>();
                     boolean removedSpellWeapon = false, hasPowered = false;
                     for (var e : holdings.entrySet()) {
@@ -725,7 +726,7 @@ public final class FeralGearLabBestBank {
                         request.phaseSpells = Set.of();
                         request.holdings = poweredHoldings;
                         var powered = optimizeCurrent(request);
-                        if (powered.result != null && spellBudgetMet(request.monster, powered.result.getLoadout(), trusted)) {
+                        if (powered.result != null && spellBudgetMet(request.monster, powered.result.getLoadout(), trusted, pouch)) {
                             out = powered;
                             notes.add("Powered-staff fallback: owned runes cannot cover the autocast setup; using a powered staff instead");
                         } else {
@@ -879,23 +880,23 @@ public final class FeralGearLabBestBank {
             : String.format(Locale.ROOT, "%s · next owned: %s, %.2f DPS", picked, name, other);
     }
 
-    private static boolean spellBudgetMet(String target, Loadout loadout, Map<Integer,Integer> stock) {
+    private static boolean spellBudgetMet(String target, Loadout loadout, Map<Integer,Integer> stock, RunePouchEvidence pouch) {
         if (loadout.getSpell() == null) return true;
         var weapon = loadout.getWeapon();
         var shield = loadout.get(Slot.SHIELD);
         return BossSupplyBudget.coversSpell(target, loadout.getSpell().getLowerName(), weapon == null ? null : weapon.getName(),
-            shield == null ? null : shield.getName(), stock);
+            shield == null ? null : shield.getName(), stock, pouch);
     }
 
     /** Constrained searches by the same FGL engine; no separate equipment scorer or unowned candidates. */
     private static TptOptimizerBridge.Outcome affordableMagicAlternatives(TptOptimizerBridge.Request request,
-            TptOptimizerBridge.Outcome current, Loadout initial, Map<Integer,Integer> stock, Set<String> phaseSpells) {
+            TptOptimizerBridge.Outcome current, Loadout initial, Map<Integer,Integer> stock, Set<String> phaseSpells, RunePouchEvidence pouch) {
         var savedLocks = request.locks;
         var savedSpells = request.phaseSpells;
         var requiredWeapon = savedLocks.get(Slot.WEAPON);
         if (requiredWeapon == null && request.reference != null)
             requiredWeapon = request.reference.locks().get(Slot.WEAPON);
-        TptOptimizerBridge.Outcome best = current.result != null && spellBudgetMet(request.monster, current.result.getLoadout(), stock)
+        TptOptimizerBridge.Outcome best = current.result != null && spellBudgetMet(request.monster, current.result.getLoadout(), stock, pouch)
             ? current : null;
         var shield = initial.get(Slot.SHIELD);
         Set<Integer> searched = new HashSet<>();
@@ -914,7 +915,7 @@ public final class FeralGearLabBestBank {
                     if (spell.castableWith(weapon.getCombatId())
                         && (phaseSpells.isEmpty() || phaseSpells.contains(spell.getLowerName()))
                         && BossSupplyBudget.coversSpell(request.monster, spell.getLowerName(), weapon.getName(),
-                            shield == null ? null : shield.getName(), stock)) affordable.add(spell.getLowerName());
+                            shield == null ? null : shield.getName(), stock, pouch)) affordable.add(spell.getLowerName());
                 if (affordable.isEmpty()) continue;
                 var locks = new EnumMap<Slot,SlotLock>(Slot.class);
                 locks.putAll(savedLocks);
@@ -923,7 +924,7 @@ public final class FeralGearLabBestBank {
                 request.phaseSpells = affordable;
                 var candidate = optimizeCurrent(request);
                 // Recheck the actual optimized offhand; never infer its rune savings from the old set.
-                if (candidate.result != null && spellBudgetMet(request.monster, candidate.result.getLoadout(), stock)
+                if (candidate.result != null && spellBudgetMet(request.monster, candidate.result.getLoadout(), stock, pouch)
                     && (best == null || candidate.result.wornDps().getDps() > best.result.wornDps().getDps() + 1e-9)) best = candidate;
             }
         } finally {

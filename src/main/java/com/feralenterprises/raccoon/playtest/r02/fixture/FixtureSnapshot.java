@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.fixture;
 
+import gg.feral.burrow.core.RunePouchEvidence;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -85,6 +86,8 @@ public final class FixtureSnapshot {
 	private final AccountMaintenance maintenance;
 	private final Evidence<Boolean> membersWorld;
 	private final Evidence<Boolean> bankOpen;
+	private final RunePouchEvidence runePouch;
+	public RunePouchEvidence runePouch() { return runePouch; }
 	private final Map<String, Evidence<Integer>> goalProgress;
 	private final Map<Integer, ObservedItem> observedItems;
 	private final Evidence<Integer> questPoints;
@@ -124,6 +127,7 @@ public final class FixtureSnapshot {
 		archiveAvailable = b.archiveAvailable;
 		maintenance = scope.live() ? b.maintenance : AccountMaintenance.UNKNOWN;
 		membersWorld = b.membersWorld;
+		runePouch = b.runePouch;
 		bankOpen = b.bankOpen;
 		goalProgress = Collections.unmodifiableMap(new LinkedHashMap<>(b.goalProgress));
 		observedItems = Collections.unmodifiableMap(new LinkedHashMap<>(b.observedItems));
@@ -282,6 +286,8 @@ public final class FixtureSnapshot {
 		private Evidence<Boolean> membersWorld = Evidence.unknown();
 		public Builder membersWorld(Evidence<Boolean> e) { membersWorld = Objects.requireNonNull(e); return this; }
 		private Evidence<Boolean> bankOpen = Evidence.unknown();
+		private RunePouchEvidence runePouch = RunePouchEvidence.UNKNOWN;
+		public Builder runePouch(RunePouchEvidence value) { runePouch = Objects.requireNonNull(value); return this; }
 		public Builder bankOpen(Evidence<Boolean> e) { bankOpen = Objects.requireNonNull(e); return this; }
 		private final Map<String, Evidence<Integer>> goalProgress = new LinkedHashMap<>();
 		private final Map<Integer, ObservedItem> observedItems = new LinkedHashMap<>();

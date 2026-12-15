@@ -66,6 +66,7 @@ public final class LiveSnapshots {
 		if (o.banking()) b.activity(new ActivityObservation(ActivityObservation.Mode.BANKING, null, null,
 			o.observedAt(), null, 0, Evidence.unavailable()));
 		if (o.membersWorld() != null) b.membersWorld(Evidence.verified(o.membersWorld(), o.observedAt(), "Game client world type"));
+		b.runePouch(o.runePouch());
 		b.bankOpen(Evidence.verified(o.bankCurrent(), o.observedAt(), "Game client bank interface"));
 		int known = 0, missing = 0;
 		boolean useSaved = saved != null && AccountStore.skillsConsistent(saved, o);

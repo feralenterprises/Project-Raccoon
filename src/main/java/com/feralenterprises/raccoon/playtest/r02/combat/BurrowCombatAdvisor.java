@@ -812,7 +812,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		Map<String, String> quests = new LinkedHashMap<>();
 		s.verifiedQuests().forEach((name, state) -> quests.put(name,
 			state == com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE ? "FINISHED" : state.name()));
-		return new AccountContext(levels(s), quests, gg.feral.burrow.core.RunePouchEvidence.UNKNOWN,
+		return new AccountContext(levels(s), quests, s.runePouch(),
 			AccountContext.Spellbook.UNKNOWN, worldAccess(s),
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.verifiedGiantAccess(s));
 	}

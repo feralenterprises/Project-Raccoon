@@ -37,35 +37,33 @@ public final class BossSupplyBudget {
     }
 
     static void reserveSpellRunes(List<Item> inventory, Map<Integer,Integer> costs) {
-        costs.forEach((id, perCast) -> {
-            int index = -1;
-            for (int slot = 0; slot < inventory.size(); slot++) {
-                Item item = inventory.get(slot);
-                if (item != null && item.id() == id) {
-                    index = slot;
-                    break;
-                }
-            }
-            if (index < 0) index = inventory.indexOf(null);
-            if (index < 0) {
-                for (int slot = inventory.size() - 1; slot >= 0; slot--) {
-                    Item item = inventory.get(slot);
-                    if (SupplyCatalog.consumable(item.id()).map(f -> f.role() == SupplyCatalog.Role.FOOD && !f.potion()).orElse(false)) {
-                        index = slot;
-                        break;
-                    }
-                }
-            }
-            if (index < 0) return;
-            Item previous = inventory.get(index);
-            int desired = perCast * MIN_ATTACKS;
-            if (previous != null && previous.id() == id) desired = Math.max(desired, previous.amount());
-            inventory.set(index, new Item(id, id == ICE_SACK ? "Blighted ancient ice sack" : RexSpellCosts.name(id), desired));
-        });
+        costs.forEach((id, perCast) -> reserve(inventory,new Item(id,
+            id==ICE_SACK ? "Blighted ancient ice sack" : RexSpellCosts.name(id), perCast*MIN_ATTACKS)));
+    }
+
+    static void reserve(List<Item> inventory, Item desired) {
+        int empty=-1,food=-1;
+        for (int i=0;i<inventory.size();i++) {
+            Item item=inventory.get(i);
+            if (item==null) {
+                if (empty<0) empty=i;
+            } else if (item.id()==desired.id()) {
+                if (item.amount()<desired.amount()) inventory.set(i,desired);
+                return;
+            } else if (SupplyCatalog.consumable(item.id()).map(f -> f.role()==SupplyCatalog.Role.FOOD && !f.potion()).orElse(false))
+                food=i;
+        }
+        int slot=empty>=0 ? empty : food;
+        if (slot>=0) inventory.set(slot,desired);
     }
 
     static void reviewSpell(String spell, Map<Integer,Integer> costs, List<BestBankPlanner.SupplyCell> inventory,
                             List<String> blockers, List<String> checks) {
+        reviewSpell(spell,costs,inventory,blockers,checks,RunePouchEvidence.UNKNOWN);
+    }
+
+    static void reviewSpell(String spell, Map<Integer,Integer> costs, List<BestBankPlanner.SupplyCell> inventory,
+                            List<String> blockers, List<String> checks, RunePouchEvidence pouch) {
         if (spell == null) return;
         if (costs == null) {
             checks.add("Spell: " + spell + " rune costs are unverified; cannot confirm " + MIN_ATTACKS + " casts");
@@ -73,7 +71,10 @@ public final class BossSupplyBudget {
         }
         Map<Integer,Integer> packed = new HashMap<>();
         for (var cell : inventory) {
-            if (LoadoutInventory.packed(cell) && costs.containsKey(cell.shown().id()))
+            if (!LoadoutInventory.packed(cell)) continue;
+            if (cell.shown().id()==pouch.itemId()) {
+                for (int id:pouch.covered(costs)) packed.put(id,pouch.runes().get(id));
+            } else if (costs.containsKey(cell.shown().id()))
                 packed.merge(cell.shown().id(), cell.shown().amount(), Integer::sum);
         }
         int casts = completeCasts(costs, packed);
@@ -81,9 +82,17 @@ public final class BossSupplyBudget {
             blockers.add(spell + ": " + casts + " casts covered by packed runes / " + MIN_ATTACKS + " minimum");
     }
     static boolean coversSpell(String target, String spell, String weapon, String shield, Map<Integer,Integer> stock) {
+        return coversSpell(target,spell,weapon,shield,stock,RunePouchEvidence.UNKNOWN);
+    }
+
+    static boolean coversSpell(String target, String spell, String weapon, String shield, Map<Integer,Integer> stock,
+                               RunePouchEvidence pouch) {
         if (iceSacks(target, spell, stock)) return true;
         var costs = RexSpellCosts.required(spell, weapon, shield);
-        return costs != null && completeCasts(costs, stock) >= MIN_ATTACKS;
+        if (costs==null) return false;
+        var funded=pouch.covered(costs);
+        return costs.entrySet().stream().allMatch(e -> funded.contains(e.getKey())
+            || stock.getOrDefault(e.getKey(),0)>=e.getValue()*MIN_ATTACKS);
     }
 
     private static int completeCasts(Map<Integer,Integer> costs, Map<Integer,Integer> stock) {

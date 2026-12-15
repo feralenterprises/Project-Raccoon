@@ -1,5 +1,6 @@
 package com.feralenterprises.raccoon.playtest.r02.host;
 
+import gg.feral.burrow.core.RunePouchEvidence;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -31,6 +32,8 @@ public final class LiveObservation {
 	private final boolean banking;
 	/** The bank is open now and its newest read is the accepted, stable one: its contents are current, not a last look. */
 	private final boolean bankCurrent;
+	private final RunePouchEvidence runePouch;
+	public RunePouchEvidence runePouch() { return runePouch; }
 
 	private LiveObservation(Builder b) {
 		accountKey = Objects.requireNonNull(b.accountKey, "accountKey");
@@ -45,6 +48,7 @@ public final class LiveObservation {
 		bankObservedAt = b.bank == null ? null : Objects.requireNonNull(b.bankObservedAt, "bank time");
 		membersWorld = b.membersWorld;
 		banking = b.banking;
+		runePouch = b.runePouch;
 		bankCurrent = b.banking && b.bankCurrent && bank != null;
 	}
 
@@ -94,7 +98,7 @@ public final class LiveObservation {
 		b.equipment = equipment; b.inventory = inventory; b.bank = bank; b.bankObservedAt = bankObservedAt;
 		b.membersWorld = membersWorld;
 		b.banking = banking;
-		b.bankCurrent = bankCurrent;
+		b.bankCurrent = bankCurrent; b.runePouch = runePouch;
 		return b;
 	}
 
@@ -109,6 +113,8 @@ public final class LiveObservation {
 		private Instant bankObservedAt;
 		private Boolean membersWorld;
 		private boolean banking, bankCurrent;
+		private RunePouchEvidence runePouch = RunePouchEvidence.UNKNOWN;
+		public Builder runePouch(RunePouchEvidence value) { runePouch = Objects.requireNonNull(value); return this; }
 
 		private Builder(String accountKey, Instant observedAt) { this.accountKey = accountKey; this.observedAt = observedAt; }
 
