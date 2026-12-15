@@ -144,6 +144,14 @@ public interface CombatAdvisor {
 	default void close() { }
 
 		/** True when named custom setups persist per account (PLAY); false keeps the approved session-only demo copy. */
+	default void captureLoadout(FixtureSnapshot snapshot, String encounter, String style, Consumer<Loadout> done) { done.accept(null); }
+
+	enum Edit { SAVE, OVERWRITE, RENAME, DELETE }
+
+	/** Only immutable player intent and a thread-safe selection fence cross to the IO worker. */
+	default void editLoadout(FixtureSnapshot snapshot, Loadouts expected, Edit edit, Loadout target, Loadout input,
+			String name, java.util.function.BooleanSupplier selected, Consumer<Loadouts> done) { }
+
 	default boolean storesLoadouts() { return false; }
 
 	/** The live account's saved setups; {@code ready} runs on the EDT, at most once. Never another account's. */
@@ -202,8 +210,15 @@ public interface CombatAdvisor {
 		public final String account, message;
 		public final boolean readable, changed;
 		public final List<Loadout> all;
+		/** Opaque store snapshot for stale edit detection. */
+		public final Object revision;
 
 		public Loadouts(String account, boolean readable, boolean changed, String message, List<Loadout> all) {
+			this(account, readable, changed, message, all, null);
+		}
+
+		public Loadouts(String account, boolean readable, boolean changed, String message, List<Loadout> all, Object revision) {
+			this.revision = revision;
 			this.account = Objects.requireNonNull(account); this.readable = readable; this.changed = changed;
 			this.message = message == null ? "" : message; this.all = Collections.unmodifiableList(all);
 		}
@@ -214,7 +229,7 @@ public interface CombatAdvisor {
 		public enum Kind { OWNED, EMPTY, NOT_OWNED, UNKNOWN }
 		public enum Warning { NONE, CAUTION, SIGNIFICANT }
 		public final Kind kind;
-		public final int itemId, quantity, plannedId;
+		public final int itemId, quantity, plannedId, bankItemId;
 		public final String name, note;
 		public final Warning warning;
 
@@ -223,6 +238,11 @@ public interface CombatAdvisor {
 		}
 
 		public Cell(Kind kind, int itemId, int quantity, int plannedId, String name, String note, Warning warning) {
+			this(kind, itemId, quantity, plannedId, name, note, warning, itemId);
+		}
+
+		public Cell(Kind kind, int itemId, int quantity, int plannedId, String name, String note, Warning warning, int bankItemId) {
+			this.bankItemId = bankItemId;
 			this.warning = Objects.requireNonNull(warning);
 			this.kind = Objects.requireNonNull(kind);
 			if (kind == Kind.OWNED && (itemId <= 0 || quantity <= 0)) throw new IllegalArgumentException("an owned cell has an item");

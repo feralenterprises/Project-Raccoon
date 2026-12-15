@@ -60,6 +60,8 @@ final class AccountFiles implements AccountStore.RecordFiles {
 			if (lock == null) throw new IOException("account record busy");
 			byte[] previous = read(name, limit);
 			byte[] next = update.apply(previous);
+			if (next == null && previous == null) return false;
+			if (next == null) throw new IOException("missing replacement");
 			if (next.length > limit) throw new IOException("account record too large");
 			if (Arrays.equals(previous, next)) return false;
 			replace(name, next);

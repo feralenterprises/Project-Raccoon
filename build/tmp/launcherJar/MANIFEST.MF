@@ -1,6 +1,0 @@
-Manifest-Version: 1.0
-Main-Class: com.feralenterprises.raccoon.playtest.launcher.PlaytestLaunc
- her
-Isolation-SHA-256: f8ee803d2d90bbc9671b132b80ae3900d8b3390f82b2a06d89573
- b134f80c8ad
-

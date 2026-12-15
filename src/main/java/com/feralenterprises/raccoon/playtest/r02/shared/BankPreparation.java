@@ -71,8 +71,9 @@ public final class BankPreparation {
 	}
 
 	private static boolean place(int[] ids, int position, CombatAdvisor.Cell c) {
-		if (c == null || c.kind != CombatAdvisor.Cell.Kind.OWNED || c.itemId <= 0) return false;
-		ids[position] = c.itemId;
+		if (c == null || c.kind != CombatAdvisor.Cell.Kind.OWNED || c.bankItemId <= 0) return false;
+		// Noted inventory stacks share a bank slot with the underlying item. Keep the saved item intact.
+		ids[position] = c.bankItemId;
 		return true;
 	}
 

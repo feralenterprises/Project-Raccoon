@@ -55,6 +55,8 @@ public final class ShellHeader extends JPanel {
 	public RButton menu() { return menu; }
 
 	private boolean r02() { return R02Look.of(ctx) != null; }
+	/** Gate C: the aged-oak Home beam (FR-ART-002) behind the header when the Waystation kit is attached. */
+	private com.feralenterprises.raccoon.ui.waystation.Waystation waystation() { return com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx); }
 	private int btn() { return r02() ? R02Look.HEADER_BUTTON : BTN; }
 	/** R02 header padding: 2px 4px 2px 8px. */
 	private int leftControls() { return (menu.isVisible() ? PAD + btn() + GAP : (r02() ? 8 - GAP : PAD)); }
@@ -65,6 +67,8 @@ public final class ShellHeader extends JPanel {
 	@Override
 	public Dimension getPreferredSize() {
 		int w = getWidth() > 0 ? getWidth() : 225;
+		com.feralenterprises.raccoon.ui.waystation.Waystation ws = waystation();
+		if (ws != null) return new Dimension(w, Math.max(ws.beamHeight(), StackLayout.heightFor(title, titleWidth(w)) + 13) + ws.beamShadow());
 		if (r02()) return new Dimension(w, Math.max(R02Look.HEADER_HEIGHT, StackLayout.heightFor(title, titleWidth(w)) + 13));
 		return new Dimension(w, Math.max(BTN, StackLayout.heightFor(title, titleWidth(w))) + 7);
 	}
@@ -74,6 +78,13 @@ public final class ShellHeader extends JPanel {
 	@Override
 	protected void paintComponent(Graphics g) {
 		R02Look look = R02Look.of(ctx);
+		com.feralenterprises.raccoon.ui.waystation.Waystation ws = waystation();
+		if (ws != null) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			ws.beam(g2, 0, 0, getWidth());
+			g2.dispose();
+			return;
+		}
 		if (look != null) {
 			Graphics2D g2 = Paints.prepare(g);
 			// Shadow below (0 3px 8px) is painted by the column over the page; here the timber band and its rule.
@@ -97,7 +108,9 @@ public final class ShellHeader extends JPanel {
 		@Override
 		public void layoutContainer(Container c) {
 			int w = getWidth(), h = getHeight(), b = btn();
-			int y = r02() ? 1 : (h - b) / 2;
+			com.feralenterprises.raccoon.ui.waystation.Waystation ws = waystation();
+			if (ws != null) h = h - ws.beamShadow();   // centre on the beam face, not its underside shade
+			int y = ws != null ? (h - b) / 2 : r02() ? 1 : (h - b) / 2;
 			if (menu.isVisible()) menu.setBounds(PAD, y, b, b);
 			settings.setBounds(w - PAD - b, y, b, b);
 			back.setBounds(w - PAD - 2 * b - GAP, y, b, b);
@@ -196,6 +209,11 @@ public final class ShellHeader extends JPanel {
 		HeaderTitle(UiContext ctx) { super(ctx, "", FontRole.TITLE, Tone.TEXT); }
 
 		private java.awt.Font r02Font() {
+			com.feralenterprises.raccoon.ui.waystation.Waystation ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx);
+			if (ws != null) {
+				java.awt.Font fallback = R02Look.of(ctx).skin.type.font(com.feralenterprises.raccoon.ui.r02.type.TypeRole.PANEL_TITLE);
+				return ws.face(true, true, fallback.getSize2D() + 2f, text(), fallback);
+			}
 			R02Look l = R02Look.of(ctx);
 			return l == null ? null : l.skin.type.font(com.feralenterprises.raccoon.ui.r02.type.TypeRole.PANEL_TITLE);
 		}

@@ -52,10 +52,15 @@ public final class R02Look {
 
 	public final R02Skin skin;
 	private final Map<String, String> railIcons;
+	/** FR-LAB-001 Gate C: the validated Waystation art kit, or null (then every painter keeps the R02 look above). */
+	public final com.feralenterprises.raccoon.ui.waystation.Waystation waystation;
 
-	public R02Look(R02Skin skin, Map<String, String> railIcons) {
+	public R02Look(R02Skin skin, Map<String, String> railIcons) { this(skin, railIcons, null); }
+
+	public R02Look(R02Skin skin, Map<String, String> railIcons, com.feralenterprises.raccoon.ui.waystation.Waystation waystation) {
 		this.skin = Objects.requireNonNull(skin);
 		this.railIcons = Collections.unmodifiableMap(new LinkedHashMap<>(railIcons));
+		this.waystation = waystation != null && waystation.ready() ? waystation : null;
 	}
 
 	/** The approved icon art name for a rail destination, or null (then the monogram is drawn). */

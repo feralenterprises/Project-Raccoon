@@ -1,0 +1,2640 @@
+{
+ "kit": "FR-LAB-001 Gate C Waystation actual-art kit (FR-ART-001..006)",
+ "version": 2,
+ "nativeScale": 1,
+ "runtimeVariant": "1",
+ "tokens": {
+  "text.onPrimary": "#FFF4D7",
+  "text.primary": "#FFF4D7",
+  "text.disabled": "#D6D1C3",
+  "focus.outline": "#FFF1BD",
+  "meter.label": "#D8CCB0",
+  "meter.value": "#E8DCC0",
+  "meter.unknownText": "#D6D1C3",
+  "text.header": "#F1D7A5",
+  "text.secondary": "#C9BFA9",
+  "text.shadow": "#000000",
+  "cardInset": 7,
+  "animationHz": 8,
+  "railBackingShade": 0.45,
+  "source.textColours": "FR-ART-003 manifest/trial-colors.json; header/secondary from the existing R02 type palette"
+ },
+ "assets": [
+  {
+   "name": "stone-s3-flagstone",
+   "files": {
+    "1": {
+     "file": "assets/stone-s3-flagstone.png",
+     "sha256": "94a44a7be78a2bf2c1271212f786fd1fe5f954a9483025711b78b22d79b7152d",
+     "bytes": 12557,
+     "size": [
+      128,
+      128
+     ],
+     "decodedBytes": 65536
+    }
+   },
+   "pieces": [
+    {
+     "id": "tile",
+     "rect": [
+      0,
+      0,
+      128,
+      128
+     ],
+     "repeat": "xy",
+     "anchor": "panel origin"
+    }
+   ],
+   "slots": [
+    "MAT-01",
+    "FR-16",
+    "MAT-08"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-001-Trial-01/assets/stone-s3-flagstone.png",
+     "sha256": "94a44a7be78a2bf2c1271212f786fd1fe5f954a9483025711b78b22d79b7152d",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-001 Trial 01: NOT production approved",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "stone-s1-ashlar",
+   "files": {
+    "1": {
+     "file": "assets/stone-s1-ashlar.png",
+     "sha256": "5abad3e1e8ec5a3f70ee94f4b6fde5656ee83c31feaf1f5ea6572f95b1f71f31",
+     "bytes": 16066,
+     "size": [
+      128,
+      64
+     ],
+     "decodedBytes": 32768
+    }
+   },
+   "pieces": [
+    {
+     "id": "tile",
+     "rect": [
+      0,
+      0,
+      128,
+      64
+     ],
+     "repeat": "xy",
+     "anchor": "panel origin"
+    }
+   ],
+   "slots": [
+    "MAT-02",
+    "RL-01"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-001-Trial-01/assets/stone-s1-ashlar.png",
+     "sha256": "5abad3e1e8ec5a3f70ee94f4b6fde5656ee83c31feaf1f5ea6572f95b1f71f31",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-001 Trial 01: NOT production approved",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "frame-stone",
+   "files": {
+    "1": {
+     "file": "assets/frame-stone.png",
+     "sha256": "d6aa6542ed507fb9bb743f42f90695ce3d61b530b2c4ec0abcef5c52f35c77f2",
+     "bytes": 5200,
+     "size": [
+      84,
+      84
+     ],
+     "decodedBytes": 28224
+    }
+   },
+   "pieces": [
+    {
+     "id": "nineSlice",
+     "rect": [
+      0,
+      0,
+      84,
+      84
+     ],
+     "insets": [
+      10,
+      10,
+      10,
+      10
+     ],
+     "edgePeriod": 32,
+     "repeat": "edges",
+     "anchor": "frame origin",
+     "band": 7
+    }
+   ],
+   "slots": [
+    "FR-01",
+    "FR-02",
+    "FR-03",
+    "FR-04",
+    "FR-05",
+    "FR-06",
+    "FR-07",
+    "FR-08",
+    "LT-04"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-002-Waystation/assets/frame-stone.png",
+     "sha256": "d6aa6542ed507fb9bb743f42f90695ce3d61b530b2c4ec0abcef5c52f35c77f2",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-002 isolated trial only",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "timber-oak",
+   "files": {
+    "1": {
+     "file": "assets/timber-oak.png",
+     "sha256": "5ea13782e38e437ec279a05a3f85e6c86160be4122f268759e425fc4e98a53a5",
+     "bytes": 4468,
+     "size": [
+      88,
+      28
+     ],
+     "decodedBytes": 9856
+    }
+   },
+   "pieces": [
+    {
+     "id": "endLeft",
+     "rect": [
+      0,
+      0,
+      12,
+      24
+     ],
+     "repeat": "none",
+     "anchor": "left"
+    },
+    {
+     "id": "middle",
+     "rect": [
+      12,
+      0,
+      64,
+      24
+     ],
+     "repeat": "x",
+     "anchor": "beam origin"
+    },
+    {
+     "id": "endRight",
+     "rect": [
+      76,
+      0,
+      12,
+      24
+     ],
+     "repeat": "none",
+     "anchor": "right"
+    },
+    {
+     "id": "shadow",
+     "rect": [
+      12,
+      24,
+      64,
+      4
+     ],
+     "repeat": "x",
+     "anchor": "below beam"
+    }
+   ],
+   "slots": [
+    "TIM-04",
+    "TIM-05",
+    "TIM-06",
+    "LT-03",
+    "MAT-04"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-002-Waystation/assets/timber-oak.png",
+     "sha256": "5ea13782e38e437ec279a05a3f85e6c86160be4122f268759e425fc4e98a53a5",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-002 isolated trial only",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "flame",
+   "files": {
+    "1": {
+     "file": "assets/flame.png",
+     "sha256": "bd0d4f1a1aca98288da168b39b8b79c761c167305769d9558b9dc76579f31ddd",
+     "bytes": 878,
+     "size": [
+      24,
+      9
+     ],
+     "decodedBytes": 864
+    }
+   },
+   "pieces": [
+    {
+     "id": "frame0",
+     "rect": [
+      0,
+      0,
+      6,
+      9
+     ],
+     "repeat": "none",
+     "anchor": "flame centre",
+     "offset": [
+      -3,
+      -6
+     ]
+    },
+    {
+     "id": "frame1",
+     "rect": [
+      6,
+      0,
+      6,
+      9
+     ],
+     "repeat": "none",
+     "anchor": "flame centre",
+     "offset": [
+      -3,
+      -6
+     ]
+    },
+    {
+     "id": "frame2",
+     "rect": [
+      12,
+      0,
+      6,
+      9
+     ],
+     "repeat": "none",
+     "anchor": "flame centre",
+     "offset": [
+      -3,
+      -6
+     ]
+    },
+    {
+     "id": "frame3",
+     "rect": [
+      18,
+      0,
+      6,
+      9
+     ],
+     "repeat": "none",
+     "anchor": "flame centre",
+     "offset": [
+      -3,
+      -6
+     ]
+    }
+   ],
+   "slots": [
+    "LT-07"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-002-Waystation/assets/flame.png",
+     "sha256": "bd0d4f1a1aca98288da168b39b8b79c761c167305769d9558b9dc76579f31ddd",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-002 isolated trial only",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "controls",
+   "files": {
+    "1": {
+     "file": "assets/controls.png",
+     "sha256": "376a705952fbb60b0e9f954f64b049a3858510fa2381909d2e72ad2176b76f47",
+     "bytes": 17364,
+     "size": [
+      176,
+      84
+     ],
+     "decodedBytes": 59136
+    }
+   },
+   "pieces": [
+    {
+     "id": "secondary.normal",
+     "rect": [
+      0,
+      0,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "secondary.hover",
+     "rect": [
+      44,
+      0,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "secondary.pressed",
+     "rect": [
+      88,
+      0,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "secondary.disabled",
+     "rect": [
+      132,
+      0,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "primary.normal",
+     "rect": [
+      0,
+      28,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "primary.hover",
+     "rect": [
+      44,
+      28,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "primary.pressed",
+     "rect": [
+      88,
+      28,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "primary.disabled",
+     "rect": [
+      132,
+      28,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "selected.normal",
+     "rect": [
+      0,
+      56,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "selected.hover",
+     "rect": [
+      44,
+      56,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "selected.pressed",
+     "rect": [
+      88,
+      56,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "id": "focus.ring",
+     "rect": [
+      132,
+      56,
+      44,
+      28
+     ],
+     "insets": [
+      6,
+      6,
+      6,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "edges+face",
+     "shadowInset": [
+      0,
+      0,
+      1,
+      1
+     ]
+    }
+   ],
+   "slots": [
+    "BTN-01",
+    "BTN-02",
+    "BTN-03",
+    "BTN-04",
+    "BTN-N",
+    "BTN-H",
+    "BTN-P",
+    "BTN-D",
+    "LT-06",
+    "MAT-06",
+    "MAT-07"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-003-Waystation/assets/controls.png",
+     "sha256": "376a705952fbb60b0e9f954f64b049a3858510fa2381909d2e72ad2176b76f47",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-003 isolated trial",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "meter",
+   "files": {
+    "1": {
+     "file": "assets/meter.png",
+     "sha256": "29a7534fd589ff05b0cc9d2d0d8b0043e25c095cd44336f7a173d143c7f0446c",
+     "bytes": 1644,
+     "size": [
+      44,
+      28
+     ],
+     "decodedBytes": 4928
+    }
+   },
+   "pieces": [
+    {
+     "id": "groove",
+     "rect": [
+      0,
+      0,
+      44,
+      17
+     ],
+     "insets": [
+      0,
+      6,
+      0,
+      6
+     ],
+     "edgePeriod": 16,
+     "repeat": "x",
+     "well": [
+      2,
+      3,
+      40,
+      11
+     ]
+    },
+    {
+     "id": "fill",
+     "rect": [
+      0,
+      17,
+      16,
+      11
+     ],
+     "repeat": "x"
+    },
+    {
+     "id": "unknown",
+     "rect": [
+      16,
+      17,
+      16,
+      11
+     ],
+     "repeat": "xy"
+    },
+    {
+     "id": "lip",
+     "rect": [
+      32,
+      17,
+      1,
+      11
+     ],
+     "repeat": "none"
+    }
+   ],
+   "slots": [
+    "MAT-06"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-003-Waystation/assets/meter.png",
+     "sha256": "29a7534fd589ff05b0cc9d2d0d8b0043e25c095cd44336f7a173d143c7f0446c",
+     "operation": "copied unchanged"
+    }
+   ],
+   "status": "FR-ART-003 isolated trial",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "beam-home",
+   "files": {
+    "1": {
+     "file": "assets/beam-home.png",
+     "sha256": "c7400be9727d149df340af18a39263038b59afeb8fd93775523c1f48391798e5",
+     "bytes": 7452,
+     "size": [
+      99,
+      43
+     ],
+     "decodedBytes": 17028
+    }
+   },
+   "pieces": [
+    {
+     "id": "endLeft",
+     "rect": [
+      0,
+      0,
+      16,
+      38
+     ],
+     "repeat": "none",
+     "anchor": "left",
+     "slots": [
+      "TIM-02",
+      "TIM-07"
+     ]
+    },
+    {
+     "id": "middle",
+     "rect": [
+      34,
+      0,
+      64,
+      38
+     ],
+     "repeat": "x",
+     "anchor": "beam origin",
+     "slots": [
+      "TIM-01",
+      "MAT-04"
+     ]
+    },
+    {
+     "id": "endRight",
+     "rect": [
+      17,
+      0,
+      16,
+      38
+     ],
+     "repeat": "none",
+     "anchor": "right",
+     "slots": [
+      "TIM-03",
+      "TIM-07"
+     ]
+    },
+    {
+     "id": "shadow",
+     "rect": [
+      0,
+      39,
+      64,
+      4
+     ],
+     "repeat": "x",
+     "anchor": "below beam",
+     "slots": [
+      "LT-02"
+     ]
+    }
+   ],
+   "slots": [
+    "TIM-01",
+    "TIM-02",
+    "TIM-03",
+    "TIM-07",
+    "LT-02",
+    "MAT-04",
+    "MAT-05"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-002-Waystation/masters/EXTENSION/01-aged-oak.ora",
+     "sha256": "f24729dcf9d63004a47c8169809209a1bbe00ce27049a1fb3759c1fdc7580f42",
+     "operation": "artist 1x reduction (LANCZOS, equals previews/01-aged-oak.png) then 16/64/16 slice cut at the ORA joints"
+    }
+   ],
+   "status": "FR-ART-002 extension study (owner review pending)",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "frame-f2",
+   "files": {
+    "1": {
+     "file": "assets/frame-f2.png",
+     "sha256": "69b7a29b20188c3fcd29e16cdae5ae5f01885b12ba9c11f78801dd48e9093098",
+     "bytes": 11863,
+     "size": [
+      86,
+      95
+     ],
+     "decodedBytes": 32680
+    }
+   },
+   "pieces": [
+    {
+     "id": "seatTL",
+     "rect": [
+      22,
+      85,
+      10,
+      10
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "seatTR",
+     "rect": [
+      33,
+      85,
+      10,
+      10
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "jambLeft",
+     "rect": [
+      0,
+      0,
+      10,
+      32
+     ],
+     "repeat": "y"
+    },
+    {
+     "id": "jambRight",
+     "rect": [
+      11,
+      0,
+      10,
+      32
+     ],
+     "repeat": "y"
+    },
+    {
+     "id": "footBL",
+     "rect": [
+      0,
+      85,
+      10,
+      10
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "footBR",
+     "rect": [
+      11,
+      85,
+      10,
+      10
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "sill",
+     "rect": [
+      44,
+      85,
+      32,
+      10
+     ],
+     "repeat": "x"
+    },
+    {
+     "id": "paw",
+     "rect": [
+      22,
+      0,
+      29,
+      27
+     ],
+     "repeat": "none",
+     "at": [
+      91,
+      0
+     ],
+     "anchor": "frame origin of the 211 px study; centre pieces stay centred, side pieces keep their end distance"
+    },
+    {
+     "id": "carvingLeft",
+     "rect": [
+      0,
+      33,
+      52,
+      25
+     ],
+     "repeat": "none",
+     "at": [
+      10,
+      0
+     ],
+     "anchor": "frame origin of the 211 px study; centre pieces stay centred, side pieces keep their end distance"
+    },
+    {
+     "id": "carvingRight",
+     "rect": [
+      0,
+      59,
+      52,
+      25
+     ],
+     "repeat": "none",
+     "at": [
+      149,
+      0
+     ],
+     "anchor": "frame origin of the 211 px study; centre pieces stay centred, side pieces keep their end distance"
+    },
+    {
+     "id": "pinLeft",
+     "rect": [
+      53,
+      59,
+      12,
+      13
+     ],
+     "repeat": "none",
+     "at": [
+      1,
+      6
+     ],
+     "anchor": "frame origin of the 211 px study; centre pieces stay centred, side pieces keep their end distance"
+    },
+    {
+     "id": "pinRight",
+     "rect": [
+      66,
+      59,
+      12,
+      13
+     ],
+     "repeat": "none",
+     "at": [
+      198,
+      6
+     ],
+     "anchor": "frame origin of the 211 px study; centre pieces stay centred, side pieces keep their end distance"
+    }
+   ],
+   "slots": [
+    "FR-09",
+    "FR-10",
+    "FR-11",
+    "FR-12",
+    "FR-13",
+    "FR-14",
+    "FR-15"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-002-Waystation/masters/EXTENSION/05-oak-and-stone.ora",
+     "sha256": "13512c13be409871f2c84799c50574aeb19f265d59a25c84e23d6e6a8c193870",
+     "operation": "stone layers only, artist LANCZOS 1x reduction, cut at the ORA joints (10 px corners, 32 px periods)"
+    },
+    {
+     "file": "FR-ART-002-Waystation/masters/EXTENSION/06-waystation.ora",
+     "sha256": "a8efc5b711753605383f56d737b3b2745bbb547e64967c7dd66008567c0bb299",
+     "operation": "paw, carved leaves and pins (with their shade layers), each reduced alone with the artist LANCZOS filter, trimmed"
+    }
+   ],
+   "status": "FR-ART-002 extension study (owner review pending)",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "scene",
+   "files": {
+    "1": {
+     "file": "assets/scene.png",
+     "sha256": "550ddd1595a9af96852d92c92ac4661e2cd397d3f24b549e0e5bd5df234482c8",
+     "bytes": 220444,
+     "size": [
+      576,
+      613
+     ],
+     "decodedBytes": 1412352
+    }
+   },
+   "pieces": [
+    {
+     "id": "00-env-02-sky",
+     "rect": [
+      0,
+      0,
+      312,
+      120
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "01-env-02-mountains",
+     "rect": [
+      0,
+      470,
+      312,
+      53
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "02-env-02-hill-keep",
+     "rect": [
+      413,
+      524,
+      62,
+      38
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "03-env-03-distant-tree-belt",
+     "rect": [
+      0,
+      413,
+      312,
+      56
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "04-lt-10-blue-distance-haze",
+     "rect": [
+      0,
+      242,
+      312,
+      99
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "05-env-04-meadow",
+     "rect": [
+      0,
+      342,
+      312,
+      70
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "06-env-05-switchback",
+     "rect": [
+      431,
+      470,
+      87,
+      45
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "07-env-04-far-copse",
+     "rect": [
+      313,
+      413,
+      70,
+      54
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "08-env-04-forked-oak",
+     "rect": [
+      438,
+      121,
+      92,
+      100
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "09-env-07-split-rail",
+     "rect": [
+      411,
+      569,
+      42,
+      17
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "10-env-06-wall-contact",
+     "rect": [
+      0,
+      524,
+      119,
+      44
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "11-env-06-drystone",
+     "rect": [
+      120,
+      524,
+      120,
+      44
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "12-lt-09-warm-wall",
+     "rect": [
+      263,
+      569,
+      59,
+      22
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "13-env-04-moss-bank",
+     "rect": [
+      384,
+      413,
+      116,
+      54
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "14-env-08-post",
+     "rect": [
+      313,
+      0,
+      30,
+      120
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "15-lt-09-warm-timber",
+     "rect": [
+      313,
+      342,
+      18,
+      60
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "16-env-09-knee-brace",
+     "rect": [
+      241,
+      524,
+      49,
+      44
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "17-lt-09-lit-brace",
+     "rect": [
+      516,
+      524,
+      41,
+      36
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "18-env-09-shingled-eave",
+     "rect": [
+      124,
+      569,
+      138,
+      27
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "19-feral-banner",
+     "rect": [
+      476,
+      524,
+      39,
+      38
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "20-lt-08-amber-halo",
+     "rect": [
+      384,
+      470,
+      46,
+      46
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "21-env-10-suspension-ring",
+     "rect": [
+      392,
+      569,
+      18,
+      18
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "22-env-10-lantern-housing",
+     "rect": [
+      0,
+      569,
+      28,
+      36
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "23-env-10-glass",
+     "rect": [
+      323,
+      569,
+      20,
+      22
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "24-lt-07-warm-glass",
+     "rect": [
+      344,
+      569,
+      20,
+      22
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "25-lt-07-core",
+     "rect": [
+      454,
+      569,
+      14,
+      16
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "26-lt-07-flame",
+     "rect": [
+      469,
+      569,
+      12,
+      14
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "27-env-10-front-grille",
+     "rect": [
+      365,
+      569,
+      26,
+      22
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "28-fg-02-rooted-trunk",
+     "rect": [
+      313,
+      121,
+      124,
+      102
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "29-fg-01-crown",
+     "rect": [
+      291,
+      524,
+      121,
+      43
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "30-fg-03-boulder",
+     "rect": [
+      313,
+      470,
+      70,
+      50
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "31-lt-09-stone-edge",
+     "rect": [
+      482,
+      569,
+      29,
+      14
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "32-fg-04-fern",
+     "rect": [
+      29,
+      569,
+      49,
+      31
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "33-fg-04-verge",
+     "rect": [
+      79,
+      569,
+      44,
+      28
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "34-env-01-reveal-shade",
+     "rect": [
+      0,
+      121,
+      312,
+      120
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "35-env-01-sill",
+     "rect": [
+      0,
+      606,
+      312,
+      7
+     ],
+     "repeat": "none"
+    }
+   ],
+   "slots": [
+    "ENV-01",
+    "ENV-02",
+    "ENV-03",
+    "ENV-04",
+    "ENV-05",
+    "ENV-06",
+    "ENV-07",
+    "ENV-08",
+    "ENV-09",
+    "ENV-10",
+    "FG-01",
+    "FG-02",
+    "FG-03",
+    "FG-04",
+    "LT-07",
+    "LT-08",
+    "LT-09",
+    "LT-10",
+    "MAT-06"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-004-Waystation/masters/EXTENSION/scene-1x.ora",
+     "sha256": "060c5283b30d4c3dbb97bcfb3cddfa9c939bd0dab655e90270cbf7da6d913dce",
+     "operation": "36 registered 312x120 layers trimmed to alpha bounds (lossless), packed with 1 px gutters"
+    }
+   ],
+   "status": "FR-ART-004 extension (owner review pending)",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "footer",
+   "files": {
+    "1": {
+     "file": "assets/footer.png",
+     "sha256": "13dd482ad0bff7ee934401e3dfb0dfa40831a5bfe5993f1eaff9d660093ee658",
+     "bytes": 45248,
+     "size": [
+      311,
+      164
+     ],
+     "decodedBytes": 204016
+    }
+   },
+   "pieces": [
+    {
+     "id": "00-fg-06-contact",
+     "rect": [
+      0,
+      0,
+      310,
+      64
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "01-fg-06-ground-stones",
+     "rect": [
+      0,
+      130,
+      175,
+      34
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "02-fg-05-leaning-boulder",
+     "rect": [
+      0,
+      65,
+      145,
+      64
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "03-fg-07-woodland-fern",
+     "rect": [
+      146,
+      65,
+      83,
+      48
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "04-fg-07-meadow-grass",
+     "rect": [
+      230,
+      65,
+      63,
+      35
+     ],
+     "repeat": "none"
+    }
+   ],
+   "slots": [
+    "FG-05",
+    "FG-06",
+    "FG-07"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-004-Waystation/masters/EXTENSION/footer-1x.ora",
+     "sha256": "34acf8b14b3d302703cf9ca31dafb498e53b1e0d5c0637e225a51d9ffa085254",
+     "operation": "5 registered 312x72 layers trimmed to alpha bounds (lossless), packed with 1 px gutters"
+    }
+   ],
+   "status": "FR-ART-004 extension (owner review pending)",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  },
+  {
+   "name": "rail",
+   "files": {
+    "1": {
+     "file": "assets/rail.png",
+     "sha256": "dc4c638bed33080b0d56c8afb9ef096ea3a5df44e223e460e7776dd84ec388ff",
+     "bytes": 16663,
+     "size": [
+      147,
+      127
+     ],
+     "decodedBytes": 74676
+    }
+   },
+   "pieces": [
+    {
+     "id": "socket.normal",
+     "rect": [
+      66,
+      0,
+      32,
+      34
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "socket.hover",
+     "rect": [
+      33,
+      0,
+      32,
+      34
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "socket.selected",
+     "rect": [
+      99,
+      0,
+      32,
+      34
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "socket.disabled",
+     "rect": [
+      0,
+      0,
+      32,
+      34
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.home",
+     "rect": [
+      62,
+      66,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.pathfinder",
+     "rect": [
+      0,
+      97,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.outfit",
+     "rect": [
+      93,
+      66,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.activity",
+     "rect": [
+      0,
+      35,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.files",
+     "rect": [
+      0,
+      66,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.bank",
+     "rect": [
+      31,
+      35,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.quests",
+     "rect": [
+      62,
+      97,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.chronicle",
+     "rect": [
+      93,
+      35,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.bounties",
+     "rect": [
+      62,
+      35,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.friends",
+     "rect": [
+      31,
+      66,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.pvp",
+     "rect": [
+      31,
+      97,
+      30,
+      30
+     ],
+     "repeat": "none"
+    },
+    {
+     "id": "icon.xpstash",
+     "rect": [
+      93,
+      97,
+      30,
+      30
+     ],
+     "repeat": "none"
+    }
+   ],
+   "slots": [
+    "RL-05",
+    "RL-06"
+   ],
+   "sources": [
+    {
+     "file": "FR-ART-005-Waystation/rail",
+     "operation": "socket-normal/hover/selected/disabled.png unchanged"
+    },
+    {
+     "file": "FR-ART-006-Waystation/icons/rail-30",
+     "operation": "12 route glyphs unchanged (30x30)"
+    }
+   ],
+   "status": "FR-ART-005/006 owner selection; recognition review pending",
+   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB RGBA8 straight alpha",
+   "density": "1 texel per logical px"
+  }
+ ],
+ "totals": {
+  "runtimeKitBytes": 359847,
+  "decodedBytes": 1942064,
+  "budgetBytes": 163840,
+  "proposedBudget": {
+   "bytes": 393216,
+   "status": "PROPOSED - OWNER DECISION PENDING",
+   "reason": "commissioned FR-ART-004 scene and footer planes alone exceed the 163,840 B trial cap; no art was degraded to fit"
+  }
+ },
+ "compositions": [
+  {
+   "id": "scene.waystation",
+   "kind": "scene",
+   "workspace": [
+    312,
+    120
+   ],
+   "crop": "centered",
+   "exclusionRight": 6,
+   "safe": [
+    43,
+    0,
+    219,
+    120
+   ],
+   "minContentWidth": 225,
+   "rateHz": 8,
+   "glowBreathAmplitude": 0.08,
+   "glowBreathEveryTicks": 4,
+   "unlitHide": [
+    "light",
+    "glow",
+    "halo",
+    "flame"
+   ],
+   "slots": [
+    "ENV-01",
+    "ENV-02",
+    "ENV-03",
+    "ENV-04",
+    "ENV-05",
+    "ENV-06",
+    "ENV-07",
+    "ENV-08",
+    "ENV-09",
+    "ENV-10",
+    "FG-01",
+    "FG-02",
+    "FG-03",
+    "FG-04",
+    "LT-07",
+    "LT-08",
+    "LT-09",
+    "LT-10"
+   ],
+   "planes": [
+    {
+     "id": "00-env-02-sky",
+     "asset": "scene",
+     "piece": "00-env-02-sky",
+     "origin": [
+      0,
+      0
+     ],
+     "z": 0,
+     "role": "static",
+     "slots": [
+      "ENV-02"
+     ],
+     "source": "ENV-02 sky",
+     "receiver": true
+    },
+    {
+     "id": "01-env-02-mountains",
+     "asset": "scene",
+     "piece": "01-env-02-mountains",
+     "origin": [
+      0,
+      13
+     ],
+     "z": 1,
+     "role": "static",
+     "slots": [
+      "ENV-02"
+     ],
+     "source": "ENV-02 mountains",
+     "receiver": true
+    },
+    {
+     "id": "02-env-02-hill-keep",
+     "asset": "scene",
+     "piece": "02-env-02-hill-keep",
+     "origin": [
+      145,
+      14
+     ],
+     "z": 2,
+     "role": "static",
+     "slots": [
+      "ENV-02"
+     ],
+     "source": "ENV-02 hill keep",
+     "essential": true,
+     "receiver": true
+    },
+    {
+     "id": "03-env-03-distant-tree-belt",
+     "asset": "scene",
+     "piece": "03-env-03-distant-tree-belt",
+     "origin": [
+      0,
+      33
+     ],
+     "z": 3,
+     "role": "static",
+     "slots": [
+      "ENV-03"
+     ],
+     "source": "ENV-03 distant tree belt",
+     "receiver": true
+    },
+    {
+     "id": "04-lt-10-blue-distance-haze",
+     "asset": "scene",
+     "piece": "04-lt-10-blue-distance-haze",
+     "origin": [
+      0,
+      0
+     ],
+     "z": 4,
+     "role": "static",
+     "slots": [
+      "LT-10"
+     ],
+     "source": "LT-10 blue distance haze"
+    },
+    {
+     "id": "05-env-04-meadow",
+     "asset": "scene",
+     "piece": "05-env-04-meadow",
+     "origin": [
+      0,
+      50
+     ],
+     "z": 5,
+     "role": "static",
+     "slots": [
+      "ENV-04"
+     ],
+     "source": "ENV-04 meadow",
+     "receiver": true
+    },
+    {
+     "id": "06-env-05-switchback",
+     "asset": "scene",
+     "piece": "06-env-05-switchback",
+     "origin": [
+      133,
+      75
+     ],
+     "z": 6,
+     "role": "static",
+     "slots": [
+      "ENV-05"
+     ],
+     "source": "ENV-05 switchback",
+     "essential": true,
+     "receiver": true
+    },
+    {
+     "id": "07-env-04-far-copse",
+     "asset": "scene",
+     "piece": "07-env-04-far-copse",
+     "origin": [
+      109,
+      31
+     ],
+     "z": 7,
+     "role": "static",
+     "slots": [
+      "ENV-04"
+     ],
+     "source": "ENV-04 far copse",
+     "receiver": true
+    },
+    {
+     "id": "08-env-04-forked-oak",
+     "asset": "scene",
+     "piece": "08-env-04-forked-oak",
+     "origin": [
+      64,
+      0
+     ],
+     "z": 8,
+     "role": "static",
+     "slots": [
+      "ENV-04"
+     ],
+     "source": "ENV-04 forked oak",
+     "receiver": true
+    },
+    {
+     "id": "09-env-07-split-rail",
+     "asset": "scene",
+     "piece": "09-env-07-split-rail",
+     "origin": [
+      145,
+      73
+     ],
+     "z": 9,
+     "role": "static",
+     "slots": [
+      "ENV-07"
+     ],
+     "source": "ENV-07 split rail",
+     "receiver": true
+    },
+    {
+     "id": "10-env-06-wall-contact",
+     "asset": "scene",
+     "piece": "10-env-06-wall-contact",
+     "origin": [
+      42,
+      64
+     ],
+     "z": 10,
+     "role": "static",
+     "slots": [
+      "ENV-06"
+     ],
+     "source": "ENV-06 wall contact",
+     "receiver": true
+    },
+    {
+     "id": "11-env-06-drystone",
+     "asset": "scene",
+     "piece": "11-env-06-drystone",
+     "origin": [
+      42,
+      63
+     ],
+     "z": 11,
+     "role": "static",
+     "slots": [
+      "ENV-06"
+     ],
+     "source": "ENV-06 drystone",
+     "receiver": true
+    },
+    {
+     "id": "12-lt-09-warm-wall",
+     "asset": "scene",
+     "piece": "12-lt-09-warm-wall",
+     "origin": [
+      54,
+      63
+     ],
+     "z": 12,
+     "role": "light",
+     "slots": [
+      "LT-09"
+     ],
+     "source": "LT-09 warm wall",
+     "receivers": [
+      "11-env-06-drystone"
+     ]
+    },
+    {
+     "id": "13-env-04-moss-bank",
+     "asset": "scene",
+     "piece": "13-env-04-moss-bank",
+     "origin": [
+      196,
+      50
+     ],
+     "z": 13,
+     "role": "static",
+     "slots": [
+      "ENV-04"
+     ],
+     "source": "ENV-04 moss bank",
+     "receiver": true
+    },
+    {
+     "id": "14-env-08-post",
+     "asset": "scene",
+     "piece": "14-env-08-post",
+     "origin": [
+      36,
+      0
+     ],
+     "z": 14,
+     "role": "static",
+     "slots": [
+      "ENV-08"
+     ],
+     "source": "ENV-08 post",
+     "receiver": true
+    },
+    {
+     "id": "15-lt-09-warm-timber",
+     "asset": "scene",
+     "piece": "15-lt-09-warm-timber",
+     "origin": [
+      47,
+      18
+     ],
+     "z": 15,
+     "role": "light",
+     "slots": [
+      "LT-09"
+     ],
+     "source": "LT-09 warm timber",
+     "receivers": [
+      "14-env-08-post"
+     ]
+    },
+    {
+     "id": "16-env-09-knee-brace",
+     "asset": "scene",
+     "piece": "16-env-09-knee-brace",
+     "origin": [
+      50,
+      3
+     ],
+     "z": 16,
+     "role": "static",
+     "slots": [
+      "ENV-09"
+     ],
+     "source": "ENV-09 knee brace",
+     "receiver": true
+    },
+    {
+     "id": "17-lt-09-lit-brace",
+     "asset": "scene",
+     "piece": "17-lt-09-lit-brace",
+     "origin": [
+      52,
+      11
+     ],
+     "z": 17,
+     "role": "light",
+     "slots": [
+      "LT-09"
+     ],
+     "source": "LT-09 lit brace",
+     "receivers": [
+      "16-env-09-knee-brace"
+     ]
+    },
+    {
+     "id": "18-env-09-shingled-eave",
+     "asset": "scene",
+     "piece": "18-env-09-shingled-eave",
+     "origin": [
+      0,
+      0
+     ],
+     "z": 18,
+     "role": "static",
+     "slots": [
+      "ENV-09"
+     ],
+     "source": "ENV-09 shingled eave",
+     "receiver": true
+    },
+    {
+     "id": "19-feral-banner",
+     "asset": "scene",
+     "piece": "19-feral-banner",
+     "origin": [
+      95,
+      6
+     ],
+     "z": 19,
+     "role": "static",
+     "slots": [
+      "ENV-08",
+      "MAT-06"
+     ],
+     "source": "Feral banner",
+     "essential": true
+    },
+    {
+     "id": "20-lt-08-amber-halo",
+     "asset": "scene",
+     "piece": "20-lt-08-amber-halo",
+     "origin": [
+      60,
+      25
+     ],
+     "z": 20,
+     "role": "halo",
+     "slots": [
+      "LT-08"
+     ],
+     "source": "LT-08 amber halo"
+    },
+    {
+     "id": "21-env-10-suspension-ring",
+     "asset": "scene",
+     "piece": "21-env-10-suspension-ring",
+     "origin": [
+      74,
+      14
+     ],
+     "z": 21,
+     "role": "static",
+     "slots": [
+      "ENV-10"
+     ],
+     "source": "ENV-10 suspension ring",
+     "essential": true,
+     "receiver": true
+    },
+    {
+     "id": "22-env-10-lantern-housing",
+     "asset": "scene",
+     "piece": "22-env-10-lantern-housing",
+     "origin": [
+      69,
+      27
+     ],
+     "z": 22,
+     "role": "static",
+     "slots": [
+      "ENV-10"
+     ],
+     "source": "ENV-10 lantern housing",
+     "essential": true,
+     "receiver": true
+    },
+    {
+     "id": "23-env-10-glass",
+     "asset": "scene",
+     "piece": "23-env-10-glass",
+     "origin": [
+      73,
+      37
+     ],
+     "z": 23,
+     "role": "static",
+     "slots": [
+      "ENV-10"
+     ],
+     "source": "ENV-10 glass",
+     "essential": true,
+     "receiver": true
+    },
+    {
+     "id": "24-lt-07-warm-glass",
+     "asset": "scene",
+     "piece": "24-lt-07-warm-glass",
+     "origin": [
+      73,
+      37
+     ],
+     "z": 24,
+     "role": "glow",
+     "slots": [
+      "LT-07"
+     ],
+     "source": "LT-07 warm glass"
+    },
+    {
+     "id": "25-lt-07-core",
+     "asset": "scene",
+     "piece": "25-lt-07-core",
+     "origin": [
+      76,
+      40
+     ],
+     "z": 25,
+     "role": "glow",
+     "slots": [
+      "LT-07"
+     ],
+     "source": "LT-07 core"
+    },
+    {
+     "id": "26-lt-07-flame",
+     "asset": "flame",
+     "frames": [
+      "frame0",
+      "frame1",
+      "frame2",
+      "frame3"
+     ],
+     "origin": [
+      83,
+      49
+     ],
+     "z": 26,
+     "role": "flame",
+     "slots": [
+      "LT-07"
+     ]
+    },
+    {
+     "id": "27-env-10-front-grille",
+     "asset": "scene",
+     "piece": "27-env-10-front-grille",
+     "origin": [
+      70,
+      37
+     ],
+     "z": 27,
+     "role": "occluder",
+     "slots": [
+      "ENV-10"
+     ],
+     "source": "ENV-10 front grille",
+     "essential": true,
+     "receiver": true
+    },
+    {
+     "id": "28-fg-02-rooted-trunk",
+     "asset": "scene",
+     "piece": "28-fg-02-rooted-trunk",
+     "origin": [
+      188,
+      13
+     ],
+     "z": 28,
+     "role": "static",
+     "slots": [
+      "FG-02"
+     ],
+     "source": "FG-02 rooted trunk",
+     "receiver": true
+    },
+    {
+     "id": "29-fg-01-crown",
+     "asset": "scene",
+     "piece": "29-fg-01-crown",
+     "origin": [
+      191,
+      0
+     ],
+     "z": 29,
+     "role": "static",
+     "slots": [
+      "FG-01"
+     ],
+     "source": "FG-01 crown",
+     "receiver": true
+    },
+    {
+     "id": "30-fg-03-boulder",
+     "asset": "scene",
+     "piece": "30-fg-03-boulder",
+     "origin": [
+      32,
+      70
+     ],
+     "z": 30,
+     "role": "static",
+     "slots": [
+      "FG-03"
+     ],
+     "source": "FG-03 boulder",
+     "receiver": true
+    },
+    {
+     "id": "31-lt-09-stone-edge",
+     "asset": "scene",
+     "piece": "31-lt-09-stone-edge",
+     "origin": [
+      58,
+      71
+     ],
+     "z": 31,
+     "role": "light",
+     "slots": [
+      "LT-09"
+     ],
+     "source": "LT-09 stone edge",
+     "receivers": [
+      "30-fg-03-boulder"
+     ]
+    },
+    {
+     "id": "32-fg-04-fern",
+     "asset": "scene",
+     "piece": "32-fg-04-fern",
+     "origin": [
+      77,
+      86
+     ],
+     "z": 32,
+     "role": "static",
+     "slots": [
+      "FG-04"
+     ],
+     "source": "FG-04 fern",
+     "receiver": true
+    },
+    {
+     "id": "33-fg-04-verge",
+     "asset": "scene",
+     "piece": "33-fg-04-verge",
+     "origin": [
+      208,
+      92
+     ],
+     "z": 33,
+     "role": "static",
+     "slots": [
+      "FG-04"
+     ],
+     "source": "FG-04 verge",
+     "receiver": true
+    },
+    {
+     "id": "34-env-01-reveal-shade",
+     "asset": "scene",
+     "piece": "34-env-01-reveal-shade",
+     "origin": [
+      0,
+      0
+     ],
+     "z": 34,
+     "role": "static",
+     "slots": [
+      "ENV-01"
+     ],
+     "source": "ENV-01 reveal shade",
+     "receiver": true
+    },
+    {
+     "id": "35-env-01-sill",
+     "asset": "scene",
+     "piece": "35-env-01-sill",
+     "origin": [
+      0,
+      113
+     ],
+     "z": 35,
+     "role": "static",
+     "slots": [
+      "ENV-01"
+     ],
+     "source": "ENV-01 sill",
+     "receiver": true
+    }
+   ]
+  },
+  {
+   "id": "footer.waystation",
+   "kind": "footer",
+   "workspace": [
+    312,
+    72
+   ],
+   "crop": "centered",
+   "exclusionRight": 6,
+   "anchor": "bottom",
+   "hideWhenOverlapping": true,
+   "clearance": 4,
+   "slots": [
+    "FG-05",
+    "FG-06",
+    "FG-07"
+   ],
+   "planes": [
+    {
+     "id": "00-fg-06-contact",
+     "asset": "footer",
+     "piece": "00-fg-06-contact",
+     "origin": [
+      2,
+      8
+     ],
+     "z": 0,
+     "role": "static",
+     "slots": [
+      "FG-06"
+     ],
+     "source": "FG-06 contact"
+    },
+    {
+     "id": "01-fg-06-ground-stones",
+     "asset": "footer",
+     "piece": "01-fg-06-ground-stones",
+     "origin": [
+      5,
+      38
+     ],
+     "z": 1,
+     "role": "static",
+     "slots": [
+      "FG-06"
+     ],
+     "source": "FG-06 ground stones"
+    },
+    {
+     "id": "02-fg-05-leaning-boulder",
+     "asset": "footer",
+     "piece": "02-fg-05-leaning-boulder",
+     "origin": [
+      166,
+      8
+     ],
+     "z": 2,
+     "role": "static",
+     "slots": [
+      "FG-05"
+     ],
+     "source": "FG-05 leaning boulder"
+    },
+    {
+     "id": "03-fg-07-woodland-fern",
+     "asset": "footer",
+     "piece": "03-fg-07-woodland-fern",
+     "origin": [
+      22,
+      24
+     ],
+     "z": 3,
+     "role": "static",
+     "slots": [
+      "FG-07"
+     ],
+     "source": "FG-07 woodland fern"
+    },
+    {
+     "id": "04-fg-07-meadow-grass",
+     "asset": "footer",
+     "piece": "04-fg-07-meadow-grass",
+     "origin": [
+      129,
+      37
+     ],
+     "z": 4,
+     "role": "static",
+     "slots": [
+      "FG-07"
+     ],
+     "source": "FG-07 meadow grass"
+    }
+   ]
+  },
+  {
+   "id": "rail.shell",
+   "kind": "rail",
+   "asset": "rail",
+   "width": 38,
+   "socket": "socket.normal",
+   "hover": "socket.hover",
+   "selected": "socket.selected",
+   "disabled": "socket.disabled",
+   "icons": {
+    "home": "icon.home",
+    "pathfinder": "icon.pathfinder",
+    "outfit": "icon.outfit",
+    "activity": "icon.activity",
+    "files": "icon.files",
+    "bank": "icon.bank",
+    "quests": "icon.quests",
+    "chronicle": "icon.chronicle",
+    "bounties": "icon.bounties",
+    "friends": "icon.friends",
+    "pvp": "icon.pvp",
+    "xpstash": "icon.xpstash"
+   },
+   "order": [
+    "home",
+    "pathfinder",
+    "outfit",
+    "activity",
+    "files",
+    "bank",
+    "quests",
+    "chronicle",
+    "bounties",
+    "friends",
+    "pvp",
+    "xpstash"
+   ],
+   "socketOrigin": [
+    3,
+    5
+   ],
+   "socketPitch": 37,
+   "iconOffset": [
+    1,
+    2
+   ],
+   "backingMaterial": "stone-s1-ashlar",
+   "backingShade": 0.45,
+   "tick": [
+    31,
+    8,
+    3,
+    16
+   ],
+   "missing": {
+    "top": "RL-02",
+    "foot": "RL-03",
+    "separator": "RL-04",
+    "perimeter": "RL-07",
+    "shaft": "RL-01 has no dedicated piece: served by backingMaterial (MAT-02 at reduced brightness, per FR-ART-006)",
+    "shade": "no rail shade nine-slice commissioned"
+   },
+   "slots": [
+    "RL-01",
+    "RL-05",
+    "RL-06"
+   ]
+  },
+  {
+   "id": "beam.home",
+   "kind": "beam",
+   "asset": "beam-home",
+   "height": 38,
+   "titleClear": 18,
+   "pins": [],
+   "slots": [
+    "TIM-01",
+    "TIM-02",
+    "TIM-03",
+    "LT-02"
+   ]
+  },
+  {
+   "id": "frame.f2",
+   "kind": "openFrame",
+   "asset": "frame-f2",
+   "corners": {
+    "tl": "seatTL",
+    "tr": "seatTR",
+    "bl": "footBL",
+    "br": "footBR"
+   },
+   "edges": {
+    "left": {
+     "piece": "jambLeft",
+     "period": 32
+    },
+    "right": {
+     "piece": "jambRight",
+     "period": 32
+    },
+    "bottom": {
+     "piece": "sill",
+     "period": 32
+    }
+   },
+   "lintel": {
+    "asset": "timber-oak",
+    "seat": 3,
+    "top": 0
+   },
+   "seatY": 21,
+   "material": "stone-s3-flagstone",
+   "clearance": [
+    4,
+    2,
+    3,
+    2
+   ],
+   "decor": [
+    {
+     "piece": "paw",
+     "align": "center",
+     "y": 0
+    },
+    {
+     "piece": "carvingLeft",
+     "align": "left",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "piece": "carvingRight",
+     "align": "right",
+     "x": 10,
+     "y": 0
+    },
+    {
+     "piece": "pinLeft",
+     "align": "left",
+     "x": 1,
+     "y": 6
+    },
+    {
+     "piece": "pinRight",
+     "align": "right",
+     "x": 1,
+     "y": 6
+    }
+   ],
+   "missing": {
+    "cast": "LT-05"
+   },
+   "slots": [
+    "FR-09",
+    "FR-10",
+    "FR-11",
+    "FR-12",
+    "FR-13",
+    "FR-14",
+    "FR-15"
+   ]
+  },
+  {
+   "id": "details",
+   "kind": "details",
+   "missing": {
+    "ruleH": "FR-17",
+    "ruleV": "FR-18",
+    "chevron": "BTN-05",
+    "steam": "ICO-07"
+   }
+  }
+ ]
+}

@@ -36,7 +36,15 @@ public interface DropOdds {
 		return context.combatAdvisor().dropOdds().byKills(encounter, itemId, count.value());
 	}
 
+	/** Bound to the verified KC and exact unconditional table used for the parent result. */
+	@FunctionalInterface
+	interface Targets {
+		List<String> describe(Set<String> selectedKeys, boolean requireAll);
+	}
+
 	final class Result {
+		public final List<String> keys;
+		public final Targets targets;
 		public final String byKc;
 		public final List<String> includedDrops;
 		public final String eligibleRollRate;
@@ -46,6 +54,12 @@ public interface DropOdds {
 		}
 
 		public Result(String byKc, List<String> includedDrops, String eligibleRollRate) {
+			this(byKc, includedDrops, eligibleRollRate, List.of(), null);
+		}
+
+		public Result(String byKc, List<String> includedDrops, String eligibleRollRate, List<String> keys, Targets targets) {
+			this.keys = List.copyOf(keys);
+			this.targets = targets;
 			this.byKc = byKc;
 			this.eligibleRollRate = eligibleRollRate;
 			this.includedDrops = List.copyOf(includedDrops);

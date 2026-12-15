@@ -44,9 +44,10 @@ final class RuneLiteLootImport {
     void request(ActivityFeed feed, String account, Component parent) {
         if (pending) return;
         pending = true;
+        long requested = fence.getAsLong();
         thread.invokeLater(() -> {
             Capture first = capture(account);
-            if (first == null) {
+            if (first == null || requested != first.fence) {
                 SwingUtilities.invokeLater(() -> done(parent, "Loot Tracker is unavailable for the active profile."));
                 return;
             }
@@ -59,10 +60,11 @@ final class RuneLiteLootImport {
                 JOptionPane confirm = new JOptionPane(
                     "Import " + preview.rows().size() + " retained Loot Tracker sources?\n"
                         + preview.skipped() + " unsupported or unreadable sources will be skipped.\n"
-                        + "This replaces the previous import and keeps RuneLite settings and Raccoon sessions intact.",
+                        + "Matching totals are replaced, never added. Missing sources or lower totals block the update.\n"
+                        + "RuneLite settings and TPT sessions stay unchanged.",
                     JOptionPane.QUESTION_MESSAGE, JOptionPane.OK_CANCEL_OPTION);
                 showDialog(parent, confirm);
-                if (!Integer.valueOf(JOptionPane.OK_OPTION).equals(confirm.getValue())
+                if (!parent.isShowing() || !Integer.valueOf(JOptionPane.OK_OPTION).equals(confirm.getValue())
                         || first.fence != fence.getAsLong()) { pending = false; return; }
                 thread.invokeLater(() -> {
                     Capture next = capture(account);
@@ -71,8 +73,13 @@ final class RuneLiteLootImport {
                         SwingUtilities.invokeLater(() -> done(parent, "The profile or its loot changed. Start a fresh import."));
                         return;
                     }
-                    feed.saveLoot(account, preview, () -> fence.getAsLong() == first.fence, ok -> done(parent,
-                        ok ? "Retained Loot Tracker sources imported." : "The import could not be saved."));
+                    java.util.function.BooleanSupplier current = () -> fence.getAsLong() == requested;
+                    feed.saveLoot(account, preview.confirmed(account, current), current, ok -> {
+                        if (!current.getAsBoolean()) { pending = false; return; }
+                        done(parent, ok ? "Retained Loot Tracker sources imported."
+                            : "Import blocked. Check for missing sources, reduced counts or unavailable saved data. "
+                            + "Reload the profile and retry.");
+                    });
                 });
             });
         });

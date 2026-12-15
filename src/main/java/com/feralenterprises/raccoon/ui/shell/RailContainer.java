@@ -51,6 +51,19 @@ final class RailContainer extends JPanel {
 	protected void paintComponent(java.awt.Graphics g) {
 		com.feralenterprises.raccoon.ui.r02.R02Look look = com.feralenterprises.raccoon.ui.r02.R02Look.of(ctxRef);
 		if (look == null) return;
+		com.feralenterprises.raccoon.ui.waystation.Waystation ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctxRef);
+		if (ws != null) {
+			// Gate C: FR-ART-006 rail backing (quarried stone at reduced brightness). RL-02/03/04/07 art is missing; the
+			// R02 inner edge is kept as the rail-to-content separator until RL-04 is commissioned.
+			java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+			ws.railBacking(g2, 0, 0, getWidth(), getHeight());
+			g2.setColor(new java.awt.Color(0, 0, 0, 150));
+			g2.fillRect(getWidth() - 2, 0, 1, getHeight());
+			g2.setColor(new java.awt.Color(201, 162, 90, 70));
+			g2.fillRect(getWidth() - 1, 0, 1, getHeight());
+			g2.dispose();
+			return;
+		}
 		java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
 		g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
 		com.feralenterprises.raccoon.ui.r02.R02Look.RAIL.paint(g2, new java.awt.geom.Rectangle2D.Double(0, 0, getWidth(), getHeight()), look.skin.images(), false);

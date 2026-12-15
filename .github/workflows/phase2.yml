@@ -1,0 +1,31 @@
+name: Integrated playtest qualification
+on:
+  push:
+    branches: ['staged/windows', 'test/r02-windows-playtest']
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10'
+      - run: gradle --no-daemon -I test/qualification.gradle clean qualificationClasspath
+      - run: python test/qualify.py
+      - name: Exercise the Windows double-click entry without opening a client
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: call "%GITHUB_WORKSPACE%\PLAY-RACCOON.cmd" --check

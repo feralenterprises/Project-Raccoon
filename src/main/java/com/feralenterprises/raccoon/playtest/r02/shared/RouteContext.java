@@ -49,8 +49,10 @@ public interface RouteContext {
 	 */
 	default void setAppearance(Appearance appearance) { throw new UnsupportedOperationException("appearance is read-only here"); }
 
-	/** Self-reported KC fallback. The scope is captured before any modal input and checked again at submission. */
+	/** Request a new live observation. Callback on EDT reports dispatch, never bank freshness. */
+	default boolean requestResync(Consumer<Boolean> result) { return false; }
 	default boolean requestCollectionSync(AccountScope scope) { return false; }
+	/** Self-reported KC fallback. Capture scope before modal input and check again at submission. */
 	default boolean canEnterManualKc(AccountScope scope, String key) { return false; }
 	default boolean enterManualKc(AccountScope scope, String key, int value) { return false; }
 
@@ -65,6 +67,7 @@ public interface RouteContext {
 
 	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
 	default OutfitPreferences outfitPreferences() { return OutfitPreferences.NONE; }
+	default DropPreferences dropPreferences() { return DropPreferences.NONE; }
 	/** Wilderness Best in Bank opt-in and kit limits (production host only). */
 	default WildernessSettings wildernessSettings() { return WildernessSettings.NONE; }
 

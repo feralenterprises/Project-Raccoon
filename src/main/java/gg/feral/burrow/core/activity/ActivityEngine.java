@@ -842,6 +842,10 @@ case COUNT: {
         if (s == slot) slot = null;
     }
 
+    public synchronized void clearSlayerAssignment(Object owner) {
+        if (owns(owner)) assignments.remove("slayer");
+    }
+
     private void assignment(Observation.AssignmentProgress a) {
         if (a.remaining() < 0 || a.original() < 0) return;
         Assignment previous = assignments.get(a.adapterId());

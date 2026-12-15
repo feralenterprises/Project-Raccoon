@@ -515,8 +515,17 @@ public final class AdventureUi {
 
 		private boolean dashboard;
 		void dashboard() { dashboard = true; }
-		private Font titleFont() { return dashboard ? ui.font(FontRole.BODY).deriveFont(Font.BOLD) : Style.ROW.font(ui); }
-		private Font subFont() { return dashboard ? ui.font(FontRole.BODY) : Style.TINY.font(ui); }
+		/** Gate C (Home only): RuneScape faces with measured fallback and kit text colours. */
+		private com.feralenterprises.raccoon.ui.waystation.Waystation kit;
+		void kitSkin(com.feralenterprises.raccoon.ui.waystation.Waystation ws) { kit = ws; revalidate(); repaint(); }
+		private Font titleFont() {
+			Font f = dashboard ? ui.font(FontRole.BODY).deriveFont(Font.BOLD) : Style.ROW.font(ui);
+			return kit == null ? f : kit.body(ui, true, title, f);
+		}
+		private Font subFont() {
+			Font f = dashboard ? ui.font(FontRole.BODY) : Style.TINY.font(ui);
+			return kit == null ? f : kit.body(ui, false, subtitle, f);
+		}
 
 		private int copyX() { return iconless ? 0 : 30; }
 
@@ -551,6 +560,7 @@ public final class AdventureUi {
 
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = prepare(g);
+			if (kit != null) g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
 			int w = getWidth(), sh = summaryHeight(w);
 			int iy = (sh - 25) / 2;
 			if (icon != null) contain(g2, icon, 0, iy, 25, 25);
@@ -652,14 +662,42 @@ public final class AdventureUi {
 			setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		}
 
+		/** Gate C (Home only): the FR-ART-003 moss-green primary control, kit text colours and RuneScape bold. */
+		private com.feralenterprises.raccoon.ui.waystation.Waystation kit;
+		void kitSkin(com.feralenterprises.raccoon.ui.waystation.Waystation ws) { kit = ws; setRolloverEnabled(true); revalidate(); repaint(); }
+		private Font buttonFont() { return kit == null ? Style.BUTTON.font(ui) : kit.title(ui, getText(), Style.BUTTON.font(ui)); }
+
 		@Override public int heightForWidth(int width) {
-			FontMetrics fm = getFontMetrics(Style.BUTTON.font(ui));
-			return Math.max(30, TextWrap.wrap(getText(), fm, Math.max(1, width - 8)).size() * fm.getHeight() + 12);
+			FontMetrics fm = getFontMetrics(buttonFont());
+			return Math.max(kit != null ? 28 : 30, TextWrap.wrap(getText(), fm, Math.max(1, width - (kit != null ? 16 : 8))).size() * fm.getHeight() + (kit != null ? 10 : 12));
 		}
 
 		@Override public Dimension getPreferredSize() { return new Dimension(200, heightForWidth(200)); }
 
+		private void paintKit(Graphics g) {
+			Graphics2D g2 = (Graphics2D) g.create();
+			int w = getWidth(), h = getHeight();
+			javax.swing.ButtonModel m = getModel();
+			String state = !isEnabled() ? "disabled" : m.isPressed() && m.isArmed() ? "pressed" : m.isRollover() ? "hover" : "normal";
+			kit.control(g2, "primary", state, 0, 0, w, h, isFocusOwner());
+			g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
+			g2.setFont(buttonFont());
+			FontMetrics fm = g2.getFontMetrics();
+			List<String> lines = TextWrap.wrap(getText(), fm, Math.max(1, w - 16));
+			int y = (h - lines.size() * fm.getHeight()) / 2 + fm.getAscent() + ("pressed".equals(state) ? 1 : 0);
+			for (String l : lines) {
+				int x = (w - fm.stringWidth(l)) / 2;
+				g2.setColor(kit.color("text.shadow"));
+				g2.drawString(l, x + 1, y + 1);
+				g2.setColor(kit.color(isEnabled() ? "text.onPrimary" : "text.disabled"));
+				g2.drawString(l, x, y);
+				y += fm.getHeight();
+			}
+			g2.dispose();
+		}
+
 		@Override protected void paintComponent(Graphics g) {
+			if (kit != null) { paintKit(g); return; }
 			Graphics2D g2 = prepare(g);
 			int w = getWidth(), h = getHeight();
 			com.feralenterprises.raccoon.ui.r02.R02Look lk = look(ui);
@@ -759,16 +797,31 @@ public final class AdventureUi {
 			this.value = value;
 			this.max = max;
 			this.valueText = valueText;
+			this.unknown = false;
 			repaint();
 		}
 
 		public double fraction() { return fraction; }
 
-		@Override public int heightForWidth(int width) { return 4 + 10 + 2; }
+		/** Gate C (Home only): the FR-ART-003 meter (groove, fill, lip; unknown pattern when progress is unknown). */
+		private com.feralenterprises.raccoon.ui.waystation.Waystation kit;
+		private boolean unknown;
+		void kitSkin(com.feralenterprises.raccoon.ui.waystation.Waystation ws) { kit = ws; revalidate(); repaint(); }
+		/** Progress unknown: never drawn as zero or full, and no accessible value. */
+		public void setUnknown(String text) { unknown = true; value = null; valueText = text; repaint(); }
+		public boolean unknown() { return unknown; }
+
+		@Override public int heightForWidth(int width) { return kit != null ? kit.meterHeight() : 4 + 10 + 2; }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(100, heightForWidth(100)); }
 
 		@Override protected void paintComponent(Graphics g) {
+			if (kit != null) {
+				Graphics2D kg = (Graphics2D) g.create();
+				kit.meter(kg, 0, 0, getWidth(), unknown ? null : fraction);
+				kg.dispose();
+				return;
+			}
 			Graphics2D g2 = prepare(g);
 			int w = getWidth();
 			com.feralenterprises.raccoon.ui.r02.R02Look lk = ui == null ? null : look(ui);

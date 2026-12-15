@@ -9,6 +9,9 @@ import com.feralenterprises.raccoon.ui.r02.env.AmbientClock;
 import com.feralenterprises.raccoon.ui.r02.env.EnvironmentCatalog;
 import com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops;
 import com.feralenterprises.raccoon.ui.r02.type.R02Type;
+import com.feralenterprises.raccoon.ui.waystation.Waystation;
+import com.feralenterprises.raccoon.ui.waystation.WaystationClock;
+import net.runelite.client.ui.FontManager;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -35,8 +38,31 @@ final class BundledLook {
 		R02Skin skin = new R02Skin(art, new R02Type(), EnvironmentCatalog.parse(text("environments.json")),
 			RouteBackdrops.parse(text("route-backgrounds.json")), new AmbientClock(), nativeArt);
 		art.preload(index.entries().keySet());
-		return new R02Look(skin, railIcons());
+		// FR-LAB-001 Gate C: reduced motion for the playtest (no settings control exists in this build).
+		if (Boolean.getBoolean("tpt.reducedMotion")) {
+			skin.clock.setReducedMotion(true);
+			WaystationClock.get().setReducedMotion(true);
+		}
+		return new R02Look(skin, railIcons(), waystation());
 	}
+
+	/**
+	 * The commissioned Waystation kit (FR-LAB-001 Gate C), validated on this (non-EDT) thread. Null when disabled
+	 * ({@code -Dtpt.waystation=false}) or refused; the existing R02 look then stays in place unchanged.
+	 */
+	static Waystation waystation() {
+		if ("false".equalsIgnoreCase(System.getProperty("tpt.waystation", "true"))) return null;
+		Waystation ws = Waystation.loadPackaged(bold -> FontManager.getRunescapeBoldFont(),
+			bold -> bold ? FontManager.getRunescapeBoldFont() : FontManager.getRunescapeFont());
+		for (String w : ws.warnings()) LOG.warn("Waystation kit: {}", w);
+		if (!ws.ready()) {
+			for (String e : ws.errors()) LOG.warn("Waystation kit refused: {}", e);
+			return null;
+		}
+		return ws;
+	}
+
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(BundledLook.class);
 
 	/** The approved rail, as in the playtest. */
 	static Map<String, String> railIcons() {

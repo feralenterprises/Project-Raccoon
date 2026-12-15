@@ -1,0 +1,17 @@
+allprojects {
+  afterEvaluate {
+    configurations.configureEach {
+      resolutionStrategy.force 'net.runelite:client:1.13.10'
+    }
+    tasks.register('qualificationClasspath') {
+      dependsOn 'jar'
+      doLast {
+        def output = layout.buildDirectory.file('qualification.cp').get().asFile
+        if (!output.parentFile.isDirectory() && !output.parentFile.mkdirs()) {
+          throw new GradleException("Cannot create qualification output directory: ${output.parentFile}")
+        }
+        output.text = sourceSets.main.output.asPath + File.pathSeparator + configurations.compileClasspath.asPath
+      }
+    }
+  }
+}

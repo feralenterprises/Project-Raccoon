@@ -45,6 +45,10 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	private final Art art;
 	private final BufferedImage rogue = ActivityInputs.bundledRogue();
 	private final SectionRows opportunity, spotlight, dashboard, notes, options, tips;
+	/** Gate C: the Waystation kit when attached (else null and Home keeps its R02 layout exactly). */
+	private final com.feralenterprises.raccoon.ui.waystation.Waystation ws;
+	/** Gate C (Waystation only): Current Activity and Last Completed get their own cards, from the same records. */
+	private final SectionRows activityCard, lastDone;
 	private final AdventureUi.Meter goalMeter, skillMeter;
 	private final AdventureUi.Primary openGoal;
 	private RouteRequest goalLink;
@@ -61,22 +65,37 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		art = new Art(inputs.stone, inputs.wood, inputs.plaster);
 		setName("home");
 		setOpaque(false);
+		ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(context.ui());
 		opportunity = section("home-next", "Next Opportunity", true);
 		goalMeter = new AdventureUi.Meter(context.ui());
 		goalMeter.setName("home-goal-meter");
 		openGoal = new AdventureUi.Primary(context.ui(), "Open Pathfinder  ›");
 		openGoal.setName("home-primary");
 		openGoal.addActionListener(e -> { if (goalLink != null) navigate(goalLink); });
-		var actions = AdventureUi.rows(goalMeter, openGoal);
-		actions.setBorder(new EmptyBorder(0, 8, 8, 8));
-		opportunity.section.body.add(actions);
+		javax.swing.JPanel actions;
+		if (ws != null) {
+			goalMeter.kitSkin(ws);
+			openGoal.kitSkin(ws);
+			actions = new com.feralenterprises.raccoon.ui.layout.StackPanel(6);
+			actions.setOpaque(false);
+			actions.add(goalMeter);
+			actions.add(openGoal);
+			actions.setBorder(new EmptyBorder(4, 4, 2, 4));
+		} else {
+			actions = AdventureUi.rows(goalMeter, openGoal);
+			actions.setBorder(new EmptyBorder(0, 8, 8, 8));
+		}
+		opportunity.body.add(actions);
 		notes = section("home-notes", "Account Notes", false);
 		options = section("home-options", "Other Options", false);
 		spotlight = section("home-win", "Biggest Win of the Week", false);
 		dashboard = section("home-dashboard", "Progress", false);
 		skillMeter = new AdventureUi.Meter(context.ui());
 		skillMeter.setName("home-skill-meter");
-		dashboard.section.body.add(AdventureUi.rows(skillMeter));
+		if (ws != null) skillMeter.kitSkin(ws);
+		dashboard.body.add(AdventureUi.rows(skillMeter));
+		activityCard = ws == null ? null : section("home-activity-card", "Current Activity", false);
+		lastDone = ws == null ? null : section("home-last", "Last Completed", false);
 		tips = section("home-tips", "Did You Know?", false);
 		signIn = new Label(context.ui(), "Sign in to see your activity, account reminders, and achievements.",
 			Style.SMALL, AdventureUi.HEAD);
@@ -84,11 +103,22 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		signIn.setBorder(new EmptyBorder(6, 7, 4, 7));
 		add(signIn);
 		add(opportunity.section);
-		add(dashboard.section);
-		add(notes.section);
-		add(options.section);
-		add(spotlight.section);
-		add(tips.section);
+		if (ws != null) {
+			// Waystation composition: Next Opportunity, Current Activity, weekly win, Last Completed, then the rest.
+			add(activityCard.section);
+			add(spotlight.section);
+			add(lastDone.section);
+			add(dashboard.section);
+			add(notes.section);
+			add(options.section);
+			add(tips.section);
+		} else {
+			add(dashboard.section);
+			add(notes.section);
+			add(options.section);
+			add(spotlight.section);
+			add(tips.section);
+		}
 
 		context.ui().addChangeListener(layoutChanged);
 		addHierarchyListener(event -> {
@@ -127,11 +157,16 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 	private SectionRows section(String id, String title, boolean feature) {
 		String icon = "home-dashboard".equals(id) ? "rail-activity"
 			: "home-win".equals(id) ? "rail-chronicle" : "home-options".equals(id) ? "rail-bank" : "rail-files";
+		if (ws != null) {
+			WaystationSection section = new WaystationSection(context.ui(), ws, title, feature);
+			section.setName(id);
+			return new SectionRows(section, section.body, feature);
+		}
 		var look = context.ui().look();
 		Section section = new Section(context.ui(), art, title, look == null ? null : look.skin.image(icon), feature, false);
 		section.body.setBorder(new EmptyBorder(3, 2, 4, 2));
 		section.setName(id);
-		return new SectionRows(section, feature);
+		return new SectionRows(section, section.body, feature);
 	}
 
 	private void refresh() {
@@ -139,6 +174,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		FixtureSnapshot snapshot = context.snapshot();
 		if (!snapshot.scope().equals(renderedScope)) {
 			opportunity.clear();
+			if (activityCard != null) { activityCard.clear(); lastDone.clear(); }
 			notes.clear();
 			options.clear();
 			spotlight.clear();
@@ -152,6 +188,8 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		List<Entry> next = new ArrayList<>();
 		List<Entry> upkeep = new ArrayList<>();
 		List<Entry> shortcuts = new ArrayList<>();
+		List<Entry> activityRows = new ArrayList<>(), lastRows = new ArrayList<>();
+		boolean waitingEvidence = false;
 		Double fraction = null;
 		boolean hasMilestone = false;
 		if (personal) {
@@ -161,8 +199,20 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			HomeHighlights.Win win = HomeHighlights.win(goals, history, context.registry(), now);
 			if (win != null)
 				winRows.add(winEntry(win, history, goals));
+			if (ws != null) {
+				// Last Completed: the most recent saved objective completion (existing records only; no new rule).
+				ObjectiveProgress last = goals.stream().filter(g -> g.complete() && g.completedAt != null && !g.completedAt.isAfter(now))
+					.max(java.util.Comparator.comparing((ObjectiveProgress g) -> g.completedAt).thenComparing(g -> g.objective.id)).orElse(null);
+				if (last != null && (win == null || !last.objective.id.equals(win.id)))
+					lastRows.add(goalEntry("home-last-link", last.objective.title, "Completed " + last.completedAt.toString().substring(0, 10),
+						RouteRequest.of(RouteId.FILES.id(), RouteRequest.Param.OBJECTIVE, last.objective.id), last));
+			}
 			ActivityFeed.View view = context.activityFeed().view();
-			addActivity(rows, snapshot, view);
+			addActivity(ws != null ? activityRows : rows, snapshot, view);
+			if (ws != null) {
+				// Under its own "Current Activity" card heading the row leads with the activity itself.
+				activityRows.replaceAll(e -> new Entry(e.id, e.subtitle == null ? e.title : e.subtitle, null, e.detail, e.itemId, e.link, e.skill, e.portrait));
+			}
 			HomeHighlights.Improvement improvement = HomeHighlights.improvement(history, now);
 			if (improvement != null)
 				rows.add(new Entry("home-improvement", improvement.percent + "% shorter Ræun laps",
@@ -175,6 +225,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			if (personalGoal != null) {
 				addPersonalGoal(next, personalGoal, goals);
 				if (personalGoal.evidenceAvailable) fraction = personalGoal.completionFraction;
+				else waitingEvidence = true;
 			} else addGoal(next, goals);
 			boolean hasGoal = !next.isEmpty();
 			if (!hasGoal) next.add(new Entry("home-plan", "Plan your next goal",
@@ -199,12 +250,17 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		HomeTips.Tip tip = HomeTips.at(now);
 		if (!personal) goalLink = null;
 		skillMeter.setVisible(hasMilestone);
-		goalMeter.setVisible(fraction != null);
+		// Waystation: a goal still waiting for evidence shows the unknown pattern, never an invented zero.
+		goalMeter.setVisible(fraction != null || (ws != null && waitingEvidence && personal));
 		if (fraction != null) {
 			int percent = (int) Math.round(100 * fraction);
 			goalMeter.set(fraction, percent, 100, percent + "%");
-		}
+		} else if (ws != null && waitingEvidence) goalMeter.setUnknown("Progress unknown");
 		opportunity.update(next);
+		if (activityCard != null) {
+			activityCard.update(personal ? activityRows : List.of());
+			lastDone.update(personal ? lastRows : List.of());
+		}
 		notes.update(upkeep);
 		options.update(shortcuts);
 		spotlight.update(winRows);
@@ -315,15 +371,17 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 
 	/** Reconcile the visible components by subject, not by index: updates must not destroy open rows or focus. */
 	private final class SectionRows {
-		final Section section;
+		final JComponent section;
+		final JPanel body;
 		final JPanel content = AdventureUi.rows();
 		final boolean feature;
 		final Map<String, MountedEntry> mounted = new LinkedHashMap<>();
 
-		SectionRows(Section section, boolean feature) {
+		SectionRows(JComponent section, JPanel body, boolean feature) {
 			this.section = section;
+			this.body = body;
 			this.feature = feature;
-			section.body.add(content);
+			body.add(content);
 			section.setVisible(false);
 		}
 
@@ -380,6 +438,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			component = new Row(context.ui(), displayIcon(entry, currentIcon), entry.title, entry.title, entry.subtitle, null,
 				"›", entry.detail, () -> { if (current.link != null) navigate(current.link); });
 			component.dashboard();
+			if (ws != null) component.kitSkin(ws);
 			if (feature) component.setTitleColor(new java.awt.Color(0xffdf94));
 			component.setToolTipText(entry.detail);
 			component.setName(entry.id);

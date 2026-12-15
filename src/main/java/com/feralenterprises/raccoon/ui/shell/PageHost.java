@@ -50,7 +50,23 @@ public final class PageHost extends JPanel implements Scrollable {
 		setLayout(null);
 		setOpaque(true);
 		add(content);
+		com.feralenterprises.raccoon.ui.waystation.Waystation ws = "home".equals(route) ? com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx) : null;
+		if (ws != null && ws.kit.stack("scene.waystation") != null) {
+			scene = new com.feralenterprises.raccoon.ui.waystation.PlaneView(ws, "scene.waystation");
+			footer = ws.kit.stack("footer.waystation") == null ? null : new com.feralenterprises.raccoon.ui.waystation.PlaneView(ws, "footer.waystation");
+			add(scene);
+			if (footer != null) add(footer);
+		} else {
+			scene = null;
+			footer = null;
+		}
 	}
+
+	/** Gate C (Home only): the FR-ART-004 window scene above the content and the footer scene below it. */
+	private final com.feralenterprises.raccoon.ui.waystation.PlaneView scene, footer;
+	public com.feralenterprises.raccoon.ui.waystation.PlaneView scene() { return scene; }
+	public com.feralenterprises.raccoon.ui.waystation.PlaneView footer() { return footer; }
+	private boolean waystation() { return scene != null && com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx) != null; }
 
 	public JComponent content() { return content; }
 	public Environment environment() { return environment; }
@@ -58,7 +74,7 @@ public final class PageHost extends JPanel implements Scrollable {
 	private boolean r02() { return com.feralenterprises.raccoon.ui.r02.R02Look.of(ctx) != null; }
 
 	/** Notices and Outfitter keep the original chrome and spacing. */
-	boolean lantern() { return route != null && !"outfit".equals(route) && r02(); }
+	boolean lantern() { return route != null && !"outfit".equals(route) && r02() && !waystation(); }
 
 	private int windowHeight() {
 		if (!lantern() || ctx.look().skin.image("lantern-window") == null) return 0;
@@ -67,6 +83,7 @@ public final class PageHost extends JPanel implements Scrollable {
 	}
 
 	public int topReserve() {
+		if (waystation()) return scene.workspaceHeight() + com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP;
 		int window = windowHeight();
 		if (window > 0) return window + 4;
 		return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_TOP : environment == Environment.FULL ? HEADER_BAND : Tokens.INSET;
@@ -74,7 +91,7 @@ public final class PageHost extends JPanel implements Scrollable {
 
 	private int side() { return r02() ? com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_SIDE : Tokens.INSET; }
 
-	@Override public boolean isOpaque() { return !r02(); }
+	@Override public boolean isOpaque() { return !r02() || waystation(); }
 
 	public int footerReserve() {
 		if (r02()) return com.feralenterprises.raccoon.ui.r02.R02Look.CONTENT_GAP;
@@ -106,6 +123,16 @@ public final class PageHost extends JPanel implements Scrollable {
 		int h = contentHeight(w);
 		if (Boolean.TRUE.equals(content.getClientProperty(FILL_VIEWPORT))) h = Math.max(h, getHeight() - topReserve() - footerReserve());
 		content.setBounds(side(), topReserve(), w - 2 * side(), h);
+		if (waystation()) {
+			scene.setBounds(0, 0, w, scene.workspaceHeight());
+			if (footer != null) {
+				int fh = footer.workspaceHeight();
+				int bottom = getHeight();
+				footer.setBounds(0, bottom - fh, w, fh);
+				// The footer never covers content: hidden whenever the last section reaches its band.
+				footer.setVisible(footer.fits(bottom, content.getY() + content.getHeight()));
+			}
+		}
 	}
 
 	@Override public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
@@ -121,6 +148,14 @@ public final class PageHost extends JPanel implements Scrollable {
 
 	@Override
 	protected void paintComponent(Graphics g) {
+		if (waystation()) {
+			// MAT-08: quiet slate (MAT-01) behind the live content, phase-locked to the page origin.
+			com.feralenterprises.raccoon.ui.waystation.Waystation ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx);
+			Graphics2D g2 = (Graphics2D) g.create();
+			ws.pageBacking(g2, 0, 0, getWidth(), getHeight());
+			g2.dispose();
+			return;
+		}
 		if (r02()) {
 			if (lantern()) Lantern.window(g, ctx.look(), getWidth(), windowHeight());
 			return;

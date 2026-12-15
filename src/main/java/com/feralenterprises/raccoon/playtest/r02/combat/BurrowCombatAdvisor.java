@@ -47,6 +47,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.BooleanSupplier;
 import javax.swing.SwingUtilities;
 
 /**
@@ -87,6 +88,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	public interface LoadoutFiles {
+		/** Client-thread capture. Null on unavailable evidence. Result delivered on EDT. */
+		void capture(String account, String encounter, String style, Consumer<Loadout> done);
+		java.util.function.BooleanSupplier binding(String account);
+		void compareAndReplace(String name, String expected, String value, java.util.function.BooleanSupplier valid) throws IOException;
 		String read(String name) throws IOException;
 		void replace(String name, String value) throws IOException;
 	}
@@ -131,28 +136,64 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		run(s, ready, account -> view(s.scope().account(), loadouts.read(account), false, ""));
 	}
 
+	@Override public void captureLoadout(FixtureSnapshot s, String encounter, String style, Consumer<Loadout> done) {
+		if (closed || files == null || !s.scope().live()) { done.accept(null); return; }
+		files.capture(s.scope().account(), encounter, style, done);
+	}
+
 	@Override public void saveLoadout(FixtureSnapshot s, Loadout l, Consumer<Loadouts> done) {
-		if (closed) return;
-		if (l.isEmpty()) {
-			SwingUtilities.invokeLater(() -> { if (!closed) done.accept(new Loadouts(s.scope().account(), true, false, "Nothing to save: the setup has no items.", java.util.Collections.emptyList())); });
-			return;
-		}
-		run(s, done, account -> {
-			CustomLoadoutStore.Snapshot current = loadouts.read(account);
-			String name = null;
-			for (int n = 1; name == null || taken(current, name); n++) name = clip(l.encounter + " · " + capital(l.style) + " " + n);
-			String id = Long.toString(System.currentTimeMillis(), 36) + Integer.toString(ThreadLocalRandom.current().nextInt(36 * 36 * 36), 36);
-			CustomLoadout c = new CustomLoadout(id, name, l.encounter, l.style, System.currentTimeMillis(), slots(l.gear), slots(l.inventory));
-			CustomLoadoutStore.Outcome o = loadouts.save(account, c);
-			record.accept("combat", "custom setup " + (o.saved() ? "saved" : "refused") + " (" + o.snapshot().loadouts().size() + " stored)");
-			return view(s.scope().account(), o.snapshot(), o.saved(), o.message());
-		});
+		editLoadout(s, null, Edit.SAVE, null, l, null, () -> true, done);
 	}
 
 	@Override public void deleteLoadout(FixtureSnapshot s, String id, Consumer<Loadouts> done) {
+		loadouts(s, result -> result.all.stream().filter(l -> l.id.equals(id)).findFirst().ifPresent(l ->
+			editLoadout(s, result, Edit.DELETE, l, null, null, () -> true, done)));
+	}
+
+	@Override public void editLoadout(FixtureSnapshot s, Loadouts expected, Edit edit, Loadout target, Loadout input,
+			String newName, BooleanSupplier selected, Consumer<Loadouts> done) {
+		String key = s.scope().account();
+		BooleanSupplier bound = files == null ? () -> true : files.binding(key);
+		BooleanSupplier valid = () -> !closed && bound.getAsBoolean() && selected.getAsBoolean();
 		run(s, done, account -> {
-			CustomLoadoutStore.Outcome o = loadouts.delete(account, id);
-			return view(s.scope().account(), o.snapshot(), o.saved(), o.message());
+			String raw = readFile(CustomLoadoutStore.key(account));
+			// Pin the transaction's initial read. The existing store also verifies its write by reading back.
+			CustomLoadoutStore store = new CustomLoadoutStore(this::readFile, (k, value) -> {
+				if (!valid.getAsBoolean()) throw new IllegalStateException("Setup selection retired");
+				if (files == null) writeFile(k, value);
+				else try { files.compareAndReplace(filename(k), raw, value, valid); }
+				catch (IOException ex) { throw new java.io.UncheckedIOException(ex); }
+			});
+			CustomLoadoutStore.Snapshot current = store.read(account);
+			if (!valid.getAsBoolean() || !current.readable() || expected != null &&
+					(!key.equals(expected.account) || !current.equals(expected.revision)))
+				return view(key, current, false, "Setup or account changed. Review and retry.");
+			CustomLoadout prior = target == null ? null : current.find(target.id).orElse(null);
+			if (edit != Edit.SAVE && (prior == null || prior.activityPreset() || !target.encounter.equals(prior.boss())
+					|| !target.style.equals(prior.method())))
+				return view(key, current, false, "Saved setup changed. Review and retry.");
+			CustomLoadoutStore.Outcome result;
+			if (edit == Edit.RENAME) result = store.rename(account, target.id, newName);
+			else if (edit == Edit.DELETE) result = store.delete(account, target.id);
+			else if (input == null || input.isEmpty()) return view(key, current, false, "Nothing to save.");
+			else if (edit == Edit.OVERWRITE) {
+				if (!target.encounter.equals(input.encounter) || !target.style.equals(input.style))
+					return view(key, current, false, "Destination changed. Capture again.");
+				result = store.overwrite(account, prior, slots(input.gear), slots(input.inventory), prior.runePouch());
+			} else {
+				String name = null;
+				for (int n = 1; name == null || taken(current, name); n++) {
+					String suffix = " " + n;
+					String prefix = input.encounter + " · " + capital(input.style);
+					name = prefix.substring(0, Math.min(prefix.length(), CustomLoadout.MAX_NAME_LENGTH - suffix.length())).trim() + suffix;
+				}
+				String id;
+				do { id = Long.toString(System.currentTimeMillis(), 36) + Integer.toString(ThreadLocalRandom.current().nextInt(36 * 36 * 36), 36); }
+				while (current.find(id).isPresent());
+				result = store.save(account, new CustomLoadout(id, name, input.encounter, input.style,
+					System.currentTimeMillis(), slots(input.gear), slots(input.inventory)));
+			}
+			return view(key, result.snapshot(), result.saved(), result.message());
 		});
 	}
 
@@ -218,7 +259,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	private static List<CustomLoadout.Slot> slots(List<Cell> cells) {
 		List<CustomLoadout.Slot> out = new ArrayList<>(cells.size());
-		for (Cell c : cells) out.add(c.kind == Cell.Kind.OWNED ? new CustomLoadout.Slot(c.itemId, c.quantity, c.name) : null);
+		for (Cell c : cells) out.add(c.kind == Cell.Kind.OWNED ? new CustomLoadout.Slot(c.itemId, c.quantity, c.bankItemId, c.name) : null);
 		return out;
 	}
 
@@ -228,13 +269,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			if (c.activityPreset() || c.boss() == null || c.method() == null) continue;
 			out.add(new Loadout(c.id(), c.name(), c.boss(), c.method(), cells(c.equipment()), cells(c.inventory())));
 		}
-		return new Loadouts(account, snap.readable(), changed, message, out);
+		return new Loadouts(account, snap.readable(), changed, message, out, snap);
 	}
 
 	private static List<Cell> cells(List<CustomLoadout.Slot> slots) {
 		List<Cell> out = new ArrayList<>(slots.size());
 		for (CustomLoadout.Slot s : slots)
-			out.add(s == null ? new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", "") : new Cell(Cell.Kind.OWNED, s.itemId(), s.quantity(), s.itemId(), s.name(), ""));
+			out.add(s == null ? new Cell(Cell.Kind.EMPTY, 0, 0, 0, "", "") : new Cell(Cell.Kind.OWNED, s.itemId(), s.quantity(), s.itemId(), s.name(), "", Cell.Warning.NONE, s.bankItemId()));
 		return out;
 	}
 

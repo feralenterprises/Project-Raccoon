@@ -264,6 +264,8 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 		public String iconName() { return ctx.look() == null ? null : ctx.look().railIcon(d.id()); }
 		/** True when this button currently draws its approved icon (not the monogram fallback). */
 		public boolean showsIcon() {
+			com.feralenterprises.raccoon.ui.waystation.Waystation ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx);
+			if (ws != null && ws.railGlyph(d.id()) != null) return true;
 			R02Look look = R02Look.of(ctx);
 			return look != null && iconName() != null && look.skin.image(iconName()) != null;
 		}
@@ -326,7 +328,50 @@ public final class NavRail extends JPanel implements com.feralenterprises.raccoo
 			g.setComposite(oc);
 		}
 
+		/**
+		 * Gate C: the Waystation socket (FR-ART-005) for the button state with the route's FR-ART-006 glyph composed
+		 * over it, the brass selection tick and the existing focus ring. A route without a kit glyph keeps its R02 icon
+		 * or monogram, never an empty socket.
+		 */
+		private void paintWaystation(Graphics2D g0, R02Look look, com.feralenterprises.raccoon.ui.waystation.Waystation ws) {
+			Graphics2D g2 = Paints.prepare(g0);
+			int w = getWidth(), h = getHeight();
+			boolean on = isCurrent();
+			com.feralenterprises.raccoon.ui.waystation.Waystation.SocketState state = !isEnabled()
+				? com.feralenterprises.raccoon.ui.waystation.Waystation.SocketState.DISABLED
+				: on ? com.feralenterprises.raccoon.ui.waystation.Waystation.SocketState.SELECTED
+				: getModel().isRollover() || getModel().isPressed() ? com.feralenterprises.raccoon.ui.waystation.Waystation.SocketState.HOVER
+				: com.feralenterprises.raccoon.ui.waystation.Waystation.SocketState.NORMAL;
+			ws.socket(g2, state, 0, 0);
+			java.awt.image.BufferedImage glyph = ws.railGlyph(d.id());
+			if (glyph != null) {
+				int[] o = ws.railIconOffset();
+				com.feralenterprises.raccoon.ui.waystation.Px.image(g2, glyph, o[0], o[1] + (getModel().isPressed() ? 1 : 0));
+			} else {
+				java.awt.image.BufferedImage icon = iconName() == null ? null : look.skin.image(iconName());
+				int ix = (w - R02Look.RAIL_ICON) / 2, iy = (h - R02Look.RAIL_ICON) / 2;
+				if (icon != null) {
+					int[] r = com.feralenterprises.raccoon.ui.r02.paint.ImageFx.contain(icon, ix, iy, R02Look.RAIL_ICON, R02Look.RAIL_ICON);
+					com.feralenterprises.raccoon.ui.r02.paint.ImageFx.sprite(g2, icon, r[0], r[1], r[2], r[3]);
+				} else {
+					g2.setFont(ctx.font(FontRole.SMALL).deriveFont(java.awt.Font.BOLD));
+					FontMetrics fm = g2.getFontMetrics();
+					g2.setColor(new java.awt.Color(241, 215, 165));
+					g2.drawString(d.monogram(), (w - fm.stringWidth(d.monogram())) / 2, (h - fm.getHeight()) / 2 + fm.getAscent());
+				}
+			}
+			if (on) R02Look.RAIL_TICK.paint(g2, new java.awt.geom.Rectangle2D.Double(31, 8, 3, 16), look.skin.images());
+			if (isFocusOwner()) {
+				g2.setColor(ws.color("focus.outline"));
+				g2.setStroke(new BasicStroke(2f));
+				g2.draw(new java.awt.geom.RoundRectangle2D.Double(1, 1, w - 2, h - 2, 8, 8));
+			}
+			g2.dispose();
+		}
+
 		private void paintR02(Graphics2D g0, R02Look look) {
+			com.feralenterprises.raccoon.ui.waystation.Waystation ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx);
+			if (ws != null) { paintWaystation(g0, look, ws); return; }
 			Graphics2D g2 = Paints.prepare(g0);
 			int w = getWidth(), h = getHeight();
 			java.awt.geom.Rectangle2D box = new java.awt.geom.Rectangle2D.Double(0, 0, w, h);
