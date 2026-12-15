@@ -31,6 +31,14 @@ public final class OutfitPreferences {
 			write.accept(scope.account(), encounter);
 	}
 
+	public boolean wikiEnabled(AccountScope scope) {
+		return authenticated(scope) && "true".equals(read.apply("wiki-" + scope.account()));
+	}
+
+	public void setWikiEnabled(AccountScope scope, boolean enabled) {
+		if (authenticated(scope)) write.accept("wiki-" + scope.account(), Boolean.toString(enabled));
+	}
+
 	private static boolean authenticated(AccountScope scope) {
 		return scope.live() && scope.account().matches("live-[0-9a-f]{12}");
 	}
