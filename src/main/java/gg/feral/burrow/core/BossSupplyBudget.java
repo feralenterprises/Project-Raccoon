@@ -15,6 +15,16 @@ public final class BossSupplyBudget {
 
     private BossSupplyBudget() {}
 
+    static final int ICE_SACK = 24607;
+
+    /** Scorpia's Wilderness profile carries one sack per Ancient ice cast. Never credit these outside that plan. */
+    static boolean iceSacks(String target, String spell, Map<Integer,Integer> stock) {
+        return "Scorpia".equalsIgnoreCase(target) && spell != null
+            && java.util.Set.of("ice rush","ice burst","ice blitz","ice barrage").contains(spell.toLowerCase(java.util.Locale.ROOT))
+            && stock.getOrDefault(ICE_SACK,0) >= MIN_ATTACKS;
+    }
+
+
     static void reviewAmmo(FeralGearLabBestBank.Selection selection, String phase, List<String> blockers) {
         if (!selection.ok() || selection.combatClass() != CombatClass.RANGED) return;
         for (int slot : new int[]{3, 4}) {
@@ -40,7 +50,7 @@ public final class BossSupplyBudget {
             if (index < 0) {
                 for (int slot = inventory.size() - 1; slot >= 0; slot--) {
                     Item item = inventory.get(slot);
-                    if (SupplyCatalog.family(item.id()).map(f -> f.role() == SupplyCatalog.Role.FOOD && !f.potion()).orElse(false)) {
+                    if (SupplyCatalog.consumable(item.id()).map(f -> f.role() == SupplyCatalog.Role.FOOD && !f.potion()).orElse(false)) {
                         index = slot;
                         break;
                     }
@@ -50,7 +60,7 @@ public final class BossSupplyBudget {
             Item previous = inventory.get(index);
             int desired = perCast * MIN_ATTACKS;
             if (previous != null && previous.id() == id) desired = Math.max(desired, previous.amount());
-            inventory.set(index, new Item(id, RexSpellCosts.name(id), desired));
+            inventory.set(index, new Item(id, id == ICE_SACK ? "Blighted ancient ice sack" : RexSpellCosts.name(id), desired));
         });
     }
 
@@ -70,7 +80,8 @@ public final class BossSupplyBudget {
         if (casts < MIN_ATTACKS)
             blockers.add(spell + ": " + casts + " casts covered by packed runes / " + MIN_ATTACKS + " minimum");
     }
-    static boolean coversSpell(String spell, String weapon, String shield, Map<Integer,Integer> stock) {
+    static boolean coversSpell(String target, String spell, String weapon, String shield, Map<Integer,Integer> stock) {
+        if (iceSacks(target, spell, stock)) return true;
         var costs = RexSpellCosts.required(spell, weapon, shield);
         return costs != null && completeCasts(costs, stock) >= MIN_ATTACKS;
     }

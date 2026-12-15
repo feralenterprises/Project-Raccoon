@@ -258,6 +258,8 @@ case PRAYER: {
                 return "restore".equals(f.key());
             }
 case ANTIPOISON: {
+                // A sac covers ordinary poison, never a required anti-venom dose or stronger potion grade.
+                if (pf == SupplyCatalog.ANTIPOISON && f == SupplyCatalog.ARAXYTE_VENOM_SAC) return Boolean.TRUE;
                 int a=grade(ANTIPOISON_STRENGTH,pf.key()), b=grade(ANTIPOISON_STRENGTH,f.key());
                 return a<0 || b<0 || b>a ? null : Boolean.TRUE;
             }

@@ -206,6 +206,9 @@ public final class PrePotPlanner {
         if (boosts == null) boosts = ActiveBoosts.unknown();
         if (account == null) account = Account.UNKNOWN;
         String style = styleOf(boss, method);
+        if (MoonSupplies.applies(boss))
+            return new Plan(boss, method, style, false, source(boss), List.of(),
+                List.of("Check Neypotzli campsite access and local food and potion skills."));
         List<Spec> specs = specsFor(boss, method, style);
         boolean researched = !specs.isEmpty();
         List<String> warnings = new ArrayList<>(warningsFor(boss, method, style, researched));

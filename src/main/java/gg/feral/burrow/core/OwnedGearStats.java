@@ -19,9 +19,7 @@ public final class OwnedGearStats {
         /** Owner rule (2026-11-01 18:03): observe the Wiki item, find the owned item with the closest stats in every
          *  category, choose the closest match. Default. */
         MATCH("≈ Wiki"), DAMAGE("Damage"), DEFENCE("Defence"), PRAYER("Prayer"), NONE("None"), DPS("DPS"),
-        /** BIB-001: the same DPS, then the most defence against the target's own attacks wherever an item adds no DPS. */
         BALANCED("Balanced"),
-        /** BIB-003: the most defence against the target's attacks in every armour slot, keeping a weapon that damages it. */
         DEFENSIVE("Defensive");
         public final String label;
         Focus(String label) { this.label = label; }
@@ -29,8 +27,6 @@ public final class OwnedGearStats {
         public static Focus parse(String s) {
             try { return s == null ? MATCH : valueOf(s); } catch (IllegalArgumentException e) { return MATCH; }
         }
-        /** BIB-001 (supersedes the TPT-BGS-W04 DPS-only rule): exactly two modes, DPS and Balanced. Every other saved
-         *  value, including the retired C05 Defence and Prayer modes, maps to DPS. */
         public static Focus mode(String s) {
             return "BALANCED".equals(s) ? BALANCED : "DEFENSIVE".equals(s) ? DEFENSIVE : DPS;
         }

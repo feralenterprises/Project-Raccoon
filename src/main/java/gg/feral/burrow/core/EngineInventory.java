@@ -27,7 +27,7 @@ final class EngineInventory {
     static final String SUMMARY="Inventory summary: ";
 
     static boolean applies(String boss,String method) {
-        return Wave1SupplyProfiles.covers(boss,method) || EngineStyleMethods.isEngineOnly(boss,method);
+        return !MoonSupplies.applies(boss) && (Wave1SupplyProfiles.covers(boss,method) || EngineStyleMethods.isEngineOnly(boss,method));
     }
 
     /** TPT-INVENTORY-W07: the researched Wave 1 profile when there is one, else the generic bank-built profile. */

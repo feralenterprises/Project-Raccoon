@@ -198,8 +198,8 @@ public final class SupplyCatalog {
         "Poison immunity 15 minutes; venom immunity 3 minutes","Anti-venom%2B",15.0);
 
     public static final Family ARAXYTE_VENOM_SAC=single("araxytevenomsac",29784,"Araxyte venom sac",
-        Role.ANTIPOISON,true,true,"Each sac cures venom and poison, grants 18 seconds of venom immunity "
-        +"and 11.7 minutes of poison immunity, and deals 4 damage. Eating one uses a food action.",
+        Role.ANTIPOISON,true,true,"Each sac cures venom and poison, grants 0–18 seconds of venom immunity "
+        +"and 11.7 minutes of poison immunity, and deals 4 damage that can kill you. Eating delays attacks.",
         "Araxyte_venom_sac");
 
     // Dragonfire protection (TPT-INVENTORY-W07). IDs carried from the Wiki plans where seen, the rest by dose order.

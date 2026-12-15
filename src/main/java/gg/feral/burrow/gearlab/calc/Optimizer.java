@@ -120,15 +120,6 @@ public class Optimizer
 	/** The searched class's candidate shields, offered as an off-hand for one-handed spec weapons. */
 	private List<GearItem> specShields = Collections.emptyList();
 	private final PlayerLevels levels;
-	/** BIB-001 Balanced: the encounter's planned protection prayers; null = not known, so no DPS is ever traded. */
-	private Set<String> balancedProtection;
-
-	/** BIB-001: the protection prayers the encounter plans for the whole fight (null when unknown). */
-	public Optimizer balancedProtection(Set<String> styles)
-	{
-		balancedProtection = styles == null ? null : Set.copyOf(styles);
-		return this;
-	}
 	private final Monster monster;
 	/** Spells that pass the search-wide gates, before each weapon's autocast restrictions. */
 	private final List<Spell> autocastableSpells;
@@ -290,34 +281,96 @@ public class Optimizer
 			DpsResult dps = calculate(l);
 			if (dps.getDps() > 0 && withinWildernessRisk(l))
 			{
-				long cost = cost(l);
-				Specced specced = special(l, cls, dps, cost);
-				SpecialPlan plan = specced == null ? null : specced.getPlan();
-				if (specced != null && specced.getWorn() != l)
-				{
-					// Lightbearer replaced the ring.
-					l = specced.getWorn();
-					cost = cost(l);
-					Set<Slot> kept = EnumSet.noneOf(Slot.class);
-					kept.addAll(filled);
-					kept.remove(Slot.RING);
-					filled = kept;
-				}
-				Set<SupportSpell> support = SupportSpell.assumed(l, ctx);
-				results.add(new SetupResult(cls, l, specced == null ? dps : specced.getResult(),
-					cost + (plan == null ? 0 : plan.getExtraCost()),
-					unpricedItems(l) + (plan == null ? 0 : plan.getUnpricedItems()), filled,
-					support, plan, support.contains(SupportSpell.THRALL) ? ctx.getThrall() : null));
+				results.add(finish(l, cls, dps, filled));
 			}
 			steps.step();
 		}
-		// Filling can lower different setups by different amounts; rank the equipment actually returned.
-		// BIB-001 Balanced keeps the DPS order (the same weapon as DPS): each setup was balanced against its own DPS
-		// baseline, so its lower DPS after filling is a chosen trade, not a weaker weapon.
-		if (settings.getFillMode() != FillMode.BALANCED || balancedProtection == null)
-		results.sort(Comparator.comparingDouble((SetupResult r) -> -metric(r.getDps()))
+		results.sort(Comparator.comparingDouble((SetupResult r) -> -metric(r.wornDps()))
 			.thenComparingLong(SetupResult::getBuyCost));
 		return new ArrayList<>(results.subList(0, Math.min(Math.max(0, settings.getResultsPerClass()), results.size())));
+	}
+
+	private SetupResult finish(Loadout l, CombatClass cls, DpsResult dps, Set<Slot> filled)
+	{
+		long cost = cost(l);
+		Specced specced = special(l, cls, dps, cost);
+		SpecialPlan plan = specced == null ? null : specced.getPlan();
+		if (specced != null && specced.getWorn() != l)
+		{
+			// Lightbearer replaced the ring.
+			l = specced.getWorn();
+			cost = cost(l);
+			Set<Slot> kept = EnumSet.noneOf(Slot.class);
+			kept.addAll(filled);
+			kept.remove(Slot.RING);
+			filled = kept;
+		}
+		Set<SupportSpell> support = SupportSpell.assumed(l, ctx);
+		return new SetupResult(cls, l, specced == null ? dps : specced.getResult(),
+			cost + (plan == null ? 0 : plan.getExtraCost()),
+			unpricedItems(l) + (plan == null ? 0 : plan.getUnpricedItems()), filled,
+			support, plan, support.contains(SupportSpell.THRALL) ? ctx.getThrall() : null);
+	}
+
+	/**
+	 * Best improving whole-kit swap, across all unlocked armour slots. The floor never
+	 * ratchets down. Keep the weapon, its ammunition, and the searched attack tab.
+	 */
+	public SetupResult refine(SetupResult seed, EncounterObjective policy, double minimum, BooleanSupplier cancelled)
+	{
+		CombatClass cls = seed.getCombatClass();
+		Loadout current = seed.getLoadout().copy();
+		GearItem weapon = current.getWeapon();
+		List<Option> options = options(weapon, cls);
+		Map<Slot, List<GearItem>> eligible = new EnumMap<>(Slot.class);
+		for (Slot slot : SLOTS)
+		{
+			if (slot == Slot.WEAPON || settings.getLocks().containsKey(slot)
+				|| (slot == Slot.AMMO && WeaponRules.firesAmmoSlot(weapon))
+				|| (slot == Slot.SHIELD && weapon.isTwoHanded())) continue;
+			List<GearItem> choices = new ArrayList<>();
+			for (GearItem item : data.getItems(slot)) if (usable(item)) choices.add(item);
+			if (!choices.isEmpty()) eligible.put(slot, choices);
+		}
+		Set<Slot> filled = EnumSet.noneOf(Slot.class);
+		filled.addAll(seed.getFilledSlots());
+		double score = policy.score(current, calculate(current).getDps());
+		boolean changed = false;
+		for (int pass = 0; pass < SLOTS.length; pass++)
+		{
+			if (cancelled.getAsBoolean()) throw new java.util.concurrent.CancellationException();
+			Loadout best = current;
+			Slot move = null;
+			for (Map.Entry<Slot, List<GearItem>> e : eligible.entrySet())
+			{
+				Slot slot = e.getKey();
+				for (GearItem item : e.getValue())
+				{
+					if (item == current.get(slot)) continue;
+					Loadout trial = current.copy();
+					trial.set(slot, item);
+					if (!withinBudget(cost(trial))) continue;
+					if (!options.isEmpty()) scoreBestOption(trial, options, false);
+					double dps = calculate(trial).getDps();
+					if (dps < minimum - EPS || dps <= EPS) continue;
+					double value = policy.score(trial, dps);
+					if (value > score + EPS)
+					{
+						best = trial;
+						score = value;
+						move = slot;
+					}
+				}
+			}
+			if (move == null) break;
+			current = best;
+			filled.add(move);
+			changed = true;
+		}
+		if (!changed) return seed;
+		SetupResult result = finish(current, cls, calculate(current), filled);
+		return result.wornDps().getDps() >= minimum - EPS && policy.score(result) > policy.score(seed) + EPS
+			? result : seed;
 	}
 
 	/** Counts finished steps against a total that may only shrink, so the reported fraction never falls. */
@@ -1573,16 +1626,6 @@ public class Optimizer
 			? FillMode.DEFENCE : settings.getFillMode());
 
 		boolean emptyArmourOnly = settings.getFillMode() == FillMode.DEFENCE_EMPTY_ARMOUR;
-		// BIB-003 Defensive: defence first in every armour slot; the only offence requirement is that the setup still
-		// deals damage (the weapon and fired ammunition are never filled). No weighting of damage against defence.
-		boolean defensive = settings.getFillMode() == FillMode.DEFENSIVE;
-		// BIB-001 Balanced: with the encounter's protection known, a swap may cost DPS only when kill time, hitpoints and
-		// prayer per kill, weighed equally against the DPS setup's own, fall. Without it, the same DPS is required.
-		// Solis review of #33: no estimate (unknown attacks) means no trade: the same DPS is required.
-		BalancedEstimate.Cost dpsSetup = settings.getFillMode() == FillMode.BALANCED && balancedProtection != null
-			? BalancedEstimate.perKill(monster, l, levels, base.getDps(), balancedProtection) : null;
-		boolean balancedTrade = dpsSetup != null;
-		double[] bestTrade = balancedTrade ? dpsSetup.relativeTo(dpsSetup) : null;
 		Set<Slot> filled = EnumSet.noneOf(Slot.class);
 		long curCost = cost(l);
 		for (Slot slot : SLOTS)
@@ -1600,7 +1643,6 @@ public class Optimizer
 			AttackStyle originalStyle = l.getStyle(), bestStyle = originalStyle;
 			Spell originalSpell = l.getSpell(), bestSpell = originalSpell;
 			double bestMetric = orig == null ? 0 : metric.applyAsDouble(orig);
-			double[] slotTrade = bestTrade;
 			long bestCost = curCost;
 			long baseCost = curCost - itemCost(orig);
 			for (GearItem cand : data.getItems(slot))
@@ -1635,10 +1677,7 @@ public class Optimizer
 				l.setSpell(originalSpell);
 				if (!fillOptions.isEmpty()) scoreBestOption(l, fillOptions, false);
 				DpsResult r = DpsCalculator.calculate(l, ctx);
-				BalancedEstimate.Cost tradeCost = balancedTrade ? BalancedEstimate.perKill(monster, l, levels, r.getDps(), balancedProtection) : null;
-				double[] trade = tradeCost == null ? null : tradeCost.relativeTo(dpsSetup);
-				boolean acceptable = forced || (defensive ? r.getDps() > EPS
-					: balancedTrade ? BalancedEstimate.better(trade, slotTrade) : r.getDps() >= minDps
+				boolean acceptable = forced || (r.getDps() >= minDps
 					&& (settings.getCalcMode() == CalcMode.DPS || primary(r) >= basePrimary - EPS));
 				if (acceptable && protectedSetup(l) && withinWildernessRisk(l))
 				{
@@ -1647,7 +1686,6 @@ public class Optimizer
 					bestSpell = l.getSpell();
 					bestMetric = m;
 					bestCost = c;
-					if (balancedTrade) slotTrade = trade;
 				}
 			}
 			l.set(slot, bestItem);
@@ -1657,7 +1695,6 @@ public class Optimizer
 			{
 				filled.add(slot);
 				curCost = bestCost;
-				if (balancedTrade) bestTrade = slotTrade;
 			}
 		}
 		return filled;

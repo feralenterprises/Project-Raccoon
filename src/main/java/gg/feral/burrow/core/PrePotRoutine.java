@@ -247,6 +247,8 @@ public final class PrePotRoutine {
         if (method == null) method = "";
         if (boosts == null) boosts = ActiveBoosts.unknown();
         if (account == null) account = Account.UNKNOWN;
+        if (MoonSupplies.applies(boss))
+            return MoonSupplies.routine(boss, method, context == null ? AccountContext.UNKNOWN : context);
         Plan potions = PrePotPlanner.plan(boss, method, evidence, ActiveBoosts.unknown(), account);
         List<String> warnings = new ArrayList<>(potions.warnings());
         if (boosts.reliableTimers())

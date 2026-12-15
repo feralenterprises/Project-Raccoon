@@ -43,7 +43,7 @@ public final class EngineSupplyProfiles {
         Set<Family> packs=bossPacks==null?Set.of():bossPacks;
         List<Family> poison=new ArrayList<>();
         if(venom || packs.stream().anyMatch(p->p.role()==Role.ANTIPOISON))
-            poison.addAll(List.of(EXT_ANTI_VENOM_PLUS,ANTI_VENOM_PLUS,ANTI_VENOM,ANTIDOTE_PP,ANTIDOTE_P,SUPERANTIPOISON,ANTIPOISON));
+            poison.addAll(List.of(EXT_ANTI_VENOM_PLUS,ANTI_VENOM_PLUS,ANTI_VENOM,ANTIDOTE_PP,ANTIDOTE_P,SUPERANTIPOISON,ANTIPOISON,ARAXYTE_VENOM_SAC));
         if(!poison.isEmpty()) {
             // Require standard venom protection only for a reviewed venom hazard, not a guide's potion choice.
             if(venom) poison.retainAll(List.of(EXT_ANTI_VENOM_PLUS,ANTI_VENOM_PLUS,ANTI_VENOM));

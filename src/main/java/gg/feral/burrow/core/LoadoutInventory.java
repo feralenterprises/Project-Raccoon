@@ -111,16 +111,26 @@ default: return false;
             ZulrahVenomManagement.prepare(plan,context,evidence,cells,remaining,blockers,checks,shortages);
         else if(poison && !immune) {
             Family target=venom?SupplyCatalog.ANTI_VENOM:SupplyCatalog.ANTIPOISON;
+            if (!venom && !hasProtection(cells,target)) releaseMissingProtection(cells,Role.ANTIPOISON);
             boolean potion=hasProtection(cells,target) || SupplySubstitutes.bestOwned(target.primary().id(),remaining,freeToPlay).isPresent();
             if(venom && !potion && !freeToPlay) {
                 releaseMissingProtection(cells,Role.ANTIPOISON);
                 if(!ZulrahVenomManagement.packSacs(cells,remaining,blockers,checks,shortages))
-                    ensureProtection(cells,remaining,target,"Venom protection",blockers,shortages);
+                    ensureProtection(cells,remaining,target,"Venom protection",blockers,shortages,false);
                 else for(Family family:SupplyCatalog.families())if(family.role()==Role.ANTIPOISON)
                     for(var item:family.items())retireShortage(item.name(),shortages,blockers);
-            } else ensureProtection(cells,remaining,target,venom?"Venom protection":"Poison protection",blockers,shortages);
+            } else ensureProtection(cells,remaining,target,venom?"Venom protection":"Poison protection",blockers,shortages,freeToPlay);
         }
         else if(poison)checks.add("Poison/venom protection covered only while the selected serpentine helm is worn; verify its charges");
+        if (poison && !venom) {
+            for (int i=0; i<cells.size(); i++) {
+                SupplyCell cell=cells.get(i);
+                if (!packed(cell) || cell.shown().id()!=SupplyCatalog.ARAXYTE_VENOM_SAC.primary().id()) continue;
+                String note="Poison protection · "+SupplyCatalog.ARAXYTE_VENOM_SAC.effect();
+                cells.set(i,new SupplyCell(cell.planned(),cell.shown(),cell.status(),note,SupplyWarning.CAUTION));
+                checks.add(note);
+            }
+        }
         // Match the protection strength of the selected reference rather than treating all dragonfire setups alike.
         var selected=TieredOutfitterCatalog.find(plan.boss(),plan.method(),plan.shownTier());
         if(selected!=null)for(Item it:selected.profile().inventory())if(it!=null) {
@@ -137,9 +147,9 @@ default: return false;
                     releaseMissingProtection(cells,Role.ANTIFIRE);
                     for(Family family:SupplyCatalog.families())if(family.role()==Role.ANTIFIRE)
                         for(var item:family.items())retireShortage(item.name(),shortages,blockers);
-                    ensureProtection(cells,remaining,SupplyCatalog.ANTIFIRE,"Dragonfire protection",blockers,shortages);
+                    ensureProtection(cells,remaining,SupplyCatalog.ANTIFIRE,"Dragonfire protection",blockers,shortages,freeToPlay);
                     checks.add("Dragonfire: keep "+shield+" equipped with ordinary antifire. Verify your method's prayer and potion duration.");
-                } else ensureProtection(cells,remaining,f,"Dragonfire protection",blockers,shortages);
+                } else ensureProtection(cells,remaining,f,"Dragonfire protection",blockers,shortages,freeToPlay);
                 break;
             }
         }
@@ -156,9 +166,11 @@ default: return false;
             cells.set(at,new SupplyCell(null,null,SupplyStatus.EMPTY,"Reserved for the equipment switch"));
         }
         MovementSupplies.reserve(plan, evidence, observedContext, cells, remaining, blockers, checks, shortages, reserve);
+        boolean moons=MoonSupplies.applies(plan.boss());
+        if (moons) MoonSupplies.prepare(plan,observedContext,cells,remaining,reserve,checks,options);
         int filled=0;
         List<String> leftOut=new ArrayList<>();
-        while(true) {
+        while(!moons) {
             int at=empties(cells)>reserve?empty(cells):unfilledOptional(cells,blockers);
             if(at<0)break;
             var food=SupplySubstitutes.bestFood(remaining,freeToPlay);if(food.isEmpty())break;
@@ -170,7 +182,7 @@ default: return false;
         if(!leftOut.isEmpty())options.add("Not owned, slot used for food: "+String.join(", ",dedupe(leftOut)));
         markMissingEssentials(cells,blockers);
         // Shared survival rule for every boss: pair the primary food with owned karambwans when one max hit warrants it.
-        ComboFoodReserve.apply(plan.boss(),cells,remaining,options);
+        if (!moons) ComboFoodReserve.apply(plan.boss(),cells,remaining,options);
         int used=physical(cells),free=28-used,switchRoom=empties(cells);
         blockers.removeIf(s->s.contains("free inventory slot"));
         if(switchRoom<reserve)blockers.add("Switch space: leave "+reserve+" free inventory slot(s); plan leaves "+switchRoom);
@@ -243,13 +255,13 @@ default: return false;
     }
 
     private static void ensureProtection(List<SupplyCell> cells,Map<Integer,Integer> remaining,Family required,String label,
-                                         List<String> blockers,List<String> shortages) {
+                                         List<String> blockers,List<String> shortages,boolean freeToPlay) {
         // Only protection that is at least the required family is accepted. A poison cure is not venom immunity.
         if(hasProtection(cells,required))return;
-        var best=SupplySubstitutes.bestOwned(required.primary().id(),remaining);
+        var best=SupplySubstitutes.bestOwned(required.primary().id(),remaining,freeToPlay);
         int at=empty(cells);
         if(at<0 && best.isPresent())for(int i=27;i>=0;i--) {
-            var c=cells.get(i);Family f=c.shown()==null?null:SupplyCatalog.family(c.shown().id()).orElse(null);
+            var c=cells.get(i);Family f=c.shown()==null?null:SupplyCatalog.consumable(c.shown().id()).orElse(null);
             if(packed(c) && f!=null && f.role()==Role.FOOD && !f.potion()) {at=i;remaining.merge(c.shown().id(),Math.max(1,c.shown().amount()),Integer::sum);break;}
         }
         if (at < 0) {
@@ -341,7 +353,7 @@ default: return 500;
 } });
     }
     private static int lastFood(List<SupplyCell> cells){
-        for(int i=cells.size()-1;i>=0;i--){var c=cells.get(i);Family f=c.shown()==null?null:SupplyCatalog.family(c.shown().id()).orElse(null);
+        for(int i=cells.size()-1;i>=0;i--){var c=cells.get(i);Family f=c.shown()==null?null:SupplyCatalog.consumable(c.shown().id()).orElse(null);
             if(packed(c) && f!=null && f.role()==Role.FOOD && !f.potion())return i;}
         return -1;
     }

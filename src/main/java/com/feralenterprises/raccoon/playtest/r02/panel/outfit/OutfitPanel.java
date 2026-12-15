@@ -869,8 +869,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (mode == null) return "Reading this account's choice…";
 		switch (mode) {
 			case DPS: return "Highest damage your bank allows.";
-			case DEFENSIVE: return "Most defence, with a weapon that still hits.";
-			default: return "Same damage as DPS, plus free defence.";
+			case DEFENSIVE: return "Protection with viable damage.";
+			default: return "Damage, defence and prayer economy.";
 		}
 	}
 
@@ -878,8 +878,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (mode == null) return "Reading this account's choice…";
 		switch (mode) {
 			case DPS: return "DPS: the highest damage your bank allows. Empty armour slots take defence.";
-			case DEFENSIVE: return "Defensive: the most defence against this boss's attacks in every armour slot, with a weapon that can damage it. Damage can be lower than DPS. Healing, supplies and survival are not modelled.";
-			default: return "Balanced (default): the same damage as DPS, then the most defence against this boss's attacks wherever an item adds no damage. No damage is traded for defence.";
+			case DEFENSIVE: return "Prioritise encounter protection while retaining at least 80% of the search DPS. Survival is unmeasured.";
+			default: return "Trade some damage for useful encounter defence and prayer savings. The limit varies by fight.";
 		}
 	}
 
@@ -1460,7 +1460,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	/** Burrow's pre-pot routine: ordered steps with their stock evidence; advisory only, nothing is withdrawn or drunk. */
 	private void prePot(StackPanel details, CombatAdvisor.PrePot routine) {
 		if (routine.steps.isEmpty()) return;
-		JComponent heading = title(ui, "Pre-pot routine");
+		JComponent heading = title(ui, selected != null && selected.key.endsWith("-moon") ? "Neypotzli supplies" : "Pre-pot routine");
 		heading.setName("outfit-prepot");
 		details.add(heading);
 		for (CombatAdvisor.PrePot.Step st : routine.steps) {

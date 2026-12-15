@@ -432,9 +432,7 @@ public final class FeralGearLabBestBank {
     }
 
     /**
-     * BIB-001 (supersedes TPT-BGS-W04's DPS only): {@code focus} BALANCED keeps the reference optimizer's own DPS result
-     * and fills every slot where an item adds no DPS with the most defence against the target's attacks (its own fill
-     * phase, 0% DPS margin). Any other focus is DPS: only empty armour slots are filled.
+     * All objectives use the same owned DPS search before encounter-specific trade-offs.
      * {@code assumptions} carries the explicit combat inputs (thrall, specials, observed prayer unlocks and diaries).
      */
     public static Selection select(String boss, String method, Tier tier, Profile profile, BankEvidence evidence,
@@ -571,11 +569,8 @@ public final class FeralGearLabBestBank {
         trusted.forEach((id, q) -> holdings.put(id, (long) q));
         request.holdings = holdings;
         request.onSlayerTask = BossTaskMatrix.coverage(boss, task) == BossTaskMatrix.Coverage.COVERED;
-        // Fill empty worn slots with defence gear at the same DPS as the primary selection. BIB-003 (owner decision
-        // 2026-11-30, no scoring weights approved): Balanced keeps the DPS selection's damage exactly and fills every slot
-        // where defence against the target's own attacks costs no DPS; Defensive takes that defence in every armour slot
-        // and keeps a weapon that deals damage. Neither weighs damage against defence: BalancedEstimate's equal-weight
-        // trade is a methodology proposal only and is not applied (request.balancedProtection stays null).
+        if (MoonSupplies.applies(boss) && MoonSupplies.localPotion(ctx))
+            request.moonlightHerblore = ctx.levelOf("Herblore");
         boolean balanced = focus == OwnedGearStats.Focus.BALANCED, defensive = focus == OwnedGearStats.Focus.DEFENSIVE;
         request.fillMode = balanced ? FillMode.BALANCED : defensive ? FillMode.DEFENSIVE : FillMode.DEFENCE_EMPTY_ARMOUR;
         if (balanced) notes.add(BALANCED_NOTE);
@@ -681,7 +676,7 @@ public final class FeralGearLabBestBank {
         }
         if (phaseTarget == null && cls == CombatClass.MAGIC && out.result != null) {
             var initial = out.result.getLoadout();
-            if (initial.getSpell() != null && !spellBudgetMet(initial, trusted)) {
+            if (initial.getSpell() != null && !spellBudgetMet(request.monster, initial, trusted)) {
                 // Cheaper autocasts must be checked per owned weapon: elemental staves can
                 // cover different rune deficits. A spell list based only on the first weapon
                 // can hide a stronger, affordable setup on another owned staff.
@@ -692,13 +687,13 @@ public final class FeralGearLabBestBank {
                     String name = spell.getLowerName();
                     if (weapon != null && spell.castableWith(weapon.getCombatId())
                         && (phaseSpells.isEmpty() || phaseSpells.contains(name))
-                        && BossSupplyBudget.coversSpell(name, weapon.getName(), shield == null ? null : shield.getName(), trusted))
+                        && BossSupplyBudget.coversSpell(request.monster, name, weapon.getName(), shield == null ? null : shield.getName(), trusted))
                         affordable.add(name);
                 }
                 if (!affordable.isEmpty()) {
                     request.phaseSpells = affordable;
                     var stocked = optimizeCurrent(request);
-                    if (stocked.result != null && spellBudgetMet(stocked.result.getLoadout(), trusted)) {
+                    if (stocked.result != null && spellBudgetMet(request.monster, stocked.result.getLoadout(), trusted)) {
                         out = stocked;
                         notes.add("Spell fallback: a lower-cost setup meets the " + BossSupplyBudget.MIN_ATTACKS + "-cast stock floor.");
                     }
@@ -708,7 +703,7 @@ public final class FeralGearLabBestBank {
                 // powered staff (trident, sang, etc.) can fight without that rune budget. Same pattern as
                 // HybridBankPlanner's Zulrah magic powered-staff alternative, applied to single-target BiB.
                 if (out.result != null && out.result.getLoadout().getSpell() != null
-                    && !spellBudgetMet(out.result.getLoadout(), trusted)) {
+                    && !spellBudgetMet(request.monster, out.result.getLoadout(), trusted)) {
                     Map<Integer,Long> poweredHoldings = new TreeMap<>();
                     boolean removedSpellWeapon = false, hasPowered = false;
                     for (var e : holdings.entrySet()) {
@@ -730,7 +725,7 @@ public final class FeralGearLabBestBank {
                         request.phaseSpells = Set.of();
                         request.holdings = poweredHoldings;
                         var powered = optimizeCurrent(request);
-                        if (powered.result != null && spellBudgetMet(powered.result.getLoadout(), trusted)) {
+                        if (powered.result != null && spellBudgetMet(request.monster, powered.result.getLoadout(), trusted)) {
                             out = powered;
                             notes.add("Powered-staff fallback: owned runes cannot cover the autocast setup; using a powered staff instead");
                         } else {
@@ -747,6 +742,7 @@ public final class FeralGearLabBestBank {
                 new Trace(boss, method, tier, style, cls.name(), target, evidenceLine, trusted, excluded, levelsUsed, prayerLine,
                     out.boostedLevels, request.onSlayerTask, request.fillMode.name(), lockTrace, TptOptimizerBridge.ENGINE, List.of(), List.of(), "", out.failure, out.replay)));
         notes.add("Combat assumptions: " + out.assumptions);
+
         var special = out.result.getSpecial();
         if (special != null && special.getWeapon() != null) {
             if (special.isSwitch(out.result.getLoadout()) && special.getOrdinary() != null)
@@ -764,6 +760,7 @@ public final class FeralGearLabBestBank {
         Loadout l = res.getLoadout();
         EncounterAmmoSwitch ammoSwitch = phaseTarget == null
             ? EncounterAmmoSwitch.select(boss, assumptions.switchLimit(boss), request, out, trusted) : null;
+        if (!out.objective.isEmpty()) notes.add(out.objective + (ammoSwitch == null ? "" : " Comparison precedes the bolt switch."));
         if (ammoSwitch != null) {
             l = l.copy();
             l.set(Slot.AMMO, ammoSwitch.starting);
@@ -882,11 +879,11 @@ public final class FeralGearLabBestBank {
             : String.format(Locale.ROOT, "%s · next owned: %s, %.2f DPS", picked, name, other);
     }
 
-    private static boolean spellBudgetMet(Loadout loadout, Map<Integer,Integer> stock) {
+    private static boolean spellBudgetMet(String target, Loadout loadout, Map<Integer,Integer> stock) {
         if (loadout.getSpell() == null) return true;
         var weapon = loadout.getWeapon();
         var shield = loadout.get(Slot.SHIELD);
-        return BossSupplyBudget.coversSpell(loadout.getSpell().getLowerName(), weapon == null ? null : weapon.getName(),
+        return BossSupplyBudget.coversSpell(target, loadout.getSpell().getLowerName(), weapon == null ? null : weapon.getName(),
             shield == null ? null : shield.getName(), stock);
     }
 
@@ -898,7 +895,7 @@ public final class FeralGearLabBestBank {
         var requiredWeapon = savedLocks.get(Slot.WEAPON);
         if (requiredWeapon == null && request.reference != null)
             requiredWeapon = request.reference.locks().get(Slot.WEAPON);
-        TptOptimizerBridge.Outcome best = current.result != null && spellBudgetMet(current.result.getLoadout(), stock)
+        TptOptimizerBridge.Outcome best = current.result != null && spellBudgetMet(request.monster, current.result.getLoadout(), stock)
             ? current : null;
         var shield = initial.get(Slot.SHIELD);
         Set<Integer> searched = new HashSet<>();
@@ -916,7 +913,7 @@ public final class FeralGearLabBestBank {
                 for (var spell : TptOptimizerBridge.gameData().getSpells())
                     if (spell.castableWith(weapon.getCombatId())
                         && (phaseSpells.isEmpty() || phaseSpells.contains(spell.getLowerName()))
-                        && BossSupplyBudget.coversSpell(spell.getLowerName(), weapon.getName(),
+                        && BossSupplyBudget.coversSpell(request.monster, spell.getLowerName(), weapon.getName(),
                             shield == null ? null : shield.getName(), stock)) affordable.add(spell.getLowerName());
                 if (affordable.isEmpty()) continue;
                 var locks = new EnumMap<Slot,SlotLock>(Slot.class);
@@ -926,8 +923,8 @@ public final class FeralGearLabBestBank {
                 request.phaseSpells = affordable;
                 var candidate = optimizeCurrent(request);
                 // Recheck the actual optimized offhand; never infer its rune savings from the old set.
-                if (candidate.result != null && spellBudgetMet(candidate.result.getLoadout(), stock)
-                    && (best == null || candidate.result.getDps().getDps() > best.result.getDps().getDps() + 1e-9)) best = candidate;
+                if (candidate.result != null && spellBudgetMet(request.monster, candidate.result.getLoadout(), stock)
+                    && (best == null || candidate.result.wornDps().getDps() > best.result.wornDps().getDps() + 1e-9)) best = candidate;
             }
         } finally {
             request.locks = savedLocks;
@@ -1057,13 +1054,8 @@ public final class FeralGearLabBestBank {
             || n.startsWith("toktz-xil-ul") || n.equals("holy water");
     }
 
-    /** How Balanced is labelled wherever it is shown: a gear-bonus proxy, never a survival or supply prediction. */
-    public static final String BALANCED_NOTE = "Balanced: the same damage as DPS, then the most defence against this boss's own attacks "
-        + "wherever an item adds no damage. No damage is traded for defence (no scoring weights are approved). Not counted: healing, "
-        + "ammunition, runes, food, potions, phase-specific protection. Not a survival or supply prediction";
-    public static final String DEFENSIVE_NOTE = "Defensive: the most defence against this boss's own attacks in every armour slot, with "
-        + "a weapon that still damages it; damage can be lower than DPS. Equipment bonuses only: healing, supplies, prayer drain and "
-        + "survival are not modelled";
+    public static final String BALANCED_NOTE = "Balanced weighs damage, encounter defence and prayer economy. Food use and survival are unmeasured.";
+    public static final String DEFENSIVE_NOTE = "Defensive favours encounter protection and prayer economy while retaining at least 80% of the search DPS. Survival is unmeasured.";
 
     public static String target(String boss, CombatClass cls) {
         var m = TARGETS.get(boss);

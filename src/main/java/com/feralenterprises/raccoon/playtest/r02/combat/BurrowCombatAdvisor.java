@@ -977,6 +977,9 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			if (dragonfireWitness(c)) readiness.add(withOwnedDragonfireShield(c, names));
 			else checks.add(c);
 		}
+		// The engine's comparison describes this search, never a new readiness gate.
+		String comparison = p.options().stream().filter(line -> line.contains(gg.feral.burrow.gearlab.calc.EncounterObjective.COMPARISON))
+			.collect(java.util.stream.Collectors.joining(" · "));
 		boolean ownedGear = false;
 		for (BestBankPlanner.GearCell c : p.gear()) if (ownedStatus(c.status()) && c.shown() != null && c.shown().id() > 0) { ownedGear = true; break; }
 		Plan.Status status = status(p, v, equipment, readiness);
@@ -991,7 +994,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			&& (v == Plan.Validity.VERIFIED || v == Plan.Validity.PROVISIONAL);
 		List<String> switches = show ? p.switches().stream().filter(s -> s.verified() && s.fits())
 			.map(BestBankPlanner.SwitchCheck::label).collect(java.util.stream.Collectors.toList()) : List.of();
-		return new Plan(v, status, headline(status, p, readiness, show), p.trust(), p.method(), gear, inv,
+		return new Plan(v, status, headline(status, p, readiness, show), p.trust() + (show && !comparison.isEmpty() ? " · " + comparison : ""), p.method(), gear, inv,
 			equipment, readiness, checks, p.shortages(), ready ? prePot : null, switches, show ? swapSets(p) : List.of());
 	}
 
@@ -1086,8 +1089,8 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		String note = mode == Mode.DEFENSIVE ? gg.feral.burrow.core.FeralGearLabBestBank.DEFENSIVE_NOTE : gg.feral.burrow.core.FeralGearLabBestBank.BALANCED_NOTE;
 		List<String> checks = new ArrayList<>(p.checks);
 		if (!checks.contains(note)) checks.add(0, note);
-		String trust = mode == Mode.DEFENSIVE ? " · Defensive (defence first; healing and supplies not counted)"
-			: " · Balanced (damage first; healing and supplies not counted)";
+		String trust = mode == Mode.DEFENSIVE ? " · Defensive (protection first)"
+			: " · Balanced (damage, defence and sustain)";
 		return new Plan(p.validity, p.status, p.headline, p.trust + trust, p.method, p.gear,
 			p.inventory, p.blockers, p.readiness, checks, p.shortages, p.prePot, p.switches, p.swapSets);
 	}

@@ -112,7 +112,7 @@ final class HybridBankPlanner {
             String weaponChoice=FeralGearLabBestBank.weaponChoiceLine(selected);
             if(weaponChoice!=null)options.add(ref.label()+": "+weaponChoice);
             if(selected.notes()!=null)for(String note:selected.notes())
-                if(note.startsWith("Weapon unavailable: "))options.add(ref.label()+": "+note);
+                if(note.startsWith("Weapon unavailable: ") || note.startsWith(gg.feral.burrow.gearlab.calc.EncounterObjective.COMPARISON))options.add(ref.label()+": "+note);
             if(n>0) {
                 int changed=0;
                 for(int slot=0;slot<11;slot++)if(!sameId(gear.get(slot),stages.get(0).gear().get(slot)))changed++;

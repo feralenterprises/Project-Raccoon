@@ -23,6 +23,13 @@ public final class SetupResult
 	/** Thrall tier whose runes this setup requires; null when no thrall is assumed. */
 	private final Thrall thrall;
 
+	/** Do not rank an uncarried special-attack switch above actual worn damage. */
+	public DpsResult wornDps()
+	{
+		return special != null && special.getOrdinary() != null && special.isSwitch(loadout)
+			? special.getOrdinary() : dps;
+	}
+
 	/** Stab / slash / crush / ranged / magic / atlatl: the result tab this setup belongs to. */
 	public AttackStyle.Type getAttackType()
 	{

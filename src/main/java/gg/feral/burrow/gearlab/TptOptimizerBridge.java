@@ -5,7 +5,9 @@ import com.google.gson.Gson;
 import gg.feral.burrow.gearlab.calc.AttackStyle;
 import gg.feral.burrow.gearlab.calc.CombatContext;
 import gg.feral.burrow.gearlab.calc.CombatModifiers;
+import gg.feral.burrow.gearlab.calc.CalcMode;
 import gg.feral.burrow.gearlab.calc.DefenceFocus;
+import gg.feral.burrow.gearlab.calc.EncounterObjective;
 import gg.feral.burrow.gearlab.calc.EncounterPhases;
 import gg.feral.burrow.gearlab.calc.FillMode;
 import gg.feral.burrow.gearlab.calc.MonsterStates;
@@ -49,9 +51,8 @@ import net.runelite.client.game.ItemVariationMapping;
  * optimizer ({@link Optimizer#optimize}). It lives in the donor package only so it can call the donor's
  * package-private {@link PrayerUnlocks} and {@link BoostAccess} exactly as the donor plugin does.
  *
- * <p>TPT-BGS-W04 (owner decision: DPS only). It assembles ONE search the way {@code BestGearSetupPlugin.runSearch}
- * does for one attack-type tab, and returns that search's first result unchanged. There is no Defence or Prayer
- * objective and no second-pass re-ranking: the displayed set is the reference's own DPS choice. Inputs follow the
+ * <p>Search the attack tabs separately, then compare their worn results under a shared damage floor.
+ * Inputs follow the
  * donor defaults (bundled Wiki game data and monster, standard encounter phase, full-health state with whole-fight
  * health states, strongest offensive prayer the levels and observed unlocks allow, best OWNED potion boost, donor
  * fill mode NONE) except where a TPT product constraint is stated:
@@ -101,8 +102,8 @@ public final class TptOptimizerBridge
 		public boolean onSlayerTask;
 		/** Default donor mode is NONE. Outfitter requests its own zero-loss armour fill. */
 		public FillMode fillMode = FillMode.NONE;
-		/** BIB-001 Balanced: protection prayers the encounter plans for the whole fight; null = not known. */
-		public Set<String> balancedProtection;
+		/** Null without a verified local Moonlight potion route. */
+		public Integer moonlightHerblore;
 		public boolean karuulmDungeon;
 		/** TPT-BGS-W04: the donor's Thrall setting (donor default ON). Off unless explicitly enabled. */
 		public boolean thrall;
@@ -152,6 +153,7 @@ public final class TptOptimizerBridge
 		public final Set<AttackStyle.Type> styles;
 		/** TPT-BGS-W04: the combat assumptions the search actually ran with, for the trace and comparisons. */
 		public String assumptions = "";
+		public String objective = "";
 		/** TPT-BGS-W06: the exact request as one JSON line, replayable against the reference engine. */
 		public String replay = "";
 		private CombatContext combatContext;
@@ -468,20 +470,6 @@ public final class TptOptimizerBridge
 			.kourendEliteDiary(r.kourendEliteDiary).karuulmDungeon(r.karuulmDungeon).styles(styles)
 			.ammoCount(Math.max(ref.ammoCount(), r.ammoCount))
 			.locks(mergedLocks(ref.locks(), r.locks)) : null;
-		if (builder != null && r.fillMode == FillMode.DEFENCE_EMPTY_ARMOUR)
-		{
-			builder.fillMode(r.fillMode).fillMarginPercent(0);
-		}
-		if (builder != null && r.fillMode == FillMode.BALANCED)
-		{
-			// BIB-001 Balanced: the mode decides, never a saved margin (no arbitrary DPS sacrifice).
-			builder.fillMode(FillMode.BALANCED).defenceFocus(DefenceFocus.TARGET).fillMarginPercent(0);
-		}
-		if (builder != null && r.fillMode == FillMode.DEFENSIVE)
-		{
-			// BIB-003 Defensive: target defence in every armour slot; the margin does not apply (damage is not weighed).
-			builder.fillMode(FillMode.DEFENSIVE).defenceFocus(DefenceFocus.TARGET).fillMarginPercent(0);
-		}
 		if (builder != null)
 		{
 			// The active world's eligibility wins over saved reference setting toggles.
@@ -504,6 +492,13 @@ public final class TptOptimizerBridge
 			.spellbooks(new java.util.HashSet<>(java.util.Arrays.asList("standard", "ancient", "arceuus")))
 			.build();
 
+		boolean trade = r.fillMode == FillMode.BALANCED || r.fillMode == FillMode.DEFENSIVE;
+		if (trade || r.fillMode == FillMode.DEFENCE_EMPTY_ARMOUR)
+		{
+			// Saved lab sorts (accuracy, max hit) must not change the BiB damage baseline.
+			settings = settings.toBuilder().calcMode(CalcMode.DPS).fillMode(FillMode.DEFENCE_EMPTY_ARMOUR)
+				.fillMarginPercent(0).resultsPerClass(3).build();
+		}
         if(!r.phaseSpells.isEmpty()) {
             Set<String> allowed=new java.util.LinkedHashSet<>();
             for(Spell spell:d.getSpells())if(r.phaseSpells.contains(spell.getLowerName()) && settings.getSpellFilter().allows(spell))
@@ -530,6 +525,11 @@ public final class TptOptimizerBridge
 		String magicPotion = ref == null ? PotionChoice.BEST : ref.potion(CombatClass.MAGIC);
 		int attack = PotionChoice.boostedLevel(d, "attack", levels.getAttack(), meleePotion, boosts, monster);
 		int strength = PotionChoice.boostedLevel(d, "strength", levels.getStrength(), meleePotion, boosts, monster);
+		if (r.moonlightHerblore != null && PotionChoice.BEST.equalsIgnoreCase(meleePotion))
+		{
+			attack = moonlightLevel(levels.getAttack(), r.moonlightHerblore >= 45);
+			strength = moonlightLevel(levels.getStrength(), r.moonlightHerblore >= 55);
+		}
 		int ranged = PotionChoice.boostedLevel(d, "ranged", levels.getRanged(), rangedPotion, boosts, monster);
 		int magic = PotionChoice.boostedLevel(d, "magic", levels.getMagic(), magicPotion, boosts, monster);
 		Map<String, Integer> boosted = new TreeMap<>();
@@ -552,14 +552,10 @@ public final class TptOptimizerBridge
 			.withModifiers(ref == null ? mods.build() : ref.modifiers(r.kandarinDiary, r.mining == null ? 99 : r.mining))
 			.withHealthStates(hp -> preFight.apply(MonsterStates.atHealth(scaled, hp)));
 
-		// TPT-BGS-W04: one search, first result. No Defence/Prayer objective, no second pass, no re-ranking.
-		// Best Gear Setup runs one Optimizer per attack-type tab (runSearch). A combined Melee choice is the best tab
-		// by DPS, ties kept in the donor's tab order (Stab, Slash, Crush): never one merged search, whose weapon
-		// preselection can differ from the tabs the reference shows.
-		// Owned items cost 0 in the reference optimizer; a price only matters for items it may buy, which an
-		// owned-only search never does (verified W06), so no price quotes are needed.
+		// Rank actual worn output, excluding special switches the inventory does not carry.
 		java.util.function.ToLongFunction<GearItem> priceFn = item -> 0L;
 		SetupResult best = null;
+		Map<Optimizer, List<SetupResult>> tabs = new java.util.LinkedHashMap<>();
 		for (AttackStyle.Type type : AttackStyle.Type.values())
 		{
 			if (!styles.contains(type))
@@ -568,11 +564,12 @@ public final class TptOptimizerBridge
 			}
 			checkCancelled(cancelled);
 			Optimizer optimizer = new Optimizer(d, ctx, settings.toBuilder().styles(EnumSet.of(type)).build(), owned::contains,
-				id -> holdings.getOrDefault(id, 0L), priceFn).balancedProtection(r.balancedProtection);
+				id -> holdings.getOrDefault(id, 0L), priceFn);
 			List<SetupResult> results = optimizer.optimize(r.combatClass, cancelled);
 			checkCancelled(cancelled);
+			tabs.put(optimizer, results);
 			SetupResult tab = results.isEmpty() ? null : results.get(0);
-			if (tab != null && (best == null || tab.getDps().getDps() > best.getDps().getDps() + 1e-9))
+			if (tab != null && (best == null || tab.wornDps().getDps() > best.wornDps().getDps() + 1e-9))
 			{
 				best = tab;
 			}
@@ -583,18 +580,42 @@ public final class TptOptimizerBridge
 			// (e.g. an atlatl-only ranged bank), never to override a Ranged-tab result.
 			styles = EnumSet.of(AttackStyle.Type.ATLATL);
 			Optimizer atlatl = new Optimizer(d, ctx, settings.toBuilder().styles(styles).build(), owned::contains,
-				id -> holdings.getOrDefault(id, 0L), priceFn).balancedProtection(r.balancedProtection);
+				id -> holdings.getOrDefault(id, 0L), priceFn);
 			List<SetupResult> alt = atlatl.optimize(r.combatClass, cancelled);
 			checkCancelled(cancelled);
+			tabs.put(atlatl, alt);
 			best = alt.isEmpty() ? null : alt.get(0);
+		}
+		String objective = "";
+		if (trade && best != null)
+		{
+			SetupResult baseline = best;
+			EncounterObjective policy = EncounterObjective.forTarget(base, r.combatClass, r.fillMode, best.getLoadout(), r.prayer);
+			double minimum = policy.minimum(best.wornDps().getDps());
+			for (var tab : tabs.entrySet())
+			{
+				for (SetupResult seed : tab.getValue())
+				{
+					if (seed.wornDps().getDps() < minimum) continue;
+					SetupResult candidate = tab.getKey().refine(seed, policy, minimum, cancelled);
+					if (policy.score(candidate) > policy.score(best) + 1e-9) best = candidate;
+				}
+			}
+			objective = policy.explain(baseline, best);
 		}
 		Outcome outcome = new Outcome(best, best == null ? "Feral Gear Lab found no usable " + searched(r.combatClass, styles)
 			+ " setup among the trusted owned items" : null, levels, prayers, boosted, r.monster, styles);
+		outcome.objective = objective;
 		outcome.combatContext = ctx;
 		outcome.excludedItems = settings.getExcluded();
 		outcome.assumptions = assumptions(r);
 		outcome.replay = replayJson(r, owned);
 		return outcome;
+	}
+
+	private static int moonlightLevel(int base, boolean strong)
+	{
+		return base + (strong ? 5 + base * 15 / 100 : 3 + base / 10);
 	}
 
 	private static void checkCancelled(BooleanSupplier cancelled)
@@ -622,6 +643,8 @@ public final class TptOptimizerBridge
 	{
 		Map<String, Object> m = new java.util.LinkedHashMap<>();
 		m.put("monster", r.monster);
+		m.put("objective", r.fillMode);
+		m.put("moonlightHerblore", r.moonlightHerblore);
 		m.put("combatClass", r.combatClass == null ? null : r.combatClass.name());
 		m.put("attackTypes", r.attackTypes == null ? null : r.attackTypes.stream().map(Enum::name).sorted().collect(java.util.stream.Collectors.toList()));
 		// attack, strength, defence, ranged, magic, prayer, hitpoints, slayer as requested (null = unknown, 99 used)
@@ -649,10 +672,8 @@ public final class TptOptimizerBridge
 	public static String assumptions(Request r)
 	{
 		String fill = r.fillMode == FillMode.DEFENCE_EMPTY_ARMOUR ? "empty armour (0% DPS loss)" :
-			r.fillMode == FillMode.BALANCED ? (r.balancedProtection == null
-				? "Balanced: target defence (0% DPS loss; the encounter's protection prayers are not known)"
-				: "Balanced: target defence where better in every attack and accuracy case (whole-fight protection " + String.join("/", new java.util.TreeSet<>(r.balancedProtection)) + ")") :
-			r.fillMode == FillMode.DEFENSIVE ? "Defensive: target defence in every armour slot (weapon and fired ammunition kept; damage still dealt)" :
+			r.fillMode == FillMode.BALANCED ? "Balanced (encounter defence and prayer economy, bounded DPS loss)" :
+			r.fillMode == FillMode.DEFENSIVE ? "Defensive (encounter protection, 80% damage floor)" :
 			r.reference != null ? r.reference.raw("fillMode", "NONE") : (r.fillMode == null ? FillMode.NONE : r.fillMode).name();
 		return "owned only; fill " + fill
 			+ "; thrall " + ((r.reference == null ? r.thrall : r.reference.thrall()) ? "on" : "off")

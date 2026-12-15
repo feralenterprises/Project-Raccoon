@@ -43,17 +43,10 @@ public interface CombatAdvisor {
 
 	default DropOdds dropOdds() { return DropOdds.NONE; }
 
-	/**
-	 * BIB-003 (owner decision 2026-11-30): the three Best in Bank objectives of the one shared optimizer. Each is a fixed
-	 * order of priorities, never a weighted sum: no scoring weights are approved.
-	 */
+	/** Per-account and per-encounter search preferences. */
 	enum Mode {
-		/** Highest damage; empty armour slots take defence. */
 		DPS("DPS"),
-		/** The default for every boss: the same damage as DPS, then the most defence against the boss's own attacks in
-		 *  every slot where an item adds no damage. No damage is traded for defence. */
 		BALANCED("Balanced"),
-		/** The most defence against the boss's own attacks in every armour slot, keeping a weapon that can damage it. */
 		DEFENSIVE("Defensive");
 		public final String label;
 		Mode(String label) { this.label = label; }

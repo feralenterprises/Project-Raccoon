@@ -54,8 +54,7 @@ public final class CombatResult {
      * when the special needs a weapon, off-hand or ammo switch, the shown DPS is the worn setup's ordinary attacks.
      */
     public static gg.feral.burrow.gearlab.calc.DpsResult shownDps(SetupResult r) {
-        var sp=r.getSpecial();
-        return sp!=null && sp.getOrdinary()!=null && sp.isSwitch(r.getLoadout())?sp.getOrdinary():r.getDps();
+        return r.wornDps();
     }
     public static CombatResult of(SetupResult r, String target, gg.feral.burrow.gearlab.calc.DpsResult d) {
         double thrall=r.getThrall()==null?0:r.getThrall().getDps();

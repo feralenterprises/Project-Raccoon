@@ -1,6 +1,7 @@
 package gg.feral.burrow.core;
 
 import gg.feral.burrow.bib.AmmoRules;
+import gg.feral.burrow.inventory.SupplyCatalog;
 import gg.feral.burrow.bib.SlayerTask;
 import gg.feral.burrow.core.TieredOutfitterCatalog.Tier;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
@@ -329,7 +330,7 @@ default: throw new IncompatibleClassChangeError();
                             AttackType attackType) {
         return plan(boss,method,selected,evidence,context,facts,names,stats,focus,task,attackType,CombatAssumptions.DEFAULT);
     }
-    /** TPT-BGS-W04: plus the explicit combat assumptions shared with the reference (focus is ignored: DPS only). */
+    /** TPT-BGS-W04: plus the explicit combat assumptions shared with the reference (all objectives). */
     public static Plan plan(String boss, String method, Tier selected, BankEvidence evidence,
                             AccountContext context, ItemFacts facts, Map<Integer,String> names,
                             Map<Integer,OwnedGearStats.Stats> stats, OwnedGearStats.Focus focus, SlayerTask task,
@@ -360,7 +361,8 @@ default: throw new IncompatibleClassChangeError();
         var contribution=WildernessCombatValue.measure(memo,evidence,solved,risk);
         var kit=risk.kitBank(evidence,solved,names,contribution.dpsLoss());
         BankEvidence kitEvidence=kit.evidence();
-        Plan budget=kit.removed().isEmpty()?solved
+        if ("Scorpia".equals(boss)) kitEvidence=ScorpiaSupplies.limit(kitEvidence,risk,names);
+        Plan budget=kit.removed().isEmpty() && kitEvidence==kit.evidence()?solved
             :solve(boss,method,selected,kitEvidence,context,facts,names,stats,focus,task,attackType,assumptions);
         // OUTFITTER-SWEEP-02 L3: the engine wears the whole owned ammunition stack. Carried in the Wilderness, a whole
         // stack can never leave "one spare set in the bank", so every ammo was dropped and the crossbow with it
@@ -465,7 +467,8 @@ default: throw new IncompatibleClassChangeError();
                 budget.gear(),budget.inventory(),blocked,budget.checks(),budget.shortages(),budget.usedSlots(),budget.freeSlots(),
                 budget.switches(),budget.trust(),budget.tierResult(),budget.candidateSummaries(),budget.upgrades(),budget.options(),budget.hybridStages());
         }
-        return blighted(WildernessDeathRisk.annotate(budget,risk,notes,protectionChecks,unverified.isEmpty()),evidence);
+        return blighted(WildernessDeathRisk.annotate(budget,risk,notes,protectionChecks,unverified.isEmpty()),
+            "Scorpia".equals(boss) ? kitEvidence : evidence);
     }
 
     /**
@@ -477,6 +480,9 @@ default: throw new IncompatibleClassChangeError();
         if(plan==null || plan.inventory()==null || plan.inventory().isEmpty())return plan;
         Map<Integer,Integer> owned=evidence==null?Map.of():evidence.combined();
         Map<Integer,Integer> used=new HashMap<>();
+        // A guide may already include blighted food. Do not allocate those units a second time.
+        for (SupplyCell c:plan.inventory()) if (LoadoutInventory.packed(c) && SupplyCatalog.wildernessOnly(c.shown().id()))
+            used.merge(c.shown().id(),c.shown().amount(),Integer::sum);
         List<SupplyCell> out=new ArrayList<>();
         boolean changed=false;
         for(SupplyCell c:plan.inventory()) {
@@ -493,8 +499,12 @@ default: throw new IncompatibleClassChangeError();
                 SupplyWarning.NONE));
         }
         if(!changed)return plan;
-        return new Plan(plan.boss(),plan.method(),plan.selectedTier(),plan.shownTier(),plan.verdict(),plan.gear(),out,
-            plan.blockers(),plan.checks(),plan.shortages(),plan.usedSlots(),plan.freeSlots(),plan.switches(),plan.trust(),
+        int count=(int)out.stream().filter(LoadoutInventory::packed).count();
+        List<String> shortages=new ArrayList<>(plan.shortages());
+        if (count<plan.usedSlots()) shortages.add("Blighted supplies short. Check bank stock before leaving.");
+        Verdict verdict=plan.verdict()==Verdict.READY && !shortages.isEmpty()?Verdict.READY_SHORT_SUPPLIES:plan.verdict();
+        return new Plan(plan.boss(),plan.method(),plan.selectedTier(),plan.shownTier(),verdict,plan.gear(),out,
+            plan.blockers(),plan.checks(),shortages,count,28-count,plan.switches(),plan.trust(),
             plan.tierResult(),plan.candidateSummaries(),plan.upgrades(),plan.options(),plan.hybridStages());
     }
 
@@ -829,15 +839,12 @@ default: throw new IncompatibleClassChangeError();
         Map<Integer,Integer> combined=evidence.combined();
         Map<Integer,Integer> remaining=new HashMap<>(combined);
         List<String> blockers=new ArrayList<>(), checks=new ArrayList<>(), shortages=new ArrayList<>(), upgrades=new ArrayList<>();
-        if(StyleMethodPicker.isEngineOnly(boss,method))
+        if(StyleMethodPicker.isEngineOnly(boss,method) && !MoonSupplies.applies(boss))
             checks.add("Engine-only gear: no researched trip inventory; verify access, food, prayer supplies, runes, switches and escape");
         if(DagannothKingEngineMethods.isEngineOnly(boss,method))
             checks.add("Dagannoth Kings: verify the Waterbirth route, antipoison, other kings and Spinolyps; equipment search models one target only");
         List<GearCell> gear=new ArrayList<>(11);
         List<String> options=new ArrayList<>();
-        if (BossRegistry.find(boss).orElseThrow().group() == BossRegistry.Group.MOONS)
-            options.add("Neypotzli supplies: catch and cook moss lizards or fish for bream; make moonlight potions inside."
-                + " Pack your gear and any emergency teleport before entering.");
         Set<Integer> chargeIds=chargedItemIds(boss,method,tier);
         // The worn setup is the Feral Gear Lab selection made in plan(); nothing below picks equipment.
         checks.addAll(sel.checks());
@@ -1042,6 +1049,11 @@ default: throw new IncompatibleClassChangeError();
         String spell = sel.spellName();
         Map<Integer,Integer> combatRunes = spell == null ? null : RexSpellCosts.required(spell,
             sel.at(4) == null ? null : sel.at(4).name(), sel.at(6) == null ? null : sel.at(6).name());
+        if ("Scorpia".equals(boss)) {
+            ScorpiaSupplies.prepare(plannedInv,gear,remaining,ctx,checks);
+            if (BossSupplyBudget.iceSacks(boss,spell,remaining))
+                combatRunes=Map.of(BossSupplyBudget.ICE_SACK,1);
+        }
         if (combatRunes != null && !EngineInventory.applies(boss, method))
             BossSupplyBudget.reserveSpellRunes(plannedInv, combatRunes);
         int used=0;
@@ -1118,8 +1130,13 @@ default: throw new IncompatibleClassChangeError();
                     continue;
                 }
             }
-            boolean switchItem = equipmentSwitch(planned, facts);
-            boolean optional = switchItem && optionalExtra(boss, method, planned);
+            boolean moonWeapon = MoonSupplies.applies(boss) && method.startsWith("Wiki · Melee")
+                && gg.feral.burrow.gearlab.TptOptimizerBridge.catalogEntryFor(planned.id()) != null
+                && gg.feral.burrow.gearlab.TptOptimizerBridge.catalogEntryFor(planned.id()).getSlot()
+                    == gg.feral.burrow.gearlab.data.Slot.WEAPON;
+            boolean switchItem = equipmentSwitch(planned, facts) || moonWeapon;
+            // Eclipse's own guide permits the standard weapon in the clone phase.
+            boolean optional = moonWeapon || (switchItem && optionalExtra(boss, method, planned));
             var reviewed = switchItem && remaining.getOrDefault(planned.id(), 0) < need
                 ? reviewedSwitchVariant(planned, remaining, names, evidence, optional, need) : Optional.<NamedVariantRules.Hit>empty();
             if (optional && reviewed.isEmpty()

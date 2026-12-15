@@ -2,7 +2,7 @@ package gg.feral.burrow.gearlab.calc;
 
 
 /**
- * What to put in slots that add no DPS.
+ * Armour fill or whole-setup objective requested by the bridge.
  */
 public enum FillMode
 {
@@ -10,10 +10,9 @@ public enum FillMode
 	PRAYER("Prayer bonus"),
 	DEFENCE("Defence"),
 	DEFENCE_EMPTY_ARMOUR("Defence in empty armour slots"),
-	/** BIB-001: defence against the target only where the estimated cost of a kill falls ({@link BalancedEstimate}). */
+	/** Bounded encounter defence and resource trade-offs. */
 	BALANCED("Balanced"),
-	/** BIB-003 Defensive: every armour slot takes the most defence against the target's own attacks; the weapon and
-	 *  fired ammunition stay as searched, and the setup must still deal damage. */
+	/** Stronger survival preferences with a damage floor. */
 	DEFENSIVE("Defensive");
 
 	private final String displayName;
