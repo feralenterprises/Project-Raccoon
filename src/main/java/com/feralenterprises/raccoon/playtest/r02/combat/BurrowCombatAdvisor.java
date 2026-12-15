@@ -64,6 +64,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	private final ItemFacts facts = ItemFacts.catalogDerived();
 	private com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope evidenceScope;
 	private Object evidenceKey;
+	private long wildernessRevision = -1;
 	private long evidenceGeneration = -1;
 	private BankEvidence evidence;
 	private AccountContext context;
@@ -685,6 +686,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		if (generation < 0) {
 			ready.accept(convert(BestBankPlanner.unknown(encounter, method, Tier.RECOMMENDED), names));
 			return;
+		}
+		if (BossRegistry.wilderness(encounter)) {
+			long revision = gg.feral.burrow.core.WildernessBestInBankPolicy.revision();
+			if (revision != wildernessRevision) {
+				preloader.invalidatePlans();
+				wildernessRevision = revision;
+			}
 		}
 		BankEvidence ev = evidence;
 		AccountContext ctx = context;

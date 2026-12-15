@@ -12,6 +12,22 @@ Every row goes through Feral Gear Lab and the final Best in Bank planner. The te
 
 DPS means estimated outgoing damage per second for the selected target and style. Percentages use that account's DPS choice. Parenthetical numbers are equipment bonuses. Prayer points here mean equipment prayer bonus, never doses saved. All changes are relative to the DPS row.
 
+## Scorpia escape switches
+
+The live playtest confirmed that packed Araxyte venom sacs now clear the poison warning. The follow-up exposed two unrelated issues. The guide packed both d’hide pieces regardless of the actual equipment, and the two headings used a blank archived style. Best in Bank now uses the sole supported documented approach when the archived style is blank. The Swing test checks Magic on the equipment panel and the published bank heading.
+
+**Settings → Wilderness Best in Bank → Wilderness escape switches** defaults to off in the RuneLite profile. Enabling it allows each piece to compete for a slot after required supplies and reserved switch space. The lockpick and poison checks are separate. The table uses the level 95 Balanced fixture with different body and leg options, sufficient blighted fish, and no sharks. All six plans fill 28 slots and keep the lockpick, sacs and ice sacks.
+
+| Worn body and legs | Magic defence change from body / chaps | Packed when on | Blighted mantas off / on |
+|---|---:|---|---:|
+| Elite Void | 0 / −7 | Neither | 21 / 21 |
+| Ahrim’s | +15 / +1 | Body | 21 / 20 |
+| Mystic | +25 / +8 | Both | 21 / 19 |
+
+The cutoff of +8 Magic defence per slot is a conservative tuning choice. A switch also has to preserve Prayer and the sum of stab, slash, crush and ranged defence. Any individual physical loss greater than twice the Magic gain disqualifies it. Ahrim’s body illustrates the trade-off. It gives up 22 stab and 18 crush defence for 15 Magic, 50 ranged and 1 slash. The stronger Magic improvement gets priority if only one slot remains. Unknown stock, unverified requirements and items outside the risk allowance cannot qualify. No escape probability or food-equivalent survival value is inferred.
+
+A separate Swing test with three spell rune stacks has space for just the body. Changing the policy on the same bank drops that body and preserves all three rune stacks. The remaining Wilderness profiles were checked for the same armour references. Only Scorpia uses these pieces as escape switches. Combat swaps and route tools keep their existing rules.
+
 ## Encounter decisions
 
 | Encounter | Decision and important constraint | Balanced loss ceiling |
@@ -91,7 +107,7 @@ DPS means estimated outgoing damage per second for the selected target and style
 - **Trade-offs.** [EncounterObjective](../../src/main/java/gg/feral/burrow/gearlab/calc/EncounterObjective.java) scores log DPS, encounter-weighted defence with diminishing returns, and the relative prayer drain per damage proxy proportional to 1 / (DPS × (30 + prayer bonus)). Ammunition recovery and Scorpia freeze accuracy have explicit preferences. Defensive triples the armour weight and increases prayer weight by half, retaining at least 80% of the best worn DPS within the same search. Thresholds and weights are tunable playtest decisions. They are not measured probabilities. The floor is applied once across attack tabs, before separate ammo transitions, hybrid execution and risk-constrained searches.
 - **Damage model.** The lab uses attack rolls, speed, damage distributions, target armour, equipment effects and health-sensitive calculations including ruby bolts. Vorkath can separately recommend a diamond bolt switch. The figures do not integrate the player's actual switch timing. Zulrah single-style DPS is not a rotation average. The lab does not turn Blood Moon healing, failed freezes, walking, missed ticks, eating, prayer flicking, Mole digs or minion exposure into net encounter DPS.
 - **Moons.** Camp food requires 30 Cooking and either 20 Hunter for moss lizards or 20 Fishing for bream. The plan compares the two healing limits when both routes qualify. The local potion requires 38 Herblore and restores prayer. Attack and Strength boost tiers change at 45 and 55. Local supplies have no bank IDs or withdrawal claims. If skill evidence falls short, offer up to ten owned foods or two restoration vials independently, with a verification prompt. These are fallback budgets only. Quest stage, actual preparation and camp access still need confirmation. Optional special weapons and a clone alternative never require missing bank food.
-- **Scorpia.** A single observed sac can cover poison. Guide quantities, potion alternatives and worn immunity are separate from prolonged venom protection. Sacs inflict potentially lethal self-damage. Ice sacks cover Ancient ice casts at Scorpia, never unrelated spells or other bosses. Below a full sack budget, the existing loose-rune or powered-staff fallback is used. Mixed partial stacks and loose runes are not combined into a cast forecast. Check the spellbook, freezes, route, equipment charges and death interface in game. Lockpick and black dragonhide use real slots when allowed. The code never adds these after the risk filter.
+- **Scorpia.** A single observed sac can cover poison. Guide quantities, potion alternatives and worn immunity are separate from prolonged venom protection. Sacs inflict potentially lethal self-damage. Ice sacks cover Ancient ice casts at Scorpia, never unrelated spells or other bosses. Below a full sack budget, the existing loose-rune or powered-staff fallback is used. Mixed partial stacks and loose runes are not combined into a cast forecast. Check the spellbook, freezes, route, equipment charges and death interface in game. The lockpick is independent of optional escape armour. Both use observed, risk-filtered stock.
 - **Unmeasured.** No prediction of incoming damage per kill, exact prayer or food consumption, death probability, kills per trip, net profit or sustainable kills per hour. The existing 250-attack stock rule is a preparation policy. Gear bonuses are not damage-reduction percentages. No estimate certifies actual protection in PvP.
 
 ## Reproduction and release check

@@ -172,6 +172,10 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		StackPanel box = new StackPanel(3);
 		RDropdown<Boolean> enabled = new RDropdown<>(ui, "Best in Bank: Wilderness bosses", List.of(false, true), v -> v ? "On" : "Off",
 			settings::setEnabled);
+		RDropdown<Boolean> escape = new RDropdown<>(ui, "Wilderness escape switches", List.of(false, true), v -> v ? "On" : "Off",
+			settings::setEscapeSwitches);
+		escape.setName("settings-wilderness-escape");
+		escape.restore(settings.escapeSwitches());
 		List<Integer> budgets = new java.util.ArrayList<>(WILDERNESS_BUDGETS);
 		if (!budgets.contains(settings.itemBudget())) { budgets.add(settings.itemBudget()); java.util.Collections.sort(budgets); }
 		RDropdown<Integer> budget = new RDropdown<>(ui, "Wilderness: GP limit per item", budgets,
@@ -189,10 +193,14 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 		box.add(e);
 		box.add(b);
 		box.add(k);
+		box.add(note("Wilderness escape switches"));
+		box.add(escape);
+		box.add(note("Scorpia only. Allow black d’hide when it improves escape defence. Each piece takes one food slot. The lockpick is separate."));
 		box.add(note("Off by default. On: Wilderness bosses get Best in Bank, using standard death rules (refined by any Items Kept on Death readings). Items over the GP limit count against the protected slots; owning spares does not bypass the limit. Ironman accounts use observed spares instead of prices."));
 		box.add(status);
 		Runnable refresh = () -> {
 			enabled.restore(settings.enabled());
+			escape.restore(settings.escapeSwitches());
 			if (budget.selected() == null || budget.selected() != settings.itemBudget()) budget.restore(settings.itemBudget());
 			slots.restore(settings.protectedSlots());
 			status.setText("Status: " + settings.status());

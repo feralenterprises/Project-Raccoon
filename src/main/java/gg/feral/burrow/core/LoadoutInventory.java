@@ -168,12 +168,23 @@ default: return false;
         MovementSupplies.reserve(plan, evidence, observedContext, cells, remaining, blockers, checks, shortages, reserve);
         boolean moons=MoonSupplies.applies(plan.boss());
         if (moons) MoonSupplies.prepare(plan,observedContext,cells,remaining,reserve,checks,options);
+        boolean scorpia = "Scorpia".equals(plan.boss());
+        if (scorpia) {
+            for (var piece : ScorpiaSupplies.switches(plan.gear(),evidence,observedContext,remaining,empties(cells)-reserve)) {
+                cells.set(empty(cells),piece);
+                take(remaining,piece.shown().id(),1);
+                checks.add(piece.shown().name()+" · "+piece.note());
+            }
+        }
         int filled=0;
         List<String> leftOut=new ArrayList<>();
         while(!moons) {
             int at=empties(cells)>reserve?empty(cells):unfilledOptional(cells,blockers);
             if(at<0)break;
-            var food=SupplySubstitutes.bestFood(remaining,freeToPlay);if(food.isEmpty())break;
+            // A Wilderness bank can contain only blighted food. Spend surplus after all reservations.
+            var food = scorpia && !freeToPlay ? ScorpiaSupplies.food(remaining) : Optional.<SupplyCatalog.Item>empty();
+            if (food.isEmpty()) food=SupplySubstitutes.bestFood(remaining,freeToPlay);
+            if (food.isEmpty()) break;
             var replaced=cells.get(at);
             if(replaced.status()==SupplyStatus.NOT_OBSERVED && replaced.planned()!=null)leftOut.add(replaced.planned().name());
             var f=food.get();Item one=new Item(f.id(),f.name(),1);take(remaining,f.id(),1);

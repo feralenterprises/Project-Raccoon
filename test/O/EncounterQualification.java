@@ -166,7 +166,7 @@ public final class EncounterQualification {
             assert p.shortages().isEmpty() : p.shortages();
             assert p.inventory().stream().anyMatch(c -> LoadoutInventory.packed(c) && c.shown().id()==sac
                 && c.note().contains("4 damage") && c.warning()==BestBankPlanner.SupplyWarning.CAUTION);
-            for (int id:new int[]{1523,2503,2497}) assert packed(p,id)==1 : "Missing escape tool "+id;
+            assert packed(p,1523)==1 && packed(p,2503)==0 && packed(p,2497)==0;
             assert p.shortages().stream().noneMatch(s -> s.contains("venom sac"));
         }
         stock.remove(sac);
@@ -187,7 +187,7 @@ public final class EncounterQualification {
         prices.put(sac,30000L);
         prices.put(24607,400L);
         prices.put(2503,200000L);
-        WildernessBestInBankPolicy.enable(risk(stock).withPrices(prices).withKit(100000,0));
+        WildernessBestInBankPolicy.enable(risk(stock).withPrices(prices).withKit(100000,0),true);
         var restricted=plan("Scorpia",stock,ctx,Focus.BALANCED);
         assert packed(restricted,2503)==0 && packed(restricted,1523)==1 && packed(restricted,24589)<=3;
         assert packed(restricted,sac)==3 && packed(restricted,24607)==250;
@@ -197,6 +197,53 @@ public final class EncounterQualification {
         WildernessBestInBankPolicy.disable();
         var gate=BestBankPlanner.plan("Scorpia",method("Scorpia"),TIER,bank(stock),ctx,facts);
         assert gate.verdict()==BestBankPlanner.Verdict.NOT_AVAILABLE_WILDERNESS;
+    }
+
+    private static void escapeSwitches() {
+        var ctx=account(95);
+        for (int[] fixture : new int[][]{{13072,13073,0,0},{4712,4714,1,0},{4091,4093,1,1}}) {
+            var stock=stock(95);
+            stock.remove(385); // Only blighted fish can fill released slots.
+            for (int id:new ArrayList<>(stock.keySet())) {
+                var item=TptOptimizerBridge.catalogEntryFor(id);
+                if (item!=null && (item.getSlot()==gg.feral.burrow.gearlab.data.Slot.BODY
+                    || item.getSlot()==gg.feral.burrow.gearlab.data.Slot.LEGS) && id!=2503 && id!=2497) stock.remove(id);
+            }
+            stock.put(fixture[0],1);
+            stock.put(fixture[1],1);
+            if (fixture[0]==13072) { stock.put(11663,1); stock.put(8842,1); }
+            var risk=risk(stock);
+            WildernessBestInBankPolicy.enable(risk);
+            var off=plan("Scorpia",stock,ctx,Focus.BALANCED);
+            assert packed(off,2503)==0 && packed(off,2497)==0 && packed(off,24589)==21;
+            long revision=WildernessBestInBankPolicy.revision();
+            WildernessBestInBankPolicy.enable(risk,true);
+            assert revision!=WildernessBestInBankPolicy.revision();
+            var on=plan("Scorpia",stock,ctx,Focus.BALANCED);
+            assert on.gear().get(5).shown().id()==fixture[0] && on.gear().get(7).shown().id()==fixture[1];
+            assert packed(on,2503)==fixture[2] && packed(on,2497)==fixture[3];
+            assert packed(on,24589)==packed(off,24589)-fixture[2]-fixture[3];
+            for (var p:List.of(off,on)) {
+                assert p.blockers().isEmpty() && p.usedSlots()==28 && p.shortages().isEmpty() : p.shortages();
+                assert packed(p,1523)==1 && packed(p,29784)==12 && packed(p,24607)==300;
+            }
+            System.out.println("Scorpia "+on.gear().get(5).shown().name()+" body/chaps "+packed(on,2503)+"/"+packed(on,2497)
+                +" mantas off/on "+packed(off,24589)+"/"+packed(on,24589));
+            if (fixture[0]!=4091) continue;
+            var single=ScorpiaSupplies.switches(on.gear(),bank(stock),ctx,stock,1);
+            assert single.size()==1 && single.get(0).shown().id()==2503 && single.get(0).note().contains("+25");
+            assert ScorpiaSupplies.switches(on.gear(),bank(stock),ctx,stock,0).isEmpty();
+            assert ScorpiaSupplies.switches(on.gear(),bank(stock),account(60),stock,2).isEmpty();
+            assert ScorpiaSupplies.switches(on.gear(),bank(stock),AccountContext.UNKNOWN,stock,2).isEmpty();
+            stock.put(2503,1);
+            stock.put(2497,1);
+            WildernessBestInBankPolicy.enable(WildernessDeathRisk.standardRules(),true);
+            assert ScorpiaSupplies.switches(on.gear(),bank(stock),ctx,stock,2).isEmpty();
+            WildernessBestInBankPolicy.enable(risk.withPrices(Map.of(2503,200000L)),true);
+            assert ScorpiaSupplies.switches(on.gear(),bank(stock),ctx,stock,2).isEmpty();
+            WildernessBestInBankPolicy.disable();
+            assert WildernessBestInBankPolicy.escapeRisk()==null;
+        }
     }
 
     private static void boundaries() {
@@ -228,6 +275,7 @@ public final class EncounterQualification {
             boundaries();
             camps();
             poison();
+            escapeSwitches();
             System.out.println("PASS objectives, camps, protection, Wilderness and allocation");
         } finally {
             WildernessBestInBankPolicy.disable();

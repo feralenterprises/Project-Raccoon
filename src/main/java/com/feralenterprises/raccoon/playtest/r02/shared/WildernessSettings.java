@@ -24,6 +24,8 @@ public abstract class WildernessSettings {
 
 	public abstract boolean available();
 	public abstract boolean enabled();
+	public boolean escapeSwitches() { return false; }
+	public void setEscapeSwitches(boolean on) { }
 	public abstract int itemBudget();
 	public abstract int protectedSlots();
 	public abstract String status();

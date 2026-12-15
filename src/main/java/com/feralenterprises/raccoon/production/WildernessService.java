@@ -29,6 +29,7 @@ import net.runelite.client.util.Filepath;
 final class WildernessService extends WildernessSettings {
 	static final String GROUP = "raccoon-r02-wilderness", BURROW_GROUP = "trashpanda-appearance";
 	static final String ENABLED = "wildernessBestInBank", ITEM_BUDGET = "wildernessItemBudget", KEEP = "wildernessKeepCount";
+	private static final String ESCAPE_SWITCHES = "wildernessEscapeSwitches";
 	private static final int DEFAULT_BUDGET = 100_000, DEFAULT_KEEP = 3;
 
 	private final Client client;
@@ -67,6 +68,8 @@ final class WildernessService extends WildernessSettings {
 
 	@Override public boolean available() { return !closed; }
 	@Override public boolean enabled() { return Boolean.parseBoolean(read(ENABLED)); }
+	@Override public boolean escapeSwitches() { return Boolean.parseBoolean(config.getConfiguration(GROUP, ESCAPE_SWITCHES)); }
+	@Override public void setEscapeSwitches(boolean on) { write(ESCAPE_SWITCHES, Boolean.toString(on)); }
 	@Override public int itemBudget() { return Math.max(0, number(ITEM_BUDGET, DEFAULT_BUDGET)); }
 	@Override public int protectedSlots() { return Math.max(0, Math.min(11, number(KEEP, DEFAULT_KEEP))); }
 	@Override public String status() { return status; }
@@ -179,7 +182,7 @@ final class WildernessService extends WildernessSettings {
 			WildernessBestInBankPolicy.disable();
 		} else {
 			accountKey = key;
-			WildernessBestInBankPolicy.enable(risk);
+			WildernessBestInBankPolicy.enable(risk, escapeSwitches());
 		}
 		if (before != risk) SwingUtilities.invokeLater(replan);
 	}

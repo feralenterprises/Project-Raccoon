@@ -3,6 +3,11 @@ package gg.feral.burrow.core;
 import gg.feral.burrow.core.BestBankPlanner.GearCell;
 import gg.feral.burrow.core.VerifiedOutfitterCatalog.Item;
 import gg.feral.burrow.inventory.SupplyCatalog;
+import gg.feral.burrow.gearlab.TptOptimizerBridge;
+import gg.feral.burrow.gearlab.data.GearItem;
+import gg.feral.burrow.gearlab.data.Slot;
+import gg.feral.burrow.core.BestBankPlanner.SupplyCell;
+import gg.feral.burrow.core.BestBankPlanner.SupplyStatus;
 import java.util.*;
 
 /** Allocate the guide's protection and freeze stacks before optional food or escape gear. */
@@ -30,14 +35,66 @@ final class ScorpiaSupplies {
                 inventory.set(i,new Item(ref.id(),ref.name(),amount));
             // Missing escape tools or an optional heart must not make a fight fail preparation.
             if ((ref.id()==1523 || ref.id()==13111 || ref.id()==27641) && amount<=0) inventory.set(i,null);
-            if (ref.id()==2497 || ref.id()==2503) {
-                var status=BestBankPlanner.requirement(ref.id(),ref.id(),ctx).status();
-                if (status==BestBankPlanner.GearStatus.LEVEL_UNMET || status==BestBankPlanner.GearStatus.QUEST_UNMET
-                    || gear.stream().anyMatch(g -> g.status().physicallyOwned() && g.shown()!=null && g.shown().id()==ref.id()))
-                    inventory.set(i,null);
-            }
+            // Release both guide slots before allocating freezes, protection and route supplies.
+            if (ESCAPE_ARMOUR.containsKey(ref.id())) inventory.set(i,null);
         }
-        checks.add("Scorpia · Verify freezes for Scorpia and her guardians, missile prayer and your escape route. Lockpick and black d'hide are optional escape gear.");
+        checks.add("Scorpia · Verify freezes for Scorpia and her guardians, missile prayer and your escape route. The lockpick is optional.");
+    }
+
+    private static final Map<Integer,String> ESCAPE_ARMOUR = Map.of(2503,"Black d'hide body",2497,"Black d'hide chaps");
+    // One slot per piece. This is a conservative equipment filter, not a survival or freeze probability.
+    private static final int MIN_MAGIC_GAIN = 8;
+
+    private static int escapeGain(GearItem candidate, GearItem worn) {
+        if (candidate==null || worn==null || candidate.getSlot()!=worn.getSlot()) return 0;
+        int gain = candidate.getMagicDef()-worn.getMagicDef();
+        if (gain<MIN_MAGIC_GAIN || candidate.getPrayerBonus()<worn.getPrayerBonus()) return 0;
+        // Do not accept a net physical downgrade, or hide a severe loss in one style behind another.
+        int physical = 0;
+        for (int delta : new int[]{candidate.getStabDef()-worn.getStabDef(), candidate.getSlashDef()-worn.getSlashDef(),
+                candidate.getCrushDef()-worn.getCrushDef(), candidate.getRangedDef()-worn.getRangedDef()}) {
+            if (delta < -2*gain) return 0;
+            physical += delta;
+        }
+        return physical>=0 ? gain : 0;
+    }
+
+    /** Only spend remaining space on verified, replaceable upgrades. Never use a protected slot for them. */
+    static List<SupplyCell> switches(List<GearCell> gear, BankEvidence evidence, AccountContext ctx,
+                                     Map<Integer,Integer> remaining, int space) {
+        WildernessDeathRisk risk = WildernessBestInBankPolicy.escapeRisk();
+        if (risk==null || space<=0 || !ctx.membersEquipmentAllowedFor("Scorpia")) return List.of();
+        Map<Integer,Integer> gains = new TreeMap<>();
+        for (int id : ESCAPE_ARMOUR.keySet()) {
+            if (remaining.getOrDefault(id,0)<=0 || !BestBankPlanner.verifiedOptionalStock(evidence,id,1)
+                    || risk.restricted(id,ESCAPE_ARMOUR,evidence.combined().getOrDefault(id,0))
+                    || BestBankPlanner.requirement(id,id,ctx).status()!=null) continue;
+            GearItem candidate = TptOptimizerBridge.catalogEntryFor(id);
+            if (candidate==null || ctx.level("Ranged",candidate.getRangedReq())!=AccountContext.Check.MET
+                    || (candidate.getDefenceReq()>0 && ctx.level("Defence",candidate.getDefenceReq())!=AccountContext.Check.MET)) continue;
+            int slot = candidate.getSlot()==Slot.BODY ? 5 : 7;
+            GearCell cell = gear.get(slot);
+            if (cell.shown()==null) continue;
+            switch (cell.status()) {
+                case OWNED: case OWNED_VARIANT: case OWNED_SUBSTITUTE: case LOW_STOCK: break;
+                default: continue; // A placeholder or an unusable item is not a verified baseline.
+            }
+            int gain = escapeGain(candidate,TptOptimizerBridge.catalogEntryFor(cell.shown().id()));
+            if (gain>0) gains.put(id,gain);
+        }
+        List<SupplyCell> result = new ArrayList<>();
+        gains.entrySet().stream().sorted(Map.Entry.<Integer,Integer>comparingByValue().reversed()).limit(space).forEach(entry -> {
+            Item item = new Item(entry.getKey(),ESCAPE_ARMOUR.get(entry.getKey()),1);
+            result.add(new SupplyCell(item,item,SupplyStatus.SWITCH_OWNED,
+                "Optional escape switch · +"+entry.getValue()+" Magic defence for one inventory slot"));
+        });
+        return result;
+    }
+
+    static Optional<SupplyCatalog.Item> food(Map<Integer,Integer> remaining) {
+        for (var f : List.of(SupplyCatalog.BLIGHTED_MANTA,SupplyCatalog.BLIGHTED_KARAMBWAN,SupplyCatalog.BLIGHTED_ANGLERFISH))
+            if (remaining.getOrDefault(f.primary().id(),0)>0) return Optional.of(f.primary());
+        return Optional.empty();
     }
 
     /** Apply the existing account risk rule to stacks, not just the value of one unit.

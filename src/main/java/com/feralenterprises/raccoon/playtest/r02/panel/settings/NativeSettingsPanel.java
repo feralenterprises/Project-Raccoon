@@ -57,7 +57,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private final BankPlacement bank;
 	private final RDropdown<BankPlacement.Preference> placement;
 	private final com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings wilderness;
-	private RDropdown<Boolean> wildernessEnabled;
+	private RDropdown<Boolean> wildernessEnabled, escapeSwitches;
 	private RDropdown<Integer> wildernessBudget, wildernessKeep;
 	private TextBlock wildernessStatus;
 	private static final List<Integer> WILDERNESS_BUDGETS = List.of(0, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000,
@@ -355,6 +355,10 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		field(card, "wilderness-enabled", "Best in Bank: Wilderness bosses", wildernessEnabled);
 		field(card, "wilderness-budget", "GP limit per item (Main)", wildernessBudget);
 		field(card, "wilderness-keep", "Protected gear slots", wildernessKeep);
+		escapeSwitches = new RDropdown<>(ui, "Wilderness escape switches", List.of(false, true), v -> v ? "On" : "Off",
+			v -> { wilderness.setEscapeSwitches(v); refreshWilderness(); });
+		field(card, "wilderness-escape", "Wilderness escape switches", escapeSwitches);
+		card.add(note("Scorpia only. Allow black d’hide when it improves escape defence. Each piece takes one food slot. The lockpick is separate."));
 		card.add(note("Off by default. On: Wilderness bosses get Best in Bank. Items worth more than your GP limit only go in protected slots, so a death costs at most what you chose. Uses the standard death rules; opening Items Kept on Death in game makes it exact. Ironman accounts use spares in the bank instead of prices."));
 		wildernessStatus = note("");
 		wildernessStatus.setName("settings-wilderness-status");
@@ -365,6 +369,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private void refreshWilderness() {
 		if (wildernessEnabled == null) return;
 		if (wildernessEnabled.selected() != Boolean.valueOf(wilderness.enabled())) wildernessEnabled.restore(wilderness.enabled());
+		if (escapeSwitches.selected() != Boolean.valueOf(wilderness.escapeSwitches())) escapeSwitches.restore(wilderness.escapeSwitches());
 		Integer budget = wilderness.itemBudget();
 		if (!budget.equals(wildernessBudget.selected())) wildernessBudget.restore(budget);
 		Integer keep = wilderness.protectedSlots();

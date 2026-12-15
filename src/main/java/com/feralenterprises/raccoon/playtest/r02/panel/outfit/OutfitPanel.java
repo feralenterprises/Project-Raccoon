@@ -384,8 +384,19 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		hero.repaint();
 	}
 
+	// Some encounters have a documented approach but no archived Wiki kit. Do not guess between styles.
+	static String defaultStyle(Encounter encounter, boolean bank, java.util.function.Predicate<String> supported) {
+		if (bank && encounter.defaultStyle.isEmpty() && encounter.approaches.size() == 1) {
+			String approach = encounter.approaches.get(0);
+			if (STYLES.contains(approach) && supported.test(approach)) return approach;
+		}
+		return encounter.defaultStyle;
+	}
+
 	private List<String> selectedStyles() {
-		List<String> chosen = styles.getOrDefault(selected.key, List.of(selected.defaultStyle));
+		List<String> savedStyles = styles.get(selected.key);
+		List<String> chosen = savedStyles != null ? savedStyles : List.of(defaultStyle(selected, source == Source.BANK,
+			style -> context.combatAdvisor().supports(name(selected), style)));
 		if (chosen.size() > 1 && switchStyleCombinations().stream().noneMatch(combo -> combo.containsAll(chosen)))
 			return List.of(chosen.get(0));
 		return chosen;
@@ -789,7 +800,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	/** BIB-003: the plan key includes this boss's objective, so a change of objective retires the shown plan. */
-	private String bankKey() { return selected.key + "|" + String.join("+", selectedStyles()) + "|" + bankMode() + "|" + switchLimit(); }
+	private String bankKey() {
+		String key = selected.key + "|" + String.join("+", selectedStyles()) + "|" + bankMode() + "|" + switchLimit();
+		return risk().wilderness() ? key + "|" + gg.feral.burrow.core.WildernessBestInBankPolicy.revision() : key;
+	}
 
 	/** BIB-003.2: this boss's switch limit for the live account (0 = no limit); part of the plan key. */
 	private int switchLimit() {
