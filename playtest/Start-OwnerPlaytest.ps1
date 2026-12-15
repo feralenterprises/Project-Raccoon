@@ -81,7 +81,7 @@ function Use-RuneLite {
     catch { throw "Could not read the RuneLite bootstrap ($BootstrapUrl). Check the internet connection and retry." }
     $version = [string]$boot.version
     if ($version -notmatch '^[0-9]+(\.[0-9]+)+$') { throw 'Invalid RuneLite version' }
-    if ($version -ne $TestedClient) { Say "WARN  RuneLite is now $version; this candidate was built and tested against $TestedClient (plugin API compatibility unverified)" }
+    if ($version -ne $TestedClient) { throw "RuneLite is now $version. Pull an updated playtest for this client (developer dependencies are pinned to $TestedClient)." }
     else { Say "PASS  RuneLite $version (the tested client)" }
     $lock = @{}
     foreach ($l in Get-Content -LiteralPath (Join-Path $Lib 'runelite-1.13.10.lock')) { $p = $l -split ' '; if ($p.Count -eq 2) { $lock[$p[0]] = $p[1] } }
@@ -98,12 +98,37 @@ function Use-RuneLite {
         }
         if ($a.name -notmatch '^[A-Za-z0-9._+-]+\.jar$') { throw "Unexpected artifact name in the bootstrap: $($a.name)" }
         if ($version -eq $TestedClient -and $lock.ContainsKey($a.name) -and $lock[$a.name] -ine $a.hash) { throw "Bootstrap hash for $($a.name) differs from the Gate C lock." }
+        # The slim runtime API omits gameval constants used by the plugin.
+        if ($a.name -eq "runelite-api-$version-runtime.jar") { continue }
         $dest = Join-Path $dir $a.name
         if (!(Test-Path -LiteralPath $dest) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $dest).Hash -ine $a.hash) {
             Say "Downloading $($a.name)"
             Get-File $a.path $dest $a.hash
         }
         $jars += $dest
+    }
+    # Restore the official developer API and developer-mode libraries omitted from bootstrap.
+    $rlRepo = 'https://repo.runelite.net/net/runelite'
+    $central = 'https://repo.maven.apache.org/maven2'
+    foreach ($url in @(
+        "$rlRepo/runelite-api/$version/runelite-api-$version.jar",
+        "$rlRepo/jshell/$version/jshell-$version.jar",
+        "$rlRepo/flatlaf-extras/3.2.5-rl4/flatlaf-extras-3.2.5-rl4.jar",
+        "$central/com/github/weisj/jsvg/1.2.0/jsvg-1.2.0.jar",
+        "$central/com/fifesoft/autocomplete/3.1.1/autocomplete-3.1.1.jar",
+        "$central/com/fifesoft/rsyntaxtextarea/3.1.2/rsyntaxtextarea-3.1.2.jar",
+        "$central/org/jetbrains/annotations/23.0.0/annotations-23.0.0.jar"
+    )) {
+        $file = $url.Split('/')[-1]
+        $dest = Join-Path $dir $file
+        if (!$lock.ContainsKey($file)) { throw "Missing developer dependency pin: $file" }
+        if (!(Test-Path -LiteralPath $dest) -or (Get-FileHash -Algorithm SHA256 -LiteralPath $dest).Hash -ine $lock[$file]) {
+            Get-File $url $dest $lock[$file]
+        }
+        if ($jars -notcontains $dest) { $jars += $dest }
+    }
+    foreach ($file in $lock.Keys) {
+        if ($jars -notcontains (Join-Path $dir $file)) { throw "Incomplete developer classpath: $file" }
     }
     Say "PASS  $($jars.Count) RuneLite files verified by SHA-256 in $dir"
     $jars
