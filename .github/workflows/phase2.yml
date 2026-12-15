@@ -30,13 +30,18 @@ jobs:
               tasks.register('qualificationClasspath') {
                 dependsOn 'jar'
                 doLast {
-                  file('build/qualification.cp').text = sourceSets.main.output.asPath + File.pathSeparator + configurations.compileClasspath.asPath
+                  def output = layout.buildDirectory.file('qualification.cp').get().asFile
+                  if (!output.parentFile.isDirectory() && !output.parentFile.mkdirs()) {
+                    throw new GradleException("Cannot create qualification output directory: ${output.parentFile}")
+                  }
+                  output.text = sourceSets.main.output.asPath + File.pathSeparator + configurations.compileClasspath.asPath
                 }
               }
             }
           }
           GRADLE
           gradle --no-daemon -I "$RUNNER_TEMP/qualification.gradle" clean qualificationClasspath
+          test -s build/qualification.cp
           CP=$(cat build/qualification.cp)
           mkdir -p build/qualification
           javac --release 11 -cp "$CP" -d build/qualification $(find test -name '*.java')
