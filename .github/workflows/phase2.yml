@@ -1,7 +1,7 @@
 name: Integrated playtest qualification
 on:
   push:
-    branches: ['staged/windows', 'test/r02-windows-playtest']
+    branches: ['staged/windows', 'test/r02-windows-playtest', 'qual/claude-wave01']
 permissions:
   contents: read
 jobs:
