@@ -16,6 +16,8 @@ public final class PlayRaccoon {
             throw new IllegalStateException("Unexpected plugin on classpath");
         ExternalPluginManager.loadBuiltin(RaccoonPlugin.class);
         if (check) {
+            Class.forName("net.runelite.client.plugins.jagexauth.JagexAuthPlugin", false, PlayRaccoon.class.getClassLoader());
+            Class.forName("net.runelite.client.plugins.jagexauth.JagexAuthPanel", false, PlayRaccoon.class.getClassLoader());
             if (BundledLook.waystation() == null || BundledSidebar.Catalogs.load().routes.isEmpty())
                 throw new IllegalStateException("Missing Waystation kit or routes");
             System.out.println("PASS developer registration, bundled Gate C and routes");

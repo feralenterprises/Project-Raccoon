@@ -112,6 +112,7 @@ function Use-RuneLite {
     $central = 'https://repo.maven.apache.org/maven2'
     foreach ($url in @(
         "$rlRepo/runelite-api/$version/runelite-api-$version.jar",
+        "$rlRepo/jagexauth/0.3/jagexauth-0.3.jar",
         "$rlRepo/jshell/$version/jshell-$version.jar",
         "$rlRepo/flatlaf-extras/3.2.5-rl4/flatlaf-extras-3.2.5-rl4.jar",
         "$central/com/github/weisj/jsvg/1.2.0/jsvg-1.2.0.jar",
