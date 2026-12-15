@@ -43,7 +43,7 @@ final class SessionFiles implements BurrowActivityFeed.SessionFiles, CompletedSe
 
 	@Override public void writeLoot(String account, RuneLiteLootArchive.Preview preview) throws IOException {
 		files.merge(RuneLiteLootArchive.storageName(account), RuneLiteLootArchive.maximumBytes(),
-			previous -> RuneLiteLootArchive.encode(preview, previous));
+			previous -> RuneLiteLootArchive.encodeConfirmed(account, preview, previous));
 	}
 
 	@Override public boolean exists(String name) { return directory.joinSegment(name).exists(); }

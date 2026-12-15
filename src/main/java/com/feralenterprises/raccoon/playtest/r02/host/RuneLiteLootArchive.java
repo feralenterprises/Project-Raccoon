@@ -4,13 +4,13 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot;
 import com.feralenterprises.raccoon.playtest.r02.panel.home.MiniJson;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
+import java.util.function.BooleanSupplier;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +30,27 @@ public final class RuneLiteLootArchive {
         private final Map<String, String> supported;
         private final List<ImportedLoot> rows;
         private final int skipped;
+        private final String account;
+        private final BooleanSupplier current;
 
         private Preview(Map<String, String> supported, List<ImportedLoot> rows, int skipped) {
+            this(supported, rows, skipped, null, () -> true);
+        }
+
+        private Preview(Map<String, String> supported, List<ImportedLoot> rows, int skipped,
+                        String account, BooleanSupplier current) {
+            this.account = account;
+            this.current = current;
             this.supported = Map.copyOf(supported);
             this.rows = List.copyOf(rows);
             this.skipped = skipped;
+        }
+
+        /** Only bind after the second client-thread read agrees with the confirmed preview. */
+        public Preview confirmed(String key, BooleanSupplier valid) {
+            storageName(key);
+            if (account != null) throw new IllegalStateException("already confirmed");
+            return new Preview(supported, rows, skipped, key, valid);
         }
 
         public List<ImportedLoot> rows() { return rows; }
@@ -104,22 +120,20 @@ public final class RuneLiteLootArchive {
     }
 
     public static List<ImportedLoot> load(Path dir, String account) throws IOException {
-        return inspect(read(file(dir, account))).rows();
+        return decode(read(file(dir, account)));
     }
 
-    /** Replace the account's previous source snapshot. Re-importing identical rows performs no write. */
-    public static void save(Path dir, String account, Preview preview) throws IOException {
-        if (preview.rows.isEmpty()) throw new IllegalArgumentException("no supported sources");
+    /** Offline adapter. Use the same preservation checks as the production managed store. */
+    public static synchronized void save(Path dir, String account, Preview preview) throws IOException {
         Path file = file(dir, account);
-        if (read(file).equals(preview.supported)) return;
+        byte[] previous = read(file);
+        byte[] encoded = preview.account == null ? encode(preview, previous) : encodeConfirmed(account, preview, previous);
+        if (encoded == previous) return;
         Files.createDirectories(dir);
         Path temp = Files.createTempFile(dir, "loot-", ".tmp");
         try {
-            Properties values = new Properties();
-            values.putAll(preview.supported);
-            try (Writer output = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
-                values.store(output, "Raccoon retained RuneLite Loot Tracker sources");
-            }
+            Files.write(temp, encoded);
+            if (!Arrays.equals(previous, read(file))) throw new IOException("archive changed");
             Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temp);
@@ -138,35 +152,79 @@ public final class RuneLiteLootArchive {
     public static int maximumBytes() { return (int) MAX_FILE_BYTES; }
 
     public static List<ImportedLoot> decode(byte[] bytes) throws IOException {
-        if (bytes == null) return List.of();
+        return bytes == null ? List.of() : retained(bytes).rows;
+    }
+
+    private static Preview retained(byte[] bytes) throws IOException {
         if (bytes.length > MAX_FILE_BYTES) throw new IOException("too large");
-        try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(bytes), StandardCharsets.UTF_8)) {
-            return inspect(read(reader)).rows();
+        try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(bytes),
+                StandardCharsets.UTF_8.newDecoder())) {
+            Preview prior = inspect(read(reader));
+            if (prior.skipped != 0 || prior.rows.isEmpty()) throw new IOException("unreadable saved import");
+            return prior;
+        } catch (IllegalArgumentException malformed) {
+            throw new IOException("invalid saved import", malformed);
         }
     }
 
+    /** Called inside AccountFiles.merge, against the latest locked revision. */
+    public static byte[] encodeConfirmed(String account, Preview preview, byte[] previous) throws IOException {
+        if (!account.equals(preview.account) || !preview.current.getAsBoolean())
+            throw new IOException("inactive loot profile");
+        byte[] next = replacement(preview, previous);
+        if (!preview.current.getAsBoolean()) throw new IOException("loot profile changed");
+        return next;
+    }
+
     public static byte[] encode(Preview preview, byte[] previous) throws IOException {
+        if (preview.account != null) throw new IOException("use account-bound import");
+        return replacement(preview, previous);
+    }
+
+    private static byte[] replacement(Preview preview, byte[] previous) throws IOException {
         if (preview.rows.isEmpty()) throw new IllegalArgumentException("no supported sources");
         if (previous != null) {
-            try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(previous), StandardCharsets.UTF_8)) {
-                if (read(reader).equals(preview.supported)) return previous;
+            Preview prior = retained(previous);
+            Map<String, ImportedLoot> proposed = new LinkedHashMap<>();
+            for (ImportedLoot row : preview.rows) proposed.put(row.key(), row);
+            boolean changed = proposed.size() != prior.rows.size();
+            for (ImportedLoot old : prior.rows) {
+                ImportedLoot next = proposed.get(old.key());
+                if (next == null || next.encounters() < old.encounters())
+                    throw new IOException("missing source or reduced count");
+                for (Map.Entry<Integer, Long> item : old.items().entrySet()) {
+                    if (next.items().getOrDefault(item.getKey(), 0L) < item.getValue())
+                        throw new IOException("missing or reduced item quantity");
+                }
+                changed |= next.encounters() != old.encounters() || !next.items().equals(old.items());
             }
+            // Equivalent totals in a different pair order or JSON formatting are still a no-op.
+            if (!changed) return previous;
         }
         Properties props = new Properties();
         props.putAll(preview.supported);
         java.io.StringWriter writer = new java.io.StringWriter();
         props.store(writer, "Raccoon retained RuneLite Loot Tracker sources");
-        return writer.toString().getBytes(StandardCharsets.UTF_8);
+        byte[] encoded = writer.toString().getBytes(StandardCharsets.UTF_8);
+        if (!retained(encoded).supported.equals(preview.supported)) throw new IOException("import verification failed");
+        return encoded;
     }
 
-    private static Map<String, String> read(Path file) throws IOException {
-        if (!Files.exists(file)) return Collections.emptyMap();
-        if (Files.size(file) > MAX_FILE_BYTES) throw new IOException("too large");
-        try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) { return read(reader); }
+    private static byte[] read(Path file) throws IOException {
+        try (java.io.InputStream input = Files.newInputStream(file)) {
+            return input.readNBytes(maximumBytes() + 1);
+        } catch (java.nio.file.NoSuchFileException absent) {
+            return null;
+        }
     }
 
     private static Map<String, String> read(Reader reader) throws IOException {
-        Properties values = new Properties();
+        Properties values = new Properties() {
+            @Override public synchronized Object put(Object key, Object value) {
+                if (containsKey(key)) throw new IllegalArgumentException("duplicate saved source");
+                return super.put(key, value);
+            }
+        };
         values.load(reader);
         Map<String, String> raw = new LinkedHashMap<>();
         for (String key : values.stringPropertyNames()) raw.put(key, values.getProperty(key));
