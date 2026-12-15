@@ -118,7 +118,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		search.setName("chronicle-search");
 		search.getAccessibleContext().setAccessibleName("Search bosses");
 		ledger.add(search);
-		JPanel selects = new JPanel(new GridLayout(1, 2, 4, 0));
+		// CHR-002: one full-width row each, so labels such as "Easy → Hard" never wrap at sidebar width.
+		JPanel selects = new JPanel(new GridLayout(2, 1, 0, 4));
 		selects.setOpaque(false);
 		RDropdown<Category> groups = new RDropdown<>(ui, "Boss category", List.of(Category.values()), v -> v.label, v -> {
 			category = v;
@@ -226,6 +227,51 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return "Access unverified";
 	}
 
+	/**
+	 * CHR-002: this account's current access, from the same quest and skill requirements Bounties uses, evaluated
+	 * against live evidence. Archived access text is history, never a current requirement.
+	 */
+	private List<String> currentRequirements(Encounter e) {
+		List<String> out = new java.util.ArrayList<>();
+		String boss = name(e);
+		var advisor = context.combatAdvisor();
+		List<String> quests = new java.util.ArrayList<>(advisor.bountyQuests(boss));
+		String gate = accessQuest(e);
+		if (!gate.isEmpty() && !quests.contains(gate)) quests.add(gate);
+		for (String quest : quests) {
+			Evidence<QuestState> row = context.snapshot().quest(quest);
+			String state = !row.hasValue() ? "not observed" : row.value() == QuestState.COMPLETE ? "complete"
+				: row.value() == QuestState.IN_PROGRESS ? "in progress" : "not started";
+			out.add(quest + " · " + state + (row.status() == EvidenceStatus.STALE ? " (saved)" : ""));
+		}
+		advisor.bountyLevels(boss).forEach((skill, level) -> {
+			Evidence<Integer> row = context.snapshot().skill(skill.toLowerCase(Locale.ROOT)).level();
+			String state = !row.hasValue() ? "level not observed" : row.value() >= level ? "met" : "you have " + row.value();
+			out.add(skill + " " + level + " · " + state);
+		});
+		if (out.isEmpty()) out.add(advisor == com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.NONE
+			? "Requirements unavailable offline" : "No quest or skill requirement");
+		return out;
+	}
+
+	private String currentAccess(Encounter e) {
+		if (locked(e)) return "Locked · " + accessQuest(e) + " unmet";
+		List<String> lines = currentRequirements(e);
+		if (lines.stream().anyMatch(l -> l.contains("not started") || l.contains("in progress") || l.contains("you have")))
+			return "Requirements unmet";
+		if (lines.stream().anyMatch(l -> l.contains("not observed") || l.contains("unavailable"))) return "Access unverified";
+		return "Requirements met";
+	}
+
+	/** A game time, as the game shows it: 1:23 or 1:23.40. */
+	static String gameTime(long millis) {
+		long centis = Math.round(millis / 10.0), seconds = centis / 100, rest = centis % 100;
+		String base = seconds >= 3600
+			? String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+			: String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+		return rest == 0 ? base : base + String.format(Locale.ROOT, ".%02d", rest);
+	}
+
 	private void refreshIndex() {
 		int done = 0, zero = 0;
 		for (Encounter e : catalog.encounters()) {
@@ -246,7 +292,12 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		boolean noCounts = unknown == total;
 		totals.add(title(ui, noCounts ? "Boss KC unavailable" : done + " / " + total + " bosses defeated"));
 		totals.add(new LedgerProgress(ui, done, zero, total));
-		totals.add(note(ui, noCounts ? "No kill counts observed" : zero + " bosses at 0 KC · " + unknown + " with unknown KC"));
+		if (noCounts) totals.add(note(ui, "No kill counts observed"));
+		else {
+			// CHR-002: two short lines instead of one long line that clipped at sidebar width.
+			totals.add(note(ui, zero + " at 0 KC"));
+			totals.add(note(ui, unknown + " with unknown KC"));
+		}
 		totals.revalidate();
 		totals.repaint();
 	}
@@ -395,7 +446,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 
 	private List<Object> detailEvidence(Encounter e, List<ArchiveRecord> records) {
 		FixtureSnapshot snapshot = context.snapshot();
-		List<Object> evidence = new ArrayList<>(List.of(snapshot.scope(), tab, access(e), archiveStatus(), archiveKnown(),
+		List<Object> evidence = new ArrayList<>(List.of(snapshot.scope(), tab, access(e), currentRequirements(e), archiveStatus(), archiveKnown(),
 			kcLabel(e, kc(e), manualKc(e))));
 		switch (tab) {
 			case OVERVIEW:
@@ -466,9 +517,9 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		names.add(title(ui, name(e)));
 		names.add(note(ui, group(e) + " · " + e.difficulty));
 		names.add(text(ui, kcLabel(e, kc(e), manualKc(e))));
-		names.add(note(ui, access(e)));
+		names.add(note(ui, currentAccess(e)));
 		if (!e.approaches.isEmpty()) names.add(icons(e.approaches));
-		Card hero = new Card(ui, null).addAll(portraitRow(e, names, 53, 64), note(ui, archiveStatus()));
+		Card hero = new Card(ui, null).addAll(portraitRow(e, names, 53, 64));
 		if (details.getComponentCount() > 0 && details.getComponent(0) != detailBody) details.remove(0);
 		details.add(hero, 0);
 		WildernessSafety.Result risk = WildernessSafety.boss(context.snapshot(), e.key, e.category);
@@ -511,21 +562,29 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		own.add(text(ui, "Recorded trip " + kind + ": " + (counts.isEmpty() ? "Unknown" : quantity(counts.stream().mapToLong(Long::longValue).sum()))));
 		Evidence<Long> best = personalBest(e);
 		own.add(note(ui, "Personal best: " + (best.hasValue()
-			? String.format(Locale.ROOT, "%.2f s · %s", best.value() / 1000.0,
+			? String.format(Locale.ROOT, "%s · %s", gameTime(best.value()),
 				best.status() == EvidenceStatus.STALE ? "saved game log" : "game log")
 			: "Unknown")));
 		detailBody.add(own);
 		combatAchievements(e);
+		// CHR-002: the overview answers what the fight is and whether this account can do it now. Archived research,
+		// its quality notes and sources are one click away instead of in the way.
 		Card encounter = new Card(ui, "Encounter");
 		encounter.add(text(ui, "Difficulty: " + e.difficulty));
-		encounter.add(text(ui, "Documented approaches: " + styles(e.approaches)));
-		encounter.add(text(ui, "Archived loadouts: " + (e.kits.isEmpty() ? "None archived" : styles(List.copyOf(e.kits.keySet())))));
-		if (!e.strategy.isEmpty()) encounter.add(note(ui, e.strategy));
-		if (!e.strategyQuality.isEmpty()) encounter.add(note(ui, e.strategyQuality));
-		addSource(encounter, ui, "Strategy source", e.strategySource, false);
-		encounter.add(text(ui, access(e)));
-		if (!e.accessReference.isEmpty()) encounter.add(note(ui, e.accessReference));
-		if (!e.wiki.equals(e.strategySource)) addSource(encounter, ui, "OSRS Wiki reference", e.wiki, false);
+		encounter.add(text(ui, "Approaches: " + styles(e.approaches)));
+		if (!e.area.isEmpty()) encounter.add(text(ui, "Location: " + e.area));
+		encounter.add(text(ui, "Current access"));
+		for (String line : currentRequirements(e)) encounter.add(note(ui, line));
+		StackPanel research = new StackPanel(3);
+		research.setOpaque(false);
+		research.add(text(ui, "Archived loadouts: " + (e.kits.isEmpty() ? "None archived" : styles(List.copyOf(e.kits.keySet())))));
+		if (!e.strategy.isEmpty()) research.add(note(ui, e.strategy));
+		if (!e.accessReference.isEmpty()) research.add(note(ui, "Historical access notes (archived research, not this account): " + e.accessReference));
+		if (!e.strategyQuality.isEmpty()) research.add(note(ui, e.strategyQuality));
+		research.add(note(ui, "Saved data: " + archiveStatus()));
+		addSource(research, ui, "Strategy source", e.strategySource, false);
+		if (!e.wiki.equals(e.strategySource)) addSource(research, ui, "OSRS Wiki reference", e.wiki, false);
+		encounter.add(new Expandable(ui, "Research and evidence", research));
 		detailBody.add(encounter);
 	}
 
@@ -693,8 +752,13 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 				Evidence<Boolean> status = context.snapshot().collectionItemStatus(reward.id);
 				if (status.hasValue()) label.add(note(ui, "Account collection: " + collectionLabel(status)));
 			}
-			BufferedImage sprite = reward.id == null ? null : catalog.itemImage(context.assets(), reward.id);
-			PictureRow row = new PictureRow(picture(ui, sprite, reward.name, 25, 27), label, 25, 27, 5);
+			// CHR-002: RuneLite item sprites load asynchronously. Paint the current image every frame instead of
+			// freezing whatever (possibly blank) image existed when this row was built.
+			Integer spriteId = reward.spriteId;
+			JComponent sprite = spriteId == null ? picture(ui, null, reward.name, 25, 27)
+				: com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.livePicture(ui,
+					() -> catalog.itemImage(context.assets(), spriteId), reward.name, 25, 27);
+			PictureRow row = new PictureRow(sprite, label, 25, 27, 5);
 			row.setName("chronicle-reward");
 			reference.add(row);
 		}
@@ -722,7 +786,8 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private void addItem(Card card, int id, String name, String detail) {
-		card.add(new PictureRow(picture(ui, catalog.itemImage(context.assets(), id), name, 25, 27),
+		card.add(new PictureRow(com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.livePicture(ui,
+				() -> catalog.itemImage(context.assets(), id), name, 25, 27),
 			text(ui, name + " " + detail), 25, 27, 5));
 	}
 

@@ -222,6 +222,8 @@ public final class CombatCatalog {
 	public static final class Reward {
 		public final String name, unit, condition, note, source;
 		public final Integer id;
+		/** The item whose sprite represents this reward: its own item, or one part of a multi-part reward. */
+		public final Integer spriteId;
 
 		private Reward(Map<String, Object> row) {
 			name = string(row, "name");
@@ -229,9 +231,32 @@ public final class CombatCatalog {
 			condition = string(row, "condition");
 			note = string(row, "note");
 			source = string(row, "source");
-			id = row.get("id") == null ? null : integer(row.get("id"));
+			Integer archived = row.get("id") == null ? null : integer(row.get("id"));
+			id = archived != null ? archived : MISSING_IDS.get(name.toLowerCase(Locale.ROOT));
+			spriteId = id != null ? id : SPRITE_ONLY.get(name.toLowerCase(Locale.ROOT));
 		}
 	}
+
+	/**
+	 * CHR-002: archived rewards without an item ID, by exact catalogue name. Each ID checked on the OSRS Wiki item
+	 * infobox (2026-12-15); the Nightmare uniques use the IDs the archive already gives for Phosani's Nightmare.
+	 */
+	static final Map<String, Integer> MISSING_IDS = Map.ofEntries(
+		Map.entry("torva full helm (damaged)", 26376), Map.entry("torva platebody (damaged)", 26378),
+		Map.entry("torva platelegs (damaged)", 26380), Map.entry("zaryte vambraces", 26235),
+		Map.entry("nihil horn", 26372), Map.entry("ancient hilt", 26370), Map.entry("nexling", 26348),
+		Map.entry("inquisitor's great helm", 24419), Map.entry("inquisitor's hauberk", 24420),
+		Map.entry("inquisitor's plateskirt", 24421), Map.entry("inquisitor's mace", 24417),
+		Map.entry("nightmare staff", 24422), Map.entry("eldritch orb", 24517), Map.entry("harmonised orb", 24511),
+		Map.entry("volatile orb", 24514), Map.entry("mokhaiotl cloth", 31109), Map.entry("eye of ayak (uncharged)", 31115),
+		Map.entry("avernic treads", 31088), Map.entry("abyssal dagger", 13265), Map.entry("abyssal orphan", 13262),
+		Map.entry("eclipse moon helm", 29010), Map.entry("eclipse moon chestplate", 29004),
+		Map.entry("eclipse moon tassets", 29007), Map.entry("blue moon helm", 29019),
+		Map.entry("blue moon chestplate", 29013), Map.entry("blue moon tassets", 29016),
+		Map.entry("blue moon spear", 28988), Map.entry("ring of 3rd age", 23185));
+
+	/** A multi-part reward has no single item: show one part's sprite, never claim collection or odds for it. */
+	static final Map<String, Integer> SPRITE_ONLY = Map.of("abyssal bludgeon components", 13274);
 
 	static final class SwitchSupplies {
 		final String role;
