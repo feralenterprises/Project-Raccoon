@@ -72,6 +72,8 @@ public final class BossActivityTest {
 				}
 				CurrentActivitySnapshot snap = engine.snapshot(a);
 				require(("boss:" + spec.key).equals(snap.activityId()), spec.key + " via '" + name + "': " + snap.activityId());
+				System.out.println("MATRIX|current-activity|" + spec.key + "|PASS|" + (spec.lootOnly ? "own NPC loot '" : "count line '")
+					+ name + "' starts the trip and counts one " + spec.unit.toLowerCase(java.util.Locale.ROOT).replaceAll("s$", ""));
 				require("1".equals(row(snap, spec.unit)), spec.key + " counts one");
 				if (!spec.lootOnly) require(Bosses.killed("Your " + titleCase(name) + " " + ("Chests".equals(spec.unit) ? "chest" : "kill")
 					+ " count is: 12.") == spec, spec.key + " kill line resolves");

@@ -426,7 +426,16 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private String styleLabel() {
-		return selectedStyles().stream().map(CombatCatalog::styleName).collect(Collectors.joining(" + "));
+		return styleLabel(selectedStyles());
+	}
+
+	/**
+	 * OUT-STYLE-02: several documented approaches and no archived style is a choice for the player (Outfitter never
+	 * guesses between them), not an unknown style.
+	 */
+	static String styleLabel(List<String> styles) {
+		if (styles.isEmpty() || styles.stream().allMatch(String::isEmpty)) return "Choose a style";
+		return styles.stream().map(CombatCatalog::styleName).collect(Collectors.joining(" + "));
 	}
 	private String kitKey() { return selected.key + "|" + style(); }
 
