@@ -91,7 +91,7 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 		render();
 		goals.onChange(this::render);
 		// An atlas window left open across a log-out or world hop comes back to this page (and this account's climb).
-		if (ascentMode() && AscentWindow.waiting()) {
+		if (ascentMode() && resumesAtlas(context.snapshot()) && AscentWindow.waiting()) {
 			atlas = new AscentAtlas(uiContext, goals, context::requestResync);
 			if (!atlas.resumeOpenWindow()) { atlas.dispose(); atlas = null; }
 		}
@@ -144,6 +144,12 @@ final class PathfinderPanel extends StackPanel implements LocalBack, RouteAware,
 
 	/** A fixture demo account ("Demo A"): the only place the hand-authored featured route is shown. */
 	private static boolean demo(FixtureSnapshot s) { return s.scope().signedIn() && !s.scope().live(); }
+
+	/**
+	 * PF-WIN-01: only a signed-in live account takes back the open atlas window. Signed out, the window keeps its
+	 * neutral parked view, size, position and monitor; the next login's page restores that account's own climb.
+	 */
+	static boolean resumesAtlas(FixtureSnapshot s) { return s.scope().signedIn() && s.scope().live(); }
 
 	private void onSnapshot(FixtureSnapshot s) {
 		model = PathfinderModel.of(s, data);
