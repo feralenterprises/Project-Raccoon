@@ -67,6 +67,7 @@ public interface RouteContext {
 
 	default FriendsPreferences friendsPreferences() { return FriendsPreferences.NONE; }
 	default OutfitPreferences outfitPreferences() { return OutfitPreferences.NONE; }
+	default DropPreferences dropPreferences() { return DropPreferences.NONE; }
 	/** Wilderness Best in Bank opt-in and kit limits (production host only). */
 	default WildernessSettings wildernessSettings() { return WildernessSettings.NONE; }
 

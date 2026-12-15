@@ -261,6 +261,8 @@ final class NormalServices implements AutoCloseable {
 	private void mountPreferences(R02Composition composition) {
 		composition.setFriendsPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences(
 			key -> config.getConfiguration(FRIENDS_GROUP, key), (key, value) -> config.setConfiguration(FRIENDS_GROUP, key, value)));
+		composition.setDropPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.DropPreferences(
+			key -> config.getConfiguration("raccoonDropTargets", key), (key, value) -> config.setConfiguration("raccoonDropTargets", key, value)));
 		composition.setOutfitPreferences(new com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences(
 			key -> config.getConfiguration(OUTFIT_GROUP, key), (key, value) -> config.setConfiguration(OUTFIT_GROUP, key, value)));
 		new com.feralenterprises.raccoon.playtest.r02.host.TypographyPreferences(key -> {
