@@ -130,10 +130,12 @@ final class NormalServices implements AutoCloseable {
 				clientThread.invokeLater(() -> {
 					com.feralenterprises.raccoon.playtest.r02.shared.CombatAdvisor.Loadout captured = null;
 					try {
-						if (bound.getAsBoolean() && reader.matches(key))
-							captured = WornSetup.read(client, items, encounter, style);
+						if (bound.getAsBoolean() && reader.matches(key)) {
+							var setup = WornSetup.read(client, items, encounter, style);
+							if (reader.matches(key)) captured = setup;
+						}
 					} catch (RuntimeException unreadable) { /* never interpret an incomplete read as an empty bag */ }
-					var result = reader.matches(key) ? captured : null;
+					var result = captured;
 					javax.swing.SwingUtilities.invokeLater(() -> done.accept(bound.getAsBoolean() ? result : null));
 				});
 			}
