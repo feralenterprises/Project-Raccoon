@@ -36,7 +36,8 @@ public final class LogProjection {
 			builder.nativeCount(key, row);
 			counts.put(key, row);
 			String mapped = reviewedKills.get(key);
-			if (mapped != null && !mapped.isBlank() && ("boss".equals(metric) || "kill".equals(metric))
+			// A reviewed chest identity (Barrows) is that encounter's own count; ACT-BOSS-01.
+			if (mapped != null && !mapped.isBlank() && ("boss".equals(metric) || "kill".equals(metric) || "chest".equals(metric))
 					&& row.value() <= Integer.MAX_VALUE) {
 				// A conflict at the newest observation time cannot be decided by iteration order.
 				kills.computeIfAbsent(mapped, ignored -> new ArrayList<>()).add(row);

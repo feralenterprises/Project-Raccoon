@@ -43,9 +43,9 @@ public interface ActivityAdapter {
      * Kinds of evidence that an activity is happening. CHAT is reported by the tracker at once. ITEM is never
      * reported by a tracker: the engine raises it when a {@link ResolutionType#GAIN} is concluded, so an
      * unverified pickup can never start or resume anything. XP only corroborates. KEEPALIVE only keeps an
-     * active session awake.
+     * active session awake. KILL is the game's own count line for one encounter (ACT-BOSS-01): decisive on its own.
      */
-    enum SignalKind { CHAT, ITEM, XP, KEEPALIVE, PRESENCE }
+    enum SignalKind { CHAT, ITEM, XP, KEEPALIVE, PRESENCE, KILL }
 
     /** What a finished pairing window concluded about carried items. */
     enum ResolutionType {

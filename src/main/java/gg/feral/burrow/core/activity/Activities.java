@@ -10,7 +10,7 @@ import java.util.Set;
  * client unless the owner's native evidence says so (woodcutting only, 15 Nov 2026).
  *
  * <p>Not supported, by owner decision 15 Nov 2026: Construction furniture building and plain monster killing (no
- * signal tells them apart reliably).
+ * signal tells them apart reliably). Boss trips (ACT-BOSS-01) are supported through each encounter's own count line.
  */
 public final class Activities {
     private Activities() {}
@@ -64,6 +64,8 @@ public final class Activities {
         list.add(ProductionAdapter.fletching());
         list.add(ProductionAdapter.boltEnchanting());
         list.add(ProductionAdapter.gemCutting());
+        // ACT-BOSS-01: boss trips, place-free and started only by the game's own count line or demi-boss loot.
+        list.addAll(Bosses.adapters());
         return list;
     }
 

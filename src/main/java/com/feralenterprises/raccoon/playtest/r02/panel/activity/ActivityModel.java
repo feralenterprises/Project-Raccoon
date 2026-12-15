@@ -237,6 +237,9 @@ final class ActivityModel {
 			status = v.state.isEmpty() ? (v.active ? "Active" : "Paused") : v.state;
 			heading = "Session progress";
 			heroImage = defaultRogue(rogueActivity(v.activityId), heroImage, sharedRogue(in));
+			// ACT-BOSS-01: a live boss trip uses the encounter's own portrait, as a replayed trip does.
+			String boss = v.activityId.startsWith("boss:") ? v.activityId.substring(5) : null;
+			if (boss != null && heroImage == null && !ActivityInputs.HIDDEN_PORTRAITS.contains(boss)) portraitBoss = boss;
 			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
 			observedLoot = v.observedLoot;
 			for (ActivityFeed.Row r : v.rows) {

@@ -233,7 +233,9 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			// rp-idle, .rp-fx). Registered on the shared clock only while this hero is displayed.
 			com.feralenterprises.raccoon.ui.r02.env.Motion.animate(this, ActivityPanel.this.ui, null);
 			R02Assets a = context.assets();
-			portrait = model.heroImage != null ? model.heroImage : model.portraitBoss != null ? a.portrait(model.portraitBoss) : model.portraitArt != null ? in.activityArt.get(model.portraitArt)
+			java.awt.image.BufferedImage boss = model.portraitBoss != null ? a.portrait(model.portraitBoss) : null;
+			// A boss without portrait art falls back to its own item sprite (ACT-BOSS-01).
+			portrait = model.heroImage != null ? model.heroImage : boss != null ? boss : model.portraitArt != null ? in.activityArt.get(model.portraitArt)
 				: model.portraitItem != null ? a.item(model.portraitItem) : model.portraitSkill != null ? a.skillIcon(model.portraitSkill) : null;
 		}
 

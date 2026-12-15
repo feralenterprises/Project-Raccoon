@@ -89,6 +89,22 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 					candidates.computeIfAbsent(prefix + "the " + name, ignored -> new HashSet<>()).add(key);
 			}
 		}
+		// ACT-BOSS-01: encounters with their own count line but no Hiscores row (the three Moons). Each is added
+		// only where no Hiscores identity already claims the name and the registry has exactly that one KC key.
+		Set<String> hiscoreNames = new HashSet<>(candidates.keySet());
+		for (gg.feral.burrow.core.activity.Bosses.Spec spec : gg.feral.burrow.core.activity.Bosses.all().values()) {
+			if (spec.lootOnly) continue;
+			EncounterDef encounter = registry.encounter(spec.key).orElse(null);
+			if (encounter == null || encounter.kcKeys().size() != 1) continue;
+			String metric = "Chests".equals(spec.unit) ? "chest:" : "kill:";
+			for (String name : spec.gameNames) {
+				for (String variant : name.startsWith("the ") ? List.of(name, name.substring(4)) : List.of(name, "the " + name)) {
+					String key = metric + variant;
+					if (!hiscoreNames.contains(key))
+						candidates.computeIfAbsent(key, ignored -> new HashSet<>()).add(encounter.kcKeys().get(0));
+				}
+			}
+		}
 		Map<String, String> reviewed = new HashMap<>();
 		candidates.forEach((name, keys) -> { if (keys.size() == 1) reviewed.put(name, keys.iterator().next()); });
 		return Map.copyOf(reviewed);

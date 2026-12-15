@@ -64,6 +64,9 @@ public final class RuneLiteAccountObserver {
 	private boolean collectionTotalsDirty;
 	private final PageProbe kills = new PageProbe();
 	private int settled;
+	/** ACT-BOSS-01: the encounter of the last kill line, so its duration line can be attributed. Client thread. */
+	private String lastKcName;
+	private int lastKcTick;
 	private int lastTick = Integer.MIN_VALUE;
 	private boolean typeDirty = true;
 	private boolean spellbookDirty = true;
@@ -156,6 +159,7 @@ public final class RuneLiteAccountObserver {
 	public List<AccountObservation> suspend(AccountScope active, Instant now) {
 		if (!onScope(active)) return List.of();
 		settled = 0;
+		lastKcName = null;
 		lastTick = Integer.MIN_VALUE;
 		typeDirty = true;
 		spellbookDirty = true;
@@ -251,7 +255,20 @@ public final class RuneLiteAccountObserver {
 		Map<String, Object> counts = NativeLogReaders.chatKc(event.getMessage());
 		if (!counts.isEmpty()) {
 			published = true;
+			lastKcName = NativeLogReaders.chatKcName(event.getMessage());
+			lastKcTick = client.getTickCount();
 			return List.of(delta(Source.OFFICIAL_KC, State.INCOMPLETE, now, "Game chat count", counts, Set.of()));
+		}
+		// ACT-BOSS-01: the duration line right after a kill line carries that encounter's personal best.
+		long best = NativeLogReaders.chatPersonalBest(event.getMessage());
+		if (best > 0) {
+			String name = lastKcName;
+			int gap = client.getTickCount() - lastKcTick;
+			lastKcName = null;
+			if (name == null || gap < 0 || gap > 3) return List.of();
+			published = true;
+			return List.of(delta(Source.COLLECTION_LOG, State.INCOMPLETE, now, "Game chat personal best",
+				Map.of("page:" + name + ":pb-ms", best), Set.of()));
 		}
 		if (event.getType() != ChatMessageType.GAMEMESSAGE) return List.of();
 		String name = NativeLogReaders.collectionUnlock(event.getMessage());

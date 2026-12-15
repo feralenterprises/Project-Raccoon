@@ -8,6 +8,7 @@ import gg.feral.burrow.core.CompletedSessionHistory;
 import gg.feral.burrow.core.activity.Activities;
 import gg.feral.burrow.core.activity.ActivityAdapter;
 import gg.feral.burrow.core.activity.ActivityEngine;
+import gg.feral.burrow.core.activity.Bosses;
 import gg.feral.burrow.core.activity.ActivitySession;
 import gg.feral.burrow.core.activity.CurrentActivitySnapshot;
 import gg.feral.burrow.core.activity.CurrentActivityText;
@@ -128,6 +129,9 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	private void clearSlayer() {
 		task = new SlayerProgress();
 		observed = FixtureSnapshot.SlayerAssignment.unknown();
+		// Boss loot pairing never crosses a login or account (ACT-BOSS-01).
+		pendingLoot = null;
+		lastKill = Long.MIN_VALUE / 2;
 	}
 	private volatile SessionRecorder sessions;
 	private volatile BiConsumer<String, java.awt.Component> lootImport;
@@ -298,14 +302,39 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		if (scope == null) return;
 		if (sessions != null) sessions.loot(type, name, amount, items, names);
 		String current = engine.snapshot(scope).activityId();
+		Observation.Loot loot = new Observation.Loot(tick, name, items, names);
 		if (("EVENT".equals(type) && "Guardians of the Rift".equalsIgnoreCase(name))
-				|| ("NPC".equals(type) && "slayer".equals(current) && amount > 0 && task.matches(name)))
-			engine.observe(scope, new Observation.Loot(tick, name, items, names));
+				|| ("NPC".equals(type) && "slayer".equals(current) && amount > 0 && task.matches(name))) {
+			engine.observe(scope, loot);
+			return;
+		}
+		if (!"NPC".equals(type) && !"EVENT".equals(type)) return;
+		Bosses.Spec source = Bosses.byGameName(name);
+		Bosses.Spec boss = current != null && current.startsWith("boss:") ? Bosses.all().get(current.substring(5)) : null;
+		// ACT-BOSS-01: a demi-boss's own loot is its kill; otherwise boss loot follows the kill line it belongs to.
+		if ((source != null && source.lootOnly) || (boss != null && (boss == source || tick - lastKill <= LOOT_TICKS))) {
+			engine.observe(scope, loot);
+			pendingLoot = null;
+		} else {
+			pendingLoot = loot;
+		}
 	}
+
+	/** ACT-BOSS-01: loot reported a few ticks before its own kill line is replayed once that kill starts the trip. */
+	private static final int LOOT_TICKS = 10, EARLY_LOOT_TICKS = 5;
+	private long lastKill = Long.MIN_VALUE / 2;
+	private Observation.Loot pendingLoot;
 
 	@Override public synchronized void chat(long tick, String eventId, String message) {
 		if (scope == null || message == null) return;
-		engine.observe(scope, new Observation.Chat(tick, eventId, message));
+		boolean accepted = engine.observe(scope, new Observation.Chat(tick, eventId, message));
+		Bosses.Spec killed = accepted ? Bosses.killed(message) : null;
+		if (killed == null) return;
+		lastKill = tick;
+		Observation.Loot early = pendingLoot;
+		pendingLoot = null;
+		if (early != null && tick - early.tick() <= EARLY_LOOT_TICKS && ("boss:" + killed.key).equals(engine.snapshot(scope).activityId()))
+			engine.observe(scope, new Observation.Loot(tick, early.source(), early.items(), early.names()));
 	}
 
 	@Override public synchronized void raeunInteraction(long tick, int objectId) {

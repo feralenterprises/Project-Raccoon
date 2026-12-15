@@ -313,7 +313,6 @@ public final class ActivityEngine {
         boolean transfer = bankOpen || bankCloseTick == tick;
         if (o instanceof Observation.Inventory) { awaitingInventory = false; rares(((Observation.Inventory) o), transfer); }
         if (o instanceof Observation.Chat) pet(((Observation.Chat) o));
-        if (o instanceof Observation.Loot) loot(((Observation.Loot) o));
         // A production tracker claims the exact XP event paired to its conversion.
         // Give an observed competing activity such as Nightmare Zone or Wintertodt its own XP.
         boolean productionSkill = o instanceof Observation.XpGain && adapters.stream()
@@ -339,6 +338,8 @@ public final class ActivityEngine {
                 if (session != null) session.addXp(gain.skill(), gain.delta(), gain.currentXp(), gain.tick());
             }
         }
+        // After the trackers: a boss trip a loot-only kill just started keeps that kill's own loot (ACT-BOSS-01).
+        if (o instanceof Observation.Loot) loot(((Observation.Loot) o));
         if (o instanceof Observation.XpGain) {
             // Presence: accepted XP in the skill of an activity whose place the player is in is that activity's
             // signal. XP proves the XP; being in the place is the second witness.
@@ -505,6 +506,8 @@ case COUNT: {
 
     private void signals(ActivityAdapter adapter, Set<SignalKind> kinds, long tick) {
         if (kinds.isEmpty()) return;
+        // ACT-BOSS-01: the game counted a kill of this encounter. That alone proves the boss trip.
+        if (kinds.contains(SignalKind.KILL)) { action(adapter, Set.of(SignalKind.KILL), tick); return; }
         if (kinds.contains(SignalKind.CHAT)) { action(adapter, Set.of(SignalKind.CHAT), tick); return; }
         if (kinds.contains(SignalKind.ITEM)) {
             // A production adapter has already checked both the actual item
@@ -531,7 +534,7 @@ case COUNT: {
         } else if (slot != null && slot.adapter == adapter) {
             s = slot;
             s.noteAction(at, kinds, policy.promoteWindowTicks());
-            if (s.actionTicks.size() >= policy.promoteActions()) bringBack(at);
+            if (s.actionTicks.size() >= policy.promoteActions() || kinds.contains(SignalKind.KILL)) bringBack(at);
         } else {
             s = candidates.get(adapter.id());
             if (s == null) {
@@ -549,6 +552,7 @@ case COUNT: {
     }
 
     private boolean promotable(ActivitySession s) {
+        if (s.kinds.contains(SignalKind.KILL)) return true;
         if (s.actionTicks.size() < policy.promoteActions()) return false;
         int kinds = 0;
         for (SignalKind kind : s.kinds) if (kind != SignalKind.KEEPALIVE) kinds++;
@@ -560,7 +564,10 @@ case COUNT: {
         // While the player is in a place-bound activity's place, a place-free activity cannot take over (cooking
         // harpoonfish at Tempoross is Tempoross, not Cooking). It stays a candidate and lapses unless the player leaves.
         if (foreground != null && foreground.state == State.ACTIVE && trackers.get(foreground.adapter.id()).present()
-                && !trackers.get(candidate.adapter.id()).present()) return;
+                && !trackers.get(candidate.adapter.id()).present() && !candidate.kinds.contains(SignalKind.KILL)) return;
+        // A boss trip on a Slayer task stays the boss trip; repeated task-count lines must not take it over.
+        if (foreground != null && foreground.adapter instanceof BossAdapter && foreground.state != State.ENDED
+                && "slayer".equals(candidate.adapter.id())) return;
         candidates.remove(candidate.adapter.id());
         if (foreground != null) park(foreground, tick);
         foreground = candidate;

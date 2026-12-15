@@ -220,7 +220,9 @@ public final class CurrentActivityText {
                 rows.add(row(m.label(), m.value(), 0, false));
                 if (m.perHour().present()) rows.add(row(m.label() + "/hr", m.perHour(), 0, true));
             } else if (m.key().startsWith("reading:")) {
-                rows.add(new Row(m.label(), number(m.value().value()), "now", 0, false));
+                boolean time = BossAdapter.TIME_READINGS.contains(m.label());
+                rows.add(new Row(m.label(), time ? gameTime(m.value().value()) : number(m.value().value()),
+                    time ? "game" : "now", 0, false));
             }
         }
         // Cooking attempts are only complete when both message counters are observed.
@@ -506,5 +508,15 @@ default: return "";
         if (s < 60) return s + "s";
         if (s < 3600) return String.format(Locale.US, "%dm %02ds", s / 60, s % 60);
         return String.format(Locale.US, "%dh %02dm", s / 3600, (s % 3600) / 60);
+    }
+
+    /** ACT-BOSS-01: a game-reported time in milliseconds, as the game shows it (1:23 or 1:23.40). */
+    static String gameTime(long millis) {
+        if (millis <= 0) return "\u2014";
+        long centis = Math.round(millis / 10.0), seconds = centis / 100, rest = centis % 100;
+        String base = seconds >= 3600
+            ? String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+            : String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return rest == 0 ? base : base + String.format(Locale.ROOT, ".%02d", rest);
     }
 }

@@ -173,6 +173,31 @@ final class NativeLogReaders {
 		return Map.of(unit + ":" + name, count);
 	}
 
+	private static final Pattern CHAT_PB = Pattern.compile(
+		"^(?:Fight |Challenge )?duration:\\s*(?:(\\d{1,2}):)?(\\d{1,3}):([0-5]\\d)(?:\\.([0-9]{1,3}))?"
+			+ "(?:\\.\\s*Personal best:\\s*(?:(\\d{1,2}):)?(\\d{1,3}):([0-5]\\d)(?:\\.([0-9]{1,3}))?|\\s*\\(new personal best\\))\\.?$",
+		Pattern.CASE_INSENSITIVE);
+
+	/** ACT-BOSS-01: the personal best in a kill's duration line, in milliseconds; -1 when there is none. */
+	static long chatPersonalBest(String message) {
+		if (message == null) return -1;
+		Matcher m = CHAT_PB.matcher(COLOR.matcher(clean(message)).replaceAll(""));
+		if (!m.matches()) return -1;
+		boolean newBest = m.group(6) == null;
+		int base = newBest ? 1 : 5;
+		long hours = m.group(base) == null ? 0 : Long.parseLong(m.group(base));
+		long minutes = Long.parseLong(m.group(base + 1)), seconds = Long.parseLong(m.group(base + 2));
+		if (m.group(base) != null && minutes >= 60) return -1;
+		String fraction = m.group(base + 3) == null ? "" : m.group(base + 3);
+		return ((hours * 60 + minutes) * 60 + seconds) * 1_000 + Long.parseLong((fraction + "000").substring(0, 3));
+	}
+
+	/** The lower-case encounter name of a game kill-count line, or null. */
+	static String chatKcName(String message) {
+		Matcher match = CHAT_KC.matcher(COLOR.matcher(clean(message)).replaceAll(""));
+		return match.matches() ? key(match.group(1)) : null;
+	}
+
 	static String collectionUnlock(String message) {
 		String text = clean(message);
 		if (!text.startsWith(UNLOCK)) return null;
