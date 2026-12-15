@@ -70,8 +70,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private static final String[] SLOTS = {"Head", "Cape", "Neck", "Ammo", "Weapon", "Body", "Shield", "Legs", "Gloves", "Boots", "Ring"};
 	private static final int[][] DOLL = {{1,0},{0,1},{1,1},{2,1},{0,2},{1,2},{2,2},{1,3},{0,4},{1,4},{2,4}};
 
-	private enum Source {
-		WIKI("Wiki reference · example"), BANK("Best in Bank"), CUSTOM("Custom");
+	enum Source {
+		WIKI("Wiki Recommended"), BANK("Best in Bank"), CUSTOM("Custom");
 		final String label;
 		Source(String label) { this.label = label; }
 	}
@@ -94,7 +94,10 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	private boolean riskOpen = true, planDetailsOpen;
 	private TextBlock bankTitle;
 	private boolean showingUpdatingPlan;
-	private Source source = Source.WIKI;
+	private Source source = Source.BANK;
+	private boolean wikiEnabled;
+	private volatile long setupEpoch;
+	private javax.swing.JDialog setupDialog;
 	private boolean showDifferences, notesOpen = true, dropsOpen;
 	private JComponent slotOpener;
 	private Point slotScroll;
@@ -125,6 +128,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		swapHighlight = context.swapHighlight();
 		swapEpoch = swapHighlight == null ? 0 : swapHighlight.epoch();
 		ui = context.ui();
+		wikiEnabled = context.outfitPreferences().wikiEnabled(context.snapshot().scope());
 		selected = initialEncounter();
 		setName("outfitter");
 		add(hero);
@@ -281,6 +285,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	@Override
 	public void dispose() {
 		disposed = true;
+		setupEpoch++;
+		if (setupDialog != null) setupDialog.dispose();
 		context.wildernessSettings().removeListener(wildernessChanged);
 		clearSwap();
 		retirePlanRequest();
@@ -302,6 +308,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private void select(Encounter encounter) {
 		if (selected != encounter) {
+			setupEpoch++;
 			clearSwap();
 			riskOpen = false;
 			planDetailsOpen = false;
@@ -309,7 +316,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		}
 		selected = encounter;
 		rememberBoss();
-		if (activity()) source = Source.WIKI;
+		if (activity()) source = Source.BANK;
 		search.setText("");
 		filter("");
 		showDifferences = false;
@@ -327,7 +334,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	}
 
 	private boolean bankPermitted() {
-		return risk().ownedPlanning == WildernessSafety.OwnedPlanning.STANDARD_RULES;
+		return !activity() && risk().ownedPlanning == WildernessSafety.OwnedPlanning.STANDARD_RULES;
 	}
 
 	/**
@@ -418,7 +425,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			CombatAdvisor.Loadout l = chosenSetup();
 			return l == null ? null : Kit.ofSlots(slots(l.gear, 11), slots(l.inventory, 28));
 		}
-		if (source == Source.WIKI || source == Source.CUSTOM && copiedKits.contains(kitKey())) return selected.kits.get(style());
+		if (wikiEnabled && (source == Source.WIKI || source == Source.CUSTOM && copiedKits.contains(kitKey()))) return selected.kits.get(style());
 		return null;
 	}
 
@@ -430,6 +437,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 	static String wikiStyle(String chosen, String defaultStyle, java.util.Set<String> archived) {
 		if (archived.isEmpty() || archived.contains(chosen)) return chosen;
 		return archived.contains(defaultStyle) ? defaultStyle : archived.iterator().next();
+	}
+
+	static List<Source> sourcesFor(boolean wiki, boolean activity, boolean custom) {
+		List<Source> choices = new ArrayList<>();
+		choices.add(Source.BANK);
+		if (custom && !activity) choices.add(Source.CUSTOM);
+		if (wiki) choices.add(Source.WIKI);
+		return choices;
 	}
 
 	private void refreshBody() {
@@ -444,12 +459,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		bankTitle = null;
 		WildernessSafety.Result risk = risk();
 		if (risk.wilderness()) body.add(WildernessWarnings.card(ui, risk, riskOpen, open -> riskOpen = open, context.wildernessSettings()));
-		Kit example = selected.kits.get(style());
+		Kit example = wikiEnabled ? selected.kits.get(style()) : null;
 		Kit kit = shownKit();
 		Card prep = card("Prepare your kit");
-		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", activity() || !context.snapshot().scope().signedIn() && !context.preview() ? List.of(Source.WIKI) : List.of(Source.values()),
+		RDropdown<Source> sources = new RDropdown<>(ui, "Gear source", sourcesFor(wikiEnabled, activity(), storesSetups()),
 			s -> s == Source.BANK && !bankPermitted() ? (risk.wilderness() && context.wildernessSettings().enabled() ? "Best in Bank (setting up)" : "Best in Bank (off)") : s.label, s -> {
+			if (s == Source.WIKI && !wikiEnabled) return;
 			if (source != s) {
+				setupEpoch++;
 				clearSwap();
 				retirePlanRequest();
 				bankPlan.forgetPrevious(); // another gear source retires any Updating display
@@ -484,12 +501,30 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		sources.setName("outfit-source");
 		sources.restore(source);
 		prep.addAll(note(ui, "Gear source"), sources, styleButtons());
+		if (context.snapshot().scope().live()) {
+			RButton toggle = button(ui, "Wiki Recommended: " + (wikiEnabled ? "On" : "Off"), "outfit-wiki-toggle", () -> {
+				var scope = context.snapshot().scope();
+				if (disposed || !scope.live()) return;
+				context.outfitPreferences().setWikiEnabled(scope, !wikiEnabled);
+				wikiEnabled = context.outfitPreferences().wikiEnabled(scope);
+				setupEpoch++;
+				if (!wikiEnabled && source == Source.WIKI) {
+					clearSwap();
+					retirePlanRequest();
+					bankPlan.forgetPrevious();
+					source = Source.BANK;
+				}
+				refreshBody();
+			});
+			prep.add(new Expandable(ui, "Outfitter Settings", toggle));
+		}
 		switch (source) {
 			case WIKI:
 				prep.add(title(ui, example == null ? "No verified loadout fixture" : example.label));
 				prep.add(example == null ? note(ui, "No equipment or supply plan recovered.") : preparationCheck(example));
 				break;
 			case BANK:
+				if (activity()) { prep.add(note(ui, "Best in Bank unavailable for this activity.")); break; }
 				JComponent objective = objectiveControl();
 				if (objective != null) prep.add(objective);
 				JComponent switchLimit = switchLimitControl();
@@ -918,7 +953,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		List<CombatAdvisor.Loadout> mine = mySetups();
 		CombatAdvisor.Loadout chosen = chosenSetup();
 		prep.add(title(ui, chosen == null ? "No saved custom setup" : chosen.name));
-		String setupSources = example == null ? "Best in Bank" : "Best in Bank or the Wiki example";
+		String setupSources = example == null ? "your worn gear and bag or Best in Bank" : "your gear and bag, Best in Bank or the Wiki example";
 		prep.add(note(ui, !saved.readable ? "Saved setups exist but could not be read. Nothing is changed."
 			: chosen == null ? "Save a setup from " + setupSources + ". Setups are kept for this account only."
 			: bankPermitted() ? "Saved for this account. Ownership and stock are checked in Best in Bank."
@@ -926,6 +961,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		if (chosen != null && saved.readable && !bankPermitted()) wildernessNotes(prep, chosen);
 		if (mine.size() > 1) {
 			RDropdown<CombatAdvisor.Loadout> pick = new RDropdown<>(ui, "Saved setup", mine, l -> l.name, l -> {
+				setupEpoch++;
 				chosenSetup.put(kitKey(), l.id);
 				refreshBody();
 				restore(this, bodyControl("outfit-setup"), null);
@@ -934,10 +970,14 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			pick.restore(chosen);
 			prep.add(pick);
 		}
+		RButton capture = button(ui, "Save worn gear and bag", "outfit-save-current", () -> captureSetup(null));
+		capture.setToolTipText("Capture equipped items and all 28 inventory slots for this boss and style");
+		capture.setEnabled(saved.readable);
+		prep.add(capture);
 		CombatAdvisor.Plan plan = currentBankPlan();
 		if (plan == null) requestBankPlan(context.snapshot()); // Best in Bank for the current evidence, to save from
 		boolean bankReady = bankReady(plan);
-		RButton fromBank = button(ui, "Save Best in Bank as setup", "outfit-save-bank", () -> {
+		RButton fromBank = button(ui, "Save owned plan items", "outfit-save-bank", () -> {
 			// Checked at use: only the plan for the current evidence is ever saved.
 			CombatAdvisor.Plan now = currentBankPlan();
 			if (!bankReady(now)) {
@@ -953,15 +993,17 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			: WildernessWarnings.restriction(risk(), context.wildernessSettings()));
 		prep.add(fromBank);
 		if (example != null) {
-			RButton fromWiki = button(ui, "Save Wiki example as setup", "outfit-save-wiki", () -> saveSetup(fromKit(example)));
+			RButton fromWiki = button(ui, "Save Wiki example as setup", "outfit-save-wiki", () -> { if (wikiEnabled) saveSetup(fromKit(example)); });
 			fromWiki.setEnabled(saved.readable);
 			prep.add(fromWiki);
 		}
 		if (chosen != null) {
-			RButton delete = button(ui, "Delete this setup", "outfit-delete-setup", () -> {
-				String key = kitKey();
-				context.combatAdvisor().deleteLoadout(context.snapshot(), chosen.id, r -> setupsChanged(r, key, null));
-			});
+			RButton rename = button(ui, "Rename setup", "outfit-rename-setup", () -> confirmEdit(chosen, CombatAdvisor.Edit.RENAME));
+			RButton update = button(ui, "Replace with worn and bag", "outfit-update-setup", () -> confirmEdit(chosen, CombatAdvisor.Edit.OVERWRITE));
+			rename.setEnabled(saved.readable);
+			update.setEnabled(saved.readable);
+			prep.addAll(rename, update);
+			RButton delete = button(ui, "Delete this setup", "outfit-delete-setup", () -> confirmEdit(chosen, CombatAdvisor.Edit.DELETE));
 			delete.setEnabled(saved.readable);
 			prep.add(delete);
 		}
@@ -972,13 +1014,60 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		return p != null && p.recommendable() && p.gear.stream().anyMatch(c -> c.kind == CombatAdvisor.Cell.Kind.OWNED);
 	}
 
-	private void saveSetup(CombatAdvisor.Loadout l) {
+	private void confirmEdit(CombatAdvisor.Loadout target, CombatAdvisor.Edit edit) {
+		long token = setupEpoch;
+		boolean rename = edit == CombatAdvisor.Edit.RENAME;
+		String message = rename ? "New setup name" : edit == CombatAdvisor.Edit.DELETE
+			? "Delete " + target.name + "?" : "Replace " + target.name + " with worn gear and inventory?";
+		javax.swing.JOptionPane editor = new javax.swing.JOptionPane(message, javax.swing.JOptionPane.QUESTION_MESSAGE,
+			javax.swing.JOptionPane.OK_CANCEL_OPTION);
+		if (rename) { editor.setWantsInput(true); editor.setInitialSelectionValue(target.name); }
+		setupDialog = editor.createDialog(this, "Outfitter");
+		try { setupDialog.setVisible(true); }
+		finally { setupDialog.dispose(); setupDialog = null; }
+		if (token != setupEpoch || disposed || chosenSetup() != target
+				|| !Integer.valueOf(javax.swing.JOptionPane.OK_OPTION).equals(editor.getValue())) return;
+		if (edit == CombatAdvisor.Edit.OVERWRITE) captureSetup(target);
+		else if (!rename || editor.getInputValue() instanceof String)
+			editSetup(edit, target, null, rename ? (String) editor.getInputValue() : null);
+	}
+
+	private void captureSetup(CombatAdvisor.Loadout target) {
+		long token = ++setupEpoch;
+		FixtureSnapshot s = context.snapshot();
 		String key = kitKey();
+		context.combatAdvisor().captureLoadout(s, name(selected), style(), input -> {
+			if (token != setupEpoch || disposed || !s.scope().equals(context.snapshot().scope())
+					|| source != Source.CUSTOM || !key.equals(kitKey())) return;
+			if (input == null) {
+				setupMessage = "Worn gear or inventory unavailable. Nothing saved. Retry after login.";
+				refreshBody();
+				return;
+			}
+			editSetup(target == null ? CombatAdvisor.Edit.SAVE : CombatAdvisor.Edit.OVERWRITE, target, input, null);
+		});
+	}
+
+	private void saveSetup(CombatAdvisor.Loadout l) {
+		editSetup(CombatAdvisor.Edit.SAVE, null, l, null);
+	}
+
+	private void editSetup(CombatAdvisor.Edit edit, CombatAdvisor.Loadout target, CombatAdvisor.Loadout input, String newName) {
+		if (disposed || source != Source.CUSTOM || saved == null || !saved.readable || !storesSetups()) return;
+		String key = kitKey();
+		long token = ++setupEpoch;
 		java.util.Set<String> before = new HashSet<>();
 		for (CombatAdvisor.Loadout o : saved.all) before.add(o.id);
-		context.combatAdvisor().saveLoadout(context.snapshot(), l, r -> {
+		context.combatAdvisor().editLoadout(context.snapshot(), saved, edit, target, input, newName, () -> token == setupEpoch, r -> {
+			if (disposed || !r.account.equals(context.snapshot().scope().account())) return;
+			if (token != setupEpoch || !key.equals(kitKey())) {
+				saved = null;
+				savedRequested = false;
+				if (source == Source.CUSTOM) refreshBody();
+				return;
+			}
 			String added = null;
-			for (CombatAdvisor.Loadout o : r.all) if (!before.contains(o.id)) added = o.id;
+			if (r.changed) for (CombatAdvisor.Loadout o : r.all) if (!before.contains(o.id)) added = o.id;
 			setupsChanged(r, key, added);
 		});
 	}
@@ -1184,7 +1273,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			boolean bank = source == Source.BANK && bankPermitted();
 			boolean supported = bank && context.combatAdvisor().supports(name(selected), style);
 			boolean swapStyle = combinations.stream().anyMatch(combo -> combo.contains(style));
-			button.setEnabled(styleEnabled(selected.kits.containsKey(style), supported || swapStyle));
+			button.setEnabled(styleEnabled(selected.kits.containsKey(style), source == Source.CUSTOM || supported || swapStyle));
 			button.getAccessibleContext().setAccessibleName(label);
 			String hint = label + (documented ? " · documented in Boss Chronicle" : "");
 			if (!button.isEnabled()) hint += bank ? " · no Best in Bank method" : " · no archived kit";
@@ -1231,6 +1320,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	private void chooseStyles(List<String> chosen, String focus) {
 		if (!chosen.equals(selectedStyles())) {
+			setupEpoch++;
 			clearSwap();
 			retirePlanRequest();
 			planDetailsOpen = false;
@@ -1561,6 +1651,7 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
 		if (returning) return;
+		setupEpoch++;
 		if (request.param() != RouteRequest.Param.ENCOUNTER) {
 			if (context.snapshot().scope().live() && !activity()) {
 				if (source != Source.BANK) { clearSwap(); retirePlanRequest(); bankPlan.forgetPrevious(); planDetailsOpen = false; }
@@ -1574,8 +1665,8 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 		Encounter target = WildernessSafety.WILDERNESS_SLAYER.equals(request.paramId())
 			? CombatCatalog.WILDERNESS_SLAYER : catalog.encounter(parts[0]);
 		if (target == null) return;
-		if (source != Source.WIKI) { clearSwap(); retirePlanRequest(); }
-		source = Source.WIKI;
+		if (source != Source.BANK) { clearSwap(); retirePlanRequest(); bankPlan.forgetPrevious(); }
+		source = Source.BANK;
 		boolean wild = WildernessSafety.boss(context.snapshot(), target.key, target.category).wilderness();
 		if (parts.length >= 2 && parts[1].equals("bank") && !wild && context.snapshot().scope().live()) {
 			source = Source.BANK;

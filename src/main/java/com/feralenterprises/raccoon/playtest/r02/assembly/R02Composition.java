@@ -5,6 +5,7 @@ import com.feralenterprises.raccoon.playtest.r02.panel.pathfinder.PathfinderPane
 import com.feralenterprises.raccoon.playtest.r02.fixture.Appearance;
 import com.feralenterprises.raccoon.playtest.r02.shared.FriendsPreferences;
 import com.feralenterprises.raccoon.playtest.r02.shared.OutfitPreferences;
+import com.feralenterprises.raccoon.playtest.r02.shared.DropPreferences;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.host.AccountIntelligence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureAction;
@@ -77,7 +78,9 @@ public final class R02Composition implements Disposable {
 	private FriendsPreferences friendsPreferences = FriendsPreferences.NONE;
 	public void setFriendsPreferences(FriendsPreferences preferences) { friendsPreferences = Objects.requireNonNull(preferences); }
 	private OutfitPreferences outfitPreferences = OutfitPreferences.NONE;
+	private DropPreferences dropPreferences = DropPreferences.NONE;
 	public void setOutfitPreferences(OutfitPreferences preferences) { outfitPreferences = Objects.requireNonNull(preferences); }
+	public void setDropPreferences(DropPreferences preferences) { dropPreferences = Objects.requireNonNull(preferences); }
 	private com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings wildernessSettings = com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings.NONE;
 	public void setWildernessSettings(com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings settings) { wildernessSettings = Objects.requireNonNull(settings); }
 	private final boolean nativeSettings;
@@ -282,6 +285,7 @@ public final class R02Composition implements Disposable {
 		@Override public FixtureClock clock() { return fixtures.clock(); }
 		@Override public FriendsPreferences friendsPreferences() { return owner.live() && current() ? friendsPreferences : FriendsPreferences.NONE; }
 		@Override public OutfitPreferences outfitPreferences() { return owner.live() && current() ? outfitPreferences : OutfitPreferences.NONE; }
+		@Override public DropPreferences dropPreferences() { return owner.live() && current() ? dropPreferences : DropPreferences.NONE; }
 		@Override public com.feralenterprises.raccoon.playtest.r02.shared.WildernessSettings wildernessSettings() { return wildernessSettings; }
 		@Override public Appearance appearance() { return fixtures.appearance(); }
 		@Override public RaccoonShell settingsShell() { return nativeSettings && route == RouteId.SETTINGS && !disposed ? shell : null; }

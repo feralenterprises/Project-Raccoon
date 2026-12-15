@@ -4,6 +4,8 @@ import com.feralenterprises.raccoon.playtest.r02.shared.DropOdds;
 import gg.feral.burrow.core.RareDropMath;
 import gg.feral.burrow.core.RareDropTable;
 import gg.feral.burrow.core.RareDropTable.Drop;
+import java.util.ArrayList;
+import java.util.Set;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -45,6 +47,31 @@ final class BurrowDropOdds {
 		double chance = RareDropMath.any(selected, kills);
 		String byKc = String.format(Locale.ROOT, "%s by %,d eligible KC", RareDropMath.percent(chance), kills);
 		String rate = selected.size() == 1 ? selected.get(0).rateText() : "";
-		return Optional.of(new DropOdds.Result(byKc, selected.stream().map(Drop::name).collect(Collectors.toList()), rate));
+		List<String> names = selected.stream().map(Drop::name).collect(Collectors.toList());
+		if (itemId != null) return Optional.of(new DropOdds.Result(byKc, names, rate));
+		List<String> keys = selected.stream().map(Drop::key).collect(Collectors.toList());
+		return Optional.of(new DropOdds.Result(byKc, names, rate, keys,
+			(targets, all) -> describe(selected, targets, all, kills)));
+	}
+
+	/** Cumulative model probabilities only. No encounter-order inference from stacks or imported counts. */
+	private static List<String> describe(List<Drop> table, Set<String> targets, boolean all, long kills) {
+		List<Drop> drops = table.stream().filter(d -> targets.contains(d.key())).collect(Collectors.toList());
+		if (drops.isEmpty() || drops.size() != targets.size() || drops.size() > RareDropMath.MAX_SELECTED)
+			throw new IllegalArgumentException("Invalid targets for this encounter");
+		RareDropMath.Mode mode = all ? RareDropMath.Mode.ALL : RareDropMath.Mode.ANY;
+		List<String> lines = new ArrayList<>();
+		lines.add(mode + " by " + String.format(Locale.ROOT, "%,d", kills) + " eligible KC · "
+			+ RareDropMath.percent(RareDropMath.chance(mode, drops, kills)));
+		lines.add("None by this KC · " + RareDropMath.percent(RareDropMath.none(drops, kills)));
+		double expected = kills * drops.stream().mapToDouble(d -> d.rolls() * d.perRoll()).sum();
+		lines.add(String.format(Locale.ROOT, "Expected items · %,.4f", expected));
+		lines.add("Any on next kill · " + String.format(Locale.ROOT, "%.4f%%", 100 * RareDropMath.any(drops, 1)));
+		lines.add(mode + " milestones · total eligible KC");
+		for (double target : RareDropMath.MILESTONES) {
+			if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
+			lines.add(String.format(Locale.ROOT, "%.0f%% · %,d", target * 100, RareDropMath.killsFor(mode, drops, target)));
+		}
+		return List.copyOf(lines);
 	}
 }

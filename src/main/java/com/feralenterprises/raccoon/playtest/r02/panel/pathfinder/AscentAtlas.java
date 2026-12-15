@@ -42,6 +42,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -92,10 +94,16 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	private double dragTx, dragTy;
 	private boolean dragged;
 
-	AscentAtlas(UiContext ui, GoalSession session) {
+	private final HeaderButton resync = new HeaderButton("Resync", "Request fresh account readings. Open the bank to update saved stock.");
+	private final Predicate<Consumer<Boolean>> request;
+	private Timer pending;
+	private boolean disposed;
+
+	AscentAtlas(UiContext ui, GoalSession session, Predicate<Consumer<Boolean>> request) {
 		super(new BorderLayout());
 		this.ui = ui;
 		this.session = session;
+		this.request = request;
 		setName("pf-ascent-atlas");
 		setBackground(DESK);
 		canvas = new AscentCanvas(this);
@@ -128,7 +136,12 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		right.add(previewChip);
 		evidenceLabel.setFont(sans(Font.PLAIN, 12f));
 		evidenceLabel.setForeground(MAPINK2);
-		right.add(evidenceLabel);
+		// Let long evidence text clip before any header controls at narrow window sizes.
+		evidenceLabel.setHorizontalAlignment(JLabel.RIGHT);
+		header.add(evidenceLabel, BorderLayout.CENTER);
+		resync.setName("pf-ascent-resync");
+		resync.addActionListener(e -> requestResync());
+		left.add(resync, 2);
 		maximize = new HeaderButton("⛶ Maximize", "Fill the screen (or double-click the header)");
 		maximize.setName("pf-ascent-maximize");
 		maximize.addActionListener(e -> toggleMaximized());
@@ -238,7 +251,34 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		sessionChanged();
 	}
 
+	/** Refresh through the owning route. Only normal onSnapshot events may change the plan. */
+	private void requestResync() {
+		if (disposed || pending != null || !session.signedIn() || session.demo()) return;
+		Timer token = new Timer(10000, e -> finishResync((Timer) e.getSource(), false));
+		token.setRepeats(false);
+		pending = token;
+		resync.setEnabled(false);
+		token.start();
+		try {
+			if (!request.test(ok -> finishResync(token, Boolean.TRUE.equals(ok)))) finishResync(token, false);
+		} catch (RuntimeException unavailable) {
+			finishResync(token, false);
+		}
+	}
+
+	private void finishResync(Timer token, boolean dispatched) {
+		if (disposed || token != pending) return;
+		token.stop();
+		pending = null;
+		resync.setEnabled(true);
+		if (session.signedIn() && !session.demo())
+			toast(dispatched ? "Account read requested. Open bank for fresh stock." : "Resync unavailable. Try again.");
+	}
+
 	void dispose() {
+		disposed = true;
+		if (pending != null) pending.stop();
+		pending = null;
 		session.removeListener(onSession);
 		anim.stop();
 		toastTimer.stop();
@@ -320,7 +360,9 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	}
 
 	private void refreshHeader() {
+		resync.setVisible(session.signedIn() && !session.demo());
 		if (model == null) {
+			evidenceLabel.setToolTipText(null);
 			goalLabel.setText(session.signedIn() ? "Planning…" : "Signed out");
 			evidenceLabel.setText(session.signedIn() ? "" : "Sign in to see your own climb. Nothing from another account is shown.");
 			accountLabel.setText("");
@@ -334,6 +376,7 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		evidenceLabel.setText((quests ? "Quest list read" : "Quest list not fully read") + " · "
 			+ (Boolean.TRUE.equals(model.evidence.get("bank")) ? "bank " + (note == null ? "read" : note) : "bank not seen yet") + " · "
 			+ (Boolean.TRUE.equals(model.evidence.get("carriedComplete")) ? "gear seen, not assessed" : "gear not read"));
+		evidenceLabel.setToolTipText(evidenceLabel.getText());
 		previewChip.setVisible(!state().previews.isEmpty());
 	}
 

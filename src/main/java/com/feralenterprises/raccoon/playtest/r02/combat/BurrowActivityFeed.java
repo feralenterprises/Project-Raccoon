@@ -115,6 +115,20 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	/** Client thread. */
 	private Object scope;
 	private String account;
+	private SlayerProgress task = new SlayerProgress();
+	private FixtureSnapshot.SlayerAssignment observed = FixtureSnapshot.SlayerAssignment.unknown();
+
+	/** EDT delivery cannot advance the activity clock. Apply coherent observations on the next client tick. */
+	public synchronized void slayer(FixtureSnapshot snapshot) {
+		if (closed || scope == null) return;
+		observed = snapshot.scope().live() && snapshot.scope().account().equals(account)
+			? snapshot.slayer() : FixtureSnapshot.SlayerAssignment.unknown();
+	}
+
+	private void clearSlayer() {
+		task = new SlayerProgress();
+		observed = FixtureSnapshot.SlayerAssignment.unknown();
+	}
 	private volatile SessionRecorder sessions;
 	private volatile BiConsumer<String, java.awt.Component> lootImport;
 	private CurrentActivityText.View lastText;
@@ -144,6 +158,10 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	// ---------------------------------------------------------------- client thread
 
 	public interface SessionFiles {
+		/** Null update reads only. Changes require an atomic account-specific read/modify/write. */
+		default byte[] mergeActivity(String account, java.util.function.UnaryOperator<byte[]> update) throws java.io.IOException {
+			throw new java.io.IOException("Activity totals unavailable");
+		}
 		CompletedSessionHistory open(String account) throws java.io.IOException;
 		List<com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot> readLoot(String account) throws java.io.IOException;
 		void writeLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview)
@@ -194,6 +212,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			List<CurrentActivitySnapshot> ended = engine.clear(scope);
 			if (sessions != null) sessions.activities(ended);
 		}
+		clearSlayer();
 		scope = new Object();
 		account = accountKey;
 		if (sessions != null) sessions.login(accountKey);
@@ -217,6 +236,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			sessions.activities(ended);
 			terminalWrite = sessions.finish(terminal);
 		}
+		clearSlayer();
 		scope = null;
 		account = null;
 		lastText = null;
@@ -256,6 +276,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	}
 
 	@Override public synchronized void pause(long tick) {
+		clearSlayer();
 		if (scope != null) engine.pause(scope, tick);
 		if (sessions != null) sessions.pause();
 	}
@@ -276,7 +297,9 @@ public final class BurrowActivityFeed implements ActivityFeed {
 			Map<Integer, Integer> items, Map<Integer, String> names) {
 		if (scope == null) return;
 		if (sessions != null) sessions.loot(type, name, amount, items, names);
-		if ("EVENT".equals(type) && "Guardians of the Rift".equalsIgnoreCase(name))
+		String current = engine.snapshot(scope).activityId();
+		if (("EVENT".equals(type) && "Guardians of the Rift".equalsIgnoreCase(name))
+				|| ("NPC".equals(type) && "slayer".equals(current) && amount > 0 && task.matches(name)))
 			engine.observe(scope, new Observation.Loot(tick, name, items, names));
 	}
 
@@ -301,6 +324,10 @@ public final class BurrowActivityFeed implements ActivityFeed {
 
 	@Override public synchronized void tick(long tick, boolean bankOpen, int[] regions, int x, int y, int plane, int animation, Map<Long, Integer> vars) {
 		if (scope == null) return;
+		Observation.AssignmentProgress assignment = task.update(tick, observed,
+			vars == null ? null : vars.get(ActivityFeed.varKey(1, 394)));
+		if (assignment != null) engine.observe(scope, assignment);
+		else if (!task.available()) engine.clearSlayerAssignment(scope);
 		engine.observe(scope, new Observation.Bank(tick, bankOpen));
 		if (regions != null) engine.observe(scope, new Observation.Place(tick, regions, plane));
 		if (vars != null)
@@ -314,10 +341,12 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		engine.observe(scope, new Observation.Tick(tick));
 		CurrentActivitySnapshot snap = engine.snapshot(scope);
 		if (sessions != null) {
+			sessions.observedHistory(engine.history(scope));
 			sessions.observeCourse(snap);
 			sessions.tick(snap.displayName());
 		}
 		CurrentActivityText.View text = CurrentActivityText.of(snap);
+		if (sessions != null) text = sessions.withTotals(text, snap);
 		ActivityFeed.Course course = snap.course() == null ? null : course(snap.course(), snap.lootQuantity(RaeunAdapter.SUNKEN_TREASURE));
 		if (text.equals(lastText) && Objects.equals(course, lastCourse)) return;
 		lastText = text;

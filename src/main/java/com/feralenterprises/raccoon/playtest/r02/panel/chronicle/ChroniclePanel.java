@@ -61,6 +61,7 @@ import static com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.*;
 
 final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, com.feralenterprises.raccoon.ui.lifecycle.Disposable {
 	private javax.swing.JDialog manualEditor;
+	private javax.swing.SwingWorker<List<String>, Void> oddsWorker;
 	private static final List<String> STYLES = List.of("all", "melee", "ranged", "magic");
 	private static final DateTimeFormatter UTC_DATE = DateTimeFormatter.ofPattern("dd MMM · HH:mm z", Locale.ROOT).withZone(java.time.ZoneId.systemDefault());
 	private static final String KINGS = "dagannoth-kings";
@@ -458,6 +459,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private void renderDetailBody(Encounter e, List<ArchiveRecord> records) {
+		stopOdds();
 		detailBody.removeAll();
 		// The hero belongs before the stable tabs; only the body changes on a tab switch.
 		StackPanel names = new StackPanel(2);
@@ -588,6 +590,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	@Override public void dispose() {
+		stopOdds();
 		if (manualEditor != null) manualEditor.dispose();
 		scaledArt.clear();
 	}
@@ -596,12 +599,85 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return styles.isEmpty() ? "Unknown" : styles.stream().map(CombatCatalog::styleName).collect(Collectors.joining(", "));
 	}
 
+	private void stopOdds() {
+		if (oddsWorker != null) oddsWorker.cancel(true);
+		oddsWorker = null;
+	}
+
+	private void targetOdds(Card card, Encounter e, DropOdds.Result result) {
+		AccountScope scope = context.snapshot().scope();
+		if (result.targets == null || !scope.live()) return;
+		var preferences = context.dropPreferences();
+		Set<String> picked = new java.util.LinkedHashSet<>(preferences.selected(scope));
+		picked.retainAll(result.keys);
+		SegmentedSelector mode = new SegmentedSelector(ui, "ANY", "ALL");
+		mode.setName("chronicle-drop-mode");
+		mode.getAccessibleContext().setAccessibleName("Chances of at least one target or all targets");
+		mode.setSelected(preferences.all(scope, e.key) ? 1 : 0);
+		card.add(mode);
+		StackPanel summary = new StackPanel(2);
+		StackPanel options = new StackPanel(2);
+		options.add(note(ui, "Leave all unchecked to use the full list."));
+		for (int i = 0; i < result.keys.size(); i++) {
+			String key = result.keys.get(i);
+			var option = button(ui, result.includedDrops.get(i), "chronicle-drop-" + i, () -> {
+				if (!scope.equals(context.snapshot().scope()) || selected != e || tab != Tab.DROPS) return;
+				preferences.toggle(scope, key);
+				if (!picked.remove(key)) picked.add(key);
+				showTargetOdds(e, scope, result, picked, mode.selected() == 1, summary);
+			});
+			option.setSelected(picked.contains(key));
+			option.addActionListener(event -> option.setSelected(!option.isSelected()));
+			options.add(option);
+		}
+		card.add(new Expandable(ui, "Choose drop targets", options));
+		card.add(summary);
+		card.add(note(ui, "Modeled chances only. Recorded loot appears separately."));
+		mode.addSelectionListener(i -> {
+			if (!scope.equals(context.snapshot().scope()) || selected != e || tab != Tab.DROPS) return;
+			preferences.mode(scope, e.key, i == 1);
+			showTargetOdds(e, scope, result, picked, i == 1, summary);
+		});
+		showTargetOdds(e, scope, result, picked, mode.selected() == 1, summary);
+	}
+
+	private void showTargetOdds(Encounter e, AccountScope scope, DropOdds.Result result, Set<String> picked,
+			boolean all, StackPanel summary) {
+		stopOdds();
+		Set<String> keys = picked.isEmpty() ? Set.copyOf(result.keys) : Set.copyOf(picked);
+		List<String> labels = new ArrayList<>();
+		for (int i = 0; i < result.keys.size(); i++)
+			if (keys.contains(result.keys.get(i))) labels.add(result.includedDrops.get(i));
+		summary.removeAll();
+		summary.add(note(ui, picked.isEmpty() ? "Full modeled list" : "Targets · " + String.join(", ", labels)));
+		summary.add(note(ui, "Calculating…"));
+		summary.revalidate();
+		summary.repaint();
+		// ALL uses inclusion-exclusion repeatedly for the milestone search. Never run it on the EDT.
+		oddsWorker = new javax.swing.SwingWorker<List<String>, Void>() {
+			@Override protected List<String> doInBackground() { return result.targets.describe(keys, all); }
+			@Override protected void done() {
+				if (oddsWorker != this || isCancelled() || selected != e || tab != Tab.DROPS
+						|| !scope.equals(context.snapshot().scope())) return;
+				oddsWorker = null;
+				summary.remove(1);
+				try { for (String line : get()) summary.add(text(ui, line)); }
+				catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+				catch (java.util.concurrent.ExecutionException failed) { summary.add(note(ui, "Odds unavailable")); }
+				summary.revalidate();
+				summary.repaint();
+			}
+		};
+		oddsWorker.execute();
+	}
+
 	private void drops(Encounter e, List<ArchiveRecord> records) {
 		collectionLog(e);
 		Card odds = new Card(ui, "Cumulative drop odds");
 		DropOdds.forAccount(context, e.key, null).ifPresentOrElse(result -> {
 			odds.add(title(ui, result.byKc));
-			odds.add(note(ui, "Chance of at least one of: " + String.join(", ", result.includedDrops)));
+			odds.add(note(ui, "At least one from the full list · " + String.join(", ", result.includedDrops)));
+			targetOdds(odds, e, result);
 		}, () -> odds.add(note(ui, "Unknown · needs eligible official KC and a supported drop table.")));
 		detailBody.add(odds);
 		Card reference = new Card(ui, "Notable drop reference");
@@ -797,6 +873,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 
 	@Override public void localBack() {
 		if (selected == null) return;
+		stopOdds();
 		IndexRow opener = indexRows.get(selected);
 		selected = null;
 		detailEvidence = null;

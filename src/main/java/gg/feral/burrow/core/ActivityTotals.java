@@ -119,7 +119,7 @@ public final class ActivityTotals {
         while (seen.size() > KEEP_SEEN) seen.remove(0);
         String oldest = day.minusDays(KEEP_DAYS - 1L).toString();
         days.keySet().removeIf(d -> !d.equals(ALL) && d.compareTo(oldest) < 0);
-        save();
+        if (file != null) save();
         return true;
     }
 
@@ -134,42 +134,64 @@ public final class ActivityTotals {
 
     private void load() throws IOException {
         if (!Files.exists(file)) { note = "New"; return; }
-        Map<String, Map<String, Map<String, Long>>> v = new TreeMap<>();
-        Map<String, Map<String, Set<String>>> p = new TreeMap<>();
         try {
-            for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
-                if (line.isBlank()) continue;
-                String[] f = line.split("\t", -1);
-                if (f[0].equals("seen") && f.length == 2) seen.add(f[1]);
-                else if (f[0].equals("partial") && f.length == 4)
-                    p.computeIfAbsent(f[1], k -> new TreeMap<>()).computeIfAbsent(f[2], k -> new HashSet<>()).add(f[3]);
-                else if (f.length == 4)
-                    v.computeIfAbsent(f[0], k -> new TreeMap<>()).computeIfAbsent(f[1], k -> new LinkedHashMap<>())
-                        .put(f[2], Long.parseLong(f[3]));
-                else throw new IOException("bad line");
-            }
+            parse(Files.readAllLines(file, StandardCharsets.UTF_8));
         } catch (IOException | RuntimeException damaged) {
-            v.clear(); p.clear(); seen.clear();
+            days.clear(); seen.clear();
             Path aside = file.resolveSibling(file.getFileName() + ".damaged");
             try { Files.move(file, aside, StandardCopyOption.REPLACE_EXISTING); } catch (IOException ignored) { }
             note = "Totals file was damaged and set aside; new totals started";
             return;
         }
+    }
+
+    /** Managed account files own locking and atomic replacement. A bad prior record vetoes the transaction. */
+    public static ActivityTotals decode(byte[] bytes) {
+        ActivityTotals result = new ActivityTotals(null);
+        if (bytes != null) {
+            try {
+                String text = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+                result.parse(java.util.Arrays.asList(text.split("\n", -1)));
+            } catch (IOException | RuntimeException malformed) {
+                throw new IllegalArgumentException("Unreadable activity history", malformed);
+            }
+        }
+        return result;
+    }
+
+    private void parse(List<String> lines) throws IOException {
+        Map<String, Map<String, Map<String, Long>>> v = new TreeMap<>();
+        Map<String, Map<String, Set<String>>> p = new TreeMap<>();
+        for (String line : lines) {
+                if (line.isBlank()) continue;
+                String[] f = line.split("\t", -1);
+                if (f[0].equals("seen") && f.length == 2) seen.add(f[1]);
+                else if (f[0].equals("partial") && f.length == 4)
+                    p.computeIfAbsent(f[1], k -> new TreeMap<>()).computeIfAbsent(f[2], k -> new HashSet<>()).add(f[3]);
+                else if (f.length == 4 && (f[0].equals(ALL) || LocalDate.parse(f[0]) != null) && Long.parseLong(f[3]) >= 0)
+                    v.computeIfAbsent(f[0], k -> new TreeMap<>()).computeIfAbsent(f[1], k -> new LinkedHashMap<>())
+                        .put(f[2], Long.parseLong(f[3]));
+                else throw new IOException("bad line");
+            }
         v.forEach((day, acts) -> acts.forEach((act, vals) -> days.computeIfAbsent(day, k -> new LinkedHashMap<>())
             .put(act, new Totals(vals, p.getOrDefault(day, Map.of()).getOrDefault(act, Set.of())))));
         note = "Loaded";
     }
 
-    private void save() throws IOException {
+    public byte[] encode() {
         StringBuilder b = new StringBuilder();
         days.forEach((day, acts) -> acts.forEach((act, t) -> {
             t.values().forEach((k, x) -> b.append(day).append('\t').append(clean(act)).append('\t').append(clean(k)).append('\t').append(x).append('\n'));
             t.partial().forEach(k -> b.append("partial\t").append(day).append('\t').append(clean(act)).append('\t').append(clean(k)).append('\n'));
         }));
         for (String id : seen) b.append("seen\t").append(clean(id)).append('\n');
+        return b.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private void save() throws IOException {
         Path tmp = Files.createTempFile(file.getParent(), file.getFileName().toString(), ".tmp");
         try {
-            Files.writeString(tmp, b.toString(), StandardCharsets.UTF_8);
+            Files.write(tmp, encode());
             try { Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
             catch (AtomicMoveNotSupportedException e) { Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING); }
         } finally { Files.deleteIfExists(tmp); }

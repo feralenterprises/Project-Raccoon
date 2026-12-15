@@ -121,8 +121,8 @@ final class SettingsPanel extends StackPanel implements LocalBack {
 			? "Raccoon reads no credentials; RuneLite handles your sign-in. Only this account's own observations are shown."
 			: "This offline review reads no credentials and has no account connection."));
 		experimental = new Card(ui, "Experimental features").addAll(
-			note(play ? "Bandit’s Bounties is experimental and does not read your account. Public availability and GIM are deferred."
-				: "Bandit’s Bounties is an offline preview. Public availability and GIM are deferred."));
+			note(play ? "Bounties uses observed account data to estimate readiness. Group sharing is deferred."
+				: "Bounties is an offline preview. Group sharing is deferred."));
 
 		resetPreferences = button("settings-reset-preferences", play ? Reset.PREFERENCES.liveLabel : Reset.PREFERENCES.label, () -> confirm(Reset.PREFERENCES));
 		resetObservations = button("settings-reset-observations", Reset.OBSERVATIONS.label, () -> confirm(Reset.OBSERVATIONS));

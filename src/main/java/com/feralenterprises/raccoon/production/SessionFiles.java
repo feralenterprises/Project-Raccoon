@@ -37,13 +37,21 @@ final class SessionFiles implements BurrowActivityFeed.SessionFiles, CompletedSe
 		return CompletedSessionHistory.open(this, salt, account);
 	}
 
+	@Override public byte[] mergeActivity(String account, java.util.function.UnaryOperator<byte[]> update) throws IOException {
+		if (!account.matches("live-[0-9a-f]{12}")) throw new IOException("account");
+		String name = account + ".activity-totals.tsv";
+		int limit = 8 * 1024 * 1024;
+		if (update != null) files.merge(name, limit, previous -> update.apply(previous));
+		return files.read(name, limit);
+	}
+
 	@Override public List<ImportedLoot> readLoot(String account) throws IOException {
 		return RuneLiteLootArchive.decode(files.read(RuneLiteLootArchive.storageName(account), RuneLiteLootArchive.maximumBytes()));
 	}
 
 	@Override public void writeLoot(String account, RuneLiteLootArchive.Preview preview) throws IOException {
 		files.merge(RuneLiteLootArchive.storageName(account), RuneLiteLootArchive.maximumBytes(),
-			previous -> RuneLiteLootArchive.encode(preview, previous));
+			previous -> RuneLiteLootArchive.encodeConfirmed(account, preview, previous));
 	}
 
 	@Override public boolean exists(String name) { return directory.joinSegment(name).exists(); }

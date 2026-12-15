@@ -90,6 +90,7 @@ final class AscentWindow {
 	/** The page that owned the window is gone: keep the window, show the neutral view. */
 	static void park(AscentAtlas atlas) {
 		if (dialog == null || dialog.getContentPane() != atlas) return;
+		onStateChange(null); // release the outgoing atlas and its account-bound callbacks
 		dialog.setContentPane(new Parked());
 		dialog.getRootPane().revalidate();
 		dialog.repaint();
