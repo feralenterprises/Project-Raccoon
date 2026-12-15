@@ -93,6 +93,8 @@ final class R02SavedBankTabs {
 	private BankPreparation.Publication installed;
 	private BankTagRetention.Episode retention;
 	private BankCapture.Accepted beforeOpening;
+	/** The account the Best in Bank icon was last chosen for in this client session (TPT-ICON-001). */
+	private String iconAccount;
 	private boolean refreshing;
 	private boolean stopped;
 
@@ -210,6 +212,8 @@ final class R02SavedBankTabs {
 			if (restore) restore(list);
 			refreshMembers();
 			writeLayouts();
+			// Native Bank Tags has not loaded its tabs yet, so the saved icon is enough.
+			syncIcon(false);
 			write(BANK_TAGS, LIST, Text.toCSV(list));
 			if (firstRun) put(CONSENT, "accepted");
 			if (restore) put(RESTORE_PERSONAL, null);
@@ -303,7 +307,9 @@ final class R02SavedBankTabs {
 		}
 		bind(button, name);
 		put(key(button), name);
-		write(BANK_TAGS, "icon_" + name, button == Button.PRE_POT ? "2434" : "4587");
+		String icon = button == Button.PRE_POT ? "2434" : Integer.toString(BankTabIcons.DEFAULT);
+		write(BANK_TAGS, "icon_" + name, icon);
+		if (button == Button.OUTFIT) put(generatedIcon(button), icon);
 		Layout layout = new Layout(name, new int[0]);
 		layouts.saveLayout(layout);
 		put(generated(button), "");
@@ -349,6 +355,7 @@ final class R02SavedBankTabs {
 					unbind(button);
 					put(key(button), DELETED);
 					put(generated(button), null);
+					put(generatedIcon(button), null);
 				}
 			}
 			bankSnapshot = List.copyOf(next);
@@ -370,7 +377,9 @@ final class R02SavedBankTabs {
 				if (!redraw || !bank.nativeRailInitialized() || bank.interacting()) return;
 				boolean changed = refreshMembers();
 				boolean activeLayoutChanged = writeLayouts();
-				if (active() != null && (changed || activeLayoutChanged)) search.layoutBank();
+				boolean iconChanged = syncIcon(true);
+				// BANKMAIN_FINISHBUILDING makes native Bank Tags rebuild the rail from TagTab.iconItemId.
+				if (iconChanged || active() != null && (changed || activeLayoutChanged)) search.layoutBank();
 			}
 		} finally {
 			refreshing = false;
@@ -497,6 +506,37 @@ final class R02SavedBankTabs {
 			}
 		}
 		return redraw;
+	}
+
+	/**
+	 * TPT-ICON-001: show the encounter of the loadout actually installed in the Best in Bank tab, through the same
+	 * native icon the "Change icon" option sets. The one persistent tab is kept; a player-chosen icon is never replaced.
+	 *
+	 * @param live true when native Bank Tags has loaded its rail, so its TagTab must change together with the config
+	 * @return true when the native rail must be rebuilt to show the new icon
+	 */
+	private boolean syncIcon(boolean live) {
+		Tab tab = owned.get(Button.OUTFIT);
+		if (tab == null || account == null) return false;
+		Integer want = BankTabIcons.next(installed, iconAccount == null || iconAccount.equals(account));
+		if (want == null) return false;
+		String key = "icon_" + tab.name;
+		String current = config.getConfiguration(BANK_TAGS, key);
+		if (!BankTabIcons.owns(current, get(generatedIcon(Button.OUTFIT)))) return false;
+		String next = Integer.toString(want);
+		TagTab shown = live ? tabs.find(tab.name) : null;
+		// Without the loaded TagTab a later native save would put the old icon back; try again on the next refresh.
+		if (live && shown == null) return false;
+		iconAccount = account;
+		if (next.equals(current) && (shown == null || shown.getIconItemId() == want)) {
+			put(generatedIcon(Button.OUTFIT), next);
+			return false;
+		}
+		write(BANK_TAGS, key, next);
+		put(generatedIcon(Button.OUTFIT), next);
+		if (shown == null) return false;
+		shown.setIconItemId(want);
+		return true;
 	}
 
 	private static int[] stripTrailingBlanks(int[] slots) {
@@ -650,6 +690,7 @@ final class R02SavedBankTabs {
 	private static String key(Button button) { return "owned_" + button.name(); }
 	private static String hidden(Button button) { return "hiddenIndex_" + button.name(); }
 	private static String generated(Button button) { return "layout_" + button.name(); }
+	private static String generatedIcon(Button button) { return "icon_" + button.name(); }
 	private static String value(String s) { return s == null ? "" : s; }
 	private static String encode(String s) { return s == null ? "-" : Base64.getUrlEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8)); }
 	private static String decode(String s) { return "-".equals(s) ? null : new String(Base64.getUrlDecoder().decode(s), StandardCharsets.UTF_8); }
