@@ -217,7 +217,7 @@ public final class MaterialKit {
 		byte[] kitJson = source.read("kit.json");
 		if (kitJson == null) throw new KitInvalidException(java.util.Collections.singletonList("E_FILE kit.json: missing"));
 		try (Reader r = new InputStreamReader(new ByteArrayInputStream(kitJson), StandardCharsets.UTF_8)) {
-			JsonElement parsed = JsonParser.parseReader(r);
+			JsonElement parsed = new JsonParser().parse(r);
 			if (parsed == null || !parsed.isJsonObject()) throw new KitInvalidException(java.util.Collections.singletonList("E_JSON kit.json: not a JSON object"));
 			manifest = parsed.getAsJsonObject();
 		} catch (com.google.gson.JsonParseException ex) {
@@ -338,4 +338,5 @@ public final class MaterialKit {
 
 	public void shutdown() { worker.shutdownNow(); }
 }
+
 
