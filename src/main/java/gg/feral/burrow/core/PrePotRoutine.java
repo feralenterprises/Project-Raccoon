@@ -409,8 +409,8 @@ case WORN: worn = true; break;
 
     private static int containers(Resolution resolution) {
         int count = 0;
-        for (Stack stack : resolution.exactStacks()) if (stack.countsAsOwned()) count = Math.addExact(count, stack.quantity());
-        for (Stack stack : resolution.familyStacks()) if (stack.countsAsOwned()) count = Math.addExact(count, stack.quantity());
+        for (Stack stack : resolution.exactStacks()) if (stack.countsAsOwned()) count = ItemQuantities.add(count, stack.quantity());
+        for (Stack stack : resolution.familyStacks()) if (stack.countsAsOwned()) count = ItemQuantities.add(count, stack.quantity());
         return count;
     }
 

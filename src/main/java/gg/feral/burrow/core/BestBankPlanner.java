@@ -884,9 +884,23 @@ default: throw new IncompatibleClassChangeError();
                     boolean held=remaining.getOrDefault(planned.id(),0)>0;
                     if(held) {
                         allocate(remaining,planned.id(),1);
-                        gear.add(new GearCell(planned,planned,GearStatus.OWNED,"Held, but this strategy still requires the rest of the locked set"));
+                        var lockedReq=requirement(planned.id(),planned.id(),ctx);
+                        if(isUnmet(lockedReq)) {
+                            // Held but not wearable (known level/quest gate): never present it as a usable OWNED piece.
+                            gear.add(new GearCell(planned,planned,lockedReq.status,lockedReq.text));
+                            checks.add(SLOT_NAMES[i]+": "+lockedReq.text+"; not worn");
+                        } else gear.add(new GearCell(planned,planned,GearStatus.OWNED,"Held, but this strategy still requires the rest of the locked set"));
                     } else gear.add(new GearCell(planned,planned,GearStatus.NOT_OBSERVED,"Required for this method; not observed"));
                     continue;
+                }
+                if(i==6 && fglWeapon!=null && !SlotCriticality.blocking(boss,i,planned)) {
+                    var chosen=gg.feral.burrow.gearlab.TptOptimizerBridge.catalogItem(sel.at(4).catalogueId());
+                    if(chosen!=null && chosen.isTwoHanded()) {
+                        // A two-handed weapon cannot take an off-hand: never present the Wiki off-hand as a missing upgrade,
+                        // and check this before the owned-but-unwearable branch so an unmet off-hand is not shown beside it.
+                        gear.add(new GearCell(planned,null,GearStatus.EMPTY,fglWeapon.name()+" is two-handed · Wiki plan: "+planned.name()));
+                        continue;
+                    }
                 }
                 boolean ownedPlanned=remaining.getOrDefault(planned.id(),0)>0;
                 String excluded=FeralGearLabBestBank.exclusion(sel,planned.id());
@@ -905,14 +919,6 @@ default: throw new IncompatibleClassChangeError();
                 if(i==3 && fglWeapon!=null && !gg.feral.burrow.gearlab.TptOptimizerBridge.firesAmmoSlot(sel.at(4).catalogueId())) {
                     gear.add(new GearCell(planned,null,GearStatus.EMPTY,fglWeapon.name()+" does not use the ammo slot · Wiki plan: "+planned.name()));
                     continue;
-                }
-                if(i==6 && fglWeapon!=null && !SlotCriticality.blocking(boss,i,planned)) {
-                    var chosen=gg.feral.burrow.gearlab.TptOptimizerBridge.catalogItem(sel.at(4).catalogueId());
-                    if(chosen!=null && chosen.isTwoHanded()) {
-                        // A two-handed weapon cannot take an off-hand: never present the Wiki off-hand as a missing upgrade.
-                        gear.add(new GearCell(planned,null,GearStatus.EMPTY,fglWeapon.name()+" is two-handed · Wiki plan: "+planned.name()));
-                        continue;
-                    }
                 }
                 if(sel.ok() && i!=3 && i!=4 && SlotCriticality.blocking(boss,i,planned)) {
                     // C04 rule kept: missing mandatory protection blocks the trip.

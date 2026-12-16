@@ -201,8 +201,8 @@ default: return false;
             var c=cells.get(i);if(packed(c) && !c.note().contains("historical"))cells.set(i,new SupplyCell(c.planned(),c.shown(),c.status(),c.note()+" · historical bank memory, not currently withdrawable",c.warning()));
         }
         Map<Integer,Integer> allocated=new HashMap<>();
-        for(var g:plan.gear())if(g.shown()!=null && g.status().physicallyOwned())allocated.merge(g.shown().id(),Math.max(1,g.shown().amount()),Math::addExact);
-        for(var c:cells)if(packed(c))allocated.merge(c.shown().id(),Math.max(1,c.shown().amount()),Math::addExact);
+        for(var g:plan.gear())if(g.shown()!=null && g.status().physicallyOwned())allocated.merge(g.shown().id(),Math.max(1,g.shown().amount()),ItemQuantities::merge);
+        for(var c:cells)if(packed(c))allocated.merge(c.shown().id(),Math.max(1,c.shown().amount()),ItemQuantities::merge);
         allocated.forEach((id,count)->{if(count>evidence.combined().getOrDefault(id,0))blockers.add("Inventory allocation: item "+id+" exceeds observed stock ("+count+" planned)");});
         List<SwitchCheck> switches=new ArrayList<>();
         for(var sw:plan.switches())switches.add(new SwitchCheck(sw.label(),sw.verified(),switchRoom>=sw.freeSlotsNeeded(),sw.freeSlotsNeeded()));

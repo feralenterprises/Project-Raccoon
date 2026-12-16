@@ -416,13 +416,13 @@ public final class SharedItemOwnership {
         int bank = bankTrust == Trust.VERIFIED ? evidence.bank().getOrDefault(itemId, 0) : 0;
         int carried = 0;
         if (carriedTrust == Trust.VERIFIED) {
-            carried = Math.addExact(evidence.inventory().getOrDefault(itemId, 0),
+            carried = ItemQuantities.add(evidence.inventory().getOrDefault(itemId, 0),
                 evidence.equipment().getOrDefault(itemId, 0));
         }
         if (bank > 0 && carried > 0 && !evidence.bankStillOpen()
             && (evidence.historicalArchive() || evidence.carriedLive()))
             return Math.max(bank, carried);
-        return Math.addExact(bank, carried);
+        return ItemQuantities.add(bank, carried);
     }
 
     private static long dosesLong(int itemId) {

@@ -124,10 +124,10 @@ public final class BankEvidence {
         if (combined != null) return combined;
         Map<Integer,Integer> r=new HashMap<>(bank);
         Map<Integer,Integer> carried=new HashMap<>(inventory);
-        equipment.forEach((k,v)->carried.merge(k,v,Math::addExact));
+        equipment.forEach((k,v)->carried.merge(k,v,ItemQuantities::merge));
         if(!bankStillOpen && (historicalArchive() || carriedLive()))
             carried.forEach((k,v)->r.merge(k,v,Math::max)); // epochs may overlap: never prove two copies by summing
-        else carried.forEach((k,v)->r.merge(k,v,Math::addExact));
+        else carried.forEach((k,v)->r.merge(k,v,ItemQuantities::merge));
         combined = Map.copyOf(r);
         return combined;
     }
