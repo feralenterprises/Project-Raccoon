@@ -10,6 +10,7 @@ import gg.feral.burrow.deathkeep.DeathKeepModel;
 import gg.feral.burrow.deathkeep.DeathKeepObservation;
 import gg.feral.burrow.deathkeep.DeathKeepRuleTable;
 import java.util.ArrayList;
+import net.runelite.api.gameval.ItemID;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -164,7 +165,7 @@ public final class WildernessDeathRisk {
     // Kit selection
     // ---------------------------------------------------------------------------------------------------------
 
-    /** Owner rule: Trouver-locked "(l)" copies cannot be lost. Captures can still contradict it (see {@link #safe}). */
+    /** A display name flags a variant for review. It does not establish its death outcome. */
     static boolean lockedByName(String name) {
         if (name == null) return false;
         String variant = name.strip().toLowerCase(Locale.ROOT);
@@ -176,13 +177,33 @@ public final class WildernessDeathRisk {
     static final long FIRE_CAPE_REPAIR = 150_000L;
 
     boolean repairableInPvp(int id, Map<Integer, String> names) {
-        if (capturedKeptInPvp(id) || (id != FIRE_CAPE && !RunePouchEvidence.locked(id) && !lockedByName(names.get(id)))) return false;
+        if (capturedKeptInPvp(id) || (id != FIRE_CAPE && !reviewedTrouverVariant(id))) return false;
         for (boolean beyond : new boolean[]{false, true}) {
             var fate = table.fate(id, new DeathKeepRuleTable.FateKey(true, beyond, ironman));
             if (fate != null && (!fate.usable()
                 || (!keptUnchanged(fate.value()) && fate.value() != DeathKeepCategory.KEPT_DOWNGRADED))) return false;
         }
         return true;
+    }
+
+    /** Exact currently lockable IDs reviewed against the Trouver and mangled item tables. */
+    private static boolean reviewedTrouverVariant(int id) {
+        if (RunePouchEvidence.locked(id)) return true;
+        switch (id) {
+            case ItemID.PEST_VOID_KNIGHT_TOP_TROUVER:
+            case ItemID.PEST_VOID_KNIGHT_ROBES_TROUVER:
+            case ItemID.ELITE_VOID_KNIGHT_TOP_TROUVER:
+            case ItemID.ELITE_VOID_KNIGHT_ROBES_TROUVER:
+            case ItemID.PEST_VOID_KNIGHT_GLOVES_TROUVER:
+            case ItemID.GAME_PEST_MAGE_HELM_TROUVER:
+            case ItemID.GAME_PEST_ARCHER_HELM_TROUVER:
+            case ItemID.GAME_PEST_MELEE_HELM_TROUVER:
+            case ItemID.INFERNAL_CAPE_TROUVER:
+            case ItemID.SKILLCAPE_MAX_INFERNALCAPE_TROUVER:
+            case ItemID.BARBASSAULT_PENANCE_FIGHTER_TORSO_TROUVER:
+                return true;
+            default: return false;
+        }
     }
 
     private static boolean keptUnchanged(DeathKeepCategory category) {
@@ -570,8 +591,8 @@ public final class WildernessDeathRisk {
         if (itemId == FIRE_CAPE) return FIRE_CAPE_REPAIR;
         switch (itemId) {
             // https://oldschool.runescape.wiki/w/Elite_void_top and /w/Elite_void_robe
-            case net.runelite.api.gameval.ItemID.ELITE_VOID_KNIGHT_TOP_TROUVER:
-            case net.runelite.api.gameval.ItemID.ELITE_VOID_KNIGHT_ROBES_TROUVER:
+            case ItemID.ELITE_VOID_KNIGHT_TOP_TROUVER:
+            case ItemID.ELITE_VOID_KNIGHT_ROBES_TROUVER:
                 return deep ? 500_000L : 250_000L;
             default: return null;
         }
@@ -601,7 +622,8 @@ public final class WildernessDeathRisk {
                 catch (ArithmeticException overflow) { return new LossEstimate(null, "repair fees exceed supported range"); }
                 continue;
             }
-            if (capturedFormChangeInPvp(e.getKey())) return new LossEstimate(null, "changed-form value loss not captured");
+            if (capturedFormChangeInPvp(e.getKey()) || lockedByName(names.get(e.getKey())))
+                return new LossEstimate(null, "item variant has an unverified death outcome");
             Long p = prices.get(e.getKey());
             if (p == null || p < 0) return new LossEstimate(null, "item value unknown");
             if (slots > 0 && e.getValue() > 1) return new LossEstimate(null, "stack protection not captured");

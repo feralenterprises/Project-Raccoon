@@ -16,6 +16,9 @@ public final class SharedDeathRiskTest {
         check(model.assessPvp(scenario, Map.of(top, 1), names, null).estimatedLoss(), null);
         check(model.assessPvp(WildernessDeathRisk.Scenario.PKED_SKULLED_PROTECT, Map.of(top, 1), names, 21).estimatedLoss(), null);
         check(model.assessPvp(scenario, Map.of(24416, 1), Map.of(), 21).estimatedLoss(), null);
+        int unsupported = ItemID.TZHAAR_CAPE_FIRE_TROUVER;
+        check(model.withPrices(Map.of(unsupported, 1L)).assessPvp(scenario, Map.of(unsupported, 1),
+            Map.of(unsupported, "Fire cape (l)"), 21).estimatedLoss(), null);
         var view = RiskPreview.assess(Map.of(top, 1L), Map.of(), names, true, false, PvpMode.WILDERNESS, 21, model);
         var current = view.lines.stream().filter(line -> line.current).findFirst().orElseThrow();
         check(current.risk, 500_000L);
