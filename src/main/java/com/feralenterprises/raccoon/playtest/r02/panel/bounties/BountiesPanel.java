@@ -44,6 +44,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private final BountiesData data;
 	private final Runnable textScaleChanged = this::render;
 	private final SearchField search;
+	private final Runnable stopGoals;
+	private Set<String> goalFights = Set.of();
 	private final Set<BountiesModel.Readiness> closed = new HashSet<>();
 	private BountiesModel model;
 	private final Map<String, CombatAdvisor.Plan> checked = new HashMap<>();
@@ -96,12 +98,16 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			else schedule();
 		});
 		capture(context.snapshot());
+		stopGoals = context.objectives().onChange(() -> {
+			if (!disposed && isShowing() && detail == null) changed();
+		});
 		context.onSnapshot(this::onSnapshot);
 		uiContext.addChangeListener(textScaleChanged);
 	}
 
 	@Override public void dispose() {
 		disposed = true;
+		stopGoals.run();
 		closePlanner();
 		scan.stop();
 		refresh.stop();
@@ -259,7 +265,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 
 	private BountyTicket ticket(BountiesModel.Result r, boolean featured) {
 		BountiesData.Entry e = r.entry;
-		boolean ready = r.readiness == BountiesModel.Readiness.READY;
+		boolean ready = r.readiness == BountiesModel.Readiness.READY || r.readiness == BountiesModel.Readiness.EXPERIENCED
+			&& verifiedPlan(e.key);
 		int tier = BossingLadder.position(e.outfitKey).tier;
 		String tag = tier == 0 ? "" : " · " + BossingLadder.label(tier);
 		String action = ready ? "Open Best in Bank" : wildBlocked(e) ? "Wilderness risk"
@@ -277,6 +284,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 				|| r.readiness == BountiesModel.Readiness.UNKNOWN && !hint.startsWith("Quest") && !hint.startsWith("Check ") && !hint.startsWith("Need "))) {
 			hint = BountiesModel.hint(hint, checked.get(e.key));
 		}
+		if (ready && goalFights.contains("boss:" + e.outfitKey)) hint = "Goal match · " + hint;
 		String kc = advice.get(e.key).history(progress);
 		if (!kc.isEmpty() && r.readiness != BountiesModel.Readiness.PENDING) hint = kc + " · " + hint;
 		List<String> styles = winners.getOrDefault(e.key,List.of());
@@ -414,6 +422,25 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			+ (fitRank(fits.get(r.entry.key)));
 	}
 
+	private boolean verifiedPlan(String key) {
+		CombatAdvisor.Plan plan = checked.get(key);
+		return plan != null && plan.verifiedReady();
+	}
+
+	private Set<String> activeBossGoals() {
+		var board = context.objectives().board();
+		if (!captured.scope().signedIn() || !captured.scope().account().equals(board.account)) return Set.of();
+		return board.personalGoals().stream()
+			.filter(goal -> goal.state == com.feralenterprises.raccoon.playtest.r02.objective.Objective.State.ACTIVE
+				&& goal.metric == com.feralenterprises.raccoon.playtest.r02.objective.PersonalGoal.Metric.BOSS_KILLS)
+			.flatMap(goal -> goal.activities.stream()).collect(java.util.stream.Collectors.toUnmodifiableSet());
+	}
+
+	private boolean verifiedGoalMatch(BountiesModel.Result result) {
+		return verifiedPlan(result.entry.key) && goalFights.contains("boss:" + result.entry.outfitKey)
+			&& (result.readiness == BountiesModel.Readiness.READY || result.readiness == BountiesModel.Readiness.EXPERIENCED);
+	}
+
 	private void populateRows() {
 		List<BountiesModel.Result> visible = new ArrayList<>();
 		int remaining = 0;
@@ -433,7 +460,10 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			String message = active == null ? "Checking setups" : "Checking " + active.entry.name;
 			rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED, message + "  ·  " + remaining + " left"));
 		}
-		visible.sort(java.util.Comparator.comparingInt(this::boardRank));
+		goalFights = activeBossGoals();
+		visible.sort(java.util.Comparator.comparingInt((BountiesModel.Result r) -> boardRank(r) / 10)
+			.thenComparing(r -> !verifiedGoalMatch(r))
+			.thenComparingInt(this::boardRank));
 		boolean board = !allFights && filter == null && query.isBlank();
 		if (board) {
 			int total = visible.size();
@@ -454,9 +484,14 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		for (BountiesModel.Result r : visible) {
 			if (r.entry.key.equals(selected)) { pick = r; break; }
 		}
+		boolean chosen = pick != null;
+		if (!chosen && board) pick = visible.stream()
+			.filter(r -> r.readiness == BountiesModel.Readiness.READY
+				|| r.readiness == BountiesModel.Readiness.EXPERIENCED && verifiedPlan(r.entry.key))
+			.findFirst().orElse(null);
 		if (pick != null) {
 			rows.add(ticket(pick, true));
-			rows.add(button("bb-unselect", "Back to list", () -> { selected = null; updateRows(); }));
+			if (chosen) rows.add(button("bb-unselect", "Back to list", () -> { selected = null; updateRows(); }));
 		}
 		for (BountiesModel.Readiness state : List.of(BountiesModel.Readiness.READY, BountiesModel.Readiness.FIT, BountiesModel.Readiness.EXPERIENCED, BountiesModel.Readiness.REACH,
 				BountiesModel.Readiness.PREPARE, BountiesModel.Readiness.BELOW, BountiesModel.Readiness.OUTGROWN, BountiesModel.Readiness.SETUP, BountiesModel.Readiness.PENDING, BountiesModel.Readiness.UNKNOWN, BountiesModel.Readiness.TASK, BountiesModel.Readiness.NOT_READY, BountiesModel.Readiness.LOCKED,
