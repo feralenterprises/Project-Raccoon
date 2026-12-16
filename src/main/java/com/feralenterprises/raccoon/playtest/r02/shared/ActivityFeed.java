@@ -49,6 +49,9 @@ public interface ActivityFeed {
 	default java.util.concurrent.Future<?> finishForShutdown() { return java.util.concurrent.CompletableFuture.completedFuture(null); }
 	/** An XP gain (delta > 0) with the skill's new total; skill is RuneLite's display name ("Woodcutting"). */
 	default void xp(long tick, String eventId, String skill, long delta, long total) { }
+	default void xp(long tick, String eventId, String skill, long delta, long total, String boss) {
+		xp(tick, eventId, skill, delta, total);
+	}
 	/** A game message (game, spam or message-box channel only). */
 	default void chat(long tick, String eventId, String message) { }
 	/** Exact game-object menu interaction; non-course interactions cancel any pending course click. */

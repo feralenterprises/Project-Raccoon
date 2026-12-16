@@ -131,7 +131,6 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		observed = FixtureSnapshot.SlayerAssignment.unknown();
 		// Boss loot pairing never crosses a login or account (ACT-BOSS-01).
 		pendingLoot = null;
-		lastKill = Long.MIN_VALUE / 2;
 	}
 	private volatile SessionRecorder sessions;
 	private volatile BiConsumer<String, java.awt.Component> lootImport;
@@ -265,8 +264,12 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	}
 
 	@Override public synchronized void xp(long tick, String eventId, String skill, long delta, long total) {
+		xp(tick, eventId, skill, delta, total, null);
+	}
+
+	@Override public synchronized void xp(long tick, String eventId, String skill, long delta, long total, String boss) {
 		if (scope == null || eventId == null || skill == null || delta <= 0) return;
-		boolean accepted = engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total)));
+		boolean accepted = engine.observe(scope, new Observation.XpGain(tick, eventId, skill, delta, Math.max(-1, total), boss));
 		if (accepted && sessions != null) sessions.xp(skill, delta);
 	}
 
@@ -312,13 +315,14 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		Bosses.Spec source = npc ? Bosses.byGameName(name) : null;
 		Bosses.Spec boss = current != null && current.startsWith("boss:") ? Bosses.all().get(current.substring(5)) : null;
 		// ACT-BOSS-01: a demi-boss's own loot is its kill; otherwise boss loot follows the kill line it belongs to.
-		boolean paired = npc && ((source != null && source.lootOnly) || (boss != null && (boss == source || tick - lastKill <= LOOT_TICKS)));
+		boolean paired = npc && ((source != null && source.lootOnly) || (boss != null && boss == source));
 		Bosses.Spec owner = source != null && source.lootOnly ? source : boss;
 		// Saved under the encounter it was paired with, so Chronicle finds loot from differently named NPCs or chests.
 		if (sessions != null) sessions.loot(type, paired && owner != null ? owner.name : name, amount, items, names);
 		if (!npc) return;
 		if (paired) {
 			engine.observe(scope, loot);
+			if (sessions != null) sessions.bossKills(engine.bossKills(scope));
 			pendingLoot = null;
 		} else {
 			pendingLoot = loot;
@@ -326,8 +330,7 @@ public final class BurrowActivityFeed implements ActivityFeed {
 	}
 
 	/** ACT-BOSS-01: loot reported a few ticks before its own kill line is replayed once that kill starts the trip. */
-	private static final int LOOT_TICKS = 10, EARLY_LOOT_TICKS = 5;
-	private long lastKill = Long.MIN_VALUE / 2;
+	private static final int EARLY_LOOT_TICKS = 5;
 	private Observation.Loot pendingLoot;
 
 	@Override public synchronized void chat(long tick, String eventId, String message) {
@@ -335,10 +338,10 @@ public final class BurrowActivityFeed implements ActivityFeed {
 		boolean accepted = engine.observe(scope, new Observation.Chat(tick, eventId, message));
 		Bosses.Spec killed = accepted ? Bosses.killed(message) : null;
 		if (killed == null) return;
-		lastKill = tick;
+		if (sessions != null) sessions.bossKills(engine.bossKills(scope));
 		Observation.Loot early = pendingLoot;
 		pendingLoot = null;
-		if (early != null && tick - early.tick() <= EARLY_LOOT_TICKS && ("boss:" + killed.key).equals(engine.snapshot(scope).activityId()))
+		if (early != null && Bosses.byGameName(early.source()) == killed && tick - early.tick() <= EARLY_LOOT_TICKS && ("boss:" + killed.key).equals(engine.snapshot(scope).activityId()))
 			engine.observe(scope, new Observation.Loot(tick, early.source(), early.items(), early.names()));
 	}
 

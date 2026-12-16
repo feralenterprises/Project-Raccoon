@@ -304,12 +304,22 @@ final class SessionRecorder {
         return xp;
     }
 
+    void bossKills(Map<String, Long> rows) {
+        Login login = active;
+        if (login == null) return;
+        rows.forEach((boss, count) -> {
+            if (count <= login.verifiedKills.getOrDefault(boss, 0L)) return;
+            login.verifiedKills.put(boss, count);
+            goalChanged(login, "kill:" + boss);
+        });
+    }
+
     void gameCounts(String account, Map<String, Long> rows) {
         Login login = active;
         if (login == null || !login.account.equals(account)) return;
         rows.forEach((source, value) -> {
             String name = normalize(source), boss = encounters.get(name);
-            if (boss == null || value < 0) return;
+            if (boss == null || value < 0 || gg.feral.burrow.core.activity.Bosses.all().containsKey(boss)) return;
             Long before = login.countBaselines.get(name);
             if (before != null && value <= before) return;
             login.countBaselines.put(name, value);

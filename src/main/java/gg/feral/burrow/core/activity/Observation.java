@@ -40,21 +40,27 @@ public interface Observation {
 	private final String skill;
 	private final long delta;
 	private final long currentXp;
+	private final String boss;
 	public long tick() { return tick; }
 	public String eventId() { return eventId; }
 	public String skill() { return skill; }
 	public long delta() { return delta; }
+	public String boss() { return boss; }
 	public long currentXp() { return currentXp; }
 	@Override public boolean equals(Object other) {
 		if (this == other) return true;
 		if (!(other instanceof XpGain)) return false;
 		XpGain o = (XpGain) other;
-		return tick == o.tick && java.util.Objects.equals(eventId, o.eventId) && java.util.Objects.equals(skill, o.skill) && delta == o.delta && currentXp == o.currentXp;
+		return tick == o.tick && java.util.Objects.equals(eventId, o.eventId) && java.util.Objects.equals(skill, o.skill) && delta == o.delta && currentXp == o.currentXp && Objects.equals(boss, o.boss);
 	}
-	@Override public int hashCode() { return java.util.Objects.hash(tick, eventId, skill, delta, currentXp); }
+	@Override public int hashCode() { return java.util.Objects.hash(tick, eventId, skill, delta, currentXp, boss); }
 	@Override public String toString() { return "XpGain[" + "tick=" + tick + ", " + "eventId=" + eventId + ", " + "skill=" + skill + ", " + "delta=" + delta + ", " + "currentXp=" + currentXp + "]"; }
 
         public XpGain(long tick, String eventId, String skill, long delta, long currentXp) {
+            this(tick, eventId, skill, delta, currentXp, null);
+        }
+
+        public XpGain(long tick, String eventId, String skill, long delta, long currentXp, String boss) {
             Objects.requireNonNull(eventId, "eventId");
             Objects.requireNonNull(skill, "skill");
             if (delta <= 0 || currentXp < -1) throw new IllegalArgumentException("invalid accepted XP gain");
@@ -63,6 +69,7 @@ public interface Observation {
 		this.skill = skill;
 		this.delta = delta;
 		this.currentXp = currentXp;
+		this.boss = boss;
 	}
     }
 

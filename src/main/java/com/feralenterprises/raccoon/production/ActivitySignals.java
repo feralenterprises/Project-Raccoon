@@ -73,7 +73,13 @@ final class ActivitySignals {
 		if (before != null && total <= before) return;
 		activityXp.put(name, total);
 		// A first readable total is a baseline, even if it arrives through a stat-change callback.
-		if (before != null) feed.xp(tick, "xp" + (++activityEventId), name, total - before, total);
+		if (before != null) {
+			Player player = client.getLocalPlayer();
+			var target = player == null ? null : player.getInteracting();
+			var boss = target instanceof net.runelite.api.NPC
+				? gg.feral.burrow.core.activity.Bosses.byGameName(target.getName()) : null;
+			feed.xp(tick, "xp" + (++activityEventId), name, total - before, total, boss == null ? null : boss.key);
+		}
 	}
 
 	private int readActivityXp(Skill skill) {

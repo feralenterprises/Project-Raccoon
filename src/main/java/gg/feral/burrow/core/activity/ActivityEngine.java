@@ -168,7 +168,7 @@ public final class ActivityEngine {
         List<CurrentActivitySnapshot> out = List.copyOf(history);
         retired.add(scope);
         scope = null;
-        trackers.clear(); candidates.clear(); blocked.clear(); assignments.clear(); parked.clear(); rareBaseline = null;
+        trackers.clear(); bossKills.clear(); candidates.clear(); blocked.clear(); assignments.clear(); parked.clear(); rareBaseline = null;
         seenIds.clear(); history.clear();
         foreground = null; slot = null; lastEnded = null;
         loginPaused = false; manualPaused = false; bankOpen = false; bankCloseTick = -1;
@@ -385,9 +385,16 @@ public final class ActivityEngine {
             }
     }
 
+    private final Map<String, Long> bossKills = new LinkedHashMap<>();
+
+    public Map<String, Long> bossKills(Object scope) {
+        return owns(scope) ? Map.copyOf(bossKills) : Map.of();
+    }
+
     private void loot(Observation.Loot loot) {
         ActivitySession s = foreground;
         if (s == null || !s.adapter.acceptsLoot() || s.state == State.PAUSED || s.state == State.ENDED) return;
+        if (s.adapter instanceof BossAdapter && !((BossAdapter) s.adapter).matches(loot.source())) return;
         for (Map.Entry<Integer, Integer> line : loot.items().entrySet()) {
             int id = line.getKey();
             long quantity = Math.max(0, line.getValue());
@@ -494,6 +501,8 @@ case HIDDEN_GAIN: s.hiddenGains += r.quantity(); break;
 case DROPPED: s.dropped += r.quantity(); break;
 case UNEXPLAINED_FALL: s.unexplainedFalls += r.quantity(); break;
 case COUNT: {
+                    if (s.adapter instanceof BossAdapter && r.itemId() == BossAdapter.KILLS)
+                        bossKills.merge(((BossAdapter) s.adapter).spec().key, r.quantity(), Math::addExact);
                     s.counters.merge(r.itemId(), r.quantity(), Math::addExact);
                     if (s.adapter.logs(r.itemId())) {
                         String label = s.adapter.itemLabel(r.itemId());
@@ -628,6 +637,18 @@ case COUNT: {
     }
 
     private void attribute(Observation.XpGain gain) {
+        if (gain.boss() != null && !bankOpen && bankCloseTick != gain.tick()) {
+            String activity = "boss:" + gain.boss();
+            if (foreground != null && activity.equals(foreground.adapter.id())
+                    && foreground.state == State.ACTIVE && owns(foreground, gain.skill())) {
+                foreground.addXp(gain.skill(), gain.delta(), gain.currentXp(), gain.tick());
+                return;
+            }
+            if (adapters.stream().anyMatch(a -> activity.equals(a.id()) && a.attributableSkills().contains(gain.skill()))) {
+                parked.add(new Parked(gain.tick(), activity, gain.skill(), gain.delta(), gain.currentXp()));
+                return;
+            }
+        }
         ActivitySession target = null;
         // When several activities train this skill, the one with a signal right next to this gain gets it.
         for (ActivitySession s : sessionsOwning(gain.skill()))

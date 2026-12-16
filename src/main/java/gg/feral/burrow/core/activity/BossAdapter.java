@@ -77,6 +77,7 @@ public final class BossAdapter implements ActivityAdapter {
 
     private final class BossTracker implements Tracker {
         private final Map<String, Long> readings = new LinkedHashMap<>();
+        private final Map<String, Long> counts = new LinkedHashMap<>();
         private long lastKill = Long.MIN_VALUE / 2;
         /** A duration line seen just before its kill line, waiting for that kill. */
         private long pendingAt = Long.MIN_VALUE / 2, pendingTime = -1, pendingBest = -1;
@@ -96,6 +97,9 @@ public final class BossAdapter implements ActivityAdapter {
             if (!spec.lootOnly && count.matches() && matches(count.group(1))) {
                 long kc;
                 try { kc = Long.parseLong(count.group(2).replace(",", "")); } catch (NumberFormatException e) { kc = -1; }
+                String identity = "dagannoth-kings".equals(spec.key) ? Bosses.identity(count.group(1)) : spec.key;
+                if (kc <= counts.getOrDefault(identity, -1L)) return Result.NONE;
+                counts.put(identity, kc);
                 Result result = kill(chat.tick(), kc);
                 if (chat.tick() - pendingAt <= PAIR_TICKS) time(pendingTime, pendingBest);
                 pendingAt = Long.MIN_VALUE / 2;

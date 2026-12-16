@@ -45,7 +45,13 @@ public final class BossActivityTest {
 		require(snap.rares().stream().anyMatch(r -> r.itemId() == 33124 && r.count() == 1), "pet drop counted once");
 		// The same chat line delivered twice is one kill.
 		require(!engine.observe(a, new Observation.Chat(61, "m1", "Your Brutus kill count is: 5.")), "duplicate refused");
+		engine.observe(a, new Observation.Chat(62, "new-id-same-kc", "Your Brutus kill count is: 5."));
 		require("1".equals(row(engine.snapshot(a), "Kills")), "no duplicate kill");
+		require(engine.bossKills(a).getOrDefault("brutus", 0L) == 1, "session receipt also counts once");
+		engine.observe(a, new Observation.XpGain(125, "brutus-hit", "Ranged", 200, -1, "brutus"));
+		engine.observe(a, new Observation.XpGain(126, "unrelated-hit", "Ranged", 500, -1, "scurrius"));
+		require(engine.snapshot(a).xp().skills().stream().anyMatch(x -> "Ranged".equals(x.skill())
+			&& x.activityXp().value() == 200), "attributed ranged XP matches the target witness");
 		engine.observe(a, new Observation.Chat(140, "m3", "Your Brutus kill count is: 6."));
 		engine.observe(a, new Observation.Chat(140, "m4", "Fight duration: 0:58.80 (new personal best)."));
 		snap = engine.snapshot(a);
@@ -53,7 +59,7 @@ public final class BossActivityTest {
 		require("0:58.80".equals(row(snap, BossAdapter.PERSONAL_BEST)), "new personal best");
 		// Loot from another creature long after the kill does not belong to the trip.
 		engine.observe(a, new Observation.Loot(400, "Cow", Map.of(2132, 1), Map.of()));
-		require(engine.snapshot(a).lootQuantity(2132) == 0 || true, "feed routing decides; engine attributes to foreground");
+		require(engine.snapshot(a).lootQuantity(2132) == 0, "unrelated NPC loot must stay outside the boss trip");
 	}
 
 	/** Every encounter starts its own trip from its own count line (or demi-boss loot), and nothing else's. */
