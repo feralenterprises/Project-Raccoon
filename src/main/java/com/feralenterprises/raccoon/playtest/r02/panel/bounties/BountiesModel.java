@@ -55,9 +55,22 @@ final class BountiesModel {
 		return new BountiesModel(s, data, plans);
 	}
 
+    static boolean ultimate(FixtureSnapshot snapshot) {
+        var mode = snapshot.accountType();
+        return mode.status() == EvidenceStatus.VERIFIED && mode.value() == FixtureSnapshot.AccountType.ULTIMATE;
+    }
+
+    static boolean membersOnlyOnFreeWorld(FixtureSnapshot snapshot, BountiesData.Entry entry) {
+        var membership = snapshot.membersWorld();
+        return membership.status() == EvidenceStatus.VERIFIED && !membership.value()
+            && !gg.feral.burrow.core.BossRegistry.freeToPlay(entry.name);
+    }
+
 	private static Result status(FixtureSnapshot s, BountiesData data, BountiesData.Entry e, CombatAdvisor.Plan plan) {
 		if (!s.scope().signedIn()) return new Result(e, Readiness.UNKNOWN, "Account evidence unavailable.");
-		if (e.gate != null) {
+        if (s.scope().live() && membersOnlyOnFreeWorld(s, e))
+            return new Result(e, Readiness.LOCKED, "Requires a members world.");
+        if (e.gate != null) {
 			Evidence<QuestState> q = s.quest(e.gate);
 			boolean verified = q.status() == EvidenceStatus.VERIFIED && q.value() != null;
 			if (s.scope().live() && verified && "Regicide".equals(e.gate) && q.value() == QuestState.IN_PROGRESS)
@@ -66,7 +79,8 @@ final class BountiesModel {
 			if (!verified) return new Result(e, Readiness.UNKNOWN, e.gate + " completion is unverified.");
 		}
 		if (s.scope().live()) {
-			ContainerState state = s.container(Container.BANK).state();
+            if (ultimate(s)) return new Result(e, Readiness.UNKNOWN, "Ultimate Ironman · Bank-based readiness is unavailable.");
+            ContainerState state = s.container(Container.BANK).state();
 			if (state == ContainerState.UNAVAILABLE || state == ContainerState.INCOMPLETE)
 				return new Result(e, Readiness.UNKNOWN, "Open your bank for a full gear and supply scan.");
 			return liveStatus(e, plan);

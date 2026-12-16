@@ -16,6 +16,15 @@ public final class BountyAdviceTest {
 		require(BountyAdvice.gearLabel(Fit.SUFFICIENT).startsWith("Sufficient"), "sufficient wording");
 		require(BountiesPanel.fitRank(Fit.NEAR_OPTIMAL) < BountiesPanel.fitRank(Fit.SUFFICIENT)
 			&& BountiesPanel.fitRank(Fit.SUFFICIENT) < BountiesPanel.fitRank(Fit.UNKNOWN), "ordering");
+        var proof = java.time.Instant.EPOCH;
+        var scope = com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope.of("live-0123456789ab", 1);
+        var free = com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot.builder(scope)
+            .membersWorld(com.feralenterprises.raccoon.playtest.r02.fixture.Evidence.verified(false, proof, "world")).build();
+        var obor = new BountiesData.Entry("obor", "Obor", "", "", "", "obor", null);
+        var moons = new BountiesData.Entry("blood-moon", "Blood Moon", "", "", "", "blood-moon", null);
+        require(!BountiesModel.membersOnlyOnFreeWorld(free, obor) && BountiesModel.membersOnlyOnFreeWorld(free, moons),
+            "Free-world access must gate the encounter before planning");
+
 		System.out.println("BountyAdviceTest passed");
 	}
 }

@@ -158,18 +158,14 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private boolean eligible(BountiesModel.Result r) {
-		return !ultimate(captured) && !taskGates.containsKey(r.entry.key) && !wildBlocked(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
+		return !BountiesModel.ultimate(captured) && !taskGates.containsKey(r.entry.key) && !wildBlocked(r.entry) && r.readiness != BountiesModel.Readiness.LOCKED
 			&& !needsBank();
 	}
 
-    private static boolean ultimate(FixtureSnapshot snapshot) {
-        var mode = snapshot.accountType();
-        return mode.status() == EvidenceStatus.VERIFIED && mode.value() == FixtureSnapshot.AccountType.ULTIMATE;
-    }
 
 	private boolean needsBank() {
 		ContainerState state = captured.container(Container.BANK).state();
-		return !ultimate(captured) && (state == ContainerState.INCOMPLETE || state == ContainerState.UNAVAILABLE);
+		return !BountiesModel.ultimate(captured) && (state == ContainerState.INCOMPLETE || state == ContainerState.UNAVAILABLE);
 	}
 
 	private void schedule() {
@@ -366,7 +362,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private void liveBoard() {
 		add(new BountyOffice(context.assets(), uiContext));
 		FixtureSnapshot snapshot = captured;
-		String bank = ultimate(snapshot) ? "Ultimate Ironman" : needsBank() ? "Scan bank" : snapshot.bankCurrent() || snapshot.container(Container.BANK).state() == ContainerState.CURRENT
+		String bank = BountiesModel.ultimate(snapshot) ? "Ultimate Ironman" : needsBank() ? "Scan bank" : snapshot.bankCurrent() || snapshot.container(Container.BANK).state() == ContainerState.CURRENT
 			? "Bank current" : "Saved bank";
 		add(strip("bb-evidence", "Account data · " + bank, 0x493b2a, evidenceOpen, () -> {
 			evidenceOpen = !evidenceOpen;
@@ -458,7 +454,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			} else if ((filter == null || filter == r.readiness)
 					&& (!unsupported(r) || allFights || !query.isBlank() && filter == null)) visible.add(r);
 		}
-		if (ultimate(captured)) rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED,
+		if (BountiesModel.ultimate(captured)) rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED,
             "Ultimate Ironman · Bank-based gear and supply checks are unavailable."));
         else if (!needsBank() && !usable(captured)) rows.add(text("bb-scan", FontRole.SMALL, Tone.MUTED, "Waiting for world data…"));
 		else if (needsBank()) rows.add(text("bb-scan", FontRole.BODY, Tone.ACCENT, "Open your bank to check gear and supplies."));
@@ -483,7 +479,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			if (total > visible.size()) rows.add(text("bb-more", FontRole.SMALL, Tone.MUTED,
 				"Best matches · All fights for the full list"));
 		}
-		if (visible.isEmpty() && remaining == 0 && !needsBank() && !ultimate(captured)) {
+		if (visible.isEmpty() && remaining == 0 && !needsBank() && !BountiesModel.ultimate(captured)) {
 			rows.add(text("bb-empty", FontRole.SMALL, Tone.TEXT, board
 				? "No close matches. Open All fights to see gear gaps and access requirements." : "No matching fights."));
 		}
@@ -528,7 +524,7 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 
 	private static boolean usable(FixtureSnapshot s) {
 		ContainerState bank = s.container(Container.BANK).state();
-		return s.scope().live() && !ultimate(s) && s.membersWorld().status() == EvidenceStatus.VERIFIED
+		return s.scope().live() && !BountiesModel.ultimate(s) && s.membersWorld().status() == EvidenceStatus.VERIFIED
 			&& (bank == ContainerState.CURRENT || bank == ContainerState.HISTORICAL);
 	}
 
@@ -596,7 +592,8 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 	private void rebuildModel() {
 		model = BountiesModel.of(captured, data, checked);
 		if (!captured.scope().live()) return;
-		model.results.replaceAll(r -> taskGates.containsKey(r.entry.key)
+		model.results.replaceAll(r -> BountiesModel.membersOnlyOnFreeWorld(captured, r.entry) || BountiesModel.ultimate(captured) ? r
+            : taskGates.containsKey(r.entry.key)
 			? new BountiesModel.Result(r.entry, BountiesModel.Readiness.TASK, taskGates.get(r.entry.key))
 			: advice.get(r.entry.key).assess(progress, r, checked.get(r.entry.key),
 				fits.getOrDefault(r.entry.key, CombatAdvisor.Fit.UNKNOWN)));
@@ -613,7 +610,11 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 			capture(s);
 			return;
 		}
-		// Keep listening through login until both world access and a usable bank are available.
+        if (BountiesModel.ultimate(captured) != BountiesModel.ultimate(s)) {
+            capture(s);
+            return;
+        }
+        // Keep listening through login until both world access and a usable bank are available.
 		// After that, changing stock only marks the board. Never invalidate an in-flight pass.
 		if (usable(captured) && !lastAssignment.equals(CombatEvidence.assignment(s))) {
 			updateTaskGates(s);
@@ -649,7 +650,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 					s.spellbook().hasValue() ? s.spellbook().value() : null)
 				&& captured.runePouch().equals(s.runePouch())
 				&& captured.membersWorld().status() == s.membersWorld().status()
-				&& captured.membersWorld().value().equals(s.membersWorld().value())) {
+				&& java.util.Objects.equals(
+                    captured.membersWorld().hasValue() ? captured.membersWorld().value() : null,
+                    s.membersWorld().hasValue() ? s.membersWorld().value() : null)) {
 			evidence = current;
 			return;
 		}
