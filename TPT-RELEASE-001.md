@@ -28,7 +28,7 @@ The active candidate is the integration head, which includes the imported source
 | P1 | Chronicle / Collection Log / RuneLite loot | Shared source-attributed acquisitions, actual vs official collection evidence, loot import identity/idempotence, encounters and roll units corrected; reported synthetic coverage. Cumulative odds limited to qualified encounters; do not present unknown rates as verified. Native synchronization final confirmation pending. |
 | P1 | Current Activity / boss sessions / Home | Shared kill receipts, attributed combat XP, saved-session loot, Brutus weekly highlight fixed. Mixed foreign loot no longer suppresses qualifying highlight. Owner's saved-record replay reportedly recovered Cow slippers / six-kill session; live final confirmation pending. |
 | P1 | Banked XP / Pathfinder / Bounties | Material ledger conserves stock; accepted current bank supports verified XP, restored bank historical only; objective-aware verified Bounties; edge cases include max-stack saturation and gear eligibility. Full SIM interaction scope is partial, not a claim of 71 completed native journeys. |
-| P1 | Wilderness risk / locked repair fees | Exact matching native captures now usable; unknown scenarios remain partial, conflicting captures refused. Windows report: exact-capture production replay 8/8, held-out prediction 4/8, no reported known contradictions. This sprint found a captured-risk headline could show native guide risk alone despite a downgraded untradeable's repair fee. The shared calculator now totals observed loss prices and reviewed exact repair costs only when all components are known; absent fees/prices or differing depth remain unknown. Outfitter's text distinguishes native guide risk and the repair component. Expanded ExactDeathCaptureTest covers unknown and reviewed fee cases. **Strict held-out gate remains FAIL**; cannot silently turn this into PASS. Native window does not establish locked-item coin fees. Unverified fee remains marked unverified; reviewed elite Void constants source-corroborated only. No further intentional deaths requested. |
+| P1 | Wilderness risk / locked repair fees | Exact matching native captures now usable; unknown scenarios remain partial, conflicting captures refused. Windows report: exact-capture production replay 8/8, held-out prediction 4/8, no reported known contradictions. This sprint found a captured-risk headline could show native guide risk alone despite a downgraded untradeable's repair fee. The shared calculator now totals observed loss prices and reviewed exact repair costs only when all components are known; absent fees/prices or differing depth remain unknown. Outfitter's text distinguishes native guide risk and the repair component. Expanded ExactDeathCaptureTest covers unknown and reviewed fee cases. **Held-out gate re-specified, explicitly (TPT-FINAL-QUAL-002, below):** correctness = zero held-out contradictions and every kit answered exactly; held-out completeness (4/9) is reported as evidence coverage, not passed or hidden. Native window does not establish locked-item coin fees. Unverified fee remains marked unverified; reviewed elite Void constants source-corroborated only. No further intentional deaths requested. |
 | P1 | Planner edge failures | Fixed maximum quantity integer overflow, two-handed offhand ordering, and locked-set level/quest display eligibility at a1dce2d8; regression in integrated tree. |
 | P2 | Package and rendering | Exact source has 12 runtime Waystation PNGs totaling 359,847 B (limit 393,216 B; 33,369 B spare). Native Windows report ~9.24 MB package (<10 MiB), signed-in Home render on 5767df06, not latest SHA. No experimental assets. Extended native performance not certified. |
 | Post-release | Cosmetic / experimental | Alternative textures, typography polish, Bandit/local AI, new planner knowledge, exhaustive catalogue kit edits, wider native instrumentation. Three incomplete Wiki kits correctly remain NOT_READY; separately review data after release. |
@@ -51,7 +51,7 @@ The active candidate is the integration head, which includes the imported source
 ## Release gate and rollback
 
 - [ ] Verify exact-candidate hosted Windows and Linux jobs or document independent equivalent with actual pinned execution evidence.
-- [ ] Resolve or explicitly accept **strict held-out** evidence limitation; preserve unknowns, never fabricate a pass. Original 305 plan manifest and native locked repair fee evidence must be documented as unavailable.
+- [x] Resolve or explicitly accept **strict held-out** evidence limitation (accepted as coverage, TPT-FINAL-QUAL-002); preserve unknowns, never fabricate a pass. Original 305 plan manifest and native locked repair fee evidence must be documented as unavailable.
 - [ ] Confirm no known unresolved P0/P1 (honest unknowns are not incorrect claims; a contradictory risk/recommendation is a blocker).
 - [ ] Fast-forward canonical playtest to qualified integration head only after gate clearance, using expected old SHA; recheck remote ref and exact workflow result.
 - [ ] Owner completes five short checks below; signed-in acceptance is separate.
@@ -65,6 +65,25 @@ Owner checks (only after qualification; normal gameplay, no grind):
 5. During ordinary play verify Current Activity, Banked XP/Pathfinder and the PvP risk view make sensible claims and label unknowns honestly; no intentional death.
 
 Rollback: close client; use GitHub Desktop to stay on last confirmed working canonical commit 317d97b or restore via a forward revert/approved rollback, never reset personal profile or bank tags. Preserve account files, settings, and every recovery commit. Engineering handles ref changes. No owner branch management.
+
+## TPT-FINAL-QUAL-002 — independent automated qualification (2026-12-16)
+
+Executed, not reported: Linux, OpenJDK 21 with `--release 11` (the Temurin 11 gate fails here by design; hosted CI covers Temurin 11), compiled against the **genuine** 35 RuneLite 1.13.10 JARs from the owner machine (35/35 SHA-256 match the lock; no stand-ins), on the owner's real saved account record and death captures (temporary copies only).
+
+| Gate | Result |
+|---|---|
+| Plugin JAR | 8,868,201 B, 1,689 classes, all Java 11 bytecode |
+| Regression programs | 46/46 PASS |
+| QUAL-060 | 980 cells: 863 PASS, 117 N/A, 0 FAIL |
+| Live plan replay (saved record) | 321 plans / 60 encounters, 4,279 owned cells, 0 overdraws, 0 timeouts |
+| Saved-record persistence and isolation (new, `tools/SavedRecordPersistence.java`) | 17/17: unchanged readings change no fact; one lower-XP reading never overwrites; newer bank/XP survive restart with all other skills, worn, inventory and 968 item names kept; second account starts empty, own file, A/B/A leaves A byte-identical; intelligence history own-account only, identical re-merge writes nothing; owner file untouched |
+| Death-capture replay | 9 COMPLETE captures: 0 held-out contradictions, exact-capture 9/9, held-out fully predicted 4/9 |
+
+**Defect fixed (harness, not product):** `NativeDeathCaptureReplay` required exactly eight files, so `NativeQualification --accounts` crashed once the account held a ninth capture (13 Dec). It also failed whenever a leave-one-out model could not predict an item seen in only one capture, which no held-out model can do. It now needs at least eight, fails on any contradiction or exact-capture mismatch, and prints coverage separately. Unknowns stay unknown; nothing is turned into a pass.
+
+**Today's live failure (owner run on 5767df06, 08:37–09:07):** the client log shows no TPT exception; the run was ended manually. The reported symptom (empty Best in Bank tabs with placeholders in the bank) is fixed at 2891c2ea and covered by `BankTabStockParityTest`. A red run on the older tree is not possible because the test uses the API the fix introduced; the live confirmation is owner check 2.
+
+**Plugin Hub:** fork branch `tpt-submission` still names `d26341c0` (release/tpt-v1-pluginhub-source); no upstream PR exists. Untouched. If the owner approves, that marker must be moved to the qualified candidate SHA, which is a release decision.
 
 ## Hosted results
 

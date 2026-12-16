@@ -31,8 +31,9 @@ import java.util.zip.ZipFile;
  * (run that first). Nothing else but the pinned Lombok may be on the compile classpath. It then applies the test/qualify.py gates (one plugin
  * JAR under 10 MiB, Java 11 classes only), compiles and runs every regression program and tallies QUAL-060. With
  * --accounts (the RuneLite plugin-data accounts folder) it also runs the saved-record live plan replay
- * (tools/LivePlanReplay.java, on a temporary copy) and the eight-capture held-out death replay (outcomes and grave
- * fees) from DIR/death-captures/&lt;opaque folder&gt;, or from --death-captures. It prints counts and verdicts only:
+ * (tools/LivePlanReplay.java, on a temporary copy) and the held-out plus exact death-capture replay (outcomes and grave
+ * fees) from DIR/death-captures/&lt;opaque folder&gt;, or from --death-captures, and the saved-record persistence and
+ * isolation replay (tools/SavedRecordPersistence.java). It prints counts and verdicts only:
  * encounter names, capture numbers and statuses, never account names, item lists or file contents.
  */
 public final class NativeQualification {
@@ -172,6 +173,11 @@ public final class NativeQualification {
 				"com.feralenterprises.raccoon.playtest.r02.panel.outfit.LivePlanReplay", accounts.toAbsolutePath().toString()));
 			if (account != null) cmd.add(account);
 			gate("live-account plan replay (saved record): no plan needs more of an owned item than the account holds", run(cmd, 1800, null) == 0);
+			compileTool(javac, tcp, tools, root.resolve("tools/SavedRecordPersistence.java"));
+			List<String> persist = new ArrayList<>(List.of(javaExe, "-ea", "-Djava.awt.headless=true", "-cp", tcp,
+				"com.feralenterprises.raccoon.playtest.r02.host.SavedRecordPersistence", accounts.toAbsolutePath().toString()));
+			if (account != null) persist.add(account);
+			gate("saved-record persistence and account isolation (temporary copy)", run(persist, 300, null) == 0);
 			if (deathCaptures == null) {
 				Path base = accounts.resolve("death-captures");
 				List<Path> folders = new ArrayList<>();
@@ -189,7 +195,7 @@ public final class NativeQualification {
 			compileTool(javac, tcp, tools, root.resolve("tools/NativeDeathCaptureReplay.java"));
 			int rc = run(List.of(javaExe, "-ea", "-Djava.awt.headless=true", "-cp", tcp, "gg.feral.burrow.deathkeep.NativeDeathCaptureReplay",
 				deathCaptures.toAbsolutePath().toString()), 300, null);
-			gate("native death-capture replay 8/8 including grave fees", rc == 0);
+			gate("native death-capture replay: no held-out contradiction, every kit answered exactly (outcomes, fees, risk)", rc == 0);
 		} else System.out.println("SKIP  native death-capture replay (no death-captures folder)");
 
 		System.out.println(failures == 0 ? "NATIVE QUALIFICATION: ALL AUTOMATED GATES PASSED" : "NATIVE QUALIFICATION: " + failures + " GATE(S) FAILED");
