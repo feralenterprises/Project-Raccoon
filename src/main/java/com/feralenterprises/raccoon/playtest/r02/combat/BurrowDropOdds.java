@@ -14,7 +14,12 @@ import java.util.stream.Collectors;
 
 /** Maps fixed, reviewed drop tables to the same eligible KC in Chronicle and Friends. */
 final class BurrowDropOdds {
-	private static final Map<String, String> SUPPORTED = Map.of("zulrah", "Zulrah", "vorkath", "Vorkath");
+	private static final Map<String, String> SUPPORTED = Map.of(
+        "zulrah", "Zulrah",
+        "vorkath", "Vorkath",
+        "brutus", "Brutus",
+        "grotesque-guardians", "Grotesque Guardians",
+        "phosani-s-nightmare", "Phosani's Nightmare");
 
 	// Pet-only entries with a one-to-one official KC identity and an unconditional pet roll for each credited kill.
 	private static final Map<String, Drop> PET_ONLY = Map.of(
@@ -48,7 +53,12 @@ final class BurrowDropOdds {
 		String byKc = String.format(Locale.ROOT, "%s by %,d eligible KC", RareDropMath.percent(chance), kills);
 		String rate = selected.size() == 1 ? selected.get(0).rateText() : "";
 		List<String> names = selected.stream().map(Drop::name).collect(Collectors.toList());
-		if (itemId != null) return Optional.of(new DropOdds.Result(byKc, names, rate));
+		if (itemId != null) {
+            Drop drop = selected.get(0);
+            String expected = String.format(Locale.ROOT, "%,.3f", kills * drop.rolls() * drop.perRoll());
+            return Optional.of(new DropOdds.Result(byKc, names, rate, List.of(), null, expected,
+                RareDropMath.percent(RareDropMath.any(selected, 1))));
+        }
 		List<String> keys = selected.stream().map(Drop::key).collect(Collectors.toList());
 		return Optional.of(new DropOdds.Result(byKc, names, rate, keys,
 			(targets, all) -> describe(selected, targets, all, kills)));

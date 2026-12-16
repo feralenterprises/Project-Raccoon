@@ -306,13 +306,20 @@ public final class R02Composition implements Disposable {
 		@Override public void navigate(RouteId r) { if (current() || (r == RouteId.CAPTURE && settingsAccountSnapshot() != null)) nav.navigate(r.id()); }
 		@Override public void navigate(RouteId r, RouteRequest.Param p, String id) { if (current()) nav.navigate(RouteRequest.of(r.id(), p, id)); }
 		@Override public boolean requestResync(java.util.function.Consumer<Boolean> result) {
-			if (!current() || !owner.live() || resync == null) return false;
-			resync.accept(owner.account(), ok -> { if (current()) result.accept(ok); });
+			FixtureSnapshot active = settingsAccountSnapshot();
+            if (active == null && current() && owner.live()) active = snapshot();
+            if (active == null || resync == null) return false;
+            AccountScope requested = active.scope();
+            resync.accept(requested.account(), ok -> {
+                FixtureSnapshot fresh = fixtures.current();
+                if (!disposed && fresh != null && requested.equals(fresh.scope()) && (current() || settingsAccountSnapshot() != null))
+                    result.accept(ok);
+            });
 			return true;
 		}
 		@Override public boolean requestCollectionSync(AccountScope scope) {
 			FixtureSnapshot s=fixtures.current();
-			return current()&&accountIntelligence!=null&&s!=null&&s.scope().equals(scope)&&s.generation()==fixtures.generation()&&accountIntelligence.requestCollectionSync(scope);
+			return (current() || settingsAccountSnapshot() != null)&&accountIntelligence!=null&&s!=null&&s.scope().equals(scope)&&s.generation()==fixtures.generation()&&accountIntelligence.requestCollectionSync(scope);
 		}
 		@Override public boolean canEnterManualKc(AccountScope scope, String key) {
 			FixtureSnapshot current = fixtures.current();

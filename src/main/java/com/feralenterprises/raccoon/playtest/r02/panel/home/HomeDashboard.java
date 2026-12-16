@@ -206,6 +206,13 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 			}
 			ActivityFeed.View view = context.activityFeed().view();
 			addActivity(ws != null ? activityRows : rows, snapshot, view);
+            String activeBoss = com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions.activeBoss(context);
+            if (activeBoss != null)
+                com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions.liveDrops(context).stream()
+                    .findFirst().ifPresent(drop -> (ws != null ? activityRows : rows).add(new Entry("home-live-drop", drop.drop.name(),
+                        "Drop recorded ×" + drop.currentSession, null, drop.drop.itemId(),
+                        RouteRequest.of(RouteId.CHRONICLE.id(), RouteRequest.Param.ENCOUNTER_DROPS, activeBoss), null, activeBoss)));
+
 			if (ws != null) {
 				// Under its own "Current Activity" card heading the row leads with the activity itself.
 				activityRows.replaceAll(e -> new Entry(e.id, e.subtitle == null ? e.title : e.subtitle, null, e.detail, e.itemId, e.link, e.skill, e.portrait));

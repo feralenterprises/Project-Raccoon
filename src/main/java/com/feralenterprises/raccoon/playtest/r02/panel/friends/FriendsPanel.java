@@ -494,11 +494,16 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 				StackPanel details = new StackPanel(3);
 				details.add(note(link.condition.isEmpty() ? "Roll conditions unavailable." : link.condition));
 				int itemId = catalog.spriteId(pet.key);
-				String rate = context.combatAdvisor().dropOdds().byKills(link.key, itemId, 0)
-					.map(result -> result.eligibleRollRate).filter(value -> !value.isEmpty()).orElse("Unknown");
-				details.add(note("Next eligible roll rate · " + rate));
-				details.add(button("friends-chronicle-" + link.key, "Open Boss Chronicle",
-					() -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER, link.key)));
+                details.add(huntLabel(() -> {
+                    var row = com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions.progress(context, link.key)
+                        .stream().filter(drop -> drop.drop.itemId() == itemId).findFirst();
+                    return row.map(drop -> "Base rate · " + drop.drop.rateText()).orElse("Base rate unknown");
+                }));
+                details.add(huntLabel(() -> com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions.progress(context, link.key)
+                    .stream().filter(drop -> drop.drop.itemId() == itemId && drop.observed().isPresent()).findFirst()
+                    .map(drop -> drop.recordedLabel() + " · " + drop.logLabel()).orElse("Acquisition quantity unknown")));
+                details.add(button("friends-chronicle-" + link.key, "Open Boss Chronicle",
+                    () -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER_DROPS, link.key)));
 				Expandable e = new Expandable(ui, link.name, details);
 				e.setName("friends-source-" + link.key);
 				where.add(e);

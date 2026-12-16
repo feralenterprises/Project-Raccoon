@@ -44,6 +44,7 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import javax.accessibility.AccessibleContext;
 import javax.accessibility.AccessibleRole;
@@ -95,6 +96,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private String objectiveId;
 	private int levelChoice;
 	private Runnable stopObjectives = () -> { };
+    private final Runnable stopActivity;
+    private List<Object> recentDrops = List.of();
 
 	FilesPanel(RouteContext context, FilesModel.Presentation presentation, BufferedImage stone, BufferedImage wood) {
 		super(new StackLayout(7));
@@ -115,6 +118,14 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		model = FilesModel.of(context.snapshot(), context.registry(), presentation);
 		render();
 		context.onSnapshot(this::onSnapshot);
+        stopActivity = context.activityFeed().onChange(() -> {
+            var observed = com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions.liveDrops(context).stream()
+                .map(row -> (Object) List.of(row.drop.itemId(), row.currentSession)).collect(java.util.stream.Collectors.toList());
+            if (!observed.equals(recentDrops)) {
+                recentDrops = observed;
+                if (!disposed && detailId == null && !objectivesMode) render();
+            }
+        });
 		uiContext.addChangeListener(textScaleChanged);
 		stopObjectives = context.objectives().onChange(() -> {
 			if (objectivesQueued || disposed || !objectivesMode) return;
@@ -126,6 +137,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	@Override public void dispose() {
 		disposed = true;
 		stopObjectives.run();
+        stopActivity.run();
 		transition++;
 		listReturn = null;
 		uiContext.removeChangeListener(textScaleChanged);
@@ -276,6 +288,14 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			renderObjectives();
 			return;
 		}
+        var drops = com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions.liveDrops(context);
+        if (!drops.isEmpty()) {
+            Section live = card("Drops recorded this session");
+            live.body.add(new Items(drops.stream()
+                .map(drop -> new Item(drop.drop.itemId(), drop.drop.name(), drop.currentSession))
+                .collect(java.util.stream.Collectors.toList())));
+            add(live);
+        }
 		if (model.records == null && model.current == null) {
 			boolean signedIn = model.account != null;
 			add(card(signedIn ? "Loading your journal" : "Log in to view your journal", empty(signedIn
@@ -290,7 +310,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				&& model.records.stream().anyMatch(rec -> !rec.loot.isEmpty());
 			add(card("Latest spoils", spoil == null ? empty(unranked
 					? "Open a session to see its loot."
-					: "No loot recorded yet. Finish a boss trip, or import what RuneLite's Loot Tracker already has below.")
+					: "No loot recorded yet. Finish a boss trip, or import RuneLite Loot Tracker data in Settings.")
 				: new RecordRow(itemImage(spoil.notable.id), spoil.notable.name, "×" + FilesModel.number(spoil.notable.quantity) + " · " + spoil.title,
 					spoil.date + " · View loot", true, spoil.id, "files-spoil")));
 			if (model.records == null) add(card("Recent sessions", empty("Your session history couldn't be loaded yet.")));
@@ -387,9 +407,8 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private Section importedLoot() {
 		Section section = card("Loot tracker");
 		FixtureSnapshot snapshot = context.snapshot();
-		section.body.add(new Lead(art("PR-069_open_treasure_chest", null), null, "Bring in loot RuneLite already recorded.", "files-loot-lead"));
-		section.body.add(action("Import from RuneLite Loot Tracker…", "files-import-loot",
-			() -> context.activityFeed().importLoot(snapshot.scope().account(), this)));
+		section.body.add(action("Data & Synchronization ›", "files-loot-settings",
+            () -> context.navigate(com.feralenterprises.raccoon.playtest.r02.shared.RouteId.SETTINGS)));
 		List<ImportedLoot> rows = snapshot.importedLoot();
 		if (rows.isEmpty()) return section;
 		section.body.add(note("Imported source totals can overlap recorded sessions."));
@@ -1517,18 +1536,30 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	/** Frozen {@code .ff-items}: three columns of item tiles (quantity, sprite, name). */
 	private final class Items extends JPanel implements HeightForWidth {
 		private final List<Item> items;
+        private final Map<Integer, String> resolvedNames = new java.util.HashMap<>();
 
 		Items(List<Item> items) {
 			super(null);
 			this.items = items;
 			setOpaque(false);
 			setName("files-items");
+            for (Item item : items) if (item.name.equals("Item " + item.id))
+                context.assets().resolveItemName(item.id, name -> {
+                    resolvedNames.put(item.id, name);
+                    revalidate();
+                    repaint();
+                });
 		}
+
+        private String displayName(Item item) {
+            return resolvedNames.getOrDefault(item.id,
+                item.name.equals("Item " + item.id) ? "Unknown item (" + item.id + ")" : item.name);
+        }
 
 		private int cellH(int cw) {
 			FontMetrics q = getFontMetrics(Style.ROW.font(uiContext)), n = getFontMetrics(Style.TINY.font(uiContext));
 			int h = 0;
-			for (Item i : items) h = Math.max(h, q.getHeight() + 30 + TextWrap.wrap(i.name, n, Math.max(1, cw - 6)).size() * n.getHeight() + 6);
+			for (Item i : items) h = Math.max(h, q.getHeight() + 30 + TextWrap.wrap(displayName(i), n, Math.max(1, cw - 6)).size() * n.getHeight() + 6);
 			return h;
 		}
 
@@ -1559,7 +1590,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				g2.setFont(Style.TINY.font(uiContext));
 				g2.setColor(EMPTY);
 				int ty = y + 3 + q.getHeight() + 30;
-				for (String s : TextWrap.wrap(it.name, n, Math.max(1, cw - 6))) { g2.drawString(s, x + (cw - n.stringWidth(s)) / 2, ty + n.getAscent()); ty += n.getHeight(); }
+				for (String s : TextWrap.wrap(displayName(it), n, Math.max(1, cw - 6))) { g2.drawString(s, x + (cw - n.stringWidth(s)) / 2, ty + n.getAscent()); ty += n.getHeight(); }
 			}
 			g2.dispose();
 		}
@@ -1568,7 +1599,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			if (accessibleContext == null) accessibleContext = new AccessibleJPanel() {
 				@Override public String getAccessibleName() {
 					StringBuilder b = new StringBuilder("Observed loot: ");
-					for (Item i : items) b.append(i.name).append(" ×").append(FilesModel.number(i.quantity)).append("; ");
+					for (Item i : items) b.append(displayName(i)).append(" ×").append(FilesModel.number(i.quantity)).append("; ");
 					return b.toString();
 				}
 			};

@@ -49,6 +49,10 @@ final class SessionFiles implements BurrowActivityFeed.SessionFiles, CompletedSe
 		return RuneLiteLootArchive.decode(files.read(RuneLiteLootArchive.storageName(account), RuneLiteLootArchive.maximumBytes()));
 	}
 
+    @Override public java.time.Instant lootUpdated(String account) throws IOException {
+        return RuneLiteLootArchive.lastUpdated(files.read(RuneLiteLootArchive.storageName(account), RuneLiteLootArchive.maximumBytes()));
+    }
+
 	@Override public void writeLoot(String account, RuneLiteLootArchive.Preview preview) throws IOException {
 		files.merge(RuneLiteLootArchive.storageName(account), RuneLiteLootArchive.maximumBytes(),
 			previous -> RuneLiteLootArchive.encodeConfirmed(account, preview, previous));

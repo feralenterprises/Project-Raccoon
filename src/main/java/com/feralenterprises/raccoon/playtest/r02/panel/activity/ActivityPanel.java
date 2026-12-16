@@ -12,6 +12,7 @@ import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveText;
 import com.feralenterprises.raccoon.playtest.r02.objective.Objectives;
 import com.feralenterprises.raccoon.playtest.r02.shared.PersonalGoalDialog;
+import com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions;
 import com.feralenterprises.raccoon.playtest.r02.shared.R02Assets;
 import com.feralenterprises.raccoon.playtest.r02.shared.RouteId;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
@@ -98,11 +99,20 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		main.setBorder(new EmptyBorder(7, 7, 10, 7));
 		main.add(new StatusRow());
 		main.add(card());
+		uniqueDrops(main);
 		objectives(main);
 		if (model.course != null && model.state != ActivityModel.State.UNAVAILABLE) raeun(main, model.course);
 		if (model.state == ActivityModel.State.IDLE && !model.metrics.isEmpty()) main.add(note(model.notes.get(0), "activity-idle-note"));
 		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
-		if (!model.observedLoot.isEmpty()) {
+		main.add(details());
+        add(main);
+        if (model.footer != null) add(new Footer());
+        revalidate();
+        repaint();
+    }
+
+    private void observedLoot(StackPanel parent) {
+        if (!model.observedLoot.isEmpty()) {
 			ThemedCard loot = section("Observed loot", "activity-observed-loot", List.of(), null);
 			StackPanel rows = new StackPanel(0);
 			rows.setOpaque(false);
@@ -110,14 +120,36 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			for (var drop : model.observedLoot)
 				rows.add(new LineRow(new ActivityModel.Line(drop.label, drop.value), drop.itemId));
 			loot.body.add(rows);
-			main.add(loot);
-		}
-		main.add(details());
-		add(main);
-		if (model.footer != null) add(new Footer());
-		revalidate();
-		repaint();
-	}
+			parent.add(loot);
+        }
+    }
+
+    private void uniqueDrops(StackPanel main) {
+        String boss = BossAcquisitions.activeBoss(context);
+        if (boss == null) return;
+        var drops = BossAcquisitions.progress(context, boss);
+        if (drops.isEmpty()) return;
+
+        ThemedCard card = section("Unique Drops", "activity-unique-drops", List.of(), null);
+        StackPanel rows = new StackPanel(3);
+        rows.setOpaque(false);
+        rows.setBorder(new EmptyBorder(0, 8, 7, 8));
+        var ordered = new java.util.ArrayList<>(drops);
+        ordered.sort(java.util.Comparator.comparingLong((BossAcquisitions.Progress row) -> row.currentSession).reversed());
+        for (var row : ordered.subList(0, Math.min(3, ordered.size()))) {
+            String session = row.currentSession > 0 ? "+" + row.currentSession + " this session" : "";
+            rows.add(new LineRow(new ActivityModel.Line(row.drop.name(), session), row.drop.itemId()));
+            String detail = row.recordedLabel() + " · " + row.logLabel() + " · " + row.drop.rateText()
+                + row.historical.map(odds -> " · " + odds.byKc).orElse("");
+            rows.add(new Label(ui, detail, Style.SMALL, row.currentSession > 0 ? env.light : env.text));
+        }
+        TextAction chronicle = new TextAction(ui, "All drops in Boss Chronicle ›", env.light);
+        chronicle.setName("activity-chronicle-drops");
+        chronicle.addActionListener(event -> context.navigate(RouteId.CHRONICLE, RouteRequest.Param.ENCOUNTER_DROPS, boss));
+        rows.add(chronicle);
+        card.body.add(rows);
+        main.add(card);
+    }
 
 	// ------------------------------------------------------------------ content
 
@@ -168,6 +200,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		Label source = new Label(ui, ActivityModel.dataDetails(context.snapshot().scope()), Style.SMALL, env.text);
 		source.setName("activity-details-text");
 		body.add(source);
+		observedLoot(body);
 		body.add(new Label(ui, model.course == null ? ActivityModel.DATA_DETAILS_2
 			: "Course metrics follow the activity session. Finished records are available in Feral Files.", Style.SMALL, env.text));
 		if (model.course != null) {

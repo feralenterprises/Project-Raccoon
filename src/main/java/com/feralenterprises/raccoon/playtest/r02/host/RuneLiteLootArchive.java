@@ -22,6 +22,7 @@ public final class RuneLiteLootArchive {
     public static final int MAX_SOURCES = 1024;
     public static final int MAX_ROW_CHARS = 65_536;
     public static final int MAX_TOTAL_CHARS = 1_000_000;
+    private static final String UPDATED = "archive.updated-at";
     private static final long MAX_FILE_BYTES = 8_000_000L;
 
     private RuneLiteLootArchive() { }
@@ -54,6 +55,27 @@ public final class RuneLiteLootArchive {
         }
 
         public List<ImportedLoot> rows() { return rows; }
+
+        public String results(List<ImportedLoot> prior, boolean saved) {
+            Map<String, ImportedLoot> old = new LinkedHashMap<>();
+            for (ImportedLoot row : prior) old.put(row.key(), row);
+            int imported = 0, updated = 0, duplicates = 0, conflicts = 0;
+            for (ImportedLoot next : rows) {
+                ImportedLoot before = old.remove(next.key());
+                if (before == null) imported++;
+                else if (sameTotals(before, next)) duplicates++;
+                else if (regresses(before, next)) conflicts++;
+                else updated++;
+            }
+            conflicts += old.size();
+            return "Sources discovered: " + (rows.size() + skipped)
+                + "\nRecords imported: " + (saved ? imported : 0)
+                + "\nRecords updated: " + (saved ? updated : 0)
+                + "\nRecords skipped: " + (saved ? skipped + duplicates : rows.size() + skipped)
+                + "\nDuplicate records prevented: " + duplicates
+                + "\nUnsupported or unreadable records: " + skipped
+                + "\nConflicting records: " + conflicts;
+        }
         public int skipped() { return skipped; }
     }
 
@@ -159,10 +181,13 @@ public final class RuneLiteLootArchive {
         if (bytes.length > MAX_FILE_BYTES) throw new IOException("too large");
         try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(bytes),
                 StandardCharsets.UTF_8.newDecoder())) {
-            Preview prior = inspect(read(reader));
+            Map<String, String> raw = read(reader);
+            String updated = raw.remove(UPDATED);
+            if (updated != null) java.time.Instant.parse(updated);
+            Preview prior = inspect(raw);
             if (prior.skipped != 0 || prior.rows.isEmpty()) throw new IOException("unreadable saved import");
             return prior;
-        } catch (IllegalArgumentException malformed) {
+        } catch (IllegalArgumentException | java.time.DateTimeException malformed) {
             throw new IOException("invalid saved import", malformed);
         }
     }
@@ -190,24 +215,40 @@ public final class RuneLiteLootArchive {
             boolean changed = proposed.size() != prior.rows.size();
             for (ImportedLoot old : prior.rows) {
                 ImportedLoot next = proposed.get(old.key());
-                if (next == null || next.encounters() < old.encounters())
-                    throw new IOException("missing source or reduced count");
-                for (Map.Entry<Integer, Long> item : old.items().entrySet()) {
-                    if (next.items().getOrDefault(item.getKey(), 0L) < item.getValue())
-                        throw new IOException("missing or reduced item quantity");
-                }
-                changed |= next.encounters() != old.encounters() || !next.items().equals(old.items());
+                if (next == null || regresses(old, next)) throw new IOException("missing source or reduced quantity");
+                changed |= !sameTotals(old, next);
             }
             // Equivalent totals in a different pair order or JSON formatting are still a no-op.
             if (!changed) return previous;
         }
         Properties props = new Properties();
         props.putAll(preview.supported);
+        props.setProperty(UPDATED, java.time.Instant.now().toString());
         java.io.StringWriter writer = new java.io.StringWriter();
         props.store(writer, "Raccoon retained RuneLite Loot Tracker sources");
         byte[] encoded = writer.toString().getBytes(StandardCharsets.UTF_8);
         if (!retained(encoded).supported.equals(preview.supported)) throw new IOException("import verification failed");
         return encoded;
+    }
+
+    private static boolean sameTotals(ImportedLoot before, ImportedLoot after) {
+        return before.encounters() == after.encounters() && before.items().equals(after.items());
+    }
+
+    private static boolean regresses(ImportedLoot before, ImportedLoot after) {
+        return after.encounters() < before.encounters() || before.items().entrySet().stream()
+            .anyMatch(item -> after.items().getOrDefault(item.getKey(), 0L) < item.getValue());
+    }
+
+    public static java.time.Instant lastUpdated(byte[] encoded) throws IOException {
+        if (encoded == null) return null;
+        try (Reader reader = new java.io.InputStreamReader(new java.io.ByteArrayInputStream(encoded),
+                StandardCharsets.UTF_8.newDecoder())) {
+            String value = read(reader).get(UPDATED);
+            return value == null ? null : java.time.Instant.parse(value);
+        } catch (IllegalArgumentException | java.time.DateTimeException invalid) {
+            throw new IOException("invalid archive timestamp", invalid);
+        }
     }
 
     private static byte[] read(Path file) throws IOException {

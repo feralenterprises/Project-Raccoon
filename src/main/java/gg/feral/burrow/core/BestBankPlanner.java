@@ -1043,6 +1043,19 @@ default: throw new IncompatibleClassChangeError();
         // TPT-INVENTORY-W08: fix the Wiki inventory before matching it to the bank: potions with no Wiki count get a
         // per-slot count (never the whole bank stack in one cell), and ammo nothing in this setup can fire is dropped.
         List<Item> plannedInv=new ArrayList<>(profile.inventory());
+        if (ctx.worldAccess() == gg.feral.burrow.pathfinder.SuggestionEngine.WorldAccess.FREE) {
+            plannedInv.replaceAll(item -> {
+                if (item == null) return null;
+                var family = gg.feral.burrow.inventory.SupplyCatalog.family(item.id()).orElse(null);
+                if (gg.feral.burrow.inventory.SupplyCatalog.membersConsumable(item.id())) {
+                    if (family != null && family.role() == gg.feral.burrow.inventory.SupplyCatalog.Role.FOOD)
+                        return new Item(373, "Swordfish", item.amount());
+                    return null;
+                }
+                // The inherited giant-boss trip templates include the members-only house tablet.
+                return item.id() == 8013 ? null : item;
+            });
+        }
         EncounterAmmoSwitch ammoSwitch=sel.ammoSwitch();
         if(ammoSwitch!=null) ammoSwitch.clearReference(plannedInv);
         options.addAll(dropUnusableAmmo(plannedInv,gear.get(4).status().physicallyOwned()?gear.get(4).shown():null,combined.keySet()));

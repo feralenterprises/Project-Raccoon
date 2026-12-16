@@ -68,7 +68,7 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private final StackPanel excludedSupplies = new StackPanel(3);
 	private String excludedAccount;
 	private java.util.Set<String> shownExclusions;
-	private final TextBlock skills, equipment, inventory, collection, bankMemory, activity, files;
+	private final TextBlock skills, equipment, inventory, collection, bankMemory, activity, files, lootStatus, syncStatus;
 	private final Runnable clearAccount = () -> renderAccount(null);
 	private final PropertyChangeListener widthChanged = event -> refreshWidth();
 	private final PropertyChangeListener navigationChanged = event -> refreshNavigationMode();
@@ -168,20 +168,42 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 			accountNotice, accountRows);
 		accountRows.setVisible(false);
 		accountRows.add(heading("Account Capture"));
+        accountRows.add(button("capture", "Open Account Capture", () -> {
+            if (context.settingsAccountSnapshot() != null) context.navigate(RouteId.CAPTURE);
+        }));
 		skills = evidence("skills", "Skills are verified when their readings are available from the game.");
 		equipment = evidence("equipment", "The last complete equipment container and its observation time.");
 		inventory = evidence("inventory", "The last complete inventory container and its observation time.");
-		collection = evidence("collection", "A full Collection Log capture is available after a successful sync. Partial observations have their own timestamps.");
-		accountRows.add(button("capture", "Manage Collection Log sync", () -> {
-			if (context.settingsAccountSnapshot() != null) context.navigate(RouteId.CAPTURE);
-		}));
 		accountRows.add(heading("Bank Memory"));
 		bankMemory = evidence("bank", "A capture records the bank contents and time of capture. A saved snapshot can be restored after restart.");
 		accountRows.add(heading("Current Activity"));
 		activity = evidence("activity", "Tracking status comes from the current account's activity feed.");
 		accountRows.add(heading("Feral Files"));
 		files = evidence("files", "Last saved login shows the recorded end time of the latest completed login in your archive.");
-		add(intelligence);
+        Card data = new Card(ui, "Data & Synchronization");
+        lootStatus = note("");
+        syncStatus = note("");
+        collection = note("");
+        data.add(lootStatus);
+        data.add(button("loot-import", "Import RuneLite Loot Tracker", () -> {
+            var snapshot = context.settingsAccountSnapshot();
+            if (snapshot != null) context.activityFeed().importLoot(snapshot.scope().account(), this);
+        }));
+        data.add(collection);
+        data.add(button("collection-sync", "Synchronize Collection Log", () -> {
+            var snapshot = context.settingsAccountSnapshot();
+            if (snapshot == null || !context.requestCollectionSync(snapshot.scope()))
+                show(syncStatus, "Collection Log sync is unavailable.");
+            else show(syncStatus, "Reading your open personal Collection Log…");
+        }));
+        data.add(button("account-resync", "Resynchronize account intelligence", () -> {
+            if (!context.requestResync(ok -> show(syncStatus, ok
+                    ? "Account observation requested." + at(context.clock().now()) : "Account refresh unavailable.")))
+                show(syncStatus, "Log in to refresh account intelligence.");
+        }));
+        data.add(syncStatus);
+        add(data);
+        add(intelligence);
 
 		shell.addClearListener(clearAccount);
 		shell.addPropertyChangeListener("sidebarWidth", widthChanged);
@@ -292,12 +314,20 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	}
 
 	private void renderAccount(FixtureSnapshot snapshot) {
-		if (snapshot != null) refreshActivity(snapshot);
-		if (snapshot == displayedSnapshot) return;
-		displayedSnapshot = snapshot;
+		if (snapshot != null) {
+            refreshActivity(snapshot);
+            var importedAt = context.activityFeed().lootUpdated(snapshot.scope().account());
+            show(lootStatus, snapshot.importedLoot().isEmpty() ? "Loot Tracker · No saved import"
+                : "Loot Tracker · " + snapshot.importedLoot().size() + " saved sources" + at(importedAt));
+        }
+		if (snapshot == displayedSnapshot && snapshot != null) return;
+        if (displayedSnapshot != null && (snapshot == null || !displayedSnapshot.scope().equals(snapshot.scope())))
+            show(syncStatus, "");
+        displayedSnapshot = snapshot;
 		accountNotice.setVisible(snapshot == null);
 		accountRows.setVisible(snapshot != null);
 		if (snapshot == null) {
+			show(lootStatus, "Log in to view account synchronization.");
 			for (TextBlock row : List.of(skills, equipment, inventory, collection, bankMemory, activity, files)) show(row, "");
 			return;
 		}
@@ -307,7 +337,10 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		show(inventory, capture("Inventory", snapshot.capture(LiveSnapshots.INVENTORY)));
 		Evidence<CaptureState> log = snapshot.capture("collection");
 		String logLabel = log.hasValue() && log.value() == CaptureState.VERIFIED ? "Collection Log full sync" : "Collection Log";
-		show(collection, capture(logLabel, log));
+		var receipt = snapshot.collectionSync();
+        String result = receipt.hasValue() ? "\n" + receipt.value() : "";
+        show(collection, capture(logLabel, log) + result + "\nOpen your personal Collection Log before syncing.");
+        if (receipt.hasValue() && syncStatus.text().startsWith("Reading your open personal Collection Log")) show(syncStatus, "");
 
 		ContainerObservation contents = snapshot.container(Container.BANK);
 		String bankStatus;

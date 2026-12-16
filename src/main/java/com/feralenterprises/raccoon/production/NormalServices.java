@@ -254,6 +254,21 @@ final class NormalServices implements AutoCloseable {
 		activitySignals.menu(event);
 		if (wilderness != null) wilderness.recorder().onMenuOptionClicked(event.getParam1());
 	}
+    void resolveItemName(int id, java.util.function.Consumer<String> ready) {
+        if (!active || id <= 0) return;
+        clientThread.invokeLater(() -> {
+            if (!active) return;
+            try {
+                var definition = items.getItemComposition(id);
+                String name = definition == null ? null : definition.getName();
+                if (name != null && !name.isBlank() && !"null".equalsIgnoreCase(name))
+                    javax.swing.SwingUtilities.invokeLater(() -> { if (active) ready.accept(name); });
+            } catch (RuntimeException unavailable) {
+                // Cache metadata can be unavailable during a client transition.
+            }
+        });
+    }
+
 	void widgetLoaded(int groupId) { if (active && wilderness != null) wilderness.recorder().onWidgetLoaded(groupId, accountHash()); }
 	void scriptPreFired(int scriptId, Object[] args) { if (active && wilderness != null) wilderness.recorder().onScriptPreFired(scriptId, args, accountHash()); }
 	void scriptPostFired(int scriptId) { if (active && wilderness != null) wilderness.recorder().onScriptPostFired(scriptId); }

@@ -8,7 +8,7 @@ import java.util.Objects;
  */
 public final class RouteRequest {
 	/** The payload kinds a route may receive. */
-	public enum Param { ENCOUNTER, SESSION, MILESTONE, OBJECTIVE }
+	public enum Param { ENCOUNTER, ENCOUNTER_DROPS, SESSION, MILESTONE, OBJECTIVE }
 
 	private final String route;
 	private final Param param;

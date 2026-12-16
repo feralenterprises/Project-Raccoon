@@ -18,6 +18,10 @@ public interface R02Assets {
 	/** Authentic OSRS item sprite by exact item id. */
 	BufferedImage item(int itemId);
 
+    /** Resolve metadata on the native client thread and deliver the result to Swing. */
+    default void resolveItemName(int itemId, java.util.function.Consumer<String> ready) { }
+
+
 	/** Authentic OSRS skill icon by lower-case skill name (for example {@code firemaking}). */
 	BufferedImage skillIcon(String skill);
 

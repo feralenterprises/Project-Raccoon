@@ -89,6 +89,9 @@ final class BundledSidebar implements LiveDispatch.Target, AutoCloseable {
 				return image != null ? image : lookArt(look, id);
 			}
 			@Override public BufferedImage item(int id) { return assets.itemIcon(id, 1, panel::repaint); }
+            @Override public void resolveItemName(int id, java.util.function.Consumer<String> ready) {
+                if (services != null) services.resolveItemName(id, ready);
+            }
 			@Override public BufferedImage skillIcon(String skill) { return skillSprites.apply(skill); }
 			@Override public BufferedImage portrait(String encounter) { return portraitArt(look, encounter); }
 		};

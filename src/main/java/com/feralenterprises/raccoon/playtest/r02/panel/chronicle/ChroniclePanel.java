@@ -104,6 +104,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	/** The detail was opened by a typed ENCOUNTER: it is the sender's context, not a local Back level (frozen R02). */
 	private boolean fromRoute;
 	private Tab tab = Tab.OVERVIEW;
+	private final Runnable stopActivity;
 	private Point indexScroll;
 	private Runnable onBackChanged = () -> { };
 
@@ -149,9 +150,12 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 			if (selected == null) refreshIndex();
 			else refreshDetail();
 		});
-		refreshIndex();
-		renderRows();
-	}
+		stopActivity = context.activityFeed().onChange(() -> {
+            if (selected != null && tab == Tab.DROPS) refreshDetail();
+        });
+        refreshIndex();
+        renderRows();
+    }
 
 	private Card ledgerHeader() {
 		BufferedImage wood = context.assets().art("PR-032");
@@ -402,17 +406,20 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		return new PictureRow(cachedArt(context.assets().portrait(e.key), name(e), width, height), body, width, height, 6);
 	}
 
-	private void open(Encounter e, boolean typed) {
+	private void open(Encounter e, boolean typed) { open(e, typed, Tab.OVERVIEW); }
+
+    private void open(Encounter e, boolean typed, Tab initial) {
 		if (selected == null) indexScroll = position(this);
 		selected = e;
 		fromRoute = typed;
-		tab = Tab.OVERVIEW;
+		tab = initial;
 		index.setVisible(false);
 		details.removeAll();
 		detailEvidence = null;
 		SegmentedSelector tabs = new SegmentedSelector(ui, "Overview", "Drops", "Trips");
 		tabs.setName("chronicle-tabs");
 		tabs.getAccessibleContext().setAccessibleName("Encounter detail tabs");
+		tabs.setSelected(initial.ordinal());
 		tabs.addSelectionListener(i -> { tab = Tab.values()[i]; refreshDetail(); });
 		// Keep tab and header controls in place while the observed account values are refreshed.
 		details.add(detailBody);
@@ -471,7 +478,10 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 			case DROPS:
 				// Page matching and qualification use the same scoped inputs as the renderer.
 				evidence.add(displayedValue(kc(e)));
-				for (FixtureSnapshot.CollectionPage page : matchingCollectionPages(e)) {
+                for (var row : BossAcquisitions.progress(context, e.key))
+                    evidence.add(List.of(row.drop.itemId(), row.recorded, row.imported, row.currentSession, row.physical,
+                        row.log, row.logQuantity, row.historical.map(result -> result.byKc).orElse("")));
+                for (FixtureSnapshot.CollectionPage page : matchingCollectionPages(e)) {
 					evidence.add(List.of(page.title(), page.items()));
 					addCollectionEvidence(snapshot, page.items().keySet(), evidence);
 				}
@@ -653,6 +663,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	@Override public void dispose() {
+		stopActivity.run();
 		stopOdds();
 		if (manualEditor != null) manualEditor.dispose();
 		scaledArt.clear();
@@ -735,43 +746,65 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private void drops(Encounter e, List<ArchiveRecord> records) {
-		collectionLog(e, records);
-		Card odds = new Card(ui, "Cumulative drop odds");
-		DropOdds.forAccount(context, e.key, null).ifPresentOrElse(result -> {
-			odds.add(title(ui, result.byKc));
-			odds.add(note(ui, "At least one from the full list · " + String.join(", ", result.includedDrops)));
-			targetOdds(odds, e, result);
-		}, () -> odds.add(note(ui, "Unknown · needs eligible official KC and a supported drop table.")));
-		detailBody.add(odds);
-		Card reference = new Card(ui, "Notable drop reference");
-		if (e.rewards.isEmpty()) reference.add(note(ui, "No sourced drop list."));
-		for (Reward reward : e.rewards) {
-			StackPanel label = new StackPanel(2);
-			label.add(title(ui, reward.name));
-			if (!reward.condition.isEmpty()) label.add(note(ui, reward.condition));
-			if (!reward.note.isEmpty()) label.add(note(ui, reward.note));
-			if (reward.id != null) {
-				DropOdds.forAccount(context, e.key, reward.id)
-					.ifPresent(result -> label.add(text(ui, result.byKc)));
-				Evidence<Boolean> status = context.snapshot().collectionItemStatus(reward.id);
-				if (status.hasValue()) label.add(note(ui, "Account collection: " + collectionLabel(status)));
-			}
-			// CHR-002: RuneLite item sprites load asynchronously. Paint the current image every frame instead of
-			// freezing whatever (possibly blank) image existed when this row was built.
-			Integer spriteId = reward.spriteId;
-			JComponent sprite = spriteId == null ? picture(ui, null, reward.name, 25, 27)
-				: com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.livePicture(ui,
-					() -> catalog.itemImage(context.assets(), spriteId), reward.name, 25, 27);
-			PictureRow row = new PictureRow(sprite, label, 25, 27, 5);
-			row.setName("chronicle-reward");
-			reference.add(row);
-		}
-		reference.add(note(ui, "Item matches do not establish boss-page ownership."));
-		String source = e.rewardSource.isEmpty() ? e.wiki : e.rewardSource;
-		addSource(reference, ui, "Drop reference", source, false);
-		if (!e.rewardGaps.isEmpty()) reference.add(new Expandable(ui, "Drop conditions",
-			note(ui, String.join(" · ", e.rewardGaps))));
-		detailBody.add(reference);
+        Card unique = new Card(ui, "Unique Drops");
+        List<BossAcquisitions.Progress> progress = BossAcquisitions.progress(context, e.key);
+        Set<Integer> shown = new java.util.HashSet<>();
+        for (var row : progress) {
+            var drop = row.drop;
+            shown.addAll(gg.feral.burrow.core.RareDropTable.equivalentIds(drop.itemId()));
+            StackPanel label = new StackPanel(2);
+            label.add(title(ui, drop.name()));
+            label.add(text(ui, row.recordedLabel() + " · " + row.logLabel()));
+            label.add(note(ui, "Base rate " + drop.rateText()));
+            row.historical.ifPresentOrElse(result -> {
+                label.add(note(ui, result.byKc));
+                label.add(note(ui, "Expected successes " + result.expected + " · Next eligible kill " + result.nextEligible));
+            }, () -> label.add(note(ui, "Historical odds unavailable")));
+            StackPanel evidence = new StackPanel(2);
+            if (drop.condition() != null) evidence.add(note(ui, drop.condition()));
+            if (row.historical.isEmpty())
+                evidence.add(note(ui, "Requires a verified eligible roll count and a supported probability model."));
+            evidence.add(note(ui, "Saved sessions ×" + row.recorded + " · Imported ×" + row.imported
+                + (row.currentSession > 0 ? " · This session ×" + row.currentSession : "")));
+            if (row.physical > 0) evidence.add(note(ui, "In currently observed containers ×" + row.physical));
+            evidence.add(note(ui, "Lifetime quantity unknown. Sources may overlap."));
+            label.add(new Expandable(ui, "Evidence and conditions", evidence));
+            addReward(unique, label, drop.name(), drop.itemId());
+        }
+        for (Reward reward : e.rewards) {
+            if (reward.id != null && shown.contains(reward.id)) continue;
+            StackPanel label = new StackPanel(2);
+            label.add(title(ui, reward.name));
+            label.add(note(ui, "Abyssal bludgeon components".equals(reward.name)
+                ? "Base rate 62/128 per offering for any bludgeon piece"
+                : "Base rate unavailable"));
+            if (reward.id != null)
+                label.add(note(ui, "Log " + collectionLabel(context.snapshot().collectionItemStatus(reward.id)).toLowerCase(Locale.ROOT)));
+            if (!reward.condition.isEmpty() || !reward.note.isEmpty())
+                label.add(new Expandable(ui, "Drop conditions", note(ui, (reward.condition + " " + reward.note).strip())));
+            addReward(unique, label, reward.name, reward.spriteId);
+        }
+        if (progress.isEmpty() && e.rewards.isEmpty()) unique.add(note(ui, "No sourced drop list."));
+        String source = e.rewardSource.isEmpty() ? e.wiki : e.rewardSource;
+        addSource(unique, ui, "Drop reference", source, false);
+        List<String> conditions = new java.util.ArrayList<>(e.rewardGaps);
+        BossAcquisitions.tables(name(e)).forEach(table -> {
+            if (!table.rateNote().isBlank()) conditions.add(table.rateNote());
+            conditions.addAll(table.notModelled());
+            conditions.addAll(table.gaps());
+        });
+        if (!conditions.isEmpty()) unique.add(new Expandable(ui, "Encounter mechanics",
+            note(ui, String.join(" · ", new java.util.LinkedHashSet<>(conditions)))));
+        detailBody.add(unique);
+
+        Card odds = new Card(ui, "Cumulative drop odds");
+        DropOdds.forAccount(context, e.key, null).ifPresentOrElse(result -> {
+            odds.add(title(ui, result.byKc));
+            odds.add(note(ui, "At least one from the full list · " + String.join(", ", result.includedDrops)));
+            targetOdds(odds, e, result);
+        }, () -> odds.add(note(ui, "Unknown · needs eligible official KC and a supported drop table.")));
+        detailBody.add(odds);
+        collectionLog(e, records);
 
 		Card observed = new Card(ui, "Recorded session loot");
 		Map<Integer, Long> totals = new TreeMap<>();
@@ -785,15 +818,26 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		}
 		totals.forEach((id, count) -> addItem(observed, id, names.getOrDefault(id, context.registry().itemName(id)), "× " + quantity(count)));
 		if (totals.isEmpty()) observed.add(note(ui, archiveKnown() ? "No matching loot in saved sessions." : "Session archive unavailable."));
-		detailBody.add(observed);
+		detailBody.add(new Expandable(ui, "Recorded session loot", observed));
 		addImported(e, true);
 	}
 
-	private void addItem(Card card, int id, String name, String detail) {
-		card.add(new PictureRow(com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.livePicture(ui,
-				() -> catalog.itemImage(context.assets(), id), name, 25, 27),
-			text(ui, name + " " + detail), 25, 27, 5));
-	}
+    private void addReward(Card card, JComponent label, String name, Integer spriteId) {
+        JComponent sprite = spriteId == null ? picture(ui, null, name, 25, 27)
+            : com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.livePicture(ui,
+                () -> catalog.itemImage(context.assets(), spriteId), name, 25, 27);
+        PictureRow row = new PictureRow(sprite, label, 25, 27, 5);
+        row.setName("chronicle-reward");
+        card.add(row);
+    }
+
+    private void addItem(Card card, int id, String name, String detail) {
+        boolean unresolved = name.equals("Item " + id);
+        TextBlock label = text(ui, (unresolved ? "Unknown item (" + id + ")" : name) + " " + detail);
+        if (unresolved) context.assets().resolveItemName(id, resolved -> label.setText(resolved + " " + detail));
+        card.add(new PictureRow(com.feralenterprises.raccoon.playtest.r02.panel.outfit.CombatUi.livePicture(ui,
+            () -> catalog.itemImage(context.assets(), id), unresolved ? "Item sprite" : name, 25, 27), label, 25, 27, 5));
+    }
 
 	private boolean exactName(Encounter encounter, String candidate) {
 		String match = identity(candidate);
@@ -907,7 +951,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private boolean lootSource(Encounter e, String type, String label) {
-		return ("NPC".equals(type) || "EVENT".equals(type)) && exactName(e, label);
+		return context.registry().encounter(e.key).map(encounter -> BossAcquisitions.matches(encounter, type, label)).orElse(false);
 	}
 
 	private List<ImportedLoot> matchingImported(Encounter e) {
@@ -922,7 +966,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 			tracker.add(note(ui, row.name() + " · " + quantity(row.encounters()) + " Loot Tracker encounters"));
 			if (showItems) row.items().forEach((id, amount) -> addItem(tracker, id, context.registry().itemName(id), "× " + quantity(amount)));
 		}
-		detailBody.add(tracker);
+		detailBody.add(showItems ? new Expandable(ui, "Imported RuneLite loot", tracker) : tracker);
 	}
 
 	private void trips(Encounter e, List<ArchiveRecord> records) {
@@ -965,13 +1009,14 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 
 	@Override public void routeShown(RouteRequest request, boolean returning) {
 		if (returning) return;
-		if (request == null || request.param() != RouteRequest.Param.ENCOUNTER) {
+		if (request == null || (request.param() != RouteRequest.Param.ENCOUNTER
+                && request.param() != RouteRequest.Param.ENCOUNTER_DROPS)) {
 			// A plain visit drops a sender's typed detail (as Pathfinder drops its access context); returning keeps it.
 			if (selected != null && fromRoute) localBack();
 			return;
 		}
 		Encounter e = catalog.encounter(request.paramId());
-		if (e != null) open(e, true);
+		if (e != null) open(e, true, request.param() == RouteRequest.Param.ENCOUNTER_DROPS ? Tab.DROPS : Tab.OVERVIEW);
 	}
 
 	private static final class LedgerProgress extends JComponent implements HeightForWidth {

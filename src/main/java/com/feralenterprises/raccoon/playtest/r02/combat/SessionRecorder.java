@@ -101,11 +101,22 @@ final class SessionRecorder {
             }
             try {
                 login.imported = storage.readLoot(login.account);
+                login.lootUpdated = storage.lootUpdated(login.account);
             } catch (IOException | RuntimeException failure) {
                 note("loot import read", failure);
             }
             notifyRefresh();
         });
+    }
+
+    Instant lootUpdated(String account) {
+        Login login = active;
+        return login != null && login.account.equals(account) ? login.lootUpdated : null;
+    }
+
+    List<ImportedLoot> importedLoot(String account) {
+        Login login = active;
+        return login != null && login.account.equals(account) ? login.imported : List.of();
     }
 
     void preview(String account, Map<String, String> raw, Consumer<RuneLiteLootArchive.Preview> callback) {
@@ -126,7 +137,8 @@ final class SessionRecorder {
             if (active == login && current.getAsBoolean()) {
                 try {
                     storage.writeLoot(account, preview);
-                    login.imported = preview.rows();
+                    login.imported = storage.readLoot(account);
+                    login.lootUpdated = storage.lootUpdated(account);
                     saved = true;
                     notifyRefresh();
                 } catch (IOException | RuntimeException failure) {
@@ -561,6 +573,7 @@ final class SessionRecorder {
         volatile ArchiveRecord current;
         volatile List<ArchiveRecord> records;
         volatile List<ImportedLoot> imported = List.of();
+        volatile Instant lootUpdated;
 
         Login(String account, long started) {
             this.account = account;

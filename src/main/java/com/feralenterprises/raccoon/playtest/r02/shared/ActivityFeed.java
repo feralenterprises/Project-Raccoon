@@ -27,6 +27,8 @@ public interface ActivityFeed {
 	default void projectHistory(String accountKey, FixtureSnapshot.Builder snapshot) { }
 	default void setLootImportAction(java.util.function.BiConsumer<String, java.awt.Component> action) { }
 	default void importLoot(String account, java.awt.Component parent) { }
+    default java.time.Instant lootUpdated(String account) { return null; }
+    default List<com.feralenterprises.raccoon.playtest.r02.fixture.ImportedLoot> importedLoot(String account) { return List.of(); }
 	default void previewLoot(String account, Map<String, String> raw,
 			java.util.function.Consumer<com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview> result) { result.accept(null); }
 	default void saveLoot(String account, com.feralenterprises.raccoon.playtest.r02.host.RuneLiteLootArchive.Preview preview,
@@ -85,6 +87,7 @@ public interface ActivityFeed {
 		public final List<String> notes;
 		public final Long attributedXp;
 		public final List<Row> observedLoot;
+		public final Map<Integer, Long> bossLoot;
 		public final int iconItemId;
 		/** The activity's engine identifier (for example {@code prison_of_raeun}); empty when the engine gave none. */
 		public final String activityId;
@@ -102,7 +105,13 @@ public interface ActivityFeed {
 
 		public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId,
 				String activityId, Course course, Long attributedXp, List<Row> observedLoot) {
-			this.attributedXp = attributedXp;
+            this(account, title, state, active, rows, notes, iconItemId, activityId, course, attributedXp, observedLoot, Map.of());
+        }
+
+        public View(String account, String title, String state, boolean active, List<Row> rows, List<String> notes, int iconItemId,
+                String activityId, Course course, Long attributedXp, List<Row> observedLoot, Map<Integer, Long> bossLoot) {
+            this.bossLoot = Map.copyOf(bossLoot);
+            this.attributedXp = attributedXp;
 			this.observedLoot = List.copyOf(observedLoot);
 			this.account = Objects.requireNonNull(account);
 			this.title = title == null ? "" : title; this.state = state == null ? "" : state; this.active = active;
@@ -115,9 +124,9 @@ public interface ActivityFeed {
 			View v = (View) o;
 			return account.equals(v.account) && title.equals(v.title) && state.equals(v.state) && active == v.active && rows.equals(v.rows)
 				&& notes.equals(v.notes) && iconItemId == v.iconItemId && activityId.equals(v.activityId) && Objects.equals(course, v.course)
-				&& Objects.equals(attributedXp, v.attributedXp) && observedLoot.equals(v.observedLoot);
+				&& Objects.equals(attributedXp, v.attributedXp) && observedLoot.equals(v.observedLoot) && bossLoot.equals(v.bossLoot);
 		}
-		@Override public int hashCode() { return Objects.hash(account, title, state, active, rows, notes, iconItemId, activityId, course, attributedXp, observedLoot); }
+		@Override public int hashCode() { return Objects.hash(account, title, state, active, rows, notes, iconItemId, activityId, course, attributedXp, observedLoot, bossLoot); }
 	}
 
 	/**

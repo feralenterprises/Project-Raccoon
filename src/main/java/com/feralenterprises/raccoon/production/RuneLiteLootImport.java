@@ -54,7 +54,8 @@ final class RuneLiteLootImport {
             feed.previewLoot(account, first.rows, preview -> {
                 if (!parent.isShowing() || fence.getAsLong() != first.fence) { pending = false; return; }
                 if (preview == null || preview.rows().isEmpty()) {
-                    done(parent, "No supported NPC or event loot sources are available to import.");
+                    done(parent, preview == null ? "Loot Tracker snapshot could not be read."
+                        : "No supported loot sources.\n" + preview.results(feed.importedLoot(account), false));
                     return;
                 }
                 JOptionPane confirm = new JOptionPane(
@@ -74,11 +75,11 @@ final class RuneLiteLootImport {
                         return;
                     }
                     java.util.function.BooleanSupplier current = () -> fence.getAsLong() == requested;
+                    var prior = feed.importedLoot(account);
                     feed.saveLoot(account, preview.confirmed(account, current), current, ok -> {
                         if (!current.getAsBoolean()) { pending = false; return; }
-                        done(parent, ok ? "Retained Loot Tracker sources imported."
-                            : "Import blocked. Check for missing sources, reduced counts or unavailable saved data. "
-                            + "Reload the profile and retry.");
+                        String status = ok ? "Loot Tracker import complete." : "Import blocked. Saved history was retained.";
+                        done(parent, status + "\n" + preview.results(prior, ok));
                     });
                 });
             });

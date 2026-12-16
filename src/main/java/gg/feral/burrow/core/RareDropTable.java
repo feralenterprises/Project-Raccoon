@@ -17,7 +17,13 @@ import java.util.*;
 public final class RareDropTable {
     private RareDropTable() {}
     public static final String READ_DATE = "2026-10-31/11-01";
-    public static String readDate(String boss) { return "Scurrius".equals(boss)?"2026-11-14":"Zulrah".equals(boss)?"2026-11-07":READ_DATE; }
+    private static final Set<String> DECEMBER_REVIEW = Set.of("Brutus", "Nex", "The Nightmare", "Doom of Mokhaiotl",
+        "Abyssal Sire", "The Mimic", "Grotesque Guardians", "Phosani's Nightmare");
+    public static String readDate(String boss) {
+        if (DECEMBER_REVIEW.contains(boss)) return "2026-12-16";
+        if ("Scurrius".equals(boss)) return "2026-11-14";
+        return "Zulrah".equals(boss) ? "2026-11-07" : READ_DATE;
+    }
     /** Known common Collection Log entries excluded from the rare-drop probability pool. */
     public static Set<Integer> commonLogItems(String encounter) {
         return "Zulrah".equals(encounter)?Set.of(12934,12938):Set.of(); // scales, Zul-andra teleport
@@ -259,6 +265,10 @@ public final class RareDropTable {
             .t(25524,"Jar of smoke",1,2000).t(12648,"Pet smoke devil",1,3000).done();
         b("Abyssal Sire","Abyssal_Sire")
             .u("pre-roll",1,13273,"Unsired",1,100)
+            .u("offering",1,13265,"Abyssal dagger",26,128,
+                "Per Unsired offering. Chance is 26/123 if the pet is removed from the table.")
+            .u("offering",1,13262,"Abyssal orphan",5,128,
+                "Per Unsired offering when eligible for the pet. Ownership and reclaim status affect eligibility.")
             .notModelled("Bludgeon pieces, Abyssal dagger and the pet come from offering the Unsired, not from the kill").done();
         b("Araxxor","Araxxor").note("1/150 to roll the unique table from the main drop.")
             .u("main",1,29799,"Araxyte fang",1,600).u("main",1,29786,"Jar of venom",1,1500)
@@ -359,10 +369,39 @@ public final class RareDropTable {
         moon("Eclipse Moon",new Object[][]{{29000,"Eclipse atlatl"},{29010,"Eclipse moon helm"},{29004,"Eclipse moon chestplate"},{29007,"Eclipse moon tassets"}});
         moon("Blood Moon",new Object[][]{{28997,"Dual macuahuitl"},{29028,"Blood moon helm"},{29022,"Blood moon chestplate"},{29025,"Blood moon tassets"}});
         moon("Blue Moon",new Object[][]{{28988,"Blue moon spear"},{29019,"Blue moon helm"},{29013,"Blue moon chestplate"},{29016,"Blue moon tassets"}});
-        BOSS_NOTES.put("The Nightmare","Group MVP/contribution mechanics: not modelled");
-        BOSS_NOTES.put("Nex","Contribution-based uniques: not modelled");
-        BOSS_NOTES.put("Doom of Mokhaiotl","Unique and pet rates change with delve level: not modelled");
-        BOSS_NOTES.put("The Mimic","Rewards depend on casket tier and attempt number: not modelled");
+        // Conditional references reviewed 2026-12-16. No account historical model consumes these rates.
+        String nexShare = "Full contribution reference. Actual odds depend on personal contribution and MVP status.";
+        b("Nex", "Nex").note("The unique roll is weighted by contribution. Nexling uses a separate roll.")
+            .u("unique",1,26370,"Ancient hilt",1,516,nexShare)
+            .u("unique",1,26372,"Nihil horn",1,258,nexShare)
+            .u("unique",1,26376,"Torva full helm (damaged)",1,258,nexShare)
+            .u("unique",1,26378,"Torva platebody (damaged)",1,258,nexShare)
+            .u("unique",1,26380,"Torva platelegs (damaged)",1,258,nexShare)
+            .u("unique",1,26235,"Zaryte vambraces",1,172,nexShare)
+            .t(26348,"Nexling",1,500,nexShare).done();
+        String nightmareTeam = "Base encounter rate. Party size affects the extra rolls, and contribution affects personal rewards.";
+        b("The Nightmare", "The_Nightmare")
+            .note("Equipment and orb tables are separate. A sufficiently large team can receive extra rolls.")
+            .u("staff",1,24422,"Nightmare staff",1,300,nightmareTeam)
+            .u("staff",1,24419,"Inquisitor's great helm",1,420,nightmareTeam)
+            .u("staff",1,24420,"Inquisitor's hauberk",1,420,nightmareTeam)
+            .u("staff",1,24421,"Inquisitor's plateskirt",1,420,nightmareTeam)
+            .u("staff",1,24417,"Inquisitor's mace",1,750,nightmareTeam)
+            .u("orb",1,24517,"Eldritch orb",1,960,nightmareTeam)
+            .u("orb",1,24511,"Harmonised orb",1,960,nightmareTeam)
+            .u("orb",1,24514,"Volatile orb",1,960,nightmareTeam)
+            .t(24491,"Little nightmare",1,800,
+                "Solo base. Two, three and four players use 1/1,600, 1/2,400 and 1/3,200. Five or more use a 1/4,000 base.").done();
+        b("Doom of Mokhaiotl", "Doom_of_Mokhaiotl")
+            .note("The rates shown are for the first eligible delve. Deeper delves have different rates.")
+            .t(31109,"Mokhaiotl cloth",1,2500,"At delve 2. Delve 3: 1/2,000. Delve 4: 1/1,350. Delves 5–9+: 1/810, 1/765, 1/720, 1/630, 1/540.")
+            .t(31115,"Eye of Ayak (uncharged)",1,2000,"At delve 3. Delve 4: 1/1,350. Delves 5–9+: 1/810, 1/765, 1/720, 1/630, 1/540.")
+            .t(31088,"Avernic treads",1,1350,"At delve 4. Delves 5–9+: 1/810, 1/765, 1/720, 1/630, 1/540.")
+            .notModelled("Delve-level distributions and deeper-roll rates are required for historical odds.").done();
+        b("The Mimic", "The_Mimic")
+            .t(23185,"Ring of 3rd Age",6,228,
+                "First-attempt master casket. Later master attempts use 6/240. Elite first attempt uses 6/250 and later elite attempts use 6/264.")
+            .notModelled("Historical odds require casket tiers and attempt outcomes.").done();
     }
 
     // ---- BF-M1: the Gauntlet Reward Chest (OSRS Wiki The_Gauntlet + Enhanced_crystal_weapon_seed, read 2026-11-12) ----
@@ -442,7 +481,7 @@ public final class RareDropTable {
     // Bottomless milk bucket infobox, read 2026-11-01). The table previously held 33089, the FULL form, which the log never
     // draws, so the unlocked bucket could never match. 33089 is kept as a reviewed equivalent (same item, filled state).
     // Cow slippers: OSRS Wiki infobox lists variant ids 33093, 33096, 33097, 33098 for the same item (read 2026-11-01).
-    private static final Map<Integer,Set<Integer>> EQUIVALENT_IDS = Map.of(33091, Set.of(33089), 33093, Set.of(33096, 33097, 33098));
+    private static final Map<Integer,Set<Integer>> EQUIVALENT_IDS = Map.of(33091, Set.of(33089), 33093, Set.of(33096, 33097, 33098, 33099));
     /** Drop keys that existed in saved settings before an ID correction, mapped to the corrected key. */
     private static final Map<String,String> LEGACY_KEYS = Map.of("brutus:33089", "brutus:33091");
     /** The drop's own id plus reviewed same-item variants (for Collection Log / ownership matching only). */

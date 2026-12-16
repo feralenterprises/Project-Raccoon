@@ -48,6 +48,8 @@ public interface DropOdds {
 		public final String byKc;
 		public final List<String> includedDrops;
 		public final String eligibleRollRate;
+		public final String expected;
+		public final String nextEligible;
 
 		public Result(String byKc, List<String> includedDrops) {
 			this(byKc, includedDrops, "");
@@ -58,7 +60,14 @@ public interface DropOdds {
 		}
 
 		public Result(String byKc, List<String> includedDrops, String eligibleRollRate, List<String> keys, Targets targets) {
-			this.keys = List.copyOf(keys);
+			this(byKc, includedDrops, eligibleRollRate, keys, targets, "", "");
+        }
+
+        public Result(String byKc, List<String> includedDrops, String eligibleRollRate, List<String> keys, Targets targets,
+                String expected, String nextEligible) {
+            this.expected = expected;
+            this.nextEligible = nextEligible;
+            this.keys = List.copyOf(keys);
 			this.targets = targets;
 			this.byKc = byKc;
 			this.eligibleRollRate = eligibleRollRate;
