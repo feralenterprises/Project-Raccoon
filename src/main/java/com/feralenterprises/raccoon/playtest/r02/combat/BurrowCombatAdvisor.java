@@ -291,7 +291,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	// ------------------------------------------------------------------ Best in Bank
 
 	@Override
-	public boolean supports(String encounter, String style) { return method(encounter, style) != null || notViable(encounter, style) != null; }
+	public boolean supports(String encounter, String style) { return method(encounter, style) != null; }
 
 	@Override public DropOdds dropOdds() { return BurrowDropOdds::byKills; }
 

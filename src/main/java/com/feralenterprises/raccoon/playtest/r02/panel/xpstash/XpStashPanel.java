@@ -156,7 +156,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 		Integer projected = r.projectedLevel();
 		c.addAll(line("Current level", XpEngine.money(r.currentLevel)), line("Account XP", XpEngine.money(r.currentXp)),
 			line("Projected level", XpEngine.money(projected)), line("Projected XP", XpEngine.money(r.projectedXp)),
-			line("Banked XP", XpEngine.money(r.total)));
+			line("Trainable now", XpEngine.money(r.trainable)), line("Additional potential XP", XpEngine.money(r.potential)));
 		if (projected != null && projected < 99)
 			c.addAll(line("XP to level " + (projected + 1), XpEngine.money(XpEngine.threshold(projected + 1) - r.projectedXp), "xp-next-level"));
 		else if (projected != null) c.addAll(text("xp-next-level", "Projected to reach the level cap."));
@@ -371,7 +371,7 @@ final class XpStashPanel extends StackPanel implements Disposable {
 	private void options(FixtureSnapshot s) {
 		Card src = new Card(uiContext, "Resource sources");
 		src.setName("xp-sources");
-		String[][] labels = {{"bank", "Bank"}, {"vault", "Seed vault"}, {"inventory", "Inventory"}, {"bag", "Looting bag"}};
+		String[][] labels = {{"bank", "Bank"}, {"vault", "Seed vault"}, {"inventory", "Inventory"}, {"bag", "Looting bag"}, {"potions", "Potion storage"}};
 		for (String[] l : labels) {
 			String key = l[0];
 			boolean selected = Boolean.TRUE.equals(o.sources.get(key));

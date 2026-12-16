@@ -1175,7 +1175,7 @@ default: throw new IncompatibleClassChangeError();
                 }
                 continue;
             }
-            int itemId = reviewed.map(NamedVariantRules.Hit::itemId).orElse(planned.id());
+            int itemId = reviewed.map(NamedVariantRules.Hit::itemId).orElse(ItemVariantPolicy.ownedLootingBag(planned.id(), remaining));
             int exact=remaining.getOrDefault(itemId,0);
             boolean membersBlocked=!switchItem && !ctx.membersEquipmentAllowedFor(boss)
                 && gg.feral.burrow.inventory.SupplyCatalog.membersConsumable(planned.id());
@@ -1183,7 +1183,8 @@ default: throw new IncompatibleClassChangeError();
                 allocate(remaining,itemId,need);
                 if(!switchItem && gg.feral.burrow.inventory.SupplySubstitutes.crossStyleBoost(itemId,offensive))
                     styleNotes.add("Inventory: "+planned.name()+" packed for its Defence boost only; its other boost does not apply to "+profile.style());
-                Item shown = reviewed.map(hit -> new Item(hit.itemId(), hit.ownedName(), need)).orElse(planned);
+                Item shown = itemId == planned.id() ? planned : new Item(itemId,
+                    reviewed.map(NamedVariantRules.Hit::ownedName).orElse(planned.name()), need);
                 SupplyStatus st=switchItem?SupplyStatus.SWITCH_OWNED:SupplyStatus.STOCKED;
                 String note=reviewed.map(NamedVariantRules.Hit::note).orElse(switchItem?"Owned switch":"Stocked");
                 // #296: a reviewed route tool is carried to reach the boss, not to fight it; say so.

@@ -94,7 +94,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	private final Map<Encounter, IndexRow> indexRows = new LinkedHashMap<>();
 	// Portrait and style derivatives are owned by this scoped page.
 	private final Map<BufferedImage, Map<Dimension, Icon>> scaledArt = new IdentityHashMap<>();
-	private int defeated = -1, atZero = -1;
+	private int defeated = -1, atZero = -1, savedCounts = -1;
 	private List<Object> detailEvidence;
 	private Category category = Category.ALL;
 	private Sort sort = Sort.EASY;
@@ -273,17 +273,19 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private void refreshIndex() {
-		int done = 0, zero = 0;
+		int done = 0, zero = 0, saved = 0;
 		for (Encounter e : catalog.encounters()) {
 			Evidence<Integer> kc = kc(e);
 			IndexRow row = indexRows.get(e);
 			if (row != null) row.refresh(kc);
-			if (current(kc)) {
+			if (kc.status() == EvidenceStatus.STALE && kc.hasValue()) saved++;
+			if (current(kc) || kc.status() == EvidenceStatus.STALE && kc.hasValue()) {
 				if (kc.value() == 0) zero++;
 				else done++;
 			}
 		}
-		if (done == defeated && zero == atZero) return;
+		if (done == defeated && zero == atZero && saved == savedCounts) return;
+		savedCounts = saved;
 		defeated = done;
 		atZero = zero;
 		int total = catalog.encounters().size();
@@ -295,6 +297,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 		if (noCounts) totals.add(note(ui, "No kill counts observed"));
 		else {
 			// CHR-002: two short lines instead of one long line that clipped at sidebar width.
+			if (saved > 0) totals.add(note(ui, saved + " saved counts"));
 			totals.add(note(ui, zero + " at 0 KC"));
 			totals.add(note(ui, unknown + " with unknown KC"));
 		}

@@ -401,6 +401,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 		int rank;
 		switch (r.readiness) {
 			case READY: rank = 0; break;
+			case EXPERIENCED:
+				rank = checked.containsKey(r.entry.key) && checked.get(r.entry.key).verifiedReady() ? 0 : 1;
+				break;
 			case FIT: rank = 1; break;
 			case REACH: rank = 2; break;
 			case PREPARE: rank = 4; break;

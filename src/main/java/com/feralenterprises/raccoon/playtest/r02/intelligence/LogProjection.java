@@ -43,8 +43,8 @@ public final class LogProjection {
 				kills.computeIfAbsent(mapped, ignored -> new ArrayList<>()).add(row);
 			}
 		}
-		// Hiscores is a separate, potentially delayed source: it never replaces a current in-game observation
-		// or a higher saved absolute count. A conflict among current native observations stays unknown.
+		// Hiscores is a separate, potentially delayed source: a later calibrated lifetime count can advance a matching encounter.
+		// A delayed lower value cannot undo an observed kill. A conflict among current native observations stays unknown.
 		Map<String, List<Evidence<Long>>> calibration = new HashMap<>();
 		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.HISCORE_KC).entrySet()) {
 			String mapped = reviewedKills.get(entry.getKey());
@@ -60,8 +60,8 @@ public final class LogProjection {
 			Evidence<Long> baseline = calibration.containsKey(key) ? newestCount(calibration.get(key)) : Evidence.unknown();
 			if (kills.containsKey(key) && !nativeRow.hasValue()) continue;
 			Evidence<Long> row = nativeRow;
-			if (baseline.hasValue() && (!row.hasValue() || (row.status() == EvidenceStatus.STALE
-					&& baseline.value() >= row.value()))) row = baseline;
+			if (baseline.hasValue() && (!row.hasValue() || (baseline.status() != EvidenceStatus.STALE || row.status() == EvidenceStatus.STALE)
+					&& baseline.observedAt() != null && row.observedAt() != null && baseline.observedAt().isAfter(row.observedAt()) && baseline.value() >= row.value())) row = baseline;
 			if (!row.hasValue()) continue;
 			int value = row.value().intValue();
 			builder.officialKc(key, row.status() == EvidenceStatus.STALE

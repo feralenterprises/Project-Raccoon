@@ -273,11 +273,7 @@ public final class RuneLiteAccountObserver {
 		if (event.getType() != ChatMessageType.GAMEMESSAGE) return List.of();
 		String name = NativeLogReaders.collectionUnlock(event.getMessage());
 		if (name == null) return List.of();
-		try {
-			if (client.getVarbitValue(VarbitID.OPTION_COLLECTION_NEW_ITEM) != 1) return List.of();
-		} catch (RuntimeException unreadable) {
-			return List.of();
-		}
+		// The personal game message itself witnesses this unlock, including when popup and chat are both enabled.
 		published = true;
 		return List.of(delta(Source.COLLECTION_LOG, State.INCOMPLETE, now, "Game chat Collection Log notice",
 			Map.of("name:" + name.toLowerCase(java.util.Locale.ROOT), name), Set.of()),

@@ -75,6 +75,14 @@ public final class ItemVariantPolicy {
     static final int[] RING_IMBUED = {11773, 25264, 26770};
     static final int[] RING_NEVER = {6737, 23595};
 
+    /** Match the physical bag for supplies, preserving its observed open or closed state. */
+    public static int ownedLootingBag(int planned, java.util.Map<Integer,Integer> stock) {
+        if (planned != 11941 && planned != 22586) return planned;
+        if (stock.getOrDefault(planned, 0) > 0) return planned;
+        int alternate = planned == 11941 ? 22586 : 11941;
+        return stock.getOrDefault(alternate, 0) > 0 ? alternate : planned;
+    }
+
     /** Variants whose automatic Bank Tags substitution needs verified positive observations. */
     public static boolean isGovernedVariant(int planId) {
         return in(GLORY_UNCHARGED, planId) || in(GLORY_CHARGED, planId)
