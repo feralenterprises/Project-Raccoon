@@ -397,6 +397,7 @@ public final class RareDropTable {
             .t(31109,"Mokhaiotl cloth",1,2500,"At delve 2. Delve 3: 1/2,000. Delve 4: 1/1,350. Delves 5–9+: 1/810, 1/765, 1/720, 1/630, 1/540.")
             .t(31115,"Eye of Ayak (uncharged)",1,2000,"At delve 3. Delve 4: 1/1,350. Delves 5–9+: 1/810, 1/765, 1/720, 1/630, 1/540.")
             .t(31088,"Avernic treads",1,1350,"At delve 4. Delves 5–9+: 1/810, 1/765, 1/720, 1/630, 1/540.")
+             .t(31130,"Dom",1,1000,"At delve 6. Delves 7, 8 and 9+ use 1/750, 1/500 and 1/250.")
             .notModelled("Delve-level distributions and deeper-roll rates are required for historical odds.").done();
         b("The Mimic", "The_Mimic")
             .t(23185,"Ring of 3rd Age",6,228,

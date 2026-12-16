@@ -46,8 +46,12 @@ public final class AccountReads {
 				slots = new java.util.ArrayList<>(c.getItems().length);
 				for (Item i : c.getItems()) {
 					if (i == null) { slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(-1, 0, true)); continue; }
-					boolean def = i.getId() <= 0 || i.getQuantity() <= 0 || items.getItemComposition(i.getId()) != null;
-					slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(i.getId(), i.getQuantity(), def));
+					boolean populated = i.getId() > 0 && i.getQuantity() > 0;
+                    var definition = populated ? items.getItemComposition(i.getId()) : null;
+                    // Placeholders still occupy a native slot, but they never contribute physical stock.
+                    slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(
+                        i.getId(), i.getQuantity(), !populated || definition != null,
+                        definition != null && definition.getPlaceholderTemplateId() > 0));
 				}
 			}
 			int tabs = 0;

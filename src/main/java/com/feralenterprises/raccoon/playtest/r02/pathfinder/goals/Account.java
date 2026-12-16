@@ -145,7 +145,7 @@ public final class Account {
 	 */
 	public long ownedNow(List<Integer> ids) {
 		long n = 0;
-		for (int id : ids) {
+		for (int id : requirementIds(ids)) {
 			if (bank != null && bankComplete) n += bank.getOrDefault(id, 0L);
 			if (carried != null && carriedComplete) n += carried.getOrDefault(id, 0L);
 		}
@@ -165,10 +165,16 @@ public final class Account {
 	public Long owned(List<Integer> ids) {
 		if (bank == null && carried == null) return null;
 		long n = 0;
-		for (int id : ids) {
+		for (int id : requirementIds(ids)) {
 			if (bank != null) n += bank.getOrDefault(id, 0L);
 			if (carried != null) n += carried.getOrDefault(id, 0L);
 		}
 		return n;
 	}
+    private static java.util.Set<Integer> requirementIds(List<Integer> ids) {
+        java.util.Set<Integer> variants = new java.util.LinkedHashSet<>(ids);
+        for (int id : ids) variants.addAll(gg.feral.burrow.bib.MagicWeaponRules.family(id));
+        return variants;
+    }
+
 }

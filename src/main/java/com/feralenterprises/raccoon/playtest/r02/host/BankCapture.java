@@ -36,8 +36,15 @@ public final class BankCapture {
 	/** One raw bank slot: id, quantity and whether its item definition was readable. */
 	public static final class Slot {
 		final int id, quantity;
-		final boolean definitionOk;
-		public Slot(int id, int quantity, boolean definitionOk) { this.id = id; this.quantity = quantity; this.definitionOk = definitionOk; }
+		final boolean definitionOk, placeholder;
+		public Slot(int id, int quantity, boolean definitionOk) { this(id, quantity, definitionOk, false); }
+
+        public Slot(int id, int quantity, boolean definitionOk, boolean placeholder) {
+            this.id = id;
+            this.quantity = quantity;
+            this.definitionOk = definitionOk;
+            this.placeholder = placeholder;
+        }
 	}
 
 	/** Raw client facts for one read (client thread). {@code slots} null: the container is missing or unfilled. */
@@ -125,7 +132,7 @@ public final class BankCapture {
 
 	private static Map<Integer, Long> usable(List<Slot> slots) {
 		Map<Integer, Long> m = new LinkedHashMap<>();
-		for (Slot s : slots) if (s != null && s.id > 0 && s.quantity > 0 && s.id != FILLER) m.merge(s.id, (long) s.quantity, Long::sum);
+		for (Slot s : slots) if (s != null && s.id > 0 && s.quantity > 0 && s.id != FILLER && !s.placeholder) m.merge(s.id, (long) s.quantity, Long::sum);
 		return m;
 	}
 

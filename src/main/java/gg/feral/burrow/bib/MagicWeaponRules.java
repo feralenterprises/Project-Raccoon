@@ -18,7 +18,8 @@ public final class MagicWeaponRules
 	{
 	}
 
-	private static List<Integer> family(int id)
+	/** Exact physical variants eligible to satisfy a charged trident requirement. */
+    public static List<Integer> family(int id)
 	{
 		return SEAS_IDS.contains(id) ? SEAS_IDS : SWAMP_IDS.contains(id) ? SWAMP_IDS : List.of();
 	}
