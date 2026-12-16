@@ -68,6 +68,11 @@ public final class AccountPublication {
 		synchronized (this) { return accepted && !retired; }
 	}
 
+    com.feralenterprises.raccoon.playtest.r02.fixture.Evidence<?> tearsReadiness() {
+        requireConsumer();
+        return ledger.rows(AccountObservation.Source.TEARS_READINESS).get("journal");
+    }
+
 	/** Immutable in-memory transfer for the existing background account-store worker. */
 	public synchronized java.util.Optional<AccountHistory> history() {
 		requireConsumer();

@@ -10,7 +10,7 @@ import java.util.Set;
 public final class AccountObservation {
 	public enum Source { ACCOUNT_TYPE, QUESTS, DIARIES, SLAYER, COLLECTION_LOG, OFFICIAL_KC, HISCORE_KC, MANUAL_KC, COMBAT_ACHIEVEMENTS, COLLECTION_LOG_FULL, COLLECTION_LOG_SYNC,
 		/** The active spellbook: current-only evidence, never written to the account history. */
-		SPELLBOOK }
+		SPELLBOOK, TEARS_READINESS }
 	public enum State { VERIFIED, INCOMPLETE, STALE, UNAVAILABLE }
 
 	private final AccountScope scope;

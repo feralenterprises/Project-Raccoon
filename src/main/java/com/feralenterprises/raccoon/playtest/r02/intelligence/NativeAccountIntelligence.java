@@ -225,7 +225,10 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (b == null || !b.scope.equals(scope) || b.generation != generation) return false;
 		if (!b.bridge.project(builder, generation)) return false;
 		Instant now = Instant.now();
-		builder.maintenance(maintenance.forAccount(b.hash, now));
+		var storedTears = b.bridge.tearsReadiness();
+        builder.maintenance(maintenance.forAccount(b.hash, now,
+            storedTears != null && (storedTears.status() == com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.STALE
+                || now.isAfter(storedTears.observedAt().plus(java.time.Duration.ofDays(1)))) ? storedTears : null));
 		b.worker.checkpoint(now, false);
 		return true;
 	}
@@ -330,6 +333,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		}
 		Instant now = Instant.now();
 		if (maintenance.tick(now)) signalMaintenance();
+        recordTears();
 		events.tick(now);
 		Binding request=collectionRequest.getAndSet(null);
 		if (request != null && loggedIn && request.hash == h && !request.bridge.retired())
@@ -390,7 +394,10 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event) {
-		if (event != null && maintenance.varChanged(event.getVarpId(), event.getVarbitId())) signalMaintenance();
+		if (event != null && maintenance.varChanged(event.getVarpId(), event.getVarbitId())) {
+            recordTears();
+            signalMaintenance();
+        }
 		events.onVarbitChanged(event);
 	}
 
@@ -406,6 +413,18 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		if (event != null && maintenance.chat(event.getType(), event.getName(), event.getMessage(), Instant.now())) signalMaintenance();
 		events.onChatMessage(event);
 	}
+
+    private void recordTears() {
+        Binding binding = calibrationBinding;
+        var row = maintenance.tearsReading(hash);
+        if (binding == null || binding.hash != hash || row == null || row == binding.lastTears) return;
+        var delta = new AccountObservation(binding.scope, hash, AccountObservation.Source.TEARS_READINESS,
+            AccountObservation.State.VERIFIED, ++binding.tearsSequence, row.observedAt(), Map.of("journal", row), Set.of());
+        if (binding.bridge.offer(List.of(delta))) {
+            binding.lastTears = row;
+            signalMaintenance();
+        }
+    }
 
 	private void signalMaintenance() {
 		if (!refreshQueued.compareAndSet(false, true)) return;
@@ -440,7 +459,9 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		final long hash;
 		final AccountPublication bridge;
 		final AccountHistoryWorker worker;
-		long manualSequence; // EDT only; independent manual source
+		long tearsSequence;
+        com.feralenterprises.raccoon.playtest.r02.fixture.Evidence<String> lastTears;
+        long manualSequence; // EDT only; independent manual source
 
 		Binding(AccountScope scope, int generation, long hash, AccountPublication bridge, AccountHistoryWorker worker) {
 			this.scope = scope;

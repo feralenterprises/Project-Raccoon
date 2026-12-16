@@ -112,6 +112,7 @@ final class HomeReminders {
 		switch (claim.confidence) {
 			case VERIFIED: confidence = "Verified"; break;
 			case ESTIMATED: confidence = "Estimated"; break;
+			case SAVED: confidence = "Last observed"; break;
 			default: confidence = "Manually confirmed"; break;
 		}
 		if (claim.nextCheck != null && claim.nextCheck.isAfter(now)) {
@@ -120,7 +121,8 @@ final class HomeReminders {
 				: " Check again in " + (minutes / 60) + "h " + (minutes % 60) + "m.";
 		}
 		int priority = claim.status == AccountMaintenance.Status.AVAILABLE
-			&& claim.confidence != AccountMaintenance.Confidence.ESTIMATED ? 1 : 2;
+			&& claim.confidence != AccountMaintenance.Confidence.ESTIMATED
+            && claim.confidence != AccountMaintenance.Confidence.SAVED ? 1 : 2;
 		return new Row(title, cadence + " · " + state + " · " + confidence, detail + " " + claim.evidence, itemId, priority);
 	}
 

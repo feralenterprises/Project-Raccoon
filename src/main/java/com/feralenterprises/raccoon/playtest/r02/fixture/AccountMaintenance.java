@@ -10,7 +10,7 @@ public final class AccountMaintenance {
 		Evidence.unknown(), Evidence.unknown(), Evidence.unknown());
 
 	public enum Benefit { BATTLESTAVES, FLAX, WILDERNESS_RUNES, TEARS_OF_GUTHIX }
-	public enum Confidence { VERIFIED, ESTIMATED, MANUALLY_CONFIRMED }
+	public enum Confidence { VERIFIED, ESTIMATED, MANUALLY_CONFIRMED, SAVED }
 	public enum Status { AVAILABLE, CLAIMED, COOLDOWN, INELIGIBLE }
 
 	public static final class Claim {
