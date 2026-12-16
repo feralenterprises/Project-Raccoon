@@ -79,13 +79,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	public BurrowCombatAdvisor(BiConsumer<String, String> record) { this(record, null); }
 
 	public BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir) {
-		this(record, loadoutDir, null, new java.util.HashMap<>());
+		this(record, loadoutDir, null, new java.util.HashMap<>(), new java.util.HashMap<>());
 	}
 
 	@Override public CombatAdvisor bountyPlanner() {
 		// Separate worker and evidence generation so a background scan cannot cancel a live Outfitter request.
 		// Preferences are still loaded once by the host advisor. Both read switch limits on the EDT.
-		return new BurrowCombatAdvisor(record, null, null, limits);
+		return new BurrowCombatAdvisor(record, null, null, limits, supplyExclusions);
 	}
 
 	public interface LoadoutFiles {
@@ -98,12 +98,13 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	}
 
 	public static BurrowCombatAdvisor usingFiles(BiConsumer<String, String> record, LoadoutFiles files) {
-		return new BurrowCombatAdvisor(record, null, Objects.requireNonNull(files), new java.util.HashMap<>());
+		return new BurrowCombatAdvisor(record, null, Objects.requireNonNull(files), new java.util.HashMap<>(), new java.util.HashMap<>());
 	}
 
 	private BurrowCombatAdvisor(BiConsumer<String, String> record, Path loadoutDir, LoadoutFiles files,
-			Map<String, Map<String, Integer>> limits) {
+			Map<String, Map<String, Integer>> limits, Map<String, java.util.Set<String>> supplyExclusions) {
 		this.limits = limits;
+		this.supplyExclusions = supplyExclusions;
 		this.record = Objects.requireNonNull(record);
 		this.loadoutDir = loadoutDir;
 		this.files = files;
@@ -318,6 +319,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 	 * as a global override (migration of those values is an owner decision; see the BIB-003 decision package).
 	 */
 	private final Map<String, Map<String, Mode>> objectives = new java.util.HashMap<>();
+	private final Map<String, java.util.Set<String>> supplyExclusions;
 	/** BIB-003.2: switch limits per account, then per boss (EDT only); absent = no limit. Read and saved with objectives. */
 	private final Map<String, Map<String, Integer>> limits;
 	private final java.util.Set<String> objectiveReads = new java.util.HashSet<>();
@@ -340,13 +342,20 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		try { io.execute(() -> {
 			Map<String, Mode> read;
 			Map<String, Integer> readLimits;
-			try { String text = readFile(store); read = parseObjectives(text); readLimits = parseSwitchLimits(text); }
+			java.util.Set<String> excluded;
+			try {
+				String text = readFile(store);
+				read = parseObjectives(text);
+				readLimits = parseSwitchLimits(text);
+				excluded = parseExcludedSupplies(text);
+			}
 			catch (RuntimeException e) {
 				record.accept("combat", "Best in Bank objectives unreadable (" + e.getClass().getSimpleName() + "); Balanced, no switch limit");
-				read = new java.util.HashMap<>(); readLimits = new java.util.HashMap<>();
+				read = new java.util.HashMap<>(); readLimits = new java.util.HashMap<>(); excluded = java.util.Set.of();
 			}
 			Map<String, Mode> m = read;
 			Map<String, Integer> l = readLimits;
+			java.util.Set<String> savedExclusions = excluded;
 			SwingUtilities.invokeLater(() -> {
 				objectiveReads.remove(key);
 				if (closed) return;
@@ -354,6 +363,7 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 				m.forEach(mine::putIfAbsent); // a choice made while reading wins
 				Map<String, Integer> myLimits = limits.computeIfAbsent(key, k -> new java.util.HashMap<>());
 				l.forEach(myLimits::putIfAbsent);
+				supplyExclusions.putIfAbsent(key, savedExclusions);
 				loaded.run();
 			});
 		}); } catch (java.util.concurrent.RejectedExecutionException stopped) { objectiveReads.remove(key); }
@@ -366,6 +376,39 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		objectives.computeIfAbsent(key, k -> new java.util.HashMap<>()).put(encounter, mode);
 		record.accept("combat", "Best in Bank objective: " + mode.label);
 		save(key, store, done);
+	}
+
+	@Override public java.util.Set<String> excludedSupplies(String account) {
+		return account == null ? java.util.Set.of() : supplyExclusions.getOrDefault(account, java.util.Set.of());
+	}
+
+	@Override public void excludeSupply(FixtureSnapshot snapshot, String family, boolean exclude, Runnable changed) {
+		if (!SwingUtilities.isEventDispatchThread()) throw new IllegalStateException("EDT only");
+		if (!storesSettings() || !snapshot.scope().live() || objective(snapshot.scope().account(), "") == null
+				|| !gg.feral.burrow.inventory.SupplyCatalog.family(family).filter(gg.feral.burrow.inventory.SupplyCatalog::canExclude).isPresent()) return;
+		String key = snapshot.scope().account();
+		java.util.Set<String> items = new java.util.TreeSet<>(excludedSupplies(key));
+		if (!(exclude ? items.add(family) : items.remove(family))) return;
+		supplyExclusions.put(key, java.util.Set.copyOf(items));
+		changed.run();
+		save(key, objectiveStore(key), () -> { });
+	}
+
+	static java.util.Set<String> parseExcludedSupplies(String saved) {
+		if (saved == null) return java.util.Set.of();
+		java.util.Set<String> out = new java.util.TreeSet<>();
+		for (String line : saved.split("\n")) {
+			if (!line.startsWith("@exclude\t")) continue;
+			String key = line.substring("@exclude\t".length());
+			if (gg.feral.burrow.inventory.SupplyCatalog.family(key).filter(gg.feral.burrow.inventory.SupplyCatalog::canExclude).isPresent())
+				out.add(key);
+		}
+		return java.util.Set.copyOf(out);
+	}
+
+	static boolean excluded(int id, java.util.Set<String> families) {
+		return gg.feral.burrow.inventory.SupplyCatalog.family(id).filter(gg.feral.burrow.inventory.SupplyCatalog::canExclude)
+			.map(family -> families.contains(family.key())).orElse(false);
 	}
 
 	// ------------------------------------------------------------------ WILD-001: Never Risk and GP-loss budget
@@ -545,7 +588,9 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 
 	/** Writes this account's objectives and switch limits (one line per boss) on the IO worker. */
 	private void save(String key, String store, Runnable done) {
-		String text = formatObjectives(objectives.getOrDefault(key, Map.of()), limits.getOrDefault(key, Map.of()));
+		StringBuilder document = new StringBuilder(formatObjectives(objectives.getOrDefault(key, Map.of()), limits.getOrDefault(key, Map.of())));
+		for (String family : new java.util.TreeSet<>(excludedSupplies(key))) document.append("@exclude\t").append(family).append('\n');
+		String text = document.toString();
 		try { io.execute(() -> {
 			try { writeFile(store, text); }
 			catch (RuntimeException e) { record.accept("combat", "Best in Bank objective not saved (" + e.getClass().getSimpleName() + ")"); }
@@ -702,15 +747,33 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		int limit = switchLimit(account.account(), encounter);
 		preloader.setAssumptions(preloader.assumptions().withSwitchLimit(encounter, limit));
 		Mode planned = mode;
+		java.util.Set<String> excluded = excludedSupplies(account.account());
 		preloader.request(new BestBankPreloader.Key(encounter, method, Tier.RECOMMENDED), prepared -> {
 			Plan plan = prepared.plan() == null ? null : labelled(convert(prepared.plan(), names, prePot(encounter, method, ev, ctx, names, prepared.plan())), planned);
 			if (plan == null) return;
+			Plan explained = explainExclusions(plan, excluded);
 			SwingUtilities.invokeLater(() -> {
 				// Fenced: the same account, the same evidence generation and the mode the request was made for.
 				if (!closed && account.equals(evidenceScope) && preloader.generation() == prepared.generation()
-						&& preloader.focus() == focus && preloader.assumptions().switchLimit(encounter) == limit) ready.accept(plan);
+						&& preloader.focus() == focus && preloader.assumptions().switchLimit(encounter) == limit
+						&& excluded.equals(excludedSupplies(account.account()))) ready.accept(explained);
 			});
 		});
+	}
+
+	private static Plan explainExclusions(Plan plan, java.util.Set<String> excluded) {
+		if (excluded.isEmpty()) return plan;
+		List<String> checks = new java.util.ArrayList<>(plan.checks);
+		java.util.Set<String> missing = new java.util.TreeSet<>();
+		for (Cell cell : plan.inventory) {
+			if (cell.kind == Cell.Kind.NOT_OWNED || cell.kind == Cell.Kind.UNKNOWN)
+				gg.feral.burrow.inventory.SupplyCatalog.family(cell.plannedId).filter(family -> excluded.contains(family.key()))
+					.ifPresent(family -> missing.add(family.name()));
+		}
+		if (missing.isEmpty()) return plan;
+		checks.add("Excluded supplies without a verified substitute · " + String.join(", ", missing));
+		return new Plan(plan.validity, plan.status, plan.headline, plan.trust, plan.method, plan.gear,
+			plan.inventory, plan.blockers, plan.readiness, checks, plan.shortages, plan.prePot, plan.switches, plan.swapSets);
 	}
 
 	/** Burrow's method for this encounter whose profile style matches R02's style (melee, ranged, magic), or null. */
@@ -781,7 +844,9 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		boolean carried = inv.state() == ContainerState.CURRENT && worn.state() == ContainerState.CURRENT;
 		Map<String, Integer> levels = levels(s);
 		// The same relevant-evidence key the Outfitter fences its plan with (an XP drop alone changes nothing).
-		List<Object> key = com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(s);
+		java.util.Set<String> excluded = excludedSupplies(s.scope().account());
+		List<Object> key = new java.util.ArrayList<>(com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.key(s));
+		key.add(excluded);
 		if (key.equals(evidenceKey)) return evidenceGeneration;
 		boolean saved = AccountStore.SAVED_SOURCE.equals(bank.source());
 		// Owner live audit 2026-12-12: with the bank open and its accepted read current (Account Intelligence's bankOpen),
@@ -796,9 +861,10 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 			bank.observedAt().toEpochMilli(), open, false, carried && !open ? System.currentTimeMillis() : 0L, carried);
 		AccountContext context = accountContext(s);
 		if (!s.scope().equals(evidenceScope)) preloader.clear();
-		preloader.observe(evidence, context, facts, names(s));
+		BankEvidence planningStock = excluded.isEmpty() ? evidence : evidence.excluding(id -> excluded(id, excluded));
+		preloader.observe(planningStock, context, facts, names(s));
 		evidenceGeneration = preloader.updateSlayerTask(assignment(s));
-		this.evidence = evidence;
+		this.evidence = planningStock;
 		this.context = context;
 		evidenceKey = key;
 		evidenceScope = s.scope();

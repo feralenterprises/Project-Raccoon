@@ -65,6 +65,9 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 	private final TextBlock effective;
 	private final TextBlock accountNotice;
 	private final StackPanel accountRows = new StackPanel(3);
+	private final StackPanel excludedSupplies = new StackPanel(3);
+	private String excludedAccount;
+	private java.util.Set<String> shownExclusions;
 	private final TextBlock skills, equipment, inventory, collection, bankMemory, activity, files;
 	private final Runnable clearAccount = () -> renderAccount(null);
 	private final PropertyChangeListener widthChanged = event -> refreshWidth();
@@ -153,6 +156,11 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 
 		wilderness = context.wildernessSettings();
 		if (wilderness.available()) add(wildernessCard());
+		if (context.combatAdvisor().storesSettings()) {
+			Card supplies = new Card(ui, "Excluded Supplies");
+			supplies.add(excludedSupplies);
+			add(supplies);
+		}
 
 		Card intelligence = new Card(ui, "Account Intelligence");
 		accountNotice = note("Log in to see what TPT has read from your account.");
@@ -191,6 +199,30 @@ final class NativeSettingsPanel extends StackPanel implements Disposable, RouteA
 		refreshBank();
 		refreshWilderness();
 		renderAccount(context.settingsAccountSnapshot());
+		refreshExcludedSupplies();
+	}
+
+	private void refreshExcludedSupplies() {
+		var advisor = context.combatAdvisor();
+		if (!advisor.storesSettings()) return;
+		FixtureSnapshot snapshot = context.snapshot();
+		String account = snapshot.scope().live() ? snapshot.scope().account() : null;
+		if (account != null && advisor.objective(account, "") == null) advisor.loadObjectives(snapshot, this::refreshExcludedSupplies);
+		java.util.Set<String> items = advisor.excludedSupplies(account);
+		if (java.util.Objects.equals(account, excludedAccount) && items.equals(shownExclusions)) return;
+		excludedAccount = account;
+		shownExclusions = items;
+		excludedSupplies.removeAll();
+		if (items.isEmpty()) excludedSupplies.add(note(account == null ? "Log in to manage supplies." : "No supplies excluded."));
+		for (String key : new java.util.TreeSet<>(items)) {
+			gg.feral.burrow.inventory.SupplyCatalog.family(key).ifPresent(family ->
+				excludedSupplies.add(button("allow-" + key, "Allow " + family.name(), () -> {
+					if (snapshot.scope().equals(context.snapshot().scope()))
+						advisor.excludeSupply(snapshot, key, false, this::refreshExcludedSupplies);
+				})));
+		}
+		excludedSupplies.revalidate();
+		excludedSupplies.repaint();
 	}
 
 	private void refreshAppearance() {

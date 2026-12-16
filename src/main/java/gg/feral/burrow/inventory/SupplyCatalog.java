@@ -406,6 +406,13 @@ default: return Set.of();
         Family f=BY_ID.get(id);
         return f==null?Optional.empty():f.items().stream().filter(i->i.id()==id).findFirst();
     }
+    public static boolean canExclude(Family family) {
+        switch (family.role()) {
+            case FOOD: case BOOST: case PRAYER: case ANTIFIRE: case ANTIPOISON: return true;
+            default: return false;
+        }
+    }
+
     /** The rune family for an item id, used by spell-cost needs. */
     public static Optional<Family> rune(int id) {
         return family(id).filter(f->f.role()==Role.RUNES);

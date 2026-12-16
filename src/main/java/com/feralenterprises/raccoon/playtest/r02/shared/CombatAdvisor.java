@@ -93,6 +93,9 @@ public interface CombatAdvisor {
 	 */
 	default java.util.Set<Integer> neverRisk(String account) { return java.util.Set.of(); }
 
+	default java.util.Set<String> excludedSupplies(String account) { return java.util.Set.of(); }
+	default void excludeSupply(FixtureSnapshot snapshot, String family, boolean exclude, Runnable changed) { }
+
 	/** WILD-001: the account's estimated GP-loss budget for Wilderness setups (EDT); null when none is set (no default). */
 	default Long riskBudget(String account) { return null; }
 

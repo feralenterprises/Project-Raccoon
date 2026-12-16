@@ -1525,6 +1525,26 @@ final class OutfitPanel extends StackPanel implements LocalBack, RouteAware, Dis
 			CombatAdvisor.Cell recommendation = index < recommendations.size() ? recommendations.get(index) : null;
 			RButton control = slotButton(label, slot, recommendation, accountInventory);
 			control.setName((equipment ? "gear-" : "inventory-") + index);
+			if (!equipment && source == Source.BANK && recommendation != null && slot.state == Slot.State.SUPPLIED
+					&& context.snapshot().scope().live() && context.combatAdvisor().storesSettings()) {
+				gg.feral.burrow.inventory.SupplyCatalog.family(slot.id)
+					.filter(gg.feral.burrow.inventory.SupplyCatalog::canExclude).ifPresent(family -> {
+						javax.swing.JPopupMenu menu = new javax.swing.JPopupMenu();
+						javax.swing.JMenuItem exclude = new javax.swing.JMenuItem("Exclude " + family.name() + " from supply planning");
+						FixtureSnapshot shown = context.snapshot();
+						exclude.addActionListener(event -> {
+							if (!shown.scope().equals(context.snapshot().scope())) return;
+							context.combatAdvisor().excludeSupply(shown, family.key(), true, () -> {
+								retirePlanRequest();
+								bankPlan.clear();
+								clearSwap();
+								refreshBody();
+							});
+						});
+						menu.add(exclude);
+						control.setComponentPopupMenu(menu);
+					});
+			}
 			GridBagConstraints c = new GridBagConstraints();
 			c.gridx = equipment ? DOLL[index][0] : index % 4;
 			c.gridy = equipment ? DOLL[index][1] : index / 4;
