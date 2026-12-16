@@ -174,13 +174,13 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 			if (model.coverage != null) body.add(note(model.coverage, "activity-coverage"));
 			for (String text : List.of(RaeunSections.PACE_NOTE, RaeunSections.SPLIT_NOTE, RaeunSections.CHEST_NOTE))
 				body.add(new Label(ui, text, Style.SMALL, env.text));
-			List<String> diagnostics = new java.util.ArrayList<>(model.diagnostics);
-			diagnostics.addAll(RaeunSections.diagnostics(model.course));
-			for (String text : diagnostics) {
-				Label diagnostic = new Label(ui, text, Style.SMALL, env.text);
-				diagnostic.setName("activity-raeun-diagnostic");
-				body.add(diagnostic);
-			}
+		}
+		List<String> diagnostics = new java.util.ArrayList<>(model.diagnostics);
+		if (model.course != null) diagnostics.addAll(RaeunSections.diagnostics(model.course));
+		for (String text : diagnostics) {
+			Label diagnostic = new Label(ui, text, Style.SMALL, env.text);
+			diagnostic.setName("activity-diagnostic");
+			body.add(diagnostic);
 		}
 		summary.addActionListener(e -> {
 			detailsOpen = !detailsOpen;

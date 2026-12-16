@@ -242,21 +242,26 @@ final class ActivityModel {
 			if (boss != null && heroImage == null && !ActivityInputs.HIDDEN_PORTRAITS.contains(boss)) portraitBoss = boss;
 			if (v.iconItemId > 0 && heroImage == null) portraitItem = v.iconItemId;
 			observedLoot = v.observedLoot;
+			boolean totals = false;
+			boolean skipXpDetails = false;
 			for (ActivityFeed.Row r : v.rows) {
-				boolean unknown = r.value.isEmpty() || r.value.equals("\u2014");
+				if ("Today".equals(r.label) || "All time".equals(r.label)) totals = true;
+				boolean unknown = r.value.isEmpty() || r.value.equals("—");
 				String value = unknown ? null : r.tag.isEmpty() ? r.value : r.value + " · " + r.tag;
-				if (unknown && "warming up".equals(r.tag)) {
-					value = "Next level in".equals(r.label) ? "Calculating…" : "Warming up…";
-				}
-				if (v.course != null && (r.label.startsWith("Unmatched ") || r.label.startsWith("Other: "))) {
-					diagnostics.add(r.label + ": " + (value == null ? "Unavailable" : value));
+				if (unknown && "warming up".equals(r.tag)) value = "Warming up…";
+				if (!totals && !r.indent)
+					skipXpDetails = r.label.endsWith(" XP") && (unknown || "0".equals(r.value));
+				if (!totals && (skipXpDetails || r.label.startsWith("Unmatched ") || r.label.startsWith("Other: ")
+						|| Set.of("Level", "XP left", "Next level in").contains(r.label))) {
+					if (!unknown && !"0".equals(r.value)) diagnostics.add(r.label + " · " + value);
+				} else if (totals) {
+					diagnostics.add(r.label + " · " + (value == null ? "Unavailable" : value));
 				} else {
 					lines.add(new Line((r.indent ? "  " : "") + r.label, value));
 				}
 			}
-			if (v.course != null) diagnostics.addAll(v.notes);
-			else notes.addAll(v.notes);
-			if (notes.isEmpty()) notes.add(v.active ? "Observed from your game this session." : "No new actions detected. Active time is paused.");
+			diagnostics.addAll(v.notes);
+			if (!v.active) notes.add("No new actions detected. Active time is paused.");
 			return this;
 		}
 
