@@ -57,6 +57,22 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 		"tombsofamascut", "tombsofamascutexpertmode", "gauntlet", "corruptedgauntlet",
 		"wintertodt", "tempoross", "zalcano");
 
+	/** The pinned catalogue includes activity score rows as well as boss kills. */
+	private static final Map<HiscoreSkill, String> ACTIVITY_METRICS = Map.ofEntries(
+		Map.entry(HiscoreSkill.BARROWS_CHESTS, "chest:barrows chests"),
+		Map.entry(HiscoreSkill.LUNAR_CHESTS, "chest:lunar chests"),
+		Map.entry(HiscoreSkill.THE_GAUNTLET, "completion:the gauntlet"),
+		Map.entry(HiscoreSkill.THE_CORRUPTED_GAUNTLET, "completion:the corrupted gauntlet"),
+		Map.entry(HiscoreSkill.TOMBS_OF_AMASCUT, "completion:tombs of amascut"),
+		Map.entry(HiscoreSkill.TOMBS_OF_AMASCUT_EXPERT, "completion:tombs of amascut expert mode"),
+		Map.entry(HiscoreSkill.TZTOK_JAD, "completion:tztok-jad"),
+		Map.entry(HiscoreSkill.TEMPOROSS, "subdue:tempoross"),
+		Map.entry(HiscoreSkill.WINTERTODT, "subdue:wintertodt"),
+		Map.entry(HiscoreSkill.RIFTS_CLOSED, "rift:guardians of the rift")
+	);
+
+	static boolean activityMetric(String key) { return ACTIVITY_METRICS.containsValue(key); }
+
 	/** Derive ordinary boss identities from the actual shared encounter registry and pinned RuneLite catalogue.
 	 * No per-account state or guessed aliases. Ambiguous identities remain unprojected. */
 	static Map<String, String> reviewedKills(Registry registry) {
@@ -328,10 +344,14 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 			Map<String, Long> rows = new HashMap<>();
 			if (result == null || !player.equalsIgnoreCase(result.getPlayer())) return rows;
 			for (HiscoreSkill skill : HiscoreSkill.values()) {
-				if (skill.getType() != HiscoreSkillType.BOSS) continue;
+				String key = ACTIVITY_METRICS.get(skill);
+				if (key == null) {
+					if (skill.getType() != HiscoreSkillType.BOSS) continue;
+					key = "boss:" + skill.getName().strip().toLowerCase(Locale.ROOT);
+				}
 				net.runelite.client.hiscore.Skill entry = result.getSkill(skill);
 				if (entry != null && entry.getLevel() >= 0)
-					rows.put("boss:" + skill.getName().strip().toLowerCase(Locale.ROOT), (long) entry.getLevel());
+					rows.put(key, (long) entry.getLevel());
 			}
 			return rows;
 		});
@@ -354,7 +374,7 @@ public final class NativeAccountIntelligence implements AccountIntelligence {
 				if (error != null || counts == null || b.bridge.retired() || hash != b.hash) return;
 				Map<String, Evidence<?>> rows = new HashMap<>();
 				counts.forEach((key, count) -> {
-					if (reviewedKills.containsKey(key) && count != null && count >= 0 && count <= Integer.MAX_VALUE)
+					if ((reviewedKills.containsKey(key) || activityMetric(key)) && count != null && count >= 0 && count <= Integer.MAX_VALUE)
 						rows.put(key, Evidence.quantity(count, requested, "Official Hiscores (may lag live game)"));
 				});
 				if (rows.isEmpty()) return; // unranked is not zero

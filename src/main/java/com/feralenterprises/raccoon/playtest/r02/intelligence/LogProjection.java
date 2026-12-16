@@ -47,11 +47,17 @@ public final class LogProjection {
 		// A delayed lower value cannot undo an observed kill. A conflict among current native observations stays unknown.
 		Map<String, List<Evidence<Long>>> calibration = new HashMap<>();
 		for (Map.Entry<String, Evidence<?>> entry : ledger.rows(Source.HISCORE_KC).entrySet()) {
-			String mapped = reviewedKills.get(entry.getKey());
+			String key = entry.getKey();
+			String mapped = reviewedKills.get(key);
 			Evidence<Long> row = longCount(entry.getValue());
-			if (mapped == null || !entry.getKey().startsWith("boss:") || !row.hasValue() || row.value() > Integer.MAX_VALUE) continue;
+			if (!row.hasValue() || row.value() > Integer.MAX_VALUE) continue;
+			if (NativeAccountIntelligence.activityMetric(key)) {
+				builder.nativeCount("hiscore:" + key, row);
+				counts.put("hiscore:" + key, row);
+				if (!"chest:barrows chests".equals(key) || mapped == null) continue;
+			} else if (mapped == null || !key.startsWith("boss:")) continue;
 			calibration.computeIfAbsent(mapped, ignored -> new ArrayList<>()).add(row);
-			counts.put("hiscore:" + entry.getKey(), row);
+			counts.put("hiscore:" + key, row);
 		}
 		Set<String> all = new java.util.HashSet<>(kills.keySet());
 		all.addAll(calibration.keySet());
