@@ -32,7 +32,8 @@ public final class CombatEvidence {
 			levels(s), s.verifiedQuests(), s.membersWorld().status(),
 			s.membersWorld().status() == EvidenceStatus.VERIFIED ? s.membersWorld().value() : null,
 			// Owner live audit 2026-12-12: an open, current bank changes what the plan may call withdrawable now.
-			s.bankCurrent(), verifiedGiantAccess(s), assignment(s), s.runePouch()));
+			s.bankCurrent(), verifiedGiantAccess(s), assignment(s), s.runePouch(),
+			s.spellbook().status() == EvidenceStatus.VERIFIED ? s.spellbook().value() : null));
 	}
 
 	/** Changes of assignment affect gear, but each kill on the same task does not. */

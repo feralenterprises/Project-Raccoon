@@ -637,6 +637,9 @@ final class BountiesPanel extends StackPanel implements LocalBack, Disposable {
 				&& captured.container(Container.EQUIPMENT).items().equals(s.container(Container.EQUIPMENT).items())
 				&& captured.container(Container.INVENTORY).items().equals(s.container(Container.INVENTORY).items())
 				&& CombatEvidence.levels(captured).equals(CombatEvidence.levels(s))
+				&& java.util.Objects.equals(captured.spellbook().hasValue() ? captured.spellbook().value() : null,
+					s.spellbook().hasValue() ? s.spellbook().value() : null)
+				&& captured.runePouch().equals(s.runePouch())
 				&& captured.membersWorld().status() == s.membersWorld().status()
 				&& captured.membersWorld().value().equals(s.membersWorld().value())) {
 			evidence = current;

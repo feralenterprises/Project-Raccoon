@@ -879,8 +879,20 @@ public final class BurrowCombatAdvisor implements CombatAdvisor {
 		s.verifiedQuests().forEach((name, state) -> quests.put(name,
 			state == com.feralenterprises.raccoon.playtest.r02.fixture.QuestState.COMPLETE ? "FINISHED" : state.name()));
 		return new AccountContext(levels(s), quests, s.runePouch(),
-			AccountContext.Spellbook.UNKNOWN, worldAccess(s),
+			verifiedSpellbook(s), worldAccess(s),
 			com.feralenterprises.raccoon.playtest.r02.shared.CombatEvidence.verifiedGiantAccess(s));
+	}
+
+	private static AccountContext.Spellbook verifiedSpellbook(FixtureSnapshot snapshot) {
+		var book = snapshot.spellbook();
+		if (book.status() != EvidenceStatus.VERIFIED) return AccountContext.Spellbook.UNKNOWN;
+		switch (book.value()) {
+			case "NORMAL": return AccountContext.Spellbook.STANDARD;
+			case "ANCIENT": return AccountContext.Spellbook.ANCIENT;
+			case "LUNAR": return AccountContext.Spellbook.LUNAR;
+			case "ARCEUUS": return AccountContext.Spellbook.ARCEUUS;
+			default: return AccountContext.Spellbook.UNKNOWN;
+		}
 	}
 
 	/** BIB-001: the observed world decides members equipment (Burrow's own rule); unobserved stays UNKNOWN, never assumed. */
