@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.panel.files;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.ActivityObservation;
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
@@ -122,7 +123,10 @@ final class FilesModel {
 			boolean agrees = p != null && count != null && agrees(p, count, unit);
 			note = live ? r.notes() : agrees ? MiniJson.str(p, "notes") : null;
 			Item n = null;
-			if (agrees && p.get("notable") instanceof Number) {
+			if (live) {
+				var drop = BossAcquisitions.observed(r, null).stream().findFirst().orElse(null);
+				if (drop != null) n = new Item(drop.id, drop.name, drop.quantity);
+			} else if (agrees && p.get("notable") instanceof Number) {
 				int nid = ((Number) p.get("notable")).intValue();
 				n = loot.stream().filter(i -> i.id == nid).findFirst().orElse(null);
 			}

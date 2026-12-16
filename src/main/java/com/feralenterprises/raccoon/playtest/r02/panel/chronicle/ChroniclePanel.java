@@ -1,6 +1,7 @@
 package com.feralenterprises.raccoon.playtest.r02.panel.chronicle;
 
 import com.feralenterprises.raccoon.playtest.r02.fixture.ArchiveRecord;
+import com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions;
 import com.feralenterprises.raccoon.playtest.r02.fixture.AccountScope;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EncounterDef;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Evidence;
@@ -734,7 +735,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private void drops(Encounter e, List<ArchiveRecord> records) {
-		collectionLog(e);
+		collectionLog(e, records);
 		Card odds = new Card(ui, "Cumulative drop odds");
 		DropOdds.forAccount(context, e.key, null).ifPresentOrElse(result -> {
 			odds.add(title(ui, result.byKc));
@@ -836,7 +837,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 			.filter(p -> logPageMatches(e, p.getKey())).collect(Collectors.toList());
 	}
 
-	private void collectionLog(Encounter e) {
+	private void collectionLog(Encounter e, List<ArchiveRecord> records) {
 		Card log = new Card(ui, "Collection Log");
 		FixtureSnapshot snapshot = context.snapshot();
 		List<FixtureSnapshot.CollectionPage> pages = matchingCollectionPages(e);
@@ -868,6 +869,12 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 					? " × " + quantity(amount.value()) + (amount.status() == EvidenceStatus.STALE && status.status() != EvidenceStatus.STALE ? " saved" : "") : "";
 				addItem(log, id, name, "· " + collectionLabel(status) + count);
 			});
+		}
+		if (snapshot.scope().live()) {
+			Map<Integer, BossAcquisitions.Drop> drops = new TreeMap<>();
+			for (ArchiveRecord record : records)
+				for (var drop : BossAcquisitions.observed(record, name(e))) drops.putIfAbsent(drop.id, drop);
+			drops.values().forEach(drop -> addItem(log, drop.id, drop.name, "· observed in a saved trip"));
 		}
 		detailBody.add(log);
 	}
