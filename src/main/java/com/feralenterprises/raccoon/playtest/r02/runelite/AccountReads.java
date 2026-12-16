@@ -34,6 +34,21 @@ public final class AccountReads {
 		} catch (RuntimeException e) { return false; }
 	}
 
+	/** The one reading of the bank's native slots. Every consumer must share it, or their stock never compares equal. */
+	static java.util.List<com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot> bankSlots(Item[] items,
+			java.util.function.IntFunction<net.runelite.api.ItemComposition> definitions) {
+		java.util.List<com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot> slots = new java.util.ArrayList<>(items.length);
+		for (Item i : items) {
+			if (i == null) { slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(-1, 0, true)); continue; }
+			boolean populated = i.getId() > 0 && i.getQuantity() > 0;
+			net.runelite.api.ItemComposition definition = populated ? definitions.apply(i.getId()) : null;
+			// Placeholders still occupy a native slot, but they never contribute physical stock.
+			slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(i.getId(), i.getQuantity(),
+				!populated || definition != null, definition != null && definition.getPlaceholderTemplateId() > 0));
+		}
+		return slots;
+	}
+
 	/** Raw client facts for the bank gate (client thread). A missing or unfilled container is null, never empty. */
 	public static com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Raw rawBank(Client client, ItemManager items) {
 		try {
@@ -43,16 +58,7 @@ public final class AccountReads {
 			ItemContainer c = client.getItemContainer(InventoryID.BANK);
 			java.util.List<com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot> slots = null;
 			if (c != null && c.getItems() != null) {
-				slots = new java.util.ArrayList<>(c.getItems().length);
-				for (Item i : c.getItems()) {
-					if (i == null) { slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(-1, 0, true)); continue; }
-					boolean populated = i.getId() > 0 && i.getQuantity() > 0;
-                    var definition = populated ? items.getItemComposition(i.getId()) : null;
-                    // Placeholders still occupy a native slot, but they never contribute physical stock.
-                    slots.add(new com.feralenterprises.raccoon.playtest.r02.host.BankCapture.Slot(
-                        i.getId(), i.getQuantity(), !populated || definition != null,
-                        definition != null && definition.getPlaceholderTemplateId() > 0));
-				}
+				slots = bankSlots(c.getItems(), items::getItemComposition);
 			}
 			int tabs = 0;
 			for (int k = 0; k < BANK_TABS; k++) { int v = client.getVarbitValue(BANK_TAB_1 + k); if (v < 0) { tabs = -1; break; } tabs += v; }

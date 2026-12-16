@@ -112,11 +112,8 @@ final class R02BankNative implements BankControls.Native {
 		if (!bankOpen()) return java.util.Map.of();
 		net.runelite.api.ItemContainer c = client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK);
 		if (c == null || c.getItems() == null) return java.util.Map.of();
-		java.util.Map<Integer, Long> out = new java.util.HashMap<>();
-		for (net.runelite.api.Item i : c.getItems())
-			if (i != null && i.getId() > 0 && i.getId() != BankCapture.FILLER && i.getQuantity() > 0)
-				out.merge(i.getId(), (long) i.getQuantity(), Long::sum);
-		return out;
+		// The same reading as the accepted capture: the Best in Bank tab installs only when the two are equal.
+		return BankCapture.usable(AccountReads.bankSlots(c.getItems(), client::getItemDefinition));
 	}
 
 	@Override public boolean bankOpen() {

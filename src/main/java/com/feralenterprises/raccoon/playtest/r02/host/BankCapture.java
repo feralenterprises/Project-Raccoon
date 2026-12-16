@@ -130,7 +130,8 @@ public final class BankCapture {
 		return null;
 	}
 
-	private static Map<Integer, Long> usable(List<Slot> slots) {
+	/** Physical stock by exact id: no fillers, empty slots or placeholders. */
+	public static Map<Integer, Long> usable(List<Slot> slots) {
 		Map<Integer, Long> m = new LinkedHashMap<>();
 		for (Slot s : slots) if (s != null && s.id > 0 && s.quantity > 0 && s.id != FILLER && !s.placeholder) m.merge(s.id, (long) s.quantity, Long::sum);
 		return m;
