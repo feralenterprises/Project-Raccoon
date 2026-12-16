@@ -170,12 +170,15 @@ try {
         $cp = (@($classes, (Join-Path $Here 'src\main\resources')) + $rl) -join ';'
         $java = Join-Path $jdk 'bin\java.exe'
         $entry = 'com.feralenterprises.raccoon.production.PlayRaccoon'
-        & $java -ea '-Djava.awt.headless=true' -cp $cp $entry --check
+        # STABILITY-002: restore the previously qualified Windows Java2D compatibility path.
+        # Both preflight and live startup must use the same options; this does not change the game renderer.
+        $compat = @('-Dsun.java2d.d3d=false', '-Dsun.java2d.opengl=false')
+        & $java @compat -ea '-Djava.awt.headless=true' -cp $cp $entry --check
         if ($LASTEXITCODE -ne 0) { throw 'Integrated plugin preflight failed.' }
         if (!$CheckOnly) {
             Confirm-ClientClosed
             Say 'Use RuneLite Jagex Accounts if prompted. Close RuneLite to end the playtest.'
-            & $java -ea -Xmx1024m -Xss2m -XX:CompileThreshold=1500 -cp $cp $entry
+            & $java @compat -ea -Xmx1024m -Xss2m -XX:CompileThreshold=1500 -cp $cp $entry
             if ($LASTEXITCODE -ne 0) { throw "RuneLite exited with code $LASTEXITCODE." }
         }
     } finally { Pop-Location }

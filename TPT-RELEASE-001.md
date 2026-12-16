@@ -9,20 +9,20 @@ Updated 2026-12-16. Feature freeze. Engineering owns qualification and integrati
 | Ref / evidence | Verified state |
 |---|---|
 | Active integration branch | `integration/tpt-final-001` |
-| Engineering source candidate | [`dacabd28706634ef5b1429b70af94ef550d73a5d`](https://github.com/feralenterprises/Project-Raccoon/commit/dacabd28706634ef5b1429b70af94ef550d73a5d) |
-| Exact candidate Git tree | `73e0cfcdfce7a737d39e6ce97ec71d9927353c4d` |
+| Imported engineering source baseline | [`dacabd28706634ef5b1429b70af94ef550d73a5d`](https://github.com/feralenterprises/Project-Raccoon/commit/dacabd28706634ef5b1429b70af94ef550d73a5d) |
+| Imported engineering source tree | `73e0cfcdfce7a737d39e6ce97ec71d9927353c4d` |
 | Canonical Windows playtest (rollback baseline) | `test/r02-windows-playtest` @ `317d97b02330baec7822628ae32aa0a411d06585` |
 | Main (protected) | `657df1e8021f20b5870cc8bdbead4216d00c585e` |
 | Ancestry | 31 commits ahead / 0 behind canonical; cb856089 recovery and a1dce2d8 (24 recovery commits) are ancestors. No independent recovery merge required. |
 
-The release tracker itself is documentation only; changes to it may advance the branch SHA without altering the engineering source. The release SHA is the exact qualified source plus this tracked documentation, not an attachment or a reference JAR.
+The active candidate is the integration head, which includes the imported source and the narrow STABILITY-002 launcher restoration described below. The prior imported source is not a substitute for the new head. The release SHA must be an exact qualified published commit, not an attachment or reference JAR.
 
 ## Release-critical ledger
 
 | Priority | Item | Disposition and basis |
 |---|---|---|
-| P0 | Launch / restart | Windows report: three starts on a copied profile (one following forced termination); 81 bank-tag settings preserved. Launcher --check passed. No crash dump for the Dec 16 interruption; prior timed launch termination likely, not established as the only possible cause. Older Windows D3D/LWJGL crashes remain intermittent risk; no signed-in restart on this exact source yet. |
-| P0 | Account data loss or cross-account leakage | Automated persistence, damaged-record, account switch and saved-bank historical-scope tests reported passing. Existing launcher, lock and build scripts unchanged from baseline, no account reset. Native final owner check required. |
+| P0 | Launch / restart | Windows report: three starts on a copied profile (one following forced termination); 81 bank-tag settings preserved. Launcher --check passed. No crash dump for the Dec 16 interruption; prior timed launch termination likely, not established as the only possible cause. Older Windows D3D/LWJGL crashes remain intermittent risk. This audit found the earlier STABILITY-002 compatibility flag pair (Java2D D3D/OpenGL disabled) omitted by the replacement one-click launcher. Restored those same flags to both preflight and live startup, guarded at the Windows developer entry, and added a red/green source regression. Current hosted qualification and exact-head signed-in restart still pending. |
+| P0 | Account data loss or cross-account leakage | Automated persistence, damaged-record, account switch and saved-bank historical-scope tests reported passing. Existing profile/authentication paths, runtime lock and Gradle build are retained; Windows launcher only receives the restored Java2D parameters. No account reset. Native final owner check required. |
 | P1 | Best in Bank native tabs empty | Fixed in 2891c2ea; dacabd28 strengthens the regression through actual tab decision for three synthetic encounters. Shared physical-stock filtering removes placeholders and fillers from both readings. Red/green reported on Windows; signed-in final confirmation pending. |
 | P1 | Custom loadouts, tab positions, supplies | Previous saved equipment/inventory position and per-account restart regressions included. Supplies/pouch evidence and spellbook invalidation recovered. Native custom-loadout confirmation pending. |
 | P1 | Chronicle / Collection Log / RuneLite loot | Shared source-attributed acquisitions, actual vs official collection evidence, loot import identity/idempotence, encounters and roll units corrected; reported synthetic coverage. Cumulative odds limited to qualified encounters; do not present unknown rates as verified. Native synchronization final confirmation pending. |
@@ -35,7 +35,7 @@ The release tracker itself is documentation only; changes to it may advance the 
 
 ## Evidence register (do not conflate scopes)
 
-* **New audit:** GitHub refs and compare checked; handoff checksums verified; restored a1dce2d8 bundle then fetched all 15 changed/added files at dacabd28, verified each Git blob hash, reconstructed the exact Git tree above. `git diff --check` clean. Counted 45 regression mains and 359,847 B Waystation artwork in exact tree. Launcher, pin file and Gradle build unchanged from canonical source. These are source/integrity checks, not execution of the 45 programs.
+* **New audit:** GitHub refs and compare checked; handoff checksums verified; restored a1dce2d8 bundle then fetched all 15 changed/added files at dacabd28, verified each Git blob hash, reconstructed the exact Git tree above. `git diff --check` clean. Counted 45 regression mains and 359,847 B Waystation artwork in exact tree. At the imported source, launcher, pin file and Gradle build were unchanged from canonical. During source audit, identified omitted STABILITY-002 flags; restored developer launch and added WindowsLaunchCompatibilityTest (46th program). Ran the dependency-free source test via Java 21 source launching: old script failed at the intended assertion, corrected script passed. This is not Java 11 or native launch qualification.
 * **Historical hosted** [run 49622803363](https://github.com/feralenterprises/Project-Raccoon/actions/runs/49622803363): successful canonical baseline (317d97b), not evidence of the integration SHA.
 * **Library handoff** TPT-FINAL-001-HANDOFF.zip: checksum-verified archive, 41 programs, QUAL-060 863 PASS / 117 N/A / 0 FAIL, 71 profiles + 2,130 progression events / 144 extra checks, 2,266 PASS / 8 BLOCKED / 0 FAIL (harness-only steel-arrow correction 2,274 PASS / 0 BLOCKED), 1,136 partial route-paint witnesses, 618 supplemental approach plans, 8,700 edge scenarios. Linux report clearly used compile stand-ins for unavailable RuneLite JARs: supplementary only, not a genuine pinned qualification for this source.
 * **Windows handoff transcript (Dec 16, final dacabd28):** native Temurin 11.0.33+10, Gradle 8.10, 35/35 dependency hashes, 45/45 programs, QUAL-060 863 PASS / 117 N/A / 0 FAIL, launcher check PASS, restart 3/3 on a copied profile; current saved-record plan replay 303/303 no owned-item overdraw, original 305 manifest unavailable; strict held-out death replay 4/8, exact-capture production 8/8. Raw native logs are retained locally by the Windows session and were not independently available in this environment. Treat as prior reported execution, not newly executed hosted proof.
@@ -68,4 +68,4 @@ Rollback: close client; use GitHub Desktop to stay on last confirmed working can
 
 ## Hosted results
 
-Pending. Do not promote based solely on source reconstruction or historical reports.
+Pre-restoration run [49886259572](https://github.com/feralenterprises/Project-Raccoon/actions/runs/49886259572) was started on db087de3 (the imported source plus tracker). The newer STABILITY-002 restoration supersedes it; qualify the new head. Do not promote based solely on source reconstruction or historical reports.

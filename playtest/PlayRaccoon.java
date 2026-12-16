@@ -9,6 +9,11 @@ public final class PlayRaccoon {
     public static void main(String[] args) throws Exception {
         boolean check = args.length == 1 && "--check".equals(args[0]);
         if (!check && args.length != 0) throw new IllegalArgumentException("Unexpected arguments");
+        // Guard both the Windows preflight and real client, before either initializes Java2D.
+        if (System.getProperty("os.name", "").startsWith("Windows")
+                && (!"false".equals(System.getProperty("sun.java2d.d3d"))
+                    || !"false".equals(System.getProperty("sun.java2d.opengl"))))
+            throw new IllegalStateException("Missing Windows Java2D compatibility flags; use PLAY-RACCOON.cmd.");
         PluginDescriptor descriptor = RaccoonPlugin.class.getAnnotation(PluginDescriptor.class);
         if (!"trash-panda-tracker".equals(descriptor.internalName())
                 || !PlayRaccoon.class.getProtectionDomain().getCodeSource().getLocation()
