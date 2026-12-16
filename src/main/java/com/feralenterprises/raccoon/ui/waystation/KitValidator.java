@@ -23,8 +23,10 @@ import java.util.regex.Pattern;
 public final class KitValidator {
 	private KitValidator() {}
 
-	/** The owner's trial cap for runtime kit PNG bytes (FR-LAB-001). */
-	public static final long HARD_BUDGET_BYTES = 163_840;
+	/** The superseded FR-LAB-001 trial cap for runtime kit PNG bytes; kept for the record only. */
+	public static final long TRIAL_CAP_BYTES = 163_840;
+	/** The owner-approved runtime kit PNG budget: 384 KiB (TPT-WINDOWS-FINAL-001, approved 2026-12-16). */
+	public static final long HARD_BUDGET_BYTES = 393_216;
 	/** A proposed budget may exceed the trial cap only while it is labelled as pending the owner's decision. */
 	public static final String PROPOSED_STATUS = "PROPOSED - OWNER DECISION PENDING";
 	static final Pattern PATH = Pattern.compile("assets/[a-z0-9][a-z0-9._-]{0,80}\\.png");
@@ -223,7 +225,8 @@ public final class KitValidator {
 	}
 
 	/**
-	 * Actual-bytes budget. The runtime PNGs must fit the 163,840 B trial cap, unless {@code totals.proposedBudget}
+	 * Actual-bytes budget. The runtime PNGs must fit the owner-approved 393,216 B budget (or a smaller declared
+	 * {@code totals.budgetBytes}), unless {@code totals.proposedBudget}
 	 * carries {@code bytes} and the exact status {@link #PROPOSED_STATUS}: then the kit may load up to that proposed
 	 * figure, and the overrun is reported as a warning (never silently). Without the labelled proposal the cap refuses.
 	 */
@@ -235,7 +238,7 @@ public final class KitValidator {
 		JsonObject proposed = totals != null && totals.has("proposedBudget") && totals.get("proposedBudget").isJsonObject() ? totals.getAsJsonObject("proposedBudget") : null;
 		if (actualTotal > declared) {
 			if (proposed != null && isLong(proposed, "bytes") && PROPOSED_STATUS.equals(str(proposed, "status")) && actualTotal <= proposed.get("bytes").getAsLong())
-				warnings.add("W_BUDGET_PROPOSED manifest: runtime PNGs " + actualTotal + " B exceed the " + declared + " B trial cap by "
+				warnings.add("W_BUDGET_PROPOSED manifest: runtime PNGs " + actualTotal + " B exceed the " + declared + " B budget by "
 					+ (actualTotal - declared) + " B; loading under the proposed " + proposed.get("bytes").getAsLong() + " B budget (" + PROPOSED_STATUS + ")");
 			else e.add("E_BUDGET manifest: runtime PNGs " + actualTotal + " B exceed budget " + declared + " B");
 		}

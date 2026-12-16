@@ -1722,10 +1722,11 @@
  "totals": {
   "runtimeKitBytes": 359847,
   "decodedBytes": 1942064,
-  "budgetBytes": 163840,
-  "proposedBudget": {
+  "budgetBytes": 393216,
+  "approvedBudget": {
    "bytes": 393216,
-   "status": "PROPOSED - OWNER DECISION PENDING",
+   "status": "APPROVED - OWNER 2026-12-16 (TPT-WINDOWS-FINAL-001)",
+   "supersedesTrialCapBytes": 163840,
    "reason": "commissioned FR-ART-004 scene and footer planes alone exceed the 163,840 B trial cap; no art was degraded to fit"
   }
  },
