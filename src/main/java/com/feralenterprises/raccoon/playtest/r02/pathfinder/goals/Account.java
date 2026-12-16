@@ -31,7 +31,7 @@ public final class Account {
 	/** True only when the bank and carried observations are complete and current, so a shortfall is real. */
 	public final boolean bankComplete, carriedComplete;
 	private final boolean runePouchUnread;
-	final Double trainableFiremakingXp;
+	final Map<String, Double> trainableBySkill;
 	/** Human-readable age or state of the bank evidence (e.g. "saved 2 h ago"), or null. */
 	public final String bankNote;
 	public final Boolean members;
@@ -87,8 +87,16 @@ public final class Account {
 		carriedComplete = carried != null && !Boolean.FALSE.equals(m.get("carriedComplete"));
 		bankNote = (String) m.get("bankNote");
 		runePouchUnread = Boolean.TRUE.equals(m.get("runePouchUnread"));
-		trainableFiremakingXp = m.get("trainableFiremakingXp") instanceof Number
-			? ((Number) m.get("trainableFiremakingXp")).doubleValue() : null;
+		Map<String, Double> trainable = new java.util.LinkedHashMap<>();
+        if (m.get("trainableBySkill") instanceof Map<?, ?>) {
+            ((Map<?, ?>) m.get("trainableBySkill")).forEach((key, amount) -> {
+                if (key instanceof String && amount instanceof Number) {
+                    double xp = ((Number) amount).doubleValue();
+                    if (Double.isFinite(xp) && xp > 0) trainable.put((String) key, xp);
+                }
+            });
+        }
+        trainableBySkill = Map.copyOf(trainable);
 		members = (Boolean) m.get("members");
 		questPointsObserved = m.get("questPoints") == null ? null : ((Long) m.get("questPoints")).intValue();
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();

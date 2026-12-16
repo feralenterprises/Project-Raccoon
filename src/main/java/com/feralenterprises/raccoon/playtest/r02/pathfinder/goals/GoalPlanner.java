@@ -1499,12 +1499,12 @@ public final class GoalPlanner {
 			}
 			options.add(banked);
 		}
-		if ("FIREMAKING".equals(skill) && b.a.trainableFiremakingXp != null && b.a.trainableFiremakingXp > 0) {
-			double verified = b.a.trainableFiremakingXp;
-			Map<String, Object> stock = option("verified-bank-xp", "Verified Firemaking supplies");
+		Double verified = b.a.trainableBySkill.get(skill);
+        if (verified != null) {
+            Map<String, Object> stock = option("verified-bank-xp", "Verified " + title(skill) + " supplies");
 			stock.put("text", fmtTenths(Math.round(verified * 10)) + " XP in observed supplies"
 				+ (verified >= needXp ? " · enough to train to " + target : ""));
-			stock.put("note", "Account-wide estimate. The route's supply allocation is shown separately.");
+			stock.put("note", "Per-skill estimate. Other training routes may use the same supplies.");
 			options.add(stock);
 		}
 		// Option: training methods available now and those unlocked along the way.

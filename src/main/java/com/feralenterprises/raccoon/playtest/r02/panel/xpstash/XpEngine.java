@@ -179,6 +179,8 @@ public final class XpEngine {
 
 	public XpEngine(XpData data) { this.data = data; }
 
+	public List<String> supportedSkills() { return data.skills; }
+
 	// ------------------------------------------------------------------ level table
 
 	/** Frozen {@code threshold}: XP for a level. */

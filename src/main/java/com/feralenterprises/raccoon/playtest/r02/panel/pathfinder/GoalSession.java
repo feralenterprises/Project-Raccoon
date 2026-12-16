@@ -68,15 +68,22 @@ final class GoalSession {
 	static Account withTrainingStock(FixtureSnapshot snapshot, Map<String, Object> evidence) {
 		var engine = TrainingStock.ENGINE;
 		if (engine == null || !snapshot.scope().live()) return new Account(evidence);
-		var options = new com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngine.Options(snapshot);
-		options.skill = "Firemaking";
-		options.sources.put("inventory", true);
-		options.sources.put("vault", false);
-		Double xp = engine.trainableXp(snapshot, options);
-		if (xp == null || xp <= 0) return new Account(evidence);
-		Map<String, Object> enriched = new java.util.LinkedHashMap<>(evidence);
-		enriched.put("trainableFiremakingXp", xp);
-		return new Account(enriched);
+        Map<String, Double> totals = new java.util.LinkedHashMap<>();
+        var options = new com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngine.Options(snapshot);
+        options.sources.put("inventory", true);
+        options.sources.put("vault", false);
+        for (String skill : engine.supportedSkills()) {
+            String key = skill.toLowerCase(java.util.Locale.ROOT);
+            var level = snapshot.skill(key).level();
+            if (level.status() != com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus.VERIFIED) continue;
+            options.skill = skill;
+            Double xp = engine.trainableXp(snapshot, options);
+            if (xp != null && xp > 0) totals.put(skill.toUpperCase(java.util.Locale.ROOT), xp);
+        }
+        if (totals.isEmpty()) return new Account(evidence);
+        Map<String, Object> enriched = new java.util.LinkedHashMap<>(evidence);
+        enriched.put("trainableBySkill", totals);
+        return new Account(enriched);
 	}
 
 	GoalSession(FixtureSnapshot snapshot, Clock clock) {
