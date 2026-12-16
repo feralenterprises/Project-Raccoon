@@ -1068,6 +1068,8 @@ default: throw new IncompatibleClassChangeError();
             loose.keySet().removeAll(funded);
             BossSupplyBudget.reserveSpellRunes(plannedInv,loose);
         }
+        boolean pouchUnread = ctx.runePouch().contentsUnread(evidence.bank(), false)
+            || ctx.runePouch().contentsUnread(evidence.inventory(), evidence.carriedObserved() && !evidence.stale());
         int used=0;
         boolean runePouchPacked=false;
         List<String> omittedRunes=new ArrayList<>();
@@ -1241,6 +1243,14 @@ default: throw new IncompatibleClassChangeError();
                     inv.add(new SupplyCell(planned,new Item(c.item().id(),c.item().name(),need),SupplyStatus.STOCKED,c.note()));
                     continue;
                 }
+            }
+            if (pouchUnread && !membersBlocked && RunePouchEvidence.canStore(planned.id())) {
+                if (exact > 0) allocate(remaining, planned.id(), exact);
+                String note = exact + " loose observed · rune pouch contents unread";
+                checks.add(planned.name() + ": " + note);
+                inv.add(new SupplyCell(planned, exact == 0 ? planned : new Item(planned.id(), planned.name(), exact),
+                    exact == 0 ? SupplyStatus.NOT_OBSERVED : SupplyStatus.SHORT, note));
+                continue;
             }
             if(exact>0 && !membersBlocked) {
                 allocate(remaining,planned.id(),exact);

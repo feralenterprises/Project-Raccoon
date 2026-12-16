@@ -51,10 +51,24 @@ public final class RunePouchEvidence {
             if (kind==0 && count==0) continue;
             if (kind<=0 || count<=0 || count>16000) return UNKNOWN;
             int id=item.applyAsInt(kind);
-            if ((gg.feral.burrow.inventory.SupplyCatalog.rune(id).isEmpty() && !SpellRuneAllocation.COMBINATIONS.containsKey(id))
+            if (!canStore(id)
                     || contents.put(id,count)!=null) return UNKNOWN;
         }
         return new RunePouchEvidence(pouch,contents);
+    }
+
+    public static boolean canStore(int itemId) {
+        return gg.feral.burrow.inventory.SupplyCatalog.rune(itemId).isPresent()
+            || SpellRuneAllocation.COMBINATIONS.containsKey(itemId);
+    }
+
+    /** An observed physical pouch can hide runes when no matching carried-content read exists. */
+    public boolean contentsUnread(Map<Integer, ? extends Number> items, boolean carried) {
+        for (var item : items.entrySet()) {
+            if (!isPouch(item.getKey()) || item.getValue().longValue() <= 0) continue;
+            if (!carried || item.getKey() != itemId || item.getValue().longValue() != 1) return true;
+        }
+        return false;
     }
 
     /** Combat resources only. Never add these runes to the physical bank, holdings or withdrawal grid. */

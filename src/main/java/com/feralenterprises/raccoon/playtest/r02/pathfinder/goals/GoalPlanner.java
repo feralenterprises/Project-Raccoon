@@ -333,7 +333,7 @@ public final class GoalPlanner {
 			case "item": {
 				if (r.itemIds.isEmpty()) return null;
 				if (a.ownedNow(r.itemIds) >= r.quantity) return true;
-				return a.ownershipComplete() ? false : null;
+				return a.ownershipComplete() && !a.hasUnreadRuneStorage(r.itemIds) ? false : null;
 			}
 			case "any":
 			case "all": {
@@ -1779,6 +1779,10 @@ public final class GoalPlanner {
 				n.detail.put("lastSeen", seen);
 				n.detail.put("bankNote", b.a.bankNote);
 				if (now >= need) { s = DONE; n.sub = "Have " + now; }
+				else if (b.a.hasUnreadRuneStorage(ids)) {
+					s = UNKNOWN;
+					n.sub = "Rune pouch contents unread";
+				}
 				else if (b.a.ownershipComplete()) {
 					s = READY;
 					n.sub = "Need " + grouped(need - now) + " more" + (n.detail.get("planDemand") != null ? " (" + grouped(need) + " across " + ((List<?>) n.detail.get("planDemandFrom")).size() + " quests)" : "");

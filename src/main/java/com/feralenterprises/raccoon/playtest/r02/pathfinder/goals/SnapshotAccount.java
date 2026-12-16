@@ -135,6 +135,12 @@ public final class SnapshotAccount {
 			m.put("carried", carried);
 			m.put("carriedComplete", invSeen && eqSeen && inv.state() == ContainerState.CURRENT && eq.state() == ContainerState.CURRENT);
 		}
+		if (s.scope().signedIn()
+				&& (bank != null && s.runePouch().contentsUnread(
+					bank.state() == ContainerState.INCOMPLETE && bank.retained() != null ? bank.retained().items() : bank.items(), false)
+				|| invSeen && s.runePouch().contentsUnread(inv.items(), inv.state() == ContainerState.CURRENT))) {
+			m.put("runePouchUnread", true);
+		}
 		return m;
 	}
 

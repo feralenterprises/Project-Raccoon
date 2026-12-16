@@ -30,6 +30,7 @@ public final class Account {
 	public final Map<Integer, Long> carried;
 	/** True only when the bank and carried observations are complete and current, so a shortfall is real. */
 	public final boolean bankComplete, carriedComplete;
+	private final boolean runePouchUnread;
 	/** Human-readable age or state of the bank evidence (e.g. "saved 2 h ago"), or null. */
 	public final String bankNote;
 	public final Boolean members;
@@ -84,6 +85,7 @@ public final class Account {
 		bankComplete = bank != null && !Boolean.FALSE.equals(m.get("bankComplete"));
 		carriedComplete = carried != null && !Boolean.FALSE.equals(m.get("carriedComplete"));
 		bankNote = (String) m.get("bankNote");
+		runePouchUnread = Boolean.TRUE.equals(m.get("runePouchUnread"));
 		members = (Boolean) m.get("members");
 		questPointsObserved = m.get("questPoints") == null ? null : ((Long) m.get("questPoints")).intValue();
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();
@@ -150,6 +152,10 @@ public final class Account {
 	/** True when a shortfall is proven: both the bank and carried items are current and complete. */
 	public boolean ownershipComplete() {
 		return bank != null && bankComplete && carried != null && carriedComplete;
+	}
+
+	public boolean hasUnreadRuneStorage(List<Integer> ids) {
+		return runePouchUnread && ids.stream().anyMatch(gg.feral.burrow.core.RunePouchEvidence::canStore);
 	}
 
 	/** Owned quantity across bank and carried items for any of the ids, or null when neither container is known. */
