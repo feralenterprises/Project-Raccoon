@@ -26,8 +26,9 @@ import java.util.zip.ZipFile;
  * <pre>java tools/NativeQualification.java [--accounts DIR [--account live-xxxxxxxxxxxx]] [--death-captures DIR]</pre>
  *
  * Needs only the pinned Temurin 11.0.33+10 (no Python). It refuses any classpath that is not the genuine RuneLite
- * 1.13.10 set: every entry of playtest/runelite-1.13.10.lock must be on the Gradle compile classpath with its exact
- * SHA-256, and nothing else but the pinned Lombok may be there. It then applies the test/qualify.py gates (one plugin
+ * 1.13.10 set: all 35 entries of playtest/runelite-1.13.10.lock must be present with their exact SHA-256, on the Gradle
+ * compile classpath or, for JARs that only the client needs at run time, in the folder PLAY-RACCOON.cmd --check fills
+ * (run that first). Nothing else but the pinned Lombok may be on the compile classpath. It then applies the test/qualify.py gates (one plugin
  * JAR under 10 MiB, Java 11 classes only), compiles and runs every regression program and tallies QUAL-060. With
  * --accounts (the RuneLite plugin-data accounts folder) it also runs the saved-record live plan replay
  * (tools/LivePlanReplay.java, on a temporary copy) and the eight-capture held-out death replay (outcomes and grave
@@ -87,13 +88,18 @@ public final class NativeQualification {
 				System.out.println("UNEXPECTED classpath entry " + name);
 			}
 		}
-		int matched = 0;
+		int matched = 0, onCompilePath = seen.size();
+		Path runtime = Paths.get(System.getProperty("user.home"), "RaccoonPlaytest", "q1-waystation", "runelite", "1.13.10");
+		for (String name : lock.keySet()) {
+			Path p = runtime.resolve(name);
+			if (!seen.containsKey(name) && Files.isRegularFile(p)) seen.put(name, sha256(p));
+		}
 		for (Map.Entry<String, String> pin : lock.entrySet()) {
 			String got = seen.get(pin.getKey());
 			if (pin.getValue().equals(got)) matched++;
 			else System.out.println("PIN MISMATCH " + pin.getKey() + (got == null ? " missing" : " sha256 " + got));
 		}
-		gate("RuneLite 1.13.10 dependencies " + matched + "/" + lock.size() + " SHA-256 verified, " + unexpected + " unexpected",
+		gate("RuneLite 1.13.10 dependencies " + matched + "/" + lock.size() + " SHA-256 verified (" + onCompilePath + " compile, " + (seen.size() - onCompilePath) + " runtime only), " + unexpected + " unexpected",
 			matched == lock.size() && lock.size() == 35 && unexpected == 0);
 
 		// 3. Package gates (test/qualify.py).
