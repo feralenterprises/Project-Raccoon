@@ -286,7 +286,7 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		private boolean hasPortrait() { return model.state == ActivityModel.State.ACTIVE && portrait != null; }
 
 		private com.feralenterprises.raccoon.ui.waystation.Waystation station() {
-			return com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui);
+			return com.feralenterprises.raccoon.ui.waystation.Waystation.of(ActivityPanel.this.ui);
 		}
 
 		private int copyX() { return hasPortrait() ? (station() == null ? 91 : 65) : 11; }

@@ -146,10 +146,10 @@ final class FilesModel {
 		}
 		String journalTitle() {
 			if (!loginWrapper()) return title;
+			if (!bosses.isEmpty()) return "Combat session";
 			if (!xpBySkill.isEmpty()) return xpBySkill.entrySet().stream().filter(e -> e.getValue() > 0)
 				.sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
 				.map(e -> sentence(e.getKey()) + " training").findFirst().orElse("Login summary");
-			if (!bosses.isEmpty()) return "Combat session";
 			if (!loot.isEmpty()) return "Loot recorded";
 			return "Login summary";
 		}

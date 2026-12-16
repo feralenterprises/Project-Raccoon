@@ -320,12 +320,14 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			text.add(open);
 			String state = statusLabel(evidence(pet.key)) + (pet.key.equals(hunt) ? " · Hunting" : "");
 			text.add(note(state));
-			RButton pin = button("friends-pin-" + pet.key, wishlist.contains(pet.key) ? "Remove from wishlist" : "Save to wishlist",
+			RButton pin = button("friends-pin-" + pet.key, wishlist.contains(pet.key) ? "-" : "+",
 				() -> togglePin(pet, "friends-pin-" + pet.key));
 			pin.getAccessibleContext().setAccessibleName(wishlist.contains(pet.key) ? "Remove " + pet.name + " from wishlist" : "Save " + pet.name + " to wishlist");
+			pin.setToolTipText(pin.getAccessibleContext().getAccessibleName());
+			pin.setSelected(wishlist.contains(pet.key));
 			pin.setEnabled(scope.signedIn());
-			text.add(pin);
-			journal.add(new ImageRow(sprite(pet.key, 38), text, 38, 38));
+			JComponent row = new PetRow(sprite(pet.key, 35), text, pin);
+			journal.add(row);
 		}
 		return journal;
 	}
@@ -689,6 +691,32 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			this.petKey = petKey;
 			this.scroll = scroll;
 			this.focus = focus;
+		}
+	}
+
+	/** One compact journal entry: sprite, name/status, a single wishlist action. */
+	private static final class PetRow extends JPanel implements HeightForWidth {
+		private final JComponent icon, copy, pin;
+		private static final int ICON = 35, PIN = 30, GAP = 4;
+		PetRow(JComponent icon, JComponent copy, JComponent pin) {
+			super(null); this.icon = icon; this.copy = copy; this.pin = pin;
+			setOpaque(false); add(icon); add(copy); add(pin);
+		}
+		private int copyWidth(int width) { return Math.max(1, width - ICON - PIN - 2 * GAP); }
+		@Override public int heightForWidth(int width) {
+			return Math.max(ICON, Math.max(StackLayout.heightFor(copy, copyWidth(width)), StackLayout.heightFor(pin, PIN))) + 4;
+		}
+		@Override public Dimension getPreferredSize() { return new Dimension(185, heightForWidth(185)); }
+		@Override public void doLayout() {
+			int h = getHeight(), w = getWidth(), ch = StackLayout.heightFor(copy, copyWidth(w)), ph = StackLayout.heightFor(pin, PIN);
+			icon.setBounds(0, (h - ICON) / 2, ICON, ICON);
+			copy.setBounds(ICON + GAP, (h - ch) / 2, copyWidth(w), ch);
+			pin.setBounds(w - PIN, (h - ph) / 2, PIN, ph);
+		}
+		@Override protected void paintComponent(java.awt.Graphics g) {
+			super.paintComponent(g);
+			g.setColor(new java.awt.Color(0x75664e));
+			g.drawLine(0, getHeight() - 1, getWidth() - 1, getHeight() - 1);
 		}
 	}
 
