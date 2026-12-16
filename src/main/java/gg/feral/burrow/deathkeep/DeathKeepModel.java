@@ -68,6 +68,19 @@ public final class DeathKeepModel {
         if (ironman == null) { slots = null; reasons.add("ACCOUNT_TYPE_UNKNOWN"); }
         else if (ironman == 2) { slots = null; reasons.add("ULTIMATE_IRONMAN_UNVERIFIED"); }
 
+        // The native window already answered for exactly this kit and scenario: report that, not an inference.
+        if (slots != null && table.conflicts().isEmpty()) {
+            Map<Integer, Integer> positive = new TreeMap<>(carried);
+            positive.values().removeIf(n -> n <= 0);
+            DeathKeepObservation seen = table.exact(sc, ironman, positive);
+            if (seen != null) {
+                Map<Integer, DeathKeepCategory> fates = new TreeMap<>();
+                seen.outcomes().forEach((id, outcome) -> fates.put(id, outcome.category()));
+                return new Prediction(Status.COMPLETE, new TreeSet<>(seen.protectedIds()), fates, Set.of(), seen.fee(),
+                    seen.guideRisk(), reasons);
+            }
+        }
+
         // 2. Which items are protected.
         Set<Integer> prot = null;
         Set<Integer> surelyUnprotected = new TreeSet<>();

@@ -27,6 +27,7 @@ import java.util.TreeSet;
  *   <li><b>Grave fee:</b> per-unit fee (marker quantity - 1), keyed by %ironman.</li>
  *   <li><b>Guide risk:</b> each capture is one linear equation "sum of non-kept items' guide values = VALUE".
  *       A new set's risk is known only when its item vector is an exact combination of observed equations.</li>
+ *   <li><b>Exact kit:</b> a capture of the same carried set, toggles and %ironman is its own answer.</li>
  * </ul>
  */
 public final class DeathKeepRuleTable {
@@ -88,6 +89,7 @@ public final class DeathKeepRuleTable {
     private final Map<Integer, Map<FateKey, Fact<DeathKeepCategory>>> fates = new TreeMap<>();
     private final Map<Integer, Map<Integer, Fact<Long>>> fees = new TreeMap<>();
     private final RiskSystem risk = new RiskSystem();
+    private final Map<List<Object>, Fact<DeathKeepObservation>> exact = new HashMap<>();
     private final List<String> conflicts = new ArrayList<>();
     private final List<String> sources = new ArrayList<>();
     private final List<String> skipped = new ArrayList<>();
@@ -114,6 +116,7 @@ public final class DeathKeepRuleTable {
             for (int c : o.carried().keySet())
                 if (!prot.contains(c) && rankedIn(o, c)) below.computeIfAbsent(p, k -> new HashSet<>()).add(c);
         for (int c : o.carried().keySet()) below.computeIfAbsent(c, k -> new HashSet<>());
+        addExact(o, prot);
         FateKey key = new FateKey(o.scenario().pvp(), o.scenario().beyond20(), o.ironman());
         for (DeathKeepObservation.Outcome out : o.outcomes().values()) {
             Map<FateKey, Fact<DeathKeepCategory>> m = fates.computeIfAbsent(out.itemId(), k -> new HashMap<>());
@@ -132,6 +135,34 @@ public final class DeathKeepRuleTable {
         }
         Map<Integer, Integer> vector = riskVector(o);
         if (vector != null) risk.add(vector, o.guideRisk(), o.id());
+    }
+
+    /** Only a capture that accounts for every carried item exactly once; protected stacks stay unknown. */
+    private void addExact(DeathKeepObservation o, Set<Integer> prot) {
+        if (o.ironman() == null) return;
+        for (int item : o.carried().keySet())
+            if (prot.contains(item) == o.outcomes().containsKey(item) || prot.contains(item) && o.carried().get(item) != 1) return;
+        List<Object> key = exactKey(o.scenario(), o.ironman(), o.carried());
+        Fact<DeathKeepObservation> prior = exact.get(key);
+        boolean conflict = prior != null && (prior.conflict() || !sameResult(prior.value(), o));
+        List<String> evidence = new ArrayList<>(prior == null ? List.of() : prior.evidence());
+        evidence.add(o.id());
+        exact.put(key, new Fact<>(o, List.copyOf(evidence), conflict));
+    }
+
+    private static List<Object> exactKey(DeathKeepObservation.Scenario s, int ironman, Map<Integer, Integer> carried) {
+        return List.of(s.skulled(), s.protectItem(), s.pvp(), s.beyond20(), ironman, new TreeMap<>(carried));
+    }
+
+    private static boolean sameResult(DeathKeepObservation a, DeathKeepObservation b) {
+        return new HashSet<>(a.protectedIds()).equals(new HashSet<>(b.protectedIds())) && a.outcomes().equals(b.outcomes())
+            && a.fee() == b.fee() && a.guideRisk() == b.guideRisk();
+    }
+
+    /** The native result for exactly this kit and scenario, or null when none was captured or captures disagree. */
+    public DeathKeepObservation exact(DeathKeepObservation.Scenario scenario, Integer ironman, Map<Integer, Integer> carried) {
+        Fact<DeathKeepObservation> f = ironman == null ? null : exact.get(exactKey(scenario, ironman, carried));
+        return f == null || !f.usable() ? null : f.value();
     }
 
     /** Items that took a non-ranked path (kept by an item rule) say nothing about ranking. */
