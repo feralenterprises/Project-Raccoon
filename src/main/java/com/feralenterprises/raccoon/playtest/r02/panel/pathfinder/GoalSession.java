@@ -50,6 +50,35 @@ final class GoalSession {
 		return t;
 	});
 
+	/** Lazy so catalogue loading and allocation stay on the live-account planner worker. */
+	private static final class TrainingStock {
+		static final com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngine ENGINE = load();
+
+		private static com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngine load() {
+			try {
+				var inputs = com.feralenterprises.raccoon.playtest.r02.panel.bank.LaneInputs.bundled();
+				return new com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngine(
+					com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpData.load(inputs));
+			} catch (java.io.IOException unavailable) {
+				return null;
+			}
+		}
+	}
+
+	static Account withTrainingStock(FixtureSnapshot snapshot, Map<String, Object> evidence) {
+		var engine = TrainingStock.ENGINE;
+		if (engine == null || !snapshot.scope().live()) return new Account(evidence);
+		var options = new com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpEngine.Options(snapshot);
+		options.skill = "Firemaking";
+		options.sources.put("inventory", true);
+		options.sources.put("vault", false);
+		Double xp = engine.trainableXp(snapshot, options);
+		if (xp == null || xp <= 0) return new Account(evidence);
+		Map<String, Object> enriched = new java.util.LinkedHashMap<>(evidence);
+		enriched.put("trainableFiremakingXp", xp);
+		return new Account(enriched);
+	}
+
 	GoalSession(FixtureSnapshot snapshot, Clock clock) {
 		this(snapshot, clock, null);
 	}
@@ -247,12 +276,14 @@ final class GoalSession {
 			notifyListeners();
 			return;
 		}
+		FixtureSnapshot acceptedSnapshot = snapshot;
+		Map<String, Object> currentEvidence = planned;
 		PLANNER.execute(() -> {
 			if (gen != generation) return; // a newer request supersedes this one
 			GoalMapModel m;
 			AscentModel am;
 			try {
-				Map<String, Object> real = planner.plan(g, account, false);
+				Map<String, Object> real = planner.plan(g, withTrainingStock(acceptedSnapshot, currentEvidence), false);
 				m = new GoalMapModel(real, hd, ex);
 				am = hypothetical == null ? new AscentModel(real, null, pv) : new AscentModel(planner.plan(g, hypothetical, false), real, pv);
 			} catch (RuntimeException failed) {

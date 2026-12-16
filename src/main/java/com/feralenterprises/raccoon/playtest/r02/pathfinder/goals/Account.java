@@ -31,6 +31,7 @@ public final class Account {
 	/** True only when the bank and carried observations are complete and current, so a shortfall is real. */
 	public final boolean bankComplete, carriedComplete;
 	private final boolean runePouchUnread;
+	final Double trainableFiremakingXp;
 	/** Human-readable age or state of the bank evidence (e.g. "saved 2 h ago"), or null. */
 	public final String bankNote;
 	public final Boolean members;
@@ -86,6 +87,8 @@ public final class Account {
 		carriedComplete = carried != null && !Boolean.FALSE.equals(m.get("carriedComplete"));
 		bankNote = (String) m.get("bankNote");
 		runePouchUnread = Boolean.TRUE.equals(m.get("runePouchUnread"));
+		trainableFiremakingXp = m.get("trainableFiremakingXp") instanceof Number
+			? ((Number) m.get("trainableFiremakingXp")).doubleValue() : null;
 		members = (Boolean) m.get("members");
 		questPointsObserved = m.get("questPoints") == null ? null : ((Long) m.get("questPoints")).intValue();
 		combatLevel = m.get("combatLevel") == null ? null : ((Long) m.get("combatLevel")).intValue();

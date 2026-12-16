@@ -315,12 +315,17 @@ public final class XpEngine {
 	 */
 	public Result calculate(FixtureSnapshot s, Options o) {
 		Result r = compute(s, o, o.respect, o.boost, o.limit, false);
-		Result verified = compute(s, o, true, 0, true, true);
-		r.trainable = verified.currentLevel == null ? null : verified.total;
+		r.trainable = trainableXp(s, o);
 		Double theoretical = compute(s, o, false, 0, false, false).total;
 		if (theoretical != null && r.trainable != null)
 			r.potential = Math.max(0.0, theoretical - r.trainable);
 		return r;
+	}
+
+	/** Verified material allocation only, for consumers which do not need a theoretical projection. */
+	public Double trainableXp(FixtureSnapshot snapshot, Options options) {
+		Result verified = compute(snapshot, options, true, 0, true, true);
+		return verified.currentLevel == null ? null : verified.total;
 	}
 
 	private Result compute(FixtureSnapshot s, Options o, boolean respect, int boost, boolean limit, boolean currentOnly) {
