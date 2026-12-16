@@ -575,15 +575,57 @@ public final class WildernessDeathRisk {
         return new Line(scenario, null, estimate.amount(), text);
     }
 
+    /**
+     * The native guide-risk number is not a receipt for Perdu repair fees. For a captured downgrade, total
+     * exposure only from known fates, prices and exact repair rules, without adding an unverified guide-risk
+     * component or presenting a partial loss as a total. Unknown depth needs agreement at both depths.
+     */
+    public Long pvpExposure(Line line, Map<Integer, Integer> carried, Integer depth) {
+        if (!line.known()) return line.estimatedLoss();
+        var prediction = line.prediction();
+        if (!prediction.outcomes().containsValue(DeathKeepCategory.KEPT_DOWNGRADED)) return prediction.guideRisk();
+        if (depth != null) return capturedExposure(prediction, carried, depth > 20);
+        Long low = capturedExposure(prediction, carried, false);
+        Long high = capturedExposure(prediction, carried, true);
+        return Objects.equals(low, high) ? low : null;
+    }
+
+    private Long capturedExposure(DeathKeepModel.Prediction prediction, Map<Integer, Integer> carried, boolean deep) {
+        long total = 0;
+        try {
+            for (var entry : prediction.outcomes().entrySet()) {
+                Long perItem;
+                switch (entry.getValue()) {
+                    case KEPT_DOWNGRADED: perItem = repairFee(entry.getKey(), deep); break;
+                    case LOST_OR_DROPPED: perItem = prices.get(entry.getKey()); break;
+                    case ALWAYS_KEPT: case CLIENT_BOND_KEPT: continue;
+                    default: return null; // Other value/form changes need separate evidence.
+                }
+                Integer quantity = carried.get(entry.getKey());
+                if (perItem == null || perItem < 0 || quantity == null || quantity <= 0) return null;
+                total = Math.addExact(total, Math.multiplyExact(perItem, quantity.longValue()));
+            }
+            return total;
+        } catch (ArithmeticException overflow) {
+            return null;
+        }
+    }
+
     private static String repairSummary(DeathKeepModel.Prediction prediction, Map<Integer, Integer> carried, boolean deep) {
         long total = 0;
-        for (var entry : prediction.outcomes().entrySet()) {
-            if (entry.getValue() != DeathKeepCategory.KEPT_DOWNGRADED) continue;
-            Long fee = repairFee(entry.getKey(), deep);
-            if (fee == null) return " · repair fee unverified";
-            total += fee * carried.getOrDefault(entry.getKey(), 0);
+        boolean unknown = false;
+        try {
+            for (var entry : prediction.outcomes().entrySet()) {
+                if (entry.getValue() != DeathKeepCategory.KEPT_DOWNGRADED) continue;
+                Long fee = repairFee(entry.getKey(), deep);
+                if (fee == null) { unknown = true; continue; }
+                total = Math.addExact(total, Math.multiplyExact(fee, (long) carried.getOrDefault(entry.getKey(), 0)));
+            }
+        } catch (ArithmeticException overflow) {
+            return " · repair fee unverified";
         }
-        return total == 0 ? "" : " · " + gp(total) + " gp repair";
+        String known = total == 0 ? "" : " · " + gp(total) + " gp" + (unknown ? " known repair" : " repair");
+        return known + (unknown ? " · repair fee unverified" : "");
     }
 
     /** Perdu repair fees for reviewed exact IDs. Other variants require separate evidence. */
@@ -674,7 +716,7 @@ default: other++; break;
         if (lost > 0) b.append(" · ").append(lost).append(" lost");
         if (grave > 0) b.append(" · ").append(grave).append(" to grave (fee ").append(String.format("%,d", p.fee())).append(')');
         if (other > 0) b.append(" · ").append(other).append(" deleted/other");
-        b.append(" · risk ").append(String.format("%,d", p.guideRisk()));
+        b.append(" · native guide risk ").append(String.format("%,d", p.guideRisk()));
         return b.toString();
     }
 

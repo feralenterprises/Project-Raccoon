@@ -27,9 +27,25 @@ public final class ExactDeathCaptureTest {
 
         var view = RiskPreview.assess(asLong(KIT), Map.of(), Map.of(), true, false, PvpMode.WILDERNESS, 5, model);
         var current = view.lines.stream().filter(line -> line.current).findFirst().orElseThrow();
-        check(current.risk, 700L);
+        check(current.risk, null); // Native guide risk alone omits an unverified repair fee.
         check(current.keptIds, List.of(LOCKED));
         check(current.text.contains("repair fee unverified"), true);
+
+        // The headline includes reviewed repairs from exact captured fates, without double-counting native guide risk.
+        int eliteTop = net.runelite.api.gameval.ItemID.ELITE_VOID_KNIGHT_TOP_TROUVER;
+        Map<Integer, Integer> reviewedKit = Map.of(eliteTop, 1, RING, 1);
+        var reviewedCapture = capture("reviewed", true, reviewedKit, List.of(),
+            Map.of(eliteTop, DeathKeepCategory.KEPT_DOWNGRADED, RING, DeathKeepCategory.LOST_OR_DROPPED), 700);
+        var reviewed = WildernessDeathRisk.fromObservations(List.of(reviewedCapture));
+        var reviewedView = RiskPreview.assess(asLong(reviewedKit), Map.of(RING, 700L), Map.of(), true, false,
+            PvpMode.WILDERNESS, 5, reviewed);
+        var reviewedLine = reviewedView.lines.stream().filter(line -> line.current).findFirst().orElseThrow();
+        check(reviewedLine.risk, 250_700L);
+        check(reviewedLine.text.contains("250k gp repair"), true);
+        // No price observation for the lost item: don't present a lower bound as the total.
+        var noPrice = RiskPreview.assess(asLong(reviewedKit), Map.of(), Map.of(), true, false,
+            PvpMode.WILDERNESS, 5, reviewed);
+        check(noPrice.lines.stream().filter(line -> line.current).findFirst().orElseThrow().risk, null);
 
         // Not evidence for another depth, another kit, an unknown account type or an uncaptured toggle.
         partial(model, new DeathKeepObservation.Scenario(true, false, true, 21), 1, KIT);

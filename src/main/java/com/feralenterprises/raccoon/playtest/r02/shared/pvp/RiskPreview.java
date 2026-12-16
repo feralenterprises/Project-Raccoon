@@ -30,7 +30,7 @@ public final class RiskPreview {
 		public final Scenario scenario;
 		public final boolean current;
 		public final String text;
-		/** GE estimate of what is lost; null when it could not be totalled. */
+		/** Estimated complete exposure, including known repair costs; null when it could not be totalled. */
 		public final Long risk;
 		/** Distinct names of the items kept, most valuable first. */
 		public final List<String> kept;
@@ -105,7 +105,7 @@ public final class RiskPreview {
 				});
 			}
 			keptIds.sort(Integer::compareTo);
-			Long risk = result.known() ? result.prediction().guideRisk() : result.estimatedLoss();
+			Long risk = model.pvpExposure(result, kit, depth);
 			lines.add(new Line(scenario, current, result.text(), risk,
 				keptIds.stream().map(id -> name(itemNames, id)).collect(java.util.stream.Collectors.toList()), keptIds,
 				keptIds.stream().map(kit::get).collect(java.util.stream.Collectors.toList())));
