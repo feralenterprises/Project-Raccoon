@@ -108,7 +108,7 @@ final class PvpPanel extends StackPanel implements Disposable {
 		c.with(new PvpUi.ScenarioBoard(ui, r.lines));
 		RiskPreview.Line now = null;
 		for (RiskPreview.Line l : r.lines) if (l.current) now = l;
-		if (now != null) c.with(new PvpUi.ItemStrip(ui, "pvp-risk-keeps", "You keep right now", now.keptIds, now.kept, now.keptCounts, this::icon));
+		if (now != null && !now.keptIds.isEmpty()) c.with(new PvpUi.ItemStrip(ui, "pvp-risk-keeps", "You keep right now", now.keptIds, now.kept, now.keptCounts, this::icon));
 		String hardcore = hardcoreNote();
 		if (hardcore != null) c.with(new PvpUi.Line(ui, "pvp-risk-hardcore", hardcore, Style.SMALL, PvpUi.EMBER));
 		c.with(new PvpUi.Rule(ui));

@@ -2,6 +2,7 @@ package com.feralenterprises.raccoon.playtest.r02.shared.pvp;
 
 import com.feralenterprises.raccoon.playtest.r02.host.AccountStore;
 import com.feralenterprises.raccoon.playtest.r02.shared.PvpFeed;
+import gg.feral.burrow.core.WildernessDeathRisk;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,6 +35,7 @@ public final class LivePvpFeed implements PvpFeed {
 	private boolean loaded, saving, dirty, closed, readFailed;
 	private int binding;
 	private RiskPreview.Result risk;
+	private WildernessDeathRisk deathRisk;
 	private long riskTick = Long.MIN_VALUE / 4;
 	private PvpFeed.Tick lastTick;
 	private PvpMode lastArea;
@@ -82,6 +84,7 @@ public final class LivePvpFeed implements PvpFeed {
 		fights.clear();
 		loaded = saving = dirty = readFailed = false;
 		risk = null;
+		deathRisk = null;
 		lastTick = null;
 		lastArea = null;
 		riskTick = Long.MIN_VALUE / 4;
@@ -133,6 +136,13 @@ public final class LivePvpFeed implements PvpFeed {
 		if (wasActive != recorder.fightActive()) publish();
 	}
 
+	/** Accept only the model scoped to the currently bound account. */
+	public synchronized void deathRisk(String key, WildernessDeathRisk model) {
+		if (!Objects.equals(key, account) || deathRisk == model) return;
+		deathRisk = model;
+		riskTick = Long.MIN_VALUE / 4;
+	}
+
 	@Override public synchronized boolean riskDue() { return !closed && recorder != null && tick - riskTick >= RISK_REFRESH_TICKS; }
 
 	@Override public synchronized void prices(Map<Integer, Long> prices, Map<Integer, String> names) {
@@ -144,7 +154,9 @@ public final class LivePvpFeed implements PvpFeed {
 			carried = new HashMap<>(t.inventory);
 			for (Map.Entry<Integer, Long> e : t.worn.entrySet()) carried.merge(e.getKey(), e.getValue(), Long::sum);
 		}
-		RiskPreview.Result next = RiskPreview.assess(carried, prices, names, t == null ? null : t.skulled, t == null ? null : t.protectItem, lastArea);
+		RiskPreview.Result next = RiskPreview.assess(carried, prices, names, t == null ? null : t.skulled, t == null ? null : t.protectItem, lastArea,
+			lastArea == PvpMode.WILDERNESS && t != null && t.worldY != null ? PvpMode.wildernessLevel(t.worldY) : null,
+			deathRisk);
 		if (!next.equals(risk)) { risk = next; publish(); }
 	}
 
@@ -166,6 +178,7 @@ public final class LivePvpFeed implements PvpFeed {
 		recorder = null;
 		fights.clear();
 		risk = null;
+		deathRisk = null;
 		binding++;
 		publish();
 	}

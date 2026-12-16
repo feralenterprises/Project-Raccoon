@@ -230,7 +230,10 @@ final class NormalServices implements AutoCloseable {
 		activitySignals.tick();
 		long hash = client.getAccountHash();
 		if (client.getGameState() != GameState.LOGGED_IN || hash == -1) return;
-		pvpSignals.tick(pvp, LiveObservation.accountKey(hash));
+		String account = LiveObservation.accountKey(hash);
+		pvp.login(account);
+		pvp.deathRisk(account, wilderness == null ? null : wilderness.previewRisk(hash));
+		pvpSignals.tick(pvp, account);
 	}
 
 	void hitsplat(Actor actor, Hitsplat hit) {

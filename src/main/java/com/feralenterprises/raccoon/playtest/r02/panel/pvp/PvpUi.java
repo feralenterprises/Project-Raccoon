@@ -552,8 +552,7 @@ final class PvpUi {
 			g.setColor(vc);
 			g.drawString(value, cx, cy + fm.getAscent());
 			cy += fm.getHeight() + 1;
-			int kept = l.scenario.keptSlots();
-			text(g, "at risk · keeps " + kept, font(Style.TINY), FAINT, cx, cy, cw, false);
+			text(g, l.risk == null ? "risk unverified" : "at risk", font(Style.TINY), FAINT, cx, cy, cw, false);
 			if (now) {
 				g.setFont(font(Style.TINY));
 				FontMetrics t = g.getFontMetrics();

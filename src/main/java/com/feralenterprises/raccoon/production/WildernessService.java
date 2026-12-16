@@ -7,6 +7,7 @@ import gg.feral.burrow.core.WildernessBestInBankPolicy;
 import gg.feral.burrow.core.WildernessDeathRisk;
 import gg.feral.burrow.deathkeep.DeathKeepCapture;
 import java.util.HashMap;
+import java.util.Objects;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,6 +49,8 @@ final class WildernessService extends WildernessSettings {
 	private volatile String status = "";
 	private volatile boolean closed;
 	private String accountKey;
+	private String captureAccountKey;
+	private WildernessDeathRisk capturedRisk;
 	private BankCapture.Accepted pricedBank;
 
 	WildernessService(Client client, ClientThread clientThread, ConfigManager config, ItemManager items, Filepath captures,
@@ -99,17 +102,24 @@ final class WildernessService extends WildernessSettings {
 		long gen = generation.incrementAndGet();
 		long hash = client.getGameState() == GameState.LOGGED_IN ? client.getAccountHash() : -1L;
 		String key = DeathKeepFiles.accountKey(hash);
-		if (!enabled() || key == null) {
+		if (key == null) {
+			captureAccountKey = null;
+			capturedRisk = null;
 			setPolicy(null, null);
 			publish(!enabled() ? "Off" : "Waiting for verified login");
 			return;
 		}
-		publish("Checking saved Items Kept on Death captures…");
+		if (!key.equals(captureAccountKey)) capturedRisk = null;
+		captureAccountKey = key;
+		if (!enabled()) setPolicy(null, null);
+		publish(enabled() ? "Checking saved Items Kept on Death captures…" : "Off");
 		try {
 			loader.execute(() -> {
 				WildernessDeathRisk risk = WildernessDeathRisk.fromObservations(recorder.store().loadObservations(key));
 				clientThread.invoke(() -> {
-					if (closed || gen != generation.get() || !key.equals(currentKey()) || !enabled()) return;
+					if (closed || gen != generation.get() || !key.equals(currentKey())) return;
+					capturedRisk = risk;
+					if (!enabled()) return;
 					// Owner decision 2026-12-13: no reading needed; standard death rules until one exists.
 					setPolicy(priced(risk == null ? WildernessDeathRisk.standardRules() : risk), key);
 					publish(risk == null ? "On · standard death rules" : "On · using your Items Kept on Death readings");
@@ -127,6 +137,10 @@ final class WildernessService extends WildernessSettings {
 			case STALE: case NO_RESPONSE: return "Reopen Items Kept on Death";
 			default: return "Retry the Items Kept on Death capture";
 		}
+	}
+
+	WildernessDeathRisk previewRisk(long accountHash) {
+		return Objects.equals(captureAccountKey, DeathKeepFiles.accountKey(accountHash)) ? capturedRisk : null;
 	}
 
 	private String currentKey() {
@@ -175,7 +189,7 @@ final class WildernessService extends WildernessSettings {
 	void gameState(GameState state) {
 		recorder.onGameStateChanged(state);
 		if (state == GameState.LOGGED_IN) clientThread.invokeLater(this::refresh);
-		else if (state != GameState.LOADING) { setPolicy(null, null); if (!closed) publish(enabled() ? "Waiting for verified login" : "Off"); }
+		else if (state != GameState.LOADING) { captureAccountKey = null; capturedRisk = null; setPolicy(null, null); if (!closed) publish(enabled() ? "Waiting for verified login" : "Off"); }
 	}
 
 	/** Client thread. Re-plans only when the policy actually changed. */

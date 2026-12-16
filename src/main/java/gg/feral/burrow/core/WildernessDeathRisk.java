@@ -478,27 +478,34 @@ public final class WildernessDeathRisk {
 
     public List<Line> assess(Map<Integer, Integer> carried, Map<Integer, String> names) {
         List<Line> out = new ArrayList<>();
-        for (Scenario s : Scenario.values()) {
-            var low = DeathKeepModel.predict(table, new DeathKeepObservation.Scenario(s.skulled, s.protectItem, s.pvp, 0), ironman, carried);
-            var high = DeathKeepModel.predict(table, new DeathKeepObservation.Scenario(s.skulled, s.protectItem, s.pvp, 21), ironman, carried);
-            boolean lowOk = low.status() == DeathKeepModel.Status.COMPLETE, highOk = high.status() == DeathKeepModel.Status.COMPLETE;
-            if (lowOk && highOk && !carried.isEmpty() && carried.size() <= s.slots()) {
-                var assumed = new WildernessProtection.DeathScenario(s.skulled, s.protectItem);
-                var captured = WildernessProtection.exactCapture(this, assumed, carried, s.pvp);
-                if (!Objects.equals(captured, low.protectedIds())) {
-                    out.add(new Line(s, null, null, s.label + ": UNKNOWN, this kit's protection was not captured at both Wilderness depths"));
-                    continue;
-                }
-            }
-            LossEstimate estimate = s.pvp ? estimateLoss(carried, names, s.slots()) : new LossEstimate(null, null);
-            Long est = estimate.amount();
-            String estText = est != null ? " · est. ~" + gp(roundK(est)) + " loss (GE prices and applicable repair fees)"
-                : estimate.reason() == null ? "" : " · GE estimate unavailable: " + estimate.reason();
-            if (lowOk && highOk && same(low, high)) out.add(new Line(s, low, null, s.label + ": " + summary(low, names)));
-            else if (lowOk && highOk) out.add(new Line(s, null, est, s.label + ": UNKNOWN, differs by Wilderness level" + estText));
-            else out.add(new Line(s, null, est, s.label + ": UNKNOWN, " + why(lowOk ? high : low, lowOk) + estText));
-        }
+        for (Scenario scenario : Scenario.values()) out.add(assessBothDepths(scenario, carried, names));
         return out;
+    }
+
+    private Line assessBothDepths(Scenario s, Map<Integer, Integer> carried, Map<Integer, String> names) {
+        var low = DeathKeepModel.predict(table, new DeathKeepObservation.Scenario(s.skulled, s.protectItem, s.pvp, 0), ironman, carried);
+        var high = DeathKeepModel.predict(table, new DeathKeepObservation.Scenario(s.skulled, s.protectItem, s.pvp, 21), ironman, carried);
+        boolean lowOk = low.status() == DeathKeepModel.Status.COMPLETE, highOk = high.status() == DeathKeepModel.Status.COMPLETE;
+        if (lowOk && highOk && !carried.isEmpty() && carried.size() <= s.slots()) {
+            var assumed = new WildernessProtection.DeathScenario(s.skulled, s.protectItem);
+            var captured = WildernessProtection.exactCapture(this, assumed, carried, s.pvp);
+            if (!Objects.equals(captured, low.protectedIds())) {
+                return new Line(s, null, null, s.label + ": UNKNOWN, this kit's protection was not captured at both Wilderness depths");
+            }
+        }
+        LossEstimate estimate = s.pvp ? estimateLoss(carried, names, s.slots()) : new LossEstimate(null, null);
+        Long est = estimate.amount();
+        String estText = est != null ? " · est. ~" + gp(roundK(est)) + " loss (GE prices and applicable repair fees)"
+            : estimate.reason() == null ? "" : " · GE estimate unavailable: " + estimate.reason();
+        if (lowOk && highOk && same(low, high)) {
+            String shallowRepair = s.pvp ? repairSummary(low, carried, false) : "";
+            String deepRepair = s.pvp ? repairSummary(high, carried, true) : "";
+            String repair = shallowRepair.equals(deepRepair) ? shallowRepair
+                : " · level 1–20" + shallowRepair + " · level 21+" + deepRepair;
+            return new Line(s, low, null, s.label + ": " + summary(low, names) + repair);
+        }
+        else if (lowOk && highOk) return new Line(s, null, est, s.label + ": UNKNOWN, differs by Wilderness level" + estText);
+        else return new Line(s, null, est, s.label + ": UNKNOWN, " + why(lowOk ? high : low, lowOk) + estText);
     }
 
     private static long roundK(long v) { return v >= 10_000 && v <= Long.MAX_VALUE - 500 ? ((v + 500) / 1_000) * 1_000 : v; }
@@ -530,23 +537,71 @@ public final class WildernessDeathRisk {
 	@Override public String toString() { return "LossEstimate[" + "amount=" + amount + ", " + "reason=" + reason + "]"; }
 }
 
+    /** PvP preview and Outfitter use the same scenario evaluator. Null depth checks both sides of level 20. */
+    public Line assessPvp(Scenario scenario, Map<Integer, Integer> carried, Map<Integer, String> names, Integer depth) {
+        if (!scenario.pvp) throw new IllegalArgumentException("PvP scenario required");
+        return depth == null ? assessBothDepths(scenario, carried, names)
+            : assessScenario(scenario, carried, names, depth);
+    }
+
+    private Line assessScenario(Scenario scenario, Map<Integer, Integer> carried, Map<Integer, String> names, int depth) {
+        var prediction = DeathKeepModel.predict(table,
+            new DeathKeepObservation.Scenario(scenario.skulled, scenario.protectItem, true, depth), ironman, carried);
+        if (prediction.status() == DeathKeepModel.Status.COMPLETE)
+            return new Line(scenario, prediction, null, summary(prediction, names) + repairSummary(prediction, carried, depth > 20));
+        LossEstimate estimate = estimateLoss(carried, names, scenario.slots(), depth > 20);
+        String text = estimate.amount() == null ? "Risk unknown · " + estimate.reason() : "Estimated loss " + gp(estimate.amount()) + " gp";
+        return new Line(scenario, null, estimate.amount(), text);
+    }
+
+    private static String repairSummary(DeathKeepModel.Prediction prediction, Map<Integer, Integer> carried, boolean deep) {
+        long total = 0;
+        for (var entry : prediction.outcomes().entrySet()) {
+            if (entry.getValue() != DeathKeepCategory.KEPT_DOWNGRADED) continue;
+            Long fee = repairFee(entry.getKey(), deep);
+            if (fee == null) return " · repair fee unverified";
+            total += fee * carried.getOrDefault(entry.getKey(), 0);
+        }
+        return total == 0 ? "" : " · " + gp(total) + " gp repair";
+    }
+
+    /** Perdu repair fees for reviewed exact IDs. Other variants require separate evidence. */
+    static Long repairFee(int itemId, boolean deep) {
+        if (itemId == FIRE_CAPE) return FIRE_CAPE_REPAIR;
+        switch (itemId) {
+            // https://oldschool.runescape.wiki/w/Elite_void_top and /w/Elite_void_robe
+            case net.runelite.api.gameval.ItemID.ELITE_VOID_KNIGHT_TOP_TROUVER:
+            case net.runelite.api.gameval.ItemID.ELITE_VOID_KNIGHT_ROBES_TROUVER:
+                return deep ? 500_000L : 250_000L;
+            default: return null;
+        }
+    }
+
     private LossEstimate estimateLoss(Map<Integer, Integer> carried, Map<Integer, String> names, int slots) {
+        LossEstimate shallow = estimateLoss(carried, names, slots, false);
+        LossEstimate deep = estimateLoss(carried, names, slots, true);
+        return Objects.equals(shallow.amount(), deep.amount()) ? shallow
+            : new LossEstimate(null, "repair fees differ by Wilderness level");
+    }
+
+    private LossEstimate estimateLoss(Map<Integer, Integer> carried, Map<Integer, String> names, int slots, boolean deep) {
         if (carried.keySet().stream().anyMatch(RunePouchEvidence::isPouch))
             return new LossEstimate(null,"pouch contents and repair costs are separate from carried item prices");
-        if (prices.isEmpty()) return new LossEstimate(null, "no price snapshot");
+
         List<Long> protectedCandidates = new ArrayList<>();
         long total = 0;
         for (var e : carried.entrySet()) {
             if (e.getValue() <= 0) continue;
-            if (capturedFormChangeInPvp(e.getKey())) return new LossEstimate(null, "changed-form value loss not captured");
             if (capturedKeptInPvp(e.getKey())) continue;
             if (repairableInPvp(e.getKey(), names)) {
-                if (e.getKey() != FIRE_CAPE || slots > 0)
+                Long fee = repairFee(e.getKey(), deep);
+                if (fee == null || slots > 0)
                     return new LossEstimate(null, "Perdu repair fee depends on protection, item and Wilderness level");
-                try { total = Math.addExact(total, Math.multiplyExact(FIRE_CAPE_REPAIR, e.getValue().longValue())); }
+                try { total = Math.addExact(total, Math.multiplyExact(fee, e.getValue().longValue())); }
                 catch (ArithmeticException overflow) { return new LossEstimate(null, "repair fees exceed supported range"); }
                 continue;
             }
+            if (capturedFormChangeInPvp(e.getKey())) return new LossEstimate(null, "changed-form value loss not captured");
             Long p = prices.get(e.getKey());
             if (p == null || p < 0) return new LossEstimate(null, "item value unknown");
             if (slots > 0 && e.getValue() > 1) return new LossEstimate(null, "stack protection not captured");
