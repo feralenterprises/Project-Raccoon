@@ -92,6 +92,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		dashboard = section("home-dashboard", "Progress", false);
 		skillMeter = new AdventureUi.Meter(context.ui());
 		skillMeter.setName("home-skill-meter");
+		skillMeter.showPercent();
 		if (ws != null) skillMeter.kitSkin(ws);
 		dashboard.body.add(AdventureUi.rows(skillMeter));
 		activityCard = ws == null ? null : section("home-activity-card", "Current Activity", false);
@@ -349,6 +350,21 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		return new Entry(id, title, subtitle, null, itemId, link, skill, encounter);
 	}
 
+	// A readable original three-column progress mark if the native overall icon is unavailable.
+	private static final BufferedImage ACCOUNT_GRAPH = accountGraph();
+	private static BufferedImage accountGraph() {
+		BufferedImage image = new BufferedImage(24, 24, BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics2D g = image.createGraphics();
+		int[] heights = {10, 17, 22};
+		java.awt.Color[] colors = {new java.awt.Color(0xb75843), new java.awt.Color(0x79a45c), new java.awt.Color(0x6597b2)};
+		for (int i = 0; i < 3; i++) {
+			int x = 2 + i * 7, y = 23 - heights[i];
+			g.setColor(new java.awt.Color(0x181810)); g.fillRect(x, y, 6, heights[i]);
+			g.setColor(colors[i]); g.fillRect(x + 1, y + 1, 4, heights[i] - 2);
+		}
+		g.dispose(); return image;
+	}
+
 	private BufferedImage icon(Entry entry) {
 		if (rogue != null && "prison_of_raeun".equals(entry.portrait)) return rogue;
 		var assets = context.assets();
@@ -356,6 +372,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		if (image == null && entry.itemId > 0) image = context.ui().assets().itemIcon(entry.itemId, 1, itemSpriteLoaded);
 		if (image == null && entry.portrait != null) image = assets.portrait(entry.portrait);
 		if (image == null && entry.skill != null) image = assets.skillIcon(entry.skill);
+		if (image == null && "overall".equals(entry.skill)) image = ACCOUNT_GRAPH;
 		if (image == null && entry.itemId == 0 && entry.skill == null && entry.link != null && context.ui().look() != null) {
 			var look = context.ui().look();
 			image = look.skin.image(look.railIcon(entry.link.route()));

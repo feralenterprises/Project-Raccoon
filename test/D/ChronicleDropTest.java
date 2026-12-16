@@ -35,6 +35,15 @@ public final class ChronicleDropTest {
 		check(BurrowDropOdds.byKills("zulrah", null, -1).isEmpty());
 		check(BurrowDropOdds.byKills("scurrius", null, 42).isEmpty());
 		check(BurrowDropOdds.byKills("kraken", null, 42).isEmpty());
+		var crazy = BurrowDropOdds.byKills("crazy-archaeologist", 11929, 132).orElseThrow();
+		check(Math.abs(crazy.probability - (1 - Math.pow(255.0 / 256, 132))) < 1e-12);
+		check(crazy.byKc.contains("132 eligible KC") && crazy.eligibleRollRate.equals("1/256"));
+		check(BurrowDropOdds.byKills("crazy-archaeologist", null, 132).orElseThrow().keys.size() == 3);
+		check(BurrowDropOdds.byKills("chaos-elemental", 11995, 100).isPresent());
+		check(BurrowDropOdds.byKills("chaos-fanatic", 11995, 100).isPresent());
+		check(BurrowDropOdds.byKills("hueycoatl", 30152, 100).isEmpty());
+		check(BurrowDropOdds.byKills("scurrius", 28801, 100).isEmpty());
+		check(BurrowDropOdds.byKills("venenatis", 13177, 100).isEmpty());
 		check(BurrowDropOdds.byKills("kraken", 12655, 42).orElseThrow().targets == null);
 		check(BurrowDropOdds.byKills("zulrah", 12922, 42).orElseThrow().targets == null);
 		var vorkath = BurrowDropOdds.byKills("vorkath", null, 50).orElseThrow();

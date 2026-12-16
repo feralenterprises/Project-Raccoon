@@ -222,14 +222,14 @@ final class PvpUi {
 			Motion.animate(this, ui, null);
 		}
 
-		private int copyX() { return 76; }
+		private int copyX() { return com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui) == null ? 76 : 63; }
 
 		@Override public int heightForWidth(int width) {
 			int cw = width - copyX() - 8;
 			int h = 12 + lines(this, kicker, font(Style.KICKER), cw) * getFontMetrics(font(Style.KICKER)).getHeight() + 2
 				+ lines(this, title, font(Style.HERO), cw) * getFontMetrics(font(Style.HERO)).getHeight() + 2
 				+ lines(this, state, font(Style.SMALL), cw) * getFontMetrics(font(Style.SMALL)).getHeight() + 12;
-			return Math.max(86, h);
+			return Math.max(com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui) == null ? 86 : 72, h);
 		}
 
 		@Override protected void paintComponent(Graphics g) {
@@ -237,6 +237,21 @@ final class PvpUi {
 			int w = getWidth(), h = getHeight();
 			double t = Motion.seconds(ui);
 			boolean still = Motion.still(ui);
+			var ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui);
+			if (ws != null) {
+				ws.card(g2, 0, 0, w, h);
+				medallion(g2, 32, h / 2, 19);
+				int x = copyX(), cw = Math.max(1, w - x - 8);
+				int block = lines(this, kicker, font(Style.KICKER), cw) * getFontMetrics(font(Style.KICKER)).getHeight() + 2
+					+ lines(this, title, font(Style.HERO), cw) * getFontMetrics(font(Style.HERO)).getHeight() + 2
+					+ lines(this, state, font(Style.SMALL), cw) * getFontMetrics(font(Style.SMALL)).getHeight();
+				int y = (h - block) / 2;
+				y = text(g2, kicker, font(Style.KICKER), danger ? EMBER : ws.color("text.secondary"), x, y, cw, true) + 2;
+				y = text(g2, title, font(Style.HERO), ws.color("text.header"), x, y, cw, true) + 2;
+				text(g2, state, font(Style.SMALL), ws.color("text.primary"), x, y, cw, true);
+				if (recording) { g2.setColor(EMBER); g2.fillOval(13, 9, 6, 6); }
+				g2.dispose(); return;
+			}
 			RoundRectangle2D shape = new RoundRectangle2D.Float(0, 0, w, h, 8, 8);
 			g2.clip(shape);
 			g2.setPaint(new LinearGradientPaint(0, 0, w, h, new float[] {0f, 0.55f, 1f},
@@ -360,13 +375,16 @@ final class PvpUi {
 
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = prepare(g);
-			iron(g2, 0, 0, getWidth(), getHeight(), 8);
+			var ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx);
+			if (ws != null) com.feralenterprises.raccoon.ui.shell.Lantern.panel(g2, ctx.look(), getWidth(), getHeight(), getComponent(0).getHeight() + 2);
+			else iron(g2, 0, 0, getWidth(), getHeight(), 8);
 			g2.dispose();
 		}
 
 		@Override protected void paintBorder(Graphics g) {
 			Graphics2D g2 = prepare(g);
-			frame(g2, 0, 0, getWidth(), getHeight(), 8, mix(EDGE, accent, 0.25f));
+			if (com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx) == null)
+				frame(g2, 0, 0, getWidth(), getHeight(), 8, mix(EDGE, accent, 0.25f));
 			g2.dispose();
 		}
 
@@ -389,6 +407,7 @@ final class PvpUi {
 				Graphics2D g2 = prepare(g);
 				int w = getWidth(), h = getHeight();
 				g2.clip(new RoundRectangle2D.Float(0, 0, w, h + 8, 7, 7));
+				if (com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx) == null) {
 				g2.setPaint(new LinearGradientPaint(0, 0, w, 0, new float[] {0f, 0.6f, 1f},
 					new Color[] {new Color(0x4a3524), new Color(0x35271b), new Color(0x221a13)}));
 				g2.fillRect(0, 0, w, h);
@@ -398,6 +417,7 @@ final class PvpUi {
 				g2.fillRect(0, 0, w, 1);
 				g2.setPaint(new GradientPaint(0, 0, alpha(accent, 0.9f), w, 0, alpha(accent, 0f)));
 				g2.fillRect(0, h - 1, w, 1);
+				}
 				g2.setColor(accent);
 				g2.fillRect(6, (h - 10) / 2, 2, 10);
 				int y = (h - lines(this, title, Style.HEAD.font(ctx), w - 16 - tagWidth()) * getFontMetrics(Style.HEAD.font(ctx)).getHeight()) / 2;

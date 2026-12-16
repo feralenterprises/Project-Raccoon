@@ -662,6 +662,12 @@ public final class RaccoonShell extends JPanel implements Disposable {
 			Graphics2D g2 = Paints.prepare(g0);
 			int w = getWidth(), h = getHeight();
 			String id = nav.current();
+			com.feralenterprises.raccoon.ui.waystation.Waystation ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx);
+			if (ws != null && !"outfit".equals(id) && !"home".equals(id)) {
+				ws.woodlandBacking(g2, 0, 0, w, h);
+				g2.dispose();
+				return;
+			}
 			java.util.Optional<com.feralenterprises.raccoon.ui.r02.env.RouteBackdrops.Backdrop> b = id == null ? java.util.Optional.empty() : look.skin.backdrops.route(id);
 			if (!b.isPresent()) b = look.skin.backdrops.route("home");
 			g2.setColor(new java.awt.Color(0x29251d));

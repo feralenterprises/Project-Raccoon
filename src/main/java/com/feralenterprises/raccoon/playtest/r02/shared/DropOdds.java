@@ -50,6 +50,8 @@ public interface DropOdds {
 		public final String eligibleRollRate;
 		public final String expected;
 		public final String nextEligible;
+		/** Numerical model probability for a single item; NaN when not provided. */
+		public final double probability;
 
 		public Result(String byKc, List<String> includedDrops) {
 			this(byKc, includedDrops, "");
@@ -65,6 +67,12 @@ public interface DropOdds {
 
         public Result(String byKc, List<String> includedDrops, String eligibleRollRate, List<String> keys, Targets targets,
                 String expected, String nextEligible) {
+            this(byKc, includedDrops, eligibleRollRate, keys, targets, expected, nextEligible, Double.NaN);
+        }
+
+        public Result(String byKc, List<String> includedDrops, String eligibleRollRate, List<String> keys, Targets targets,
+                String expected, String nextEligible, double probability) {
+            this.probability = probability;
             this.expected = expected;
             this.nextEligible = nextEligible;
             this.keys = List.copyOf(keys);

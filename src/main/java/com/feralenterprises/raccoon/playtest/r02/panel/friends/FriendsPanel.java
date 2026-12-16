@@ -25,7 +25,6 @@ import com.feralenterprises.raccoon.ui.layout.StackLayout;
 import com.feralenterprises.raccoon.ui.layout.StackPanel;
 import com.feralenterprises.raccoon.ui.lifecycle.Disposable;
 import com.feralenterprises.raccoon.ui.shell.LocalBack;
-import com.feralenterprises.raccoon.ui.shell.PageHost;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.ui.theme.FontRole;
 import com.feralenterprises.raccoon.ui.theme.UiContext;
@@ -75,7 +74,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private final Set<String> wishlist = new LinkedHashSet<>();
 	private final Deque<Location> history = new ArrayDeque<>();
 	private final StackPanel body = new StackPanel(5);
-	private BurrowScene footer;
 	private final Map<TextBlock, Supplier<String>> huntLabels = new LinkedHashMap<>();
 	private final RButton homeTab, huntTab, albumTab;
 	private final Runnable stopActivity;
@@ -121,21 +119,13 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 		if (view == View.ALBUM) {
 			updateTotals(totals);
 			updateResults();
-		} else if (view == View.HOME || view == View.PET || view == View.HUNT || view == View.WISHLIST) {
+		} else if (view == View.HOME || view == View.PET || view == View.HUNT || view == View.WISHLIST || view == View.ARRIVALS) {
 			refresh();
 		}
 		updateHuntLabels();
 	}
 
 	@Override public void dispose() { stopActivity.run(); }
-
-	@Override public void doLayout() {
-		super.doLayout();
-		if (footer != null) {
-			int bottom = getHeight() - getInsets().bottom;
-			footer.setLocation(footer.getX(), Math.max(footer.getY(), bottom - footer.getHeight()));
-		}
-	}
 
 	private void updateHuntLabels() {
 		huntLabels.forEach((label, value) -> {
@@ -172,10 +162,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void render() {
 		body.removeAll();
-		if (footer != null) {
-			remove(footer);
-			footer = null;
-		}
 		huntLabels.clear();
 		totals = null;
 		results = null;
@@ -196,7 +182,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			case HELP: help(); break;
 			default: throw new AssertionError(view);
 		}
-		putClientProperty(PageHost.FILL_VIEWPORT, footer != null ? Boolean.TRUE : null);
 		revalidate();
 		repaint();
 	}
@@ -206,36 +191,28 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private void home() {
 		StackPanel counts = new StackPanel(2);
 		int seen = updateTotals(counts);
-		Card sanctuary = new Card(ui, null);
-		sanctuary.addAll(portrait(picture("The sanctuary", context.assets().art("SIG-03"), 62, 58),
-			"The sanctuary", seen == 0 ? "Sync your Collection Log to fill your album" : seen + " of " + catalog.roster.size() + " pets checked", 62, 58));
+		Card collection = new Card(ui, "Your collection");
+		collection.add(counts);
+		collection.add(button("friends-family-album", "Browse pets (" + catalog.roster.size() + ")", () -> open(View.ALBUM)));
 		if (seen < catalog.roster.size() && context.settingsAccountSnapshot() != null)
-			sanctuary.add(button("friends-sync", seen == 0 ? "Sync Collection Log ›" : "Sync again ›", () -> context.navigate(RouteId.CAPTURE)));
-		body.add(sanctuary);
+			collection.add(button("friends-sync", "Sync Collection Log ›", () -> context.navigate(RouteId.CAPTURE)));
+		body.add(collection);
 
-		Card album = new Card(ui, null);
-		album.add(button("friends-family-album", "Family album", () -> open(View.ALBUM)));
-		ColumnsPanel portraits = new ColumnsPanel(3, 3);
-		for (String key : List.of("baby_mole", "beaver", "heron")) portraits.add(sprite(key, 34));
-		album.addAll(portraits, counts);
-		body.add(album);
-
-		Card task = new Card(ui, "Your hunt");
-		if (hunt == null) task.add(shortcut("friends-find-hunt", "Find a pet to hunt", "Browse the collection", "rocky", View.ALBUM));
-		else task.add(shortcut("friends-active-hunt", catalog.pet(hunt).name, "Active hunt", hunt, View.HUNT));
+		Card task = new Card(ui, "Active hunt");
+		if (hunt == null) task.add(shortcut("friends-find-hunt", "Choose a pet", "Browse the collection", "rocky", View.ALBUM));
+		else {
+			Pet pet = catalog.pet(hunt);
+			task.add(shortcut("friends-active-hunt", pet.name, statusLabel(evidence(hunt)), hunt, View.HUNT));
+			task.add(huntLabel(() -> summaryChance(pet)));
+		}
 		body.add(task);
 
-		Card shortcuts = new Card(ui, "Sanctuary journal");
-		shortcuts.add(shortcut("friends-wishlist", "Wishlist", wishlist.isEmpty() ? "No saved pets" : wishlist.size() + " saved", "giant_squirrel", View.WISHLIST));
-		shortcuts.add(shortcut("friends-arrivals", "New arrivals", "Shows up after a Collection Log sync", "chompy_chick", View.ARRIVALS));
-		shortcuts.add(shortcut("friends-companions", "Cats & dogs", "Your cats and dogs", "cat", View.COMPANIONS));
-		body.add(shortcuts);
-		if (BurrowScene.available(ui)) {
-			footer = new BurrowScene(ui);
-			add(footer);
-		}
+		Card journal = new Card(ui, "Field journal");
+		journal.add(shortcut("friends-wishlist", "Wishlist", wishlist.size() + " saved", "giant_squirrel", View.WISHLIST));
+		journal.add(shortcut("friends-arrivals", "Observed pets", "Verified Collection Log entries", "chompy_chick", View.ARRIVALS));
+		journal.add(shortcut("friends-companions", "Cats & dogs", "Trade information", "cat", View.COMPANIONS));
+		body.add(journal);
 	}
-
 	private JComponent shortcut(String id, String title, String line, String key, View destination) {
 		StackPanel text = new StackPanel(1);
 		text.add(button(id, title, () -> open(destination)));
@@ -286,8 +263,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void album() {
 		body.add(title("Pet album"));
-		body.add(new Card(ui, null).addAll(portrait(sprite("baby_chinchompa", 35), "Meet the little ones",
-			"All " + catalog.roster.size() + " pets · find your next friend", 35, 35)));
 		totals = new StackPanel(3);
 		body.add(new Card(ui, "Your collection").addAll(totals));
 		updateTotals(totals);
@@ -337,28 +312,26 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private JComponent grid(List<Pet> pets) {
-		ColumnsPanel grid = new ColumnsPanel(2, 4);
+		Card journal = new Card(ui, null);
 		for (Pet pet : pets) {
-			Card tile = new Card(ui, null) {
-				@Override public Dimension getPreferredSize() { return new Dimension(89, heightForWidth(89)); }
-			};
+			StackPanel text = new StackPanel(2);
 			RButton open = button("friends-open-" + pet.key, pet.name, () -> open(View.PET, pet.key));
 			open.getAccessibleContext().setAccessibleDescription(pet.type + " · " + statusLabel(evidence(pet.key)));
-			tile.addAll(sprite(pet.key, 35), open, note(pet.type), note(statusLabel(evidence(pet.key))));
-			if (pet.key.equals(hunt)) tile.add(note("Active hunt"));
-			RButton pin = button("friends-pin-" + pet.key, wishlist.contains(pet.key) ? "Remove" : "Save",
+			text.add(open);
+			String state = statusLabel(evidence(pet.key)) + (pet.key.equals(hunt) ? " · Hunting" : "");
+			text.add(note(state));
+			RButton pin = button("friends-pin-" + pet.key, wishlist.contains(pet.key) ? "Remove from wishlist" : "Save to wishlist",
 				() -> togglePin(pet, "friends-pin-" + pet.key));
 			pin.getAccessibleContext().setAccessibleName(wishlist.contains(pet.key) ? "Remove " + pet.name + " from wishlist" : "Save " + pet.name + " to wishlist");
 			pin.setEnabled(scope.signedIn());
-			tile.add(pin);
-			grid.add(tile);
+			text.add(pin);
+			journal.add(new ImageRow(sprite(pet.key, 38), text, 38, 38));
 		}
-		return grid;
+		return journal;
 	}
 
 	private void wishlist() {
 		body.add(title("Wishlist"));
-		body.add(new Card(ui, null).addAll(portrait(sprite("rocky", 35), "Future friends", "Keep your favorite pets close.", 35, 35)));
 		if (wishlist.isEmpty()) body.add(new Card(ui, null).addAll(note("Your wishlist is empty.")));
 		else {
 			List<Pet> pinned = new ArrayList<>();
@@ -369,10 +342,14 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void arrivals() {
-		body.add(title("New arrivals"));
-		body.add(new Card(ui, null).addAll(portrait(sprite("chompy_chick", 35), "Room for new friends",
-			"No acquisition observations are available.", 35, 35)));
-		body.add(button("friends-arrivals-album", "Visit the pet album", () -> open(View.ALBUM)));
+		body.add(title("Observed pets"));
+		List<Pet> observed = new ArrayList<>();
+		for (Pet pet : catalog.roster) if (status(evidence(pet.key)) == Status.OBTAINED
+			|| (evidence(pet.key).status() == EvidenceStatus.STALE && evidence(pet.key).value() == Ownership.OBTAINED)) observed.add(pet);
+		if (observed.isEmpty()) body.add(note("No observed pet unlocks. Sync your Collection Log to check."));
+		else body.add(grid(observed));
+		body.add(note("Collection observations are not acquisition dates."));
+		body.add(button("friends-arrivals-album", "Browse all pets", () -> open(View.ALBUM)));
 	}
 
 	private void hunt() {
@@ -393,7 +370,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	}
 
 	private void pet(Pet pet) {
-		body.add(title("Meet your friend"));
 		body.add(profile(pet));
 		Evidence<Ownership> result = evidence(pet.key);
 		Card collection = new Card(ui, "Collection status");
@@ -426,6 +402,23 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			pet.type + " pet" + (pet.key.equals(hunt) ? " · Active hunt" : ""), 54, 54));
 	}
 
+	private String summaryChance(Pet pet) {
+		var progress = PetHuntEvidence.progress(context.snapshot(), pet.key);
+		if (pet.links.isEmpty()) return progress.chance().isPresent()
+			? percentage(progress.chance().getAsDouble()) + " across recorded attempts" : "Eligible attempt odds unknown";
+		int id = catalog.spriteId(pet.key);
+		var seen = new java.util.HashSet<String>();
+		double logNone = 0;
+		for (EncounterLink link : pet.links) {
+			String key = context.registry().encounter(link.key).map(e -> e.kcKey()).orElse(null);
+			var odds = DropOdds.forPetAccount(context, link.key, id);
+			if (key == null || !seen.add(key) || odds.isEmpty() || !Double.isFinite(odds.get().probability))
+				return "Combined odds unknown · see source details";
+			logNone += Math.log1p(-odds.get().probability);
+		}
+		return percentage(Math.max(0, -Math.expm1(logNone))) + " across verified eligible KC";
+	}
+
 	private Card huntEvidence(Pet pet) {
 		Card card = new Card(ui, "Hunt evidence");
 		int id = catalog.spriteId(pet.key);
@@ -449,11 +442,12 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 			}));
 			card.add(note("Ræun pet rate · Unknown"));
 		}
-		card.add(note("Chance to have seen this pet by these recorded attempts"));
+		card.add(note("Chance by recorded eligible attempts"));
+		if (pet.links.size() > 1) card.add(huntLabel(() -> summaryChance(pet)));
 		if (pet.links.isEmpty() || progress.observed) card.add(note(chance));
 		for (EncounterLink link : pet.links) {
 			card.add(huntLabel(() -> link.name + " · " + DropOdds.forPetAccount(context, link.key, id)
-				.map(result -> result.byKc).orElse("Unknown · eligible KC or rate unavailable")));
+				.map(result -> result.byKc + " · next " + result.nextEligible).orElse("Unknown · eligible KC or rate unavailable")));
 		}
 		return card.addAll(button("friends-help", "About hunt evidence", () -> open(View.HELP)));
 	}
@@ -530,8 +524,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 
 	private void companions() {
 		body.add(title("Companions"));
-		body.add(new Card(ui, null).addAll(portrait(sprite("cat", 35), "Everyday adventure buddies",
-			"Cats, dogs and their rune trades", 35, 35)));
 		body.add(companion("cat", "Cats", "Death runes", "Civilian", "West Ardougne", "Eligible adult cat",
 			"Ardougne Easy Diary", "Civilian"));
 		body.add(companion("dog", "Dogs", "Blood runes", "Mysterious Stranger", "Ver Sinhaza",
@@ -542,9 +534,6 @@ final class FriendsPanel extends StackPanel implements LocalBack, Disposable {
 	private Card companion(String key, String name, String runes, String trader, String place,
 		String requirement, String diary, String wiki) {
 		Card card = new Card(ui, null).addAll(portrait(sprite(key, 43), name, runes + " trade", 43, 43));
-		for (String row : List.of("Acquisitions witnessed", "Raised to adult", "Confirmed trade-ins", runes + " observed"))
-			card.add(note(row + " · Pending"));
-		card.add(note("Current ownership · Unknown"));
 		StackPanel trade = new StackPanel(3);
 		String resource = runes.toLowerCase(Locale.ROOT);
 		trade.add(note("Trader · " + trader + " · " + place));

@@ -806,16 +806,35 @@ public final class AdventureUi {
 		/** Gate C (Home only): the FR-ART-003 meter (groove, fill, lip; unknown pattern when progress is unknown). */
 		private com.feralenterprises.raccoon.ui.waystation.Waystation kit;
 		private boolean unknown;
+		private boolean percentLabel;
+		void showPercent() { percentLabel = true; revalidate(); repaint(); }
 		void kitSkin(com.feralenterprises.raccoon.ui.waystation.Waystation ws) { kit = ws; revalidate(); repaint(); }
 		/** Progress unknown: never drawn as zero or full, and no accessible value. */
 		public void setUnknown(String text) { unknown = true; value = null; valueText = text; repaint(); }
 		public boolean unknown() { return unknown; }
 
-		@Override public int heightForWidth(int width) { return kit != null ? kit.meterHeight() : 4 + 10 + 2; }
+		@Override public int heightForWidth(int width) {
+			if (percentLabel) return Math.max(22, getFontMetrics(Style.TINY.font(ui)).getHeight() + 8);
+			return kit != null ? kit.meterHeight() : 4 + 10 + 2;
+		}
 
 		@Override public Dimension getPreferredSize() { return new Dimension(100, heightForWidth(100)); }
 
 		@Override protected void paintComponent(Graphics g) {
+			if (percentLabel && !unknown && value != null) {
+				Graphics2D pg = prepare(g);
+				int w = getWidth(), h = getHeight();
+				pg.setColor(new Color(0x161914)); pg.fillRect(0, 2, w, h - 4);
+				pg.setColor(new Color(0x52683e)); pg.fillRect(2, 4, (int) ((w - 4) * fraction), h - 8);
+				pg.setColor(new Color(0x96845d)); pg.drawRect(0, 2, w - 1, h - 5);
+				pg.setFont(Style.TINY.font(ui).deriveFont(Font.BOLD));
+				String label = value + "%";
+				FontMetrics fm = pg.getFontMetrics();
+				int x = (w - fm.stringWidth(label)) / 2, y = (h - fm.getHeight()) / 2 + fm.getAscent();
+				pg.setColor(Color.BLACK); pg.drawString(label, x, y + 1);
+				pg.setColor(new Color(0xfff4d7)); pg.drawString(label, x, y);
+				pg.dispose(); return;
+			}
 			if (kit != null) {
 				Graphics2D kg = (Graphics2D) g.create();
 				kit.meter(kg, 0, 0, getWidth(), unknown ? null : fraction);

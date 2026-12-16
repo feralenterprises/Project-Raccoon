@@ -174,8 +174,10 @@ final class AscentJournal {
 		if (g == null) { p.add(new Para("This destination has no plan yet.", BODY, INK2)); return p; }
 		String[] nm = AscentModel.splitGoal(g.label);
 		String diff = g.str("difficulty"), mem = g.str("membership");
-		p.add(eyebrow("Expedition" + (diff == null ? "" : " · " + title(diff)) + (mem == null ? "" : " · " + ("P2P".equals(mem) ? "Members" : "Free"))
-			+ (g.num("questPoints") > 0 ? " · " + g.num("questPoints") + " QP" : "")));
+		String metadata = String.join(" · ", java.util.stream.Stream.of(diff == null ? null : title(diff),
+			mem == null ? null : ("P2P".equals(mem) ? "Members" : "Free"), g.num("questPoints") > 0 ? g.num("questPoints") + " QP" : null)
+			.filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList()));
+		if (!metadata.isEmpty()) p.add(eyebrow(metadata));
 		p.add(new Para(nm[0], H2, new Color(0x1d1209), 1.15f));
 		if (!nm[1].isEmpty()) p.add(new Para(nm[1], LEDE_I, INK2));
 		if (m.summitReached()) {
@@ -275,7 +277,7 @@ final class AscentJournal {
 
 	private void backLink(Page p) {
 		if ("lg".equals(s.from)) p.add(buttons(Collections.singletonList(btn("← Back to the ledger", () -> a.back("lg")))));
-		else if ("ov".equals(s.from)) p.add(buttons(Collections.singletonList(btn("← Back to the expedition", () -> a.back("ov")))));
+		else p.add(buttons(Collections.singletonList(btn("← Back to the plan", () -> a.back("ov")))));
 	}
 
 	private Cell leadCell(String id, boolean done) {
@@ -505,7 +507,7 @@ final class AscentJournal {
 	/** The ledger header; the search field is supplied by the window so typing never loses focus. */
 	Page ledgerHead(JComponent search) {
 		Page p = new Page(6);
-		p.add(eyebrow("Ledger"));
+		p.add(buttons(Collections.singletonList(btn("← Back to the plan", () -> a.back("ov")))));
 		p.add(new Para("Every requirement", H2, new Color(0x1d1209), 1.15f));
 		p.add(new Para("The full start-requirement tree for " + AscentModel.splitGoal(m.goalLabel)[0]
 			+ " on this account, including what is still in cloud, plus supplies and history. Choose an entry to reveal it on the map.", BODY, INK2));

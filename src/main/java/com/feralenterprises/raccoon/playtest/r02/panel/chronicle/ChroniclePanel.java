@@ -403,7 +403,7 @@ final class ChroniclePanel extends StackPanel implements LocalBack, RouteAware, 
 	}
 
 	private PictureRow portraitRow(Encounter e, JComponent body, int width, int height) {
-		return new PictureRow(cachedArt(context.assets().portrait(e.key), name(e), width, height), body, width, height, 6);
+		return new PictureRow(cachedArt(context.assets().portrait("venenatis".equals(e.key) ? "spindel" : e.key), name(e), width, height), body, width, height, 6);
 	}
 
 	private void open(Encounter e, boolean typed) { open(e, typed, Tab.OVERVIEW); }

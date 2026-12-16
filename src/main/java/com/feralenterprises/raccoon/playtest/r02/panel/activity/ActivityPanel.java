@@ -91,7 +91,10 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 	ActivityModel model() { return model; }
 
 	private void rebuild() {
-		env = in.environment(model.environment);
+		var ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui);
+		env = ws == null ? in.environment(model.environment) : new Environment("waystation", java.util.Map.of(
+			"--ink", "#1b1c16", "--face", "#302c23", "--edge", "#82735a", "--light", "#f1d7a5",
+			"--shade", "#29271e", "--tint", "#63523a", "--metal", "#c9bfa9", "--text", "#e8dcc0", "--glint", "#82a65f"), in);
 		removeAll();
 		add(new Hero());
 		StackPanel main = new StackPanel(7);
@@ -106,7 +109,10 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 		if (model.coverage != null && model.course == null) main.add(note(model.coverage, "activity-coverage"));
 		main.add(details());
         add(main);
-        if (model.footer != null) add(new Footer());
+        if (model.footer != null) {
+			if (ws == null) add(new Footer());
+			else main.add(note(model.footer, "activity-footer"));
+		}
         revalidate();
         repaint();
     }
@@ -237,6 +243,11 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 	@Override protected void paintComponent(Graphics g) {
 		Graphics2D g2 = AdventureUi.prepare(g);
 		int w = getWidth(), h = getHeight();
+		var ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui);
+		if (ws != null) {
+			ws.woodlandBacking(g2, 0, 0, w, h);
+			g2.dispose(); return;
+		}
 		g2.setColor(env.ink);
 		g2.fillRect(0, 0, w, h);
 		AdventureUi.tile(g2, env.surface, w, h, 180);
@@ -274,24 +285,38 @@ final class ActivityPanel extends JPanel implements HeightForWidth, Disposable {
 
 		private boolean hasPortrait() { return model.state == ActivityModel.State.ACTIVE && portrait != null; }
 
-		private int copyX() { return hasPortrait() ? 91 : 11; }
+		private com.feralenterprises.raccoon.ui.waystation.Waystation station() {
+			return com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui);
+		}
+
+		private int copyX() { return hasPortrait() ? (station() == null ? 91 : 65) : 11; }
 
 		private Style titleStyle() { return model.title.length() > 18 || model.planned ? Style.HERO_TITLE_LONG : Style.HERO_TITLE; }
 
 		private int copyHeight(int width) {
-			int cw = Math.max(1, width - copyX() - 6);
+			int cw = Math.max(1, width - copyX() - (station() == null ? 6 : 10));
 			FontMetrics k = getFontMetrics(font(Style.TINY)), t = getFontMetrics(font(titleStyle())), s = getFontMetrics(font(Style.SMALL));
 			return k.getHeight() + 5 + TextWrap.wrap(model.title, t, cw).size() * t.getHeight() + 4
 				+ (model.subtitle == null ? 0 : TextWrap.wrap(model.subtitle, s, cw).size() * s.getHeight());
 		}
 
-		@Override public int heightForWidth(int width) { return Math.max(100, copyHeight(width) + 11 + 8); }
+		@Override public int heightForWidth(int width) { return Math.max(station() == null ? 100 : 72, copyHeight(width) + 19); }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(225, heightForWidth(225)); }
 
 		@Override protected void paintComponent(Graphics g) {
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
+			var ws = station();
+			if (ws != null) {
+				ws.card(g2, 0, 0, w, h);
+				if (hasPortrait()) AdventureUi.contain(g2, portrait, 9, (h - 48) / 2, 48, 48);
+				int x = copyX(), cw = Math.max(1, w - x - 10), y = (h - copyHeight(w)) / 2;
+				y = text(g2, model.kind, font(Style.TINY), ws.color("text.secondary"), x, y, cw) + 5;
+				y = text(g2, model.title, font(titleStyle()), ws.color("text.header"), x, y, cw) + 4;
+				if (model.subtitle != null) text(g2, model.subtitle, font(Style.SMALL), ws.color("text.primary"), x, y, cw);
+				g2.dispose(); return;
+			}
 			g2.setColor(env.ink);
 			g2.fillRect(0, 0, w, h);
 			if (env.scene != null) cover(g2, env.scene, w, h);

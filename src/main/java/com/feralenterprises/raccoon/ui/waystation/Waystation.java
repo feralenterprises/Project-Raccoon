@@ -103,11 +103,19 @@ public final class Waystation {
 		Px.material(g, asset("stone-s3-flagstone").piece("tile").whole, new Rectangle(x, y, w, h), 0, 0);
 	}
 
+	/** The long woodland masonry field, reserved for exposed page backgrounds, never behind body copy. */
+	public void woodlandBacking(Graphics2D g, int x, int y, int w, int h) {
+		if (!kit.has("stone-woodland-wall")) { pageBacking(g, x, y, w, h); return; }
+		Px.material(g, asset("stone-woodland-wall").piece("tile").whole, new Rectangle(x, y, w, h), 0, 0);
+	}
+
 	/** F1 stone card: quiet slate face inside, the stone nine-slice frame around it. */
 	public void card(Graphics2D g, int x, int y, int w, int h) {
 		Piece frame = asset("frame-stone").piece("nineSlice");
 		int band = frame.json.has("band") ? frame.json.get("band").getAsInt() : frame.left;
 		Px.material(g, asset("stone-s3-flagstone").piece("tile").whole, new Rectangle(x + band - 2, y + band - 2, w - 2 * band + 4, h - 2 * band + 4), x, y);
+		g.setColor(new Color(0, 0, 0, 46));
+		g.fillRect(x + band - 2, y + band - 2, Math.max(0, w - 2 * band + 4), Math.max(0, h - 2 * band + 4));
 		Px.nineSlice(g, frame, x, y, w, h, false);
 	}
 
@@ -158,6 +166,8 @@ public final class Waystation {
 		// slate inside first; the frame overlaps its edge
 		Px.material(g, asset(c.get("material").getAsString()).piece("tile").whole,
 			new Rectangle(x + jl.rect.width - 1, y + lh, w - jl.rect.width - jr.rect.width + 2, h - lh - sill.rect.height + 1), x, y);
+		g.setColor(new Color(0, 0, 0, 46));
+		g.fillRect(x + jl.rect.width - 1, y + lh, Math.max(0, w - jl.rect.width - jr.rect.width + 2), Math.max(0, h - lh - sill.rect.height + 1));
 		Px.tile(g, jl.whole, x, y + jy, jl.rect.width, fy - (y + jy));
 		Px.tile(g, jr.whole, x + w - jr.rect.width, y + jy, jr.rect.width, fy - (y + jy));
 		Px.image(g, tl.whole, x, y + seatY);

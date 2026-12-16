@@ -37,6 +37,18 @@ public final class Lantern {
 	/** Fixed-scale masonry under a warm wash and a stepped brass rim. */
 	public static void panel(Graphics graphics, R02Look look, int w, int h, int band) {
 		Graphics2D g = (Graphics2D) graphics.create();
+		if (look.waystation != null && look.waystation.ready()) {
+			g.clip(new java.awt.geom.RoundRectangle2D.Float(0, 0, w, h, 6, 6));
+			look.waystation.pageBacking(g, 0, 0, w, h);
+			g.setColor(new Color(0, 0, 0, 54)); g.fillRect(0, 0, w, h);
+			if (band > 0) {
+				g.setPaint(new GradientPaint(0, 0, new Color(0x3d3425), 0, Math.max(1, band), new Color(0x251f18)));
+				g.fillRect(1, 1, Math.max(0, w - 2), Math.max(0, band - 1));
+				g.setColor(new Color(0x746347)); g.drawLine(2, band, w - 3, band);
+			}
+			g.setColor(new Color(0x75664e)); g.drawRoundRect(0, 0, w - 1, h - 1, 6, 6);
+			g.dispose(); return;
+		}
 		g.setColor(new Color(0x140e0a));
 		g.fillRoundRect(0, 0, w, h, 12, 12);
 		BufferedImage stone = look.skin.image("PR-028_weathered_fieldstone");

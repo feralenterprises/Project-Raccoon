@@ -75,7 +75,6 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 	private final JLabel toast = new JLabel();
 	private final JPanel journal = new JPanel(new BorderLayout());
 	private final JScrollPane journalScroll;
-	private final Map<AscentState.Tab, Tab> tabs = new EnumMap<>(AscentState.Tab.class);
 	private final JTextField search = new JTextField();
 	private final JLabel goalLabel = new JLabel(), accountLabel = new JLabel(), evidenceLabel = new JLabel();
 	private final HeaderButton previewChip;
@@ -174,19 +173,6 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		legendPanel.setName("pf-ascent-legend");
 		add(stage, BorderLayout.CENTER);
 		// ---- journal
-		JPanel tabRow = new JPanel(new TabRowLayout()) {
-			@Override protected void paintComponent(Graphics g) { super.paintComponent(g); g.setColor(RULE); g.fillRect(0, getHeight() - 1, getWidth(), 1); }
-		};
-		tabRow.setOpaque(false);
-		tabRow.setBorder(BorderFactory.createEmptyBorder(10, 18, 0, 8));
-		for (AscentState.Tab t : AscentState.Tab.values()) {
-			Tab b = new Tab(t == AscentState.Tab.EXPEDITION ? "Expedition" : t == AscentState.Tab.WAYPOINT ? "Waypoint" : "Ledger");
-			b.setName("pf-ascent-tab-" + t.name().toLowerCase(java.util.Locale.ROOT));
-			b.addActionListener(e -> tab(t));
-			tabs.put(t, b);
-			tabRow.add(b);
-		}
-		journal.add(tabRow, BorderLayout.NORTH);
 		journalScroll = new JScrollPane(JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 		journalScroll.setBorder(null);
 		journalScroll.setOpaque(false);
@@ -675,10 +661,8 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 			p.add(new Para(session.signedIn() ? "Planning your climb…" : "Sign in to plan from your own account.", serif(Font.BOLD, 20f), INK));
 			if (!session.signedIn()) p.add(new Para("Pathfinder never shows a previous account or sample data while you are signed out.", sans(Font.PLAIN, 13f), INK2));
 			journalScroll.setViewportView(p);
-			for (Tab t : tabs.values()) t.setEnabled(false);
 			return;
 		}
-		for (Tab t : tabs.values()) t.setEnabled(true);
 		if (s.tab == AscentState.Tab.WAYPOINT && (s.selected == null || !model.exists(s.selected))) s.tab = AscentState.Tab.EXPEDITION;
 		int charted = s.charted(model.legs.size());
 		AscentJournal j = new AscentJournal(model, s, charted, self);
@@ -701,13 +685,6 @@ final class AscentAtlas extends JPanel implements AscentCanvas.Host, AscentJourn
 		journalScroll.setViewportView(page);
 		journalScroll.revalidate();
 		if (same) SwingUtilities.invokeLater(() -> journalScroll.getVerticalScrollBar().setValue(keep));
-		Tab wp = tabs.get(AscentState.Tab.WAYPOINT);
-		String name = s.selected == null ? "Waypoint" : model.name(s.selected);
-		wp.setText(name);                 // TabRowLayout shrinks this tab and the button ellipsizes it, at any width
-		wp.setToolTipText(s.selected == null ? null : name);
-		wp.getParent().revalidate();
-		wp.setEnabled(s.selected != null);
-		for (Map.Entry<AscentState.Tab, Tab> e : tabs.entrySet()) e.getValue().selected = e.getKey() == s.tab;
 		repaint();
 		canvas.repaint();
 		updateOverlays();

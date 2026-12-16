@@ -318,7 +318,9 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			else {
 				Section recent = card("Recent sessions");
 				recent.setName("files-recent");
-				for (Rec r : model.records.subList(0, Math.min(4, model.records.size()))) recent.body.add(row(r));
+				List<Rec> meaningful = model.records.stream().filter(Rec::meaningful).limit(4).collect(java.util.stream.Collectors.toList());
+				if (meaningful.isEmpty()) recent.body.add(empty("No recorded activities yet."));
+				for (Rec r : meaningful) recent.body.add(row(r));
 				recent.body.add(action("View all sessions ›", "files-view-all", () -> {
 					sessions = true;
 					render();
@@ -368,7 +370,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		sessionList.removeAll();
 		boolean searching = !query.trim().isEmpty() || !category.equals("All");
 		List<Rec> found = model.matching(query, category);
-		List<Rec> shown = searching ? found : found.subList(0, Math.min(10, found.size()));
+		List<Rec> shown = searching ? found : found.stream().filter(Rec::meaningful).limit(10).collect(java.util.stream.Collectors.toList());
 		Section list = card(searching ? "Matching sessions" : "Recent sessions");
 		list.setName("files-session-list");
 		list.body.add(note(searching ? found.size() + " matching · All archived records" : shown.size() + " shown · " + model.records.size() + " archived"));
@@ -390,10 +392,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 	private JComponent history() {
 		Section fold = card(null);
 		fold.setName("files-earlier");
-		List<Rec> older = model.records.size() > 10 ? model.records.subList(10, model.records.size()) : List.of();
+		java.util.Set<String> recent = model.records.stream().filter(Rec::meaningful).limit(10).map(r -> r.id).collect(java.util.stream.Collectors.toSet());
+		List<Rec> older = model.records.stream().filter(r -> !recent.contains(r.id)).collect(java.util.stream.Collectors.toList());
 		StackPanel body = new StackPanel(0);
 		body.setOpaque(false);
-		if (older.isEmpty()) body.add(note("No earlier records in this fixture."));
+		if (older.isEmpty()) body.add(note("No earlier records."));
 		for (Rec r : older) body.add(row(r));
 		body.add(note("Completed login and activity records. An activity record can also be part of a login total."));
 		body.setVisible(foldOpen);
@@ -913,7 +916,11 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 		return new Status(text, ok ? OK : OFF);
 	}
 
-	private JComponent row(Rec r) { return new RecordRow(recordIcon(r), r.title, r.rowMetric.isEmpty() ? r.rowTime : r.rowMetric + " · " + r.rowTime, r.date, false, r.id, "files-row-" + r.id); }
+	private JComponent row(Rec r) {
+		String subject = r.journalTitle();
+		String metric = r.rowMetric.isEmpty() ? r.xp != null && r.xp > 0 ? FilesModel.number(r.xp) + " XP" : "" : r.rowMetric;
+		return new RecordRow(recordIcon(r), subject, metric.isEmpty() ? r.rowTime : metric + " · " + r.rowTime, r.date, false, r.id, "files-row-" + r.id);
+	}
 
 	private JComponent empty(String text) {
 		Label l = new Label(uiContext, text, Style.SMALL, EMPTY);
@@ -1229,7 +1236,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			AdventureUi.activator(this, () -> openDetail(recordId, getName()));
 		}
 
-		private int iconW() { return boxed ? 40 : 35; }
+		private int iconW() { return img == null ? 0 : boxed ? 40 : 35; }
 
 		private int textW(int w) { return Math.max(1, w - 10 - iconW() - 6 - 8 - 6); }
 
@@ -1240,7 +1247,7 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 				+ 3 + TextWrap.wrap(line2, s, tw).size() * s.getHeight();
 		}
 
-		@Override public int heightForWidth(int width) { return Math.max(boxed ? 38 : 35, textHeight(width)) + (boxed ? 16 : 14); }
+		@Override public int heightForWidth(int width) { return Math.max(img == null ? 0 : boxed ? 38 : 35, textHeight(width)) + (boxed ? 16 : 14); }
 
 		@Override public Dimension getPreferredSize() { return new Dimension(209, heightForWidth(209)); }
 
@@ -1248,14 +1255,13 @@ final class FilesPanel extends JPanel implements HeightForWidth, LocalBack, Rout
 			Graphics2D g2 = AdventureUi.prepare(g);
 			int w = getWidth(), h = getHeight();
 			int ih = boxed ? 38 : 35;
-			if (boxed) {
+			if (boxed && img != null) {
 				g2.setColor(new Color(0x181610));
 				g2.fillRoundRect(5, (h - 38) / 2, 38, 38, 6, 6);
 				g2.setColor(new Color(0x887041));
 				g2.drawRoundRect(5, (h - 38) / 2, 38, 38, 6, 6);
 				if (img != null) AdventureUi.contain(g2, img, 7, (h - 38) / 2 + 2, 34, 34);
 			} else if (img != null) AdventureUi.contain(g2, img, 5, (h - ih) / 2, 33, 35);
-			if (img == null) paintCategoryBadge(g2, boxed ? "Loot" : "Log", 5, (h - 33) / 2);
 			int x = 5 + iconW() + 6, tw = textW(w), y = (h - textHeight(w)) / 2;
 			FontMetrics t = g2.getFontMetrics(Style.ROW.font(uiContext)), s = g2.getFontMetrics(Style.TINY.font(uiContext));
 			g2.setFont(Style.ROW.font(uiContext));

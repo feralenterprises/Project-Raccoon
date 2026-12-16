@@ -138,13 +138,29 @@ final class FilesModel {
 			return minutes >= 60 ? minutes / 60 + "h " + minutes % 60 + "m" : minutes + "m";
 		}
 
+		// A login wrapper is not an activity. Retain the record in the archive and label it from observed facts.
+		boolean loginWrapper() { return "Login session".equalsIgnoreCase(title); }
+		boolean meaningful() {
+			return !loginWrapper() || (xp != null && xp > 0) || (count != null && count > 0)
+				|| !loot.isEmpty() || !supplies.isEmpty() || !activities.isEmpty() || !bosses.isEmpty();
+		}
+		String journalTitle() {
+			if (!loginWrapper()) return title;
+			if (!xpBySkill.isEmpty()) return xpBySkill.entrySet().stream().filter(e -> e.getValue() > 0)
+				.sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+				.map(e -> sentence(e.getKey()) + " training").findFirst().orElse("Login summary");
+			if (!bosses.isEmpty()) return "Combat session";
+			if (!loot.isEmpty()) return "Loot recorded";
+			return "Login summary";
+		}
+
 		boolean combat() { return kind.equals("Combat"); }
 		boolean raeun() { return "prison_of_raeun".equals(activityKey); }
 
 		boolean matches(String query, String filter) {
 			if (!filter.equals("All") && !filter.equals(kind)) return false;
 			String q = query.trim().toLowerCase(Locale.ROOT);
-			return q.isEmpty() || String.join(" ", title, date, kind, rowMetric).toLowerCase(Locale.ROOT).contains(q);
+			return q.isEmpty() || String.join(" ", title, journalTitle(), date, kind, rowMetric).toLowerCase(Locale.ROOT).contains(q);
 		}
 
 		/** The presentation record describes the same count and unit as the shared record. */

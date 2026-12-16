@@ -14,12 +14,25 @@ import java.util.stream.Collectors;
 
 /** Maps fixed, reviewed drop tables to the same eligible KC in Chronicle and Friends. */
 final class BurrowDropOdds {
-	private static final Map<String, String> SUPPORTED = Map.of(
-        "zulrah", "Zulrah",
-        "vorkath", "Vorkath",
-        "brutus", "Brutus",
-        "grotesque-guardians", "Grotesque Guardians",
-        "phosani-s-nightmare", "Phosani's Nightmare");
+	private static final Map<String, String> SUPPORTED = Map.ofEntries(
+        Map.entry("zulrah", "Zulrah"),
+        Map.entry("vorkath", "Vorkath"),
+        Map.entry("brutus", "Brutus"),
+        Map.entry("grotesque-guardians", "Grotesque Guardians"),
+        Map.entry("phosani-s-nightmare", "Phosani's Nightmare"),
+        Map.entry("crazy-archaeologist", "Crazy archaeologist"),
+        Map.entry("chaos-fanatic", "Chaos Fanatic"),
+        Map.entry("chaos-elemental", "Chaos Elemental"),
+        Map.entry("scorpia", "Scorpia"),
+        Map.entry("king-black-dragon", "King Black Dragon"),
+        Map.entry("skotizo", "Skotizo"),
+        Map.entry("amoxliatl", "Amoxliatl"),
+        Map.entry("hespori", "Hespori"),
+        Map.entry("deranged-archaeologist", "Deranged archaeologist"),
+        Map.entry("phantom-muspah", "Phantom Muspah"),
+        Map.entry("cerberus", "Cerberus"),
+        Map.entry("alchemical-hydra", "Alchemical Hydra"),
+        Map.entry("thermonuclear-smoke-devil", "Thermonuclear smoke devil"));
 
 	// Pet-only entries with a one-to-one official KC identity and an unconditional pet roll for each credited kill.
 	private static final Map<String, Drop> PET_ONLY = Map.of(
@@ -57,7 +70,7 @@ final class BurrowDropOdds {
             Drop drop = selected.get(0);
             String expected = String.format(Locale.ROOT, "%,.3f", kills * drop.rolls() * drop.perRoll());
             return Optional.of(new DropOdds.Result(byKc, names, rate, List.of(), null, expected,
-                RareDropMath.percent(RareDropMath.any(selected, 1))));
+                RareDropMath.percent(RareDropMath.any(selected, 1)), chance));
         }
 		List<String> keys = selected.stream().map(Drop::key).collect(Collectors.toList());
 		return Optional.of(new DropOdds.Result(byKc, names, rate, keys,

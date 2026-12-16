@@ -97,8 +97,12 @@ final class BountyOffice extends JPanel implements HeightForWidth {
 			int w = getWidth(), h = getHeight(), x = w / 2 - 10;
 			g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 			g.setColor(new Color(0x271f19));
-			if (stone != null) g.setPaint(new TexturePaint(stone, new Rectangle(0, 0, 123, 57)));
-			g.fillRect(0, 0, w, h);
+			var ws = com.feralenterprises.raccoon.ui.waystation.Waystation.of(ui);
+			if (ws != null) ws.woodlandBacking(g, 0, 0, w, h);
+			else {
+				if (stone != null) g.setPaint(new TexturePaint(stone, new Rectangle(0, 0, 123, 57)));
+				g.fillRect(0, 0, w, h);
+			}
 			if (timber != null) {
 				g.setPaint(new TexturePaint(timber, new Rectangle(0, 0, 96, 96)));
 				for (int post : new int[]{0, w/3-5, w*2/3, w-7}) g.fillRect(post, 0, 7, h);

@@ -77,7 +77,8 @@ public final class PageHost extends JPanel implements Scrollable {
 	boolean lantern() { return route != null && !"outfit".equals(route) && r02() && !waystation(); }
 
 	private int windowHeight() {
-		if (!lantern() || ctx.look().skin.image("lantern-window") == null) return 0;
+		if (!lantern() || com.feralenterprises.raccoon.ui.waystation.Waystation.of(ctx) != null
+			|| ctx.look().skin.image("lantern-window") == null) return 0;
 		int width = viewportWidth();
 		return "home".equals(route) ? Math.min(168, width / 3) : Math.min(66, width / 4);
 	}
@@ -157,7 +158,7 @@ public final class PageHost extends JPanel implements Scrollable {
 			return;
 		}
 		if (r02()) {
-			if (lantern()) Lantern.window(g, ctx.look(), getWidth(), windowHeight());
+			if (windowHeight() > 0) Lantern.window(g, ctx.look(), getWidth(), windowHeight());
 			return;
 		}
 		Graphics2D g2 = Paints.prepare(g);

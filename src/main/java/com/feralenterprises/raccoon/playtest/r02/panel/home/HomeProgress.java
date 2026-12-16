@@ -106,7 +106,7 @@ final class HomeProgress {
 		if (!logged.isEmpty()) detail.add(HomeModel.fmt(logged.size()) + " unique Collection Log items verified");
 		if (summary.isEmpty() && !detail.isEmpty()) summary.add(detail.remove(0));
 		if (!summary.isEmpty()) rows.add(new Row("account-progress", "Account progress", String.join(" · ", summary),
-			detail.isEmpty() ? null : String.join(" · ", detail), 0, null));
+			detail.isEmpty() ? null : String.join(" · ", detail), 0, "overall"));
 	}
 
 	private static void addMilestone(List<Row> rows, FixtureSnapshot snapshot) {
@@ -128,7 +128,7 @@ final class HomeProgress {
 			String title = HomeModel.titleCase(skill);
 			long span = ObjectiveTemplates.xpForLevel(level + 1) - ObjectiveTemplates.xpForLevel(level);
 			double fraction = 1.0 - needed / (double) span;
-			rows.add(new Row("skill-milestone", title + " " + level + "  (" + (int) Math.floor(100 * fraction) + "%)",
+			rows.add(new Row("skill-milestone", title + " " + level,
 				HomeModel.fmt(needed) + " XP to level " + (level + 1), "Current level " + level, 0, skill, fraction));
 			break;
 		}

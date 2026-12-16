@@ -70,13 +70,13 @@
    "files": {
     "1": {
      "file": "assets/stone-s1-ashlar.png",
-     "sha256": "5abad3e1e8ec5a3f70ee94f4b6fde5656ee83c31feaf1f5ea6572f95b1f71f31",
-     "bytes": 16066,
+     "sha256": "07c5efe2b2574e7777f04c99cbfafdfe38ab5ce3504844031ccb3a89284140ca",
+     "bytes": 6127,
      "size": [
-      128,
-      64
+      38,
+      720
      ],
-     "decodedBytes": 32768
+     "decodedBytes": 109440
     }
    },
    "pieces": [
@@ -85,8 +85,8 @@
      "rect": [
       0,
       0,
-      128,
-      64
+      38,
+      720
      ],
      "repeat": "xy",
      "anchor": "panel origin"
@@ -98,15 +98,15 @@
    ],
    "sources": [
     {
-     "file": "FR-ART-001-Trial-01/assets/stone-s1-ashlar.png",
-     "sha256": "5abad3e1e8ec5a3f70ee94f4b6fde5656ee83c31feaf1f5ea6572f95b1f71f31",
-     "operation": "copied unchanged"
+     "file": "Woodland Stonework Texture Atlas.png",
+     "sha256": "63fce8cefea391eec39951f83d5d607fef6e2f0621b8bae5a11741625ddc9061",
+     "operation": "Native ivy strips: lower-left and lower-right crops, resized, vertically reflected, indexed palette"
     }
    ],
-   "status": "FR-ART-001 Trial 01: NOT production approved",
-   "author": "OpenAI ChatGPT image generation (commissioned FR-ART packages); see package provenance",
+   "status": "Owner-authorized Waystation final art candidate; native acceptance pending",
+   "author": "OpenAI ChatGPT image generation (original commissioned woodland texture atlas)",
    "licence": "Redistribution pending owner rights review",
-   "colour": "sRGB RGBA8 straight alpha",
+   "colour": "sRGB indexed PNG",
    "density": "1 texel per logical px"
   },
   {
@@ -1717,11 +1717,54 @@
    "licence": "Redistribution pending owner rights review",
    "colour": "sRGB RGBA8 straight alpha",
    "density": "1 texel per logical px"
+  },
+  {
+   "name": "stone-woodland-wall",
+   "files": {
+    "1": {
+     "file": "assets/stone-woodland-wall.png",
+     "sha256": "a3525b3e8ca3c4c154dd9e2ecc40588fa22aecca7eb8c7d7b1b4b867978ad7a6",
+     "bytes": 11317,
+     "size": [
+      224,
+      448
+     ],
+     "decodedBytes": 401408
+    }
+   },
+   "pieces": [
+    {
+     "id": "tile",
+     "rect": [
+      0,
+      0,
+      224,
+      448
+     ],
+     "repeat": "xy",
+     "anchor": "panel origin"
+    }
+   ],
+   "slots": [
+    "page backdrop"
+   ],
+   "sources": [
+    {
+     "file": "Woodland Stonework Texture Atlas.png",
+     "sha256": "63fce8cefea391eec39951f83d5d607fef6e2f0621b8bae5a11741625ddc9061",
+     "operation": "Native masonry field: upper-right crop, resized, vertically reflected, indexed palette"
+    }
+   ],
+   "status": "Owner-authorized Waystation final art candidate; native acceptance pending",
+   "author": "OpenAI ChatGPT image generation (original commissioned woodland texture atlas)",
+   "licence": "Redistribution pending owner rights review",
+   "colour": "sRGB indexed PNG",
+   "density": "1 texel per logical px"
   }
  ],
  "totals": {
-  "runtimeKitBytes": 359847,
-  "decodedBytes": 1942064,
+  "runtimeKitBytes": 361225,
+  "decodedBytes": 2420144,
   "budgetBytes": 393216,
   "approvedBudget": {
    "bytes": 393216,
