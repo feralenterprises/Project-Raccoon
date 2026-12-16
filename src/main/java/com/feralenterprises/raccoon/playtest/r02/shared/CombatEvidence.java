@@ -20,6 +20,9 @@ import java.util.Map;
  * a bank change, an item moved or eaten, or a level gained does.
  */
 public final class CombatEvidence {
+	private static final int KEY_SIZE = 18;
+	private static final int SPELLBOOK = 17;
+
 	private CombatEvidence() { }
 
 	public static List<Object> key(FixtureSnapshot s) {
@@ -63,16 +66,16 @@ public final class CombatEvidence {
 	 * observation time are left out. A previous plan may be shown (as updating, never used) only while this is equal.
 	 */
 	public static List<Object> authority(Object key) {
-		if (!(key instanceof List) || ((List<?>) key).size() != 17) return null;
+		if (!(key instanceof List) || ((List<?>) key).size() != KEY_SIZE) return null;
 		List<?> k = (List<?>) key;
-		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12), k.get(13), k.get(14), k.get(15), k.get(16)));
+		return Collections.unmodifiableList(Arrays.asList(k.get(0), k.get(1), k.get(4), k.get(5), k.get(7), k.get(9), k.get(10), k.get(11), k.get(12), k.get(13), k.get(14), k.get(15), k.get(16), k.get(SPELLBOOK)));
 	}
 
 	/** An armed swap tolerates changes in carried, pouch and worn item contents only. */
 	public static List<Object> swapAuthority(List<Object> key) {
-		if (key.size() != 17) return List.of();
+		if (key.size() != KEY_SIZE) return List.of();
 		return Collections.unmodifiableList(Arrays.asList(key.get(0), key.get(1), key.get(2), key.get(3),
-			key.get(4), key.get(5), key.get(7), key.get(9), key.get(10), key.get(11), key.get(12), key.get(14), key.get(15)));
+			key.get(4), key.get(5), key.get(7), key.get(9), key.get(10), key.get(11), key.get(12), key.get(14), key.get(15), key.get(SPELLBOOK)));
 	}
 
 	/** Verified real levels only, by skill key. */

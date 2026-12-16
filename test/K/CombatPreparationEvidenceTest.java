@@ -18,7 +18,10 @@ public final class CombatPreparationEvidenceTest {
             || BurrowCombatAdvisor.accountContext(lunar).spellbook() != Spellbook.LUNAR
             || BurrowCombatAdvisor.accountContext(stale).spellbook() != Spellbook.UNKNOWN
             || CombatEvidence.key(normal).equals(CombatEvidence.key(lunar))
-            || CombatEvidence.key(lunar).equals(CombatEvidence.key(stale)))
+            || CombatEvidence.key(lunar).equals(CombatEvidence.key(stale))
+            || java.util.Objects.equals(CombatEvidence.authority(CombatEvidence.key(normal)),
+                CombatEvidence.authority(CombatEvidence.key(lunar)))
+            || CombatEvidence.swapAuthority(CombatEvidence.key(normal)).equals(CombatEvidence.swapAuthority(CombatEvidence.key(lunar))))
             throw new AssertionError("Preparation must consume only a verified active spellbook and retire stale plans");
         System.out.println("CombatPreparationEvidenceTest passed");
     }
