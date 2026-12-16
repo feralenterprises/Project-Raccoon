@@ -10,6 +10,7 @@ import com.feralenterprises.raccoon.ui.shell.RouteRequest;
 import com.feralenterprises.raccoon.playtest.r02.shared.BossAcquisitions;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -24,10 +25,15 @@ final class HomeHighlights {
 	private static final String RAEUN = "prison_of_raeun";
 
 	static final class Win {
-		final String title, detail, id;
+		final String title, detail, id, encounter;
 		final RouteRequest.Param link;
 
 		Win(String title, String detail, String id, RouteRequest.Param link) {
+			this(title, detail, id, link, null);
+		}
+
+		Win(String title, String detail, String id, RouteRequest.Param link, String encounter) {
+			this.encounter = encounter;
 			this.title = title;
 			this.detail = detail;
 			this.id = id;
@@ -83,25 +89,35 @@ final class HomeHighlights {
 			if (record.count().status() != EvidenceStatus.VERIFIED) continue;
 			Instant at = record.count().observedAt();
 			if (!inWeek(at, now)) continue;
-			int count = record.count().value();
-			String title;
-			if (RAEUN.equals(record.activityKey()) && count > 0) {
-				title = HomeModel.fmt(count) + (count == 1 ? " lap" : " laps") + " at Prison of Ræun";
-			} else if (record.encounterKey() != null && record.bossKills().getOrDefault(record.encounterKey(), 0L) > 0) {
-				long kills = record.bossKills().get(record.encounterKey());
-				title = HomeModel.fmt(kills) + " " + HomeModel.name(registry, record.encounterKey())
-					+ (kills == 1 ? " kill" : " kills");
-				count = (int) Math.min(kills, Integer.MAX_VALUE);
-			} else continue;
-			String drop = BossAcquisitions.observed(record, null).stream().findFirst().map(item -> item.name).orElse(null);
-			int priority = drop != null ? 3 : count >= 10 ? 2 : 1;
-			if (priority > rank || priority == rank && (at.isAfter(bestAt)
-					|| at.equals(bestAt) && record.id().compareTo(best.id) < 0)) {
-				String detail = "Saved session · " + at.toString().substring(0, 10);
-				best = new Win(drop == null ? title : drop, drop == null ? detail : title + " · " + detail,
-					record.id(), RouteRequest.Param.SESSION);
-				bestAt = at;
-				rank = priority;
+			if (RAEUN.equals(record.activityKey())) {
+				int laps = record.count().value();
+				if (laps <= 0) continue;
+				Win win = candidate(record, at, HomeModel.fmt(laps) + (laps == 1 ? " lap" : " laps") + " at Prison of Ræun", null, null);
+				int priority = laps >= 10 ? 2 : 1;
+				if (better(priority, at, win, rank, bestAt, best)) {
+					best = win;
+					bestAt = at;
+					rank = priority;
+				}
+				continue;
+			}
+			// Verified kills name their own boss. Other loot in the same login does not withdraw them.
+			List<Map.Entry<String, Long>> bosses = new ArrayList<>(record.bossKills().entrySet());
+			bosses.sort(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
+			for (Map.Entry<String, Long> boss : bosses) {
+				long kills = boss.getValue();
+				if (kills <= 0) continue;
+				String key = boss.getKey(), name = HomeModel.name(registry, key);
+				// A login shared with other sources credits only the drops witnessed under this boss.
+				String drop = BossAcquisitions.observed(record, key.equals(record.encounterKey()) ? null : name).stream()
+					.findFirst().map(item -> item.name).orElse(null);
+				Win win = candidate(record, at, HomeModel.fmt(kills) + " " + name + (kills == 1 ? " kill" : " kills"), drop, key);
+				int priority = drop != null ? 3 : kills >= 10 ? 2 : 1;
+				if (better(priority, at, win, rank, bestAt, best)) {
+					best = win;
+					bestAt = at;
+					rank = priority;
+				}
 			}
 		}
 		if (best != null) return best;
@@ -113,6 +129,17 @@ final class HomeHighlights {
 				.thenComparing(ArchiveRecord::id))
 			.map(record -> new Win(HomeModel.fmt(record.xp().value()) + " XP gained", record.title(),
 				record.id(), RouteRequest.Param.SESSION)).orElse(null);
+	}
+
+	private static Win candidate(ArchiveRecord record, Instant at, String title, String drop, String encounter) {
+		String detail = "Saved session · " + at.toString().substring(0, 10);
+		return new Win(drop == null ? title : drop, drop == null ? detail : title + " · " + detail,
+			record.id(), RouteRequest.Param.SESSION, encounter);
+	}
+
+	private static boolean better(int priority, Instant at, Win win, int rank, Instant bestAt, Win best) {
+		return priority > rank || priority == rank && (at.isAfter(bestAt)
+			|| at.equals(bestAt) && win.id.compareTo(best.id) < 0);
 	}
 
 	private static Win goalWin(List<ObjectiveProgress> goals, Instant now, boolean authored) {

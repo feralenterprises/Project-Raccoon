@@ -326,7 +326,7 @@ final class HomeDashboard extends JPanel implements HeightForWidth, Disposable, 
 		ArchiveRecord record = history.stream().filter(r -> r.id().equals(win.id)).findFirst().orElse(null);
 		return new Entry("home-win-link", win.title, win.detail, null, 0, link,
 			record == null ? null : activitySkill(record.activityKey()), record == null ? null
-				: "prison_of_raeun".equals(record.activityKey()) ? record.activityKey() : record.encounterKey());
+				: "prison_of_raeun".equals(record.activityKey()) ? record.activityKey() : win.encounter);
 	}
 
 	private static Entry goalEntry(String id, String title, String subtitle, RouteRequest link, ObjectiveProgress goal) {
