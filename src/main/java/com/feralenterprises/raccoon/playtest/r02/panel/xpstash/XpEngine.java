@@ -6,6 +6,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.ContainerState;
 import com.feralenterprises.raccoon.playtest.r02.fixture.EvidenceStatus;
 import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.SkillObservation;
+import com.feralenterprises.raccoon.playtest.r02.host.LiveSnapshots;
 import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpData.Recipe;
 import com.feralenterprises.raccoon.playtest.r02.panel.xpstash.XpData.Secondary;
 import java.util.ArrayList;
@@ -229,7 +230,8 @@ public final class XpEngine {
 
 	static boolean bankCurrent(FixtureSnapshot s) {
 		ContainerObservation o = s.scope().signedIn() ? s.container(Container.BANK) : null;
-		return o != null && o.state() == ContainerState.CURRENT;
+		return o != null && (o.state() == ContainerState.CURRENT
+			|| s.bankCurrent() && LiveSnapshots.bankCapturedThisSession(o));
 	}
 
 	/**
@@ -239,7 +241,7 @@ public final class XpEngine {
 	public static String sourceStatus(FixtureSnapshot s, String key) {
 		if (source(s, key) == null) return "unavailable";
 		ContainerObservation o = s.container(container(key));
-		return o.state() == ContainerState.CURRENT ? "observed" : "saved";
+		return (o.state() == ContainerState.CURRENT || key.equals("bank") && bankCurrent(s)) ? "observed" : "saved";
 	}
 
 	// ------------------------------------------------------------------ modifiers
