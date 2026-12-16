@@ -7,6 +7,7 @@ import com.feralenterprises.raccoon.playtest.r02.fixture.FixtureSnapshot;
 import com.feralenterprises.raccoon.playtest.r02.fixture.Registry;
 import com.feralenterprises.raccoon.playtest.r02.objective.ObjectiveProgress;
 import com.feralenterprises.raccoon.ui.shell.RouteRequest;
+import gg.feral.burrow.core.RareDropTable;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
@@ -92,10 +93,13 @@ final class HomeHighlights {
 					+ (kills == 1 ? " kill" : " kills");
 				count = (int) Math.min(kills, Integer.MAX_VALUE);
 			} else continue;
-			int priority = count >= 10 ? 2 : 1;
-			if (priority > rank || priority == rank && (at.isBefore(bestAt)
+			String drop = observedDrop(record);
+			int priority = drop != null ? 3 : count >= 10 ? 2 : 1;
+			if (priority > rank || priority == rank && (at.isAfter(bestAt)
 					|| at.equals(bestAt) && record.id().compareTo(best.id) < 0)) {
-				best = new Win(title, "Saved session · " + at.toString().substring(0, 10), record.id(), RouteRequest.Param.SESSION);
+				String detail = "Saved session · " + at.toString().substring(0, 10);
+				best = new Win(drop == null ? title : drop, drop == null ? detail : title + " · " + detail,
+					record.id(), RouteRequest.Param.SESSION);
 				bestAt = at;
 				rank = priority;
 			}
@@ -109,6 +113,24 @@ final class HomeHighlights {
 				.thenComparing(ArchiveRecord::id))
 			.map(record -> new Win(HomeModel.fmt(record.xp().value()) + " XP gained", record.title(),
 				record.id(), RouteRequest.Param.SESSION)).orElse(null);
+	}
+
+	/** An exact NPC or event receipt can establish a drop independently of Collection Log ownership. */
+	static String observedDrop(ArchiveRecord record) {
+		String result = null;
+		for (var source : record.lootBySource().entrySet()) {
+			String label = source.getKey();
+			if (!label.startsWith("NPC / ") && !label.startsWith("EVENT / ")) continue;
+			String boss = label.substring(label.indexOf(" / ") + 3);
+			for (var encounter : RareDropTable.encounters(boss)) {
+				for (var drop : encounter.drops()) {
+					boolean seen = RareDropTable.equivalentIds(drop.itemId()).stream()
+						.anyMatch(id -> source.getValue().getOrDefault(id, 0L) > 0);
+					if (seen && (result == null || drop.name().compareTo(result) < 0)) result = drop.name();
+				}
+			}
+		}
+		return result;
 	}
 
 	private static Win goalWin(List<ObjectiveProgress> goals, Instant now, boolean authored) {

@@ -24,6 +24,11 @@ public final class XpLedgerTest {
             ContainerState.HISTORICAL, time, "bank", stock)).build();
         if (engine.calculate(historical, options).trainable() != null)
             throw new AssertionError("A historical bank cannot establish trainable XP");
+        FixtureSnapshot logs = account.skill("firemaking", new SkillObservation(Evidence.verified(72, time, "skill"), Evidence.unknown()))
+            .container(new ContainerObservation(Container.BANK, ContainerState.CURRENT, time, "bank", Map.of(6332, 13737L))).build();
+        options.skill = "Firemaking";
+        if (!Double.valueOf(13737 * 157.5).equals(engine.calculate(logs, options).trainable()))
+            throw new AssertionError("Mahogany logs must fund exactly one fire each");
         System.out.println("XpLedgerTest passed");
     }
 }
